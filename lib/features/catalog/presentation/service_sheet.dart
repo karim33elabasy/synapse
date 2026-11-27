@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:dartz/dartz.dart' show Either, Unit;
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -20,9 +23,11 @@ import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
+import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/presentation/item_cost_field.dart';
 import 'package:synapse/features/catalog/presentation/manager/manage_catalog_cubit.dart';
 import 'package:synapse/features/catalog/presentation/specialty_form.dart';
@@ -76,13 +81,51 @@ Future<DepartmentEntity?> showSpecialtyDialog(
   required ManageCatalogCubit Function() createCubit,
   required String languageCode,
   DepartmentEntity? existing,
+  CurrencyCode? currency,
+  Money? consultPrice,
 }) {
   final ManageCatalogCubit cubit = createCubit();
+  final SetSpecialtyConsultPriceUsecase? price = cubit.setConsultPriceUsecase;
+  final SetDepartmentFollowUpUsecase? followUp = cubit.setDepartmentFollowUpUsecase;
   return showSpecialtyForm(
     context,
     member: member,
     existing: existing,
+    currency: currency,
+    consultPrice: consultPrice,
     save: (SaveDepartmentParams p) => cubit.saveDepartmentUsecase(params: p),
+    // The consultation price and the follow-up rule are saved with the specialty (review B item 2).
+    saveExtras: price == null || followUp == null
+        ? null
+        : (
+            String id,
+            String name, {
+            Money? consultPrice,
+            required bool followUpChanged,
+            FollowUpPolicy? followUp,
+          }) async {
+            if (consultPrice != null) {
+              final Either<Failure, Unit> r = await price(
+                params: (
+                  departmentId: id,
+                  serviceName: CatalogStrings.consultName.tr(args: <String>[name]),
+                  price: consultPrice,
+                  member: member,
+                ),
+              );
+              final Failure? f = r.fold((Failure f) => f, (_) => null);
+              if (f != null) {
+                return f;
+              }
+            }
+            if (followUpChanged) {
+              final Either<Failure, Unit> r = await cubit.setDepartmentFollowUpUsecase!(
+                params: (id: id, policy: followUp?.toMap(), member: member),
+              );
+              return r.fold((Failure f) => f, (_) => null);
+            }
+            return null;
+          },
   ).whenComplete(cubit.close);
 }
 

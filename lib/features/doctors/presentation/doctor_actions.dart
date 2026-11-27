@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
@@ -32,7 +34,23 @@ class DoctorActions {
     required this.watchSyncStatusUsecase,
     this.setFollowUpUsecase,
     this.dayActions,
+    this.canBookingSettings = false,
+    this.canSeePay = false,
+    this.policies,
+    this.clinicFollowUp,
   });
+
+  /// Changes the doctor's booking rules on «الحجز والمتابعة» (`booking.settings`); others read them.
+  final bool canBookingSettings;
+
+  /// Opens the doctor's pay plan («الحساب»).
+  final bool canSeePay;
+
+  /// The booking policy rows and their writes; null hides «الحجز والمتابعة».
+  final PolicyRepository? policies;
+
+  /// The clinic's follow-up rule (what a doctor and specialty without their own follow).
+  final FollowUpPolicy Function()? clinicFollowUp;
 
   /// "Dr X today" from the Today view (specs/011); null hides it.
   final DoctorDayActions? dayActions;

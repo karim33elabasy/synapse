@@ -5,9 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
-import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
-import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -29,14 +27,17 @@ import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
 import 'package:synapse/features/doctors/presentation/doctor_sheet.dart';
+import 'package:synapse/features/doctors/presentation/manager/doctor_booking_cubit.dart';
 import 'package:synapse/features/doctors/presentation/manager/doctor_cubits.dart';
-import 'package:synapse/features/doctors/presentation/widgets/doctor_follow_up_dialog.dart';
+import 'package:synapse/features/doctors/presentation/widgets/doctor_booking_tab.dart';
+import 'package:synapse/features/doctors/presentation/widgets/doctor_pay_tab.dart';
 import 'package:synapse/features/doctors/presentation/widgets/doctor_services_tab.dart';
 import 'package:synapse/features/doctors/presentation/widgets/working_hours_tab.dart';
 
-enum _ProfileTab { details, services, hours }
+enum _ProfileTab { details, services, hours, booking, pay }
 
-/// One doctor (specs/003 T093): header, then Details · Services and prices · Working hours.
+/// One doctor (specs/003 T093): header, then Details · Services and prices · Working hours · Booking and
+/// follow-up (review B item 3) · Pay.
 class DoctorProfileScreen extends StatefulWidget {
   const DoctorProfileScreen({
     required this.doctorId,
@@ -115,6 +116,13 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
               value: _ProfileTab.hours,
               label: DoctorsStrings.profileTabHours.tr(),
             ),
+            if (widget.actions.policies != null)
+              AppTab<_ProfileTab>(
+                value: _ProfileTab.booking,
+                label: DoctorsStrings.profileTabBooking.tr(),
+              ),
+            if (widget.actions.canSeePay)
+              AppTab<_ProfileTab>(value: _ProfileTab.pay, label: DoctorsStrings.profileTabPay.tr()),
           ],
           value: _tab,
           onChanged: (_ProfileTab v) => setState(() => _tab = v),
@@ -130,6 +138,16 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                 actions: widget.actions,
               ),
               _ProfileTab.hours => WorkingHoursTab(doctor: doctor, actions: widget.actions),
+              _ProfileTab.booking => BlocProvider<DoctorBookingCubit>(
+                key: ValueKey<String>('doctor_booking_${doctor.id}'),
+                create: (_) => DoctorBookingCubit(
+                  doctor: doctor,
+                  policies: widget.actions.policies!,
+                  watchBranches: widget.actions.watchBranchesUsecase,
+                ),
+                child: DoctorBookingTab(doctor: doctor, actions: widget.actions),
+              ),
+              _ProfileTab.pay => DoctorPayTab(doctor: doctor),
             },
           ),
         ),
@@ -156,33 +174,6 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
           label: DoctorsStrings.detailsNotes.tr(),
           value: doctor.notes ?? AppFormat.emptyValue,
         ),
-        _InfoRow(
-          label: BookingStrings.fuSpecialtyButton.tr(),
-          value: doctorFollowUpSummary(doctor),
-        ),
-        if (widget.actions.canManageDoctors && widget.actions.setFollowUpUsecase != null)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton(
-              key: const ValueKey<String>('doctor_follow_up'),
-              label: BookingStrings.fuDoctorButton.tr(),
-              variant: AppButtonVariant.ghost,
-              onPressed: () =>
-                  showDoctorFollowUpDialog(context, doctor: doctor, actions: widget.actions),
-            ),
-          ),
-        // How the doctor is paid (specs/015 T023).
-        if (widget.actions.canManageDoctors)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: AppButton(
-              key: const ValueKey<String>('doctor_pay'),
-              label: DoctorPayStrings.tabPlan.tr(),
-              icon: AppIcons.wallet,
-              variant: AppButtonVariant.ghost,
-              onPressed: () => context.go(AppRoutes.doctorPayOf(doctor.id)),
-            ),
-          ),
         if (widget.actions.dayActions?.absence != null && widget.branchId != null) ...<Widget>[
           const SizedBox(height: AppSizes.s16),
           DoctorAbsenceSection(

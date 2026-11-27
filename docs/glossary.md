@@ -6933,3 +6933,31 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `time.suggest.start` | بداية مواعيده {} | His start {} |
 | `time.suggest.end` | نهاية مواعيده {} | His end {} |
 | `time.suggest.now` | دلوقتي | Now |
+| `doctors.profile.tab_booking` | الحجز والمتابعة | Booking and follow-up |
+| `doctors.profile.tab_pay` | الحساب | Pay |
+| `doctors.booking.section_way` | طريقة الحجز | How patients book |
+| `doctors.booking.section_slots` | الخانات والعدد | Slots and numbers |
+| `doctors.booking.section_calls` | التأكيد والحضور | Confirming and attendance |
+| `doctors.booking.section_follow_up` | المتابعة | Follow-up |
+| `doctors.booking.src_doctor` | خاص بالدكتور | This doctor's own |
+| `doctors.booking.src_specialty` | من التخصص: {} | From the specialty: {} |
+| `doctors.booking.src_branch` | من الفرع: {} | From the branch: {} |
+| `doctors.booking.src_branch_any` | من الفرع | From the branch |
+| `doctors.booking.src_clinic` | من العيادة | From the clinic |
+| `doctors.booking.src_default` | الافتراضي | Default |
+| `doctors.booking.all_branches` | كل الفروع | All branches |
+| `doctors.booking.branch` | القواعد لـ | Rules for |
+| `doctors.booking.branch_desc` | القيمة اللي تتحدد لفرع بتتطبق فيه بس؛ «كل الفروع» بتحدد القاعدة العادية للدكتور. | A value set for one branch wins there; «All branches» sets the doctor's usual rule. |
+| `doctors.booking.read_only` | تغيير القواعد دي محتاج صلاحية «سياسات الحجز». | Changing these needs the «Booking policies» permission. |
+| `doctors.follow_up.src_specialty` | زي التخصص ({}) | Like the specialty ({}) |
+| `doctors.follow_up.src_clinic` | زي العيادة | Like the clinic |
+| `doctors.follow_up.inherit_shows` | {}: {} | {}: {} |
+| `doctors.follow_up.explain_auto` | تلقائي: أي حجز مع {} خلال {} يوم من آخر كشف بيتسجل متابعة لوحده — الاستقبال مش محتاجة تسأل. السعر: {}. | Automatic: any booking with {} within {} days of the last visit is a follow-up by itself — reception does not need to ask. Fee: {}. |
+| `doctors.follow_up.explain_doctor` | المتابعة بتتحسب بس لو الدكتور كتبها في آخر الكشف («متابعة لحد يوم …»). السعر: {}. | A follow-up counts only when the doctor writes it at the end of the visit («follow-up until …»). Fee: {}. |
+| `doctors.follow_up.explain_none` | مفيش متابعات: كل زيارة كشف جديد بسعره. | No follow-ups: every visit is a new one at its price. |
+| `doctors.pay_tab.title` | الدكتور بياخد حسابه إزاي | How the doctor is paid |
+| `doctors.pay_tab.body` | نسبة {} أو مبلغ ثابت أو الاتنين، وبتتحسب لما الفلوس تتقبض. افتحي الخطة عشان تشوفيها أو تغيريها. | {}'s share, fixed amount or both, worked out when money is collected. Open the plan to see or change it. |
+| `catalog.specialty.consult_price` | سعر الكشف | Consultation price |
+| `catalog.info.specialty_consult_price` | ده اللي المريض بيدفعه في الكشف الجديد في التخصص ده. سعر الدكتور أو الفرع لو متحدد بيفضل هو اللي يتطبق. لو سبتيه فاضي مفيش حاجة بتتغير. | What a patient pays for a new visit in this specialty. A doctor's or a branch's own price still wins where set. Left empty, nothing changes. |
+| `catalog.desc.specialty_consult_price` | بيتستخدم لما الزيارة تتفتح: سعر الكشف. | Used when a visit opens: the consultation's price. |
+| `catalog.specialty.consult_name` | كشف ({}) | Consultation ({}) |

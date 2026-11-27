@@ -6,72 +6,11 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
+import 'package:synapse/core/widgets/policy_key_row.dart';
 import 'package:synapse/features/settings/presentation/booking_policies/manager/booking_policies_cubit.dart';
 
-/// The translation key naming a level.
-String policyLevelKey(PolicyLevel l) => switch (l) {
-  PolicyLevel.institution => BookingPolicyStrings.bpInstitution,
-  PolicyLevel.branch => BookingPolicyStrings.bpBranch,
-  PolicyLevel.department => BookingPolicyStrings.bpDepartment,
-  PolicyLevel.doctor => BookingPolicyStrings.bpDoctor,
-};
-
-/// The translation key naming a policy key.
-String policyKeyLabelKey(PolicyKey k) => switch (k) {
-  PolicyKey.policy => BookingPolicyStrings.bpKeyPolicy,
-  PolicyKey.slotMinutes => BookingPolicyStrings.bpKeySlot,
-  PolicyKey.periodMax => BookingPolicyStrings.bpKeyPeriodMax,
-  PolicyKey.allowOver => BookingPolicyStrings.bpKeyAllowOver,
-  PolicyKey.overMax => BookingPolicyStrings.bpKeyOverMax,
-  PolicyKey.lateAfterMin => BookingPolicyStrings.bpKeyLate,
-  PolicyKey.followUpDays => BookingPolicyStrings.bpKeyFollowUp,
-  PolicyKey.queueRule => BookingPolicyStrings.bpKeyQueueRule,
-  PolicyKey.walkInsBetween => BookingPolicyStrings.bpKeyWalkInsBetween,
-  PolicyKey.workMode => BookingPolicyStrings.bpKeyWorkMode,
-  PolicyKey.waitLimitMin => BookingPolicyStrings.bpKeyWaitLimit,
-  PolicyKey.estimateTimes => BookingPolicyStrings.bpKeyEstimate,
-  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpKeyCutoff,
-  PolicyKey.confirmBookings => BookingPolicyStrings.bpKeyConfirm,
-  PolicyKey.attendanceCheck => BookingPolicyStrings.bpKeyAttendance,
-};
-
-/// The translation key of the explanation behind a policy key's info icon.
-String policyKeyInfoKey(PolicyKey k) => switch (k) {
-  PolicyKey.policy => BookingPolicyStrings.bpInfoPolicy,
-  PolicyKey.slotMinutes => BookingPolicyStrings.bpInfoSlot,
-  PolicyKey.periodMax => BookingPolicyStrings.bpInfoPeriodMax,
-  PolicyKey.allowOver => BookingPolicyStrings.bpInfoAllowOver,
-  PolicyKey.overMax => BookingPolicyStrings.bpInfoOverMax,
-  PolicyKey.lateAfterMin => BookingPolicyStrings.bpInfoLate,
-  PolicyKey.followUpDays => BookingPolicyStrings.bpInfoFollowUp,
-  PolicyKey.queueRule => BookingPolicyStrings.bpInfoQueueRule,
-  PolicyKey.walkInsBetween => BookingPolicyStrings.bpInfoWalkIns,
-  PolicyKey.workMode => BookingPolicyStrings.bpInfoWorkMode,
-  PolicyKey.waitLimitMin => BookingPolicyStrings.bpInfoWaitLimit,
-  PolicyKey.estimateTimes => BookingPolicyStrings.bpInfoEstimate,
-  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpInfoCutoff,
-  PolicyKey.confirmBookings => BookingPolicyStrings.bpInfoConfirm,
-  PolicyKey.attendanceCheck => BookingPolicyStrings.bpInfoAttendance,
-};
-
-/// The short line under each rule: where the app uses it.
-String policyKeyDescKey(PolicyKey k) => switch (k) {
-  PolicyKey.policy => BookingPolicyStrings.bpDescPolicy,
-  PolicyKey.slotMinutes => BookingPolicyStrings.bpDescSlot,
-  PolicyKey.periodMax => BookingPolicyStrings.bpDescPeriodMax,
-  PolicyKey.allowOver => BookingPolicyStrings.bpDescAllowOver,
-  PolicyKey.overMax => BookingPolicyStrings.bpDescOverMax,
-  PolicyKey.lateAfterMin => BookingPolicyStrings.bpDescLate,
-  PolicyKey.followUpDays => BookingPolicyStrings.bpDescFollowUp,
-  PolicyKey.queueRule => BookingPolicyStrings.bpDescQueueRule,
-  PolicyKey.walkInsBetween => BookingPolicyStrings.bpDescWalkIns,
-  PolicyKey.workMode => BookingPolicyStrings.bpDescWorkMode,
-  PolicyKey.waitLimitMin => BookingPolicyStrings.bpDescWaitLimit,
-  PolicyKey.estimateTimes => BookingPolicyStrings.bpDescEstimate,
-  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpDescCutoff,
-  PolicyKey.confirmBookings => BookingPolicyStrings.bpDescConfirm,
-  PolicyKey.attendanceCheck => BookingPolicyStrings.bpDescAttendance,
-};
+export 'package:synapse/core/widgets/policy_key_row.dart'
+    show policyKeyDescKey, policyKeyInfoKey, policyKeyLabelKey, policyLevelKey;
 
 /// Institution, then the branches, then each department with its doctors, then the doctors with no
 /// department. Each node lists the keys it sets itself.

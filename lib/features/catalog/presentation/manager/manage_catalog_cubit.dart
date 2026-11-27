@@ -39,9 +39,13 @@ class ManageCatalogCubit extends Cubit<ManageCatalogState> {
     required this.setServiceActiveUsecase,
     required this.setDepartmentActiveUsecase,
     this.setDepartmentFollowUpUsecase,
+    this.setConsultPriceUsecase,
   }) : super(const ManageCatalogState());
 
   final SetDepartmentFollowUpUsecase? setDepartmentFollowUpUsecase;
+
+  /// «سعر الكشف» on the specialty form; null hides the field.
+  final SetSpecialtyConsultPriceUsecase? setConsultPriceUsecase;
 
   /// Saves the specialty's follow-up policy (null = like the clinic).
   Future<void> setDepartmentFollowUp(

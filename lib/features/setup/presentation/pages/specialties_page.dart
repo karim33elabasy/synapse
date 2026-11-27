@@ -69,6 +69,7 @@ class SpecialtiesPage extends StatelessWidget {
         setServiceActiveUsecase: getIt(),
         setDepartmentActiveUsecase: getIt(),
         setDepartmentFollowUpUsecase: getIt(),
+        setConsultPriceUsecase: getIt(),
       ),
       savePrice: (String itemId, Money price) async {
         await getIt<SetClinicPriceUsecase>()(

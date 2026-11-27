@@ -146,6 +146,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       member: widget.member,
       createCubit: widget.createManageCubit,
       languageCode: context.locale.languageCode,
+      currency: _currency,
     );
     if (added != null && mounted) {
       context.read<CatalogListCubit>().filterDepartment(added.id);
@@ -526,6 +527,14 @@ class _ServicesPane extends StatelessWidget {
                     createCubit: createManageCubit,
                     languageCode: lang,
                     existing: d,
+                    currency: currency,
+                    consultPrice: state.services
+                        .where(
+                          (ServiceEntity s) =>
+                              s.departmentId == d.id && s.serviceType == ServiceType.consultation,
+                        )
+                        .firstOrNull
+                        ?.clinicPrice,
                   ),
                 ),
                 AppButton(

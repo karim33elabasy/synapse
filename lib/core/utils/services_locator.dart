@@ -1668,6 +1668,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetServiceActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDepartmentActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDepartmentFollowUpUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetSpecialtyConsultPriceUsecase(repo: getIt()));
   // Sync
   getIt.registerLazySingleton(() => WatchSyncStatusUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchSyncIssuesUsecase(repo: getIt()));

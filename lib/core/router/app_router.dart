@@ -34,6 +34,7 @@ import 'package:synapse/core/licence/domain/usecases/mark_reminded.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/licence/presentation/read_only_page.dart';
 import 'package:synapse/core/licence/presentation/widgets/grace_reminder_dialog.dart';
+import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
@@ -56,6 +57,7 @@ import 'package:synapse/core/sync/data/clinic_watch.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -977,6 +979,7 @@ abstract class AppRouter {
                             setServiceActiveUsecase: getIt(),
                             setDepartmentActiveUsecase: getIt(),
                             setDepartmentFollowUpUsecase: getIt(),
+                            setConsultPriceUsecase: getIt(),
                           ),
                           createPriceCubit: () => PriceEntryCubit(
                             watchServicesUsecase: getIt(),
@@ -2431,12 +2434,14 @@ abstract class AppRouter {
             ctx,
             member: _currentMember(c),
             languageCode: ctx.locale.languageCode,
+            currency: CurrencyCode.of(getIt<ClinicRulesWatcher>().current.currency),
             createCubit: () => ManageCatalogCubit(
               saveServiceUsecase: getIt(),
               saveDepartmentUsecase: getIt(),
               setServiceActiveUsecase: getIt(),
               setDepartmentActiveUsecase: getIt(),
               setDepartmentFollowUpUsecase: getIt(),
+              setConsultPriceUsecase: getIt(),
             ),
           )
         : null,
@@ -2456,6 +2461,18 @@ abstract class AppRouter {
     watchBranchWeekUsecase: getIt(),
     watchSyncStatusUsecase: getIt(),
     setFollowUpUsecase: getIt(),
+    canBookingSettings: lock && _can(c, Permission.bookingSettings),
+    canSeePay: lock && (_can(c, Permission.doctorsManage) || _can(c, Permission.doctorsPay)),
+    policies: getIt.isRegistered<PolicyRepository>() ? getIt<PolicyRepository>() : null,
+    clinicFollowUp: () {
+      final BookingSettings b = getIt<ClinicRulesWatcher>().current.booking;
+      return FollowUpPolicy(
+        mode: FollowUpMode.fromValue(b.followUpMode) ?? FollowUpMode.auto,
+        days: b.followUpDays,
+        fee: FollowUpFee.fromValue(b.followUpFee) ?? FollowUpFee.free,
+        maxFree: b.followUpMaxFree,
+      );
+    },
     dayActions: DoctorDayActions(
       member: lock ? _currentMember(c) : null,
       canManage: lock && _can(c, Permission.appointmentsManage),

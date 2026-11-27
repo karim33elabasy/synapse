@@ -5,23 +5,40 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
+import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 
 /// Saves a specialty; the id on success.
 typedef SaveSpecialty = Future<Either<Failure, String>> Function(SaveDepartmentParams params);
+
+/// After the specialty is saved: its consultation price (null: unchanged) and its follow-up rule (review B
+/// item 2). [followUpChanged] is false when the rule was left as it was.
+typedef SaveSpecialtyExtras =
+    Future<Failure?> Function(
+      String departmentId,
+      String name, {
+      Money? consultPrice,
+      required bool followUpChanged,
+      FollowUpPolicy? followUp,
+    });
 
 /// The ONE specialty form (review B item 2): the doctor form, the service form, the catalog and
 /// Settings / setup "Other" all use it. The Arabic name is required, the English one optional, and
@@ -33,6 +50,9 @@ Future<DepartmentEntity?> showSpecialtyForm(
   required CurrentMember? member,
   DepartmentEntity? existing,
   int colorIndex = 0,
+  SaveSpecialtyExtras? saveExtras,
+  CurrencyCode? currency,
+  Money? consultPrice,
 }) {
   return showAppDialog<DepartmentEntity>(
     context,
@@ -41,6 +61,9 @@ Future<DepartmentEntity?> showSpecialtyForm(
       member: member,
       existing: existing,
       colorIndex: existing?.colorIndex ?? colorIndex,
+      saveExtras: saveExtras,
+      currency: currency,
+      consultPrice: consultPrice,
     ),
   );
 }
@@ -51,9 +74,19 @@ class _SpecialtyForm extends StatefulWidget {
     required this.member,
     required this.colorIndex,
     this.existing,
+    this.saveExtras,
+    this.currency,
+    this.consultPrice,
   });
 
   final SaveSpecialty save;
+
+  /// Saves the consultation price and the follow-up rule; null hides both (no catalog rights here).
+  final SaveSpecialtyExtras? saveExtras;
+  final CurrencyCode? currency;
+
+  /// The consultation's clinic price today (null: none yet).
+  final Money? consultPrice;
   final CurrentMember? member;
   final DepartmentEntity? existing;
   final int colorIndex;
@@ -70,6 +103,10 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
     text: widget.existing?.nameI18n['en'] ?? '',
   );
   late int _color = widget.colorIndex;
+  late Money? _price = widget.consultPrice;
+  late FollowUpPolicy? _followUp = FollowUpPolicy.fromMap(widget.existing?.followUp);
+  bool _followUpTouched = false;
+  bool _followUpValid = true;
   bool _busy = false;
   bool _arMissing = false;
   Failure? _failure;
@@ -113,6 +150,30 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
     if (!mounted) {
       return;
     }
+    final String? savedId = r.fold((_) => null, (String id) => id);
+    final SaveSpecialtyExtras? extras = widget.saveExtras;
+    if (savedId != null && extras != null) {
+      final bool priceChanged = _price != null && _price != widget.consultPrice;
+      if (priceChanged || (_followUpTouched && _followUpValid)) {
+        final Failure? f = await extras(
+          savedId,
+          ar,
+          consultPrice: priceChanged ? _price : null,
+          followUpChanged: _followUpTouched && _followUpValid,
+          followUp: _followUp,
+        );
+        if (!mounted) {
+          return;
+        }
+        if (f != null) {
+          setState(() {
+            _busy = false;
+            _failure = f;
+          });
+          return;
+        }
+      }
+    }
     r.fold(
       (Failure f) => setState(() {
         _busy = false;
@@ -126,7 +187,7 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
           colorIndex: _color,
           isActive: widget.existing?.isActive ?? true,
           presetKey: widget.existing?.presetKey,
-          followUp: widget.existing?.followUp,
+          followUp: _followUpTouched ? _followUp?.toMap() : widget.existing?.followUp,
         ),
       ),
     );
@@ -170,6 +231,28 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
             value: _color,
             onChanged: (int c) => setState(() => _color = c),
           ),
+          if (widget.saveExtras != null && widget.currency != null) ...<Widget>[
+            AppMoneyField(
+              key: const ValueKey<String>('specialty_consult_price'),
+              currency: widget.currency!,
+              initial: widget.consultPrice,
+              label: CatalogStrings.specialtyConsultPrice.tr(),
+              help: CatalogStrings.infoSpecialtyConsultPrice.tr(),
+              description: CatalogStrings.descSpecialtyConsultPrice.tr(),
+              onChanged: (Money? m) => _price = m,
+            ),
+            FollowUpFields(
+              key: const ValueKey<String>('specialty_follow_up'),
+              initial: _followUp,
+              inheritLabel: BookingStrings.fuInheritClinic.tr(),
+              enabled: !_busy,
+              onChanged: (FollowUpPolicy? p, {required bool valid}) {
+                _followUp = p;
+                _followUpValid = valid;
+                _followUpTouched = true;
+              },
+            ),
+          ],
         ],
       ),
       actions: <Widget>[

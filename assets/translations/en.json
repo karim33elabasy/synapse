@@ -1530,7 +1530,8 @@
       "show_off": "Also lists the services and specialties you turned off, so you can turn one back on.",
       "bulk_set_all": "Every service in this group gets this price, including the ones without a price. You see the old and new prices before anything is saved.",
       "exceptions_doctor": "A doctor's own price is used in every branch and wins over the branch and clinic prices.",
-      "slots": "A booking of this service takes this many of the doctor's slots in a row. With 15-minute slots, 2 slots booked at 6:00 end at 6:30. «Automatic» works it out from the length (at most 4)."
+      "slots": "A booking of this service takes this many of the doctor's slots in a row. With 15-minute slots, 2 slots booked at 6:00 end at 6:30. «Automatic» works it out from the length (at most 4).",
+      "specialty_consult_price": "What a patient pays for a new visit in this specialty. A doctor's or a branch's own price still wins where set. Left empty, nothing changes."
     },
     "desc": {
       "name": "Shown when booking and when the visit is recorded.",
@@ -1549,7 +1550,8 @@
       "bulk_rounding": "Rounds each new price to a tidy number.",
       "bulk_note": "Kept in the price history of every changed service.",
       "diag_name": "Offered as a quick choice when a visit is recorded.",
-      "slots": "Used in booking: how long the appointment blocks the doctor."
+      "slots": "Used in booking: how long the appointment blocks the doctor.",
+      "specialty_consult_price": "Used when a visit opens: the consultation's price."
     },
     "exceptions": {
       "title": "Prices of {}",
@@ -1601,6 +1603,10 @@
       "slots": "Slots per booking",
       "slots_auto": "Automatic",
       "slots_n": "{} slots"
+    },
+    "specialty": {
+      "consult_price": "Consultation price",
+      "consult_name": "Consultation ({})"
     }
   },
   "money": {
@@ -1709,7 +1715,9 @@
       "turn_off": "Mark as no longer working",
       "turn_on": "Working here again",
       "turn_off_title": "Mark as no longer working?",
-      "turn_off_body": "The doctor stays in the records and can be turned back on."
+      "turn_off_body": "The doctor stays in the records and can be turned back on.",
+      "tab_booking": "Booking and follow-up",
+      "tab_pay": "Pay"
     },
     "details": {
       "phone": "Phone",
@@ -2141,6 +2149,34 @@
       "preview_none": "No booked patient is affected.",
       "preview_listed": "{} outside the new hours: you decide for each after saving",
       "preview_later": "{} will be told the new start"
+    },
+    "booking": {
+      "section_way": "How patients book",
+      "section_slots": "Slots and numbers",
+      "section_calls": "Confirming and attendance",
+      "section_follow_up": "Follow-up",
+      "src_doctor": "This doctor's own",
+      "src_specialty": "From the specialty: {}",
+      "src_branch": "From the branch: {}",
+      "src_branch_any": "From the branch",
+      "src_clinic": "From the clinic",
+      "src_default": "Default",
+      "all_branches": "All branches",
+      "branch": "Rules for",
+      "branch_desc": "A value set for one branch wins there; «All branches» sets the doctor's usual rule.",
+      "read_only": "Changing these needs the «Booking policies» permission."
+    },
+    "follow_up": {
+      "src_specialty": "Like the specialty ({})",
+      "src_clinic": "Like the clinic",
+      "inherit_shows": "{}: {}",
+      "explain_auto": "Automatic: any booking with {} within {} days of the last visit is a follow-up by itself — reception does not need to ask. Fee: {}.",
+      "explain_doctor": "A follow-up counts only when the doctor writes it at the end of the visit («follow-up until …»). Fee: {}.",
+      "explain_none": "No follow-ups: every visit is a new one at its price."
+    },
+    "pay_tab": {
+      "title": "How the doctor is paid",
+      "body": "{}'s share, fixed amount or both, worked out when money is collected. Open the plan to see or change it."
     }
   },
   "booking": {

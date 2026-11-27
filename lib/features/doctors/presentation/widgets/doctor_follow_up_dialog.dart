@@ -24,17 +24,20 @@ Future<void> showDoctorFollowUpDialog(
   BuildContext context, {
   required DoctorEntity doctor,
   required DoctorActions actions,
+  String? inheritHint,
 }) {
   return showDialog<void>(
     context: context,
     barrierColor: context.colors.scrim,
-    builder: (_) => _DoctorFollowUpDialog(doctor: doctor, actions: actions),
+    builder: (_) =>
+        _DoctorFollowUpDialog(doctor: doctor, actions: actions, inheritHint: inheritHint),
   );
 }
 
-/// One plain line for the profile: what the doctor's rule is.
-String doctorFollowUpSummary(DoctorEntity doctor) {
-  final FollowUpPolicy? p = FollowUpPolicy.fromMap(doctor.followUp);
+/// One plain line for the profile: what the doctor's rule is ([inForce]: the rule in force when the doctor
+/// follows the specialty or the clinic, so the line says the real rule, not only «زي التخصص»).
+String doctorFollowUpSummary(DoctorEntity doctor, {FollowUpPolicy? inForce}) {
+  final FollowUpPolicy? p = FollowUpPolicy.fromMap(doctor.followUp) ?? inForce;
   if (p == null) {
     return BookingStrings.fuInheritSpecialty.tr();
   }
@@ -55,10 +58,13 @@ String doctorFollowUpSummary(DoctorEntity doctor) {
 }
 
 class _DoctorFollowUpDialog extends StatefulWidget {
-  const _DoctorFollowUpDialog({required this.doctor, required this.actions});
+  const _DoctorFollowUpDialog({required this.doctor, required this.actions, this.inheritHint});
 
   final DoctorEntity doctor;
   final DoctorActions actions;
+
+  /// What «زي التخصص» means right now (the specialty's or the clinic's rule, with its numbers).
+  final String? inheritHint;
 
   @override
   State<_DoctorFollowUpDialog> createState() => _DoctorFollowUpDialogState();
@@ -111,7 +117,7 @@ class _DoctorFollowUpDialogState extends State<_DoctorFollowUpDialog> {
           child: FollowUpFields(
             initial: _policy,
             inheritLabel: BookingStrings.fuInheritSpecialty.tr(),
-            inheritHint: BookingStrings.fuInheritSpecialtyHint.tr(),
+            inheritHint: widget.inheritHint ?? BookingStrings.fuInheritSpecialtyHint.tr(),
             enabled: !_busy,
             onChanged: (FollowUpPolicy? p, {required bool valid}) {
               _policy = p;

@@ -153,8 +153,10 @@ class BookingPoliciesState extends Equatable {
     return switch (n.level) {
       PolicyLevel.institution => true,
       PolicyLevel.branch => r.branchId == n.id,
-      PolicyLevel.department => r.departmentId == n.id,
-      PolicyLevel.doctor => r.doctorId == n.id,
+      // The tree edits the all-branches values; a doctor's or specialty's value for one branch is the
+      // doctor's booking tab's.
+      PolicyLevel.department => r.departmentId == n.id && r.branchId == null,
+      PolicyLevel.doctor => r.doctorId == n.id && r.branchId == null,
     };
   }
 

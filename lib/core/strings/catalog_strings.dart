@@ -239,4 +239,8 @@ abstract class CatalogStrings {
   static const String descSlots = 'catalog.desc.slots';
   static const String slotsAuto = 'catalog.service.slots_auto';
   static const String slotsN = 'catalog.service.slots_n';
+  static const String specialtyConsultPrice = 'catalog.specialty.consult_price';
+  static const String infoSpecialtyConsultPrice = 'catalog.info.specialty_consult_price';
+  static const String descSpecialtyConsultPrice = 'catalog.desc.specialty_consult_price';
+  static const String consultName = 'catalog.specialty.consult_name';
 }
