@@ -6,6 +6,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
 import 'package:synapse/features/expenses/domain/account_expense_total.dart';
@@ -233,6 +234,7 @@ class LocalExpensesDatasource {
     String? reversesExpenseId,
     String? reason,
     String? photoPath,
+    String? photoLocalPath,
     String? invoiceLineId,
   }) => db.writeTransaction((DbTransaction tx) async {
     String? clean(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
@@ -259,6 +261,21 @@ class LocalExpensesDatasource {
       ExpensesCols.recordedBy: identity.memberId,
       ExpensesCols.invoiceLineId: invoiceLineId,
     });
+    // The bill photo's place in the upload line, in the same transaction (review C item 18).
+    if (photoPath != null && photoLocalPath != null) {
+      final DbRow? stamp = await tx.getOptional(
+        'SELECT ${CommonCols.createdAt} AS at FROM ${Tables.expenses} WHERE id = ?',
+        <Object?>[saved],
+      );
+      await UploadQueue.enqueueIn(
+        tx,
+        path: photoPath,
+        localPath: photoLocalPath,
+        entity: Tables.expenses,
+        entityId: saved,
+        now: (stamp?['at'] as String?) ?? spentAt,
+      );
+    }
     // A lab bill linked to a patient's service corrects the doctor's share on its day (specs/015
     // T028); reversing it takes the correction back.
     final EarningsHook hook = EarningsHook(orgId: identity.orgId);

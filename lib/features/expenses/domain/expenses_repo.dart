@@ -15,6 +15,7 @@ class RecordExpenseParams {
     this.cashDayId,
     this.approvalId,
     this.photoPath,
+    this.photoLocalPath,
   });
 
   final String id;
@@ -28,6 +29,9 @@ class RecordExpenseParams {
 
   /// `<org>/expenses/<id>.jpg` when a photo goes with it (uploaded later).
   final String? photoPath;
+
+  /// The photo's copy on this PC: queued for upload in the same transaction as the expense.
+  final String? photoLocalPath;
 }
 
 /// Reverses one expense with a reason (a negative row on today's date).

@@ -364,13 +364,14 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
         cashDayId: state.drawer ? state.openDayId : null,
         approvalId: state.approvalId,
         photoPath: photoPath,
+        photoLocalPath: local,
       ),
     );
     await r.fold((Failure f) async => _emit(state.copyWith(busy: false, failure: () => f)), (
       String id,
     ) async {
       if (local != null && photoPath != null) {
-        await uploads!.enqueue(path: photoPath, localPath: local, entity: 'expenses', entityId: id);
+        uploads!.kick();
       }
       final ExpenseTemplate? t = template;
       if (t != null && state.useAmountFromNow && amountChanged) {

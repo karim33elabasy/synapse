@@ -260,6 +260,7 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
         cashDayId: day.dayId,
         approvalId: approvalId,
         photoPath: photoPath,
+        photoLocalPath: local,
       ),
     );
     final Failure? failure = r.fold((Failure f) => f, (_) => null);
@@ -268,7 +269,7 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
       return null;
     }
     if (local != null && photoPath != null) {
-      await uploads!.enqueue(path: photoPath, localPath: local, entity: 'expenses', entityId: id);
+      uploads!.kick();
     }
     final DateTime now = clock.now();
     final Expense saved = Expense(

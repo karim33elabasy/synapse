@@ -98,14 +98,40 @@ class UploadQueue {
   }) async {
     final String now = clock.now().toUtc().toIso8601String();
     await db.writeTransaction(
-      (DbTransaction tx) => tx.executeLocal(
-        'INSERT INTO ${Tables.uploadQueue} (id, ${UploadQueueCols.bucket}, ${UploadQueueCols.path}, '
-        '${UploadQueueCols.localPath}, ${UploadQueueCols.entity}, ${UploadQueueCols.entityId}, '
-        '${UploadQueueCols.attempts}, ${UploadQueueCols.nextAt}, ${UploadQueueCols.createdAt}) '
-        'VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
-        <Object?>[_uuid.v4(), bucket, path, localPath, entity, entityId, now, now],
+      (DbTransaction tx) => enqueueIn(
+        tx,
+        path: path,
+        localPath: localPath,
+        entity: entity,
+        entityId: entityId,
+        bucket: bucket,
+        now: now,
       ),
     );
+    kick();
+  }
+
+  /// The queue row for a kept file, written inside the caller's transaction, so the row that names
+  /// the file and its place in line are saved together or not at all (review C item 18: a crash
+  /// between the two left `photo_path` pointing at nothing). Call [kick] after the commit.
+  static Future<void> enqueueIn(
+    DbTransaction tx, {
+    required String path,
+    required String localPath,
+    required String entity,
+    required String entityId,
+    required String now,
+    String bucket = clinicFiles,
+  }) => tx.executeLocal(
+    'INSERT INTO ${Tables.uploadQueue} (id, ${UploadQueueCols.bucket}, ${UploadQueueCols.path}, '
+    '${UploadQueueCols.localPath}, ${UploadQueueCols.entity}, ${UploadQueueCols.entityId}, '
+    '${UploadQueueCols.attempts}, ${UploadQueueCols.nextAt}, ${UploadQueueCols.createdAt}) '
+    'VALUES (?, ?, ?, ?, ?, ?, 0, ?, ?)',
+    <Object?>[_uuid.v4(), bucket, path, localPath, entity, entityId, now, now],
+  );
+
+  /// Sends what is due now when online (after a row was queued by [enqueueIn]).
+  void kick() {
     if (_online) {
       unawaited(runDue());
     }
