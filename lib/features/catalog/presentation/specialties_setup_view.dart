@@ -14,6 +14,7 @@ import 'package:synapse/features/catalog/domain/entities/preset_plan.dart';
 import 'package:synapse/features/catalog/domain/entities/specialty_change.dart';
 import 'package:synapse/features/catalog/presentation/manager/specialty_setup_cubit.dart';
 import 'package:synapse/features/catalog/presentation/name_dialog.dart';
+import 'package:synapse/features/catalog/presentation/specialty_form.dart';
 import 'package:synapse/features/catalog/presentation/specialty_review.dart';
 import 'package:synapse/features/catalog/presentation/specialty_tiles.dart';
 
@@ -85,13 +86,11 @@ class SpecialtiesSetupView extends StatelessWidget {
 
   Future<void> _onOther(BuildContext context, PresetSpecialty s) async {
     final SpecialtySetupCubit cubit = context.read<SpecialtySetupCubit>();
-    final String lang = context.locale.languageCode;
-    await showNameDialog(
+    await showSpecialtyForm(
       context,
-      title: CatalogStrings.specialtyOtherTitle.tr(),
-      label: CatalogStrings.fieldName.tr(),
-      help: CatalogStrings.specialtyOtherHelp.tr(),
-      onSave: (String name) => cubit.addOther(name, lang, s.colorIndex),
+      member: cubit.member,
+      colorIndex: s.colorIndex,
+      save: cubit.addOther,
     );
   }
 

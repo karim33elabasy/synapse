@@ -260,6 +260,15 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
       context,
       departments: departments,
       actions: widget.actions,
+      departmentsLive: context
+          .read<DepartmentsCubit>()
+          .stream
+          .map(
+            (StreamState<List<DepartmentEntity>> s) =>
+                s is SuccessStreamState<List<DepartmentEntity>> ? s.data : null,
+          )
+          .where((List<DepartmentEntity>? l) => l != null)
+          .cast<List<DepartmentEntity>>(),
       doctor: doctor,
     );
     if (id != null && context.mounted) {

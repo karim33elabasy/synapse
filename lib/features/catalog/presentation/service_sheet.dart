@@ -7,7 +7,6 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
-import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
@@ -15,10 +14,8 @@ import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
-import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
-import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -28,6 +25,7 @@ import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/presentation/item_cost_field.dart';
 import 'package:synapse/features/catalog/presentation/manager/manage_catalog_cubit.dart';
+import 'package:synapse/features/catalog/presentation/specialty_form.dart';
 
 /// Saves the clinic price of a just-saved service (null clears nothing: no price given).
 typedef SaveServicePrice = Future<void> Function(String itemId, Money price);
@@ -45,6 +43,7 @@ Future<void> showServiceSheet(
   String? departmentId,
   CurrencyCode? currency,
   SaveServicePrice? savePrice,
+  Stream<List<DepartmentEntity>>? departmentsLive,
 }) {
   return showAppSideSheet<void>(
     context,
@@ -53,6 +52,7 @@ Future<void> showServiceSheet(
         create: (_) => createCubit(),
         child: _ServiceForm(
           departments: departments,
+          departmentsLive: departmentsLive,
           languageCode: languageCode,
           member: member,
           existing: existing,
@@ -67,24 +67,35 @@ Future<void> showServiceSheet(
   );
 }
 
-/// A small dialog for a new specialty, or to rename one: its name in both languages. Returns the
-/// specialty's id when saved. It always works on its own cubit, so saving it never closes or
-/// shuts down the sheet that opened it.
-Future<String?> showSpecialtyDialog(
+/// The specialty form (new, or rename) on its own: [showSpecialtyForm], saved through a fresh
+/// [ManageCatalogCubit]'s use case, so saving it never closes the sheet that opened it. Returns the
+/// saved specialty with its names.
+Future<DepartmentEntity?> showSpecialtyDialog(
   BuildContext context, {
   required CurrentMember? member,
   required ManageCatalogCubit Function() createCubit,
   required String languageCode,
   DepartmentEntity? existing,
 }) {
-  return showDialog<String>(
-    context: context,
-    builder: (BuildContext dialogContext) => BlocProvider<ManageCatalogCubit>(
-      create: (_) => createCubit(),
-      child: _SpecialtyForm(languageCode: languageCode, member: member, existing: existing),
-    ),
-  );
+  final ManageCatalogCubit cubit = createCubit();
+  return showSpecialtyForm(
+    context,
+    member: member,
+    existing: existing,
+    save: (SaveDepartmentParams p) => cubit.saveDepartmentUsecase(params: p),
+  ).whenComplete(cubit.close);
 }
+
+/// Keeps a picker's specialties live (review B item 2: no snapshot list): [live] replaces the list
+/// as it changes; a specialty just added here stays until the live list has it.
+List<DepartmentEntity> mergeDepartments(
+  List<DepartmentEntity> live,
+  List<DepartmentEntity> pending,
+) => <DepartmentEntity>[
+  ...live,
+  for (final DepartmentEntity d in pending)
+    if (!live.any((DepartmentEntity l) => l.id == d.id)) d,
+];
 
 const List<int> _lengths = <int>[15, 20, 30, 45, 60];
 
@@ -99,9 +110,13 @@ class _ServiceForm extends StatefulWidget {
     this.departmentId,
     this.currency,
     this.savePrice,
+    this.departmentsLive,
   });
 
   final List<DepartmentEntity> departments;
+
+  /// The specialties as they change (a new one, a rename): the picker follows them.
+  final Stream<List<DepartmentEntity>>? departmentsLive;
   final String languageCode;
   final CurrentMember? member;
   final ServiceEntity? existing;
@@ -121,6 +136,10 @@ class _ServiceFormState extends State<_ServiceForm> {
   late final TextEditingController _minutes;
   late final TextEditingController _code;
   late List<DepartmentEntity> _departments;
+  StreamSubscription<List<DepartmentEntity>>? _live;
+
+  /// Specialties added from this form that the live list has not shown yet.
+  final List<DepartmentEntity> _pending = <DepartmentEntity>[];
   late String? _departmentId;
   late ServiceType _type;
   late int _length;
@@ -136,6 +155,11 @@ class _ServiceFormState extends State<_ServiceForm> {
     super.initState();
     final ServiceEntity? e = widget.existing;
     _departments = widget.departments;
+    _live = widget.departmentsLive?.listen((List<DepartmentEntity> l) {
+      if (mounted) {
+        setState(() => _departments = mergeDepartments(l, _pending));
+      }
+    });
     _name = TextEditingController(text: e?.name ?? '');
     _other = TextEditingController(text: e?.nameI18n[_otherCode] ?? '');
     _length = e?.durationMin ?? 30;
@@ -165,6 +189,7 @@ class _ServiceFormState extends State<_ServiceForm> {
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _name.dispose();
     _other.dispose();
     _minutes.dispose();
@@ -196,31 +221,20 @@ class _ServiceFormState extends State<_ServiceForm> {
   }
 
   Future<void> _addSpecialty() async {
-    final String? id = await showSpecialtyDialog(
+    final DepartmentEntity? added = await showSpecialtyDialog(
       context,
       member: widget.member,
       languageCode: widget.languageCode,
       createCubit: widget.createCubit,
     );
-    if (id == null || !mounted) {
+    if (added == null || !mounted) {
       return;
     }
-    // The new specialty reaches the list through the live query; show it at once meanwhile.
-    final bool known = _departments.any((DepartmentEntity d) => d.id == id);
+    // Shown at once with the name just typed; the live list replaces it when it arrives.
     setState(() {
-      _departmentId = id;
-      if (!known) {
-        _departments = <DepartmentEntity>[
-          ..._departments,
-          DepartmentEntity(
-            id: id,
-            name: CatalogStrings.newSpecialty.tr(),
-            nameI18n: const <String, String>{},
-            colorIndex: 0,
-            isActive: true,
-          ),
-        ];
-      }
+      _departmentId = added.id;
+      _pending.add(added);
+      _departments = mergeDepartments(_departments, _pending);
     });
   }
 
@@ -433,175 +447,6 @@ class _ServiceFormState extends State<_ServiceForm> {
           ),
         );
       },
-    );
-  }
-}
-
-class _SpecialtyForm extends StatefulWidget {
-  const _SpecialtyForm({required this.languageCode, required this.member, this.existing});
-
-  final String languageCode;
-  final CurrentMember? member;
-  final DepartmentEntity? existing;
-
-  @override
-  State<_SpecialtyForm> createState() => _SpecialtyFormState();
-}
-
-class _SpecialtyFormState extends State<_SpecialtyForm> {
-  late final TextEditingController _name = TextEditingController(
-    text: widget.existing?.displayName(widget.languageCode) ?? '',
-  );
-  late final TextEditingController _other = TextEditingController(
-    text: widget.existing?.nameI18n[_otherCode] ?? '',
-  );
-  late int _color = widget.existing?.colorIndex ?? 0;
-
-  String get _otherCode => widget.languageCode == 'ar' ? 'en' : 'ar';
-
-  @override
-  void dispose() {
-    _name.dispose();
-    _other.dispose();
-    super.dispose();
-  }
-
-  void _save(ManageCatalogCubit cubit) {
-    final String name = _name.text.trim();
-    final String other = _other.text.trim();
-    unawaited(
-      cubit.saveDepartment(
-        SaveDepartmentParams(
-          id: widget.existing?.id,
-          name: name,
-          nameI18n: <String, String>{
-            ...?widget.existing?.nameI18n,
-            widget.languageCode: name,
-            if (other.isNotEmpty) _otherCode: other,
-          },
-          colorIndex: _color,
-          member: widget.member,
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return BlocConsumer<ManageCatalogCubit, ManageCatalogState>(
-      listenWhen: (ManageCatalogState a, ManageCatalogState b) => a.savedId != b.savedId,
-      listener: (BuildContext context, ManageCatalogState state) {
-        if (state.savedId != null) {
-          Navigator.of(context).pop(state.savedId);
-        }
-      },
-      builder: (BuildContext context, ManageCatalogState state) {
-        final ManageCatalogCubit cubit = context.read<ManageCatalogCubit>();
-        return AppDialog(
-          title:
-              (widget.existing == null
-                      ? CatalogStrings.newSpecialty
-                      : CatalogStrings.editSpecialtyTitle)
-                  .tr(),
-          body: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            spacing: AppSizes.s12,
-            children: <Widget>[
-              if (state.failure != null)
-                AppStatusChip(label: state.failure!.messageKey.tr(), tone: AppTone.danger),
-              AppTextField(
-                key: const ValueKey<String>('specialty_name'),
-                controller: _name,
-                label: CatalogStrings.fieldName.tr(),
-                help: CatalogStrings.infoSpecialtyName.tr(),
-                description: CatalogStrings.descSpecialtyName.tr(),
-                autofocus: true,
-                onSubmitted: (_) => _save(cubit),
-              ),
-              AppTextField(
-                key: const ValueKey<String>('specialty_other_name'),
-                controller: _other,
-                label: CatalogStrings.otherLanguageName.tr(
-                  args: <String>[_otherCode.toUpperCase()],
-                ),
-                help: CatalogStrings.infoOtherName.tr(),
-                description: CatalogStrings.descOtherName.tr(),
-                ltr: _otherCode == 'en',
-              ),
-              _ColorPicker(
-                key: const ValueKey<String>('specialty_color'),
-                value: _color,
-                onChanged: (int c) => setState(() => _color = c),
-              ),
-            ],
-          ),
-          actions: <Widget>[
-            AppButton(
-              label: CommonStrings.back.tr(),
-              variant: AppButtonVariant.ghost,
-              onPressed: () => Navigator.of(context).pop(),
-            ),
-            AppButton(
-              key: const ValueKey<String>('specialty_save'),
-              label: CatalogStrings.saveSpecialty.tr(),
-              isLoading: state.busy,
-              onPressed: state.busy ? null : () => _save(cubit),
-            ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-/// The specialty colours as round swatches; the chosen one has a ring and a check.
-class _ColorPicker extends StatelessWidget {
-  const _ColorPicker({required this.value, required this.onChanged, super.key});
-
-  final int value;
-  final ValueChanged<int> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      spacing: AppSizes.s8,
-      children: <Widget>[
-        AppInfoLabel(
-          label: CatalogStrings.specialtyColor.tr(),
-          help: CatalogStrings.infoColor.tr(),
-          description: CatalogStrings.descColor.tr(),
-          style: context.type.label,
-        ),
-        Wrap(
-          spacing: AppSizes.s8,
-          runSpacing: AppSizes.s8,
-          children: <Widget>[
-            for (int i = 0; i < AppColors.departmentHues.length; i++)
-              AppPressable(
-                key: ValueKey<String>('specialty_color_$i'),
-                semanticLabel: '${CatalogStrings.specialtyColor.tr()} ${i + 1}',
-                radius: AppSizes.s16,
-                onPressed: () => onChanged(i),
-                builder: (BuildContext _, PressState _) => Container(
-                  width: AppSizes.s32,
-                  height: AppSizes.s32,
-                  decoration: BoxDecoration(
-                    color: AppColors.departmentHues[i],
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: i == value ? c.textPrimary : c.surface,
-                      width: i == value ? 3 : 1,
-                    ),
-                  ),
-                  child: i == value ? Icon(AppIcons.check, size: 16, color: c.surface) : null,
-                ),
-              ),
-          ],
-        ),
-      ],
     );
   }
 }

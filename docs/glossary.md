@@ -6794,3 +6794,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.shift.preview_none` | مفيش مريض محجوز هيتأثر. | No booked patient is affected. |
 | `doctors.shift.preview_listed` | {} برّه المواعيد الجديدة: هتقرري لكل واحد بعد الحفظ | {} outside the new hours: you decide for each after saving |
 | `doctors.shift.preview_later` | {} هنبلّغهم بميعاد البداية الجديد | {} will be told the new start |
+| `catalog.specialty_form.name_ar` | الاسم بالعربي | Name in Arabic |
+| `catalog.specialty_form.name_en` | الاسم بالإنجليزي (اختياري) | Name in English (optional) |
+| `catalog.specialty_form.name_ar_needed` | اكتبي اسم التخصص بالعربي | Write the specialty's name in Arabic |

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -14,6 +16,7 @@ import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/presentation/service_sheet.dart' show mergeDepartments;
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
@@ -25,18 +28,31 @@ Future<String?> showDoctorSheet(
   required List<DepartmentEntity> departments,
   required DoctorActions actions,
   DoctorEntity? doctor,
+  Stream<List<DepartmentEntity>>? departmentsLive,
 }) {
   return showAppSideSheet<String>(
     context,
-    builder: (BuildContext _) =>
-        _DoctorForm(departments: departments, actions: actions, doctor: doctor),
+    builder: (BuildContext _) => _DoctorForm(
+      departments: departments,
+      departmentsLive: departmentsLive,
+      actions: actions,
+      doctor: doctor,
+    ),
   );
 }
 
 class _DoctorForm extends StatefulWidget {
-  const _DoctorForm({required this.departments, required this.actions, this.doctor});
+  const _DoctorForm({
+    required this.departments,
+    required this.actions,
+    this.doctor,
+    this.departmentsLive,
+  });
 
   final List<DepartmentEntity> departments;
+
+  /// The specialties as they change: the picker follows them (review B item 2).
+  final Stream<List<DepartmentEntity>>? departmentsLive;
   final DoctorActions actions;
   final DoctorEntity? doctor;
 
@@ -57,29 +73,36 @@ class _DoctorFormState extends State<_DoctorForm> {
   static List<DepartmentEntity> _activeOf(List<DepartmentEntity> l) =>
       l.where((DepartmentEntity d) => d.isActive).toList();
 
+  StreamSubscription<List<DepartmentEntity>>? _live;
+
+  /// Specialties added from this form that the live list has not shown yet.
+  final List<DepartmentEntity> _pending = <DepartmentEntity>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _live = widget.departmentsLive?.listen((List<DepartmentEntity> l) {
+      if (mounted) {
+        setState(() => _departments = mergeDepartments(l, _pending));
+      }
+    });
+  }
+
   Future<void> _addSpecialty() async {
-    final Future<String?> Function(BuildContext context)? add = widget.actions.addSpecialty;
+    final Future<DepartmentEntity?> Function(BuildContext context)? add =
+        widget.actions.addSpecialty;
     if (add == null) {
       return;
     }
-    final String? id = await add(context);
-    if (id == null || !mounted) {
+    final DepartmentEntity? added = await add(context);
+    if (added == null || !mounted) {
       return;
     }
+    // Shown at once with the name just typed (never a placeholder); the live list follows.
     setState(() {
-      _departmentId = id;
-      if (!_departments.any((DepartmentEntity d) => d.id == id)) {
-        _departments = <DepartmentEntity>[
-          ..._departments,
-          DepartmentEntity(
-            id: id,
-            name: DoctorsStrings.fieldSpecialty.tr(),
-            nameI18n: const <String, String>{},
-            colorIndex: 0,
-            isActive: true,
-          ),
-        ];
-      }
+      _departmentId = added.id;
+      _pending.add(added);
+      _departments = mergeDepartments(_departments, _pending);
     });
   }
 
@@ -89,6 +112,7 @@ class _DoctorFormState extends State<_DoctorForm> {
 
   @override
   void dispose() {
+    unawaited(_live?.cancel());
     _name.dispose();
     _title.dispose();
     _phone.dispose();

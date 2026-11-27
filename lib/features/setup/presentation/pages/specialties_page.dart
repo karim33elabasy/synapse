@@ -53,6 +53,12 @@ class SpecialtiesPage extends StatelessWidget {
           .getOrElse(() => const <DepartmentEntity>[])
           .where((DepartmentEntity d) => d.isActive)
           .toList(),
+      departmentsLive: getIt<WatchDepartmentsUsecase>()(params: const NoParams()).map(
+        (Either<Failure, List<DepartmentEntity>> r) => r
+            .getOrElse(() => const <DepartmentEntity>[])
+            .where((DepartmentEntity d) => d.isActive)
+            .toList(),
+      ),
       languageCode: context.locale.languageCode,
       member: member,
       departmentId: departmentId,

@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
+import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -47,7 +48,7 @@ class DoctorActions {
   final CurrentMember? member;
 
   /// Opens "new specialty" and returns its id (the doctor form offers it when set).
-  final Future<String?> Function(BuildContext context)? addSpecialty;
+  final Future<DepartmentEntity?> Function(BuildContext context)? addSpecialty;
   final SaveDoctorUsecase saveUsecase;
   final SetDoctorActiveUsecase setActiveUsecase;
   final SetServiceRuleUsecase setRuleUsecase;

@@ -207,20 +207,19 @@ class SpecialtySetupCubit extends Cubit<SpecialtySetupState> {
     );
   }
 
-  /// "Other": a specialty with the typed name. Returns the failure, or null when saved.
-  Future<Failure?> addOther(String name, String languageCode, int colorIndex) async {
+  /// "Other": a specialty from the shared specialty form (Arabic name required, English optional;
+  /// review B item 2). Returns the new id, or the failure.
+  Future<Either<Failure, String>> addOther(SaveDepartmentParams p) async {
     final Either<Failure, String> r = await saveDepartmentUsecase(
       params: SaveDepartmentParams(
-        name: name.trim(),
-        nameI18n: <String, String>{languageCode: name.trim()},
-        colorIndex: colorIndex,
+        name: p.name.trim(),
+        nameI18n: p.nameI18n,
+        colorIndex: p.colorIndex,
         member: member,
       ),
     );
-    return r.fold((Failure f) => f, (String id) {
-      _emit(state.copyWith(lastTicked: id));
-      return null;
-    });
+    r.fold((_) {}, (String id) => _emit(state.copyWith(lastTicked: id)));
+    return r;
   }
 
   Future<Failure?> setItemActive(ExistingItem item, bool active) => _result(

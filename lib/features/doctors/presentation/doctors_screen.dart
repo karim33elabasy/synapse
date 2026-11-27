@@ -204,6 +204,15 @@ class _DoctorsScreenState extends State<DoctorsScreen> {
       context,
       departments: departments,
       actions: widget.actions,
+      departmentsLive: context
+          .read<DepartmentsCubit>()
+          .stream
+          .map(
+            (StreamState<List<DepartmentEntity>> s) =>
+                s is SuccessStreamState<List<DepartmentEntity>> ? s.data : null,
+          )
+          .where((List<DepartmentEntity>? l) => l != null)
+          .cast<List<DepartmentEntity>>(),
     );
     if (id != null && context.mounted) {
       AppToast.show(context, message: DoctorsStrings.saved.tr(), tone: AppTone.success);

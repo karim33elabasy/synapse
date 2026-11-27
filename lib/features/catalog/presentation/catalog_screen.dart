@@ -129,18 +129,26 @@ class _CatalogScreenState extends State<CatalogScreen> {
       departmentId: departmentId ?? state.departmentId,
       currency: _currency,
       savePrice: _prices == null ? null : (String id, Money price) => _prices!.saveItem(id, price),
+      departmentsLive: _liveDepartments(),
     );
   }
 
+  /// The list's specialties as they change, for the service form's picker.
+  Stream<List<DepartmentEntity>> _liveDepartments() => context
+      .read<CatalogListCubit>()
+      .stream
+      .map((CatalogListState s) => s.activeDepartments)
+      .distinct();
+
   Future<void> _newSpecialty() async {
-    final String? id = await showSpecialtyDialog(
+    final DepartmentEntity? added = await showSpecialtyDialog(
       context,
       member: widget.member,
       createCubit: widget.createManageCubit,
       languageCode: context.locale.languageCode,
     );
-    if (id != null && mounted) {
-      context.read<CatalogListCubit>().filterDepartment(id);
+    if (added != null && mounted) {
+      context.read<CatalogListCubit>().filterDepartment(added.id);
     }
   }
 
@@ -257,6 +265,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
         createCubit: widget.createManageCubit,
         existing: s,
         currency: _currency,
+        departmentsLive: _liveDepartments(),
       ),
       onPrice: _prices == null ? null : _savePrice,
     );
