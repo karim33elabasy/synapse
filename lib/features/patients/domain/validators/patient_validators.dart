@@ -13,6 +13,7 @@ abstract class PatientFields {
   static const String notes = 'notes';
   static const String nationalId = 'national_id';
   static const String email = 'email';
+  static const String spokenName = 'spoken_name';
 }
 
 /// The patient rules of data-model.md "Validation rules". Each returns null when valid.

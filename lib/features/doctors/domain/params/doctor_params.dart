@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 
 class SaveDoctorParams extends Equatable {
   const SaveDoctorParams({
@@ -12,6 +13,8 @@ class SaveDoctorParams extends Equatable {
     this.title,
     this.phoneInput,
     this.notes,
+    this.gender,
+    this.spokenName,
     this.branchIds,
     this.confirmedDuplicate = false,
     this.member,
@@ -25,6 +28,10 @@ class SaveDoctorParams extends Equatable {
   /// What the person typed; checked and stored in E.164 form.
   final String? phoneInput;
   final String? notes;
+  final PatientGender? gender;
+
+  /// Empty: the voice says the written name.
+  final String? spokenName;
   final List<String>? branchIds;
   final bool offersAllOfSpecialty;
   final bool confirmedDuplicate;

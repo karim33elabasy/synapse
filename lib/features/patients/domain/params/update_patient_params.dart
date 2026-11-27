@@ -14,6 +14,7 @@ class UpdatePatientParams {
     this.familyOfPatientId,
     this.nationalId,
     this.email,
+    this.spokenName,
   });
 
   final String id;
@@ -34,4 +35,7 @@ class UpdatePatientParams {
   /// As typed; stored normalised. Empty clears it.
   final String? nationalId;
   final String? email;
+
+  /// How the caller voice says the name; empty = the name itself (stored as null).
+  final String? spokenName;
 }

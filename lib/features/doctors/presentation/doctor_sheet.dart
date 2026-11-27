@@ -8,11 +8,14 @@ import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/tts/data/name_gender_guess.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -21,6 +24,7 @@ import 'package:synapse/features/catalog/presentation/service_sheet.dart' show m
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
 import 'package:synapse/features/doctors/presentation/doctor_actions.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 
 /// New or edit doctor (specs/003 T092), in a side sheet like the patient form. Returns the
 /// doctor's id when saved, null when closed. A clinic with no specialty yet adds one in place.
@@ -66,6 +70,24 @@ class _DoctorFormState extends State<_DoctorForm> {
   late final TextEditingController _title = TextEditingController(text: widget.doctor?.title ?? '');
   late final TextEditingController _phone = TextEditingController(text: widget.doctor?.phone ?? '');
   late final TextEditingController _notes = TextEditingController(text: widget.doctor?.notes ?? '');
+  late final TextEditingController _spoken = TextEditingController(
+    text: widget.doctor?.spokenName ?? '',
+  );
+
+  /// «دكتور / دكتورة» (review A item 12): the form's choice, else a guess from the name for a new doctor.
+  late PatientGender? _gender = widget.doctor?.gender;
+  bool _genderPicked = false;
+
+  Future<void> _guessGender() async {
+    if (_genderPicked || widget.doctor?.gender != null) {
+      return;
+    }
+    final PatientGender? g = await NameGenderGuess.of(_name.text);
+    if (mounted && !_genderPicked) {
+      setState(() => _gender = g);
+    }
+  }
+
   late String? _departmentId =
       widget.doctor?.departmentId ??
       (_activeOf(widget.departments).length == 1 ? _activeOf(widget.departments).first.id : null);
@@ -118,6 +140,7 @@ class _DoctorFormState extends State<_DoctorForm> {
     _title.dispose();
     _phone.dispose();
     _notes.dispose();
+    _spoken.dispose();
     super.dispose();
   }
 
@@ -139,6 +162,8 @@ class _DoctorFormState extends State<_DoctorForm> {
         departmentId: departmentId,
         phoneInput: _phone.text,
         notes: _notes.text,
+        gender: _gender,
+        spokenName: _spoken.text,
         branchIds: widget.doctor?.branchIds,
         offersAllOfSpecialty: _offersAll,
         confirmedDuplicate: confirmed,
@@ -232,6 +257,27 @@ class _DoctorFormState extends State<_DoctorForm> {
             help: DoctorsStrings.infoName.tr(),
             description: DoctorsStrings.descName.tr(),
             autofocus: true,
+            onChanged: (_) => unawaited(_guessGender()),
+          ),
+          AppSegmented<PatientGender?>(
+            key: const ValueKey<String>('doctor_gender'),
+            label: DoctorsStrings.genderLabel.tr(),
+            description: DoctorsStrings.genderHelp.tr(),
+            value: _gender,
+            onChanged: (PatientGender? g) => setState(() {
+              _gender = g;
+              _genderPicked = true;
+            }),
+            segments: <AppSegment<PatientGender?>>[
+              AppSegment<PatientGender?>(
+                value: PatientGender.male,
+                label: DoctorsStrings.genderMale.tr(),
+              ),
+              AppSegment<PatientGender?>(
+                value: PatientGender.female,
+                label: DoctorsStrings.genderFemale.tr(),
+              ),
+            ],
           ),
           AppTextField(
             key: const ValueKey<String>('doctor_title'),
@@ -271,6 +317,15 @@ class _DoctorFormState extends State<_DoctorForm> {
             description: DoctorsStrings.descNotes.tr(),
             kind: AppTextFieldKind.multiline,
           ),
+          // Only when editing, empty by default (review A item 10).
+          if (widget.doctor != null)
+            AppTextField(
+              key: const ValueKey<String>('doctor_spoken_name'),
+              controller: _spoken,
+              label: PatientsStrings.spokenNameLabel.tr(),
+              description: PatientsStrings.spokenNameHint.tr(),
+              maxLength: 120,
+            ),
           AppCheckbox(
             value: _offersAll,
             label: DoctorsStrings.fieldOffersAll.tr(),

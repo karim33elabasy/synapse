@@ -114,7 +114,11 @@
       "phone_help": "If the patient has no phone, enter a relative's number. One number can belong to several patients.",
       "save": "Register patient",
       "cancel": "Cancel",
-      "close": "Close"
+      "close": "Close",
+      "address_as": "How do we address them?",
+      "mr": "Mr",
+      "ms": "Ms",
+      "address_guessed": "Picked from the name, change it if wrong"
     },
     "registered_toast": "{name} registered · {code}",
     "open": "Open file",
@@ -170,7 +174,9 @@
       "area": "Area",
       "notes": "Notes",
       "code": "Patient number",
-      "code_hint": "The patient number is permanent and cannot be changed"
+      "code_hint": "The patient number is permanent and cannot be changed",
+      "spoken_name": "How the caller says it",
+      "spoken_name_hint": "Leave it empty unless the voice says the name wrong; then write it the way it is said."
     },
     "gender": {
       "male": "Male",
@@ -2197,6 +2203,12 @@
       "first": "First visit only",
       "no": "not charged",
       "off": "Not for this doctor"
+    },
+    "form": {
+      "gender": "Called as",
+      "gender_male": "Dr (man)",
+      "gender_female": "Dr (woman)",
+      "gender_help": "For the call and the messages. Picked from the name when you leave it."
     }
   },
   "booking": {
@@ -7006,6 +7018,16 @@
           "name": "Booking code",
           "description": "The number of the booking.",
           "example": "12"
+        },
+        "salutation": {
+          "name": "How we address them",
+          "description": "«Mr Ahmed» or «Ms Mona» from the person's gender; when it is not known, a neutral «حضرتك».",
+          "example": "أستاذة سارة"
+        },
+        "please": {
+          "name": "Please (by gender)",
+          "description": "«اتفضل» or «اتفضلي» from the person's gender; when it is not known, «اتفضل حضرتك».",
+          "example": "اتفضلي"
         }
       }
     },

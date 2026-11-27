@@ -242,6 +242,15 @@ class EditPatientFields extends StatelessWidget {
           maxLength: PatientValidators.emailMax,
         ),
         gap,
+        // Only in the edit form, empty by default (review A item 10): the voice says the written name.
+        _field(
+          PatientFields.spokenName,
+          form.spokenName,
+          label: PatientsStrings.spokenNameLabel.tr(),
+          hint: PatientsStrings.spokenNameHint.tr(),
+          maxLength: PatientValidators.nameMax,
+        ),
+        gap,
         GuardianSection(form: form, errors: errors, onChanged: onChanged),
       ],
     );

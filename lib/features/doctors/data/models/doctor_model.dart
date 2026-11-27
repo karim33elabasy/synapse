@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 
 /// A doctor row joined with its specialty. `branch_ids` is JSON text here; null means every branch.
 abstract class DoctorModel {
@@ -20,6 +21,8 @@ abstract class DoctorModel {
     departmentColorIndex: (r['department_color'] as int?) ?? 0,
     searchText: (r['search_text'] as String?) ?? '',
     followUp: decodeFollowUp(r['follow_up'] as String?),
+    gender: PatientGender.fromValue(r['gender'] as String?),
+    spokenName: r['spoken_name'] as String?,
   );
 
   /// The follow-up rule JSON; null when empty or not an object.

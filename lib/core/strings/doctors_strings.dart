@@ -420,4 +420,8 @@ abstract class DoctorsStrings {
   static const String shiftPreviewMoved = 'doctors.shift.preview_moved';
   static const String shiftPreviewMovedRow = 'doctors.shift.preview_moved_row';
   static const String shiftPreviewWaiting = 'doctors.shift.preview_waiting';
+  static const String genderLabel = 'doctors.form.gender';
+  static const String genderMale = 'doctors.form.gender_male';
+  static const String genderFemale = 'doctors.form.gender_female';
+  static const String genderHelp = 'doctors.form.gender_help';
 }

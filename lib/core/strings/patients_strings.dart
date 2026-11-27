@@ -402,4 +402,10 @@ abstract class PatientsStrings {
   static const String tlMessageOutcome = 'patients.timeline.t_message_outcome';
   static const String mergeReasonHint = 'patients.merge.reason_hint';
   static const String mergeReasonNeeded = 'patients.merge.reason_needed';
+  static const String addressAs = 'patients.quick_register.address_as';
+  static const String addressMr = 'patients.quick_register.mr';
+  static const String addressMs = 'patients.quick_register.ms';
+  static const String addressGuessed = 'patients.quick_register.address_guessed';
+  static const String spokenNameLabel = 'patients.fields.spoken_name';
+  static const String spokenNameHint = 'patients.fields.spoken_name_hint';
 }

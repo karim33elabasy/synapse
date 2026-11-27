@@ -84,6 +84,7 @@ class LocalDoctorsDatasource {
     final String name = p.name.trim();
     final String title = (p.title ?? '').trim();
     final String notes = (p.notes ?? '').trim();
+    final String spoken = (p.spokenName ?? '').trim();
     final String phoneInput = (p.phoneInput ?? '').trim();
     final String? phone = phoneInput.isEmpty ? null : PhoneUtil.parse(phoneInput)?.e164;
     return db.writeTransaction((DbTransaction tx) async {
@@ -106,6 +107,8 @@ class LocalDoctorsDatasource {
         'notes': notes.isEmpty ? null : notes,
         'branch_ids': DoctorModel.encodeBranches(p.branchIds),
         'offers_all_of_specialty': p.offersAllOfSpecialty ? 1 : 0,
+        'gender': p.gender?.value,
+        'spoken_name': spoken.isEmpty ? null : spoken,
         'search_text': SearchNormalizer.normalize(<String>[name, title, phone ?? ''].join(' ')),
       };
 
@@ -122,7 +125,7 @@ class LocalDoctorsDatasource {
       }
 
       final DbRow? before = await tx.getOptional(
-        'SELECT name, title, department_id, phone_e164, notes, branch_ids, offers_all_of_specialty '
+        'SELECT name, title, department_id, phone_e164, notes, branch_ids, offers_all_of_specialty, gender, spoken_name '
         'FROM ${Tables.doctors} WHERE id = ?',
         <Object?>[id],
       );

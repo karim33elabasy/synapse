@@ -4,7 +4,7 @@ import 'package:synapse/features/catalog/data/datasources/catalog_sql.dart';
 abstract class DoctorsSql {
   static const String _select = '''
 SELECT d.id, d.name, d.title, d.department_id, d.phone_e164, d.notes, d.branch_ids,
-  d.offers_all_of_specialty, d.is_active, d.search_text, d.follow_up,
+  d.offers_all_of_specialty, d.is_active, d.search_text, d.follow_up, d.gender, d.spoken_name,
   dep.name AS department_name, dep.color_index AS department_color
 FROM doctors d
 LEFT JOIN departments dep ON dep.id = d.department_id

@@ -7002,3 +7002,19 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `billing.record.kind_differs` | اتحجز {}، بس المريض النهارده {}. | Booked as {}, but today it is {} for this patient. |
 | `permissions.tts.words.title` | تعلّمي صوت النداء | Teach the caller voice |
 | `permissions.tts.words.hint` | تصليح نطق اسم أو كلمة في النداء، لكل أجهزة العيادة. | Fix how the voice says a name or word, for every PC in the clinic. |
+| `patients.quick_register.address_as` | بنناديه/بنناديها إزاي؟ | How do we address them? |
+| `patients.quick_register.mr` | أستاذ | Mr |
+| `patients.quick_register.ms` | أستاذة | Ms |
+| `patients.quick_register.address_guessed` | اختارناه من الاسم، غيّريه لو غلط | Picked from the name, change it if wrong |
+| `patients.fields.spoken_name` | النطق في النداء | How the caller says it |
+| `patients.fields.spoken_name_hint` | سيبيه فاضي إلا لو الصوت بينطق الاسم غلط، ساعتها اكتبيه زي ما بيتقال. | Leave it empty unless the voice says the name wrong; then write it the way it is said. |
+| `doctors.form.gender` | بنقول عليه/عليها | Called as |
+| `doctors.form.gender_male` | دكتور | Dr (man) |
+| `doctors.form.gender_female` | دكتورة | Dr (woman) |
+| `doctors.form.gender_help` | عشان النداء والرسايل. لو سيبتيه بنختاره من الاسم. | For the call and the messages. Picked from the name when you leave it. |
+| `automation.help.variable.salutation.name` | طريقة المناداة | How we address them |
+| `automation.help.variable.salutation.description` | «أستاذ أحمد» أو «أستاذة منى» حسب نوع الشخص؛ ولو مش معروف «حضرتك». | «Mr Ahmed» or «Ms Mona» from the person's gender; when it is not known, a neutral «حضرتك». |
+| `automation.help.variable.salutation.example` | أستاذة سارة | أستاذة سارة |
+| `automation.help.variable.please.name` | اتفضل / اتفضلي | Please (by gender) |
+| `automation.help.variable.please.description` | «اتفضل» أو «اتفضلي» حسب نوع الشخص؛ ولو مش معروف «اتفضل حضرتك». | «اتفضل» or «اتفضلي» from the person's gender; when it is not known, «اتفضل حضرتك». |
+| `automation.help.variable.please.example` | اتفضلي | اتفضلي |

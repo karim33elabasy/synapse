@@ -12,6 +12,7 @@ import 'package:synapse/features/automation/data/templates_sql.dart';
 import 'package:synapse/features/automation/domain/entities/message_template.dart';
 import 'package:synapse/features/automation/domain/params/template_params.dart';
 import 'package:synapse/features/automation/domain/rules/template_rules.dart';
+import 'package:synapse/features/automation/domain/rules/gendered_words.dart';
 
 /// Rows of `message_templates` as entities.
 abstract final class TemplateModels {
@@ -306,9 +307,13 @@ class LocalTemplatesDatasource {
     final DbRow? org = await db.getOptional(TemplatesSql.organization);
     final DbRow? b = await db.getOptional(TemplatesSql.branch, <Object?>[c?['branch_id']]);
     final String name = ((c?['full_name'] as String?) ?? '').trim();
+    final String first = name.isEmpty ? '' : name.split(RegExp(r'\s+')).first;
+    final String? gender = c?['gender'] as String?;
     return <String, String>{
       if (name.isNotEmpty) 'patient_name': name,
-      if (name.isNotEmpty) 'first_name': name.split(RegExp(r'\s+')).first,
+      if (name.isNotEmpty) 'first_name': first,
+      if (c != null) 'salutation': GenderedWords.salutation(gender: gender, firstName: first),
+      if (c != null) 'please': GenderedWords.please(gender: gender),
       if (_clean(org?['name'] as String?) != null) 'clinic_name': (org!['name']! as String).trim(),
       if (_clean(b?['phone'] as String?) != null) 'clinic_phone': (b!['phone']! as String).trim(),
       if (_clean(b?['name'] as String?) != null) 'branch_name': (b!['name']! as String).trim(),

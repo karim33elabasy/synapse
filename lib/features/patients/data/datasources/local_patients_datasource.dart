@@ -123,6 +123,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ContactsCols.code: code,
         ContactsCols.fullName: name,
         ContactsCols.phoneE164: phone.e164,
+        ContactsCols.gender: params.gender?.value,
         ContactsCols.birthDateIsEstimate: 0,
         ContactsCols.familyId: familyId,
         ContactsCols.source: 'walk_in',
@@ -183,7 +184,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         notes: tidy(params.notes),
         nationalId: nationalId,
         email: tidy(params.email),
-      );
+      )..[ContactsCols.spokenName] = tidy(params.spokenName);
 
       final DbRow changes = <String, Object?>{};
       final Map<String, Object?> diff = <String, Object?>{};

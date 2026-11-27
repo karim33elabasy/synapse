@@ -41,6 +41,7 @@ class EditPatientForm {
       guardianRelation = TextEditingController(text: patient.guardianRelation ?? ''),
       nationalId = TextEditingController(text: patient.nationalId ?? ''),
       email = TextEditingController(text: patient.email ?? ''),
+      spokenName = TextEditingController(text: patient.spokenName ?? ''),
       gender = patient.gender,
       birthMode = patient.isBirthDateEstimate ? BirthMode.age : BirthMode.date {
     _initial = _snapshot();
@@ -59,6 +60,9 @@ class EditPatientForm {
   final TextEditingController guardianRelation;
   final TextEditingController nationalId;
   final TextEditingController email;
+
+  /// Empty by default: the voice says the written name (review A item 10).
+  final TextEditingController spokenName;
   PatientGender? gender;
   BirthMode birthMode;
   late final String _initial;
@@ -92,6 +96,7 @@ class EditPatientForm {
     guardianRelation,
     nationalId,
     email,
+    spokenName,
   ];
 
   /// Focus / error key of the guardian block.
@@ -164,6 +169,7 @@ class EditPatientForm {
         notes: notes.text,
         nationalId: nationalId.text,
         email: email.text,
+        spokenName: spokenName.text,
         familyOfPatientId: familyOfPatientId,
       ),
     );

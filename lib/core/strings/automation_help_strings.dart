@@ -383,4 +383,11 @@ abstract class AutomationHelpStrings {
   static const String variableBookingCodeDescription =
       'automation.help.variable.booking_code.description';
   static const String variableBookingCodeExample = 'automation.help.variable.booking_code.example';
+  static const String variableSalutationName = 'automation.help.variable.salutation.name';
+  static const String variableSalutationDescription =
+      'automation.help.variable.salutation.description';
+  static const String variableSalutationExample = 'automation.help.variable.salutation.example';
+  static const String variablePleaseName = 'automation.help.variable.please.name';
+  static const String variablePleaseDescription = 'automation.help.variable.please.description';
+  static const String variablePleaseExample = 'automation.help.variable.please.example';
 }

@@ -81,6 +81,21 @@ abstract final class MessageVariables {
       description: AutomationHelpStrings.variableBookingCodeDescription,
       example: AutomationHelpStrings.variableBookingCodeExample,
     ),
+    // Review A item 12: wording that follows the person's gender; unknown keeps «حضرتك».
+    CatalogueEntry(
+      key: 'salutation',
+      group: CatalogueGroup.messages,
+      name: AutomationHelpStrings.variableSalutationName,
+      description: AutomationHelpStrings.variableSalutationDescription,
+      example: AutomationHelpStrings.variableSalutationExample,
+    ),
+    CatalogueEntry(
+      key: 'please',
+      group: CatalogueGroup.messages,
+      name: AutomationHelpStrings.variablePleaseName,
+      description: AutomationHelpStrings.variablePleaseDescription,
+      example: AutomationHelpStrings.variablePleaseExample,
+    ),
   ];
 
   /// The variables named in a template's text (`{{patient_name}}`), in order, without repeats.

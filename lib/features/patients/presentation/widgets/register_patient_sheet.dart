@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,10 +10,12 @@ import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.da
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/tts/data/name_gender_guess.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -19,6 +23,7 @@ import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/core/widgets/phone_country_button.dart';
 import 'package:synapse/features/patients/domain/entities/lead_match.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
@@ -93,9 +98,31 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
   String? _nameError;
   String? _phoneError;
 
+  /// «أستاذ / أستاذة» (review A item 12): pre-selected from the first name until reception picks one.
+  PatientGender? _gender;
+  bool _genderPicked = false;
+  bool _genderGuessed = false;
+
+  Future<void> _guessGender() async {
+    if (_genderPicked) {
+      return;
+    }
+    final String typed = _name.text;
+    final PatientGender? g = await NameGenderGuess.of(typed);
+    if (mounted && !_genderPicked && _name.text == typed) {
+      setState(() {
+        _gender = g;
+        _genderGuessed = g != null;
+      });
+    }
+  }
+
   @override
   void initState() {
     super.initState();
+    if ((widget.initialName ?? '').isNotEmpty) {
+      unawaited(_guessGender());
+    }
     if ((widget.initialPhone ?? '').isNotEmpty) {
       context.read<PhoneMatchesCubit>().lookUp(widget.initialPhone!);
       _leads?.lookUpPhone(widget.initialPhone!);
@@ -192,7 +219,12 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
   }
 
   Future<void> _register(String? leadId) => context.read<PatientCubit>().register(
-    RegisterPatientParams(fullName: _name.text, phoneInput: _phone.text, linkLeadId: leadId),
+    RegisterPatientParams(
+      fullName: _name.text,
+      phoneInput: _phone.text,
+      linkLeadId: leadId,
+      gender: _gender,
+    ),
   );
 
   Future<void> _notSame() async {
@@ -226,6 +258,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
         phoneInput: _phone.text,
         familyOfPatientId: matches.first.id,
         linkLeadId: _knownLead,
+        gender: _gender,
       ),
     );
   }
@@ -323,8 +356,32 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                     setState(() => _nameError = null);
                   }
                   _leads?.nameChanged();
+                  unawaited(_guessGender());
                 },
                 onSubmitted: (_) => _phoneFocus.requestFocus(),
+              ),
+              const SizedBox(height: AppSizes.s16),
+              AppSegmented<PatientGender?>(
+                key: const ValueKey<String>('register_gender'),
+                label: PatientsStrings.addressAs.tr(),
+                description: _genderGuessed && !_genderPicked
+                    ? PatientsStrings.addressGuessed.tr()
+                    : null,
+                value: _gender,
+                onChanged: (PatientGender? g) => setState(() {
+                  _gender = g;
+                  _genderPicked = true;
+                }),
+                segments: <AppSegment<PatientGender?>>[
+                  AppSegment<PatientGender?>(
+                    value: PatientGender.male,
+                    label: PatientsStrings.addressMr.tr(),
+                  ),
+                  AppSegment<PatientGender?>(
+                    value: PatientGender.female,
+                    label: PatientsStrings.addressMs.tr(),
+                  ),
+                ],
               ),
               const SizedBox(height: AppSizes.s16),
               AppTextField(

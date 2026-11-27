@@ -55,7 +55,8 @@ abstract final class TemplatesSql {
 
   /// A person's name and branch.
   static const String contact =
-      'SELECT ${ContactsCols.fullName} AS full_name, ${ContactsCols.firstBranchId} AS branch_id '
+      'SELECT ${ContactsCols.fullName} AS full_name, ${ContactsCols.firstBranchId} AS branch_id, '
+      '${ContactsCols.gender} AS gender '
       'FROM ${Tables.contacts} WHERE $_id = ?';
 
   /// A branch (the person's first, else any active one) with its name and phone.

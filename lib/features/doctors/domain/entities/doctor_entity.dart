@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 
 /// A doctor of the clinic. [branchIds] null means every branch of the clinic.
 class DoctorEntity extends Equatable {
@@ -16,6 +17,8 @@ class DoctorEntity extends Equatable {
     this.departmentColorIndex = 0,
     this.searchText = '',
     this.followUp,
+    this.gender,
+    this.spokenName,
   });
 
   /// A doctor for tests and gallery samples.
@@ -58,6 +61,12 @@ class DoctorEntity extends Equatable {
   /// The doctor's own follow-up rule `{mode, days, fee, max_free}`; null = like the specialty.
   final Map<String, dynamic>? followUp;
 
+  /// male / female from the doctor form (review A item 12); null: «دكتور/ة» guessed from the name.
+  final PatientGender? gender;
+
+  /// How the caller voice says the name; null = the name itself (review A item 10).
+  final String? spokenName;
+
   String get displayName => (title == null || title!.isEmpty) ? name : '$title $name';
 
   bool worksIn(String branchId) => branchIds == null || branchIds!.contains(branchId);
@@ -76,5 +85,7 @@ class DoctorEntity extends Equatable {
     departmentName,
     departmentColorIndex,
     followUp,
+    gender,
+    spokenName,
   ];
 }

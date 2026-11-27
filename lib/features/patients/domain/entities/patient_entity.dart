@@ -22,6 +22,7 @@ class PatientEntity extends Equatable {
     this.familyId,
     this.nationalId,
     this.email,
+    this.spokenName,
     this.familyRole,
     this.guardianContactId,
     this.guardianName,
@@ -62,6 +63,9 @@ class PatientEntity extends Equatable {
   /// Normalised: digits and A to Z only, upper case.
   final String? nationalId;
   final String? email;
+
+  /// How the caller voice says the name (review A item 10); null = the name itself.
+  final String? spokenName;
   final FamilyRole? familyRole;
 
   /// A patient who is the guardian, or the name and phone of one who is not.
@@ -121,6 +125,7 @@ class PatientEntity extends Equatable {
     familyId,
     nationalId,
     email,
+    spokenName,
     familyRole,
     guardianContactId,
     guardianName,
