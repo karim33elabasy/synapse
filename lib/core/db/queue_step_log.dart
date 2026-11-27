@@ -100,6 +100,9 @@ abstract class QueueStepLog {
     String? reasonCode,
     String? reasonText,
     double? toKey,
+    String? actionId,
+    String? undoesAction,
+    Map<String, Object?> extra = const <String, Object?>{},
   }) async {
     final String id = before['id']! as String;
     // The member who changed the ticket in this transaction (the stamp), as the server requires.
@@ -117,8 +120,14 @@ abstract class QueueStepLog {
       QueueMovesCols.reasonText: reasonText,
       QueueMovesCols.movedBy: who?['updated_by'],
       QueueMovesCols.at: at,
-      QueueMovesCols.snapshot: jsonEncode(<String, Object?>{'from': snapshot(before), 'to': to}),
+      QueueMovesCols.snapshot: jsonEncode(<String, Object?>{
+        'from': snapshot(before),
+        'to': to,
+        ...extra,
+      }),
       QueueMovesCols.undoes: undoes,
+      QueueMovesCols.actionId: actionId,
+      QueueMovesCols.undoesAction: undoesAction,
     });
   }
 }

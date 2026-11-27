@@ -105,6 +105,7 @@ class PresetSection extends StatelessWidget {
             child: PayDayField(
               initial: p.payDay,
               label: DoctorPayStrings.schedulePayDay.tr(),
+              help: DoctorPayStrings.scheduleHelp.tr(),
               enabled: cubit.canEdit,
               onChanged: (int? d) => cubit.update((PayPlan x) => x.copyWith(payDay: () => d)),
             ),

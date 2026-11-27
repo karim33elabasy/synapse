@@ -249,7 +249,8 @@ void main() {
       expect(await queue.lastStepOf(k2.id), isNull);
       expect(await ticketStatus(k2), 'waiting');
       expect(await apptStatus(k2), 'arrived');
-      expect(await ticketStatus(k1), 'done');
+      // "Next" (k1 out + k2 called) is undone as one action (review E item 11): k1 is called again.
+      expect(await ticketStatus(k1), 'called');
     },
   );
 

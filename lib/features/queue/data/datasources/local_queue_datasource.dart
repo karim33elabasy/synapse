@@ -29,6 +29,7 @@ import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entit
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
@@ -593,6 +594,22 @@ class LocalQueueDatasource {
         if (inside != null) {
           throw const RoomTakenFailure();
         }
+      }
+      // A step that was part of a desk action ("Next" = out + call) is undone with its whole
+      // action, never half (review E item 11, B4).
+      final DbRow? stepRow = step.moveId == null
+          ? null
+          : await tx.getOptional(
+              'SELECT action_id FROM ${Tables.queueMoves} WHERE id = ?',
+              <Object?>[step.moveId],
+            );
+      final String? actionId = stepRow?['action_id'] as String?;
+      if (actionId != null) {
+        final UndoOutcome o = await room.undoActionIn(tx, actionId);
+        if (o.kind == UndoKind.done) {
+          return step;
+        }
+        throw const StepChangedFailure();
       }
       final DbRow before = (await tx.getOptional(QueueStepLog.ticketById, <Object?>[t.id]))!;
       await QueueStepLog.restore(tx, t.id, t.appointmentId, step.restore);

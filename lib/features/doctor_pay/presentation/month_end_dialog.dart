@@ -153,6 +153,7 @@ class _MonthEndDialogState extends State<_MonthEndDialog> {
           key: const ValueKey<String>('orders_send'),
           label: DoctorPayStrings.ordersSend.tr(args: <String>['${_picked.length}']),
           isLoading: _busy,
+          disabledReason: DoctorPayStrings.ordersNone.tr(),
           onPressed: rows == null || _picked.isEmpty || _busy ? null : _send,
         ),
       ],

@@ -37,6 +37,9 @@ abstract class QueueSteps {
   /// How long a room change can be undone.
   static const Duration undoWindow = Duration(seconds: 5);
 
+  /// How long Ctrl+Z can still take back this member's last desk action on this PC (review E item 11).
+  static const Duration actionUndoWindow = Duration(minutes: 5);
+
   static bool allowed(TicketStatus s, QueueStep step) => switch (step) {
     QueueStep.call => s == TicketStatus.waiting,
     QueueStep.callLater => s == TicketStatus.called,

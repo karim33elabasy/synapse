@@ -33,6 +33,8 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
 import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
+import 'package:synapse/features/queue/presentation/widgets/undo_words.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -56,6 +58,15 @@ enum DeskNotice {
 
   /// Ctrl+Z with no room change to undo (the 5 seconds passed, or nothing was done).
   nothingToUndo,
+
+  /// Ctrl+Z took back the last action ([DeskState.noticeSubject] names it).
+  undone,
+
+  /// Ctrl+Z: the last action is older than the window.
+  undoTooOld,
+
+  /// Ctrl+Z: a patient of the last action was changed since; nothing was undone.
+  undoChanged,
 }
 
 /// Result of pressing [Arrived].
@@ -191,6 +202,7 @@ class DeskCubit extends Cubit<DeskState> {
     this.notHereUsecase,
     this.lastStepUsecase,
     this.undoLastStepUsecase,
+    this.undoLast,
     this.memberId,
     this.watchDutiesUsecase,
     this.markTaskUsecase,
@@ -229,6 +241,9 @@ class DeskCubit extends Cubit<DeskState> {
   /// "Undo last step" on a ticket, any time today. Null: not offered.
   final LastStepUsecase? lastStepUsecase;
   final UndoLastStepUsecase? undoLastStepUsecase;
+
+  /// Ctrl+Z: this member's last desk action on this PC, read from the step history (review E item 11).
+  final Future<UndoOutcome> Function()? undoLast;
 
   bool get canUndoStep => lastStepUsecase != null && undoLastStepUsecase != null;
 
@@ -604,6 +619,19 @@ class DeskCubit extends Cubit<DeskState> {
   /// room change (the call bar's "Not here"); by default the last one.
   Future<bool> undo({String? token}) async {
     token ??= state.undoToken;
+    final Future<UndoOutcome> Function()? last = undoLast;
+    if (token == null && last != null) {
+      final UndoOutcome o = await last();
+      if (!isClosed) {
+        _notice(switch (o.kind) {
+          UndoKind.done => DeskNotice.undone,
+          UndoKind.nothing => DeskNotice.nothingToUndo,
+          UndoKind.tooOld => DeskNotice.undoTooOld,
+          UndoKind.changed => DeskNotice.undoChanged,
+        }, subject: undoWhat(o));
+      }
+      return o.ok;
+    }
     if (token == null) {
       // Never silent (review E, B7): say there is nothing to undo and where corrections live.
       _notice(DeskNotice.nothingToUndo);

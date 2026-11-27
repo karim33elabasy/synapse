@@ -4458,14 +4458,14 @@
       "title": "Undo the last step for {}?",
       "body": "Last step: {}. Goes back to: {}.",
       "confirm": "Undo",
-      "done": "{} is back: {}",
+      "done": "Undone: {}",
       "step": {
         "arrived": "marked arrived",
-        "called": "called",
-        "went_in": "went in",
-        "done": "marked done",
-        "not_here": "not here",
-        "left": "marked left",
+        "called": "Call",
+        "went_in": "Went in",
+        "done": "Out",
+        "not_here": "Not here",
+        "left": "Left",
         "called_later": "called again later",
         "doctor_changed": "moved to another doctor"
       },
@@ -4476,7 +4476,9 @@
         "in_room": "in the room",
         "done": "done",
         "left": "left"
-      }
+      },
+      "too_old": "Your last action was more than 5 minutes ago. Correct it with ↶ on the patient.",
+      "changed": "Not undone: {} was changed since, here or on another PC."
     },
     "past_closed": "{} patients left open from past days were closed (in or called: seen; waiting: did not come).",
     "help": {

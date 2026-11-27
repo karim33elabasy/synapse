@@ -97,6 +97,7 @@ class PayDayField extends StatefulWidget {
     required this.initial,
     required this.label,
     required this.onChanged,
+    this.help,
     this.min = 1,
     this.max = 28,
     this.enabled = true,
@@ -106,6 +107,7 @@ class PayDayField extends StatefulWidget {
   final int? initial;
   final String label;
   final ValueChanged<int?> onChanged;
+  final String? help;
   final int min;
   final int max;
   final bool enabled;
@@ -130,6 +132,7 @@ class _PayDayFieldState extends State<PayDayField> {
     controller: _c,
     kind: AppTextFieldKind.number,
     label: widget.label,
+    help: widget.help ?? widget.label,
     enabled: widget.enabled,
     ltr: true,
     onChanged: (String v) {

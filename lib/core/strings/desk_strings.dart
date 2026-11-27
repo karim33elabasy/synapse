@@ -156,4 +156,12 @@ abstract class DeskStrings {
   static const String deskActDoctorArrived = 'desk.act.doctor_arrived';
   static const String deskActDoctorLate = 'desk.act.doctor_late';
   static const String deskDoNowConfirmToday = 'desk.do_now.confirm_today';
+  static const String deskUndone = 'desk.undo_last.done';
+  static const String deskUndoTooOld = 'desk.undo_last.too_old';
+  static const String deskUndoChanged = 'desk.undo_last.changed';
+  static const String deskUndoStepDone = 'desk.undo_last.step.done';
+  static const String deskUndoStepCalled = 'desk.undo_last.step.called';
+  static const String deskUndoStepWentIn = 'desk.undo_last.step.went_in';
+  static const String deskUndoStepLeft = 'desk.undo_last.step.left';
+  static const String deskUndoStepNotHere = 'desk.undo_last.step.not_here';
 }

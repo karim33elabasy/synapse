@@ -27,6 +27,8 @@ import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_mapper.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
+import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/expenses/data/local_expenses_datasource.dart';
 import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/help/help_mode.dart';
@@ -547,6 +549,7 @@ abstract class AppRouter {
                         notHereUsecase: getIt(),
                         lastStepUsecase: getIt(),
                         undoLastStepUsecase: getIt(),
+                        undoLast: lock ? _undoLast : null,
                         memberId: getIt<CurrentIdentity>().memberId,
                         watchDutiesUsecase: getIt(),
                         markTaskUsecase: getIt(),
@@ -2159,6 +2162,7 @@ abstract class AppRouter {
     notHereUsecase: getIt(),
     lastStepUsecase: getIt(),
     undoLastStepUsecase: getIt(),
+    undoLast: lock ? _undoLast : null,
   );
 
   static BookCubit _bookCubit(BuildContext context, bool lock) => BookCubit(
@@ -2343,6 +2347,10 @@ abstract class AppRouter {
           )).fold((Failure f) => f.messageKey, (_) => null),
     );
   }
+
+  /// Ctrl+Z on the Desk and the Queue tab: the member's last desk action on this PC (review E item 11).
+  static Future<UndoOutcome> _undoLast() =>
+      QueueRoomWriter(db: getIt(), clock: getIt(), identity: getIt<CurrentIdentity>()).undoLast();
 
   static CashFactory _cashFactory(BuildContext context, bool lock) {
     final CurrentMember? member = lock ? _currentMember(context) : null;

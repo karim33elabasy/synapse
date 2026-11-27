@@ -7133,3 +7133,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `expenses.photo.state_failed` | الرفع فشل: {}. هيتجرب تاني. | Upload failed: {}. It is tried again. |
 | `expenses.photo.state_uploaded` | اترفعت | Uploaded |
 | `expenses.photo.uploaded_offline` | الصورة على مساحة العيادة. افتحيها لما النت يرجع. | Saved in clinic storage; opens when online. |
+| `desk.undo_last.too_old` | آخر حركة ليكي عدّى عليها أكتر من 5 دقايق. صحّحيها من ↶ على المريض. | Your last action was more than 5 minutes ago. Correct it with ↶ on the patient. |
+| `desk.undo_last.changed` | مترجعتش: {} اتغيّر بعدها، هنا أو على جهاز تاني. | Not undone: {} was changed since, here or on another PC. |

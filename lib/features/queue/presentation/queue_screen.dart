@@ -183,6 +183,20 @@ class _QueueScreenState extends State<QueueScreen> {
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
       case QueueNotice.nothingToUndo:
         AppToast.show(context, message: DeskStrings.deskNothingToUndo.tr(), tone: AppTone.info);
+      case QueueNotice.undone:
+        AppToast.show(
+          context,
+          message: DeskStrings.deskUndone.tr(args: <String>[_cubit.lastUndoText]),
+          tone: AppTone.success,
+        );
+      case QueueNotice.undoTooOld:
+        AppToast.show(context, message: DeskStrings.deskUndoTooOld.tr(), tone: AppTone.info);
+      case QueueNotice.undoChanged:
+        AppToast.show(
+          context,
+          message: DeskStrings.deskUndoChanged.tr(args: <String>[_cubit.lastUndoText]),
+          tone: AppTone.warning,
+        );
     }
   }
 

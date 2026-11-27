@@ -230,6 +230,20 @@ class _DeskPageState extends State<DeskPage> {
         AppToast.show(context, message: DeskStrings.deskQueueEmpty.tr(), tone: AppTone.info);
       case DeskNotice.nothingToUndo:
         AppToast.show(context, message: DeskStrings.deskNothingToUndo.tr(), tone: AppTone.info);
+      case DeskNotice.undone:
+        AppToast.show(
+          context,
+          message: DeskStrings.deskUndone.tr(args: <String>[s.noticeSubject ?? '']),
+          tone: AppTone.success,
+        );
+      case DeskNotice.undoTooOld:
+        AppToast.show(context, message: DeskStrings.deskUndoTooOld.tr(), tone: AppTone.info);
+      case DeskNotice.undoChanged:
+        AppToast.show(
+          context,
+          message: DeskStrings.deskUndoChanged.tr(args: <String>[s.noticeSubject ?? '']),
+          tone: AppTone.warning,
+        );
       case DeskNotice.pastClosed:
         AppToast.show(
           context,

@@ -20,6 +20,8 @@ import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
+import 'package:synapse/features/queue/presentation/widgets/undo_words.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
@@ -53,6 +55,11 @@ enum QueueNotice {
 
   /// Ctrl+Z with no room change to undo.
   nothingToUndo,
+
+  /// Ctrl+Z took back the last action ([QueueCubit.lastUndoText] names it).
+  undone,
+  undoTooOld,
+  undoChanged,
 }
 
 class QueueState extends Equatable {
@@ -274,7 +281,14 @@ class QueueCubit extends Cubit<QueueState> {
     this.notHereUsecase,
     this.lastStepUsecase,
     this.undoLastStepUsecase,
+    this.undoLast,
   }) : super(const QueueState());
+
+  /// Ctrl+Z: this member's last desk action on this PC (review E item 11); null keeps the 5-second token.
+  final Future<UndoOutcome> Function()? undoLast;
+
+  /// What the last Ctrl+Z took back ("Out · K-1"), for its toast.
+  String lastUndoText = '';
 
   /// "Not here ✗": back after N and the next one called. Null: the older "call later".
   final NotHereUsecase? notHereUsecase;
@@ -696,6 +710,20 @@ class QueueCubit extends Cubit<QueueState> {
   /// within 5 seconds.
   Future<bool> undoRoom({String? token}) async {
     token ??= state.undoToken;
+    final Future<UndoOutcome> Function()? last = undoLast;
+    if (token == null && last != null) {
+      final UndoOutcome o = await last();
+      if (!isClosed) {
+        lastUndoText = undoWhat(o);
+        _notice(switch (o.kind) {
+          UndoKind.done => QueueNotice.undone,
+          UndoKind.nothing => QueueNotice.nothingToUndo,
+          UndoKind.tooOld => QueueNotice.undoTooOld,
+          UndoKind.changed => QueueNotice.undoChanged,
+        });
+      }
+      return o.ok;
+    }
     if (token == null) {
       _notice(QueueNotice.nothingToUndo);
       return false;
