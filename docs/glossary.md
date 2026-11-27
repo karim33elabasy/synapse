@@ -7018,3 +7018,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.help.variable.please.name` | اتفضل / اتفضلي | Please (by gender) |
 | `automation.help.variable.please.description` | «اتفضل» أو «اتفضلي» حسب نوع الشخص؛ ولو مش معروف «اتفضل حضرتك». | «اتفضل» or «اتفضلي» from the person's gender; when it is not known, «اتفضل حضرتك». |
 | `automation.help.variable.please.example` | اتفضلي | اتفضلي |
+| `tags.form.group` | مجموعة (واحد بس منها) | Group (one at a time) |
+| `tags.form.group_desc` | التاجات اللي ليها نفس المجموعة مش بتتحط على نفس الشخص مع بعض: لما تضيفي واحد التاني بيتشال. مثال: «بييجي في معاده» و«يتأخر عادة» في مجموعة «المواعيد». | Tags with the same group never sit on one person together: adding one takes the other off. Example: «On time» and «Usually late» in the group «Punctuality». |
+| `tags.picker.group_replaced` | شلنا «{}» عشان مينفعش مع «{}» | Removed «{}» because it can't go with «{}» |

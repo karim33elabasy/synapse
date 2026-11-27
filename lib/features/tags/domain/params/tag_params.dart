@@ -23,6 +23,7 @@ class SaveTagParams {
     this.subSpecialty,
     this.kind = TagKind.normal,
     this.days,
+    this.exclusiveGroup,
   });
 
   final String? id;
@@ -37,6 +38,9 @@ class SaveTagParams {
 
   /// A temporary tag's days.
   final int? days;
+
+  /// Tags with the same group cannot sit on one person together; empty = none.
+  final String? exclusiveGroup;
 }
 
 class ArchiveTagParams {

@@ -43,6 +43,7 @@ class _TagSheetState extends State<TagSheet> {
   late final TextEditingController _descAr = TextEditingController(text: _t?.descriptionAr ?? '');
   late final TextEditingController _sub = TextEditingController(text: _t?.subSpecialty ?? '');
   late final TextEditingController _days = TextEditingController(text: '${_t?.defaultDays ?? 30}');
+  late final TextEditingController _group = TextEditingController(text: _t?.exclusiveGroup ?? '');
   late int _colour = _t?.colorIndex ?? 0;
   late String _department = _t?.departmentId ?? '';
   late TagKind _kind = _t?.kind ?? TagKind.normal;
@@ -61,6 +62,7 @@ class _TagSheetState extends State<TagSheet> {
       _descAr,
       _sub,
       _days,
+      _group,
     ]) {
       c.dispose();
     }
@@ -91,6 +93,7 @@ class _TagSheetState extends State<TagSheet> {
         subSpecialty: _sub.text,
         kind: _kind,
         days: int.tryParse(_days.text.trim()),
+        exclusiveGroup: _group.text,
       ),
     );
     if (!mounted) {
@@ -240,6 +243,13 @@ class _TagSheetState extends State<TagSheet> {
           help: TagStrings.descArHelp.tr(),
           kind: AppTextFieldKind.multiline,
           maxLength: TagRules.descriptionMax,
+        ),
+        AppTextField(
+          key: const ValueKey<String>('tag_exclusive_group'),
+          controller: _group,
+          label: TagStrings.formGroup.tr(),
+          description: TagStrings.formGroupDesc.tr(),
+          maxLength: 40,
         ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,

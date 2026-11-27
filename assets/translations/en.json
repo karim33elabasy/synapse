@@ -6436,7 +6436,9 @@
       "days_invalid": "Enter days from 1 to {}",
       "name_missing": "Write the English name",
       "name_taken": "A tag with this name already exists",
-      "saved": "Tag saved"
+      "saved": "Tag saved",
+      "group": "Group (one at a time)",
+      "group_desc": "Tags with the same group never sit on one person together: adding one takes the other off. Example: «On time» and «Usually late» in the group «Punctuality»."
     },
     "kind": {
       "normal": "Normal",
@@ -6465,7 +6467,8 @@
       "ends": "Ends {}",
       "automatic_tip": "Added by the system; it cannot be removed by hand",
       "limit_reached": "This person already has 100 tags. Remove one to add another.",
-      "more": "+{}"
+      "more": "+{}",
+      "group_replaced": "Removed «{}» because it can't go with «{}»"
     },
     "filter": {
       "has_all": "Has all",

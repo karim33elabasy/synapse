@@ -122,4 +122,7 @@ abstract class TagStrings {
   static const String systemAiLowConfidenceWhy = 'tags.system.ai_low_confidence_why';
   static const String systemInFlowWhy = 'tags.system.in_flow_why';
   static const String systemServiceNoNextStepWhy = 'tags.system.service_no_next_step_why';
+  static const String formGroup = 'tags.form.group';
+  static const String formGroupDesc = 'tags.form.group_desc';
+  static const String groupReplaced = 'tags.picker.group_replaced';
 }

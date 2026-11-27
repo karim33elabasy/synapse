@@ -63,6 +63,7 @@ abstract final class TagModels {
       owner: TagOwner.fromValue(r[TagsCols.owner]),
       sort: (r[TagsCols.sort] as num?)?.toInt() ?? 0,
       archivedAt: date(r[TagsCols.archivedAt]),
+      exclusiveGroup: _text(r[TagsCols.exclusiveGroup]),
       peopleCount: (r['people'] as num?)?.toInt() ?? 0,
       recent: recentSince != null && usedAt != null && !usedAt.isBefore(recentSince),
     );
@@ -193,6 +194,17 @@ class LocalTagsDatasource {
     if (await tx.getOptional(TagsSql.contactTagById, <Object?>[id]) != null) {
       return;
     }
+    // One tag per exclusive group: the other one of the group comes off (the server does the same on arrival).
+    final String? group = t.exclusiveGroup;
+    if (group != null) {
+      for (final DbRow r in await tx.getAll(TagsSql.sameGroupOn, <Object?>[
+        contactId,
+        group,
+        tagId,
+      ])) {
+        await tx.deleteEnded(Tables.contactTags, r[CommonCols.id]! as String);
+      }
+    }
     final DbRow? n = await tx.getOptional(TagsSql.countOf, <Object?>[contactId]);
     if (((n?['n'] as num?) ?? 0) >= TagRules.maxPerPerson) {
       throw const ValidationFailure(
@@ -243,6 +255,7 @@ class LocalTagsDatasource {
       TagsCols.kind: p.kind.value,
       TagsCols.defaultDays: p.kind == TagKind.temporary ? p.days : null,
       TagsCols.stage: p.kind == TagKind.stage ? 'lead' : null,
+      TagsCols.exclusiveGroup: _clean(p.exclusiveGroup),
     };
     final String? id = p.id;
     if (id == null) {

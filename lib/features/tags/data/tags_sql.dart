@@ -87,6 +87,13 @@ abstract final class TagsSql {
 
   static const String contactTagById = 'SELECT $_id FROM ${Tables.contactTags} WHERE $_id = ?';
 
+  /// A person's tags of one exclusive group other than the one being added.
+  static const String sameGroupOn =
+      'SELECT ct.$_id AS id FROM ${Tables.contactTags} ct '
+      'JOIN ${Tables.tags} g ON g.$_id = ct.${ContactTagsCols.tagId} '
+      'WHERE ct.${ContactTagsCols.contactId} = ? AND g.${TagsCols.exclusiveGroup} = ? '
+      'AND ct.${ContactTagsCols.tagId} <> ?';
+
   /// Another live tag with this English name. Parameters: name, id to skip.
   static const String sameName =
       'SELECT $_id FROM ${Tables.tags} WHERE $_del IS NULL '

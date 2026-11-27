@@ -56,6 +56,7 @@ class TagEntity extends Equatable {
     this.owner = TagOwner.clinic,
     this.sort = 0,
     this.archivedAt,
+    this.exclusiveGroup,
     this.peopleCount = 0,
     this.recent = false,
     this.builtIn,
@@ -83,6 +84,9 @@ class TagEntity extends Equatable {
   final TagOwner owner;
   final int sort;
   final DateTime? archivedAt;
+
+  /// Tags sharing a group never sit on one person together: adding one takes the other off (review A item 14).
+  final String? exclusiveGroup;
 
   /// People who carry it on this PC (stored tags only).
   final int peopleCount;

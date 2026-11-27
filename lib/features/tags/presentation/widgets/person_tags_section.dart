@@ -21,7 +21,34 @@ Future<void> addPersonTag(BuildContext context, PersonTagsCubit cubit) async {
   if (picked == null) {
     return;
   }
+  // An exclusive group (review A item 14): the person's other tag of that group comes off; say which.
+  final String lang = context.locale.languageCode;
+  String? group;
+  for (final TagEntity t in cubit.state.catalogue) {
+    if (t.id == picked.option.id) {
+      group = t.exclusiveGroup;
+    }
+  }
+  final List<PersonTagEntity> replaced = group == null
+      ? const <PersonTagEntity>[]
+      : cubit.state.tags
+            .where(
+              (PersonTagEntity p) => p.tag.exclusiveGroup == group && p.tagId != picked.option.id,
+            )
+            .toList();
   final Failure? f = await cubit.add(picked.option.id, days: picked.days);
+  if (context.mounted && f == null && replaced.isNotEmpty) {
+    final PersonTagEntity old = replaced.first;
+    AppToast.show(
+      context,
+      message: TagStrings.groupReplaced.tr(
+        args: <String>[TagLabels.name(old.tag, lang), picked.option.label],
+      ),
+      actionLabel: TagStrings.pickerUndo.tr(),
+      onAction: () => cubit.add(old.tagId),
+    );
+    return;
+  }
   if (context.mounted) {
     AppToast.show(
       context,
