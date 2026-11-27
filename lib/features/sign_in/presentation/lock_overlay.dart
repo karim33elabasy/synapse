@@ -20,6 +20,7 @@ import 'package:synapse/core/widgets/app_person_tile.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
 import 'package:synapse/features/sign_in/presentation/manager/team_enter_cubit.dart';
+import 'package:synapse/features/sign_in/presentation/widgets/clinic_brand.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/credentials_form.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/language_switch_button.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/password_setup.dart';
@@ -97,13 +98,17 @@ class LockOverlay extends StatelessWidget {
     List<SignedInMemberEntity> people,
     String? preselected,
   ) {
-    final String heading = state.clinicName.isEmpty ? CommonStrings.appName.tr() : state.clinicName;
+    final String heading = state.clinicName.isEmpty ? BrandConstants.productName : state.clinicName;
+    final LockBrand brand = state.clinicName.isEmpty
+        ? const ProductBrand()
+        : clinicLockBrand(context, state.clinicName);
     final SignedInMemberEntity? person = people
         .where((SignedInMemberEntity p) => p.memberId == state.memberId)
         .firstOrNull;
     Widget frame({required String title, String? intro, Widget? leading, required Widget child}) =>
         AppLockScreen(
           heading: heading,
+          brand: brand,
           title: title,
           intro: intro,
           leading: leading,

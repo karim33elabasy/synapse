@@ -741,10 +741,28 @@
       "switch_user": "Switch user"
     },
     "brand": {
-      "tagline": "Everything in your clinic, connected.",
-      "one_place": "Patients, WhatsApp and follow-ups in one place.",
-      "where_from": "Where every patient came from, and what they brought in.",
-      "own_data": "Works offline. Each clinic's data stays its own."
+      "eyebrow": "Clinic management system",
+      "headline": "A clinic that runs to plan — and every payment accounted for.",
+      "subline": "Bookings, the queue, money and patient follow-up in one place — and it keeps working when the internet doesn't.",
+      "p_offline_title": "Internet down? Work goes on.",
+      "p_offline_body": "Every PC keeps working on its own and catches up by itself when you're back online.",
+      "p_money_title": "Every payment accounted for.",
+      "p_money_body": "Cash drawer, discounts and refunds — each with a reason and a name.",
+      "p_growth_title": "Know where every patient came from.",
+      "p_growth_body": "From the ad to the booking, the visit and the payment — and no follow-up forgotten.",
+      "p_team_title": "Everyone sees only what they should.",
+      "p_team_body": "Reception sees its own work; every sensitive change is logged with a name.",
+      "trust": "Encrypted on this PC · Arabic & English · Built with real clinics",
+      "clinic_branch": "{} branch",
+      "greet_morning": "Good morning",
+      "greet_evening": "Good evening",
+      "ready": "Everything's ready for today.",
+      "sync_ok": "Up to date · {} ago",
+      "sync_offline": "Working offline · will sync when back online",
+      "daily_1": "The queue runs in order; every move has a reason.",
+      "daily_2": "Receipts print even when the internet is down.",
+      "daily_3": "Every step is saved under the name of who did it.",
+      "powered_by": "Runs on {}"
     },
     "panel": {
       "title": "My panel",

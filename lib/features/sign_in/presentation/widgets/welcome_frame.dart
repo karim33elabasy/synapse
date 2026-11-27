@@ -1,6 +1,4 @@
-import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/widgets/app_lock_screen.dart';
 import 'package:synapse/features/sign_in/presentation/widgets/language_switch_button.dart';
 
@@ -16,7 +14,8 @@ class WelcomeFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppLockScreen(
-      heading: CommonStrings.appName.tr(),
+      heading: BrandConstants.productName,
+      brand: const ProductBrand(),
       title: title,
       intro: intro,
       topEnd: const LanguageSwitchButton(),

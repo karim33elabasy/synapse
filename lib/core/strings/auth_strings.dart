@@ -20,11 +20,6 @@ abstract class AuthStrings {
   static const String passwordRequired = 'auth.validation.password_required';
   static const String pinTooSimple = 'auth.validation.pin_too_simple';
 
-  static const String brandTagline = 'auth.brand.tagline';
-  static const String brandOnePlace = 'auth.brand.one_place';
-  static const String brandWhereFrom = 'auth.brand.where_from';
-  static const String brandOwnData = 'auth.brand.own_data';
-
   static const String welcomeTitle = 'auth.welcome.title';
   static const String welcomeIntro = 'auth.welcome.intro';
   static const String welcomeInternetOnce = 'auth.welcome.internet_once';
@@ -117,4 +112,26 @@ abstract class AuthStrings {
   static const String pinSix = 'auth.validation.pin_six';
   static const String pinUpgradePrompt = 'auth.pin_upgrade.prompt';
   static const String pinUpgradeAction = 'auth.pin_upgrade.action';
+  static const String brandEyebrow = 'auth.brand.eyebrow';
+  static const String brandHeadline = 'auth.brand.headline';
+  static const String brandSubline = 'auth.brand.subline';
+  static const String brandOfflineTitle = 'auth.brand.p_offline_title';
+  static const String brandOfflineBody = 'auth.brand.p_offline_body';
+  static const String brandMoneyTitle = 'auth.brand.p_money_title';
+  static const String brandMoneyBody = 'auth.brand.p_money_body';
+  static const String brandGrowthTitle = 'auth.brand.p_growth_title';
+  static const String brandGrowthBody = 'auth.brand.p_growth_body';
+  static const String brandTeamTitle = 'auth.brand.p_team_title';
+  static const String brandTeamBody = 'auth.brand.p_team_body';
+  static const String brandTrust = 'auth.brand.trust';
+  static const String brandClinicBranch = 'auth.brand.clinic_branch';
+  static const String brandGreetMorning = 'auth.brand.greet_morning';
+  static const String brandGreetEvening = 'auth.brand.greet_evening';
+  static const String brandReady = 'auth.brand.ready';
+  static const String brandSyncOk = 'auth.brand.sync_ok';
+  static const String brandSyncOffline = 'auth.brand.sync_offline';
+  static const String brandDaily1 = 'auth.brand.daily_1';
+  static const String brandDaily2 = 'auth.brand.daily_2';
+  static const String brandDaily3 = 'auth.brand.daily_3';
+  static const String brandPoweredBy = 'auth.brand.powered_by';
 }

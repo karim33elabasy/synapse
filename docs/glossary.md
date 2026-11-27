@@ -25,7 +25,7 @@ the translation key. The design gallery's test texts are left out.
 
 | Key | Arabic | English |
 | --- | --- | --- |
-| `common.app_name` | سيناپس | SYNAPSE |
+| `common.app_name` | SYNAPSE | SYNAPSE |
 
 ## Errors
 
@@ -6869,3 +6869,25 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `devices.manage.ago_days` | {} يوم | {} days |
 | `devices.manage.remove_action` | شيله | Remove |
 | `devices.manage.name_mismatch` | الاسم مش مطابق. | The name does not match. |
+| `auth.brand.eyebrow` | نظام إدارة العيادات | Clinic management system |
+| `auth.brand.headline` | عيادة ماشية بنظام… وكل جنيه معروف راح فين. | A clinic that runs to plan — and every payment accounted for. |
+| `auth.brand.subline` | الحجز والطابور والفلوس ومتابعة المرضى في مكان واحد، وبيشتغل حتى لو النت قطع. | Bookings, the queue, money and patient follow-up in one place — and it keeps working when the internet doesn't. |
+| `auth.brand.p_offline_title` | النت قطع؟ الشغل ماوقفش. | Internet down? Work goes on. |
+| `auth.brand.p_offline_body` | كل جهاز شغّال لوحده، وأول ما النت يرجع كل حاجة بتتزامن لوحدها. | Every PC keeps working on its own and catches up by itself when you're back online. |
+| `auth.brand.p_money_title` | فلوسك واضحة لآخر قرش. | Every payment accounted for. |
+| `auth.brand.p_money_body` | الخزنة والخصومات والمرتجعات متسجّلة بسببها واسم اللي عملها. | Cash drawer, discounts and refunds — each with a reason and a name. |
+| `auth.brand.p_growth_title` | كل مريض معروف جه منين. | Know where every patient came from. |
+| `auth.brand.p_growth_body` | من الإعلان للحجز للكشف للفلوس، ومفيش متابعة بتتنسي. | From the ad to the booking, the visit and the payment — and no follow-up forgotten. |
+| `auth.brand.p_team_title` | كل واحد بصلاحياته. | Everyone sees only what they should. |
+| `auth.brand.p_team_body` | الاستقبال بيشوف اللي يخصه بس، وأي تعديل حساس متسجّل باسم اللي عمله. | Reception sees its own work; every sensitive change is logged with a name. |
+| `auth.brand.trust` | متشفّر على جهازك · عربي وإنجليزي · معمول مع عيادات حقيقية | Encrypted on this PC · Arabic & English · Built with real clinics |
+| `auth.brand.clinic_branch` | فرع {} | {} branch |
+| `auth.brand.greet_morning` | صباح الخير | Good morning |
+| `auth.brand.greet_evening` | مساء الخير | Good evening |
+| `auth.brand.ready` | كل حاجة جاهزة لشغل النهارده. | Everything's ready for today. |
+| `auth.brand.sync_ok` | متزامن · من {} | Up to date · {} ago |
+| `auth.brand.sync_offline` | شغّال من غير نت · هيتزامن أول ما النت يرجع | Working offline · will sync when back online |
+| `auth.brand.daily_1` | الطابور ماشي بالدور، وأي تقديم مكتوب سببه. | The queue runs in order; every move has a reason. |
+| `auth.brand.daily_2` | الإيصال بيتطبع حتى لو النت قاطع. | Receipts print even when the internet is down. |
+| `auth.brand.daily_3` | كل خطوة متسجّلة باسم اللي عملها. | Every step is saved under the name of who did it. |
+| `auth.brand.powered_by` | شغّال بـ {} | Runs on {} |

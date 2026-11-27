@@ -56,6 +56,41 @@ void main() {
       );
     });
 
+    // Review D item 8: the two start panels on a wide window, with the real words.
+    for (final ({String key, LockBrand brand}) b in <({String key, LockBrand brand})>[
+      (key: 'product', brand: const ProductBrand()),
+      (
+        key: 'clinic',
+        brand: ClinicBrand(
+          name: _t(l, 'Nile Dental Center', 'مركز النيل لطب الأسنان'),
+          branchName: _t(l, 'Maadi', 'المعادي'),
+          greeting: _t(l, 'Good morning', 'صباح الخير'),
+          syncLine: _t(l, 'Up to date · 3 min ago', 'متزامن · من 3 دقيقة'),
+          dailyIndex: 1,
+        ),
+      ),
+    ]) {
+      testWidgets('brand panel ${b.key} ${combo.name}', (WidgetTester tester) async {
+        await pumpTranslatedComponent(
+          tester,
+          AppLockScreen(
+            heading: BrandConstants.productName,
+            brand: b.brand,
+            title: _t(l, 'Sign in', 'تسجيل الدخول'),
+            child: const SizedBox(height: 160),
+          ),
+          locale: l,
+          dark: combo.dark,
+          size: const Size(1440, 900),
+        );
+        await tester.pump(const Duration(milliseconds: 600));
+        await expectLater(
+          find.byType(MaterialApp),
+          matchesGoldenFile('images/brand_panel_${b.key}_${combo.name}.png'),
+        );
+      });
+    }
+
     testWidgets('person tiles and lock frame ${combo.name}', (WidgetTester tester) async {
       await pumpComponent(
         tester,
