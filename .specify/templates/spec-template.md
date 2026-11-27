@@ -98,6 +98,16 @@
 - **FR-006**: System MUST authenticate users via [NEEDS CLARIFICATION: auth method not specified - email/password, SSO, OAuth?]
 - **FR-007**: System MUST retain user data for [NEEDS CLARIFICATION: retention period not specified]
 
+### Permissions & preset roles *(mandatory when the feature adds a screen or an action — constitution IV)*
+
+| Action / screen | Permission key (new or reused) | Sensitive? | owner | receptionist | accountant | branch_manager | doctor | room_assistant | cashier |
+|---|---|---|---|---|---|---|---|---|---|
+| [e.g. Remove a PC] | `devices.manage` (new) | yes | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+
+- Server check: [function or policy that calls `has_permission(..., '<key>')`, or why the action never reaches the server]
+- Picker text: `permissions.<key>.title` / `.hint` in en, ar, ar-EG, ar-EG-male, ar-SA
+- Live clinics: [which existing roles receive the key in the migration, e.g. "the owner; roles holding `<old key>`"]
+
 ### Key Entities *(include if feature involves data)*
 
 - **[Entity 1]**: [What it represents, key attributes without implementation]

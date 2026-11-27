@@ -69,6 +69,11 @@ Examples of foundational tasks (adjust based on your project):
 - [ ] T007 Create base models/entities that all stories depend on
 - [ ] T008 Configure error handling and logging infrastructure
 - [ ] T009 Setup environment configuration management
+- [ ] T0xx Add or confirm the feature's permission keys in `supabase/tests/fixtures/permissions.json` (every preset decided)
+- [ ] T0xx Migration: `permission_catalogue()` and `role_templates()` from `python3 tool/gen_permission_sql.py`; live
+      roles receive the new keys; `has_permission` checks in the new RPCs / policies; run `permission_matrix.test.sql`
+- [ ] T0xx Dart: `Permission` enum (and `Permission.writes` when it changes data), `PermissionCatalogue`, picker title
+      and hint with `tool/add_strings.py` (5 files); run `test/core/auth/permission_matrix_test.dart`
 
 **Checkpoint**: Foundation ready - user story implementation can now begin in parallel
 

@@ -78,6 +78,17 @@ reception work are caught while they are cheap to fix.
   for instant feedback, and both sides share the same test cases.
 - Permissions are data (`roles.permissions`, `roles.limits`). The app hides what a user cannot do
   and the server checks the same permission again.
+- Every action a person can take belongs to a permission key in the catalogue. A spec that adds a
+  screen or an action names its key (new or reused), states for every preset role (owner,
+  receptionist, accountant, branch_manager, doctor, room_assistant, cashier) whether it holds the key,
+  adds the picker title and hint in every language file (en, ar, ar-EG, ar-EG-male, ar-SA), and checks
+  the key on the server (or records why the action never reaches the server).
+  `supabase/tests/fixtures/permissions.json` is the single matrix; `permission_matrix_test.dart` and
+  `permission_matrix.test.sql` fail when a key lacks a preset decision, a translation, a place in the
+  role editor or a server check, and the presets on the server are generated from it
+  (`tool/gen_permission_sql.py`). Live clinics receive a new key in the same migration: the owner's
+  role always, other roles where the key was split from one they already hold. Code never tests a
+  role key to grant access; owner-only powers are permission keys marked owner-only.
 - Identity: each staff member signs in online once on each device and afterwards unlocks with a
   personal PIN, which works offline. Every row records the member who wrote it (`updated_by`), and
   each change is uploaded with that member's own session. The server MUST take the actor from the
@@ -322,4 +333,4 @@ Releases 1B, 2A and 2B follow the slice list in Master Plan §12, cut the same w
 - `docs/ARCHITECTURE.md` is the day-to-day coding guide and `docs/DESIGN_SYSTEM.md` the day-to-day
   design guide. Both are subordinate to this file.
 
-**Version**: 1.5.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-25
+**Version**: 1.6.0 | **Ratified**: 2026-11-11 | **Last Amended**: 2026-11-27

@@ -34,6 +34,12 @@
 - [ ] CHK005 Item with specific criteria
 - [ ] CHK006 Final item in this category
 
+## Permissions (constitution IV)
+
+- [ ] CHK-P1 Every new screen or action has a permission key in `supabase/tests/fixtures/permissions.json` with a decision for all seven preset roles
+- [ ] CHK-P2 The server checks the key (function or policy), or the matrix records why the action never reaches the server
+- [ ] CHK-P3 The role editor shows the key with its title and hint in en, ar, ar-EG, ar-EG-male and ar-SA; no access decided by `RoleKey`
+
 ## Notes
 
 - Mark items `[x]` only after review confirms the requirement-quality criterion is satisfied

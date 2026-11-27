@@ -42,6 +42,11 @@
 
 [Gates determined based on constitution file]
 
+- [ ] IV-P Permissions: every new action maps to a key in `supabase/tests/fixtures/permissions.json` with a
+      decision for every preset role; the server checks the key (or the matrix says why not); no `RoleKey.owner`
+      shortcut; picker title and hint in en, ar, ar-EG, ar-EG-male, ar-SA; the migration grants it to live
+      owner roles (and to the roles it was split from).
+
 ## Project Structure
 
 ### Documentation (this feature)
