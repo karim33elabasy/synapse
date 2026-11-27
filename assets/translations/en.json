@@ -2947,7 +2947,9 @@
         "over_refund": "Refunds above what was paid",
         "void_with_payments": "Voided with payments on it",
         "licence_expired": "Taken after the licence ended",
-        "totals_mismatch": "Invoice totals do not add up"
+        "totals_mismatch": "Invoice totals do not add up",
+        "clock_backdated": "Recorded with a time earlier than the entry before it on the same PC. The clock may have been changed.",
+        "clock_future": "Its time is after it reached the server: the PC's clock was ahead."
       },
       "by": "By {}",
       "needs_internet": "Needs the internet to decide."
@@ -8250,5 +8252,14 @@
         "usd": "USD"
       }
     }
+  },
+  "pc_clock": {
+    "banner": {
+      "ahead": "This PC's clock is {} minutes ahead. Fix it in Windows settings: until then money, the cash day, approvals and check-in are paused. Booking still works.",
+      "behind": "This PC's clock is {} minutes behind. Fix it in Windows settings: until then money, the cash day, approvals and check-in are paused. Booking still works.",
+      "set_back": "This PC's date and time were set back. Fix them in Windows settings: until then money, the cash day, approvals and check-in are paused. Booking still works.",
+      "open_settings": "Open time settings"
+    },
+    "blocked": "Not now: this PC's clock is wrong. Fix the date and time first."
   }
 }

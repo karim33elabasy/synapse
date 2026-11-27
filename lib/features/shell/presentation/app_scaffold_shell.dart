@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/app/practice_bar.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/clock/clock_app_strip.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -235,6 +236,7 @@ class AppScaffoldShell extends StatelessWidget {
                       onOpenAttention: () => context.go(AppRoutes.syncAttention),
                     ),
                     const LicenceAppStrip(),
+                    const ClockAppStrip(),
                     const PracticeBar(),
                     Expanded(
                       child: Padding(

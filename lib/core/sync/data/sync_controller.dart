@@ -34,6 +34,7 @@ class SyncController {
     this.clinicWatch,
     this.sessionLost = const Stream<String>.empty(),
     this.clinicCheckEvery = const Duration(minutes: 10),
+    this.clockCheckEvery = const Duration(minutes: 15),
   });
 
   final PowerSyncDatabase database;
@@ -51,6 +52,10 @@ class SyncController {
   final Stream<String> sessionLost;
   final Duration clinicCheckEvery;
   Timer? _clinicTimer;
+
+  /// How often the server's clock is read while connected (review D item 23).
+  final Duration clockCheckEvery;
+  Timer? _clockTimer;
 
   DeviceRegistrationEntity? _registration;
   int _members = 0;
@@ -93,6 +98,11 @@ class SyncController {
     if (clinicWatch != null) {
       _clinicTimer = Timer.periodic(clinicCheckEvery, (Timer _) => unawaited(checkClinic()));
     }
+    _clockTimer = Timer.periodic(clockCheckEvery, (Timer _) {
+      if (_wasConnectedToServer) {
+        unawaited(_recordServerTime());
+      }
+    });
   }
 
   /// Asks the server whether this PC's clinic still exists; when it was deleted, the PC is wiped
@@ -138,7 +148,11 @@ class SyncController {
     }
   }
 
-  /// Once per connection: the server's clock, and a note that this PC was seen.
+  /// Reads the server's clock now (the clock banner's re-check, review D item 23).
+  Future<void> checkServerTime() => _recordServerTime();
+
+  /// Once per connection and every [clockCheckEvery] while connected: the server's clock (it measures this
+  /// PC's clock, review D item 23), and a note that this PC was seen.
   Future<void> _recordServerTime() async {
     final DeviceRegistrationEntity? reg = _registration;
     if (reg == null) {
@@ -165,6 +179,8 @@ class SyncController {
   Future<void> dispose() async {
     _clinicTimer?.cancel();
     _clinicTimer = null;
+    _clockTimer?.cancel();
+    _clockTimer = null;
     for (final StreamSubscription<Object?> s in _subscriptions) {
       await s.cancel();
     }

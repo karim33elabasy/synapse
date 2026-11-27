@@ -60,8 +60,61 @@ void main() {
     expect(clock.now().year, 2030);
     await clock.recordContact(DateTime.utc(2026, 11, 3));
     pc = DateTime.utc(2026, 11, 3, 0, 1);
-    expect(clock.now().year, 2030); // highest ever stays; offline days use contact day
+    // Review D item 23: the server's word resets a highest time that only a wrong clock reached, so the
+    // records stamped after the contact carry the real time instead of 2030.
+    expect(clock.now(), DateTime.utc(2026, 11, 3));
     expect(clock.offlineDays(DateTime.utc(2026, 11, 3), clinicDay: _day), 0);
+  });
+
+  group('the PC clock check (review D item 23)', () {
+    test('never compared with the server: fine', () {
+      expect(clock.check, ClockCheck.fine);
+    });
+
+    test('within five minutes of the server: fine', () async {
+      await clock.recordContact(pc.add(const Duration(minutes: 4)));
+      expect(clock.check, ClockCheck.fine);
+    });
+
+    test('ahead of the server by more than five minutes', () async {
+      await clock.recordContact(pc.subtract(const Duration(minutes: 12)));
+      expect(clock.check, const ClockCheck(ClockStatus.ahead, 12));
+      expect(clock.check.isWrong, isTrue);
+    });
+
+    test('behind the server; fixed and checked again: fine', () async {
+      await clock.recordContact(pc.add(const Duration(hours: 2)));
+      expect(clock.check, const ClockCheck(ClockStatus.behind, 120));
+      pc = pc.add(const Duration(hours: 2));
+      await clock.recordContact(pc);
+      expect(clock.check, ClockCheck.fine);
+    });
+
+    test('set back while running, offline: seen at once', () async {
+      await clock.recordContact(pc);
+      run = const Duration(minutes: 1);
+      pc = pc.add(const Duration(minutes: 1)).subtract(const Duration(hours: 3));
+      expect(clock.check.status, ClockStatus.setBack);
+      expect(clock.check.minutes, 180);
+      // The stamps do not follow it back.
+      expect(clock.now().isBefore(DateTime.utc(2026, 11, 1, 10)), isFalse);
+    });
+
+    test('a sleep (PC time ran ahead of the running time) is not a wrong clock', () async {
+      await clock.recordContact(pc);
+      pc = pc.add(const Duration(hours: 8));
+      run = const Duration(minutes: 1);
+      expect(clock.check, ClockCheck.fine);
+    });
+
+    test('set back before a restart: below the highest time seen', () async {
+      await clock.recordContact(pc);
+      pc = pc.add(const Duration(hours: 1));
+      await clock.persist();
+      pc = DateTime.utc(2026, 10, 1);
+      await boot();
+      expect(clock.check.status, ClockStatus.setBack);
+    });
   });
 
   test('offset after contact corrects a wrong time zone', () async {

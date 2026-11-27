@@ -703,6 +703,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | Slice 019 complete (US8, polish): whole-file pgTAP `019_growth` **178/178** on dev (one rolled-back run); it found a product bug fixed forward by M9b `20270105100810_growth_weekly_cron` (**applied**, `growth_weekly_cron`): the weekly report failed from the nightly job for clinics with an ad account; M10 `20270105100900_growth_console` **applied** (`growth_console`); `platform-admin` `growth_status` / `growth_set` / `growth_prepare` written, **not deployed**; console Growth card and clinic › Growth tab. Details in "Slice 019 complete" at the end of this file |
 | 2026-11-25 | 019 | Review fixes: M11 `20270120100000_review_fixes` **applied** on dev (`review_fixes`): no money on any suggestion without `reports.money_ads`; people filters, clinic day and weak-ad bookings; `platform_growth_set` / `platform_growth_prepare` for a real platform admin only (start date ≤ the clinic's today). `platform-admin` unchanged. Details in "Slice 019 — review fixes" at the end of this file |
 | 2026-11-27 | review D | Permissions matrix (item 21): `20270215100000_permission_matrix` **applied** on dev; pgTAP `permission_matrix` 14/14. Details in "Phase 1 review fixes" at the end of this file |
+| 2026-11-27 | review D | Trusted clock (item 23): `20270215100200_clock_flags` **applied**; `20270215100100_review_flags_clock_rules` written, **not applied** (drop constraint); pgTAP `clock_flags` 7/7. The app stamps with the trusted clock and pauses money/cash/approvals/queue saves while the PC clock is wrong |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2869,6 +2870,9 @@ config** (until then PCs read the switch as on and the owner's change still uplo
 | Migration | What | State on dev |
 |---|---|---|
 | `20270215100000_permission_matrix` | Review D item 21. `permission_catalogue()` and `role_templates()` generated from `supabase/tests/fixtures/permissions.json` by `tool/gen_permission_sql.py` (43 keys). New keys: `billing.price_edit` (record_money flags an `edited` invoice line `no_permission` without it), `expenses.categories` (merge_row, `expense_categories`), `roles.edit` (`_roles_caller`: save/copy/remove a role; `set_member_role` now checks `staff.manage` itself), `devices.manage` (checked from item 19), `reports.export` (client only). room_assistant preset + `patients.alerts.view`; `doctors.manage` sensitive. Live roles: owner/synapse_team get every key; roles holding `staff.manage` / `expenses.manage` / `reports.view` get `roles.edit` / `expenses.categories` / `reports.export`; branch_manager + `billing.price_edit`; room_assistant + `patients.alerts.view` | applied |
+
+| `20270215100100_review_flags_clock_rules` | Review D item 23. Widens `review_flags_rule_check` with `clock_backdated`, `clock_future` (drop + add constraint) | **not applied — main session** (pgTAP `clock_flags` 7/7 with it inside a rolled-back run) |
+| `20270215100200_clock_flags` | Review D item 23. `device_clock_marks` (server only) + `_clock_mark()` AFTER INSERT on the eight money tables: a row stamped > 2 min before the device's highest stamp is flagged `clock_backdated`, > 5 min after its arrival `clock_future`; always kept; the flag is skipped (check violation caught) until the rule migration above is applied | applied |
 
 **Adding a permission (from now on).** Add the key to `supabase/tests/fixtures/permissions.json` with a decision for
 every preset, then `python3 tool/gen_permission_sql.py` for the two functions in the migration, grant it to live

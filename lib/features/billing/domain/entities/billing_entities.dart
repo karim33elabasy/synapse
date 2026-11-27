@@ -278,6 +278,12 @@ enum ReviewRule {
 
   /// A non-cash payment whose account is not where its method pays (specs/012 R9).
   paymentAccountMismatch,
+
+  /// Stamped earlier than an entry this PC sent before it: the clock was set back (review D item 23).
+  clockBackdated,
+
+  /// Stamped after it reached the server: the PC's clock was ahead (review D item 23).
+  clockFuture,
 }
 
 class ReviewFlagEntity extends Equatable {

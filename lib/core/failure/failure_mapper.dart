@@ -23,6 +23,9 @@ abstract class FailureMapper {
     if (error is LicenceReadOnlyException) {
       return const LicenceReadOnlyFailure();
     }
+    if (error is ClockWrongException) {
+      return const ClockWrongFailure();
+    }
     if (error is NotFoundException) {
       return const NotFoundFailure();
     }

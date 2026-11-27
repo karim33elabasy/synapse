@@ -6813,3 +6813,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `permissions.reports.export.title` | تنزيل التقارير | Export reports |
 | `permissions.reports.export.hint` | تنزيل التقارير كملفات Excel بتطلع برّه البرنامج. | Download reports as Excel files that leave the app. |
 | `reports.export.not_allowed` | حفظ التقارير كملفات محتاج صلاحية «تنزيل التقارير». اطلبيها من صاحب العيادة. | Saving reports as files needs the "Export reports" permission. Ask the clinic owner. |
+| `pc_clock.banner.ahead` | ساعة الجهاز ده متقدمة {} دقيقة. اضبطيها من إعدادات ويندوز: لحد ما تتظبط، الفلوس والخزنة والموافقات وتسجيل الحضور واقفين. الحجز شغّال عادي. | This PC's clock is {} minutes ahead. Fix it in Windows settings: until then money, the cash day, approvals and check-in are paused. Booking still works. |
+| `pc_clock.banner.behind` | ساعة الجهاز ده متأخرة {} دقيقة. اضبطيها من إعدادات ويندوز: لحد ما تتظبط، الفلوس والخزنة والموافقات وتسجيل الحضور واقفين. الحجز شغّال عادي. | This PC's clock is {} minutes behind. Fix it in Windows settings: until then money, the cash day, approvals and check-in are paused. Booking still works. |
+| `pc_clock.banner.set_back` | تاريخ ووقت الجهاز ده اترجعوا لورا. اضبطيهم من إعدادات ويندوز: لحد ما يتظبطوا، الفلوس والخزنة والموافقات وتسجيل الحضور واقفين. الحجز شغّال عادي. | This PC's date and time were set back. Fix them in Windows settings: until then money, the cash day, approvals and check-in are paused. Booking still works. |
+| `pc_clock.banner.open_settings` | افتحي إعدادات الوقت | Open time settings |
+| `pc_clock.blocked` | مش هينفع دلوقتي: ساعة الجهاز مش مظبوطة. اضبطي التاريخ والوقت الأول. | Not now: this PC's clock is wrong. Fix the date and time first. |
+| `billing.review.rule.clock_backdated` | اتسجل بوقت قبل اللي قبله على نفس الجهاز. ممكن الساعة اتغيّرت. | Recorded with a time earlier than the entry before it on the same PC. The clock may have been changed. |
+| `billing.review.rule.clock_future` | وقته بعد وقت وصوله للسيرفر: ساعة الجهاز كانت متقدمة. | Its time is after it reached the server: the PC's clock was ahead. |

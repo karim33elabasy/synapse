@@ -43,6 +43,7 @@ import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/team_enter_usecases.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
+import 'package:synapse/core/clock/clock_health.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
@@ -108,6 +109,7 @@ import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
+import 'package:synapse/core/utils/trusted_clock_service.dart';
 import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/ads_share_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
@@ -378,7 +380,8 @@ Future<void> setupLocator({
   bool connectSync = true,
 }) async {
   AppLogger.init();
-  const ClockService clock = SystemClockService();
+  // One clock for everything (review D item 23): the trusted time once it is loaded below.
+  final TrustedClockService clock = TrustedClockService();
   // The acting identity is the registered PC plus the member who is unlocked; nobody writes
   // before both exist (the router and the lock screen see to that).
   final SessionIdentity identity = SessionIdentity();
@@ -401,6 +404,8 @@ Future<void> setupLocator({
     writeGuard: writeGuard,
   );
   await getIt<TrustedClock>().load();
+  clock.attach(getIt<TrustedClock>());
+  getIt<ClockHealth>().start();
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
     await _watchEndedSignIns();
@@ -1354,11 +1359,13 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(
     () => TrustedClock(
-      pcNow: () => LicenceClockDebug.apply(getIt<ClockService>().now()),
+      // Built on the PC's own time: the trusted clock is what ClockService reads, so it cannot read itself.
+      pcNow: () => LicenceClockDebug.apply(_pcClock()),
       store: getIt<LicenceLocalDatasource>(),
     ),
   );
   getIt.registerLazySingleton(() => RecordServerContact(clock: getIt(), repo: getIt()));
+  getIt.registerLazySingleton(() => ClockHealth(clock: getIt<TrustedClock>(), guard: guard));
   getIt.registerLazySingleton(() => TickTrustedClock(clock: getIt()));
   getIt.registerLazySingleton(() => CheckReminder(repo: getIt()));
   getIt.registerLazySingleton(() => MarkReminded(repo: getIt()));
@@ -1803,7 +1810,10 @@ Future<void> startSync() async {
     db: db,
     // A server contact re-anchors the licence clock, then the licence is worked out again.
     onContact: (DateTime seen) => unawaited(
-      getIt<RecordServerContact>()(params: seen).then((_) => getIt<LicenceRecheck>().trigger()),
+      getIt<RecordServerContact>()(params: seen).then((_) {
+        getIt<LicenceRecheck>().trigger();
+        getIt<ClockHealth>().evaluate();
+      }),
     ),
   );
   final SynapseConnector connector = SynapseConnector(
@@ -1840,6 +1850,8 @@ Future<void> startSync() async {
   getIt<IssueReplayerRef>().current = connector;
   getIt.registerSingleton<ServerTimeService>(serverTime);
   getIt.registerSingleton<SyncController>(controller);
+  // While the PC clock is wrong the banner asks the server again every minute (review D item 23).
+  getIt<ClockHealth>().recheck = controller.checkServerTime;
   await controller.start();
   // Bill photos go up while the sync connection is up (specs/014 T034).
   getIt<UploadQueue>().start();
@@ -1855,4 +1867,10 @@ bool _approvalExpired(Approval a) {
     r.dayChangeHour,
     r.approval,
   );
+}
+
+/// The PC's own time: the raw clock under the trusted one (tests may register any ClockService).
+DateTime _pcClock() {
+  final ClockService c = getIt<ClockService>();
+  return c is TrustedClockService ? c.pcNow() : c.now();
 }

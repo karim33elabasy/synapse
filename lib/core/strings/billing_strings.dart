@@ -179,4 +179,6 @@ abstract class BillingStrings {
   static const String entryNeedReference = 'billing.help.entry_reference';
   static const String refundTooMuch = 'billing.help.refund_too_much';
   static const String refundNeedMethod = 'billing.help.refund_method';
+  static const String ruleClockBackdated = 'billing.review.rule.clock_backdated';
+  static const String ruleClockFuture = 'billing.review.rule.clock_future';
 }

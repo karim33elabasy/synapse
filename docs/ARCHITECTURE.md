@@ -519,7 +519,12 @@ Small classes with one job in `core/`, registered in DI when they hold state or 
 the last server time seen), `SecureStore`. Pure helpers may be static (`PhoneUtil.toE164`).
 
 `ClockService` is the only source of "now", so tests can control time and the cash day guard can
-compare against server time.
+compare against server time. In the app it is `TrustedClockService` (review D item 23): the trusted clock
+of the licence (PC time plus the server's offset, never below the highest time seen) stamps every record.
+`ClockHealth` watches it; while the PC clock is more than 5 minutes off the server, or was set back, the
+red `ClockAppStrip` shows and `LicenceWriteGuard.clockSensitive` tables (money, cash day, expenses, doctor
+payouts, approvals, the queue) refuse saves with `ClockWrongFailure`. Never call `DateTime.now()` for a
+stamp, a lock or a timer that a person could shorten by moving the clock.
 
 ---
 

@@ -97,6 +97,11 @@ class LicenceReadOnlyFailure extends Failure {
     : super(errorMessage: 'licence_read_only', messageKey: 'licence.error.read_only');
 }
 
+/// This PC's date and time are wrong, so money, the cash day, approvals and check-in wait (review D item 23).
+class ClockWrongFailure extends Failure {
+  const ClockWrongFailure() : super(errorMessage: 'clock_wrong', messageKey: 'pc_clock.blocked');
+}
+
 /// A phone or WhatsApp link could not be opened on this PC.
 class CannotOpenLinkFailure extends Failure {
   const CannotOpenLinkFailure()
@@ -158,6 +163,11 @@ class StorageLockedException extends AppException {
 /// A save was refused on this device because the licence is read-only.
 class LicenceReadOnlyException extends AppException {
   const LicenceReadOnlyException() : super('LicenceReadOnly');
+}
+
+/// A money, cash day, approval or queue save was refused because this PC's clock is wrong (review D item 23).
+class ClockWrongException extends AppException {
+  const ClockWrongException() : super('ClockWrong');
 }
 
 class NotFoundException extends AppException {

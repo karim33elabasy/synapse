@@ -130,6 +130,8 @@ abstract class BillingModels {
         'expected_mismatch' => ReviewRule.expectedMismatch,
         'approval_invalid' => ReviewRule.approvalInvalid,
         'payment_account_mismatch' => ReviewRule.paymentAccountMismatch,
+        'clock_backdated' => ReviewRule.clockBackdated,
+        'clock_future' => ReviewRule.clockFuture,
         _ => ReviewRule.totalsMismatch,
       },
       details: details,
