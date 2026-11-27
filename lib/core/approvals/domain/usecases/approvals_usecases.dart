@@ -40,6 +40,11 @@ const Failure _notPending = ValidationFailure(
   messageKey: ApprovalStrings.approvalsErrNotPending,
 );
 
+const Failure _pinNotHere = ValidationFailure(
+  field: 'approval',
+  messageKey: ApprovalStrings.approvalsErrPinNotHere,
+);
+
 const Failure _wrongMode = ValidationFailure(
   field: 'approval',
   messageKey: ApprovalStrings.approvalsErrMode,
@@ -181,7 +186,8 @@ class ApproveWithPinUsecase extends MainUsecase<void, ApproveWithPinParams> {
     // The PIN first: without it, nothing about the approver's limits is revealed.
     final String? hash = ap.pinHash;
     if (hash == null || hash.isEmpty) {
-      return const Left<Failure, void>(PinNotSetFailure());
+      // PIN hashes never sync (review D item 9): this PC has the approver's only if they signed in here.
+      return const Left<Failure, void>(_pinNotHere);
     }
     if (!await hasher.verify(params.pin, hash)) {
       final int left = await lock.recordFailure(ap.id);

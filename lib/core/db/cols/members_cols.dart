@@ -2,7 +2,11 @@ abstract class MembersCols {
   static const String roleId = 'role_id';
   static const String displayName = 'display_name';
   static const String signInName = 'sign_in_name';
-  static const String pinHash = 'pin_hash';
+
+  /// When the member's PIN was last set (server trigger); null while they have none. The PIN hash
+  /// itself never leaves the server except to its owner (`my_pin_hash`, review D item 9), so a PC
+  /// learns "reset" (null) and "changed on another PC" (a new time) from this.
+  static const String pinSetAt = 'pin_set_at';
   static const String mustChangePassword = 'must_change_password';
   static const String isActive = 'is_active';
   static const String gender = 'gender';

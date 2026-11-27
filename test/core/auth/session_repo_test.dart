@@ -58,6 +58,22 @@ class _Remote implements SessionRemote {
     lastPinHash = pinHash;
   }
 
+  /// What `my_pin_hash` returns; [pinFetchError] makes it fail (offline).
+  ({String? hash, String? setAt}) serverPin = (hash: null, setAt: null);
+  Object? pinFetchError;
+
+  @override
+  Future<({String? hash, String? setAt})> myPinHash({
+    required String memberId,
+    Duration? timeout,
+  }) async {
+    log.add('myPinHash');
+    if (pinFetchError != null) {
+      throw pinFetchError!;
+    }
+    return serverPin;
+  }
+
   @override
   Future<void> changePassword({required String memberId, required String newPassword}) async {
     log.add('changePassword');
@@ -81,6 +97,7 @@ MemberModel _member({
   String id = 'm1',
   String name = 'Mona',
   String? pinHash,
+  String? pinSetAt = '2026-11-01T10:00:00+00:00',
   bool mustChange = false,
   RoleKey role = RoleKey.receptionist,
 }) => MemberModel(
@@ -93,6 +110,7 @@ MemberModel _member({
   mustChangePassword: mustChange,
   permissions: const <Permission>{Permission.patientsView, Permission.patientsCreate},
   pinHash: pinHash,
+  pinSetAt: pinHash == null ? null : pinSetAt,
 );
 
 Failure _left<T>(Either<Failure, T> e) => e.fold((Failure f) => f, (_) => fail('expected Left'));
@@ -348,22 +366,37 @@ void main() {
   });
 
   group('the synced member overrides the stored session', () {
-    Future<void> syncedMember({String? pinHash, int active = 1}) async {
+    // Only pin_set_at syncs (review D item 9): the hash reaches a PC through my_pin_hash alone.
+    Future<void> syncedMember({String? pinSetAt, int active = 1}) async {
       await t.db.writeTransaction((DbTransaction tx) async {
         await tx.executeLocal('DELETE FROM members');
         await tx.executeLocal(
-          'INSERT INTO members (id, org_id, role_id, display_name, sign_in_name, pin_hash, '
+          'INSERT INTO members (id, org_id, role_id, display_name, sign_in_name, pin_set_at, '
           'must_change_password, is_active) VALUES (?, ?, ?, ?, ?, ?, 0, ?)',
-          <Object?>['m1', 'org', 'role', 'Mona', 'mona', pinHash, active],
+          <Object?>['m1', 'org', 'role', 'Mona', 'mona', pinSetAt, active],
         );
       });
     }
 
-    test('a PIN changed on another PC is used here', () async {
+    test('the same PIN time in another spelling is not a change', () async {
+      await signInWithPin();
+      await syncedMember(pinSetAt: '2026-11-01 10:00:00.000Z');
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+      expect(remote.log, isNot(contains('myPinHash')));
+    });
+
+    test('a PIN changed on another PC is fetched with my_pin_hash and used here', () async {
       await signInWithPin();
       final String other = await _fast.hash('1357');
-      await syncedMember(pinHash: other);
+      remote.serverPin = (hash: other, setAt: '2026-11-20T10:00:00+00:00');
+      await syncedMember(pinSetAt: '2026-11-20 10:00:00Z');
       expect(await unlockFail('2580'), isA<WrongPinFailure>());
+      expect(remote.log, contains('myPinHash'));
       expect(
         (await repo.unlock(
           params: const UnlockParams(memberId: 'm1', pin: '1357'),
@@ -372,15 +405,27 @@ void main() {
       );
     });
 
-    test('a reset PIN (synced as empty) means choose a new one', () async {
+    test('offline, a PIN changed elsewhere keeps the copy on this PC working', () async {
       await signInWithPin();
-      await syncedMember(pinHash: null);
+      remote.pinFetchError = TimeoutException('offline');
+      await syncedMember(pinSetAt: '2026-11-20 10:00:00Z');
+      expect(
+        (await repo.unlock(
+          params: const UnlockParams(memberId: 'm1', pin: '2580'),
+        )).isRight(),
+        isTrue,
+      );
+    });
+
+    test('a reset PIN (synced pin_set_at empty) means choose a new one', () async {
+      await signInWithPin();
+      await syncedMember();
       expect(await unlockFail('2580'), isA<PinNotSetFailure>());
     });
 
     test('a disabled account leaves the lock list and its session ends', () async {
       await signInWithPin();
-      await syncedMember(pinHash: pin2580, active: 0);
+      await syncedMember(pinSetAt: '2026-11-01T10:00:00Z', active: 0);
       final Either<Failure, List<SignedInMemberEntity>> first = await repo
           .watchSignedInMembers()
           .first;

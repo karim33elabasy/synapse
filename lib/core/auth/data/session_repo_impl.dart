@@ -27,6 +27,9 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   /// Five wrong PINs in a row stop PIN unlock for that member on this PC (FR-010).
   static const int maxFailedAttempts = 5;
 
+  /// How long unlock waits for a PIN changed on another PC before using this PC's copy.
+  static const Duration pinRefreshTimeout = Duration(seconds: 4);
+
   final MainSessionDatasource local;
   final SessionRemote remote;
   final PinHasher hasher;
@@ -125,7 +128,14 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       await _requireRow(request.memberId);
       final String hash = await hasher.hash(request.params.pin);
       await remote.setPin(memberId: request.memberId, pinHash: hash);
-      await local.storePinHash(request.memberId, hash);
+      String? setAt;
+      try {
+        setAt = (await remote.myPinHash(memberId: request.memberId)).setAt;
+      } on Object {
+        // Without the server's time the copy reads as "changed elsewhere" once, and is refreshed.
+        AppLogger.error('reading the new PIN time failed');
+      }
+      await local.storePinHash(request.memberId, hash, setAt: setAt);
       return unit;
     });
   }
@@ -133,9 +143,12 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   @override
   Future<Either<Failure, CurrentMember>> unlock({required UnlockParams params}) {
     return execute<CurrentMember>(() async {
-      final SessionRow row = await _requireRow(params.memberId);
+      SessionRow row = await _requireRow(params.memberId);
       if (row.sessionEnded) {
         throw const SessionEndedFailure();
+      }
+      if (row.pinStale) {
+        row = await _refreshPin(row);
       }
       if (row.pinBlocked) {
         throw const PinBlockedFailure();
@@ -155,6 +168,22 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       }
       throw WrongPinFailure(triesLeft: maxFailedAttempts - failed);
     });
+  }
+
+  /// The PIN changed on another PC: fetch the member's own new hash (`my_pin_hash`, quick timeout).
+  /// Offline, the copy on this PC keeps working until the next online unlock.
+  Future<SessionRow> _refreshPin(SessionRow row) async {
+    try {
+      final ({String? hash, String? setAt}) pin = await remote.myPinHash(
+        memberId: row.memberId,
+        timeout: pinRefreshTimeout,
+      );
+      await local.refreshPinHash(row.memberId, pin.hash, pin.setAt);
+      return await _requireRow(row.memberId);
+    } on Object {
+      AppLogger.error('refreshing a PIN changed elsewhere failed');
+      return row;
+    }
   }
 
   @override

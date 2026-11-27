@@ -16,6 +16,10 @@ abstract class MemberSessionsCols {
   static const String permissions = 'permissions';
   static const String pinHash = 'pin_hash';
 
+  /// The server's `pin_set_at` for [pinHash] (from `my_pin_hash`). A synced `members.pin_set_at` that
+  /// differs means the PIN changed on another PC; null on the server means it was reset.
+  static const String pinSetAt = 'pin_set_at';
+
   /// The clinic of the member (slice 006 fix): the quick sign-in list shows only the clinic this PC is
   /// registered to, and signing in for one clinic removes the people of any other clinic from this PC.
   static const String orgId = 'org_id';

@@ -169,13 +169,16 @@ void main() {
     }
   });
 
-  test('members carries what unlock needs and nothing secret beyond the PIN hash', () {
+  test('members carries what unlock needs and no secret: never the PIN hash (review D item 9)', () {
     final List<String> cols = _t(Tables.members).columns.map((Column c) => c.name).toList();
     expect(
       cols,
-      containsAll(<String>['pin_hash', 'is_active', 'must_change_password', 'sign_in_name']),
+      containsAll(<String>['pin_set_at', 'is_active', 'must_change_password', 'sign_in_name']),
     );
     expect(cols, isNot(contains('user_id')));
+    expect(cols, isNot(contains('pin_hash')));
+    final List<String> own = _t(Tables.memberSessions).columns.map((Column c) => c.name).toList();
+    expect(own, containsAll(<String>['pin_hash', 'pin_set_at']));
   });
 
   test('approvals syncs and tracks metadata; audit_log and roles gain what 007 reads', () {

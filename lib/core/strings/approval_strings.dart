@@ -52,4 +52,5 @@ abstract class ApprovalStrings {
   static const String approvalKindExpense = 'approvals.kind.expense';
   static const String approvalKindDoctorAdvance = 'approvals.kind.doctor_advance';
   static const String approvalsDoctorAdvanceOver = 'approvals.doctor_advance_over';
+  static const String approvalsErrPinNotHere = 'approvals.err_pin_not_here';
 }

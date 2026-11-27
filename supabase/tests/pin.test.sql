@@ -20,14 +20,14 @@ update public.members set must_change_password = true where sign_in_name like 'p
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 
-select lives_ok($$ select public.set_my_pin('pbkdf2-sha256$210000$c2FsdHNhbHQ=$aGFzaGhhc2g=') $$, 'a member sets their own PIN');
+select lives_ok($$ select public.set_my_pin('pbkdf2-sha256$210000$c2FsdHNhbHRzYWx0c2FsdA==$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g=') $$, 'a member sets their own PIN');
 select throws_ok($$ select public.set_my_pin('1234') $$, 'P0001', 'pin_hash_invalid', 'a plain PIN is refused');
 select throws_ok($$ select public.set_my_pin('md5$1$a$b') $$, 'P0001', 'pin_hash_invalid', 'another algorithm is refused');
 select throws_ok($$ select public.set_my_pin(null) $$, 'P0001', 'pin_hash_invalid', 'null is refused');
 select lives_ok($$ select public.clear_must_change_password() $$, 'a member clears their own flag');
 
 reset role;
-select is((select pin_hash from public.members where sign_in_name = 'pgtap.a'), 'pbkdf2-sha256$210000$c2FsdHNhbHQ=$aGFzaGhhc2g=', 'the hash is stored for the caller');
+select is((select pin_hash from public.members where sign_in_name = 'pgtap.a'), 'pbkdf2-sha256$210000$c2FsdHNhbHRzYWx0c2FsdA==$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g=', 'the hash is stored for the caller');
 select is((select pin_hash from public.members where sign_in_name = 'pgtap.b'), null, 'the other clinic''s member is untouched');
 select is((select must_change_password from public.members where sign_in_name = 'pgtap.a'), false, 'the caller''s flag is cleared');
 select is((select must_change_password from public.members where sign_in_name = 'pgtap.b'), true, 'the other member''s flag is untouched');

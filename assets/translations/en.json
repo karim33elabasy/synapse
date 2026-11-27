@@ -3775,7 +3775,8 @@
       "expense": "Expense",
       "doctor_advance": "Doctor advance"
     },
-    "doctor_advance_over": "An advance of {} to a doctor, above the balance"
+    "doctor_advance_over": "An advance of {} to a doctor, above the balance",
+    "err_pin_not_here": "This approver's PIN isn't on this PC. They sign in here once, or approve from their own device."
   },
   "audit": {
     "title": "Audit log",

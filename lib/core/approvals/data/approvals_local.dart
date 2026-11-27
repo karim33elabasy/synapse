@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/approvals/domain/entities/approver.dart';
+import 'package:synapse/core/auth/data/pin_state.dart';
 import 'package:synapse/core/auth/domain/entities/role_limits.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/approvals_cols.dart';
@@ -96,9 +97,14 @@ class ApprovalsLocal {
       )
       .map((List<DbRow> rows) => rows.map(_approval).toList());
 
+  // The approver's PIN hash is the copy this PC keeps for people who signed in on it
+  // (member_sessions): the hash never syncs (review D item 9). [PinState] drops a copy reset on the
+  // server. Someone who never signed in here approves from their own PC instead.
   static const String _approverSql =
-      'SELECT m.id, m.display_name, m.pin_hash, r.permissions, r.limits '
+      'SELECT m.id, m.display_name, s.pin_hash AS pin_hash, s.pin_set_at AS local_pin_set_at, '
+      'm.pin_set_at AS server_pin_set_at, r.permissions, r.limits '
       'FROM ${Tables.members} m JOIN ${Tables.roles} r ON r.id = m.role_id '
+      'LEFT JOIN ${Tables.memberSessions} s ON s.id = m.id '
       'WHERE m.is_active = 1 AND r.deleted_at IS NULL AND COALESCE(m.is_system, 0) = 0';
 
   Future<Approver?> approver(String memberId) async {
@@ -134,7 +140,12 @@ class ApprovalsLocal {
     return Approver(
       id: r['id']! as String,
       name: (r['display_name'] ?? '') as String,
-      pinHash: r['pin_hash'] as String?,
+      pinHash: PinState.resolve(
+        localHash: r['pin_hash'] as String?,
+        localSetAt: r['local_pin_set_at'] as String?,
+        serverSetAt: r['server_pin_set_at'] as String?,
+        synced: true,
+      ).hash,
       permissions: perms is Map
           ? <String>{
               for (final MapEntry<dynamic, dynamic> e in perms.entries)

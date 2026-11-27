@@ -16,6 +16,10 @@ abstract class SessionRemote {
   /// `set_my_pin` with the member's own session.
   Future<void> setPin({required String memberId, required String pinHash});
 
+  /// `my_pin_hash` with the member's own session: their PIN hash and its `pin_set_at` (both null
+  /// when they have none). The only way a PIN hash leaves the server (review D item 9).
+  Future<({String? hash, String? setAt})> myPinHash({required String memberId, Duration? timeout});
+
   /// The member's own new password, then `clear_must_change_password`.
   Future<void> changePassword({required String memberId, required String newPassword});
 
@@ -42,7 +46,7 @@ class SupabaseSessionRemote implements SessionRemote {
           final Map<String, dynamic>? member = await client
               .from('members')
               .select(
-                'id, org_id, role_id, display_name, sign_in_name, pin_hash, must_change_password, '
+                'id, org_id, role_id, display_name, sign_in_name, pin_set_at, must_change_password, '
                 'is_active, gender, locale, doctor_id, is_system',
               )
               .eq('sign_in_name', name)
@@ -56,7 +60,12 @@ class SupabaseSessionRemote implements SessionRemote {
               .select('key, permissions')
               .eq('id', member['role_id'] as String)
               .single();
-          found = MemberModel.fromJson(member, role);
+          final ({String? hash, String? setAt}) pin = await _myPin(client);
+          found = MemberModel.fromJson(<String, dynamic>{
+            ...member,
+            'pin_hash': pin.hash,
+            'pin_set_at': pin.setAt ?? member['pin_set_at'],
+          }, role);
           return member['id'] as String;
         })
         .timeout(timeout);
@@ -87,6 +96,21 @@ class SupabaseSessionRemote implements SessionRemote {
     await _client(
       memberId,
     ).rpc('set_my_pin', params: <String, dynamic>{'p_pin_hash': pinHash}).timeout(timeout);
+  }
+
+  @override
+  Future<({String? hash, String? setAt})> myPinHash({
+    required String memberId,
+    Duration? timeout,
+  }) => _myPin(_client(memberId)).timeout(timeout ?? SupabaseSessionRemote.timeout);
+
+  static Future<({String? hash, String? setAt})> _myPin(SupabaseClient client) async {
+    final Object? rows = await client.rpc('my_pin_hash');
+    final Object? row = rows is List && rows.isNotEmpty ? rows.first : null;
+    if (row is! Map) {
+      return (hash: null, setAt: null);
+    }
+    return (hash: row['pin_hash'] as String?, setAt: row['pin_set_at'] as String?);
   }
 
   @override

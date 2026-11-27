@@ -49,7 +49,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
             'SELECT m.id AS id, m.display_name AS display_name, m.sign_in_name AS sign_in_name, '
             'r.key AS role_key, m.role_id AS role_id, '
             "CASE WHEN r.key IN ('owner', 'receptionist') THEN NULL ELSE r.name END AS role_name, "
-            'm.pin_hash AS pin_hash, '
+            'm.pin_set_at AS pin_set_at, '
             'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender '
             'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
             'WHERE ${SystemMember.staffOnlySql('m')} '
@@ -64,7 +64,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
                     signInName: (r['sign_in_name'] as String?) ?? '',
                     roleKey: RoleKey.fromValue(r['role_key'] as String?),
                     isActive: ((r['is_active'] as int?) ?? 1) == 1,
-                    hasPin: (r['pin_hash'] as String?)?.isNotEmpty ?? false,
+                    hasPin: (r['pin_set_at'] as String?)?.isNotEmpty ?? false,
                     mustChangePassword: ((r['must_change'] as int?) ?? 0) == 1,
                     gender: MemberGender.fromValue(r['gender'] as String?),
                     roleId: r['role_id'] as String?,

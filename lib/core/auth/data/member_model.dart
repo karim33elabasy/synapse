@@ -17,6 +17,7 @@ class MemberModel extends MemberEntity {
     required super.mustChangePassword,
     required this.permissions,
     this.pinHash,
+    this.pinSetAt,
     this.orgId,
     this.locale,
     super.gender,
@@ -24,7 +25,8 @@ class MemberModel extends MemberEntity {
     super.isSystem,
   });
 
-  /// [member] is a `members` row, [role] the member's `roles` row.
+  /// [member] is a `members` row, [role] the member's `roles` row. `pin_hash` is not a column the
+  /// API returns (review D item 9): the sign-in adds the member's own one from `my_pin_hash`.
   factory MemberModel.fromJson(Map<String, dynamic> member, Map<String, dynamic> role) {
     final Object? raw = role['permissions'];
     final Set<Permission> permissions = <Permission>{};
@@ -48,6 +50,7 @@ class MemberModel extends MemberEntity {
       pinHash: (member['pin_hash'] as String?)?.isNotEmpty ?? false
           ? member['pin_hash'] as String
           : null,
+      pinSetAt: member['pin_set_at'] as String?,
       orgId: member['org_id'] as String?,
       locale: member['locale'] as String?,
       gender: MemberGender.fromValue(member['gender'] as String?),
@@ -60,6 +63,9 @@ class MemberModel extends MemberEntity {
 
   /// The PIN hash as stored on the server, kept only to copy into this PC's `member_sessions`.
   final String? pinHash;
+
+  /// The server's `pin_set_at` for [pinHash].
+  final String? pinSetAt;
 
   /// The member's clinic. Null only for rows saved before it was recorded.
   final String? orgId;

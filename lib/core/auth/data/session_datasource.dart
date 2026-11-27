@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/auth/data/member_model.dart';
+import 'package:synapse/core/auth/data/pin_state.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
@@ -26,6 +27,7 @@ class SessionRow {
     required this.needsPasswordChange,
     this.limits = const RoleLimits(),
     this.sessionEnded = false,
+    this.pinStale = false,
   });
 
   final String memberId;
@@ -41,6 +43,9 @@ class SessionRow {
 
   /// The server ended this member's saved sign-in: the password is needed once.
   final bool sessionEnded;
+
+  /// The member's PIN changed on another PC since [pinHash] was stored here (see [PinState]).
+  final bool pinStale;
 
   bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
 
@@ -91,8 +96,13 @@ abstract class MainSessionDatasource {
 
   Future<void> recordUnlock(String memberId);
 
-  /// Stores the new PIN hash and clears the failure count and the block.
-  Future<void> storePinHash(String memberId, String pinHash);
+  /// Stores the new PIN hash (with the server's `pin_set_at` for it, when known) and clears the
+  /// failure count and the block.
+  Future<void> storePinHash(String memberId, String pinHash, {String? setAt});
+
+  /// Refreshes this PC's copy of the member's PIN from the server (changed on another PC) without
+  /// touching the failure count. A null [pinHash] means the PIN was reset.
+  Future<void> refreshPinHash(String memberId, String? pinHash, String? setAt);
 
   Future<void> clearNeedsPasswordChange(String memberId);
 
@@ -114,8 +124,9 @@ class LocalSessionDatasource implements MainSessionDatasource {
   final AppDatabase db;
   final ClockService clock;
 
-  // The stored row, overridden by the synced member and role when they exist (a PIN changed
-  // on another PC, a role changed, an account disabled). A synced PIN of NULL means "reset".
+  // The stored row, overridden by the synced member and role when they exist (a role changed, an
+  // account disabled). The PIN hash is this PC's own copy: only `pin_set_at` syncs (review D item 9),
+  // and [PinState] reads "reset" and "changed on another PC" from it.
   static const String _select = '''
 SELECT s.id AS member_id,
   s.display_name AS display_name,
@@ -123,7 +134,10 @@ SELECT s.id AS member_id,
   CASE WHEN r.id IS NOT NULL THEN r.key ELSE s.role_key END AS role_key,
   CASE WHEN r.id IS NOT NULL THEN r.permissions ELSE s.permissions END AS permissions,
   r.limits AS limits,
-  CASE WHEN m.id IS NOT NULL THEN m.pin_hash ELSE s.pin_hash END AS pin_hash,
+  s.pin_hash AS pin_hash,
+  s.pin_set_at AS local_pin_set_at,
+  m.pin_set_at AS server_pin_set_at,
+  CASE WHEN m.id IS NOT NULL THEN 1 ELSE 0 END AS member_synced,
   s.failed_pin_attempts AS failed_pin_attempts,
   s.pin_blocked AS pin_blocked,
   s.needs_password_change AS needs_password_change,
@@ -176,6 +190,12 @@ LEFT JOIN roles r ON r.id = m.role_id
         // An unreadable permission set grants nothing.
       }
     }
+    final PinState pin = PinState.resolve(
+      localHash: r['pin_hash'] as String?,
+      localSetAt: r['local_pin_set_at'] as String?,
+      serverSetAt: r['server_pin_set_at'] as String?,
+      synced: r['member_synced'] == 1,
+    );
     return SessionRow(
       memberId: r['member_id']! as String,
       displayName: r['display_name']! as String,
@@ -183,7 +203,8 @@ LEFT JOIN roles r ON r.id = m.role_id
       roleKey: RoleKey.fromValue(r['role_key'] as String?),
       permissions: permissions,
       limits: _limits(r['limits']),
-      pinHash: r['pin_hash'] as String?,
+      pinHash: pin.hash,
+      pinStale: pin.stale,
       failedPinAttempts: (r['failed_pin_attempts'] as int?) ?? 0,
       pinBlocked: ((r['pin_blocked'] as int?) ?? 0) == 1,
       needsPasswordChange: ((r['needs_password_change'] as int?) ?? 0) == 1,
@@ -217,8 +238,8 @@ LEFT JOIN roles r ON r.id = m.role_id
         '${MemberSessionsCols.needsPasswordChange}, ${MemberSessionsCols.signInName}, '
         '${MemberSessionsCols.roleKey}, ${MemberSessionsCols.permissions}, '
         '${MemberSessionsCols.pinHash}, ${MemberSessionsCols.orgId}, ${MemberSessionsCols.gender}, '
-        '${MemberSessionsCols.locale}) '
-        'VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?)',
+        '${MemberSessionsCols.locale}, ${MemberSessionsCols.pinSetAt}) '
+        'VALUES (?, ?, ?, ?, ?, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         <Object?>[
           member.id,
           member.id,
@@ -233,6 +254,7 @@ LEFT JOIN roles r ON r.id = m.role_id
           member.orgId,
           member.gender?.value,
           member.locale,
+          member.pinSetAt,
         ],
       );
     });
@@ -308,13 +330,25 @@ LEFT JOIN roles r ON r.id = m.role_id
   }
 
   @override
-  Future<void> storePinHash(String memberId, String pinHash) {
+  Future<void> storePinHash(String memberId, String pinHash, {String? setAt}) {
     return db.writeTransaction((DbTransaction tx) async {
       await tx.executeLocal(
         'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.pinHash} = ?, '
+        '${MemberSessionsCols.pinSetAt} = ?, '
         '${MemberSessionsCols.failedPinAttempts} = 0, ${MemberSessionsCols.pinBlocked} = 0 '
         'WHERE id = ?',
-        <Object?>[pinHash, memberId],
+        <Object?>[pinHash, setAt, memberId],
+      );
+    });
+  }
+
+  @override
+  Future<void> refreshPinHash(String memberId, String? pinHash, String? setAt) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'UPDATE ${Tables.memberSessions} SET ${MemberSessionsCols.pinHash} = ?, '
+        '${MemberSessionsCols.pinSetAt} = ? WHERE id = ?',
+        <Object?>[pinHash, setAt, memberId],
       );
     });
   }

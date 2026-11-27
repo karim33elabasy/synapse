@@ -14,6 +14,10 @@ class PinHasher {
   const PinHasher({this.iterations = defaultIterations});
 
   static const int defaultIterations = 210000;
+
+  /// The most rounds a stored hash may ask for; more is read as malformed, so a planted hash can never
+  /// freeze a PC. The server refuses more too (`set_my_pin`, review D item 9).
+  static const int maxIterations = 2000000;
   static const String _scheme = 'pbkdf2-sha256';
   static const int _saltBytes = 16;
 
@@ -56,7 +60,7 @@ class PinHasher {
       return null;
     }
     final int? iterations = int.tryParse(parts[1]);
-    if (iterations == null || iterations < 1) {
+    if (iterations == null || iterations < 1 || iterations > maxIterations) {
       return null;
     }
     try {
