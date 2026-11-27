@@ -181,4 +181,5 @@ abstract class BillingStrings {
   static const String refundNeedMethod = 'billing.help.refund_method';
   static const String ruleClockBackdated = 'billing.review.rule.clock_backdated';
   static const String ruleClockFuture = 'billing.review.rule.clock_future';
+  static const String kindDiffers = 'billing.record.kind_differs';
 }

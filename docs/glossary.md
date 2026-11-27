@@ -6999,3 +6999,4 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `booking.past.owner_note` | سجّلها {} عند {}. السبب: {} | Recorded by {} with {}. Reason: {} |
 | `booking.past.action` | تسجيل زيارة فاتت | Record a past visit |
 | `booking.past.reason_help` | كلمتين؛ صاحب العيادة بيشوفهم مع الزيارة. مثال: السيستم كان واقع من 6 لـ 8. | A few words; the owner sees them with the visit. Example: the system was down from 6 to 8. |
+| `billing.record.kind_differs` | اتحجز {}، بس المريض النهارده {}. | Booked as {}, but today it is {} for this patient. |

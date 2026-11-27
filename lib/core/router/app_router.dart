@@ -2207,6 +2207,8 @@ abstract class AppRouter {
         approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
         watchDoctors: getIt(),
         autoCharges: getIt(),
+        advise: getIt(),
+        today: () => ClinicTime.at(getIt<ClockService>().now(), ClinicTime.clinicZone).date,
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(

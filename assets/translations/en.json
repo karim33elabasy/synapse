@@ -3010,7 +3010,8 @@
       "saved": "Visit saved",
       "reprint": "Print again",
       "close": "Close",
-      "no_services": "No services to offer for this doctor yet."
+      "no_services": "No services to offer for this doctor yet.",
+      "kind_differs": "Booked as {}, but today it is {} for this patient."
     },
     "balance": {
       "owes": "Owes {}",

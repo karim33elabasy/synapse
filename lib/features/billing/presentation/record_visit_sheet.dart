@@ -7,6 +7,7 @@ import 'package:synapse/core/approvals/domain/entities/approval.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -35,7 +36,9 @@ import 'package:synapse/features/billing/presentation/widgets/assistant_field.da
 import 'package:synapse/features/billing/presentation/widgets/discount_dialog.dart';
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/billing/presentation/widgets/save_reason.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 
 /// Opens the record-and-collect sheet. Returns what was saved, or null when closed.
@@ -92,6 +95,10 @@ class RecordVisitSheet extends StatelessWidget {
   }
 }
 
+/// «كشف جديد» or «متابعة».
+String _kindWord(AppointmentKind k) =>
+    k == AppointmentKind.followUp ? BookingStrings.kindFollowUp : BookingStrings.kindNew;
+
 class _ServicesPane extends StatelessWidget {
   const _ServicesPane({required this.cur});
 
@@ -107,6 +114,31 @@ class _ServicesPane extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
+            // Review A item 17: new visit or follow-up for the visit day, with the last visit's date.
+            if (s.advice != null) ...<Widget>[
+              VisitAdviceCard(
+                advice: s.advice!,
+                doctorName: s.doctorName,
+                today: cubit.today?.call(),
+                chosen: s.advice!.kind,
+                keyPrefix: 'record',
+              ),
+              if (s.advice!.kind != cubit.bookedKind)
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
+                  child: AppStatusChip(
+                    key: const ValueKey<String>('record_kind_differs'),
+                    label: BillingStrings.kindDiffers.tr(
+                      args: <String>[
+                        _kindWord(cubit.bookedKind).tr(),
+                        _kindWord(s.advice!.kind).tr(),
+                      ],
+                    ),
+                    tone: AppTone.warning,
+                  ),
+                ),
+              const SizedBox(height: AppSizes.s16),
+            ],
             if (s.rules.visit.diagnosis != DiagnosisRule.off) ...<Widget>[
               const _DiagnosisBlock(),
               const SizedBox(height: AppSizes.s24),

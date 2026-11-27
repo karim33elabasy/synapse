@@ -16,9 +16,12 @@ import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/entry_service.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:uuid/uuid.dart';
 
@@ -196,7 +199,14 @@ class RecordVisitState extends Equatable {
     this.oldDues = const <InvoiceEntity>[],
     this.addOldDues = false,
     this.freeFollowUp = false,
+    this.advice,
+    this.doctorName = '',
   });
+
+  /// New visit or follow-up, worked out again for the visit day (review A item 17): its line shows the
+  /// last visit's date and when the follow-up ends; null until known (or no booking).
+  final VisitAdvice? advice;
+  final String doctorName;
 
   final List<ServiceEntity> offered;
   final bool servicesLoaded;
@@ -367,7 +377,11 @@ class RecordVisitState extends Equatable {
     List<InvoiceEntity>? oldDues,
     bool? addOldDues,
     bool? freeFollowUp,
+    VisitAdvice? advice,
+    String? doctorName,
   }) => RecordVisitState(
+    advice: advice ?? this.advice,
+    doctorName: doctorName ?? this.doctorName,
     offered: offered ?? this.offered,
     servicesLoaded: servicesLoaded ?? this.servicesLoaded,
     methods: methods ?? this.methods,
@@ -410,6 +424,8 @@ class RecordVisitState extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[
+    advice,
+    doctorName,
     offered,
     servicesLoaded,
     methods,
@@ -466,6 +482,8 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     this.approvals,
     this.watchDoctors,
     this.autoCharges,
+    this.advise,
+    this.today,
     WatchPatientMoneyUsecase? watchMoney,
   }) : _hasMoney = watchMoney != null,
        super(
@@ -476,6 +494,20 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
            freeFollowUp: args.checkout?.isFreeFollowUp ?? false,
          ),
        ) {
+    unawaited(_advise());
+    final WatchDoctorsUsecase? doctors = watchDoctors;
+    if (doctors != null) {
+      _subs.add(
+        doctors(params: const WatchDoctorsParams()).listen((Either<Failure, List<DoctorEntity>> r) {
+          r.fold((_) {}, (List<DoctorEntity> l) {
+            final DoctorEntity? d = l.where((DoctorEntity x) => x.id == args.doctorId).firstOrNull;
+            if (d != null && d.displayName != state.doctorName) {
+              _emit(state.copyWith(doctorName: d.displayName));
+            }
+          });
+        }),
+      );
+    }
     unawaited(
       loadLimit(params: const NoParams()).then(
         (Either<Failure, int?> r) =>
@@ -596,6 +628,29 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   /// The services charged automatically as a visit opens (phase 2 visit charge rules); null: none ticked.
   final ResolveAutoChargesUsecase? autoCharges;
+
+  /// New visit or follow-up for the visit day (review A item 17); null: not shown.
+  final AdviseVisitKindUsecase? advise;
+
+  /// The clinic's today (trusted clock), for the advice.
+  final DateTime Function()? today;
+
+  /// The kind the visit was booked as (what the advice is compared with).
+  AppointmentKind get bookedKind => (args.checkout?.isFollowUpVisit ?? false)
+      ? AppointmentKind.followUp
+      : AppointmentKind.newVisit;
+
+  Future<void> _advise() async {
+    final AdviseVisitKindUsecase? u = advise;
+    final DateTime Function()? now = today;
+    if (u == null || now == null || args.appointmentId == null) {
+      return;
+    }
+    final Either<Failure, VisitAdvice> r = await u(
+      params: (contactId: args.contactId, doctorId: args.doctorId, day: now()),
+    );
+    r.fold((_) {}, (VisitAdvice a) => _emit(state.copyWith(advice: a)));
+  }
 
   /// The invoice's id, made up front so an approval can point at it before it is saved. A new one is
   /// made whenever the bill changes after an approval, so an old approval never covers a new bill.
