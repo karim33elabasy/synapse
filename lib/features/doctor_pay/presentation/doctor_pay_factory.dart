@@ -2,6 +2,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/statement.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/money_cubit.dart';
@@ -57,6 +58,11 @@ class DoctorPayFactory {
     required this.record,
     required this.printSlip,
     required this.printStatement,
+    this.canSendOrders = false,
+    this.watchOrders,
+    this.sendOrders,
+    this.markOrderPaid,
+    this.monthEndDues,
     this.askApproval,
     this.openCashDay,
     this.openDrawer,
@@ -92,8 +98,19 @@ class DoctorPayFactory {
   final PayoutCubit Function(String doctorId, {bool advance}) createPayoutCubit;
   final StatementCubit Function(String doctorId, {String? from, String? to}) createStatementCubit;
 
-  /// What may be paid now, per doctor (only doctors with a plan or rows).
-  final Stream<Map<String, int>> Function() watchDues;
+  /// What may be paid now and when, per doctor (only doctors with a plan or rows).
+  final Stream<Map<String, DoctorBalance>> Function() watchDues;
+
+  /// `doctors.pay_orders`: month-end settlement (review C item 20).
+  final bool canSendOrders;
+
+  /// Open pay orders for reception.
+  final Stream<List<PayOrder>> Function()? watchOrders;
+  final Future<void> Function(List<PayOrder> orders)? sendOrders;
+  final Future<void> Function(String orderId, String moneyId)? markOrderPaid;
+
+  /// Every doctor's balance on a day (`yyyy-MM-dd`): what a month-end order would pay.
+  final Future<List<DoctorBalance>> Function(String day)? monthEndDues;
 
   /// Today's shift marks of every doctor (for "Doctor arrived" and its Undo).
   final Stream<List<ShiftWorked>> Function() watchTodayShifts;

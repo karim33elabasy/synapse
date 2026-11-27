@@ -7110,3 +7110,13 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `cash.in.confirm_ok` | أيوه، وصلت | Received |
 | `cash.in.confirm_no` | لأ، مش مني | Not from me |
 | `cash.in.confirm_no_body` | هتفضل متسجلة وعليها علامة للمراجعة. | It stays recorded and is marked for review. |
+| `doctor_pay.desk.pay_order` | أمر صرف: {} (لحد {}) | Pay order: {} (to {}) |
+| `doctor_pay.desk.day_sheet` | كشف اليوم | Today's sheet |
+| `doctor_pay.desk.day_sheet_help` | مرضى النهارده ونصيبه من كل واحد، للطباعة والإمضا. | Today's patients, each with its share, to print and sign. |
+| `doctor_pay.orders.title` | تسوية الشهر | Month-end settlement |
+| `doctor_pay.orders.help` | الدكاترة اللي بيتصرف لهم شهري ومستحق كل واحد لحد آخر الشهر. علّمي على اللي هيتصرف له، والاستقبال هيلاقي أمر صرف على كارت الدكتور ويصرفه من الدرج. | Doctors paid monthly and what each is due up to the month's end. Tick who to pay; reception sees a pay order on the doctor's card and pays it from the drawer. |
+| `doctor_pay.orders.month` | الشهر اللي بيخلص يوم | Month ending |
+| `doctor_pay.orders.send` | ابعتي أوامر الصرف ({}) | Send {} pay orders |
+| `doctor_pay.orders.sent` | اتبعتت. الاستقبال هيشوفها على كروت الدكاترة. | Sent. Reception will see them on the doctors' cards. |
+| `doctor_pay.orders.none` | مفيش دكتور شهري ليه مستحقات الشهر ده. | No monthly doctor has money due for this month. |
+| `doctor_pay.orders.open` | أوامر صرف لسه متصرفتش | Open pay orders |

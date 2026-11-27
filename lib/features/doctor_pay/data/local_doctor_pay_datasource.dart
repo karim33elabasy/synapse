@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
+import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
@@ -11,6 +12,7 @@ import 'package:synapse/features/doctor_pay/data/doctor_pay_rows.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_inputs.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
@@ -119,6 +121,74 @@ class LocalDoctorPayDatasource {
       await tx.update(table, id, row);
     }
   });
+
+  // ---- pay orders (review C item 20) --------------------------------------------------------
+
+  /// One order per doctor and period: two accountants sending the same month merge into one row.
+  static String orderId(String orgId, String doctorId, String periodTo) =>
+      DeterministicId.global('${orgId}pay_order|$doctorId|$periodTo');
+
+  /// Open orders (oldest first), or every order of a doctor when [doctorId] is given.
+  Stream<List<PayOrder>> watchOrders({String? doctorId}) => db
+      .watch(
+        'SELECT * FROM ${Tables.doctorPayOrders} WHERE ${CommonCols.deletedAt} IS NULL AND '
+        "${doctorId == null ? "status = 'open'" : 'doctor_id = ?'} ORDER BY period_to",
+        parameters: <Object?>[?doctorId],
+      )
+      .map(
+        (List<DbRow> rows) => <PayOrder>[
+          for (final DbRow r in rows)
+            PayOrder(
+              id: r['id']! as String,
+              doctorId: _s(r[DoctorPayOrdersCols.doctorId]),
+              branchId: r[DoctorPayOrdersCols.branchId] as String?,
+              periodFrom: _s(r[DoctorPayOrdersCols.periodFrom]),
+              periodTo: _s(r[DoctorPayOrdersCols.periodTo]),
+              amountMinor: _int(r[DoctorPayOrdersCols.amountMinor]),
+              status: _s(r[DoctorPayOrdersCols.status]),
+              moneyId: r[DoctorPayOrdersCols.moneyId] as String?,
+              note: r[DoctorPayOrdersCols.note] as String?,
+            ),
+        ],
+      );
+
+  /// Sends orders to reception (an order already paid is left alone).
+  Future<void> sendOrders(List<PayOrder> orders) => db.writeTransaction((DbTransaction tx) async {
+    for (final PayOrder o in orders) {
+      final String id = orderId(identity.orgId, o.doctorId, o.periodTo);
+      final DbRow? old = await tx.getOptional(
+        'SELECT status FROM ${Tables.doctorPayOrders} WHERE id = ?',
+        <Object?>[id],
+      );
+      final DbRow row = <String, Object?>{
+        DoctorPayOrdersCols.doctorId: o.doctorId,
+        DoctorPayOrdersCols.branchId: o.branchId,
+        DoctorPayOrdersCols.kind: 'month_end',
+        DoctorPayOrdersCols.periodFrom: o.periodFrom,
+        DoctorPayOrdersCols.periodTo: o.periodTo,
+        DoctorPayOrdersCols.amountMinor: o.amountMinor,
+        DoctorPayOrdersCols.assignTo: 'branch',
+        DoctorPayOrdersCols.status: 'open',
+        DoctorPayOrdersCols.note: o.note,
+      };
+      if (old == null) {
+        await tx.insert(Tables.doctorPayOrders, <String, Object?>{'id': id, ...row});
+      } else if (old[DoctorPayOrdersCols.status] != 'paid') {
+        await tx.update(Tables.doctorPayOrders, id, row);
+      }
+    }
+  });
+
+  /// The order was paid by [moneyId] (the payout row).
+  Future<void> markOrderPaid(String orderId, String moneyId) =>
+      db.writeTransaction((DbTransaction tx) async {
+        await tx.update(Tables.doctorPayOrders, orderId, <String, Object?>{
+          DoctorPayOrdersCols.status: 'paid',
+          DoctorPayOrdersCols.moneyId: moneyId,
+          DoctorPayOrdersCols.doneBy: identity.memberId,
+          DoctorPayOrdersCols.doneAt: clock.now().toUtc().toIso8601String(),
+        });
+      });
 
   // ---- shift marks ----------------------------------------------------------------------------
 

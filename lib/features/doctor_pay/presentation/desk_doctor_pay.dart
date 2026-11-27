@@ -12,7 +12,11 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/statement.dart';
 import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/pay_words.dart';
 import 'package:synapse/features/doctor_pay/presentation/payout_sheet.dart';
@@ -33,7 +37,8 @@ class DoctorDuesScope extends StatefulWidget {
 
 class _DoctorDuesScopeState extends State<DoctorDuesScope> {
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
-  Map<String, int> _dues = const <String, int>{};
+  Map<String, DoctorBalance> _dues = const <String, DoctorBalance>{};
+  List<PayOrder> _orders = const <PayOrder>[];
   List<ShiftWorked> _shifts = const <ShiftWorked>[];
   DoctorPayFactory? _factory;
 
@@ -49,7 +54,11 @@ class _DoctorDuesScopeState extends State<DoctorDuesScope> {
       return;
     }
     if (f.canPay) {
-      _subs.add(f.watchDues().listen((Map<String, int> d) => setState(() => _dues = d)));
+      _subs.add(f.watchDues().listen((Map<String, DoctorBalance> d) => setState(() => _dues = d)));
+      final Stream<List<PayOrder>>? orders = f.watchOrders?.call();
+      if (orders != null) {
+        _subs.add(orders.listen((List<PayOrder> o) => setState(() => _orders = o)));
+      }
     }
     if (f.canMarkShift) {
       _subs.add(f.watchTodayShifts().listen((List<ShiftWorked> s) => setState(() => _shifts = s)));
@@ -65,29 +74,40 @@ class _DoctorDuesScopeState extends State<DoctorDuesScope> {
   }
 
   @override
-  Widget build(BuildContext context) =>
-      _DuesData(factory: _factory, dues: _dues, shifts: _shifts, child: widget.child);
+  Widget build(BuildContext context) => _DuesData(
+    factory: _factory,
+    dues: _dues,
+    orders: _orders,
+    shifts: _shifts,
+    child: widget.child,
+  );
 }
 
 class _DuesData extends InheritedWidget {
   const _DuesData({
     required this.factory,
     required this.dues,
+    required this.orders,
     required this.shifts,
     required super.child,
   });
 
   final DoctorPayFactory? factory;
-  final Map<String, int> dues;
+  final Map<String, DoctorBalance> dues;
+  final List<PayOrder> orders;
   final List<ShiftWorked> shifts;
 
   @override
   bool updateShouldNotify(_DuesData old) =>
-      old.dues != dues || old.shifts != shifts || old.factory != factory;
+      old.dues != dues || old.orders != orders || old.shifts != shifts || old.factory != factory;
 }
 
-/// "Due 1,450 · Pay" on a doctor's card, once the doctor's day is over (no one inside, waiting or
-/// still booked). Shows nothing when nothing is due or the member may not pay.
+/// The doctor card's pay line (review C item 20):
+/// - an open month-end pay order: «أمر صرف: 12,500 (لحد 2026-10-31)», which opens the payout prefilled;
+/// - a daily or on-request doctor whose day is over (no one inside, waiting or still booked):
+///   "Due 1,450 · Pay" and «كشف اليوم» (today's statement, to print and sign);
+/// - a monthly doctor: «شهري · بيتصرف يوم 1», with no pay button.
+/// Shows nothing when nothing is due or the member may not pay.
 class DoctorDueButton extends StatelessWidget {
   const DoctorDueButton({required this.doctorId, required this.dayOver, super.key});
 
@@ -97,20 +117,69 @@ class DoctorDueButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final _DuesData? d = DoctorDuesScope._of(context);
-    final int due = d?.dues[doctorId] ?? 0;
-    if (d?.factory == null || !d!.factory!.canPay || !dayOver || due <= 0) {
+    final DoctorPayFactory? f = d?.factory;
+    if (d == null || f == null || !f.canPay) {
       return const SizedBox.shrink();
     }
-    final CurrencyCode cur = CurrencyCode.of(d.factory!.currency);
+    final CurrencyCode cur = CurrencyCode.of(f.currency);
+    final PayOrder? order = d.orders.where((PayOrder o) => o.doctorId == doctorId).firstOrNull;
+    if (order != null) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
+        child: AppButton(
+          key: ValueKey<String>('doctor_order_$doctorId'),
+          label: DoctorPayStrings.deskPayOrder.tr(
+            args: <String>[payMoney(order.amountMinor, cur), order.periodTo],
+          ),
+          icon: AppIcons.wallet,
+          variant: AppButtonVariant.secondary,
+          expand: true,
+          onPressed: () => unawaited(openPayoutSheet(context, doctorId, order: order)),
+        ),
+      );
+    }
+    final DoctorBalance? b = d.dues[doctorId];
+    if (b == null) {
+      return const SizedBox.shrink();
+    }
+    if (!b.paidAtDesk) {
+      return Padding(
+        padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
+        child: Text(
+          DoctorPayStrings.deskMonthly.tr(
+            args: <String>[b.payDay == null ? DoctorPayStrings.deskMonthEnd.tr() : '${b.payDay}'],
+          ),
+          style: context.type.caption.copyWith(color: context.colors.textSecondary),
+        ),
+      );
+    }
+    final int due = b.dueMinor;
+    if (!dayOver || due <= 0) {
+      return const SizedBox.shrink();
+    }
+    final String today = f.today();
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
-      child: AppButton(
-        key: ValueKey<String>('doctor_due_$doctorId'),
-        label: DoctorPayStrings.deskDue.tr(args: <String>[payMoney(due, cur)]),
-        icon: AppIcons.wallet,
-        variant: AppButtonVariant.secondary,
-        expand: true,
-        onPressed: () => unawaited(openPayoutSheet(context, doctorId)),
+      child: Row(
+        spacing: AppSizes.s8,
+        children: <Widget>[
+          Expanded(
+            child: AppButton(
+              key: ValueKey<String>('doctor_due_$doctorId'),
+              label: DoctorPayStrings.deskDue.tr(args: <String>[payMoney(due, cur)]),
+              icon: AppIcons.wallet,
+              variant: AppButtonVariant.secondary,
+              expand: true,
+              onPressed: () => unawaited(openPayoutSheet(context, doctorId)),
+            ),
+          ),
+          AppIconButton(
+            key: ValueKey<String>('doctor_day_sheet_$doctorId'),
+            icon: AppIcons.receipt,
+            tooltip: DoctorPayStrings.deskDaySheetHelp.tr(),
+            onPressed: () => context.go(AppRoutes.moneyDoctorOf(doctorId, from: today, to: today)),
+          ),
+        ],
       ),
     );
   }

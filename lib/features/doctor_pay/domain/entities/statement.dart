@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 
 /// The kind of one statement line (each has its own icon and colour on screen).
 enum StatementLineKind {
@@ -195,7 +196,16 @@ class DoctorBalance extends Equatable {
     required this.balanceMinor,
     required this.advanceLeftMinor,
     required this.earnedTodayMinor,
+    this.payEvery = PayEvery.onRequest,
+    this.payDay,
   });
+
+  /// The plan in force: when reception pays this doctor (review C item 20).
+  final PayEvery payEvery;
+  final int? payDay;
+
+  /// Reception is offered a payout on the desk (not for a monthly doctor: a pay order does).
+  bool get paidAtDesk => payEvery != PayEvery.month;
 
   final String doctorId;
 
@@ -210,5 +220,12 @@ class DoctorBalance extends Equatable {
   int get dueMinor => balanceMinor + advanceLeftMinor;
 
   @override
-  List<Object?> get props => <Object?>[doctorId, balanceMinor, advanceLeftMinor, earnedTodayMinor];
+  List<Object?> get props => <Object?>[
+    doctorId,
+    balanceMinor,
+    advanceLeftMinor,
+    earnedTodayMinor,
+    payEvery,
+    payDay,
+  ];
 }

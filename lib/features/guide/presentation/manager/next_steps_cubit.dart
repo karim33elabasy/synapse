@@ -288,7 +288,8 @@ class NextStepsCubit extends Cubit<NextStepsState> {
 
   int _doctorsDue() {
     _watchBalances();
-    return _balances.where((DoctorBalance b) => b.dueMinor > 0).length;
+    // A monthly doctor is paid through a pay order, not at the day's end (review C item 20).
+    return _balances.where((DoctorBalance b) => b.dueMinor > 0 && b.paidAtDesk).length;
   }
 
   String _templateName(ExpenseTemplate x) {

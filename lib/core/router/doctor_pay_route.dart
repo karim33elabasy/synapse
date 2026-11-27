@@ -27,6 +27,8 @@ import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/cash/presentation/cash_labels.dart';
 import 'package:synapse/features/desk/presentation/widgets/day_panel.dart';
+import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_lookup.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
@@ -86,6 +88,7 @@ DoctorPayFactory buildDoctorPayFactory({
   )).fold((Failure f) => f.messageKey, (_) => null);
   return DoctorPayFactory(
     canPay: canWrite && can(Permission.doctorsPay),
+    canSendOrders: canWrite && can(Permission.doctorsPayOrders),
     canManage: manage,
     canOversee: can(Permission.cashOversee),
     canMarkShift: canWrite && (can(Permission.doctorsPay) || can(Permission.queueManage)),
@@ -153,10 +156,16 @@ DoctorPayFactory buildDoctorPayFactory({
       ),
     ),
     watchDues: () => getIt<WatchDoctorBalancesUsecase>()(params: _today()).map(
-      (Either<Failure, List<DoctorBalance>> r) => <String, int>{
-        for (final DoctorBalance b in _or(r, const <DoctorBalance>[])) b.doctorId: b.dueMinor,
+      (Either<Failure, List<DoctorBalance>> r) => <String, DoctorBalance>{
+        for (final DoctorBalance b in _or(r, const <DoctorBalance>[])) b.doctorId: b,
       },
     ),
+    watchOrders: () => getIt<LocalDoctorPayDatasource>().watchOrders(),
+    sendOrders: (List<PayOrder> o) => getIt<LocalDoctorPayDatasource>().sendOrders(o),
+    markOrderPaid: (String id, String moneyId) =>
+        getIt<LocalDoctorPayDatasource>().markOrderPaid(id, moneyId),
+    monthEndDues: (String day) async =>
+        _or(await getIt<WatchDoctorBalancesUsecase>()(params: day).first, const <DoctorBalance>[]),
     watchTodayShifts: () => getIt<WatchShiftsWorkedUsecase>()(
       params: PayRange(fromDay: _today(), toDay: _today()),
     ).map((Either<Failure, List<ShiftWorked>> r) => _or(r, const <ShiftWorked>[])),

@@ -27,11 +27,19 @@ import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
 import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/payout_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/pay_words.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/presentation/payout_slip_dialog.dart';
 
 /// Opens the payout sheet for [doctorId] (specs/015 US3 T031; from the Money tab and the desk card).
 /// [advance] opens "Give advance" (US5 T041). After a save it offers the slip.
-Future<void> openPayoutSheet(BuildContext context, String doctorId, {bool advance = false}) async {
+/// [order] pays a month-end pay order (review C item 20): the amount and period come from it, and
+/// the order is marked paid by the payout.
+Future<void> openPayoutSheet(
+  BuildContext context,
+  String doctorId, {
+  bool advance = false,
+  PayOrder? order,
+}) async {
   final DoctorPayFactory? f = readDoctorPayFactory(context);
   if (f == null || !(advance ? (f.canManage || f.askApproval != null) : f.canPay)) {
     return;
@@ -46,7 +54,15 @@ Future<void> openPayoutSheet(BuildContext context, String doctorId, {bool advanc
     context,
     width: AppSizes.sheetNarrow + 60,
     builder: (_) => BlocProvider<PayoutCubit>(
-      create: (_) => f.createPayoutCubit(doctorId, advance: advance)..start(),
+      create: (_) {
+        final PayoutCubit c = f.createPayoutCubit(doctorId, advance: advance)..start();
+        if (order != null) {
+          c
+            ..setUpTo(order.periodTo)
+            ..setAmount(order.amountMinor);
+        }
+        return c;
+      },
       child: PayoutSheet(
         doctorName: name,
         currency: cur,
@@ -55,7 +71,14 @@ Future<void> openPayoutSheet(BuildContext context, String doctorId, {bool advanc
       ),
     ),
   );
-  if (saved == null || !context.mounted) {
+  if (saved == null) {
+    return;
+  }
+  final String? moneyId = saved.payout?.id;
+  if (order != null && moneyId != null) {
+    await f.markOrderPaid?.call(order.id, moneyId);
+  }
+  if (!context.mounted) {
     return;
   }
   AppToast.show(

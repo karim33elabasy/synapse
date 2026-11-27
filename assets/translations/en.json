@@ -5651,7 +5651,10 @@
       "arrived_done": "Marked: the doctor arrived for this shift",
       "menu": "More choices",
       "monthly": "Monthly · paid on {}",
-      "month_end": "the month's last day"
+      "month_end": "the month's last day",
+      "pay_order": "Pay order: {} (to {})",
+      "day_sheet": "Today's sheet",
+      "day_sheet_help": "Today's patients, each with its share, to print and sign."
     },
     "closing": {
       "paid_to_doctors": "Paid to doctors"
@@ -5843,6 +5846,15 @@
       "month": "Monthly",
       "on_request": "On request",
       "pay_day": "Day of the month (empty = last day)"
+    },
+    "orders": {
+      "title": "Month-end settlement",
+      "help": "Doctors paid monthly and what each is due up to the month's end. Tick who to pay; reception sees a pay order on the doctor's card and pays it from the drawer.",
+      "month": "Month ending",
+      "send": "Send {} pay orders",
+      "sent": "Sent. Reception will see them on the doctors' cards.",
+      "none": "No monthly doctor has money due for this month.",
+      "open": "Open pay orders"
     }
   },
   "reports": {

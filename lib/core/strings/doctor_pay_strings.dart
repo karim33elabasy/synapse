@@ -346,4 +346,14 @@ abstract class DoctorPayStrings {
   static const String kindTargetCommission = 'doctor_pay.kind.target_commission';
   static const String stmtTargetProgress = 'doctor_pay.stmt.target_progress';
   static const String wordsSalaryTarget = 'doctor_pay.words.salary_target';
+  static const String deskPayOrder = 'doctor_pay.desk.pay_order';
+  static const String deskDaySheet = 'doctor_pay.desk.day_sheet';
+  static const String deskDaySheetHelp = 'doctor_pay.desk.day_sheet_help';
+  static const String ordersTitle = 'doctor_pay.orders.title';
+  static const String ordersHelp = 'doctor_pay.orders.help';
+  static const String ordersMonth = 'doctor_pay.orders.month';
+  static const String ordersSend = 'doctor_pay.orders.send';
+  static const String ordersSent = 'doctor_pay.orders.sent';
+  static const String ordersNone = 'doctor_pay.orders.none';
+  static const String ordersOpen = 'doctor_pay.orders.open';
 }
