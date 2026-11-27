@@ -194,4 +194,49 @@ void main() {
     expect(add.added?.doctorId, 'd1');
     expect(ticket?.ticketNo, 'A-1');
   });
+
+  testWidgets('Walk-in: "New patient" carries the search text (review A item 1)', (
+    WidgetTester tester,
+  ) async {
+    String? asked;
+    final GoRouter router = GoRouter(
+      routes: <RouteBase>[
+        GoRoute(
+          path: '/',
+          builder: (BuildContext context, _) => Scaffold(
+            body: Center(
+              child: TextButton(
+                key: const ValueKey<String>('open'),
+                onPressed: () => showWalkInSheet(
+                  context,
+                  createCubit: () => _cubit(_Add()),
+                  onNewPatient: (BuildContext _, {String? query}) async {
+                    asked = query;
+                    return null;
+                  },
+                ),
+                child: const Text('open'),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+    await pumpApp(tester, router: router, settle: false);
+    await tester.tap(find.byKey(const ValueKey<String>('open')));
+    for (int i = 0; i < 4; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const ValueKey<String>('walk_in_search')),
+        matching: find.byType(TextField),
+      ),
+      '01001234567',
+    );
+    await tester.pump(const Duration(milliseconds: 250));
+    await tester.tap(find.byKey(const ValueKey<String>('walk_in_new_patient')));
+    await tester.pump(const Duration(milliseconds: 250));
+    expect(asked, '01001234567');
+  });
 }

@@ -104,7 +104,7 @@ class _InputSectionsState extends State<InputSections> {
                 child: AppTextField(
                   label: PatientsStrings.phoneLabel.tr(),
                   kind: AppTextFieldKind.phone,
-                  errorText: PatientsStrings.vPhoneInvalid.tr(),
+                  errorText: PatientsStrings.vPhoneInvalid.tr(args: <String>['0100 1234 567']),
                 ),
               ),
               SizedBox(

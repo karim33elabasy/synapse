@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/draft_registry.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -166,7 +167,7 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
       AppToast.show(context, message: PatientsStrings.familyAdded.tr(), tone: AppTone.success);
       Navigator.of(context).pop(true);
     } else if (state is FailureJoinFamilyState) {
-      AppToast.show(context, message: state.failure.messageKey.tr(), tone: AppTone.danger);
+      AppToast.show(context, message: state.failure.messageKey.trMessage(), tone: AppTone.danger);
     }
   }
 
@@ -236,7 +237,7 @@ class _AddFamilyMemberSheetState extends State<AddFamilyMemberSheet> {
         builder: (BuildContext context, WatchPatientsState state) {
           if (state is FailureWatchPatientsState) {
             return Text(
-              state.failure.messageKey.tr(),
+              state.failure.messageKey.trMessage(),
               style: context.type.body.copyWith(color: c.danger),
             );
           }

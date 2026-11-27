@@ -17,6 +17,7 @@ import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
+import 'package:synapse/core/utils/patient_query.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
@@ -183,8 +184,8 @@ class _PatientsScreenState extends State<PatientsScreen> {
   }
 
   void _registerTyped(String text) {
-    final bool looksLikePhone = RegExp('^[0-9٠-٩+ ]+\$').hasMatch(text);
-    _openRegister(name: looksLikePhone ? null : text, phone: looksLikePhone ? text : null);
+    final PatientQuery q = PatientQuery.of(text);
+    _openRegister(name: q.name, phone: q.phone);
   }
 
   List<AppTableColumn<PatientSummaryEntity>> _columns(

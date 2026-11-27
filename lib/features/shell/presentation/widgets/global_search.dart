@@ -7,7 +7,7 @@ import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_typography.dart';
-import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/core/utils/patient_query.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_search_overlay.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
@@ -86,14 +86,11 @@ class _GlobalSearchView extends StatelessWidget {
           onSelect: (SearchOverlayItem item) {
             Navigator.of(context).pop();
             if (item.id == 'new') {
-              final bool phone = RegExp('^[0-9٠-٩+ ]+\$').hasMatch(query);
-              final String q = SearchNormalizer.westernDigits(query);
+              final PatientQuery q = PatientQuery.of(query);
               router.go(
                 Uri(
                   path: AppRoutes.patientsNew,
-                  queryParameters: <String, String>{
-                    if (query.isNotEmpty) (phone ? 'phone' : 'name'): phone ? q : query,
-                  },
+                  queryParameters: <String, String>{'name': ?q.name, 'phone': ?q.phone},
                 ).toString(),
               );
             } else {

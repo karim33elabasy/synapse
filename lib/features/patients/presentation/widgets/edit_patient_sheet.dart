@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/national_id_check.dart';
@@ -145,7 +146,7 @@ class _EditPatientSheetState extends State<EditPatientSheet> {
   }
 
   void _showError(ValidationFailure f) {
-    setState(() => _errors[f.field] = f.messageKey.tr());
+    setState(() => _errors[f.field] = f.messageKey.trMessage());
     _form.focus[f.field]?.requestFocus();
   }
 
@@ -247,7 +248,7 @@ class _EditPatientSheetState extends State<EditPatientSheet> {
       }
       final SetGuardianState g = cubit.state;
       if (g is FailureSetGuardianState) {
-        AppToast.show(context, message: g.failure.messageKey.tr(), tone: AppTone.danger);
+        AppToast.show(context, message: g.failure.messageKey.trMessage(), tone: AppTone.danger);
       }
     }
     if (mounted) {
@@ -263,7 +264,7 @@ class _EditPatientSheetState extends State<EditPatientSheet> {
       if (f is ValidationFailure) {
         _showError(f);
       } else {
-        AppToast.show(context, message: f.messageKey.tr(), tone: AppTone.danger);
+        AppToast.show(context, message: f.messageKey.trMessage(), tone: AppTone.danger);
       }
     }
   }

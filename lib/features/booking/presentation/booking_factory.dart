@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/approvals/presentation/ask_approval.dart';
+import 'package:synapse/core/utils/patient_query.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -83,16 +84,22 @@ WalkInOpener? walkInOpener(BuildContext context) {
 }
 
 /// Opens the quick register and returns the new patient, or null when the route has no
-/// patients factory.
-Future<PatientSummaryEntity?> Function(BuildContext context)? newPatientCallback(
+/// patients factory. The picker's search [query] prefills the name, or the phone when it is digits.
+Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? newPatientCallback(
   BuildContext context,
 ) {
   final PatientsFactory? patients = _read<PatientsFactory>(context);
   if (patients == null) {
     return null;
   }
-  return (BuildContext c) async {
-    final RegisterSheetResult? r = await showRegisterPatientSheet(c, factory: patients);
+  return (BuildContext c, {String? query}) async {
+    final PatientQuery q = PatientQuery.of(query ?? '');
+    final RegisterSheetResult? r = await showRegisterPatientSheet(
+      c,
+      factory: patients,
+      initialName: q.name,
+      initialPhone: q.phone,
+    );
     final PatientEntity? p = r?.patient;
     return p == null
         ? null

@@ -61,7 +61,7 @@ Future<void> showBookSheet(
   BuildContext context, {
   required BookCubit Function() createCubit,
   PatientSummaryEntity? patient,
-  Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient,
+  Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? onNewPatient,
   String? doctorId,
   DateTime? day,
   AppointmentKind? kind,
@@ -175,7 +175,7 @@ class BookSheet extends StatefulWidget {
 
   /// Opens today's walk-in flow; null when this route cannot add walk-ins.
   final WalkInOpener? onWalkIn;
-  final Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient;
+  final Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? onNewPatient;
 
   @override
   State<BookSheet> createState() => _BookSheetState();
@@ -622,7 +622,11 @@ class _BookSheetState extends State<BookSheet> {
               label: BookingStrings.newPatient.tr(),
               variant: AppButtonVariant.soft,
               onPressed: () async {
-                final PatientSummaryEntity? created = await widget.onNewPatient!(context);
+                // The text typed in the search prefills the new patient (review A item 1).
+                final PatientSummaryEntity? created = await widget.onNewPatient!(
+                  context,
+                  query: _search.text,
+                );
                 if (created != null) {
                   cubit.choosePatient(created);
                 }

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
@@ -147,8 +148,8 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     final ValidationFailure? nameProblem = PatientValidators.name(_name.text);
     final ValidationFailure? phoneProblem = PatientValidators.phone(_phone.text);
     setState(() {
-      _nameError = nameProblem?.messageKey.tr();
-      _phoneError = phoneProblem?.messageKey.tr();
+      _nameError = nameProblem?.messageKey.trMessage();
+      _phoneError = phoneProblem?.messageKey.trMessage();
     });
     if (nameProblem != null) {
       _nameFocus.requestFocus();
@@ -254,15 +255,15 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
       if (f is ValidationFailure) {
         setState(() {
           if (f.field == PatientFields.name) {
-            _nameError = f.messageKey.tr();
+            _nameError = f.messageKey.trMessage();
             _nameFocus.requestFocus();
           } else {
-            _phoneError = f.messageKey.tr();
+            _phoneError = f.messageKey.trMessage();
             _phoneFocus.requestFocus();
           }
         });
       } else {
-        AppToast.show(context, message: f.messageKey.tr(), tone: AppTone.danger);
+        AppToast.show(context, message: f.messageKey.trMessage(), tone: AppTone.danger);
       }
     }
   }
@@ -332,7 +333,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                 focusNode: _phoneFocus,
                 kind: AppTextFieldKind.phone,
                 label: PatientsStrings.phoneLabel.tr(),
-                hint: PatientsStrings.phoneHint.tr(),
+                hint: PatientsStrings.phoneHint.trMessage(),
                 help: PatientsStrings.phoneHelp.tr(),
                 errorText: _phoneError,
                 suffix: PhoneCountryButton(

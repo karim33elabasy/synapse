@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:phone_numbers_parser/metadata.dart' as pnp_meta;
 import 'package:phone_numbers_parser/phone_numbers_parser.dart' as pnp;
 import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/country_profiles.g.dart';
@@ -63,6 +64,23 @@ abstract class PhoneUtil {
       }
     }
     return const <String>[];
+  }
+
+  /// An example mobile number of [region] (the clinic's country by default) in the national form
+  /// people type, e.g. `010 0123 4567` in Egypt, `0512345678` in Saudi Arabia: the hint and the
+  /// "not valid" message follow the clinic's country instead of a fixed Egyptian number (review A
+  /// item 1). Empty when the country is unknown.
+  static String example({String? region}) {
+    try {
+      final pnp.IsoCode code = pnp.IsoCode.values.byName(region ?? clinicRegion);
+      final String nsn = pnp_meta.metadataExamplesByIsoCode[code]?.mobile ?? '';
+      if (nsn.isEmpty) {
+        return '';
+      }
+      return _display(pnp.PhoneNumber(isoCode: code, nsn: nsn), code);
+    } catch (_) {
+      return '';
+    }
   }
 
   /// Display form of a stored E.164 number. Falls back to the stored text.

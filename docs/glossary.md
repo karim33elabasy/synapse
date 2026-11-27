@@ -88,7 +88,7 @@ the translation key. The design gallery's test texts are left out.
 | `patients.quick_register.name_label` | اسم المريض | Patient name |
 | `patients.quick_register.name_hint` | الاسم زي ما المريض بيقوله | The name as the patient says it |
 | `patients.quick_register.phone_label` | رقم التليفون | Phone number |
-| `patients.quick_register.phone_hint` | مثال: 01012345678 | Example: 01012345678 |
+| `patients.quick_register.phone_hint` | مثال: {} | Example: {} |
 | `patients.quick_register.phone_help` | لو المريض معندوش تليفون، اكتبي رقم حد من أهله. نفس الرقم ينفع لأكتر من مريض. | If the patient has no phone, enter a relative's number. One number can belong to several patients. |
 | `patients.quick_register.save` | سجّلي المريض | Register patient |
 | `patients.quick_register.cancel` | إلغاء | Cancel |
@@ -109,7 +109,7 @@ the translation key. The design gallery's test texts are left out.
 | `patients.validation.name_required` | اكتبي اسم المريض | Enter the patient's name |
 | `patients.validation.name_too_short` | الاسم قصير أوي. اكتبي حرفين على الأقل | The name is too short. Enter at least 2 letters |
 | `patients.validation.name_too_long` | الاسم طويل أوي | The name is too long |
-| `patients.validation.phone_invalid` | رقم التليفون مش مظبوط. مثال: 01012345678 | This phone number is not valid. Example: 01012345678 |
+| `patients.validation.phone_invalid` | رقم التليفون مش مظبوط. مثال: {} | This phone number is not valid. Example: {} |
 | `patients.validation.phone2_invalid` | الرقم التاني مش مظبوط | The second number is not valid |
 | `patients.validation.phone2_same` | الرقم التاني هو نفس الرقم الأول | The second number is the same as the first |
 | `patients.validation.birth_date_future` | تاريخ الميلاد لسه مجاش | The birth date is in the future |
@@ -406,7 +406,7 @@ Keys added with the doctors screens (specs/003 T090). The rows come from `assets
 | `doctors.title` | الأطباء | Doctors |
 | `doctors.validation.name_length` | الاسم لازم يكون من 2 لحد 80 حرف. | The name must be 2 to 80 characters. |
 | `doctors.validation.notes_length` | الملاحظات طويلة (لحد 1000 حرف). | The notes are too long (up to 1000 characters). |
-| `doctors.validation.phone` | رقم التليفون ده مش صحيح. مثال: 01012345678 | This phone number is not valid. Example: 01012345678 |
+| `doctors.validation.phone` | رقم التليفون ده مش صحيح. مثال: {} | This phone number is not valid. Example: {} |
 | `doctors.validation.title_length` | اللقب طويل (لحد 20 حرف). | The title is too long (up to 20 characters). |
 
 

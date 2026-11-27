@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
@@ -159,7 +160,7 @@ class _DoctorFormState extends State<_DoctorForm> {
     if (failure != null) {
       setState(() {
         _saving = false;
-        _error = failure.messageKey.tr();
+        _error = failure.messageKey.trMessage();
       });
       return;
     }

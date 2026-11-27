@@ -36,7 +36,7 @@ Future<TicketEntity?> showWalkInSheet(
   required WalkInCubit Function() createCubit,
   String? doctorId,
   PatientSummaryEntity? patient,
-  Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient,
+  Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? onNewPatient,
 }) {
   // A doctor who takes no walk-ins is booked instead: the Book sheet opens from this route.
   final BookingFactory? booking = readOptional<BookingFactory>(context);
@@ -70,7 +70,7 @@ class _WalkInSheet extends StatefulWidget {
 
   /// Opens the Book sheet for the doctor and patient; null when this route cannot book.
   final void Function(String doctorId, PatientSummaryEntity? patient)? onBookInstead;
-  final Future<PatientSummaryEntity?> Function(BuildContext context)? onNewPatient;
+  final Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? onNewPatient;
 
   @override
   State<_WalkInSheet> createState() => _WalkInSheetState();
@@ -233,10 +233,15 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                   Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: AppButton(
+                      key: const ValueKey<String>('walk_in_new_patient'),
                       label: BookingStrings.newPatient.tr(),
                       variant: AppButtonVariant.soft,
                       onPressed: () async {
-                        final PatientSummaryEntity? p = await widget.onNewPatient!(context);
+                        // The search text prefills the new patient (review A item 1).
+                        final PatientSummaryEntity? p = await widget.onNewPatient!(
+                          context,
+                          query: _search.text,
+                        );
                         if (p != null) {
                           cubit.choosePatient(p);
                         }
