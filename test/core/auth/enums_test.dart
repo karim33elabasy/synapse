@@ -7,7 +7,13 @@ void main() {
   test('RoleKey reads known values and falls back to receptionist', () {
     expect(RoleKey.fromValue('owner'), RoleKey.owner);
     expect(RoleKey.fromValue('receptionist'), RoleKey.receptionist);
-    expect(RoleKey.fromValue('doctor'), RoleKey.receptionist);
+    // Every preset reads as itself (review D item 21: they used to read as receptionist).
+    expect(RoleKey.fromValue('doctor'), RoleKey.doctor);
+    expect(RoleKey.fromValue('room_assistant'), RoleKey.roomAssistant);
+    expect(RoleKey.fromValue('branch_manager'), RoleKey.branchManager);
+    expect(RoleKey.fromValue('accountant'), RoleKey.accountant);
+    expect(RoleKey.fromValue('cashier'), RoleKey.cashier);
+    expect(RoleKey.fromValue('a_key_from_a_newer_server'), RoleKey.receptionist);
     expect(RoleKey.fromValue(null), RoleKey.receptionist);
     expect(RoleKey.owner.value, 'owner');
   });

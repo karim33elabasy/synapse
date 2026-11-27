@@ -578,6 +578,11 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   final RecordVisitArgs args;
   final CurrentMember? member;
+
+  /// Whether [line]'s price may be changed here: always when the service has no list price (a price must
+  /// be typed), else only with `billing.price_edit` (review D item 21). No session (plain tests): yes.
+  bool canChangePrice(LineDraft line) =>
+      line.listMinor == null || member == null || member!.can(Permission.billingPriceEdit);
   final ResolveListPriceUsecase resolvePrice;
   final RecordVisitAndBillUsecase record;
 
@@ -747,7 +752,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   void setUnitPrice(String serviceId, int? minor) {
     _update(
       serviceId,
-      (LineDraft l) => minor == null ? l.copyWith(clearUnit: true) : l.copyWith(unitMinor: minor),
+      (LineDraft l) => !canChangePrice(l)
+          ? l
+          : (minor == null ? l.copyWith(clearUnit: true) : l.copyWith(unitMinor: minor)),
     );
   }
 

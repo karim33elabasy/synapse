@@ -7,6 +7,12 @@ enum Permission {
   patientsMerge('patients.merge'),
   devicesRegister('devices.register'),
   staffManage('staff.manage'),
+
+  /// Change what each role may do (review D item 21; split from staff.manage).
+  rolesEdit('roles.edit'),
+
+  /// Settings › Devices: see, rename and remove the clinic's PCs (review D item 19).
+  devicesManage('devices.manage'),
   tasksManage('tasks.manage'),
   settingsClinic('settings.clinic'),
   syncDiscard('sync.discard'),
@@ -25,16 +31,25 @@ enum Permission {
   billingVoid('billing.void'),
   billingRefund('billing.refund'),
   billingReview('billing.review'),
+
+  /// Charge a price other than the list price at checkout (review D item 21).
+  billingPriceEdit('billing.price_edit'),
   cashManage('cash.manage'),
   cashOversee('cash.oversee'),
   expensesRecord('expenses.record'),
   expensesManage('expenses.manage'),
+
+  /// Add, rename and order the expense categories (review D item 21; split from expenses.manage).
+  expensesCategories('expenses.categories'),
 
   /// Pay a doctor within the balance (specs/015).
   doctorsPay('doctors.pay'),
 
   /// The Reports tab and the day's summary (specs/015).
   reportsView('reports.view'),
+
+  /// Download a report as an Excel file (review D item 21): the data leaves the app.
+  reportsExport('reports.export'),
 
   /// Ad spend, costs, ROAS and money per ad (specs/018): Reports › From ad to cash and the owner's "send outcomes"
   /// switch. Only the owner and the Synapse team hold it; no custom role may (the server refuses it).
@@ -62,10 +77,15 @@ enum Permission {
 
   /// Permissions that change data. While the licence is read-only none of them is granted in the
   /// app (the database also refuses the write). Viewing, clinic settings, device registration,
-  /// sync discard and the audit log are not in it.
+  /// removing a PC (a stolen PC must be cut off whatever the licence), sync discard and the audit log
+  /// are not in it.
   static const Set<Permission> writes = <Permission>{
     patientsCreate,
     patientsEdit,
+    patientsMerge,
+    billingPriceEdit,
+    expensesCategories,
+    rolesEdit,
     catalogManage,
     doctorsManage,
     appointmentsManage,

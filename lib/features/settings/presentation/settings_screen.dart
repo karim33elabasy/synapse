@@ -30,6 +30,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({
     this.canManageStaff = false,
+    this.canEditRoles,
     this.canEditClinic = false,
     this.canReview = false,
     this.canViewAudit = false,
@@ -44,6 +45,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// `staff.manage` and `settings.clinic` of the member working now (the server checks again).
   final bool canManageStaff;
+
+  /// `roles.edit` (review D item 21): Settings › Roles; null follows [canManageStaff].
+  final bool? canEditRoles;
   final bool canEditClinic;
   final bool canReview;
   final bool canViewAudit;
@@ -123,7 +127,7 @@ class SettingsScreen extends StatelessWidget {
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.staff),
                         ),
-                      if (canManageStaff)
+                      if (canEditRoles ?? canManageStaff)
                         AppListTile(
                           key: const ValueKey<String>('settings_roles'),
                           title: RolesStrings.rolesTitle.tr(),

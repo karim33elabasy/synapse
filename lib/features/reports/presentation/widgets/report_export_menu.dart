@@ -16,7 +16,15 @@ import 'package:synapse/features/reports/presentation/report_text.dart';
 /// Where a report goes: the print dialog, a PDF file or an Excel file. Given by the route (it
 /// holds the app's printer), so the page itself knows nothing of files.
 class ReportExporter {
-  const ReportExporter({required this.print, required this.saveFile, this.logo});
+  const ReportExporter({
+    required this.print,
+    required this.saveFile,
+    this.logo,
+    this.canExport = true,
+  });
+
+  /// `reports.export` (review D item 21): PDF and Excel files leave the app; printing stays.
+  final bool canExport;
 
   /// Opens the print dialog; false when printing could not start (or is off for the licence).
   final Future<bool> Function(Uint8List bytes, String name) print;
@@ -57,6 +65,8 @@ class ReportExportMenu extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final String? none = table == null ? ReportStrings.exportWait.tr() : null;
+    final String? noFile = exporter.canExport ? none : ReportStrings.exportNotAllowed.tr();
+    final bool files = table != null && exporter.canExport;
     return Wrap(
       spacing: AppSizes.s8,
       runSpacing: AppSizes.s8,
@@ -76,8 +86,8 @@ class ReportExportMenu extends StatelessWidget {
           icon: AppIcons.download,
           variant: AppButtonVariant.secondary,
           help: ReportStrings.exportPdfHelp.tr(),
-          disabledReason: none,
-          onPressed: table == null ? null : () => _pdf(context),
+          disabledReason: noFile,
+          onPressed: files ? () => _pdf(context) : null,
         ),
         AppButton(
           key: const ValueKey<String>('report_excel'),
@@ -85,8 +95,8 @@ class ReportExportMenu extends StatelessWidget {
           icon: AppIcons.download,
           variant: AppButtonVariant.secondary,
           help: ReportStrings.exportExcelHelp.tr(),
-          disabledReason: none,
-          onPressed: table == null ? null : () => _excel(context),
+          disabledReason: noFile,
+          onPressed: files ? () => _excel(context) : null,
         ),
       ],
     );

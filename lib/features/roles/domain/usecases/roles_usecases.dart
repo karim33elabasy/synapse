@@ -9,12 +9,15 @@ import 'package:synapse/features/roles/domain/repo/roles_repo.dart';
 
 typedef MemberReader = CurrentMember? Function();
 
-Future<Either<Failure, T>> _needsStaff<T>(
+/// Runs [run] when the member holds [need]: `roles.edit` to make, change or remove a role, `staff.manage`
+/// to move a person to another role (review D item 21). The server checks the same key.
+Future<Either<Failure, T>> _needs<T>(
   MemberReader member,
+  Permission need,
   Future<Either<Failure, T>> Function() run,
 ) {
   final CurrentMember? m = member();
-  if (m == null || !m.can(Permission.staffManage)) {
+  if (m == null || !m.can(need)) {
     return Future<Either<Failure, T>>.value(Left<Failure, T>(const NotAllowedFailure()));
   }
   return run();
@@ -37,7 +40,7 @@ class SaveRoleUsecase extends MainUsecase<String, SaveRoleParams> {
 
   @override
   Future<Either<Failure, String>> call({required SaveRoleParams params}) =>
-      _needsStaff(member, () => repo.saveRole(params));
+      _needs(member, Permission.rolesEdit, () => repo.saveRole(params));
 }
 
 class CopyRoleUsecase extends MainUsecase<String, CopyRoleParams> {
@@ -48,7 +51,7 @@ class CopyRoleUsecase extends MainUsecase<String, CopyRoleParams> {
 
   @override
   Future<Either<Failure, String>> call({required CopyRoleParams params}) =>
-      _needsStaff(member, () => repo.copyRole(params));
+      _needs(member, Permission.rolesEdit, () => repo.copyRole(params));
 }
 
 class DeleteRoleReassignUsecase extends MainUsecase<void, DeleteRoleParams> {
@@ -59,7 +62,7 @@ class DeleteRoleReassignUsecase extends MainUsecase<void, DeleteRoleParams> {
 
   @override
   Future<Either<Failure, void>> call({required DeleteRoleParams params}) =>
-      _needsStaff(member, () => repo.deleteRole(params));
+      _needs(member, Permission.rolesEdit, () => repo.deleteRole(params));
 }
 
 class SetMemberRoleUsecase extends MainUsecase<void, SetMemberRoleParams> {
@@ -70,5 +73,5 @@ class SetMemberRoleUsecase extends MainUsecase<void, SetMemberRoleParams> {
 
   @override
   Future<Either<Failure, void>> call({required SetMemberRoleParams params}) =>
-      _needsStaff(member, () => repo.setMemberRole(params));
+      _needs(member, Permission.staffManage, () => repo.setMemberRole(params));
 }

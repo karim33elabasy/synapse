@@ -3501,6 +3501,10 @@
       "review": {
         "title": "Review money flags",
         "hint": "See and close flagged money rows."
+      },
+      "price_edit": {
+        "title": "Change a price at checkout",
+        "hint": "Charge a price other than the price list's. Every change is logged with a name."
       }
     },
     "cash": {
@@ -3541,14 +3545,18 @@
     },
     "staff": {
       "manage": {
-        "title": "Manage staff and roles",
-        "hint": "Invite staff, change roles and limits."
+        "title": "Manage staff",
+        "hint": "Add people, choose their role, reset a password, turn an account off."
       }
     },
     "devices": {
       "register": {
         "title": "Register devices",
         "hint": "Allow a new PC to join the clinic."
+      },
+      "manage": {
+        "title": "Manage devices",
+        "hint": "See the clinic's PCs and who is signed in on each, rename one, or remove one from the clinic."
       }
     },
     "sync": {
@@ -3601,7 +3609,11 @@
       },
       "manage": {
         "title": "Manage expenses",
-        "hint": "Pay from any account, approve and reverse expenses, set categories and monthly expenses."
+        "hint": "Pay from any account, approve and reverse expenses, and set monthly expenses."
+      },
+      "categories": {
+        "title": "Manage expense categories",
+        "hint": "Add, rename, order and hide the categories expenses are recorded under."
       }
     },
     "reports": {
@@ -3616,6 +3628,10 @@
       "growth": {
         "title": "Growth reports",
         "hint": "The Growth dashboard, funnel and flows, without money (no ad spend, no \"Synapse earned you\"). The Inbox and Automation permissions are turned on with it: these screens read their rows."
+      },
+      "export": {
+        "title": "Export reports",
+        "hint": "Download reports as Excel files that leave the app."
       }
     },
     "inbox": {
@@ -3644,7 +3660,13 @@
         "hint": "Edit and switch on flows and rules, send templates to Meta for review, and change the messaging rules."
       }
     },
-    "owner_only_lock": "Only the clinic owner and the Synapse team"
+    "owner_only_lock": "Only the clinic owner and the Synapse team",
+    "roles": {
+      "edit": {
+        "title": "Edit roles",
+        "hint": "Make, change and remove roles: what each role may do and its limits."
+      }
+    }
   },
   "permission_groups": {
     "patients": "Patients",
@@ -5546,7 +5568,8 @@
       "excel_help": "Saves the rows as an Excel file for the accountant: the same numbers as the screen, amounts as numbers.",
       "wait": "The report is still being worked out.",
       "failed": "Printing could not start.",
-      "saved": "Saved."
+      "saved": "Saved.",
+      "not_allowed": "Saving reports as files needs the \"Export reports\" permission. Ask the clinic owner."
     },
     "printed_at": "Printed {}",
     "heading": {

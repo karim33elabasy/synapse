@@ -28,11 +28,13 @@ abstract class ExpenseRules {
 
   static bool isOwner(CurrentMember m) => m.roleKey == RoleKey.owner;
 
-  static bool canRecord(CurrentMember? m) =>
-      m != null && (isOwner(m) || m.can(Permission.expensesRecord));
+  static bool canRecord(CurrentMember? m) => m != null && m.can(Permission.expensesRecord);
 
-  static bool canManage(CurrentMember? m) =>
-      m != null && (isOwner(m) || m.can(Permission.expensesManage));
+  static bool canManage(CurrentMember? m) => m != null && m.can(Permission.expensesManage);
+
+  /// The expense categories (review D item 21).
+  static bool canManageCategories(CurrentMember? m) =>
+      m != null && m.can(Permission.expensesCategories);
 
   /// Pays from any account (not only this PC's drawer).
   static bool anyAccount(CurrentMember? m) =>

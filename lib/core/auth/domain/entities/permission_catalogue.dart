@@ -49,7 +49,8 @@ class MissingDependency extends PermissionProblem {
   final String needs;
 }
 
-/// Mirrors `public.permission_catalogue()`; a test compares both with the shared fixture.
+/// Mirrors `public.permission_catalogue()`; `supabase/tests/fixtures/permissions.json` is the single matrix
+/// (every key × every preset role) and tests on both sides compare against it.
 abstract final class PermissionCatalogue {
   static const List<PermissionDef> all = <PermissionDef>[
     PermissionDef('patients.view', PermissionGroup.patients),
@@ -108,6 +109,15 @@ abstract final class PermissionCatalogue {
       isSensitive: true,
     ),
     PermissionDef('billing.review', PermissionGroup.billing, isSensitive: true),
+    // Review D item 21: a price other than the list price at checkout (a typed price for a service with
+    // no list price stays with billing.collect). Without it the price field is read-only and the server
+    // flags an edited line `no_permission`.
+    PermissionDef(
+      'billing.price_edit',
+      PermissionGroup.billing,
+      requires: <String>['billing.collect'],
+      isSensitive: true,
+    ),
     PermissionDef('cash.manage', PermissionGroup.cash),
     PermissionDef(
       'cash.oversee',
@@ -122,13 +132,24 @@ abstract final class PermissionCatalogue {
       requires: <String>['expenses.record'],
       isSensitive: true,
     ),
+    // Review D item 21: the expense categories (split from expenses.manage).
+    PermissionDef(
+      'expenses.categories',
+      PermissionGroup.cash,
+      requires: <String>['expenses.record'],
+      isSensitive: true,
+    ),
     PermissionDef('doctors.pay', PermissionGroup.cash, requires: <String>['cash.manage']),
     PermissionDef('settings.clinic', PermissionGroup.clinicSetup, isSensitive: true),
     PermissionDef('catalog.manage', PermissionGroup.clinicSetup),
     PermissionDef('doctors.manage', PermissionGroup.clinicSetup, isSensitive: true),
     PermissionDef('staff.manage', PermissionGroup.staffDevices, isSensitive: true),
+    // Review D item 21: changing what each role may do, apart from adding people (staff.manage).
+    PermissionDef('roles.edit', PermissionGroup.staffDevices, isSensitive: true),
     PermissionDef('tasks.manage', PermissionGroup.staffDevices),
     PermissionDef('devices.register', PermissionGroup.staffDevices, isSensitive: true),
+    // Review D item 19: Settings › Devices — see the clinic's PCs, rename one, remove one.
+    PermissionDef('devices.manage', PermissionGroup.staffDevices, isSensitive: true),
     PermissionDef('sync.discard', PermissionGroup.staffDevices, isSensitive: true),
     PermissionDef(
       'admin.approve_requests',
@@ -138,6 +159,13 @@ abstract final class PermissionCatalogue {
     ),
     PermissionDef('admin.view_audit_log', PermissionGroup.approvalsAudit, isSensitive: true),
     PermissionDef('reports.view', PermissionGroup.reports, isSensitive: true),
+    // Review D item 21: Excel files leave the app, so exporting is its own permission.
+    PermissionDef(
+      'reports.export',
+      PermissionGroup.reports,
+      requires: <String>['reports.view'],
+      isSensitive: true,
+    ),
     PermissionDef(
       'reports.money_ads',
       PermissionGroup.reports,

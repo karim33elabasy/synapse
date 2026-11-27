@@ -6,7 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
@@ -29,8 +29,7 @@ import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 /// slice 015's two tabs do not edit the same lines.
 abstract class ReportsRoutes {
   /// The owner, and members with `reports.view`.
-  static bool canSee(CurrentMember? m) =>
-      m != null && (m.roleKey == RoleKey.owner || m.can(Permission.reportsView));
+  static bool canSee(CurrentMember? m) => m != null && m.can(Permission.reportsView);
 
   /// `/reports`: today's summary and the list.
   static Widget home(
@@ -124,6 +123,17 @@ abstract class ReportsRoutes {
       },
       saveFile: printer.saveFile,
       logo: getIt.isRegistered<LogoCache>() ? () => getIt<LogoCache>().bytes() : null,
+      canExport: _canExport(context),
     );
+  }
+
+  /// `reports.export`; without a session (development, plain tests) files are allowed.
+  static bool _canExport(BuildContext context) {
+    final SessionBloc? bloc = context.read<SessionBloc?>();
+    if (bloc == null) {
+      return true;
+    }
+    final SessionState s = bloc.state;
+    return s is SessionUnlocked && s.member.can(Permission.reportsExport);
   }
 }

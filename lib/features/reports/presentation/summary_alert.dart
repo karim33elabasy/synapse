@@ -4,7 +4,6 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -52,8 +51,7 @@ class SummaryAlertsBridge {
   final Set<String> _working = <String>{};
 
   /// The owner and members with `reports.view` get the notice.
-  static bool mayHear(CurrentMember? m) =>
-      m != null && (m.roleKey == RoleKey.owner || m.can(Permission.reportsView));
+  static bool mayHear(CurrentMember? m) => m != null && m.can(Permission.reportsView);
 
   /// Call when the unlocked member changes. A member who may not see reports stops the watch.
   Future<void> setMember(CurrentMember? member) async {

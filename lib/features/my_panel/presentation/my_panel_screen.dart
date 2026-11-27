@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
@@ -114,10 +113,7 @@ class MyPanelScreen extends StatelessWidget {
   }
 
   Widget _about(BuildContext context, MyProfile p) {
-    final String role = p.roleName != null
-        ? roleNameLabel(p.roleName!)
-        : (p.roleKey == RoleKey.owner ? AuthStrings.rolesOwner : AuthStrings.rolesReceptionist)
-              .tr();
+    final String role = p.roleName != null ? roleNameLabel(p.roleName!) : roleKeyLabel(p.roleKey);
     return _section(context, AuthStrings.panelAboutTitle.tr(), <Widget>[
       AppInfoRow(
         key: const ValueKey<String>('panel_name'),

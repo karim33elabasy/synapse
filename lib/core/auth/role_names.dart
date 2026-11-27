@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/permission_strings.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
@@ -52,3 +53,14 @@ String presetRoleName(String key) => _names[key]?.tr() ?? key;
 
 /// What a preset may do, in one line ("Books, checks in, collects."); null for other roles.
 String? roleOneLiner(String? key) => key == null ? null : _lines[key]?.tr();
+
+/// The translated name of a role by its key (lock screen, My panel, staff lists). Owner and Reception
+/// keep their sign-in wording; every other preset shows its own name, never "Reception" (review D
+/// item 21: the app used to read accountant, branch manager, doctor, room assistant and cashier as
+/// receptionist).
+String roleKeyLabel(RoleKey key) => switch (key) {
+  RoleKey.owner => AuthStrings.rolesOwner.tr(),
+  RoleKey.receptionist => AuthStrings.rolesReceptionist.tr(),
+  RoleKey.synapseTeam => AuthStrings.teamName.tr(),
+  _ => presetRoleName(key.value),
+};

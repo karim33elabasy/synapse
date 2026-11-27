@@ -38,7 +38,7 @@ void main() {
     memberId: 'm',
     displayName: 'o',
     roleKey: RoleKey.owner,
-    permissions: <Permission>{Permission.staffManage},
+    permissions: <Permission>{Permission.staffManage, Permission.rolesEdit},
   );
 
   setUp(() {

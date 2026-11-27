@@ -702,6 +702,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | Suggestions and weekly reports (US6, US7): M8 `20270105100700_growth_suggestions` and M9 `20270105100800_growth_weekly` **applied** on dev (`growth_suggestions`, `growth_weekly`; additive, nothing removed; applied text md5 = the files); pgTAP `019_growth` 3.31–3.66 and 4.1–4.18 written (plan 178), **not run on dev** (the rolled-back run timed out on a confirmation caused by a test-only delete, since removed). Details in "Slice 019 — US6, US7" at the end of this file |
 | 2026-11-25 | 019 | Slice 019 complete (US8, polish): whole-file pgTAP `019_growth` **178/178** on dev (one rolled-back run); it found a product bug fixed forward by M9b `20270105100810_growth_weekly_cron` (**applied**, `growth_weekly_cron`): the weekly report failed from the nightly job for clinics with an ad account; M10 `20270105100900_growth_console` **applied** (`growth_console`); `platform-admin` `growth_status` / `growth_set` / `growth_prepare` written, **not deployed**; console Growth card and clinic › Growth tab. Details in "Slice 019 complete" at the end of this file |
 | 2026-11-25 | 019 | Review fixes: M11 `20270120100000_review_fixes` **applied** on dev (`review_fixes`): no money on any suggestion without `reports.money_ads`; people filters, clinic day and weak-ad bookings; `platform_growth_set` / `platform_growth_prepare` for a real platform admin only (start date ≤ the clinic's today). `platform-admin` unchanged. Details in "Slice 019 — review fixes" at the end of this file |
+| 2026-11-27 | review D | Permissions matrix (item 21): `20270215100000_permission_matrix` **applied** on dev; pgTAP `permission_matrix` 14/14. Details in "Phase 1 review fixes" at the end of this file |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2861,3 +2862,15 @@ config** (until then PCs read the switch as on and the owner's change still uplo
 
 **Owner steps.** Redeploy the PowerSync sync config: `members` now sends `pin_set_at` instead of `pin_hash`
 (older app builds then see no PIN and ask for the password / a new PIN once).
+
+
+### Phase 1 review fixes (2026-11-27)
+
+| Migration | What | State on dev |
+|---|---|---|
+| `20270215100000_permission_matrix` | Review D item 21. `permission_catalogue()` and `role_templates()` generated from `supabase/tests/fixtures/permissions.json` by `tool/gen_permission_sql.py` (43 keys). New keys: `billing.price_edit` (record_money flags an `edited` invoice line `no_permission` without it), `expenses.categories` (merge_row, `expense_categories`), `roles.edit` (`_roles_caller`: save/copy/remove a role; `set_member_role` now checks `staff.manage` itself), `devices.manage` (checked from item 19), `reports.export` (client only). room_assistant preset + `patients.alerts.view`; `doctors.manage` sensitive. Live roles: owner/synapse_team get every key; roles holding `staff.manage` / `expenses.manage` / `reports.view` get `roles.edit` / `expenses.categories` / `reports.export`; branch_manager + `billing.price_edit`; room_assistant + `patients.alerts.view` | applied |
+
+**Adding a permission (from now on).** Add the key to `supabase/tests/fixtures/permissions.json` with a decision for
+every preset, then `python3 tool/gen_permission_sql.py` for the two functions in the migration, grant it to live
+owner roles (and to roles it was split from) in the same migration, check it in the RPC/policy, and run
+`supabase/tests/permission_matrix.test.sql` (`python3 tool/pgtap_wrap.py` inlines the fixture through `--@json`).

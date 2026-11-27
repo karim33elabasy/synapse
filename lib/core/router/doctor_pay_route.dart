@@ -8,7 +8,6 @@ import 'package:synapse/core/approvals/presentation/ask_approval.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/export/xlsx_writer.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -49,10 +48,9 @@ import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 
-/// The Money tab and a doctor's statement: the owner, `doctors.manage` or `doctors.pay`.
+/// The Money tab and a doctor's statement: `doctors.manage` or `doctors.pay` (the owner holds both).
 bool canOpenMoney(CurrentMember? m) =>
-    m != null &&
-    (m.roleKey == RoleKey.owner || m.can(Permission.doctorsManage) || m.can(Permission.doctorsPay));
+    m != null && (m.can(Permission.doctorsManage) || m.can(Permission.doctorsPay));
 
 T _or<T>(Either<Failure, T> r, T fallback) => r.fold((Failure _) => fallback, (T v) => v);
 
@@ -67,7 +65,7 @@ DoctorPayFactory buildDoctorPayFactory({
   required bool canWrite,
   ApprovalAsker? approvals,
 }) {
-  bool can(Permission p) => member == null || member.roleKey == RoleKey.owner || member.can(p);
+  bool can(Permission p) => member == null || member.can(p);
   final bool manage = canWrite && can(Permission.doctorsManage);
   final ClinicRules rules = getIt.isRegistered<ClinicRulesWatcher>()
       ? getIt<ClinicRulesWatcher>().current

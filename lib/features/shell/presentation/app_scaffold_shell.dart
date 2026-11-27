@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/app/practice_bar.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_app_strip.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -112,24 +111,20 @@ class AppScaffoldShell extends StatelessWidget {
   /// "Expenses" in the rail: only for a member who records expenses (the owner always).
   static bool _canRecordExpenses(BuildContext context) {
     final SessionState? s = context.read<SessionBloc?>()?.state;
-    return s is SessionUnlocked &&
-        (s.member.roleKey == RoleKey.owner || s.member.can(Permission.expensesRecord));
+    return s is SessionUnlocked && s.member.can(Permission.expensesRecord);
   }
 
   /// "Money" in the rail (specs/015): the owner, `doctors.manage` or `doctors.pay`.
   static bool _canMoney(BuildContext context) {
     final SessionState? s = context.read<SessionBloc?>()?.state;
     return s is SessionUnlocked &&
-        (s.member.roleKey == RoleKey.owner ||
-            s.member.can(Permission.doctorsManage) ||
-            s.member.can(Permission.doctorsPay));
+        (s.member.can(Permission.doctorsManage) || s.member.can(Permission.doctorsPay));
   }
 
   /// "Reports" in the rail: the owner and members with reports.view (specs/015).
   static bool _canSeeReports(BuildContext context) {
     final SessionState? s = context.read<SessionBloc?>()?.state;
-    return s is SessionUnlocked &&
-        (s.member.roleKey == RoleKey.owner || s.member.can(Permission.reportsView));
+    return s is SessionUnlocked && s.member.can(Permission.reportsView);
   }
 
   /// "Inbox" in the rail: members whose role sees conversations (specs/016).
@@ -178,9 +173,9 @@ class AppScaffoldShell extends StatelessWidget {
       if (s.member.can(Permission.adminViewAuditLog)) SettingsSearchAccess.audit,
       if (s.member.can(Permission.bookingSettings)) SettingsSearchAccess.booking,
       if (s.member.can(Permission.tagsManage)) SettingsSearchAccess.tags,
-      if (s.member.roleKey == RoleKey.owner ||
-          s.member.can(Permission.expensesRecord) ||
+      if (s.member.can(Permission.expensesRecord) ||
           s.member.can(Permission.expensesManage) ||
+          s.member.can(Permission.expensesCategories) ||
           s.member.can(Permission.cashOversee) ||
           s.member.can(Permission.settingsClinic))
         SettingsSearchAccess.expenses,

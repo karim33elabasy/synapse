@@ -517,6 +517,7 @@ class _LineRow extends StatelessWidget {
                   currency: cur,
                   label: BillingStrings.colPrice.tr(),
                   initial: line.unitMinor == null ? null : Money(line.unitMinor!, cur),
+                  enabled: cubit.canChangePrice(line),
                   onChanged: (Money? m) => cubit.setUnitPrice(id, m?.minor),
                 ),
               ),

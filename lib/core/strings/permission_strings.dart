@@ -99,4 +99,14 @@ abstract class PermissionStrings {
   static const String permissionsOwnerOnlyLock = 'permissions.owner_only_lock';
   static const String permissionsReportsGrowthTitle = 'permissions.reports.growth.title';
   static const String permissionsReportsGrowthHint = 'permissions.reports.growth.hint';
+  static const String permissionsBillingPriceEditTitle = 'permissions.billing.price_edit.title';
+  static const String permissionsBillingPriceEditHint = 'permissions.billing.price_edit.hint';
+  static const String permissionsExpensesCategoriesTitle = 'permissions.expenses.categories.title';
+  static const String permissionsExpensesCategoriesHint = 'permissions.expenses.categories.hint';
+  static const String permissionsRolesEditTitle = 'permissions.roles.edit.title';
+  static const String permissionsRolesEditHint = 'permissions.roles.edit.hint';
+  static const String permissionsDevicesManageTitle = 'permissions.devices.manage.title';
+  static const String permissionsDevicesManageHint = 'permissions.devices.manage.hint';
+  static const String permissionsReportsExportTitle = 'permissions.reports.export.title';
+  static const String permissionsReportsExportHint = 'permissions.reports.export.hint';
 }

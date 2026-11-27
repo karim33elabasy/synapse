@@ -911,6 +911,7 @@ abstract class AppRouter {
                     }
                     return SettingsScreen(
                       canManageStaff: staff,
+                      canEditRoles: lock && _can(c, Permission.rolesEdit),
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
                       canReview: lock && _can(c, Permission.billingReview),
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
@@ -1134,7 +1135,7 @@ abstract class AppRouter {
                     s,
                     Builder(
                       builder: (BuildContext c) {
-                        if (lock && !_can(c, Permission.staffManage)) {
+                        if (lock && !_can(c, Permission.rolesEdit)) {
                           return const NotFoundScreen();
                         }
                         return BlocProvider<RolesCubit>(
@@ -1151,7 +1152,7 @@ abstract class AppRouter {
                         s,
                         Builder(
                           builder: (BuildContext c) {
-                            if (lock && !_can(c, Permission.staffManage)) {
+                            if (lock && !_can(c, Permission.rolesEdit)) {
                               return const NotFoundScreen();
                             }
                             return RoleEditorPage(
@@ -1393,10 +1394,8 @@ abstract class AppRouter {
                             saveRules: getIt(),
                           )..start(),
                           child: ExpenseSettingsScreen(
-                            canManage:
-                                !lock ||
-                                _can(c, Permission.expensesManage) ||
-                                m?.roleKey == RoleKey.owner,
+                            canManage: !lock || _can(c, Permission.expensesManage),
+                            canManageCategories: !lock || _can(c, Permission.expensesCategories),
                             canEditClinic: !lock || _can(c, Permission.settingsClinic),
                             now: () => getIt<ClockService>().now().toLocal(),
                           ),
@@ -1596,10 +1595,7 @@ abstract class AppRouter {
                 Builder(
                   builder: (BuildContext c) => PayPlanPage(
                     doctorId: s.pathParameters['id'] ?? '',
-                    canEdit:
-                        !lock ||
-                        _currentMember(c)?.roleKey == RoleKey.owner ||
-                        _can(c, Permission.doctorsManage),
+                    canEdit: !lock || _can(c, Permission.doctorsManage),
                   ),
                 ),
               ),
@@ -2344,8 +2340,7 @@ abstract class AppRouter {
       ClinicTime.at(getIt<ClockService>().now(), ClinicTime.clinicZone).date;
 
   /// The month page (specs/014 US5): `cash.oversee`, and always the owner.
-  static bool _canOverseeMoney(CurrentMember? m) =>
-      m != null && (ExpenseRules.isOwner(m) || m.can(Permission.cashOversee));
+  static bool _canOverseeMoney(CurrentMember? m) => m != null && m.can(Permission.cashOversee);
 
   /// The list's starting filter from the month page's link (`category`, `month` as `yyyy-MM`,
   /// `branch`); null opens today's expenses.
@@ -2374,9 +2369,9 @@ abstract class AppRouter {
   /// Settings › Expenses is offered to whoever records, manages or oversees money (read-only
   /// without `expenses.manage`, specs/014 US2).
   static bool _canExpenses(BuildContext c) =>
-      _currentMember(c)?.roleKey == RoleKey.owner ||
       _can(c, Permission.expensesRecord) ||
       _can(c, Permission.expensesManage) ||
+      _can(c, Permission.expensesCategories) ||
       _can(c, Permission.cashOversee) ||
       _can(c, Permission.settingsClinic);
 

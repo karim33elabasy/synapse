@@ -584,6 +584,20 @@ Work through one story at a time, in this order, and run the app at the end.
 8. **Verify:** format, analyze, test; run the story in Arabic and English; walk the screen
    checklist in `docs/DESIGN_SYSTEM.md` §13; try it with the network off.
 
+### 15.1 Adding a permission (constitution IV)
+
+Every new screen or action has a permission key; access is never decided by a role key.
+
+1. **Matrix:** add the key to `supabase/tests/fixtures/permissions.json`: group, requires, sensitive, owner_only,
+   writes, server_checked (or `client_only_reason`), and `true`/`false` for **every** preset role.
+2. **Server:** `python3 tool/gen_permission_sql.py` prints `permission_catalogue()` and `role_templates()` for the
+   migration; the same migration grants the key to live owner roles (and to the roles it was split from) and checks
+   it with `has_permission(org, '<key>')` in the RPC or policy. Run `permission_matrix.test.sql`.
+3. **Dart:** `Permission` enum (+ `Permission.writes` when it changes data) and `PermissionCatalogue`.
+4. **Words:** `permissions.<key>.title` and `.hint` with `tool/add_strings.py` (all five language files).
+5. **Tests:** `test/core/auth/permission_matrix_test.dart` fails when any of the above is missing, when the role
+   editor does not show the key, or when a new `RoleKey.owner` test appears.
+
 ---
 
 ## 16. What changed from the DentalX guide

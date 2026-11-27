@@ -1,0 +1,808 @@
+{
+  "_doc": "The single permissions matrix (constitution IV). Every key states, for every preset role, whether the preset holds it. test/core/auth/permission_matrix_test.dart and supabase/tests/permission_matrix.test.sql fail when a key is missing here, from the role editor, from a language file, from the presets on the server or (server_checked) from every server function.",
+  "presets": [
+    "owner",
+    "receptionist",
+    "accountant",
+    "branch_manager",
+    "doctor",
+    "room_assistant",
+    "cashier"
+  ],
+  "server_groups": {
+    "patients": "patients",
+    "appointmentsQueue": "appointments",
+    "visits": "visits",
+    "billing": "billing",
+    "cash": "cash",
+    "clinicSetup": "setup",
+    "staffDevices": "staff",
+    "approvalsAudit": "approvals",
+    "reports": "reports",
+    "messages": "messages",
+    "automation": "automation"
+  },
+  "keys": {
+    "patients.view": {
+      "group": "patients",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": true,
+        "room_assistant": true,
+        "cashier": true
+      }
+    },
+    "patients.create": {
+      "group": "patients",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": true,
+        "cashier": false
+      }
+    },
+    "patients.edit": {
+      "group": "patients",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "patients.alerts.view": {
+      "group": "patients",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": true,
+        "room_assistant": true,
+        "cashier": false
+      }
+    },
+    "patients.merge": {
+      "group": "patients",
+      "requires": [
+        "patients.edit"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "appointments.manage": {
+      "group": "appointmentsQueue",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "doctors.absence": {
+      "group": "appointmentsQueue",
+      "requires": [
+        "appointments.manage"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "queue.manage": {
+      "group": "appointmentsQueue",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": true,
+        "cashier": false
+      }
+    },
+    "visits.record": {
+      "group": "visits",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": true,
+        "room_assistant": true,
+        "cashier": false
+      }
+    },
+    "appointments.overbook": {
+      "group": "appointmentsQueue",
+      "requires": [
+        "appointments.manage"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "booking.settings": {
+      "group": "appointmentsQueue",
+      "requires": [
+        "appointments.manage"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "room.use": {
+      "group": "visits",
+      "requires": [
+        "visits.record"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": true,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "billing.collect": {
+      "group": "billing",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": true
+      }
+    },
+    "billing.void": {
+      "group": "billing",
+      "requires": [
+        "billing.collect"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "billing.refund": {
+      "group": "billing",
+      "requires": [
+        "billing.collect"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "billing.review": {
+      "group": "billing",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "billing.price_edit": {
+      "group": "billing",
+      "requires": [
+        "billing.collect"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "cash.manage": {
+      "group": "cash",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": true
+      }
+    },
+    "cash.oversee": {
+      "group": "cash",
+      "requires": [
+        "cash.manage"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "expenses.record": {
+      "group": "cash",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": true
+      }
+    },
+    "expenses.manage": {
+      "group": "cash",
+      "requires": [
+        "expenses.record"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "expenses.categories": {
+      "group": "cash",
+      "requires": [
+        "expenses.record"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "doctors.pay": {
+      "group": "cash",
+      "requires": [
+        "cash.manage"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": true
+      }
+    },
+    "settings.clinic": {
+      "group": "clinicSetup",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "catalog.manage": {
+      "group": "clinicSetup",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "doctors.manage": {
+      "group": "clinicSetup",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "staff.manage": {
+      "group": "staffDevices",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "roles.edit": {
+      "group": "staffDevices",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "tasks.manage": {
+      "group": "staffDevices",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "devices.register": {
+      "group": "staffDevices",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "devices.manage": {
+      "group": "staffDevices",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": false,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "sync.discard": {
+      "group": "staffDevices",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "admin.approve_requests": {
+      "group": "approvalsAudit",
+      "requires": [
+        "billing.collect"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "admin.view_audit_log": {
+      "group": "approvalsAudit",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "reports.view": {
+      "group": "reports",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "reports.export": {
+      "group": "reports",
+      "requires": [
+        "reports.view"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": false,
+      "client_only_reason": "Excel files are built on the PC from its own synced rows; nothing reaches the server.",
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "reports.money_ads": {
+      "group": "reports",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": true,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "reports.growth": {
+      "group": "reports",
+      "requires": [
+        "inbox.view",
+        "automation.view"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "inbox.view": {
+      "group": "messages",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "inbox.reply": {
+      "group": "messages",
+      "requires": [
+        "inbox.view"
+      ],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "tags.manage": {
+      "group": "messages",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "automation.view": {
+      "group": "automation",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "automation.manage": {
+      "group": "automation",
+      "requires": [
+        "automation.view"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    }
+  }
+}

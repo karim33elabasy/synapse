@@ -1,19 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/permission_catalogue.dart';
 
 void main() {
-  test('the Dart catalogue matches the shared fixture', () {
-    final List<String> fixture = File(
-      'supabase/tests/fixtures/permission_keys.txt',
-    ).readAsLinesSync().where((String l) => l.trim().isNotEmpty).toList()..sort();
-    final List<String> dart = PermissionCatalogue.all.map((PermissionDef d) => d.key).toList()
-      ..sort();
-    expect(dart, fixture);
-  });
-
   test('every Permission enum value is in the catalogue', () {
     for (final Permission p in Permission.values) {
       expect(PermissionCatalogue.byKey.containsKey(p.value), isTrue, reason: p.value);

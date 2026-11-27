@@ -21,11 +21,15 @@ class ExpenseSettingsScreen extends StatelessWidget {
     required this.canManage,
     required this.canEditClinic,
     required this.now,
+    this.canManageCategories,
     super.key,
   });
 
-  /// `expenses.manage`: items and monthly bills; read-only without it.
+  /// `expenses.manage`: the monthly bills; read-only without it.
   final bool canManage;
+
+  /// `expenses.categories`: the items (review D item 21); null follows [canManage].
+  final bool? canManageCategories;
 
   /// `settings.clinic`: the options.
   final bool canEditClinic;
@@ -60,7 +64,7 @@ class ExpenseSettingsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           spacing: AppSizes.s24,
                           children: <Widget>[
-                            if (!canManage)
+                            if (!canManage && !(canManageCategories ?? false))
                               Text(
                                 ExpenseStrings.settingsReadOnly.tr(),
                                 style: context.type.body.copyWith(color: context.colors.textMuted),
@@ -71,7 +75,7 @@ class ExpenseSettingsScreen extends StatelessWidget {
                                 key: const ValueKey<String>('expense_settings_failure'),
                                 style: context.type.body.copyWith(color: context.colors.danger),
                               ),
-                            CategoriesSection(canManage: canManage),
+                            CategoriesSection(canManage: canManageCategories ?? canManage),
                             TemplatesSection(canManage: canManage, now: now),
                             OptionsSection(canEdit: canEditClinic),
                           ],

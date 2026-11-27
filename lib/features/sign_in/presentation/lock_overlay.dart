@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -177,7 +177,7 @@ class LockOverlay extends StatelessWidget {
                 AppPersonTile(
                   key: ValueKey<String>('person_${p.memberId}'),
                   name: p.displayName,
-                  roleLabel: _role(p.roleKey).tr(),
+                  roleLabel: roleKeyLabel(p.roleKey),
                   blockedLabel: p.pinBlocked || p.sessionEnded
                       ? AuthStrings.lockSignInAgain.tr()
                       : null,
@@ -312,7 +312,4 @@ class LockOverlay extends StatelessWidget {
         );
     }
   }
-
-  static String _role(RoleKey key) =>
-      key == RoleKey.owner ? AuthStrings.rolesOwner : AuthStrings.rolesReceptionist;
 }

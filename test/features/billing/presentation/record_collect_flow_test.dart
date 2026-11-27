@@ -223,6 +223,20 @@ void main() {
     await cubit.close();
   });
 
+  test('review D item 21: without billing.price_edit a listed price cannot be changed', () async {
+    final _Billing repo = _Billing();
+    final RecordVisitCubit cubit = _cubit(repo);
+    await _settle();
+    await cubit.toggle(cubit.state.offered.single);
+    await _settle();
+    final LineDraft line = cubit.state.picked.single;
+    expect(line.listMinor, 50000);
+    expect(cubit.canChangePrice(line), isFalse);
+    cubit.setUnitPrice(line.service.id, 1000);
+    expect(cubit.state.picked.single.unitMinor, 50000);
+    await cubit.close();
+  });
+
   testWidgets('tick a service, edit its price, take part of it and save', (
     WidgetTester tester,
   ) async {
@@ -239,7 +253,11 @@ void main() {
         memberId: 'm',
         displayName: 'Mona',
         roleKey: RoleKey.receptionist,
-        permissions: <Permission>{Permission.visitsRecord, Permission.billingCollect},
+        permissions: <Permission>{
+          Permission.visitsRecord,
+          Permission.billingCollect,
+          Permission.billingPriceEdit,
+        },
       ),
       roundMinor: 100,
       watchOffered: _Offered(),

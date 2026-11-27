@@ -1365,8 +1365,8 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `permissions.catalog.manage.hint` | تعديل العلاجات والأسعار. | Edit treatments and prices. |
 | `permissions.doctors.manage.title` | تديري الأطباء | Manage doctors |
 | `permissions.doctors.manage.hint` | إضافة الأطباء وجداولهم. | Add doctors and their schedules. |
-| `permissions.staff.manage.title` | تديري الفريق والأدوار | Manage staff and roles |
-| `permissions.staff.manage.hint` | دعوة الموظفين وتغيير الأدوار والحدود. | Invite staff, change roles and limits. |
+| `permissions.staff.manage.title` | إدارة الفريق | Manage staff |
+| `permissions.staff.manage.hint` | إضافة الموظفين واختيار دور كل واحد، وتغيير كلمة السر، وإيقاف حساب. | Add people, choose their role, reset a password, turn an account off. |
 | `permissions.devices.register.title` | تسجلي الأجهزة | Register devices |
 | `permissions.devices.register.hint` | السماح لجهاز جديد بالانضمام للعيادة. | Allow a new PC to join the clinic. |
 | `permissions.sync.discard.title` | تتجاهلي مشاكل المزامنة | Discard sync problems |
@@ -3789,7 +3789,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `permissions.expenses.record.title` | تسجيل المصروفات | Record expenses |
 | `permissions.expenses.record.hint` | دفع حاجات صغيرة من الدرج، في حدود الدور. | Pay small items from the drawer, within the role's limit. |
 | `permissions.expenses.manage.title` | إدارة المصروفات | Manage expenses |
-| `permissions.expenses.manage.hint` | الدفع من أي حساب، والموافقة على المصروفات وعكسها، وتحديد البنود والمصروفات الشهرية. | Pay from any account, approve and reverse expenses, set categories and monthly expenses. |
+| `permissions.expenses.manage.hint` | الدفع من أي حساب، والموافقة على المصروفات وعكسها، وتحديد المصروفات الشهرية. | Pay from any account, approve and reverse expenses, and set monthly expenses. |
 | `approvals.expense_over` | مصروف {} فوق الحد | An expense of {} above the limit |
 | `approvals.kind.expense` | مصروف | Expense |
 | `expenses.menu` | المصروفات | Expenses |
@@ -6802,3 +6802,14 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.manual.not_sent` | ماقدرتش أبعت | Couldn't send |
 | `inbox.manual.not_sent_done` | اتسجل إنها مااتبعتتش. مفيش حاجة اتغيرت في الرقم. | Noted: not sent. Nothing changed about this number. |
 | `inbox.message.reason.not_sent` | مااتبعتتش (ماقدرناش نبعتها بإيدنا) | Not sent (couldn't send by hand) |
+| `permissions.billing.price_edit.title` | تغيير السعر وقت التحصيل | Change a price at checkout |
+| `permissions.billing.price_edit.hint` | كتابة سعر غير سعر القايمة. كل تغيير متسجّل باسم اللي عمله. | Charge a price other than the price list's. Every change is logged with a name. |
+| `permissions.expenses.categories.title` | إدارة بنود المصروفات | Manage expense categories |
+| `permissions.expenses.categories.hint` | إضافة بنود المصروفات وتغيير أسمائها وترتيبها وإخفاؤها. | Add, rename, order and hide the categories expenses are recorded under. |
+| `permissions.roles.edit.title` | تعديل الأدوار | Edit roles |
+| `permissions.roles.edit.hint` | عمل الأدوار وحذفها، وتحديد كل دور يقدر يعمل إيه وحدوده. | Make, change and remove roles: what each role may do and its limits. |
+| `permissions.devices.manage.title` | إدارة الأجهزة | Manage devices |
+| `permissions.devices.manage.hint` | عرض أجهزة العيادة ومين داخل على كل واحد، وتغيير اسم جهاز، أو شيله من العيادة. | See the clinic's PCs and who is signed in on each, rename one, or remove one from the clinic. |
+| `permissions.reports.export.title` | تنزيل التقارير | Export reports |
+| `permissions.reports.export.hint` | تنزيل التقارير كملفات Excel بتطلع برّه البرنامج. | Download reports as Excel files that leave the app. |
+| `reports.export.not_allowed` | حفظ التقارير كملفات محتاج صلاحية «تنزيل التقارير». اطلبيها من صاحب العيادة. | Saving reports as files needs the "Export reports" permission. Ask the clinic owner. |

@@ -175,4 +175,5 @@ abstract class ReportStrings {
   static const String summaryNoDrawers = 'reports.summary.no_drawers';
   static const String dayClosedAlert = 'reports.alert.day_closed';
   static const String dayClosedAlertHint = 'reports.alert.day_closed_hint';
+  static const String exportNotAllowed = 'reports.export.not_allowed';
 }
