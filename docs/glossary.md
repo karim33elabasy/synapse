@@ -4576,7 +4576,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `permissions.inbox.reply.title` | الرد على الرسايل | Reply to messages |
 | `permissions.inbox.reply.hint` | الكتابة للناس من واتساب العيادة، أو الإرسال يدوي من واتساب الجهاز. | Write to people from the clinic's WhatsApp, or send by hand from your own. |
 | `permissions.tags.manage.title` | إدارة التاجات | Manage tags |
-| `permissions.tags.manage.hint` | عمل التاجات وتغيير أساميها وأرشفتها، وتغيير طريقة قياس الحرارة. | Create, rename and archive tags, and change how temperature is measured. |
+| `permissions.tags.manage.hint` | عمل التاجات وتغيير أساميها وأرشفتها، وتغيير طريقة قياس الاهتمام. | Create, rename and archive tags, and change how interest is measured. |
 | `permission_groups.messages` | الرسايل | Messages |
 | `app_config.paused_title` | الجزء ده متوقف مؤقتًا للصيانة | This part is paused for maintenance |
 | `app_config.paused_body` | باقي البرنامج شغال عادي، والجزء ده هيرجع لوحده. | Everything else works as usual. It comes back by itself. |
@@ -4585,7 +4585,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `app_config.update_offline` | لازم نسخة أحدث. حدّث من Microsoft Store أول ما النت يرجع. | A newer version is required. Update from the Microsoft Store when you are online. |
 | `inbox.terms.lead` | ليد | Lead |
 | `inbox.terms.conversation` | محادثة | Conversation |
-| `inbox.terms.temperature` | الحرارة | Temperature |
+| `inbox.terms.temperature` | الاهتمام | Interest |
 | `inbox.terms.tag` | تاج | Tag |
 | `inbox.terms.journey` | رحلة | Journey |
 | `inbox.terms.reply_window` | شباك الرد | Reply window |
@@ -4747,7 +4747,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.temperature.not_interested` | مش مهتم | Not interested |
 | `inbox.temperature.unreachable` | مش بنوصله | Can't reach |
 | `inbox.temperature.not_yet` | جديد | New |
-| `inbox.temperature.semantics` | الحرارة: {} | Temperature: {} |
+| `inbox.temperature.semantics` | الاهتمام: {} | Interest: {} |
 | `inbox.temperature.automatic` | تلقائي | Automatic |
 | `inbox.temperature.reason_fast_reply` | الرد جه في أقل من {} دقيقة | Replied within {} minutes |
 | `inbox.temperature.reason_asked_time` | طلب ميعاد | Asked for an appointment time |
@@ -4762,7 +4762,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.temperature.ready_reads_no_reply` | بيقروا ومبيردوش | Reads but does not answer |
 | `inbox.temperature.ready_unreachable` | مش بنوصلهم | Can't reach |
 | `inbox.temperature.sort_hottest` | الجاهزين الأول | Most ready first |
-| `inbox.temperature.settings_desc` | إزاي بنحسب الحرارة من اللي الناس بتعمله مع رسايل العيادة. | How the temperature is worked out from what people do with the clinic's messages. |
+| `inbox.temperature.settings_desc` | إزاي بنحسب الاهتمام من اللي الناس بتعمله مع رسايل العيادة. | How interest is worked out from what people do with the clinic's messages. |
 | `inbox.temperature.hot_minutes` | جاهز: الرد جه خلال (دقيقة) | Ready: replied within (minutes) |
 | `inbox.temperature.hot_minutes_desc` | رد بالسرعة دي في آخر يومين بيخلّي الشخص جاهز. | A reply this fast in the last 2 days makes a person ready. |
 | `inbox.temperature.reads_after` | بيقرا ومبيردش: بعد (رسالة) | Reads but does not answer: after (messages) |
@@ -4778,7 +4778,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.temperature.reset` | رجّعي الأرقام الأصلية | Back to defaults |
 | `inbox.temperature.reset_confirm` | نرجّع الأرقام الأصلية؟ | Put back the shipped numbers? |
 | `inbox.temperature.invalid` | اكتبي رقم صحيح من {} لـ {} | Enter a whole number from {} to {} |
-| `inbox.temperature.saved` | اتحفظ. الحرارة هتمشي على الأرقام الجديدة | Saved. Temperatures follow the new numbers |
+| `inbox.temperature.saved` | اتحفظ. الاهتمام هيمشي على الأرقام الجديدة | Saved. Interest follows the new numbers |
 | `inbox.engagement.engaged` | متفاعل | Engaged |
 | `inbox.engagement.reads_no_reply` | بيقرا ومبيردش | Reads, no reply |
 | `inbox.engagement.does_not_read` | مبيقراش | Does not read |
@@ -4955,7 +4955,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tags.system.no_whatsapp_why` | رسالتين ماقدروش يوصلوا للرقم | Two messages could not reach the number |
 | `tags.system.no_visit_why` | محسوبة من تاريخ آخر زيارة | Counted from the last visit date |
 | `tags.system.waiting_for_reply_why` | آخر رسالة منه لسه ملهاش رد | Their last message has no answer yet |
-| `tags.system.temperature_why` | بيمشي مع الحرارة | Follows the temperature |
+| `tags.system.temperature_why` | بيمشي مع الاهتمام | Follows interest |
 | `tags.system.engagement_why` | بيمشي مع اللي الشخص بيعمله مع رسايلنا | Follows what the person does with our messages |
 | `auth.team.name` | فريق Synapse | Synapse team |
 | `auth.team.intro` | لفريق Synapse بس. اكتبي الإيميل والرمز، وبعدين اختاري العيادة. | For the Synapse team only. Enter your e-mail and passcode, then choose the clinic. |
@@ -5089,8 +5089,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.help.event.became_patient.description` | ليد حجز أو جه، وبقى مريض. | A lead booked or came, and is now a patient. |
 | `automation.help.event.became_patient.example` | ليد من إعلان حجز كشف | A lead from an ad booked a check-up |
 | `automation.help.event.became_patient.when` | لقفل flows المبيعات وبدء رسايل الترحيب. | To end sales flows and start welcome messages. |
-| `automation.help.event.temperature_changed.name` | الحرارة اتغيرت | Temperature changed |
-| `automation.help.event.temperature_changed.description` | حرارة الشخص اتغيرت، مثلًا بقى جاهز. | The person's temperature moved, for example to Ready. |
+| `automation.help.event.temperature_changed.name` | الاهتمام اتغير | Interest changed |
+| `automation.help.event.temperature_changed.description` | اهتمام الشخص اتغير، مثلًا بقى جاهز. | The person's interest moved, for example to Ready. |
 | `automation.help.event.temperature_changed.example` | من مهتم لجاهز | Went from Interested to Ready |
 | `automation.help.event.temperature_changed.when` | للتحرك بسرعة مع اللي لسه بقى جاهز. | To act fast on people who just became Ready. |
 | `automation.help.event.score_changed.name` | التقييم اتغير | Score changed |
@@ -5217,10 +5217,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.help.condition.days_since_visit.description` | بقاله قد إيه من آخر زيارة. | How long since the person's last visit. |
 | `automation.help.condition.days_since_visit.example` | أكتر من ١٨٠ يوم | More than 180 days |
 | `automation.help.condition.days_since_visit.when` | للمتابعات. | For recalls. |
-| `automation.help.condition.temperature.name` | الحرارة | Temperature |
+| `automation.help.condition.temperature.name` | الاهتمام | Interest |
 | `automation.help.condition.temperature.description` | جاهز، مهتم، هادي، مش مهتم، مش بنوصله أو جديد. | Ready, Interested, Quiet, Not interested, Can't reach or New. |
 | `automation.help.condition.temperature.example` | جاهز | Is Ready |
-| `automation.help.condition.temperature.when` | للاتصال بالأسخن الأول. | To call the warmest people first. |
+| `automation.help.condition.temperature.when` | للاتصال بالأقرب للحجز الأول. | To call those closest to booking first. |
 | `automation.help.condition.ai_grade.name` | تقييم المحادثة | Conversation grade |
 | `automation.help.condition.ai_grade.description` | تقييم آخر محادثة للشخص، من الذكاء الاصطناعي أو الاستقبال. | The grade of the person's last conversation, from the AI or reception. |
 | `automation.help.condition.ai_grade.example` | متقيّم جاهز | Graded Ready |
@@ -6195,7 +6195,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.presets.err_key_taken` | فيه preset تاني بنفس المفتاح. | Another preset already uses this key. |
 | `automation.rating.ai_off` | تقييم الذكاء الاصطناعي مقفول دلوقتي | The AI rating is off for now |
 | `automation.rating.looks_right` | مظبوط | Looks right |
-| `automation.rating.check_hint` | ثقة قليلة: مش هيدخل في الحرارة غير لما حد يراجعه. | Low confidence: it counts in the temperature once someone checks it. |
+| `automation.rating.check_hint` | ثقة قليلة: مش هيدخل في الاهتمام غير لما حد يراجعه. | Low confidence: it counts in the interest score once someone checks it. |
 | `automation.rating.source_hand` | متغير باليد | Changed by hand |
 | `automation.rating.change_title` | غيّر التقييم | Change the rating |
 | `automation.rating.change_intro` | تقييمك هيفضل لحد ما توصل أكتر من 5 رسايل جديدة؛ بعدها الذكاء الاصطناعي يقيّم المحادثة تاني. | Your rating holds until more than five new messages arrive; then the AI rates the conversation again. |
@@ -6209,16 +6209,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.rating.note_help` | ليه غيّرته، في جملة قصيرة (لحد 200 حرف). بتتحفظ في سجل التقييمات. | Why you changed it, in one short sentence (up to 200 letters). Kept in the rating history. |
 | `automation.rating.choose_grade` | اختار الدرجة الأول | Choose a grade first |
 | `automation.rating.saved` | التقييم اتغيّر. هيفضل لحد ما توصل أكتر من 5 رسايل جديدة. | Rating changed. It holds until more than five new messages arrive. |
-| `automation.rating.checked_saved` | اتعلّم إنه اتراجع. التقييم دلوقتي بيدخل في الحرارة. | Marked as checked. The rating now counts in the temperature. |
+| `automation.rating.checked_saved` | اتعلّم إنه اتراجع. التقييم دلوقتي بيدخل في الاهتمام. | Marked as checked. The rating now counts in the interest score. |
 | `automation.rating.done` | اتقيّم | Rated |
 | `automation.rating.still_running` | التقييم شغال؛ الكارت هيتملا لما يخلص. | Rating goes on; the card fills in when it is done. |
 | `automation.rating.no_permission` | محتاج صلاحية فتح صندوق الرسايل | Needs permission to see the Inbox |
 | `inbox.temperature.reason_ai` | الذكاء الاصطناعي {}: {} | AI {}: {} |
 | `inbox.temperature.reason_hand` | متقيّم باليد | Rated by hand |
-| `inbox.temperature.intent_title` | تقييم الذكاء الاصطناعي في الحرارة | The AI rating in the temperature |
-| `inbox.temperature.intent_desc` | الحرارة بتجمع اللي الشخص بيعمله مع تقييم المحادثة. التقييم اللي ثقته قليلة بيدخل بس بعد ما الاستقبال يراجعه؛ وأي حجز أو زيارة في آخر 7 أيام بتخلي الشخص جاهز. | The temperature joins what the person does with the conversation's rating. A low-confidence rating counts only after reception checks it; a booking or a visit in the last 7 days always makes a person Ready. |
+| `inbox.temperature.intent_title` | تقييم الذكاء الاصطناعي في الاهتمام | The AI rating in the interest score |
+| `inbox.temperature.intent_desc` | الاهتمام بيجمع اللي الشخص بيعمله مع تقييم المحادثة. التقييم اللي ثقته قليلة بيدخل بس بعد ما الاستقبال يراجعه؛ وأي حجز أو زيارة في آخر 7 أيام بتخلي الشخص جاهز. | Interest joins what the person does with the conversation's rating. A low-confidence rating counts only after reception checks it; a booking or a visit in the last 7 days always makes a person Ready. |
 | `inbox.temperature.intent_weight` | وزن تقييم الذكاء الاصطناعي (%) | Weight of the AI rating (%) |
-| `inbox.temperature.intent_weight_desc` | التقييم بيتحسب قد إيه قصاد اللي الشخص بيعمله. 0 يعني الحرارة من اللي بيعمله بس؛ 50 يعني الاتنين بنفس القدر. | How much the rating counts against what the person does. 0 leaves the temperature to what they do; 50 counts both the same. |
+| `inbox.temperature.intent_weight_desc` | التقييم بيتحسب قد إيه قصاد اللي الشخص بيعمله. 0 يعني الاهتمام من اللي بيعمله بس؛ 50 يعني الاتنين بنفس القدر. | How much the rating counts against what the person does. 0 leaves interest to what they do; 50 counts both the same. |
 | `inbox.temperature.hot_min` | جاهز من (درجة) | Ready from (score) |
 | `inbox.temperature.hot_min_desc` | مع حساب تقييم الذكاء الاصطناعي، الشخص اللي درجته كده أو أكتر يبقى جاهز. | With the AI rating counted, a person with this score or more is Ready. |
 | `inbox.temperature.warm_min` | مهتم من (درجة) | Interested from (score) |

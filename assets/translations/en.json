@@ -604,7 +604,7 @@
     "conversation_tile": "Conversation row",
     "message_bubble": "Messages",
     "window_chip": "Reply window",
-    "temperature_chip": "Temperature",
+    "temperature_chip": "Interest",
     "tag_chips": "Tags",
     "three_pane": "Inbox panes",
     "selected": "Selected",
@@ -3845,7 +3845,7 @@
     "tags": {
       "manage": {
         "title": "Manage tags",
-        "hint": "Create, rename and archive tags, and change how temperature is measured."
+        "hint": "Create, rename and archive tags, and change how interest is measured."
       }
     },
     "automation": {
@@ -5973,7 +5973,7 @@
     "terms": {
       "lead": "Lead",
       "conversation": "Conversation",
-      "temperature": "Temperature",
+      "temperature": "Interest",
       "tag": "Tag",
       "journey": "Journey",
       "reply_window": "Reply window",
@@ -6177,7 +6177,7 @@
       "not_interested": "Not interested",
       "unreachable": "Can't reach",
       "not_yet": "New",
-      "semantics": "Temperature: {}",
+      "semantics": "Interest: {}",
       "automatic": "Automatic",
       "reason_fast_reply": "Replied within {} minutes",
       "reason_asked_time": "Asked for an appointment time",
@@ -6192,7 +6192,7 @@
       "ready_reads_no_reply": "Reads but does not answer",
       "ready_unreachable": "Can't reach",
       "sort_hottest": "Most ready first",
-      "settings_desc": "How the temperature is worked out from what people do with the clinic's messages.",
+      "settings_desc": "How interest is worked out from what people do with the clinic's messages.",
       "hot_minutes": "Ready: replied within (minutes)",
       "hot_minutes_desc": "A reply this fast in the last 2 days makes a person ready.",
       "reads_after": "Reads but does not answer: after (messages)",
@@ -6208,16 +6208,16 @@
       "reset": "Back to defaults",
       "reset_confirm": "Put back the shipped numbers?",
       "invalid": "Enter a whole number from {} to {}",
-      "saved": "Saved. Temperatures follow the new numbers",
+      "saved": "Saved. Interest follows the new numbers",
       "hot_days": "Ready: replied in the last (days)",
       "hot_days_desc": "A fast reply keeps a person ready for this many days.",
       "settings_help": "Set the minutes and days that decide when a person is ready, interested or quiet. Back to defaults puts the first numbers back.",
       "reason_ai": "AI {}: {}",
       "reason_hand": "Rated by hand",
-      "intent_title": "The AI rating in the temperature",
-      "intent_desc": "The temperature joins what the person does with the conversation's rating. A low-confidence rating counts only after reception checks it; a booking or a visit in the last 7 days always makes a person Ready.",
+      "intent_title": "The AI rating in the interest score",
+      "intent_desc": "Interest joins what the person does with the conversation's rating. A low-confidence rating counts only after reception checks it; a booking or a visit in the last 7 days always makes a person Ready.",
       "intent_weight": "Weight of the AI rating (%)",
-      "intent_weight_desc": "How much the rating counts against what the person does. 0 leaves the temperature to what they do; 50 counts both the same.",
+      "intent_weight_desc": "How much the rating counts against what the person does. 0 leaves interest to what they do; 50 counts both the same.",
       "hot_min": "Ready from (score)",
       "hot_min_desc": "With the AI rating counted, a person with this score or more is Ready.",
       "warm_min": "Interested from (score)",
@@ -6498,7 +6498,7 @@
       "no_whatsapp_why": "Two messages could not reach the number",
       "no_visit_why": "Counted from the last visit date",
       "waiting_for_reply_why": "Their last message has no answer yet",
-      "temperature_why": "Follows the temperature",
+      "temperature_why": "Follows interest",
       "engagement_why": "Follows what the person does with our messages",
       "ai_hot": "Rated Ready",
       "ai_warm": "Rated Interested",
@@ -6597,8 +6597,8 @@
           "when": "To end sales flows and start welcome messages."
         },
         "temperature_changed": {
-          "name": "Temperature changed",
-          "description": "The person's temperature moved, for example to Ready.",
+          "name": "Interest changed",
+          "description": "The person's interest moved, for example to Ready.",
           "example": "Went from Interested to Ready",
           "when": "To act fast on people who just became Ready."
         },
@@ -6791,10 +6791,10 @@
           "when": "For recalls."
         },
         "temperature": {
-          "name": "Temperature",
+          "name": "Interest",
           "description": "Ready, Interested, Quiet, Not interested, Can't reach or New.",
           "example": "Is Ready",
-          "when": "To call the warmest people first."
+          "when": "To call those closest to booking first."
         },
         "ai_grade": {
           "name": "Conversation grade",
@@ -7200,7 +7200,7 @@
       "unclear": "Service not clear",
       "ai_off": "The AI rating is off for now",
       "looks_right": "Looks right",
-      "check_hint": "Low confidence: it counts in the temperature once someone checks it.",
+      "check_hint": "Low confidence: it counts in the interest score once someone checks it.",
       "source_hand": "Changed by hand",
       "change_title": "Change the rating",
       "change_intro": "Your rating holds until more than five new messages arrive; then the AI rates the conversation again.",
@@ -7214,7 +7214,7 @@
       "note_help": "Why you changed it, in one short sentence (up to 200 letters). Kept in the rating history.",
       "choose_grade": "Choose a grade first",
       "saved": "Rating changed. It holds until more than five new messages arrive.",
-      "checked_saved": "Marked as checked. The rating now counts in the temperature.",
+      "checked_saved": "Marked as checked. The rating now counts in the interest score.",
       "done": "Rated",
       "still_running": "Rating goes on; the card fills in when it is done.",
       "no_permission": "Needs permission to see the Inbox"

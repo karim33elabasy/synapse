@@ -329,7 +329,9 @@ abstract class SettingsSearchIndex {
       labelKey: InboxStrings.termsTemperature,
       access: SettingsSearchAccess.tags,
       keywords: <String>[
+        'اهتمام',
         'حرارة',
+        'interest',
         'جاهز',
         'مهتم',
         'هادي',
