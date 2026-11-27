@@ -133,7 +133,7 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
         setAt = (await remote.myPinHash(memberId: request.memberId)).setAt;
       } on Object {
         // Without the server's time the copy reads as "changed elsewhere" once, and is refreshed.
-        AppLogger.error('reading the new PIN time failed');
+        AppLogger.error('reading the new unlock code time failed');
       }
       await local.storePinHash(request.memberId, hash, setAt: setAt);
       return unit;
@@ -181,7 +181,7 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       await local.refreshPinHash(row.memberId, pin.hash, pin.setAt);
       return await _requireRow(row.memberId);
     } on Object {
-      AppLogger.error('refreshing a PIN changed elsewhere failed');
+      AppLogger.error('refreshing an unlock code changed elsewhere failed');
       return row;
     }
   }
