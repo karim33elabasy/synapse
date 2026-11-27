@@ -286,4 +286,7 @@ abstract class BookingStrings {
   static const String extraPickReason = 'booking.help.extra_pick_reason';
   static const String extraWriteReason = 'booking.help.extra_write_reason';
   static const String doctorSearchHelp = 'booking.help.doctor_search';
+  static const String sourceFrom = 'booking.source.from';
+  static const String sourceWhatsapp = 'booking.source.whatsapp';
+  static const String savedEstimate = 'booking.saved.estimate';
 }

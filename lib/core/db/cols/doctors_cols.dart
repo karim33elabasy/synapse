@@ -27,6 +27,9 @@ abstract class DoctorSchedulesCols {
   static const String validFrom = 'valid_from';
   static const String validTo = 'valid_to';
   static const String label = 'label';
+
+  /// The period's own booking policy (wire value); null follows the doctor's (phase 2).
+  static const String policy = 'policy';
 }
 
 abstract class DoctorPeriodsCols {
@@ -38,4 +41,7 @@ abstract class DoctorPeriodsCols {
   static const String ends = 'ends';
   static const String room = 'room';
   static const String label = 'label';
+
+  /// The period's own booking policy (wire value); null follows the doctor's (phase 2).
+  static const String policy = 'policy';
 }

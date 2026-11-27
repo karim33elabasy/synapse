@@ -1206,7 +1206,7 @@ class _TopBar extends StatelessWidget {
             AppButton(
               key: const ValueKey<String>('desk_phone'),
               label: DeskStrings.deskBarPhone.tr(),
-              icon: AppIcons.phone,
+              icon: AppIcons.calendar,
               size: AppButtonSize.lg,
               variant: AppButtonVariant.secondary,
               shortcutHint: 'F3',

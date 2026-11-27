@@ -64,7 +64,7 @@ class PolicyKeyEditor extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.only(bottom: AppSizes.s12),
               child: AppCard(
-                child: _KeyRow(
+                child: PolicyKeyRow(
                   key: ValueKey<String>('policy_key_${k.wire}'),
                   keyId: k,
                   value: valueOf(s, k),
@@ -96,11 +96,17 @@ class PolicyKeyEditor extends StatelessWidget {
     PolicyKey.walkInsBetween => s.walkInsBetween,
     PolicyKey.workMode => s.workMode,
     PolicyKey.waitLimitMin => s.waitLimitMin,
+    PolicyKey.estimateTimes => s.estimateTimes,
+    PolicyKey.walkInCutoffMin => s.walkInCutoffMin,
+    PolicyKey.confirmBookings => s.confirmBookings.wire,
+    PolicyKey.attendanceCheck => s.attendanceCheck,
   };
 }
 
-class _KeyRow extends StatelessWidget {
-  const _KeyRow({
+/// One rule: its label and help, where its value comes from, its editor and "go back to following". Used by
+/// Settings › Booking policies and by the doctor's «الحجز والمتابعة» tab.
+class PolicyKeyRow extends StatelessWidget {
+  const PolicyKeyRow({
     required this.keyId,
     required this.value,
     required this.sourceText,
@@ -204,8 +210,16 @@ class _KeyRow extends StatelessWidget {
           'reception_all': BookingPolicyStrings.bpWorkReception,
           'doctor_records': BookingPolicyStrings.bpWorkDoctor,
         });
+      case PolicyKey.confirmBookings:
+        return _enum(<String, String>{
+          'day_before': BookingPolicyStrings.bpConfirmDayBefore,
+          'same_day': BookingPolicyStrings.bpConfirmSameDay,
+          'none': BookingPolicyStrings.bpConfirmNone,
+        });
       case PolicyKey.allowOver:
       case PolicyKey.walkInsBetween:
+      case PolicyKey.estimateTimes:
+      case PolicyKey.attendanceCheck:
         return Align(
           alignment: AlignmentDirectional.centerStart,
           child: Switch(
@@ -240,6 +254,8 @@ class _KeyRow extends StatelessWidget {
         return _stepper(0, 365, 1);
       case PolicyKey.waitLimitMin:
         return _stepper(5, 180, 5);
+      case PolicyKey.walkInCutoffMin:
+        return _stepper(0, 240, 5);
     }
   }
 

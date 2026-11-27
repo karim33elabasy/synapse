@@ -144,6 +144,9 @@ class _ServiceFormState extends State<_ServiceForm> {
   late ServiceType _type;
   late int _length;
   bool _customLength = false;
+
+  /// Slots in a row one booking takes on the doctor's grid; null works it out from the length.
+  late int? _slots = widget.existing?.slots;
   bool _more = false;
   Money? _price;
   late ItemCost _cost;
@@ -212,6 +215,7 @@ class _ServiceFormState extends State<_ServiceForm> {
         if (other.isNotEmpty) _otherCode: other,
       },
       durationMin: _durationMin,
+      slots: _slots,
       code: _code.text.trim().isEmpty ? null : _code.text.trim(),
       confirmedDuplicate: confirmed,
       member: widget.member,
@@ -365,6 +369,36 @@ class _ServiceFormState extends State<_ServiceForm> {
                       kind: AppTextFieldKind.number,
                       ltr: true,
                     ),
+                ],
+              ),
+              // How many of the doctor's slots in a row one booking takes (scheduling model).
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: AppSizes.s8,
+                children: <Widget>[
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: AppInfoLabel(
+                      label: CatalogStrings.fieldSlots.tr(),
+                      help: CatalogStrings.infoSlots.tr(),
+                      description: CatalogStrings.descSlots.tr(),
+                    ),
+                  ),
+                  Wrap(
+                    spacing: AppSizes.s8,
+                    runSpacing: AppSizes.s8,
+                    children: <Widget>[
+                      for (final int? n in const <int?>[null, 1, 2, 3, 4])
+                        AppChip(
+                          key: ValueKey<String>('service_slots_${n ?? 'auto'}'),
+                          label: n == null
+                              ? CatalogStrings.slotsAuto.tr()
+                              : CatalogStrings.slotsN.tr(args: <String>['$n']),
+                          selected: _slots == n,
+                          onPressed: () => setState(() => _slots = n),
+                        ),
+                    ],
+                  ),
                 ],
               ),
               if (widget.existing == null && widget.currency != null && widget.savePrice != null)

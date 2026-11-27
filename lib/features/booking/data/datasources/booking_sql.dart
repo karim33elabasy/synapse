@@ -65,7 +65,7 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
   static const String doctorName = 'SELECT name, title FROM ${Tables.doctors} WHERE id = ?';
 
   static const String periods =
-      'SELECT id, schedule_id, doctor_id, branch_id, weekday, starts, ends, room, label '
+      'SELECT id, schedule_id, doctor_id, branch_id, weekday, starts, ends, room, label, policy '
       'FROM ${Tables.doctorPeriods} WHERE doctor_id = ? AND deleted_at IS NULL';
 
   /// The patient's last recorded visit with a doctor that was not itself a follow-up, with the doctor's

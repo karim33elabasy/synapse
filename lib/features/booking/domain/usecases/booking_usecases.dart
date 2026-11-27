@@ -85,6 +85,7 @@ class FreeTimesParams {
     required this.day,
     required this.minutes,
     this.notBeforeMin,
+    this.step,
   });
 
   final String doctorId;
@@ -94,6 +95,9 @@ class FreeTimesParams {
   /// The service length; 0 uses the doctor's default.
   final int minutes;
   final int? notBeforeMin;
+
+  /// The doctor's slot grid at this branch; null uses the doctor's resolved `slot_minutes`.
+  final int? step;
 }
 
 /// The doctor's free times on a day, live: re-runs when bookings, hours or settings change.
@@ -127,6 +131,7 @@ class WatchFreeTimesUsecase extends StreamUsecase<List<FreeTime>, FreeTimesParam
               minutes: params.minutes > 0 ? params.minutes : bs.defaultMinutes,
               settings: bs,
               notBeforeMin: params.notBeforeMin,
+              step: params.step,
             ),
           ),
         ),
@@ -491,7 +496,11 @@ class DayChoicesParams {
     required this.minutes,
     required this.nowMin,
     this.days = 14,
+    this.step,
   });
+
+  /// The doctor's slot grid at this branch; null uses the doctor's resolved `slot_minutes`.
+  final int? step;
 
   final String doctorId;
   final String branchId;
@@ -567,6 +576,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                           minutes: minutes,
                           settings: bs,
                           notBeforeMin: i == 0 ? params.nowMin : null,
+                          step: params.step,
                         );
                   return DayChoice(
                     day: day,

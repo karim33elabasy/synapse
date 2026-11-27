@@ -16,11 +16,13 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
 import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
+import 'package:synapse/features/booking/data/datasources/offered_sql.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
+import 'package:synapse/features/booking/domain/rules/intake_rules.dart';
 import 'package:synapse/features/doctors/data/models/doctor_day_status_model.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
@@ -246,6 +248,7 @@ class LocalQueueDatasource {
     return db.writeTransaction((DbTransaction tx) async {
       final ClinicNow now = _now;
       await _checkDayStatus(tx, p.doctorId, p.branchId, now);
+      await _checkIntake(tx, p, now);
       final int? max = p.settings.maxPerPeriod;
       if (max != null && !p.overConfirmed) {
         final int count = await _countInPeriod(tx, p.doctorId, p.branchId, now);
@@ -257,7 +260,12 @@ class LocalQueueDatasource {
       // doctor's consultation (or follow-up) service, so the arrival step can bill it.
       final String? itemId = p.freeFollowUp
           ? null
-          : await _entryService(tx, p.doctorId, followUp: p.isFollowUp);
+          : await OfferedSql.entryServiceId(
+              tx.getAll,
+              p.doctorId,
+              followUp: p.isFollowUp,
+              fee: p.followUpFee,
+            );
       final String id = await tx.insert(Tables.appointments, <String, Object?>{
         AppointmentsCols.branchId: p.branchId,
         AppointmentsCols.doctorId: p.doctorId,
@@ -395,22 +403,36 @@ class LocalQueueDatasource {
     }
   }
 
-  /// The service a walk-in visit opens with: the follow-up service of the doctor's specialty for a
-  /// follow-up, else its consultation. Null when the clinic has none (billed at checkout instead).
-  Future<String?> _entryService(DbTransaction tx, String doctorId, {required bool followUp}) async {
-    for (final String type in <String>[if (followUp) 'follow_up', 'consultation']) {
-      final DbRow? row = await tx.getOptional(
-        'SELECT c.id AS id FROM ${Tables.catalogItems} c '
-        'JOIN ${Tables.doctors} d ON d.id = ? AND d.department_id = c.department_id '
-        "WHERE c.kind = 'service' AND c.service_type = ? AND c.is_active = 1 "
-        'AND c.deleted_at IS NULL ORDER BY c.created_at LIMIT 1',
-        <Object?>[doctorId, type],
-      );
-      if (row != null) {
-        return row['id'] as String?;
-      }
+  /// The doctor's mode decides (review B item 3): a doctor or period that books by appointment only takes no
+  /// walk-in; near the end of the doctor's day (the cut-off) or after it, only "Add anyway" adds one.
+  Future<void> _checkIntake(DbTransaction tx, WalkInParams p, ClinicNow now) async {
+    final DoctorHours hours = DoctorHours(
+      schedules: (await tx.getAll(BookingSql.schedules, <Object?>[
+        p.doctorId,
+      ])).map(ScheduleModel.fromRow).toList(),
+      periods: (await tx.getAll(BookingSql.periods, <Object?>[
+        p.doctorId,
+      ])).map(PeriodModel.fromRow).toList(),
+    );
+    final WalkInVerdict v = IntakeRules.walkIn(
+      settings: p.settings,
+      periods: hours.on(now.date, branchId: p.branchId),
+      nowMin: now.minutes,
+    );
+    switch (v.refusal) {
+      case null:
+        return;
+      case WalkInRefusal.bookingsOnly:
+        throw const WalkInBookingsOnlyFailure();
+      case WalkInRefusal.afterCutoff:
+      case WalkInRefusal.dayOver:
+        if (!p.lateConfirmed) {
+          throw WalkInLateFailure(
+            lastMin: v.lastMin ?? now.minutes,
+            dayOver: v.refusal == WalkInRefusal.dayOver,
+          );
+        }
     }
-    return null;
   }
 
   /// Bookings of the doctor in the period running now (or the next one today): fixed times that

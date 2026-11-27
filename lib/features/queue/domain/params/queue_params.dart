@@ -1,6 +1,7 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
@@ -24,10 +25,19 @@ class WalkInParams {
     this.followUpOf,
     this.kindSuggested,
     this.freeFollowUp = false,
+    this.lateConfirmed = false,
+    this.followUpFee,
   });
+
+  /// What the suggested follow-up costs (a reduced fee opens with the follow-up service, the full fee with
+  /// the consultation).
+  final FollowUpFee? followUpFee;
 
   final CurrentMember? member;
   final String contactId;
+
+  /// "Add anyway" was chosen after "The doctor takes walk-ins until …" (the doctor agreed).
+  final bool lateConfirmed;
   final String doctorId;
   final String branchId;
   final BookingSettings settings;

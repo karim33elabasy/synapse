@@ -83,6 +83,13 @@ abstract final class PermissionCatalogue {
       requires: <String>['patients.view'],
     ),
     PermissionDef('visits.record', PermissionGroup.visits, requires: <String>['patients.view']),
+    // Phase 2: record a visit of a past day (needs a reason; the owner gets a task; the server notes it).
+    PermissionDef(
+      'visits.record_past',
+      PermissionGroup.visits,
+      requires: <String>['visits.record', 'appointments.manage'],
+      isSensitive: true,
+    ),
     PermissionDef(
       'appointments.overbook',
       PermissionGroup.appointmentsQueue,

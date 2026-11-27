@@ -234,4 +234,9 @@ abstract class CatalogStrings {
   static const String specialtyNameAr = 'catalog.specialty_form.name_ar';
   static const String specialtyNameEn = 'catalog.specialty_form.name_en';
   static const String specialtyNameArNeeded = 'catalog.specialty_form.name_ar_needed';
+  static const String fieldSlots = 'catalog.service.slots';
+  static const String infoSlots = 'catalog.info.slots';
+  static const String descSlots = 'catalog.desc.slots';
+  static const String slotsAuto = 'catalog.service.slots_auto';
+  static const String slotsN = 'catalog.service.slots_n';
 }

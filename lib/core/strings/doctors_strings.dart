@@ -382,4 +382,8 @@ abstract class DoctorsStrings {
   static const String shiftPreviewNone = 'doctors.shift.preview_none';
   static const String shiftPreviewListed = 'doctors.shift.preview_listed';
   static const String shiftPreviewLater = 'doctors.shift.preview_later';
+  static const String periodPolicy = 'doctors.period.policy';
+  static const String periodPolicyDoctor = 'doctors.period.policy_doctor';
+  static const String infoPeriodPolicy = 'doctors.info.period_policy';
+  static const String descPeriodPolicy = 'doctors.desc.period_policy';
 }

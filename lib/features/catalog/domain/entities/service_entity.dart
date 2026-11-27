@@ -33,6 +33,7 @@ class ServiceEntity extends Equatable {
     required this.nameI18n,
     required this.durationMin,
     required this.isActive,
+    this.slots,
     this.code,
     this.clinicPrice,
     this.presetKey,
@@ -67,6 +68,10 @@ class ServiceEntity extends Equatable {
   final String? code;
   final int durationMin;
 
+  /// How many of the doctor's slots in a row one booking of this service takes (1–4); null works it out
+  /// from [durationMin] (see `SlotGrid.slotsOf`).
+  final int? slots;
+
   /// Null means the service needs a price.
   final Money? clinicPrice;
   final bool isActive;
@@ -97,6 +102,7 @@ class ServiceEntity extends Equatable {
     nameI18n,
     code,
     durationMin,
+    slots,
     clinicPrice,
     isActive,
     presetKey,

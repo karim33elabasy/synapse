@@ -29,6 +29,10 @@ String policyKeyLabelKey(PolicyKey k) => switch (k) {
   PolicyKey.walkInsBetween => BookingPolicyStrings.bpKeyWalkInsBetween,
   PolicyKey.workMode => BookingPolicyStrings.bpKeyWorkMode,
   PolicyKey.waitLimitMin => BookingPolicyStrings.bpKeyWaitLimit,
+  PolicyKey.estimateTimes => BookingPolicyStrings.bpKeyEstimate,
+  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpKeyCutoff,
+  PolicyKey.confirmBookings => BookingPolicyStrings.bpKeyConfirm,
+  PolicyKey.attendanceCheck => BookingPolicyStrings.bpKeyAttendance,
 };
 
 /// The translation key of the explanation behind a policy key's info icon.
@@ -44,6 +48,10 @@ String policyKeyInfoKey(PolicyKey k) => switch (k) {
   PolicyKey.walkInsBetween => BookingPolicyStrings.bpInfoWalkIns,
   PolicyKey.workMode => BookingPolicyStrings.bpInfoWorkMode,
   PolicyKey.waitLimitMin => BookingPolicyStrings.bpInfoWaitLimit,
+  PolicyKey.estimateTimes => BookingPolicyStrings.bpInfoEstimate,
+  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpInfoCutoff,
+  PolicyKey.confirmBookings => BookingPolicyStrings.bpInfoConfirm,
+  PolicyKey.attendanceCheck => BookingPolicyStrings.bpInfoAttendance,
 };
 
 /// The short line under each rule: where the app uses it.
@@ -59,6 +67,10 @@ String policyKeyDescKey(PolicyKey k) => switch (k) {
   PolicyKey.walkInsBetween => BookingPolicyStrings.bpDescWalkIns,
   PolicyKey.workMode => BookingPolicyStrings.bpDescWorkMode,
   PolicyKey.waitLimitMin => BookingPolicyStrings.bpDescWaitLimit,
+  PolicyKey.estimateTimes => BookingPolicyStrings.bpDescEstimate,
+  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpDescCutoff,
+  PolicyKey.confirmBookings => BookingPolicyStrings.bpDescConfirm,
+  PolicyKey.attendanceCheck => BookingPolicyStrings.bpDescAttendance,
 };
 
 /// Institution, then the branches, then each department with its doctors, then the doctors with no

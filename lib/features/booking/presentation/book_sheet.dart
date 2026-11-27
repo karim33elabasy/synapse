@@ -67,12 +67,14 @@ Future<void> showBookSheet(
   AppointmentKind? kind,
   ApprovalAsker? approvals,
   WalkInOpener? onWalkIn,
+  AppointmentSource? source,
 }) {
   return showAppSideSheet<void>(
     context,
     builder: (BuildContext sheet) => BlocProvider<BookCubit>(
       create: (_) =>
-          createCubit()..start(patient: patient, doctorId: doctorId, day: day, kind: kind),
+          createCubit()
+            ..start(patient: patient, doctorId: doctorId, day: day, kind: kind, source: source),
       child: BookSheet(
         onClose: () => Navigator.of(sheet).pop(),
         onNewPatient: onNewPatient,
@@ -224,21 +226,27 @@ class _BookSheetState extends State<BookSheet> {
     final String day = _dayText(state.day!, lang);
     final String doctor = state.doctor?.displayName ?? '';
     final PeriodEntity? p = state.period;
-    if (state.showsPeriods && p != null) {
-      if (state.settings.policy == BookingPolicy.bookingOrder && state.savedNo != null) {
+    if (state.time == null && p != null) {
+      final int? estimate = state.savedPlace == null ? null : state.estimateFor(state.savedPlace!);
+      final String about = estimate == null
+          ? ''
+          : ' ${BookingStrings.savedEstimate.tr(args: <String>[clockText(estimate)])}';
+      if (state.savedNo != null) {
         return BookingStrings.savedOrder.tr(
-          args: <String>[patient, day, '${state.savedNo}', clockText(p.startsMin), doctor],
-        );
+              args: <String>[patient, day, '${state.savedNo}', clockText(p.startsMin), doctor],
+            ) +
+            about;
       }
       return BookingStrings.savedPeriod.tr(
-        args: <String>[
-          patient,
-          day,
-          clockText(p.startsMin),
-          clockText(p.startsMin + p.lengthMin),
-          doctor,
-        ],
-      );
+            args: <String>[
+              patient,
+              day,
+              clockText(p.startsMin),
+              clockText(p.startsMin + p.lengthMin),
+              doctor,
+            ],
+          ) +
+          about;
     }
     return BookingStrings.saved.tr(
       args: <String>[patient, day, clockText(state.time?.startsMin ?? 0), doctor],
@@ -500,13 +508,15 @@ class _BookSheetState extends State<BookSheet> {
 
   /// The period step (period, booking order): no exact time; booking order shows the next number.
   Widget _periodField(BuildContext context, BookCubit cubit, BookState state) {
-    final bool numbered = state.settings.policy == BookingPolicy.bookingOrder;
+    final bool numbered = state.placePeriods.any(
+      (PeriodDay x) => x.period.policyOr(state.settings.policy) == BookingPolicy.bookingOrder,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s8,
       children: <Widget>[
         PeriodList(
-          periods: state.periods,
+          periods: state.placePeriods,
           max: state.settings.periodMax,
           selectedId: state.period?.id,
           decision: state.decision,
@@ -543,20 +553,26 @@ class _BookSheetState extends State<BookSheet> {
         ],
       ),
       _adviceLine(context, state, lang),
-      AppSegmented<AppointmentSource>(
+      // Where the booking came from: set from where the sheet was opened, one tap to correct
+      // (review A item 16: never asked as a question).
+      Wrap(
         key: const ValueKey<String>('book_source'),
-        label: BookingStrings.fieldSource.tr(),
-        value: state.source,
-        onChanged: cubit.chooseSource,
-        segments: <AppSegment<AppointmentSource>>[
-          AppSegment<AppointmentSource>(
-            value: AppointmentSource.desk,
-            label: BookingStrings.sourceDesk.tr(),
-          ),
-          AppSegment<AppointmentSource>(
-            value: AppointmentSource.phone,
-            label: BookingStrings.sourcePhone.tr(),
-          ),
+        spacing: AppSizes.s8,
+        runSpacing: AppSizes.s8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: <Widget>[
+          Text(BookingStrings.sourceFrom.tr(), style: context.type.label),
+          for (final (AppointmentSource src, String label) in <(AppointmentSource, String)>[
+            (AppointmentSource.desk, BookingStrings.sourceDesk),
+            (AppointmentSource.phone, BookingStrings.sourcePhone),
+            (AppointmentSource.whatsapp, BookingStrings.sourceWhatsapp),
+          ])
+            AppChip(
+              key: ValueKey<String>('book_source_${src.value}'),
+              label: label.tr(),
+              selected: state.source == src,
+              onPressed: () => cubit.chooseSource(src),
+            ),
         ],
       ),
       AppTextField(

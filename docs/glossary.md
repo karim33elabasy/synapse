@@ -1939,7 +1939,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking_policy.policy.period` | بالفترة: اللي ييجي الأول يدخل الأول | Patients come in a period, first come first served |
 | `booking_policy.policy.booking_order` | بالفترة ورقم الدور | Patients come by number |
 | `booking_policy.policy.walk_in` | من غير حجز بس | Walk-in only |
-| `booking_policy.key.slot_minutes` | دقايق لكل مريض | Minutes per patient |
+| `booking_policy.key.slot_minutes` | مدة الخانة (دقيقة) | Slot length (minutes) |
 | `booking_policy.key.period_max` | أقصى عدد في الفترة | Most patients in a period |
 | `booking_policy.no_limit` | من غير حد | No limit |
 | `booking_policy.key.allow_over` | السماح بحالات زيادة | Allow extra patients |
@@ -2016,7 +2016,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `booking.calendar.show_all` | اعرضي كل الأدوات | Show all controls |
 | `booking.calendar.show_less` | اعرضي أقل | Show less |
 | `desk.bar.walk_in` | مريض من غير حجز | Walk-in |
-| `desk.bar.phone` | حجز بالتليفون | Phone booking |
+| `desk.bar.phone` | احجزي ميعاد | Book an appointment |
 | `desk.bar.find` | دوّري على مريض | Find patient |
 | `desk.do_now.late` | {} اتأخر — ميعاده {} | {} is late — booked at {} |
 | `desk.do_now.checkout` | {} خرج من الكشف — مستني الحساب | {} is out — waiting to pay |
@@ -6891,3 +6891,36 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `auth.brand.daily_2` | الإيصال بيتطبع حتى لو النت قاطع. | Receipts print even when the internet is down. |
 | `auth.brand.daily_3` | كل خطوة متسجّلة باسم اللي عملها. | Every step is saved under the name of who did it. |
 | `auth.brand.powered_by` | شغّال بـ {} | Runs on {} |
+| `booking_policy.key.estimate_times` | قول للمريض ميعاد تقريبي | Tell an estimated time |
+| `booking_policy.key.walk_in_cutoff_min` | آخر واحد من غير حجز قبل ما الدكتور يمشي (دقيقة) | Last walk-in before the doctor leaves (minutes) |
+| `booking_policy.key.confirm_bookings` | تأكيد الحجوزات بالتليفون | Confirm bookings by phone |
+| `booking_policy.key.attendance_check` | تأكيد حضور الدكتور | Check the doctor arrived |
+| `booking_policy.info.estimate_times` | للحجز بالفترة أو بالرقم: لما الحجز يتحفظ، بيظهر ميعاد المريض التقريبي محسوب من بداية الفترة ومدة الخانة. مثال: رابع مريض في فترة تبدأ 7 بخانة 15 دقيقة هيتقاله «حوالي 7:45». | For a period or a number: when the booking is saved, the sheet shows the patient's estimated time, worked out from the period start and the slot length. Example: the 4th patient of a 7:00 evening with 15-minute slots hears «about 7:45». |
+| `booking_policy.info.walk_in_cutoff_min` | اللي من غير حجز بيقف قبل آخر مواعيد الدكتور بالدقايق دي، عشان الدكتور ميتأخرش. الاستقبال تقدر تضيف حد برضه بـ«ضيفي برضه» لو الدكتور وافق. صفر يعني بياخد لحد آخر ميعاد. | Walk-ins stop this many minutes before the doctor's day ends, so the doctor is not kept late. Reception can still add one with «Add anyway» when the doctor agrees. 0 means walk-ins are taken until the end. |
+| `booking_policy.info.confirm_bookings` | الاستقبال تكلم مرضى الدكتور ده تأكد حجزهم ولا لأ. «اليوم اللي قبله»: من الضهر شاشة الاستقبال بتعرض حجوزات بكره اللي لسه متأكدتش. «نفس اليوم الصبح»: بتعرض حجوزات النهارده قبل أول فترة للدكتور. «لأ»: محدش بيتطلب منه يكلم. | Whether reception phones this doctor's patients to confirm their bookings. «The day before»: from midday the Desk lists tomorrow's bookings still not confirmed. «Same morning»: the Desk lists today's bookings before the doctor's first period. «No»: nobody is asked to call. |
+| `booking_policy.info.attendance_check` | كل يوم شغل، قبل أول فترة للدكتور بساعة، شاشة الاستقبال بتعرض كارت «د. فلان وصل؟». الاستقبال تدوس «وصل» أو «هيتأخر…» أو «مش جاي». ولو لسه موصلش وقت البداية، الكارت بيبقى عاجل. | Each working day, an hour before the doctor's first period, the Desk shows a card «Did Dr X arrive?». Reception taps «Arrived», «Will be late…» or «Not coming». If the doctor has not arrived by the start, the card turns urgent. |
+| `booking_policy.desc.estimate_times` | بيتستخدم في الحجز بالفترة أو بالرقم: بيظهر الميعاد التقريبي. | Used when a period or a number is booked: the estimated time is shown. |
+| `booking_policy.desc.walk_in_cutoff_min` | بيتستخدم لما حد من غير حجز يتضاف قرب آخر مواعيد الدكتور. | Used when a walk-in is added near the end of the doctor's day. |
+| `booking_policy.desc.confirm_bookings` | بيتستخدم في «المطلوب دلوقتي» في الاستقبال: مكالمات تأكيد الحجز. | Used in Reception's «Do now» list: the calls to confirm bookings. |
+| `booking_policy.desc.attendance_check` | بيتستخدم في شاشة الاستقبال: كارت لكل دكتور يتأكد إنه وصل. | Used on the Desk: a card per doctor to confirm they arrived. |
+| `booking_policy.confirm.day_before` | اليوم اللي قبله | The day before |
+| `booking_policy.confirm.same_day` | نفس اليوم الصبح | Same morning |
+| `booking_policy.confirm.none` | لأ | No |
+| `queue.walk_in.book_later` | احجزيله يوم تاني بدل كده | Book another day instead |
+| `queue.errors.bookings_only` | الدكتور ده شغال بمواعيد بس دلوقتي. احجزي للمريض بدل كده. | This doctor sees booked patients only now. Book the patient instead. |
+| `queue.errors.after_cutoff` | الدكتور بياخد من غير حجز لحد {}. ضيفي برضه لو الدكتور وافق بس. | The doctor takes walk-ins until {}. Add anyway only if the doctor agrees. |
+| `queue.errors.day_over` | مواعيد الدكتور خلصت {}. ضيفي برضه لو الدكتور لسه موجود ووافق بس. | The doctor's hours ended at {}. Add anyway only if the doctor is still here and agrees. |
+| `booking.source.from` | جاي منين: | Came through: |
+| `booking.source.whatsapp` | واتساب | WhatsApp |
+| `booking.saved.estimate` | دوره تقريبًا {}. | Expected around {}. |
+| `doctors.period.policy` | الفترة دي بتتحجز إزاي | How this period books |
+| `doctors.period.policy_doctor` | زي قاعدة الدكتور | Like the doctor's rule |
+| `doctors.info.period_policy` | الفترة ممكن تتحجز بطريقة غير قاعدة الدكتور العادية. مثال: الصبح بمواعيد وبالليل اللي ييجي الأول يدخل الأول. «زي قاعدة الدكتور» بتمشي على تاب الحجز بتاع الدكتور. | A period can book differently from the doctor's usual rule. Example: the morning by appointment and the evening first come, first served. «Like the doctor's rule» follows the doctor's booking tab. |
+| `doctors.desc.period_policy` | بيتستخدم في الحجز واللي من غير حجز للفترة دي بس. | Used in booking and walk-ins for this period only. |
+| `catalog.service.slots` | الكشف بياخد كام خانة | Slots per booking |
+| `catalog.info.slots` | حجز الخدمة دي بياخد العدد ده من خانات الدكتور ورا بعض. لو الخانة 15 دقيقة، خانتين محجوزين 6:00 بيخلصوا 6:30. «تلقائي» بيحسبها من المدة (لحد 4). | A booking of this service takes this many of the doctor's slots in a row. With 15-minute slots, 2 slots booked at 6:00 end at 6:30. «Automatic» works it out from the length (at most 4). |
+| `catalog.desc.slots` | بيتستخدم في الحجز: الميعاد بيقفل الدكتور قد إيه. | Used in booking: how long the appointment blocks the doctor. |
+| `catalog.service.slots_auto` | تلقائي | Automatic |
+| `catalog.service.slots_n` | {} خانة | {} slots |
+| `permissions.visits.record_past.title` | تسجيل زيارة فاتت | Record a past visit |
+| `permissions.visits.record_past.hint` | تسجيل زيارة حصلت في يوم فات (السيستم كان واقع). لازم سبب، وصاحب العيادة بيتبلغ. | Enter a visit of an earlier day (the system was down). A reason is required and the owner is told. |

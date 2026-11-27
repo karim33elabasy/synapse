@@ -106,6 +106,7 @@ abstract class DayStatusRules {
     endsMin: endsMin ?? p.endsMin,
     room: p.room,
     label: p.label,
+    policy: p.policy,
     branchName: p.branchName,
   );
 

@@ -34,14 +34,15 @@ AppointmentEntity _booked(int starts, int ends, {AppointmentStatus s = Appointme
 List<int> _starts(List<FreeTime> f) => f.map((FreeTime t) => t.startsMin).toList();
 
 void main() {
-  test('FreeTimes steps by the service length and stops at the end of the period', () {
+  test('FreeTimes starts on the doctor\'s slot grid and the visit must fit before the end', () {
     final List<FreeTime> f = FreeTimes.of(
       periods: <PeriodEntity>[_evening],
       booked: const <AppointmentEntity>[],
       minutes: 45,
       settings: const BookingSettings(),
     );
-    expect(_starts(f), <int>[_t(18), _t(18, 45)]);
+    // A 30-minute grid: a 45-minute visit can start at 18:00, 18:30 or 19:00 (19:30 would end at 20:15).
+    expect(_starts(f), <int>[_t(18), _t(18, 30), _t(19)]);
   });
 
   test('FreeTimes skips a live booking and ignores a cancelled one', () {

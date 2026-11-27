@@ -13,6 +13,7 @@ ORDER BY is_active DESC, name
   static const String servicesBase = '''
 SELECT s.id AS id, s.department_id AS department_id, s.service_type AS service_type,
   s.name AS name, s.name_i18n AS name_i18n, s.code AS code, s.duration_min AS duration_min,
+  s.slots AS slots,
   s.default_price_minor AS default_price_minor, s.preset_key AS preset_key,
   s.is_active AS is_active, s.cost_kind AS cost_kind, s.cost_value AS cost_value,
   d.name AS department_name, d.color_index AS department_color,

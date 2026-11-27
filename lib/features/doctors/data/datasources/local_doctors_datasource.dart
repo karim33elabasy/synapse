@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
@@ -237,7 +238,7 @@ class LocalDoctorsDatasource {
   }
 
   static const String _periodSelect =
-      'SELECT p.id, p.schedule_id, p.doctor_id, p.branch_id, p.weekday, p.starts, p.ends, p.room, p.label, '
+      'SELECT p.id, p.schedule_id, p.doctor_id, p.branch_id, p.weekday, p.starts, p.ends, p.room, p.label, p.policy, '
       'b.name AS branch_name FROM ${Tables.doctorPeriods} p '
       'LEFT JOIN ${Tables.branches} b ON b.id = p.branch_id ';
 
@@ -302,7 +303,7 @@ class LocalDoctorsDatasource {
   Stream<List<PeriodEntity>> watchPeriods(String scheduleId) {
     return db
         .watch(
-          'SELECT p.id, p.schedule_id, p.doctor_id, p.branch_id, p.weekday, p.starts, p.ends, p.room, p.label, '
+          'SELECT p.id, p.schedule_id, p.doctor_id, p.branch_id, p.weekday, p.starts, p.ends, p.room, p.label, p.policy, '
           'b.name AS branch_name FROM ${Tables.doctorPeriods} p '
           'LEFT JOIN ${Tables.branches} b ON b.id = p.branch_id '
           'WHERE p.schedule_id = ? AND p.deleted_at IS NULL ORDER BY p.weekday, p.starts',
@@ -351,6 +352,7 @@ class LocalDoctorsDatasource {
         'ends': PeriodModel.formatClock(p.endsMin),
         'room': (p.room ?? '').trim().isEmpty ? null : p.room!.trim(),
         'label': (p.label ?? '').trim().isEmpty ? null : p.label!.trim(),
+        DoctorPeriodsCols.policy: p.policy?.wire,
       };
       final String id = p.id.isEmpty ? const Uuid().v4() : p.id;
       if (p.id.isEmpty) {

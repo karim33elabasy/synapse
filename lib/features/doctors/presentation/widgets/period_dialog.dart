@@ -2,6 +2,8 @@ import 'package:dartz/dartz.dart' show Either, Unit;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/booking_policy.dart';
+import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
@@ -97,6 +99,9 @@ class _PeriodFormState extends State<_PeriodForm> {
       widget.period?.branchId ?? (widget.branches.length == 1 ? widget.branches.first.id : null);
   late final TextEditingController _room = TextEditingController(text: widget.period?.room ?? '');
   late final TextEditingController _label = TextEditingController(text: widget.period?.label ?? '');
+
+  /// The period's own way of booking; '' follows the doctor's.
+  late String _policy = widget.period?.policy?.wire ?? '';
   String? _error;
   bool _saving = false;
 
@@ -137,6 +142,7 @@ class _PeriodFormState extends State<_PeriodForm> {
           endsMin: ends,
           room: _room.text,
           label: _label.text,
+          policy: BookingPolicy.values.where((BookingPolicy b) => b.wire == _policy).firstOrNull,
         ),
         schedule: widget.schedule,
         existing: widget.existing,
@@ -257,6 +263,32 @@ class _PeriodFormState extends State<_PeriodForm> {
                 onChanged: (PeriodBranch b) => setState(() => _branchId = b.id),
               ),
             ],
+            const SizedBox(height: AppSizes.s12),
+            AppSelect<String>(
+              key: const ValueKey<String>('period_policy'),
+              items: const <String>[
+                '',
+                'fixed_time',
+                'mixed',
+                'period',
+                'booking_order',
+                'walk_in',
+              ],
+              labelOf: (String w) => switch (w) {
+                'fixed_time' => BookingPolicyStrings.bpPolicyFixed,
+                'mixed' => BookingPolicyStrings.bpPolicyMixed,
+                'period' => BookingPolicyStrings.bpPolicyPeriod,
+                'booking_order' => BookingPolicyStrings.bpPolicyOrder,
+                'walk_in' => BookingPolicyStrings.bpPolicyWalkIn,
+                _ => DoctorsStrings.periodPolicyDoctor,
+              }.tr(),
+              value: _policy,
+              placeholder: '',
+              label: DoctorsStrings.periodPolicy.tr(),
+              help: DoctorsStrings.infoPeriodPolicy.tr(),
+              description: DoctorsStrings.descPeriodPolicy.tr(),
+              onChanged: (String w) => setState(() => _policy = w),
+            ),
             const SizedBox(height: AppSizes.s12),
             AppTextField(
               controller: _room,

@@ -5,7 +5,6 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
-import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
@@ -16,6 +15,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/booking/domain/rules/intake_rules.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/manager/doctor_board.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
@@ -45,6 +45,7 @@ class WalkInState extends Equatable {
     this.settingsDoctorId,
     this.branchName,
     this.full = false,
+    this.late = false,
     this.failure,
     this.busy = false,
     this.added,
@@ -79,13 +80,13 @@ class WalkInState extends Equatable {
   bool get policyReady => doctor != null && settingsDoctorId == doctor!.id;
 
   /// The doctor sees walk-ins: walk-in only, mixed, or any system with walk-ins between bookings.
-  bool get takesWalkIns =>
-      settings.policy == BookingPolicy.walkIn ||
-      settings.policy == BookingPolicy.mixed ||
-      settings.walkInsBetween;
+  bool get takesWalkIns => IntakeRules.takesWalkIns(settings);
 
   /// The period is full: "Add anyway" is offered when the doctor allows going over.
   final bool full;
+
+  /// The doctor's day is ending (the walk-in cut-off) or has ended: "Add anyway" adds when the doctor agrees.
+  final bool late;
   final Failure? failure;
   final bool busy;
   final TicketEntity? added;
@@ -144,6 +145,7 @@ class WalkInState extends Equatable {
     String? Function()? settingsDoctorId,
     String? branchName,
     bool? full,
+    bool? late,
     Failure? Function()? failure,
     bool? busy,
     TicketEntity? added,
@@ -169,6 +171,7 @@ class WalkInState extends Equatable {
     settingsDoctorId: settingsDoctorId != null ? settingsDoctorId() : this.settingsDoctorId,
     branchName: branchName ?? this.branchName,
     full: full ?? this.full,
+    late: late ?? this.late,
     failure: failure != null ? failure() : this.failure,
     busy: busy ?? this.busy,
     added: added ?? this.added,
@@ -197,6 +200,7 @@ class WalkInState extends Equatable {
     settingsDoctorId,
     branchName,
     full,
+    late,
     failure,
     busy,
     added,
@@ -414,6 +418,7 @@ class WalkInCubit extends Cubit<WalkInState> {
         doctorByApp: false,
         busyLine: () => null,
         full: false,
+        late: false,
         advice: () => null,
         followUp: false,
       ),
@@ -486,6 +491,7 @@ class WalkInCubit extends Cubit<WalkInState> {
         doctorQuery: '',
         busyLine: () => null,
         full: false,
+        late: false,
         missing: () => null,
         failure: () => null,
         settingsDoctorId: () => null,
@@ -520,7 +526,7 @@ class WalkInCubit extends Cubit<WalkInState> {
     });
   }
 
-  Future<void> add({bool anyway = false}) async {
+  Future<void> add({bool anyway = false, bool late = false}) async {
     final PatientSummaryEntity? p = state.patient;
     final DoctorEntity? d = state.doctor;
     if (p == null || d == null) {
@@ -549,6 +555,8 @@ class WalkInCubit extends Cubit<WalkInState> {
         branchId: branchId,
         settings: state.settings,
         overConfirmed: anyway,
+        lateConfirmed: late,
+        followUpFee: state.followUp ? state.advice?.fee : null,
         isFollowUp: state.followUp,
         followUpOf: state.followUp ? state.advice?.last?.visitId : null,
         kindSuggested: state.advice?.kind,
@@ -559,8 +567,14 @@ class WalkInCubit extends Cubit<WalkInState> {
       return;
     }
     r.fold(
-      (Failure f) =>
-          emit(state.copyWith(busy: false, full: f is PeriodFullFailure, failure: () => f)),
+      (Failure f) => emit(
+        state.copyWith(
+          busy: false,
+          full: f is PeriodFullFailure,
+          late: f is WalkInLateFailure,
+          failure: () => f,
+        ),
+      ),
       (TicketEntity t) => emit(state.copyWith(busy: false, added: t)),
     );
   }

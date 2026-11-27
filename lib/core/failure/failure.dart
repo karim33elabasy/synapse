@@ -280,6 +280,28 @@ class PeriodFullFailure extends Failure {
     : super(errorMessage: 'period_full', messageKey: 'booking.errors.period_full');
 }
 
+/// The doctor (or the period running now) books by appointment only: a walk-in is booked instead.
+class WalkInBookingsOnlyFailure extends Failure {
+  const WalkInBookingsOnlyFailure()
+    : super(errorMessage: 'walk_in_bookings_only', messageKey: 'queue.errors.bookings_only');
+}
+
+/// The doctor's day is about to end (the walk-in cut-off) or has ended: "Add anyway" adds the walk-in when the
+/// doctor agrees. [lastMin] is the last minute walk-ins are taken (clinic minutes).
+class WalkInLateFailure extends Failure {
+  const WalkInLateFailure({required this.lastMin, this.dayOver = false})
+    : super(
+        errorMessage: 'walk_in_late',
+        messageKey: dayOver ? 'queue.errors.day_over' : 'queue.errors.after_cutoff',
+      );
+
+  final int lastMin;
+  final bool dayOver;
+
+  @override
+  List<Object?> get props => <Object?>[lastMin, dayOver];
+}
+
 /// The doctor sees patients in order of arrival ("walk-in only"): nobody is booked ahead.
 class WalkInOnlyFailure extends Failure {
   const WalkInOnlyFailure()

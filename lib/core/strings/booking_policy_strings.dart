@@ -74,4 +74,19 @@ abstract class BookingPolicyStrings {
   static const String bpDescWalkIns = 'booking_policy.desc.walk_ins_between';
   static const String bpDescWorkMode = 'booking_policy.desc.work_mode';
   static const String bpDescWaitLimit = 'booking_policy.desc.wait_limit_min';
+  static const String bpKeyEstimate = 'booking_policy.key.estimate_times';
+  static const String bpKeyCutoff = 'booking_policy.key.walk_in_cutoff_min';
+  static const String bpKeyConfirm = 'booking_policy.key.confirm_bookings';
+  static const String bpKeyAttendance = 'booking_policy.key.attendance_check';
+  static const String bpInfoEstimate = 'booking_policy.info.estimate_times';
+  static const String bpInfoCutoff = 'booking_policy.info.walk_in_cutoff_min';
+  static const String bpInfoConfirm = 'booking_policy.info.confirm_bookings';
+  static const String bpInfoAttendance = 'booking_policy.info.attendance_check';
+  static const String bpDescEstimate = 'booking_policy.desc.estimate_times';
+  static const String bpDescCutoff = 'booking_policy.desc.walk_in_cutoff_min';
+  static const String bpDescConfirm = 'booking_policy.desc.confirm_bookings';
+  static const String bpDescAttendance = 'booking_policy.desc.attendance_check';
+  static const String bpConfirmDayBefore = 'booking_policy.confirm.day_before';
+  static const String bpConfirmSameDay = 'booking_policy.confirm.same_day';
+  static const String bpConfirmNone = 'booking_policy.confirm.none';
 }

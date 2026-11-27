@@ -19,6 +19,9 @@ abstract class CatalogItemsCols {
   static const String nameI18n = 'name_i18n';
   static const String code = 'code';
   static const String durationMin = 'duration_min';
+
+  /// 1–4 slots in a row per booking; null = from the length (phase 2 scheduling model).
+  static const String slots = 'slots';
   static const String defaultPriceMinor = 'default_price_minor';
   static const String presetKey = 'preset_key';
   static const String searchText = 'search_text';

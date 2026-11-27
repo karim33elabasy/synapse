@@ -29,7 +29,8 @@ class PolicyRow {
 
 /// Works out which policy applies to one doctor at one branch.
 ///
-/// Order: doctor, department, branch, institution, built-in default. Each key is resolved on its own.
+/// Order: the doctor (this branch, then every branch), the specialty (this branch, then every branch), the
+/// branch, the institution, the built-in default. Each key is resolved on its own.
 ///
 /// [clinicPolicy] is the clinic's old `settings.booking.mode` (before slice 010). It only stands in
 /// for the institution's `policy` when no level stores one, so a clinic set to "walk-in only" the
@@ -44,40 +45,37 @@ class PolicyResolver {
     required String? departmentId,
     BookingPolicy? clinicPolicy,
   }) {
-    // Highest level wins, so index each key by level once, then walk the levels in order.
-    final Map<PolicyKey, Map<PolicyLevel, PolicyRow>> byKey =
-        <PolicyKey, Map<PolicyLevel, PolicyRow>>{};
+    // The most specific row wins: a doctor's value for this branch, the doctor's for every branch, the
+    // specialty's for this branch, the specialty's, the branch's, the clinic's.
+    final Map<PolicyKey, (int, PolicyRow)> best = <PolicyKey, (int, PolicyRow)>{};
     for (final PolicyRow r in rows) {
       if (r.deletedAt != null || !r.key.allowedAt(r.level)) {
         continue;
       }
-      final bool applies = switch (r.level) {
-        PolicyLevel.institution => true,
-        PolicyLevel.branch => branchId != null && r.branchId == branchId,
-        PolicyLevel.department => departmentId != null && r.departmentId == departmentId,
-        PolicyLevel.doctor => r.doctorId == doctorId,
+      final bool sameBranch = branchId != null && r.branchId == branchId;
+      final int? rank = switch (r.level) {
+        PolicyLevel.doctor when r.doctorId == doctorId =>
+          r.branchId == null ? 2 : (sameBranch ? 1 : null),
+        PolicyLevel.department when departmentId != null && r.departmentId == departmentId =>
+          r.branchId == null ? 4 : (sameBranch ? 3 : null),
+        PolicyLevel.branch when sameBranch => 5,
+        PolicyLevel.institution => 6,
+        _ => null,
       };
-      if (applies) {
-        (byKey[r.key] ??= <PolicyLevel, PolicyRow>{})[r.level] = r;
+      if (rank == null) {
+        continue;
+      }
+      final (int, PolicyRow)? had = best[r.key];
+      if (had == null || rank < had.$1) {
+        best[r.key] = (rank, r);
       }
     }
-    const List<PolicyLevel> order = <PolicyLevel>[
-      PolicyLevel.doctor,
-      PolicyLevel.department,
-      PolicyLevel.branch,
-      PolicyLevel.institution,
-    ];
     final Map<PolicyKey, String> from = <PolicyKey, String>{};
     Object? pick(PolicyKey k) {
-      final Map<PolicyLevel, PolicyRow>? levels = byKey[k];
-      if (levels != null) {
-        for (final PolicyLevel l in order) {
-          final PolicyRow? r = levels[l];
-          if (r != null) {
-            from[k] = l.wire;
-            return r.value;
-          }
-        }
+      final (int, PolicyRow)? hit = best[k];
+      if (hit != null) {
+        from[k] = hit.$2.level.wire;
+        return hit.$2.value;
       }
       if (k == PolicyKey.policy && clinicPolicy != null) {
         from[k] = PolicyLevel.institution.wire;
@@ -100,6 +98,10 @@ class PolicyResolver {
       walkInsBetween: pick(PolicyKey.walkInsBetween) != false,
       workMode: pick(PolicyKey.workMode)?.toString() ?? 'reception_all',
       waitLimitMin: _int(pick(PolicyKey.waitLimitMin), 30)!,
+      estimateTimes: pick(PolicyKey.estimateTimes) == true,
+      walkInCutoffMin: _int(pick(PolicyKey.walkInCutoffMin), 0)!,
+      confirmBookings: ConfirmBookings.fromWire(pick(PolicyKey.confirmBookings)),
+      attendanceCheck: pick(PolicyKey.attendanceCheck) == true,
       from: from,
     );
   }

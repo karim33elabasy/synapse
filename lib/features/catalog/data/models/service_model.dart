@@ -17,6 +17,7 @@ abstract class ServiceModel {
       nameI18n: DepartmentModel.decodeNames(r['name_i18n'] as String?),
       code: r['code'] as String?,
       durationMin: (r['duration_min'] as int?) ?? 0,
+      slots: (r['slots'] as num?)?.toInt(),
       clinicPrice: minor == null ? null : Money(minor, currency),
       isActive: ((r['is_active'] as int?) ?? 1) == 1,
       presetKey: r['preset_key'] as String?,

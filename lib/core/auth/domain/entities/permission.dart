@@ -27,6 +27,9 @@ enum Permission {
   roomUse('room.use'),
   queueManage('queue.manage'),
   visitsRecord('visits.record'),
+
+  /// «تسجيل زيارة فاتت»: a visit of a past day (the system was down); a reason, and the owner is told.
+  visitsRecordPast('visits.record_past'),
   billingCollect('billing.collect'),
   billingVoid('billing.void'),
   billingRefund('billing.refund'),
@@ -95,6 +98,7 @@ enum Permission {
     roomUse,
     queueManage,
     visitsRecord,
+    visitsRecordPast,
     billingCollect,
     billingVoid,
     billingRefund,

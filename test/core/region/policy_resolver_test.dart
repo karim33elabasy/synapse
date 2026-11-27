@@ -18,6 +18,10 @@ Object? _field(BookingSettings s, PolicyKey k) => switch (k) {
   PolicyKey.walkInsBetween => s.walkInsBetween,
   PolicyKey.workMode => s.workMode,
   PolicyKey.waitLimitMin => s.waitLimitMin,
+  PolicyKey.estimateTimes => s.estimateTimes,
+  PolicyKey.walkInCutoffMin => s.walkInCutoffMin,
+  PolicyKey.confirmBookings => s.confirmBookings.wire,
+  PolicyKey.attendanceCheck => s.attendanceCheck,
 };
 
 PolicyRow _row(Map<String, dynamic> m) {
@@ -81,5 +85,61 @@ void main() {
     }
     us.sort();
     expect(us[10], lessThan(5000));
+  });
+
+  test('a doctor\'s or specialty\'s value for one branch wins in that branch only', () {
+    const List<PolicyRow> rows = <PolicyRow>[
+      PolicyRow(level: PolicyLevel.institution, key: PolicyKey.slotMinutes, value: 30),
+      PolicyRow(
+        level: PolicyLevel.department,
+        departmentId: 'dep',
+        key: PolicyKey.slotMinutes,
+        value: 20,
+      ),
+      PolicyRow(
+        level: PolicyLevel.department,
+        departmentId: 'dep',
+        branchId: 'b2',
+        key: PolicyKey.slotMinutes,
+        value: 15,
+      ),
+      PolicyRow(
+        level: PolicyLevel.doctor,
+        doctorId: 'doc',
+        key: PolicyKey.policy,
+        value: 'fixed_time',
+      ),
+      PolicyRow(
+        level: PolicyLevel.doctor,
+        doctorId: 'doc',
+        branchId: 'b2',
+        key: PolicyKey.policy,
+        value: 'period',
+      ),
+    ];
+    BookingSettings at(String branch) => const PolicyResolver().resolve(
+      rows: rows,
+      branchId: branch,
+      doctorId: 'doc',
+      departmentId: 'dep',
+    );
+    expect(at('b1').defaultMinutes, 20);
+    expect(at('b2').defaultMinutes, 15);
+    expect(at('b1').policy, BookingPolicy.fixedTime);
+    expect(at('b2').policy, BookingPolicy.period);
+    expect(at('b2').from[PolicyKey.policy], 'doctor');
+  });
+
+  test('the new keys have their defaults', () {
+    final BookingSettings s = const PolicyResolver().resolve(
+      rows: const <PolicyRow>[],
+      branchId: 'b1',
+      doctorId: 'doc',
+      departmentId: null,
+    );
+    expect(s.confirmBookings, ConfirmBookings.dayBefore);
+    expect(s.attendanceCheck, isFalse);
+    expect(s.walkInCutoffMin, 0);
+    expect(s.estimateTimes, isFalse);
   });
 }

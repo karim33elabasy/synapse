@@ -61,6 +61,10 @@ class BookingSettings {
     this.walkInsBetween = true,
     this.workMode = 'reception_all',
     this.waitLimitMin = 30,
+    this.estimateTimes = false,
+    this.walkInCutoffMin = 0,
+    this.confirmBookings = ConfirmBookings.dayBefore,
+    this.attendanceCheck = false,
     this.from = const <PolicyKey, String>{},
   });
 
@@ -137,6 +141,18 @@ class BookingSettings {
   /// Minutes a patient waits before the desk is warned.
   final int waitLimitMin;
 
+  /// Period and numbered bookings are told an estimated time.
+  final bool estimateTimes;
+
+  /// No walk-ins in the last N minutes of the doctor's day (0: until the end).
+  final int walkInCutoffMin;
+
+  /// When reception phones the doctor's bookings to confirm them.
+  final ConfirmBookings confirmBookings;
+
+  /// The desk asks each working day whether the doctor arrived.
+  final bool attendanceCheck;
+
   /// Where each key came from: `doctor|department|branch|institution|default`. Empty when not resolved.
   final Map<PolicyKey, String> from;
 
@@ -197,8 +213,16 @@ class BookingSettings {
     bool? walkInsBetween,
     String? workMode,
     int? waitLimitMin,
+    bool? estimateTimes,
+    int? walkInCutoffMin,
+    ConfirmBookings? confirmBookings,
+    bool? attendanceCheck,
     Map<PolicyKey, String>? from,
   }) => BookingSettings(
+    estimateTimes: estimateTimes ?? this.estimateTimes,
+    walkInCutoffMin: walkInCutoffMin ?? this.walkInCutoffMin,
+    confirmBookings: confirmBookings ?? this.confirmBookings,
+    attendanceCheck: attendanceCheck ?? this.attendanceCheck,
     policy: policy ?? this.policy,
     overMax: overMax ?? this.overMax,
     walkInsBetween: walkInsBetween ?? this.walkInsBetween,

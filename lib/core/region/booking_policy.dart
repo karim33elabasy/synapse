@@ -33,7 +33,7 @@ enum BookingPolicy {
       values.firstWhere((BookingPolicy p) => p.wire == v, orElse: () => fixedTime);
 }
 
-/// The 11 policy keys. Wire names are snake_case and match the server's `_booking_policy_value_ok`.
+/// The policy keys. Wire names are snake_case and match the server's `_booking_policy_value_ok`.
 enum PolicyKey {
   policy('policy'),
   slotMinutes('slot_minutes'),
@@ -45,7 +45,19 @@ enum PolicyKey {
   queueRule('queue_rule'),
   walkInsBetween('walk_ins_between'),
   workMode('work_mode'),
-  waitLimitMin('wait_limit_min');
+  waitLimitMin('wait_limit_min'),
+
+  /// Period and numbered bookings tell the patient an estimated time («دورك تقريبًا 7:40»).
+  estimateTimes('estimate_times'),
+
+  /// No walk-ins in the last N minutes of the doctor's day (0 = until the end).
+  walkInCutoffMin('walk_in_cutoff_min'),
+
+  /// Reception phones the doctor's bookings to confirm them: `none`, `day_before` or `same_day`.
+  confirmBookings('confirm_bookings'),
+
+  /// A desk card each working day: reception confirms the doctor arrived.
+  attendanceCheck('attendance_check');
 
   const PolicyKey(this.wire);
   final String wire;
@@ -96,6 +108,14 @@ enum PolicyKey {
         return 'reception_all';
       case PolicyKey.waitLimitMin:
         return 30;
+      case PolicyKey.estimateTimes:
+        return false;
+      case PolicyKey.walkInCutoffMin:
+        return 0;
+      case PolicyKey.confirmBookings:
+        return 'day_before';
+      case PolicyKey.attendanceCheck:
+        return false;
     }
   }
 
@@ -112,7 +132,13 @@ enum PolicyKey {
         return value == null || _intIn(value, 1, 500);
       case PolicyKey.allowOver:
       case PolicyKey.walkInsBetween:
+      case PolicyKey.estimateTimes:
+      case PolicyKey.attendanceCheck:
         return value is bool;
+      case PolicyKey.walkInCutoffMin:
+        return _intIn(value, 0, 240) && (value! as int) % 5 == 0;
+      case PolicyKey.confirmBookings:
+        return ConfirmBookings.values.any((ConfirmBookings c) => c.wire == value);
       case PolicyKey.overMax:
         return _intIn(value, 1, 50);
       case PolicyKey.lateAfterMin:
@@ -141,3 +167,30 @@ Map<String, dynamic> wrap(Object? v) => <String, dynamic>{'v': v};
 
 /// The value inside `{"v": value}`; null when the shape is wrong.
 Object? unwrap(Map<String, dynamic> value) => value['v'];
+
+/// When reception phones a doctor's bookings to confirm them.
+enum ConfirmBookings {
+  /// Nobody phones: the bookings stay as booked.
+  none('none'),
+
+  /// The working day before (the desk lists them from midday).
+  dayBefore('day_before'),
+
+  /// The same morning, before the doctor's first period.
+  sameDay('same_day');
+
+  const ConfirmBookings(this.wire);
+  final String wire;
+
+  static ConfirmBookings fromWire(Object? v) =>
+      values.firstWhere((ConfirmBookings c) => c.wire == v, orElse: () => dayBefore);
+}
+
+/// How a booking is placed in one period: at a clock time, or as a place (a turn) in the period.
+extension BookingPolicyPlacement on BookingPolicy {
+  /// Bookings carry a clock time (fixed time, or fixed time with walk-ins between).
+  bool get takesTimes => this == BookingPolicy.fixedTime || this == BookingPolicy.mixed;
+
+  /// Bookings take a place in the period (arrival order or a number).
+  bool get takesPlaces => this == BookingPolicy.period || this == BookingPolicy.bookingOrder;
+}

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -45,7 +46,15 @@ Future<TicketEntity?> showWalkInSheet(
       ? null
       : (String doctorId, PatientSummaryEntity? p) {
           if (context.mounted) {
-            unawaited(openBookSheet(context, doctorId: doctorId, patient: p));
+            // The patient is standing at the desk: the booking comes from the desk.
+            unawaited(
+              openBookSheet(
+                context,
+                doctorId: doctorId,
+                patient: p,
+                source: AppointmentSource.desk,
+              ),
+            );
           }
         };
   return showAppSideSheet<TicketEntity>(
@@ -149,7 +158,9 @@ class _WalkInSheetState extends State<_WalkInSheet> {
       builder: (BuildContext context, WalkInState state) {
         final WalkInCubit cubit = context.read<WalkInCubit>();
         // A doctor who takes no walk-ins is booked instead; otherwise Add says what is missing.
-        final bool noWalkIns = state.policyReady && !state.takesWalkIns;
+        final bool noWalkIns =
+            (state.policyReady && !state.takesWalkIns) ||
+            state.failure is WalkInBookingsOnlyFailure;
         final bool ready = !state.busy && !noWalkIns;
         return AppSideSheet(
           title: QueueStrings.walkIn.tr(),
@@ -173,12 +184,14 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                 )
               else
                 const Spacer(),
-              if (state.full && state.settings.allowOver)
+              if ((state.full && state.settings.allowOver) || state.late)
                 AppButton(
                   key: const ValueKey<String>('walk_in_anyway'),
                   label: QueueStrings.walkInAddAnyway.tr(),
                   variant: AppButtonVariant.secondary,
-                  onPressed: ready ? () => unawaited(cubit.add(anyway: true)) : null,
+                  onPressed: ready
+                      ? () => unawaited(cubit.add(anyway: state.full, late: state.late))
+                      : null,
                 ),
               AppButton(
                 key: const ValueKey<String>('walk_in_add'),
@@ -282,6 +295,22 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                   keyPrefix: 'walk_in',
                 ),
               ],
+              // A patient standing here who wants another day (review A item 16).
+              if (!noWalkIns && state.doctor != null && widget.onBookInstead != null)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: AppButton(
+                    key: const ValueKey<String>('walk_in_book_later'),
+                    label: QueueStrings.walkInBookLater.tr(),
+                    variant: AppButtonVariant.ghost,
+                    icon: AppIcons.calendar,
+                    onPressed: () {
+                      final DoctorEntity d = state.doctor!;
+                      widget.onClose(null);
+                      widget.onBookInstead!(d.id, state.patient);
+                    },
+                  ),
+                ),
             ],
           ),
         );

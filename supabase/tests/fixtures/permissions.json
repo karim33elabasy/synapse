@@ -192,6 +192,26 @@
         "cashier": false
       }
     },
+    "visits.record_past": {
+      "group": "visits",
+      "requires": [
+        "visits.record",
+        "appointments.manage"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
     "appointments.overbook": {
       "group": "appointmentsQueue",
       "requires": [

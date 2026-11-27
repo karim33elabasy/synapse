@@ -1529,7 +1529,8 @@
       "diag_active": "Untick to stop offering this diagnosis without deleting it. Visits that already use it keep it.",
       "show_off": "Also lists the services and specialties you turned off, so you can turn one back on.",
       "bulk_set_all": "Every service in this group gets this price, including the ones without a price. You see the old and new prices before anything is saved.",
-      "exceptions_doctor": "A doctor's own price is used in every branch and wins over the branch and clinic prices."
+      "exceptions_doctor": "A doctor's own price is used in every branch and wins over the branch and clinic prices.",
+      "slots": "A booking of this service takes this many of the doctor's slots in a row. With 15-minute slots, 2 slots booked at 6:00 end at 6:30. «Automatic» works it out from the length (at most 4)."
     },
     "desc": {
       "name": "Shown when booking and when the visit is recorded.",
@@ -1547,7 +1548,8 @@
       "bulk_percent": "Applied to the price of every service in the list below.",
       "bulk_rounding": "Rounds each new price to a tidy number.",
       "bulk_note": "Kept in the price history of every changed service.",
-      "diag_name": "Offered as a quick choice when a visit is recorded."
+      "diag_name": "Offered as a quick choice when a visit is recorded.",
+      "slots": "Used in booking: how long the appointment blocks the doctor."
     },
     "exceptions": {
       "title": "Prices of {}",
@@ -1594,6 +1596,11 @@
       "name_ar": "Name in Arabic",
       "name_en": "Name in English (optional)",
       "name_ar_needed": "Write the specialty's name in Arabic"
+    },
+    "service": {
+      "slots": "Slots per booking",
+      "slots_auto": "Automatic",
+      "slots_n": "{} slots"
     }
   },
   "money": {
@@ -1749,7 +1756,9 @@
       "copied": "Copied to {} days.",
       "overlapping": "These periods overlap. Change one of them.",
       "day_empty": "No hours on this day.",
-      "time_required": "Pick the start and the end time."
+      "time_required": "Pick the start and the end time.",
+      "policy": "How this period books",
+      "policy_doctor": "Like the doctor's rule"
     },
     "reason": {
       "title": "Why are you changing these hours?",
@@ -1800,7 +1809,8 @@
       "period_label": "A short word that names the period so it is easy to tell apart. Optional. Example: \"Morning\" or \"Evening\".",
       "schedule_from": "A dated schedule replaces the regular week between two dates, for example Ramadan hours or a summer timetable. This is the first day it applies.",
       "schedule_to": "The last day of the dated schedule. From the next day the regular week is used again.",
-      "schedule_label": "A name for this schedule so you recognise it later. Optional. Example: \"Ramadan\"."
+      "schedule_label": "A name for this schedule so you recognise it later. Optional. Example: \"Ramadan\".",
+      "period_policy": "A period can book differently from the doctor's usual rule. Example: the morning by appointment and the evening first come, first served. «Like the doctor's rule» follows the doctor's booking tab."
     },
     "desc": {
       "name": "Shown wherever a doctor is chosen: booking, the queue and Reception.",
@@ -1817,7 +1827,8 @@
       "period_label": "Not used yet: saved with the period, but not shown anywhere.",
       "schedule_from": "Used in booking: from this day the dated schedule replaces the regular week.",
       "schedule_to": "Used in booking: the last day; the regular week comes back after it.",
-      "schedule_label": "Not used yet: saved with the schedule, but not shown anywhere."
+      "schedule_label": "Not used yet: saved with the schedule, but not shown anywhere.",
+      "period_policy": "Used in booking and walk-ins for this period only."
     },
     "day": {
       "state": {
@@ -2195,7 +2206,9 @@
     },
     "source": {
       "desk": "At the desk",
-      "phone": "By phone"
+      "phone": "By phone",
+      "from": "Came through:",
+      "whatsapp": "WhatsApp"
     },
     "patient": {
       "title": "Appointments",
@@ -2473,13 +2486,19 @@
       "extra_pick_reason": "Choose a reason to save.",
       "extra_write_reason": "Write the reason to save.",
       "doctor_search": "Type part of the doctor's name to shorten the list."
+    },
+    "saved": {
+      "estimate": "Expected around {}."
     }
   },
   "queue": {
     "errors": {
       "not_callable": "This can't be done at the patient's current stage.",
       "room_taken": "Someone else is in the room now. Undo their step first.",
-      "money_on_visit": "Money was paid for this visit. Refund it first from the patient's money (a manager approves when needed)."
+      "money_on_visit": "Money was paid for this visit. Refund it first from the patient's money (a manager approves when needed).",
+      "bookings_only": "This doctor sees booked patients only now. Book the patient instead.",
+      "after_cutoff": "The doctor takes walk-ins until {}. Add anyway only if the doctor agrees.",
+      "day_over": "The doctor's hours ended at {}. Add anyway only if the doctor is still here and agrees."
     },
     "title": "Queue",
     "tabs": {
@@ -2529,7 +2548,8 @@
       "busy": "{} waiting · next free time {} · {} more booked today",
       "no_free": "none",
       "no_walk_ins": "{} takes no walk-ins: booked patients only. Book the patient instead.",
-      "book_instead": "Book instead"
+      "book_instead": "Book instead",
+      "book_later": "Book another day instead"
     },
     "moves": {
       "link": "Changes today ({})",
@@ -3558,6 +3578,10 @@
       "record": {
         "title": "Record visits",
         "hint": "Write visits and treatments."
+      },
+      "record_past": {
+        "title": "Record a past visit",
+        "hint": "Enter a visit of an earlier day (the system was down). A reason is required and the owner is told."
       }
     },
     "billing": {
@@ -4195,7 +4219,7 @@
     },
     "bar": {
       "walk_in": "Walk-in",
-      "phone": "Phone booking",
+      "phone": "Book an appointment",
       "find": "Find patient"
     },
     "age_min": "{} min",
@@ -4329,7 +4353,7 @@
     "saved": "Saved",
     "key": {
       "policy": "How patients book",
-      "slot_minutes": "Minutes per patient",
+      "slot_minutes": "Slot length (minutes)",
       "period_max": "Most patients in a period",
       "allow_over": "Allow extra patients",
       "over_max": "Most extra patients",
@@ -4338,7 +4362,11 @@
       "queue_rule": "Queue order",
       "walk_ins_between": "Walk-ins between bookings",
       "work_mode": "Who records services",
-      "wait_limit_min": "Long wait after (minutes)"
+      "wait_limit_min": "Long wait after (minutes)",
+      "estimate_times": "Tell an estimated time",
+      "walk_in_cutoff_min": "Last walk-in before the doctor leaves (minutes)",
+      "confirm_bookings": "Confirm bookings by phone",
+      "attendance_check": "Check the doctor arrived"
     },
     "policy": {
       "fixed_time": "Patients get a time",
@@ -4368,7 +4396,7 @@
     "info": {
       "levels": "A booking rule can be set for the whole clinic, for one branch, for one department or for one doctor. The most specific one wins: a doctor's own value beats the department's, which beats the branch's, which beats the clinic's. The tag beside each rule says where its value comes from.",
       "policy": "How patients are booked. \"Patients get a time\": every booking has a clock time, like 6:30. \"Times and walk-ins\": timed bookings, plus patients who come without booking. \"Patients come in a period, first come first served\": patients book a period, like the evening, and are seen in the order they arrive. \"Patients come by number\": patients book a period and get a number, and are seen in number order. \"Walk-in only\": nothing is booked ahead.",
-      "slot_minutes": "How long one appointment takes when the service has no length of its own. The free times offered in booking are cut in steps of this length. Example: 15 gives 6:00, 6:15, 6:30.",
+      "slot_minutes": "The doctor's time grid. Bookings start only on these steps from the period's start, and a service takes 1 to 4 slots in a row (set on the service). Example: 15 gives 6:00, 6:15, 6:30; a 2-slot service booked at 6:00 ends at 6:30.",
       "period_max": "The most patients one working period takes. When a period is full, booking it stops unless extra patients are allowed. \"No limit\" lets any number book. Example: 20 patients in the evening period.",
       "allow_over": "When on, a full period can still take a few extra patients. A member whose role has \"Add extra patients\" adds them directly; anyone else needs an approval. When off, a full period takes nobody else.",
       "over_max": "The most extra patients one period takes above its limit. Example: a limit of 20 with 3 extras means the period never has more than 23.",
@@ -4377,7 +4405,11 @@
       "queue_rule": "The order of the waiting list when booked patients and walk-ins wait together. \"First due goes first\": everyone by their time, booked or arrived; a walk-in at 6:10 goes before a booking at 6:30. \"Booked patients first when due\": at 6:30 the 6:30 booking goes before walk-ins still waiting. \"Booked patients always first\": every booked patient who came on time goes before walk-ins.",
       "walk_ins_between": "Whether this doctor also takes walk-in patients. When off, the walk-in sheet says the doctor takes no walk-ins and offers to book instead. A doctor on \"first come, first served\" always takes them. The waiting order still follows \"Queue order\".",
       "work_mode": "Who writes down what was done in the visit. \"Reception records everything\": the receptionist records the visit and its services from the doctor's slip; this suits most clinics. \"The doctor records services\": the doctor, or the assistant at the room PC, records the services and presses \"Ready for next\"; until then the Desk shows \"Waiting for doctor's services\" on that doctor.",
-      "wait_limit_min": "When a patient has been waiting longer than this, the Desk lists her under \"Do now\" so reception can call her in or explain the delay. Example: 30 minutes."
+      "wait_limit_min": "When a patient has been waiting longer than this, the Desk lists her under \"Do now\" so reception can call her in or explain the delay. Example: 30 minutes.",
+      "estimate_times": "For a period or a number: when the booking is saved, the sheet shows the patient's estimated time, worked out from the period start and the slot length. Example: the 4th patient of a 7:00 evening with 15-minute slots hears «about 7:45».",
+      "walk_in_cutoff_min": "Walk-ins stop this many minutes before the doctor's day ends, so the doctor is not kept late. Reception can still add one with «Add anyway» when the doctor agrees. 0 means walk-ins are taken until the end.",
+      "confirm_bookings": "Whether reception phones this doctor's patients to confirm their bookings. «The day before»: from midday the Desk lists tomorrow's bookings still not confirmed. «Same morning»: the Desk lists today's bookings before the doctor's first period. «No»: nobody is asked to call.",
+      "attendance_check": "Each working day, an hour before the doctor's first period, the Desk shows a card «Did Dr X arrive?». Reception taps «Arrived», «Will be late…» or «Not coming». If the doctor has not arrived by the start, the card turns urgent."
     },
     "order": {
       "line": "Doctor, then Department, then Branch, then Institution: the most specific level that sets a value wins.",
@@ -4395,7 +4427,7 @@
     "no_limit_help": "\"No limit\" here means following the level above, so it is open only when the level above has no limit.",
     "desc": {
       "policy": "Used in booking and the queue: times, periods, numbers or walk-ins only.",
-      "slot_minutes": "Used in booking: the steps of the free times offered.",
+      "slot_minutes": "Used in booking: the times offered and how long each service takes.",
       "period_max": "Used in booking: a full period takes no more bookings.",
       "allow_over": "Used in booking and walk-ins: lets a full period take extra patients.",
       "over_max": "Used in booking: the most extra patients above the period's limit.",
@@ -4404,7 +4436,16 @@
       "queue_rule": "Used in the queue: the order of booked patients and walk-ins.",
       "walk_ins_between": "Used when a walk-in is added: lets this doctor take walk-ins too.",
       "work_mode": "Used on the Reception screen: who records the visit's services.",
-      "wait_limit_min": "Used in Reception's \"Do now\" list for patients waiting too long."
+      "wait_limit_min": "Used in Reception's \"Do now\" list for patients waiting too long.",
+      "estimate_times": "Used when a period or a number is booked: the estimated time is shown.",
+      "walk_in_cutoff_min": "Used when a walk-in is added near the end of the doctor's day.",
+      "confirm_bookings": "Used in Reception's «Do now» list: the calls to confirm bookings.",
+      "attendance_check": "Used on the Desk: a card per doctor to confirm they arrived."
+    },
+    "confirm": {
+      "day_before": "The day before",
+      "same_day": "Same morning",
+      "none": "No"
     }
   },
   "conflict": {

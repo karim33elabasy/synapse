@@ -18,10 +18,14 @@ class SaveServiceParams extends Equatable {
     this.member,
     this.costKind,
     this.costValue = 0,
+    this.slots,
   });
 
   final String? id;
   final String departmentId;
+
+  /// Slots in a row one booking takes (1–4); null: worked out from the length.
+  final int? slots;
   final ServiceType serviceType;
 
   /// The lab or material cost (`none`, `fixed`, `percent`; specs/015 T022); null leaves it as is.
@@ -46,6 +50,7 @@ class SaveServiceParams extends Equatable {
     nameI18n,
     code,
     durationMin,
+    slots,
     price,
     confirmedDuplicate,
     costKind,

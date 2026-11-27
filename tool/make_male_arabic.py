@@ -95,7 +95,7 @@ WORDS = {
 # Words that end like a female form but are not addressed to the user (or read the same for a
 # man): never reported. Egyptian final-weak verbs ("تلغي", "تمشي", "خلّي") are the same for both.
 NOT_FEMALE = set('''
-بتتنسي وإنجليزي
+التقريبي بتتنسي وإنجليزي
 فاللي توري وتلاقي
 الفاضي والتنبيه اليدوي هتنادي الشهري الوهمي وتنادي بالأخصائي الإنجليزي الماضي وتعديله الأسامي اتفضلي التجاري
 أنهي لأنهي إزاي أي إيه بإيه وإيه اللي باللي للي واللي في وفي دي ودي زي هي ليه ليها ليهم فيه فيها

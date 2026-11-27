@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/utils/time_input.dart';
 
 enum PartOfDay { morning, afternoon, evening }
@@ -16,6 +17,7 @@ class PeriodEntity extends Equatable {
     required this.endsMin,
     this.room,
     this.label,
+    this.policy,
     this.branchName,
   });
 
@@ -28,7 +30,14 @@ class PeriodEntity extends Equatable {
   final int endsMin;
   final String? room;
   final String? label;
+
+  /// How this period books, when it differs from the doctor ("morning by appointment, evening first come");
+  /// null follows the doctor's policy.
+  final BookingPolicy? policy;
   final String? branchName;
+
+  /// The policy in force in this period, given the doctor's.
+  BookingPolicy policyOr(BookingPolicy doctor) => policy ?? doctor;
 
   /// Ends at or before it starts: the period runs past midnight into the next day.
   bool get endsNextDay => endsMin <= startsMin;
@@ -47,18 +56,20 @@ class PeriodEntity extends Equatable {
     return PartOfDay.evening;
   }
 
-  PeriodEntity copyWith({int? weekday, String? id}) => PeriodEntity(
-    id: id ?? this.id,
-    scheduleId: scheduleId,
-    doctorId: doctorId,
-    branchId: branchId,
-    weekday: weekday ?? this.weekday,
-    startsMin: startsMin,
-    endsMin: endsMin,
-    room: room,
-    label: label,
-    branchName: branchName,
-  );
+  PeriodEntity copyWith({int? weekday, String? id, BookingPolicy? Function()? policy}) =>
+      PeriodEntity(
+        id: id ?? this.id,
+        scheduleId: scheduleId,
+        doctorId: doctorId,
+        branchId: branchId,
+        weekday: weekday ?? this.weekday,
+        startsMin: startsMin,
+        endsMin: endsMin,
+        room: room,
+        label: label,
+        policy: policy != null ? policy() : this.policy,
+        branchName: branchName,
+      );
 
   @override
   List<Object?> get props => <Object?>[
@@ -71,5 +82,6 @@ class PeriodEntity extends Equatable {
     endsMin,
     room,
     label,
+    policy,
   ];
 }

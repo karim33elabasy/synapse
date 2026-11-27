@@ -1,4 +1,6 @@
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/doctors_cols.dart';
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/schedule_entity.dart';
 
@@ -37,6 +39,9 @@ abstract class PeriodModel {
     endsMin: parseClock(r['ends'] as String? ?? '00:00'),
     room: r['room'] as String?,
     label: r['label'] as String?,
+    policy: BookingPolicy.values
+        .where((BookingPolicy b) => b.wire == r[DoctorPeriodsCols.policy])
+        .firstOrNull,
     branchName: r['branch_name'] as String?,
   );
 
