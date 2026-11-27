@@ -87,6 +87,32 @@ class SetDoctorDayStatusUsecase
   }
 }
 
+/// «وصل» on the Desk's attendance card (phase 2): anyone who works the bookings (`appointments.manage`).
+class MarkDoctorArrivedUsecase
+    extends
+        MainUsecase<
+          Unit,
+          ({CurrentMember? member, String doctorId, String branchId, String date})
+        > {
+  const MarkDoctorArrivedUsecase({required this.repo});
+
+  final DoctorDayRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({
+    required ({CurrentMember? member, String doctorId, String branchId, String date}) params,
+  }) async {
+    if (params.member == null || !params.member!.can(Permission.appointmentsManage)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.markArrived(
+      doctorId: params.doctorId,
+      branchId: params.branchId,
+      date: params.date,
+    );
+  }
+}
+
 /// The doctor away for several days or at all his branches: one override per branch and day.
 class SetDoctorDayStatusesUsecase
     extends MainUsecase<Unit, ({CurrentMember? member, List<DoctorDayStatus> statuses})> {

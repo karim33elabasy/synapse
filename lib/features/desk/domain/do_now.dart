@@ -1,7 +1,9 @@
+import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/message_duties.dart';
+import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 
@@ -10,6 +12,9 @@ import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 enum DoNowKind {
   doctorReady('doctor_ready'),
   roomEmpty('room_empty'),
+
+  /// Phase 2 attendance card: «Did Dr X arrive?» before (and after) the doctor's start.
+  doctorArrival('doctor_arrival'),
   toPay('to_pay'),
   longWait('long_wait'),
   lateArrival('late_arrival'),
@@ -61,6 +66,9 @@ enum DoNowKind {
 
   /// A task for this member (one-off, or a routine's day).
   task('task'),
+
+  /// Phase 2: a booking of today to confirm in the morning (the doctor confirms the same day).
+  confirmToday('confirm_today'),
   confirmTomorrow('confirm_tomorrow'),
   cashNotOpened('cash_not_opened');
 
@@ -117,6 +125,9 @@ enum DoNowAction {
   /// "Open in WhatsApp" for a message sent by hand, then "Sent" or "Has no WhatsApp".
   sendByHand,
 
+  /// «وصل»: reception confirms the doctor arrived (the attendance card).
+  doctorArrived,
+
   /// "Call done…" on a flow's call: the outcome goes to the flow (specs/017 `flow_tasks.outcome`).
   flowCallDone,
 }
@@ -131,6 +142,7 @@ class DoNowItem {
     this.amount,
     this.doctorId,
     this.startsMin,
+    this.endsMin,
     this.overdue = false,
     this.detail,
     this.date,
@@ -155,6 +167,9 @@ class DoNowItem {
 
   /// The booked time (late arrivals), minutes since midnight.
   final int? startsMin;
+
+  /// The end of the doctor's hours (the attendance card's «مواعيده 6–10م»).
+  final int? endsMin;
 
   /// A task: its time has passed. A reminder call: tried before and nobody answered.
   final bool overdue;
@@ -318,7 +333,64 @@ List<DoNowItem> doNow(
       ),
     );
   }
-  // After 12:00 clinic time the unconfirmed bookings of tomorrow are worth a call.
+  // Phase 2 attendance card: from an hour before the doctor's start (or a late start) until he is marked
+  // arrived or sees a patient; urgent once he is later than the doctor's "late after".
+  for (final DoctorLite d in s.doctors) {
+    final BookingSettings ds = of(d.id);
+    final DoctorDayStatus? day = s.dayStatuses[d.id];
+    final int? start = day?.startMin ?? d.startMin;
+    if (!ds.attendanceCheck || start == null || day?.arrivedAt != null) {
+      continue;
+    }
+    if ((day?.isAbsent ?? false) && !(day?.hasWindow ?? false)) {
+      continue;
+    }
+    final bool seen =
+        s.inRoomOf(d.id) != null ||
+        s.ticketsOf(d.id, TicketStatus.done).isNotEmpty ||
+        s.signalOf(d.id) != null;
+    final int end = day?.dayEndMin ?? d.endMin ?? start + 60;
+    if (seen || s.clinicMinute < start - 60 || s.clinicMinute >= end) {
+      continue;
+    }
+    out.add(
+      DoNowItem(
+        kind: DoNowKind.doctorArrival,
+        subjectId: d.id,
+        action: DoNowAction.doctorArrived,
+        since: s.now,
+        label: d.name,
+        doctorId: d.id,
+        startsMin: start,
+        endsMin: end,
+        overdue: s.clinicMinute > start + ds.lateAfterMin,
+      ),
+    );
+  }
+  // Phase 2: doctors who confirm the same day — today's bookings still unconfirmed, before their time.
+  for (final AppointmentEntity a in s.appts) {
+    final int? at = a.startsMin ?? a.periodStartsMin;
+    if (a.confirmState != ConfirmState.none ||
+        a.status != AppointmentStatus.booked ||
+        a.isWalkIn ||
+        of(a.doctorId).confirmBookings != ConfirmBookings.sameDay ||
+        (at != null && at <= s.clinicMinute)) {
+      continue;
+    }
+    out.add(
+      DoNowItem(
+        kind: DoNowKind.confirmToday,
+        subjectId: a.id,
+        action: DoNowAction.call,
+        since: s.now,
+        label: a.patientName,
+        doctorId: a.doctorId,
+        startsMin: at,
+      ),
+    );
+  }
+  // After 12:00 clinic time the unconfirmed bookings of tomorrow are worth a call (doctors who confirm
+  // the day before: the default).
   if (s.clinicMinute >= 12 * 60) {
     for (final String id in s.unconfirmedTomorrow) {
       AppointmentEntity? a;
@@ -326,6 +398,9 @@ List<DoNowItem> doNow(
         if (x.id == id) {
           a = x;
         }
+      }
+      if (a != null && of(a.doctorId).confirmBookings != ConfirmBookings.dayBefore) {
+        continue;
       }
       out.add(
         DoNowItem(

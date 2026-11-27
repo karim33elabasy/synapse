@@ -151,4 +151,9 @@ abstract class DeskStrings {
   static const String deskDayStripHint = 'desk.day_strip_hint';
   static const String deskNothingToUndo = 'desk.nothing_to_undo';
   static const String deskUndoStepNone = 'desk.undo_step_none';
+  static const String deskDoNowDoctorArrival = 'desk.do_now.doctor_arrival';
+  static const String deskDoNowDoctorLateText = 'desk.do_now.doctor_late';
+  static const String deskActDoctorArrived = 'desk.act.doctor_arrived';
+  static const String deskActDoctorLate = 'desk.act.doctor_late';
+  static const String deskDoNowConfirmToday = 'desk.do_now.confirm_today';
 }

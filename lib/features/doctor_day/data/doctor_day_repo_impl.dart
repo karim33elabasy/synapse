@@ -24,6 +24,16 @@ class DoctorDayRepoImpl with RepoExecutor implements DoctorDayRepo {
   });
 
   @override
+  Future<Either<Failure, Unit>> markArrived({
+    required String doctorId,
+    required String branchId,
+    required String date,
+  }) => execute<Unit>(() async {
+    await datasource.markArrived(doctorId: doctorId, branchId: branchId, date: date);
+    return unit;
+  });
+
+  @override
   Future<Either<Failure, Unit>> setStatuses(List<DoctorDayStatus> statuses) =>
       execute<Unit>(() async {
         await datasource.setStatuses(statuses);

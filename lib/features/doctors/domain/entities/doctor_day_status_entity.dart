@@ -66,6 +66,7 @@ class DoctorDayStatus extends Equatable {
     this.toMin,
     this.startMin,
     this.endsMin,
+    this.arrivedAt,
   });
 
   factory DoctorDayStatus.fake({DayStatusKind kind = DayStatusKind.closed}) => DoctorDayStatus(
@@ -104,6 +105,9 @@ class DoctorDayStatus extends Equatable {
   /// Late: the shift starts at this minute. Leaving early: it ends at [endsMin]. Beside [kind].
   final int? startMin;
   final int? endsMin;
+
+  /// Reception marked the doctor arrived (the attendance card, phase 2); null: not yet.
+  final DateTime? arrivedAt;
 
   /// Absent for only part of the day.
   bool get hasWindow => isAbsent && fromMin != null && toMin != null;
@@ -172,6 +176,7 @@ class DoctorDayStatus extends Equatable {
     toMin: toMin ?? this.toMin,
     startMin: startMin ?? this.startMin,
     endsMin: endsMin ?? this.endsMin,
+    arrivedAt: arrivedAt,
   );
 
   @override
@@ -191,5 +196,6 @@ class DoctorDayStatus extends Equatable {
     toMin,
     startMin,
     endsMin,
+    arrivedAt,
   ];
 }

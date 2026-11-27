@@ -494,7 +494,7 @@ class _DeskPageState extends State<DeskPage> {
       return;
     }
     switch (open.action) {
-      case DoNowAction.nextIn:
+      case DoNowAction.nextIn || DoNowAction.doctorArrived:
         return;
       case DoNowAction.arrived:
         final AppointmentEntity? a = _apptOf(open.subjectId)?.$1;
@@ -659,6 +659,12 @@ class _DeskPageState extends State<DeskPage> {
         }
       case DoNowKind.checkRating:
         _told(await _cubit.ratingLooksRight(item), AutomationStrings.ratingCheckedSaved);
+      case DoNowKind.doctorArrival:
+        // «هيتأخر / مش جاي…»: the doctor's day, where reception records the late start or the absence.
+        final String? doctorId = item.doctorId;
+        if (doctorId != null) {
+          await _openDay(doctorId);
+        }
       default:
         return;
     }

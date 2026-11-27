@@ -27,6 +27,7 @@ import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_message_actions.dart';
 import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
+import 'package:synapse/features/doctor_day/domain/usecases/doctor_day_usecases.dart';
 import 'package:synapse/features/doctor_day/domain/usecases/money_task_usecases.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
@@ -199,7 +200,11 @@ class DeskCubit extends Cubit<DeskState> {
     this.finishMoneyTaskUsecase,
     this.closePastDaysUsecase,
     this.messageActions,
+    this.markArrivedUsecase,
   }) : super(const DeskState());
+
+  /// «وصل» on the attendance card (phase 2); null hides nothing but does nothing.
+  final MarkDoctorArrivedUsecase? markArrivedUsecase;
 
   final String branchId;
   final CurrentMember? member;
@@ -308,16 +313,22 @@ class DeskCubit extends Cubit<DeskState> {
 
   /// Each doctor may follow another rule (who records the services, how late is late).
   void _watchDoctors(DeskSnapshot s) {
-    for (final DoctorLite d in s.doctors) {
+    // Today's doctors, and tomorrow's (whether their bookings are confirmed the day before, phase 2).
+    final Set<String> ids = <String>{
+      for (final DoctorLite d in s.doctors) d.id,
+      for (final AppointmentEntity a in s.tomorrowAppts) a.doctorId,
+      for (final AppointmentEntity a in s.appts) a.doctorId,
+    };
+    for (final String id in ids) {
       _perDoctor.putIfAbsent(
-        d.id,
-        () => policy.watchFor(branchId: branchId, doctorId: d.id).listen((BookingSettings b) {
-          if (isClosed || state.doctorSettings[d.id] == b) {
+        id,
+        () => policy.watchFor(branchId: branchId, doctorId: id).listen((BookingSettings b) {
+          if (isClosed || state.doctorSettings[id] == b) {
             return;
           }
           emit(
             state.copyWith(
-              doctorSettings: <String, BookingSettings>{...state.doctorSettings, d.id: b},
+              doctorSettings: <String, BookingSettings>{...state.doctorSettings, id: b},
             ),
           );
           _rebuild();
@@ -762,6 +773,9 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.finishMoney:
         await finishMoney(item);
         return null;
+      case DoNowAction.doctorArrived:
+        await doctorArrived(item.subjectId);
+        return null;
       case DoNowAction.collect:
       case DoNowAction.checkout:
       case DoNowAction.call:
@@ -781,6 +795,21 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.sendByHand:
       case DoNowAction.flowCallDone:
         return item;
+    }
+  }
+
+  /// «وصل» on the attendance card: today's arrival of [doctorId] at this branch (phase 2).
+  Future<void> doctorArrived(String doctorId) async {
+    final MarkDoctorArrivedUsecase? u = markArrivedUsecase;
+    if (u == null) {
+      return;
+    }
+    final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+    final Either<Failure, Unit> r = await u(
+      params: (member: member, doctorId: doctorId, branchId: branchId, date: _day(now.date)),
+    );
+    if (!isClosed) {
+      r.fold((Failure f) => emit(state.copyWith(failure: () => f)), (_) {});
     }
   }
 

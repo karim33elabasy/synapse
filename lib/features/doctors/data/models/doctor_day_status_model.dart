@@ -14,7 +14,8 @@ abstract class DoctorDayStatusModel {
       '${DoctorDayStatusCols.reasonCode}, ${DoctorDayStatusCols.reasonText}, '
       '${DoctorDayStatusCols.lateMin}, ${DoctorDayStatusCols.absenceId}, '
       '${DoctorDayStatusCols.fromMin}, ${DoctorDayStatusCols.toMin}, '
-      '${DoctorDayStatusCols.startMin}, ${DoctorDayStatusCols.endsMin}';
+      '${DoctorDayStatusCols.startMin}, ${DoctorDayStatusCols.endsMin}, '
+      '${DoctorDayStatusCols.arrivedAt}';
 
   /// One doctor's overrides from a day on (`[doctorId, fromDate]`).
   static const String ofDoctorFrom =
@@ -77,6 +78,7 @@ abstract class DoctorDayStatusModel {
       toMin: (r[DoctorDayStatusCols.toMin] as num?)?.toInt(),
       startMin: (r[DoctorDayStatusCols.startMin] as num?)?.toInt(),
       endsMin: endsMin,
+      arrivedAt: DateTime.tryParse((r[DoctorDayStatusCols.arrivedAt] as String?) ?? ''),
     );
   }
 

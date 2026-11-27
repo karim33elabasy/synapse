@@ -12,6 +12,10 @@ SELECT d.id, d.name, d.branch_ids,
        (SELECT p.room FROM ${Tables.doctorPeriods} p
          WHERE p.doctor_id = d.id AND p.branch_id = ? AND p.weekday = ? AND p.deleted_at IS NULL
          ORDER BY p.starts LIMIT 1) AS room,
+       (SELECT MIN(p.starts) FROM ${Tables.doctorPeriods} p
+         WHERE p.doctor_id = d.id AND p.branch_id = ? AND p.weekday = ? AND p.deleted_at IS NULL) AS first_start,
+       (SELECT MAX(p.ends) FROM ${Tables.doctorPeriods} p
+         WHERE p.doctor_id = d.id AND p.branch_id = ? AND p.weekday = ? AND p.deleted_at IS NULL) AS last_end,
        (SELECT COUNT(*) FROM ${Tables.doctorPeriods} p
          WHERE p.doctor_id = d.id AND p.branch_id = ? AND p.weekday = ? AND p.deleted_at IS NULL) AS periods_today,
        (SELECT COUNT(*) FROM ${Tables.queueTickets} t

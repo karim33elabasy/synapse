@@ -6974,3 +6974,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.auto.first` | أول زيارة بس | First visit only |
 | `doctors.auto.no` | مش بيتحسب | not charged |
 | `doctors.auto.off` | لأ للدكتور ده | Not for this doctor |
+| `desk.do_now.doctor_arrival` | {} — المواعيد {}–{}. وصل/ت؟ | {} — hours {}–{}. Arrived? |
+| `desk.do_now.doctor_late` | {} متأخر/ة (الميعاد كان {}، ولحد {}). وصل/ت؟ | {} is late (the start was {}, hours until {}). Arrived? |
+| `desk.act.doctor_arrived` | وصل | Arrived |
+| `desk.act.doctor_late` | هيتأخر / مش جاي… | Late / not coming… |
+| `desk.do_now.confirm_today` | أكدي حجز {} النهارده {} | Confirm {}'s booking today {} |

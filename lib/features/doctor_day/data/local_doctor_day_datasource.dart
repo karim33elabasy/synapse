@@ -87,6 +87,42 @@ class LocalDoctorDayDatasource {
 
   /// Writes one day row inside [tx] (the absence record writes its days through this too). With
   /// [audit] false the caller writes one audit row for all of them.
+  /// «وصل» on the Desk's attendance card (phase 2): the day's row (made "available" when there is none)
+  /// records when and who; nothing else on it changes.
+  Future<void> markArrived({
+    required String doctorId,
+    required String branchId,
+    required String date,
+  }) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String id = statusIdOf(identity.orgId, branchId, doctorId, date);
+      final DbRow? existing = await tx.getOptional(DoctorDaySql.statusRow, <Object?>[id]);
+      final Map<String, Object?> arrived = <String, Object?>{
+        DoctorDayStatusCols.arrivedAt: _stamp,
+        DoctorDayStatusCols.arrivedBy: identity.memberId,
+      };
+      if (existing == null) {
+        await tx.insert(Tables.doctorDayStatus, <String, Object?>{
+          'id': id,
+          DoctorDayStatusCols.branchId: branchId,
+          DoctorDayStatusCols.doctorId: doctorId,
+          DoctorDayStatusCols.date: date,
+          DoctorDayStatusCols.status: DayStatusKind.available.value,
+          ...arrived,
+        });
+      } else {
+        await tx.update(Tables.doctorDayStatus, id, <String, Object?>{
+          ...arrived,
+          // A deleted override comes back as a plain available day with the arrival.
+          if (existing[CommonCols.deletedAt] != null) ...<String, Object?>{
+            CommonCols.deletedAt: null,
+            DoctorDayStatusCols.status: DayStatusKind.available.value,
+          },
+        });
+      }
+    });
+  }
+
   Future<void> writeStatus(DbTransaction tx, DoctorDayStatus s, {bool audit = true}) async {
     final String id = _idOf(s);
     final DbRow? existing = await tx.getOptional(DoctorDaySql.statusRow, <Object?>[id]);

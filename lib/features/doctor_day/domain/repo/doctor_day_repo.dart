@@ -31,6 +31,13 @@ abstract class DoctorDayRepo {
   /// Saves the doctor's override for the day (one row per doctor, branch and day) with its audit row.
   Future<Either<Failure, Unit>> setStatus(DoctorDayStatus status);
 
+  /// «وصل»: reception confirms the doctor arrived at [branchId] on [date] (the attendance card, phase 2).
+  Future<Either<Failure, Unit>> markArrived({
+    required String doctorId,
+    required String branchId,
+    required String date,
+  });
+
   /// Saves several overrides (several days or branches) in one go, each with its audit row.
   Future<Either<Failure, Unit>> setStatuses(List<DoctorDayStatus> statuses);
 

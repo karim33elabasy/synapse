@@ -1636,6 +1636,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => UndoAbsenceDecisionUsecase(repo: getIt(), policy: getIt()));
   getIt.registerLazySingleton(() => SubstituteOptionsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorDayStatusUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => MarkDoctorArrivedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetDoctorDayStatusesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => PaidForUsecase(repo: getIt()));
   getIt.registerLazySingleton(

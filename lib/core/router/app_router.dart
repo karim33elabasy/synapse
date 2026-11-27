@@ -531,6 +531,7 @@ abstract class AppRouter {
                         watchMoneyTasksUsecase: getIt(),
                         finishMoneyTaskUsecase: getIt(),
                         closePastDaysUsecase: getIt(),
+                        markArrivedUsecase: getIt(),
                         messageActions: getIt.isRegistered<WatchConversationsUsecase>()
                             ? DeskMessageActions(
                                 recordOutcome: getIt(),

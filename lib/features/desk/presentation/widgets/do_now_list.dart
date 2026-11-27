@@ -24,6 +24,8 @@ const int kUpcomingMax = 3;
 String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.doctorReady => DeskStrings.deskDoNowDoctorReady,
   DoNowKind.roomEmpty => DeskStrings.deskDoNowRoomEmpty,
+  DoNowKind.doctorArrival => DeskStrings.deskDoNowDoctorArrival,
+  DoNowKind.confirmToday => DeskStrings.deskDoNowConfirmToday,
   DoNowKind.toPay => DeskStrings.deskDoNowToPay,
   DoNowKind.longWait => DeskStrings.deskDoNowLongWait,
   DoNowKind.lateArrival => DeskStrings.deskDoNowLateArrival,
@@ -69,6 +71,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.confirmNumber => InboxStrings.boardYes,
   DoNowAction.openProfile => InboxStrings.personOpenProfile,
   DoNowAction.sendByHand => InboxStrings.manualOpenWhatsapp,
+  DoNowAction.doctorArrived => DeskStrings.deskActDoctorArrived,
 };
 
 /// The second button of a message line (specs/016 ui-contract "Desk Do now"); null for the
@@ -79,6 +82,7 @@ String? doNowAltKey(DoNowKind k) => switch (k) {
   DoNowKind.updateNumber => InboxStrings.whatsappNone,
   DoNowKind.flowCall => InboxStrings.personOpenProfile,
   DoNowKind.checkRating => AutomationStrings.ratingLooksRight,
+  DoNowKind.doctorArrival => DeskStrings.deskActDoctorLate,
   _ => null,
 };
 
@@ -263,6 +267,21 @@ class DoNowRow extends StatelessWidget {
         return i.startsMin == null
             ? doNowTextKey(i.kind).tr(args: <String>[name])
             : DeskStrings.deskDoNowLate.tr(args: <String>[name, deskClock(i.startsMin!)]);
+      case DoNowKind.doctorArrival:
+        return (i.overdue
+                ? DeskStrings.deskDoNowDoctorLateText
+                : DeskStrings.deskDoNowDoctorArrival)
+            .tr(
+              args: <String>[
+                name,
+                deskClock(i.startsMin ?? 0),
+                deskClock((i.endsMin ?? 0) % (24 * 60)),
+              ],
+            );
+      case DoNowKind.confirmToday:
+        return DeskStrings.deskDoNowConfirmToday.tr(
+          args: <String>[name, if (i.startsMin != null) deskClock(i.startsMin!) else ''],
+        );
       case DoNowKind.confirmTomorrow:
         return i.label == null
             ? doNowTextKey(i.kind).tr(args: <String>[''])
@@ -383,6 +402,10 @@ class DoNowRow extends StatelessWidget {
           if (i.doctorId != null) ?doctorName?.call(i.doctorId!),
           if (i.overdue) TaskStrings.callNoAnswerBefore.tr(),
         ].join(' · ');
+      case DoNowKind.doctorArrival:
+        return i.doctorId == null ? null : doctorName?.call(i.doctorId!);
+      case DoNowKind.confirmToday:
+        return i.doctorId == null ? null : doctorName?.call(i.doctorId!);
       case DoNowKind.absenceCalls ||
           DoNowKind.hotLead ||
           DoNowKind.checkRating ||

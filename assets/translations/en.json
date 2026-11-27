@@ -4248,7 +4248,10 @@
       "absence_decide": "{} patients need a decision about {}'s absence",
       "absence_decide_one": "1 patient needs a decision about {}'s absence",
       "absence_calls": "Call {} patients about {}'s absence",
-      "absence_calls_one": "Call 1 patient about {}'s absence"
+      "absence_calls_one": "Call 1 patient about {}'s absence",
+      "doctor_arrival": "{} — hours {}–{}. Arrived?",
+      "doctor_late": "{} is late (the start was {}, hours until {}). Arrived?",
+      "confirm_today": "Confirm {}'s booking today {}"
     },
     "show_all": "Show all",
     "day_strip": "Today",
@@ -4279,7 +4282,9 @@
       "see_queue": "See queue",
       "record_here": "Enter it here",
       "phone": "Call",
-      "finish": "Finish"
+      "finish": "Finish",
+      "doctor_arrived": "Arrived",
+      "doctor_late": "Late / not coming…"
     },
     "bar": {
       "walk_in": "Walk-in",

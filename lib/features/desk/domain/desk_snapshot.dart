@@ -13,11 +13,17 @@ class DoctorLite {
     required this.name,
     this.room,
     this.workMode = 'reception_all',
+    this.startMin,
+    this.endMin,
   });
 
   final String id;
   final String name;
   final String? room;
+
+  /// The doctor's hours today at the branch (first period's start, last period's end); null: none today.
+  final int? startMin;
+  final int? endMin;
 
   /// `reception_all` or `doctor_records` (slice 010 work_mode).
   final String workMode;

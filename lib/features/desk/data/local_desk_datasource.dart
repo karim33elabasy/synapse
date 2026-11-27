@@ -48,7 +48,21 @@ class LocalDeskDatasource {
     final List<StreamSubscription<List<DbRow>>> subs = <StreamSubscription<List<DbRow>>>[];
 
     final Map<String, (String, List<Object?>)> sources = <String, (String, List<Object?>)>{
-      'doctors': (DeskSql.doctors, <Object?>[branchId, weekday, branchId, weekday, branchId, day]),
+      'doctors': (
+        DeskSql.doctors,
+        <Object?>[
+          branchId,
+          weekday,
+          branchId,
+          weekday,
+          branchId,
+          weekday,
+          branchId,
+          weekday,
+          branchId,
+          day,
+        ],
+      ),
       'tickets': (DeskSql.tickets, <Object?>[branchId, day]),
       'appts': (DeskSql.appointments, <Object?>[branchId, day, tomorrow]),
       'unpaid': (DeskSql.unpaid, <Object?>[branchId, day]),
@@ -106,6 +120,8 @@ class LocalDeskDatasource {
             id: d['id']! as String,
             name: (d['name'] as String?) ?? '',
             room: d['room'] as String?,
+            startMin: _clock(d['first_start']),
+            endMin: _clock(d['last_end']),
           ),
     ];
     return DeskSnapshot(
@@ -153,6 +169,15 @@ class LocalDeskDatasource {
           if (a.date == tomorrow && a.confirmState == ConfirmState.none) a,
       ],
     );
+  }
+
+  /// "HH:MM" as minutes; null when empty.
+  static int? _clock(Object? t) {
+    if (t is! String || !t.contains(':')) {
+      return null;
+    }
+    final List<String> p = t.split(':');
+    return (int.tryParse(p[0]) ?? 0) * 60 + (int.tryParse(p[1]) ?? 0);
   }
 
   static bool _inBranch(Object? raw, String branchId) {
