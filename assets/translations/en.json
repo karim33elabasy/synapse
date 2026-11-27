@@ -3477,7 +3477,8 @@
       "other_methods": "Other payment methods",
       "matches": "Matches the machine or bank",
       "float_suggest": "Keep {} for change. Move {} out of the drawer?",
-      "float_move": "Move it"
+      "float_move": "Move it",
+      "cash_in_moves": "Money added"
     },
     "back": "Back",
     "report": {
@@ -3607,6 +3608,29 @@
       "transfer_pick_to": "Choose where the money goes.",
       "transfer_amount": "Enter the amount to move.",
       "transfer_no_day": "Open the cash day first."
+    },
+    "in": {
+      "action": "Add money to the drawer",
+      "help": "Change, or cash from the owner, the safe or the bank. It adds to what the drawer should hold; the owner confirms it.",
+      "from": "Where is it from?",
+      "source": {
+        "owner": "The owner",
+        "safe": "The safe",
+        "bank": "The bank",
+        "change": "Change",
+        "other": "Other"
+      },
+      "amount": "Amount",
+      "reason": "Why (required)",
+      "reason_help": "Example: change for the day, or to cover an electricity bill.",
+      "reason_needed": "Write why the money came in (up to 200 letters).",
+      "save": "Add to the drawer",
+      "done": "Added to the drawer. The owner will confirm it.",
+      "confirm_title": "Money added to drawers: did you hand it over?",
+      "confirm_line": "{} · {} · by {}: {}",
+      "confirm_ok": "Received",
+      "confirm_no": "Not from me",
+      "confirm_no_body": "It stays recorded and is marked for review."
     }
   },
   "today": {
@@ -3743,6 +3767,10 @@
       "oversee": {
         "title": "Oversee all cash days",
         "hint": "See and reopen any cash day."
+      },
+      "cash_in": {
+        "title": "Put money into the drawer",
+        "hint": "Change, or money from the owner, the safe or the bank, with a reason. The owner confirms it."
       }
     },
     "settings": {
@@ -3769,6 +3797,10 @@
       "pay": {
         "title": "Pay doctors",
         "hint": "Pay a doctor what is due from the drawer, within the doctor's balance."
+      },
+      "pay_orders": {
+        "title": "Send doctor pay orders",
+        "hint": "Month-end settlement: tells reception how much to pay each monthly doctor."
       }
     },
     "staff": {
@@ -5416,7 +5448,9 @@
       "salary_percent": "Salary + percent",
       "guarantee_percent": "Percent with a guaranteed minimum",
       "none": "No pay",
-      "custom": "Custom"
+      "custom": "Custom",
+      "salary_target": "Salary + percent above a target",
+      "salary_target_example": "e.g. 8,000 a month, and 30% of what is above 40,000"
     },
     "preset_example": {
       "per_shift": "A fixed amount for each shift attended; two shifts in a day are paid twice.",
@@ -5466,7 +5500,8 @@
       "salary_percent": "Salary {} + {}%",
       "guarantee_percent": "The higher of {} a day or {}%",
       "none": "No pay",
-      "custom": "Custom arrangement"
+      "custom": "Custom arrangement",
+      "salary_target": "Salary {} + {}% above {} a month"
     },
     "pay": {
       "title": "Pay {}",
@@ -5565,7 +5600,8 @@
       "reversed": "Reversed",
       "mine": "My statement",
       "excel": "Excel",
-      "heading": "Statement"
+      "heading": "Statement",
+      "target_progress": "Reached {} of the {} target"
     },
     "kind": {
       "share": "Share",
@@ -5579,7 +5615,8 @@
       "payout": "Payout",
       "advance": "Advance",
       "recovery": "Advance instalment: {}",
-      "reversal": "Reversed"
+      "reversal": "Reversed",
+      "target_commission": "Percent above the target ({} of {})"
     },
     "adj": {
       "title": "Adjust {}'s balance",
@@ -5612,7 +5649,9 @@
       "arrived": "Doctor arrived",
       "undo_arrived": "Undo \"Doctor arrived\"",
       "arrived_done": "Marked: the doctor arrived for this shift",
-      "menu": "More choices"
+      "menu": "More choices",
+      "monthly": "Monthly · paid on {}",
+      "month_end": "the month's last day"
     },
     "closing": {
       "paid_to_doctors": "Paid to doctors"
@@ -5636,7 +5675,9 @@
       "salary": "Monthly salary",
       "salary_help": "Earned day by day through the month and shown on the statement.",
       "guarantee": "Guaranteed amount per day",
-      "guarantee_help": "On a day the doctor attends, they get the higher of this amount and what the percent earned, never both."
+      "guarantee_help": "On a day the doctor attends, they get the higher of this amount and what the percent earned, never both.",
+      "target": "Monthly target",
+      "target_help": "The percent counts only on what is above the target. Example: target 40,000 and 30%: if 50,000 comes in, he gets 30% of 10,000 = 3,000 on top of the salary."
     },
     "custom": {
       "fixed": "Fixed part",
@@ -5663,13 +5704,30 @@
     },
     "preview": {
       "title": "Example: one working day",
-      "help": "Change the sample to see what the doctor would earn. It is worked out exactly like the real shares.",
-      "checkups": "{} check-ups at {}",
-      "procedure": "A procedure at {}, lab {}",
-      "fixed": "Fixed for the shifts or day",
-      "top_up": "Added to reach the guarantee",
+      "help": "Only an example; nothing is saved. Change the check-ups and prices and see what the doctor gets and what the clinic keeps, worked out exactly like the real shares.",
+      "checkups": "{} check-ups × {} = {}",
+      "procedure": "Procedure {} − lab {} = {}",
+      "fixed": "Fixed: {} shifts × {}",
+      "top_up": "Top-up to the guarantee: {} − earned {}",
       "total": "Doctor's share",
-      "monthly": "Plus the monthly salary of {}, earned through the month."
+      "monthly": "+ monthly salary",
+      "badge": "Example only",
+      "sentence": "Dr {}: {}",
+      "procedure_no_lab": "Procedure {} (lab is not deducted in this way)",
+      "rate": "→ {} = {}",
+      "per_visit": "→ {} each = {}",
+      "no_share": "no share on this",
+      "fixed_day": "Fixed for the day",
+      "clinic_keeps": "Clinic keeps",
+      "clinic_keeps_help": "What patients paid, less the doctor's share and the lab.",
+      "day": "Day",
+      "month": "Month",
+      "work_days": "Working days a month",
+      "month_days": "{} days × {}",
+      "month_top_up": "Top-up to the month guarantee: {} − {}",
+      "target": "Above the target: ({} − target {}) × {}",
+      "target_not_reached": "Target {} not reached: no percent this month",
+      "withholding": "At payout {}% tax is withheld; receives {}"
     },
     "sample": {
       "checkups": "Check-ups",
@@ -5776,6 +5834,15 @@
       "doctors_hint": "Shares earned and fixed amounts of the month.",
       "net_after": "Net after doctors",
       "net_after_hint": "Income − expenses − doctors' shares."
+    },
+    "schedule": {
+      "title": "When paid",
+      "help": "Reception is offered a payout only on this rhythm. Monthly doctors are paid through month-end pay orders.",
+      "day": "Daily, when he finishes",
+      "week": "Weekly",
+      "month": "Monthly",
+      "on_request": "On request",
+      "pay_day": "Day of the month (empty = last day)"
     }
   },
   "reports": {

@@ -24,6 +24,10 @@ enum StatementLineKind {
 
   /// What a guarantee adds when the work earned less ("the higher of").
   guaranteeTopUp,
+
+  /// A target plan's percent of what came in above the month target, on the month's last day
+  /// (review C item 20). [StatementLine.count] = what came in, [StatementLine.ofCount] = the target.
+  targetCommission,
   adjustment,
   payout,
   advance,
@@ -116,7 +120,13 @@ class Statement extends Equatable {
     this.advanceLeftMinor = 0,
     this.stillToComeMinor = 0,
     this.planIds = const <String>[],
+    this.targetReachedMinor = 0,
+    this.targetMinor = 0,
   });
+
+  /// For a target plan: what came in so far this month (the share base) and the month target.
+  final int targetReachedMinor;
+  final int targetMinor;
 
   final String doctorId;
   final String fromDay;
@@ -173,6 +183,8 @@ class Statement extends Equatable {
     advanceLeftMinor,
     stillToComeMinor,
     planIds,
+    targetReachedMinor,
+    targetMinor,
   ];
 }
 

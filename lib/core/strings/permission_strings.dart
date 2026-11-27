@@ -113,4 +113,8 @@ abstract class PermissionStrings {
   static const String permissionsVisitsRecordPastHint = 'permissions.visits.record_past.hint';
   static const String permissionsTtsWordsTitle = 'permissions.tts.words.title';
   static const String permissionsTtsWordsHint = 'permissions.tts.words.hint';
+  static const String permissionsDoctorsPayOrdersTitle = 'permissions.doctors.pay_orders.title';
+  static const String permissionsDoctorsPayOrdersHint = 'permissions.doctors.pay_orders.hint';
+  static const String permissionsCashCashInTitle = 'permissions.cash.cash_in.title';
+  static const String permissionsCashCashInHint = 'permissions.cash.cash_in.hint';
 }

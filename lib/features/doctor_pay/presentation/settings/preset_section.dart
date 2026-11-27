@@ -63,8 +63,53 @@ class PresetSection extends StatelessWidget {
                 for (final PresetField f in chosen.fields) SizedBox(width: 240, child: _field(f)),
               ],
             ),
+          if (chosen != null && chosen.preset != PayPreset.none) _schedule(),
         ],
       ),
+    );
+  }
+
+  /// When reception pays this doctor (review C item 20); a target plan is paid with the month.
+  Widget _schedule() {
+    final PayPlan p = state.draft;
+    return Column(
+      key: const ValueKey<String>('plan_schedule'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSizes.s12,
+      children: <Widget>[
+        AppSegmented<PayEvery>(
+          label: DoctorPayStrings.scheduleTitle.tr(),
+          help: DoctorPayStrings.scheduleHelp.tr(),
+          segments: <AppSegment<PayEvery>>[
+            if (!p.hasTarget) ...<AppSegment<PayEvery>>[
+              AppSegment<PayEvery>(value: PayEvery.day, label: DoctorPayStrings.scheduleDay.tr()),
+              AppSegment<PayEvery>(value: PayEvery.week, label: DoctorPayStrings.scheduleWeek.tr()),
+            ],
+            AppSegment<PayEvery>(value: PayEvery.month, label: DoctorPayStrings.scheduleMonth.tr()),
+            if (!p.hasTarget)
+              AppSegment<PayEvery>(
+                value: PayEvery.onRequest,
+                label: DoctorPayStrings.scheduleOnRequest.tr(),
+              ),
+          ],
+          value: p.hasTarget ? PayEvery.month : p.payEvery,
+          onChanged: (PayEvery e) {
+            if (cubit.canEdit) {
+              cubit.update((PayPlan x) => x.copyWith(payEvery: e));
+            }
+          },
+        ),
+        if (p.payEvery == PayEvery.month || p.hasTarget)
+          SizedBox(
+            width: 240,
+            child: PayDayField(
+              initial: p.payDay,
+              label: DoctorPayStrings.schedulePayDay.tr(),
+              enabled: cubit.canEdit,
+              onChanged: (int? d) => cubit.update((PayPlan x) => x.copyWith(payDay: () => d)),
+            ),
+          ),
+      ],
     );
   }
 
@@ -84,6 +129,7 @@ class PresetSection extends StatelessWidget {
       PresetField.shiftAmount => (DoctorPayStrings.fieldShift, DoctorPayStrings.fieldShiftHelp),
       PresetField.visitAmount => (DoctorPayStrings.fieldVisit, DoctorPayStrings.fieldVisitHelp),
       PresetField.monthlySalary => (DoctorPayStrings.fieldSalary, DoctorPayStrings.fieldSalaryHelp),
+      PresetField.monthTarget => (DoctorPayStrings.fieldTarget, DoctorPayStrings.fieldTargetHelp),
       _ => (DoctorPayStrings.fieldGuarantee, DoctorPayStrings.fieldGuaranteeHelp),
     };
     return AmountField(

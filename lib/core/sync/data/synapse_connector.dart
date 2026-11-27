@@ -316,6 +316,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.doctorPayPlans:
       case Tables.doctorPayRules:
       case Tables.doctorShiftsWorked:
+      case Tables.doctorPayOrders:
       case Tables.tags:
       case Tables.opportunities:
       case Tables.engagementSettings:
@@ -389,6 +390,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.priceChanges:
       case Tables.queueMoves:
       case Tables.absenceDecisions:
+      case Tables.cashIns:
+      case Tables.cashInConfirms:
+      case Tables.expenseAttachments:
         if (e.op != UpdateType.put) {
           // History is insert-only: nothing else is ever sent for it.
           throw const ChangeNotSendable('insert_only');

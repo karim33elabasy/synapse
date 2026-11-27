@@ -149,6 +149,19 @@ abstract final class PermissionCatalogue {
       isSensitive: true,
     ),
     PermissionDef('doctors.pay', PermissionGroup.cash, requires: <String>['cash.manage']),
+    // Review C item 20: month-end pay orders, and money put into the drawer.
+    PermissionDef(
+      'doctors.pay_orders',
+      PermissionGroup.cash,
+      requires: <String>['doctors.pay'],
+      isSensitive: true,
+    ),
+    PermissionDef(
+      'cash.cash_in',
+      PermissionGroup.cash,
+      requires: <String>['cash.manage'],
+      isSensitive: true,
+    ),
     PermissionDef('settings.clinic', PermissionGroup.clinicSetup, isSensitive: true),
     PermissionDef('catalog.manage', PermissionGroup.clinicSetup),
     PermissionDef('doctors.manage', PermissionGroup.clinicSetup, isSensitive: true),

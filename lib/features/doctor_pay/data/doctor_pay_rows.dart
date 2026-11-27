@@ -13,7 +13,18 @@ abstract final class DoctorPayRows {
 
   static String text(Object? v) => (v as String?) ?? '';
 
-  static PayPlan plan(DbRow r) => PayPlan(
+  static PayPlan plan(DbRow r) {
+    final int target = intOf(r[DoctorPayPlansCols.targetMinor]);
+    final PayPreset preset = PayPreset.of(r[DoctorPayPlansCols.preset] as String?);
+    return _plan(r).copyWith(
+      preset: preset == PayPreset.salaryPercent && target > 0 ? PayPreset.salaryTarget : preset,
+      targetMinor: target,
+      payEvery: PayEvery.of(r[DoctorPayPlansCols.payEvery] as String?),
+      payDay: () => (r[DoctorPayPlansCols.payDay] as num?)?.toInt(),
+    );
+  }
+
+  static PayPlan _plan(DbRow r) => PayPlan(
     id: r['id']! as String,
     doctorId: text(r[DoctorPayPlansCols.doctorId]),
     validFrom: text(r[DoctorPayPlansCols.validFrom]),

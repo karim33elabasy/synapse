@@ -33,6 +33,7 @@ class LicenceWriteGuard {
     Tables.cashTransfers,
     Tables.expenses,
     Tables.doctorMoney,
+    Tables.cashIns,
     Tables.approvals,
     Tables.queueTickets,
     Tables.queueMoves,

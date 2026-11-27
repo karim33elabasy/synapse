@@ -17,6 +17,9 @@ enum PresetField {
 
   /// Minor units per day.
   dayGuarantee,
+
+  /// Minor units per month: the percent counts only above it.
+  monthTarget,
 }
 
 /// One ready arrangement (research.md R3): the fields it asks for, its example text and how its
@@ -50,6 +53,11 @@ class PlanPreset {
       deductExternal: false,
       guaranteeKind: PeriodKind.none,
       guaranteeMinor: 0,
+      targetMinor: 0,
+      // A salary is paid with the month; the rest keep what the owner chose (review C item 20).
+      payEvery: preset == PayPreset.salaryPercent || preset == PayPreset.salaryTarget
+          ? PayEvery.month
+          : (base.payEvery == PayEvery.month ? PayEvery.day : base.payEvery),
     );
     switch (preset) {
       case PayPreset.perShift:
@@ -82,6 +90,14 @@ class PlanPreset {
           shareKind: ShareKind.percent,
           shareValue: v(PresetField.percent),
         );
+      case PayPreset.salaryTarget:
+        return cleared.copyWith(
+          fixedKind: PeriodKind.month,
+          fixedMinor: v(PresetField.monthlySalary),
+          shareKind: ShareKind.percent,
+          shareValue: v(PresetField.percent),
+          targetMinor: v(PresetField.monthTarget),
+        );
       case PayPreset.guaranteePercent:
         return cleared.copyWith(
           shareKind: ShareKind.percent,
@@ -97,7 +113,7 @@ class PlanPreset {
   }
 }
 
-/// The seven presets in the order the owner sees them, then "custom".
+/// The eight presets in the order the owner sees them, then "custom".
 abstract final class PlanPresets {
   static const List<PlanPreset> all = <PlanPreset>[
     PlanPreset(
@@ -134,6 +150,21 @@ abstract final class PlanPresets {
       exampleKey: DoctorPayStrings.presetSalaryPercentExample,
       fields: <PresetField>[PresetField.monthlySalary, PresetField.percent],
       defaults: <PresetField, int>{PresetField.monthlySalary: 800000, PresetField.percent: 2000},
+    ),
+    PlanPreset(
+      preset: PayPreset.salaryTarget,
+      titleKey: DoctorPayStrings.presetSalaryTarget,
+      exampleKey: DoctorPayStrings.presetSalaryTargetExample,
+      fields: <PresetField>[
+        PresetField.monthlySalary,
+        PresetField.monthTarget,
+        PresetField.percent,
+      ],
+      defaults: <PresetField, int>{
+        PresetField.monthlySalary: 800000,
+        PresetField.monthTarget: 4000000,
+        PresetField.percent: 3000,
+      },
     ),
     PlanPreset(
       preset: PayPreset.guaranteePercent,

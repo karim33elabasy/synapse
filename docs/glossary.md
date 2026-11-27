@@ -7053,3 +7053,60 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `setup_branches.field_country_desc` | الرقم اللي يتكتب من غير كود البلد بيتقري على البلد دي، وبيتحفظ بالصيغة الدولية. | A number typed without a country code is read in this country, and stored in its international form. |
 | `setup_branches.country_clinic` | زي العيادة | Same as the clinic |
 | `doctor_pay.stmt.heading` | كشف حساب | Statement |
+| `permissions.doctors.pay_orders.title` | تبعت أوامر صرف للدكاترة | Send doctor pay orders |
+| `permissions.doctors.pay_orders.hint` | تسوية آخر الشهر: بتقول للاستقبال تصرف كام لكل دكتور شهري. | Month-end settlement: tells reception how much to pay each monthly doctor. |
+| `permissions.cash.cash_in.title` | تدخّل فلوس للدرج | Put money into the drawer |
+| `permissions.cash.cash_in.hint` | فكة أو فلوس من المالك أو الخزنة أو البنك، مع السبب. المالك بيأكدها. | Change, or money from the owner, the safe or the bank, with a reason. The owner confirms it. |
+| `doctor_pay.preview.badge` | مثال بس | Example only |
+| `doctor_pay.preview.sentence` | د. {}: {} | Dr {}: {} |
+| `doctor_pay.preview.procedure_no_lab` | إجراء {} (المعمل مش بيتخصم في الطريقة دي) | Procedure {} (lab is not deducted in this way) |
+| `doctor_pay.preview.rate` | ← {} = {} | → {} = {} |
+| `doctor_pay.preview.per_visit` | ← {} للواحد = {} | → {} each = {} |
+| `doctor_pay.preview.no_share` | مفيش نسبة على دي | no share on this |
+| `doctor_pay.preview.fixed_day` | مبلغ ثابت لليوم | Fixed for the day |
+| `doctor_pay.preview.clinic_keeps` | يفضل للعيادة | Clinic keeps |
+| `doctor_pay.preview.clinic_keeps_help` | اللي المرضى دفعوه ناقص نصيب الدكتور والمعمل. | What patients paid, less the doctor's share and the lab. |
+| `doctor_pay.preview.day` | يوم | Day |
+| `doctor_pay.preview.month` | شهر | Month |
+| `doctor_pay.preview.work_days` | أيام الشغل في الشهر | Working days a month |
+| `doctor_pay.preview.month_days` | {} يوم × {} | {} days × {} |
+| `doctor_pay.preview.month_top_up` | تكملة لحد المضمون الشهري: {} − {} | Top-up to the month guarantee: {} − {} |
+| `doctor_pay.preview.target` | فوق الهدف: ({} − الهدف {}) × {} | Above the target: ({} − target {}) × {} |
+| `doctor_pay.preview.target_not_reached` | موصلش للهدف {}: مفيش نسبة الشهر ده | Target {} not reached: no percent this month |
+| `doctor_pay.preview.withholding` | وقت الصرف بيتخصم {}% ضريبة، فيستلم {} | At payout {}% tax is withheld; receives {} |
+| `doctor_pay.preset.salary_target` | مرتب + نسبة بعد الهدف | Salary + percent above a target |
+| `doctor_pay.preset.salary_target_example` | مثلًا 8,000 في الشهر، و30% من اللي فوق 40,000 | e.g. 8,000 a month, and 30% of what is above 40,000 |
+| `doctor_pay.field.target` | الهدف في الشهر | Monthly target |
+| `doctor_pay.field.target_help` | النسبة بتتحسب على اللي فوق الهدف بس. مثال: هدف 40,000 ونسبة 30%: لو دخل 50,000 ياخد 30% من 10,000 = 3,000 فوق المرتب. | The percent counts only on what is above the target. Example: target 40,000 and 30%: if 50,000 comes in, he gets 30% of 10,000 = 3,000 on top of the salary. |
+| `doctor_pay.schedule.title` | ميعاد الصرف | When paid |
+| `doctor_pay.schedule.help` | الاستقبال بيظهر لها الصرف على الميعاد ده بس. الدكتور الشهري بيتصرف له بأمر صرف آخر الشهر. | Reception is offered a payout only on this rhythm. Monthly doctors are paid through month-end pay orders. |
+| `doctor_pay.schedule.day` | كل يوم بعد ما يخلّص | Daily, when he finishes |
+| `doctor_pay.schedule.week` | كل أسبوع | Weekly |
+| `doctor_pay.schedule.month` | آخر الشهر | Monthly |
+| `doctor_pay.schedule.on_request` | لما يطلب | On request |
+| `doctor_pay.schedule.pay_day` | يوم كام في الشهر (فاضي = آخر يوم) | Day of the month (empty = last day) |
+| `doctor_pay.desk.monthly` | شهري · بيتصرف يوم {} | Monthly · paid on {} |
+| `doctor_pay.desk.month_end` | آخر الشهر | the month's last day |
+| `doctor_pay.kind.target_commission` | نسبة فوق الهدف ({} من {}) | Percent above the target ({} of {}) |
+| `doctor_pay.stmt.target_progress` | وصل {} من هدف {} | Reached {} of the {} target |
+| `doctor_pay.words.salary_target` | مرتب {} + {}% من اللي فوق {} في الشهر | Salary {} + {}% above {} a month |
+| `cash.in.action` | دخّلي فلوس للدرج | Add money to the drawer |
+| `cash.in.help` | فكة، أو فلوس من المالك أو الخزنة أو البنك. بتتزود على اللي المفروض في الدرج، والمالك بيأكدها. | Change, or cash from the owner, the safe or the bank. It adds to what the drawer should hold; the owner confirms it. |
+| `cash.in.from` | الفلوس جاية منين؟ | Where is it from? |
+| `cash.in.source.owner` | من المالك | The owner |
+| `cash.in.source.safe` | من الخزنة | The safe |
+| `cash.in.source.bank` | من البنك | The bank |
+| `cash.in.source.change` | فكة | Change |
+| `cash.in.source.other` | حاجة تانية | Other |
+| `cash.in.amount` | المبلغ | Amount |
+| `cash.in.reason` | السبب (لازم) | Why (required) |
+| `cash.in.reason_help` | مثال: فكة لليوم، أو علشان فاتورة الكهربا. | Example: change for the day, or to cover an electricity bill. |
+| `cash.in.reason_needed` | اكتبي الفلوس دخلت ليه (لحد 200 حرف). | Write why the money came in (up to 200 letters). |
+| `cash.in.save` | ضيفيها للدرج | Add to the drawer |
+| `cash.in.done` | اتضافت للدرج. المالك هيأكدها. | Added to the drawer. The owner will confirm it. |
+| `cash.review.cash_in_moves` | فلوس دخلت الدرج | Money added |
+| `cash.in.confirm_title` | فلوس دخلت الأدراج: إنتي اللي سلّمتيها؟ | Money added to drawers: did you hand it over? |
+| `cash.in.confirm_line` | {} · {} · سجّلها {}: {} | {} · {} · by {}: {} |
+| `cash.in.confirm_ok` | أيوه، وصلت | Received |
+| `cash.in.confirm_no` | لأ، مش مني | Not from me |
+| `cash.in.confirm_no_body` | هتفضل متسجلة وعليها علامة للمراجعة. | It stays recorded and is marked for review. |

@@ -51,6 +51,12 @@ enum Permission {
   /// Pay a doctor within the balance (specs/015).
   doctorsPay('doctors.pay'),
 
+  /// Send month-end pay orders to reception (review C item 20).
+  doctorsPayOrders('doctors.pay_orders'),
+
+  /// Put money into the drawer with a reason (review C item 20); the owner confirms it.
+  cashCashIn('cash.cash_in'),
+
   /// The Reports tab and the day's summary (specs/015).
   reportsView('reports.view'),
 
@@ -111,6 +117,8 @@ enum Permission {
     expensesRecord,
     expensesManage,
     doctorsPay,
+    doctorsPayOrders,
+    cashCashIn,
     inboxReply,
     tagsManage,
     automationManage,

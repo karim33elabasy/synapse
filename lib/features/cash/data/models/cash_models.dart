@@ -108,6 +108,7 @@ abstract class CashModels {
     transfersMinor: _i(r['transfers']),
     expensesMinor: _i(r['expenses']),
     doctorPayoutsMinor: _i(r['doctor_payouts']),
+    addedMinor: _i(r['cash_added']),
     expenses: expenses,
     methods: methods,
     transfers: transfers,

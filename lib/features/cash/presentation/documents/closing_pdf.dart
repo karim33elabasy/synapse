@@ -103,6 +103,7 @@ abstract class ClosingPdf {
             row(CashStrings.reviewTransfers.tr(), money(-v.transfersMinor)),
             if (v.expensesMinor != 0 || v.expenses.isNotEmpty)
               row(ExpenseStrings.closingTitle.tr(), money(-v.expensesMinor)),
+            if (v.addedMinor != 0) row(CashStrings.inMoves.tr(), money(v.addedMinor)),
             if (v.doctorPayoutsMinor != 0)
               row(DoctorPayStrings.closingPaidToDoctors.tr(), money(-v.doctorPayoutsMinor)),
             pw.Divider(),

@@ -164,4 +164,24 @@ abstract class CashStrings {
   static const String transferPickTo = 'cash.help.transfer_pick_to';
   static const String transferNeedAmount = 'cash.help.transfer_amount';
   static const String transferNoDay = 'cash.help.transfer_no_day';
+  static const String inAction = 'cash.in.action';
+  static const String inHelp = 'cash.in.help';
+  static const String inFrom = 'cash.in.from';
+  static const String inSourceOwner = 'cash.in.source.owner';
+  static const String inSourceSafe = 'cash.in.source.safe';
+  static const String inSourceBank = 'cash.in.source.bank';
+  static const String inSourceChange = 'cash.in.source.change';
+  static const String inSourceOther = 'cash.in.source.other';
+  static const String inAmount = 'cash.in.amount';
+  static const String inReason = 'cash.in.reason';
+  static const String inReasonHelp = 'cash.in.reason_help';
+  static const String inReasonNeeded = 'cash.in.reason_needed';
+  static const String inSave = 'cash.in.save';
+  static const String inDone = 'cash.in.done';
+  static const String inMoves = 'cash.review.cash_in_moves';
+  static const String inConfirmTitle = 'cash.in.confirm_title';
+  static const String inConfirmLine = 'cash.in.confirm_line';
+  static const String inConfirmOk = 'cash.in.confirm_ok';
+  static const String inConfirmNo = 'cash.in.confirm_no';
+  static const String inConfirmNoBody = 'cash.in.confirm_no_body';
 }

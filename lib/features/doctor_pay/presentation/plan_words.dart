@@ -23,6 +23,9 @@ abstract final class PlanWords {
       PayPreset.salaryPercent => DoctorPayStrings.wordsSalaryPercent.tr(
         args: <String>[m(p.fixedMinor), pct],
       ),
+      PayPreset.salaryTarget => DoctorPayStrings.wordsSalaryTarget.tr(
+        args: <String>[m(p.fixedMinor), pct, m(p.targetMinor)],
+      ),
       PayPreset.guaranteePercent => DoctorPayStrings.wordsGuaranteePercent.tr(
         args: <String>[m(p.guaranteeMinor), pct],
       ),

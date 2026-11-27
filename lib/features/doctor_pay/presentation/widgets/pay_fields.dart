@@ -90,3 +90,51 @@ class AmountField extends StatelessWidget {
     onChanged: (Money? m) => onChanged(m?.minor ?? 0),
   );
 }
+
+/// A whole number from [min] to [max]; empty gives null (e.g. the month's pay day: empty = last day).
+class PayDayField extends StatefulWidget {
+  const PayDayField({
+    required this.initial,
+    required this.label,
+    required this.onChanged,
+    this.min = 1,
+    this.max = 28,
+    this.enabled = true,
+    super.key,
+  });
+
+  final int? initial;
+  final String label;
+  final ValueChanged<int?> onChanged;
+  final int min;
+  final int max;
+  final bool enabled;
+
+  @override
+  State<PayDayField> createState() => _PayDayFieldState();
+}
+
+class _PayDayFieldState extends State<PayDayField> {
+  late final TextEditingController _c = TextEditingController(
+    text: widget.initial == null ? '' : '${widget.initial}',
+  );
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AppTextField(
+    controller: _c,
+    kind: AppTextFieldKind.number,
+    label: widget.label,
+    enabled: widget.enabled,
+    ltr: true,
+    onChanged: (String v) {
+      final int? n = int.tryParse(v.trim());
+      widget.onChanged(n?.clamp(widget.min, widget.max));
+    },
+  );
+}

@@ -17,6 +17,10 @@ enum PayPreset {
   percentAfterLab('percent_after_lab'),
   perVisit('per_visit'),
   salaryPercent('salary_percent'),
+
+  /// A month salary plus a percent of what is above a month target (review C item 20). Stored as
+  /// `salary_percent` with `target_minor > 0`, so no server CHECK changes.
+  salaryTarget('salary_target'),
   guaranteePercent('guarantee_percent'),
   none('none'),
   custom('custom');
@@ -25,6 +29,22 @@ enum PayPreset {
   final String wire;
 
   static PayPreset of(String? v) => wireOf(values, (PayPreset x) => x.wire, v, custom);
+
+  /// The value written to `doctor_pay_plans.preset`.
+  String get stored => this == salaryTarget ? salaryPercent.wire : wire;
+}
+
+/// When a doctor is paid (review C item 20): reception is only offered a payout on that rhythm.
+enum PayEvery {
+  day('day'),
+  week('week'),
+  month('month'),
+  onRequest('on_request');
+
+  const PayEvery(this.wire);
+  final String wire;
+
+  static PayEvery of(String? v) => wireOf(values, (PayEvery x) => x.wire, v, onRequest);
 }
 
 /// When a share is earned: when the patient pays (default) or when the invoice is issued.
@@ -111,6 +131,9 @@ class PayPlan extends Equatable {
     this.assistValue = 0,
     this.showStatement = false,
     this.note,
+    this.payEvery = PayEvery.onRequest,
+    this.payDay,
+    this.targetMinor = 0,
   });
 
   final String id;
@@ -143,6 +166,17 @@ class PayPlan extends Equatable {
   final bool showStatement;
   final String? note;
 
+  /// When reception pays this doctor.
+  final PayEvery payEvery;
+
+  /// The day of the month a monthly doctor is paid (1–28); null = the month's last day.
+  final int? payDay;
+
+  /// The month target: the percent is earned only on what is above it ([PayPreset.salaryTarget]).
+  final int targetMinor;
+
+  bool get hasTarget => targetMinor > 0;
+
   /// Why the plan cannot be saved (a field name), or null.
   String? problem() {
     if (shareKind == ShareKind.percent && (shareValue < 0 || shareValue > 10000)) {
@@ -165,6 +199,9 @@ class PayPlan extends Equatable {
     }
     if (assistKind == ShareKind.percent && assistValue > 10000) {
       return 'assist_value';
+    }
+    if (targetMinor < 0 || (payDay != null && (payDay! < 1 || payDay! > 28))) {
+      return 'target_minor';
     }
     if ((note ?? '').length > 300) {
       return 'note';
@@ -191,6 +228,9 @@ class PayPlan extends Equatable {
     int? assistValue,
     bool? showStatement,
     String? note,
+    PayEvery? payEvery,
+    int? Function()? payDay,
+    int? targetMinor,
   }) => PayPlan(
     id: id ?? this.id,
     doctorId: doctorId,
@@ -211,6 +251,9 @@ class PayPlan extends Equatable {
     assistValue: assistValue ?? this.assistValue,
     showStatement: showStatement ?? this.showStatement,
     note: note ?? this.note,
+    payEvery: payEvery ?? this.payEvery,
+    payDay: payDay == null ? this.payDay : payDay(),
+    targetMinor: targetMinor ?? this.targetMinor,
   );
 
   @override
@@ -234,6 +277,9 @@ class PayPlan extends Equatable {
     assistValue,
     showStatement,
     note,
+    payEvery,
+    payDay,
+    targetMinor,
   ];
 }
 

@@ -23,6 +23,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
+import 'package:synapse/features/cash/presentation/widgets/cash_in_dialog.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/widgets/account_totals_section.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
@@ -88,6 +89,10 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
               currency: _currency,
             ),
           ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
+          child: CashInConfirmSection(currency: _currency),
+        ),
         Expanded(
           child: AppWatchBuilder<List<CashDayView>>(
             watch: () => widget.cash.watchDays(widget.cash.canOversee),

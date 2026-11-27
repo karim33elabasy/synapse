@@ -68,6 +68,19 @@ class StatementScreen extends StatelessWidget {
               primaryAction: st == null || f == null ? null : _actions(context, f, s, st),
             ),
             _PeriodBar(cubit: cubit, state: s),
+            if (st != null && st.targetMinor > 0)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
+                child: Text(
+                  DoctorPayStrings.stmtTargetProgress.tr(
+                    args: <String>[
+                      payMoney(st.targetReachedMinor, currency),
+                      payMoney(st.targetMinor, currency),
+                    ],
+                  ),
+                  style: context.type.body.copyWith(color: context.colors.textSecondary),
+                ),
+              ),
             const SizedBox(height: AppSizes.s16),
             if (!s.loaded || st == null)
               const Expanded(child: AppSkeleton(rows: 6))
@@ -262,6 +275,7 @@ class StatementScreen extends StatelessWidget {
     StatementLineKind.shiftFixed => (AppIcons.clock, c.info),
     StatementLineKind.dayFixed || StatementLineKind.monthFixed => (AppIcons.calendar, c.info),
     StatementLineKind.guaranteeTopUp => (AppIcons.checkCircle, c.info),
+    StatementLineKind.targetCommission => (AppIcons.add, c.success),
     StatementLineKind.adjustment => (AppIcons.edit, c.primary),
     StatementLineKind.payout => (AppIcons.wallet, c.textSecondary),
     StatementLineKind.advance => (AppIcons.money, c.warning),

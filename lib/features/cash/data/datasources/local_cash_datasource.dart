@@ -388,6 +388,70 @@ class LocalCashDatasource implements OpenCashDay {
     });
   }
 
+  /// Money put into this PC's open drawer (review C item 20): change, or cash from the owner, the
+  /// safe or the bank, with a reason. Insert-only; the owner confirms it later ([confirmCashIn]).
+  Future<String> cashIn({
+    required int amountMinor,
+    required String source,
+    required String reason,
+  }) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? row = (await tx.getAll(CashSql.openDayOfDevice, <Object?>[
+        identity.deviceId,
+      ])).firstOrNull;
+      if (row == null) {
+        throw const CashDayNotOpenFailure();
+      }
+      if (amountMinor <= 0) {
+        throw const ValidationFailure(field: 'amount', messageKey: CashStrings.errBadAmount);
+      }
+      final String why = reason.trim();
+      if (why.isEmpty || why.length > 200) {
+        throw const ValidationFailure(field: 'reason', messageKey: CashStrings.inReasonNeeded);
+      }
+      return tx.insert(Tables.cashIns, <String, Object?>{
+        'cash_day_id': row['id'],
+        'amount_minor': amountMinor,
+        'source': source,
+        'reason': why,
+        'moved_by': identity.memberId,
+        'moved_at': _stamp,
+      });
+    });
+  }
+
+  /// Money put into a drawer that the owner has not answered yet (newest first).
+  Stream<List<CashInRow>> watchCashInsToConfirm() => db
+      .watch(
+        'SELECT ci.id, ci.amount_minor, ci.source, ci.reason, ci.moved_at, '
+        "COALESCE(m.display_name, '') AS who FROM cash_ins ci "
+        'LEFT JOIN members m ON m.id = ci.moved_by '
+        'WHERE NOT EXISTS (SELECT 1 FROM cash_in_confirms k WHERE k.cash_in_id = ci.id) '
+        'ORDER BY ci.moved_at DESC LIMIT 50',
+      )
+      .map(
+        (List<DbRow> rows) => <CashInRow>[
+          for (final DbRow r in rows)
+            CashInRow(
+              id: r['id']! as String,
+              amountMinor: (r['amount_minor'] as num?)?.toInt() ?? 0,
+              source: (r['source'] as String?) ?? 'other',
+              reason: (r['reason'] as String?) ?? '',
+              movedAt: (r['moved_at'] as String?) ?? '',
+              who: (r['who'] as String?) ?? '',
+            ),
+        ],
+      );
+
+  /// The owner's answer: received it ([ok]) or not (kept and flagged for review).
+  Future<void> confirmCashIn(String cashInId, {required bool ok}) =>
+      db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.cashInConfirms, <String, Object?>{
+          'cash_in_id': cashInId,
+          'ok': ok ? 1 : 0,
+        });
+      });
+
   Future<String> transfer(TransferParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final DbRow? row = (await tx.getAll(CashSql.openDayOfDevice, <Object?>[

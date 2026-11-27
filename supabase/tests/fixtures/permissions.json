@@ -840,6 +840,44 @@
         "room_assistant": false,
         "cashier": false
       }
+    },
+    "doctors.pay_orders": {
+      "group": "cash",
+      "requires": [
+        "doctors.pay"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "cash.cash_in": {
+      "group": "cash",
+      "requires": [
+        "cash.manage"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
     }
   }
 }

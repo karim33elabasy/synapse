@@ -16,6 +16,10 @@ class CashFactory {
     this.loadAccountTotals,
     this.canManage = false,
     this.canOversee = false,
+    this.canCashIn = false,
+    this.cashIn,
+    this.watchCashInsToConfirm,
+    this.confirmCashIn,
   });
 
   final CashDayCubit Function() createCubit;
@@ -36,6 +40,16 @@ class CashFactory {
 
   /// `cash.oversee`: reverse a transfer, close another PC's day.
   final bool canOversee;
+
+  /// `cash.cash_in`: put money into this PC's drawer with a reason (review C item 20).
+  final bool canCashIn;
+
+  /// Records money put into the drawer; a failure's message key, or null.
+  final Future<String?> Function(int amountMinor, String source, String reason)? cashIn;
+
+  /// Money put into drawers that the owner has not answered (`cash.oversee`).
+  final Stream<List<CashInRow>> Function()? watchCashInsToConfirm;
+  final Future<void> Function(String id, {required bool ok})? confirmCashIn;
 }
 
 /// The factory the route provides, or null when it does not (tests of one screen).

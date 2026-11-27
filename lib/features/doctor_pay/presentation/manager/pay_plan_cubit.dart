@@ -131,6 +131,7 @@ class PayPlanCubit extends Cubit<PayPlanState> {
     if (p.shareKind == ShareKind.percent) PresetField.percent: p.shareValue,
     if (p.shareKind == ShareKind.amount) PresetField.visitAmount: p.shareValue,
     if (p.guaranteeKind == PeriodKind.day) PresetField.dayGuarantee: p.guaranteeMinor,
+    if (p.hasTarget) PresetField.monthTarget: p.targetMinor,
   };
 
   /// Every change goes through here: the preview is worked out again by the calculator.

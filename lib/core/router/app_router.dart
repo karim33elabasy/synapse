@@ -25,6 +25,8 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/failure_mapper.dart';
+import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
 import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/domain/clinic_day.dart';
@@ -2338,6 +2340,22 @@ abstract class AppRouter {
     return CashFactory(
       canManage: lock && _can(context, Permission.cashManage),
       canOversee: lock && _can(context, Permission.cashOversee),
+      canCashIn: lock && _can(context, Permission.cashCashIn),
+      cashIn: (int amount, String source, String reason) async {
+        try {
+          await getIt<LocalCashDatasource>().cashIn(
+            amountMinor: amount,
+            source: source,
+            reason: reason,
+          );
+          return null;
+        } catch (e, trace) {
+          return FailureMapper.map(e, trace).messageKey;
+        }
+      },
+      watchCashInsToConfirm: () => getIt<LocalCashDatasource>().watchCashInsToConfirm(),
+      confirmCashIn: (String id, {required bool ok}) =>
+          getIt<LocalCashDatasource>().confirmCashIn(id, ok: ok),
       createCubit: () => CashDayCubit(
         member: member,
         watchOpenDay: getIt(),

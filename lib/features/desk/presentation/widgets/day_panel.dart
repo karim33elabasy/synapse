@@ -24,6 +24,7 @@ import 'package:synapse/features/cash/presentation/cash_labels.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/manager/cash_day_cubit.dart';
 import 'package:synapse/features/cash/presentation/widgets/open_day_dialog.dart';
+import 'package:synapse/features/cash/presentation/widgets/cash_in_dialog.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_sheet.dart';
@@ -214,6 +215,15 @@ class MoneyCard extends StatelessWidget {
                           variant: AppButtonVariant.soft,
                           icon: AppIcons.add,
                           onPressed: onRecordExpense,
+                        ),
+                      if (readCashFactory(context)?.canCashIn ?? false)
+                        AppButton(
+                          key: const ValueKey<String>('money_cash_in'),
+                          label: CashStrings.inAction.tr(),
+                          help: CashStrings.inHelp.tr(),
+                          variant: AppButtonVariant.soft,
+                          icon: AppIcons.add,
+                          onPressed: () => showCashInDialog(context),
                         ),
                       if (canManage) ...<Widget>[
                         AppButton(

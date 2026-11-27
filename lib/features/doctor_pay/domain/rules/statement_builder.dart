@@ -59,6 +59,7 @@ class StatementBuilder {
     StatementLineKind.dayFixed,
     StatementLineKind.monthFixed,
     StatementLineKind.guaranteeTopUp,
+    StatementLineKind.targetCommission,
     StatementLineKind.adjustment,
     StatementLineKind.advanceRecovery,
     StatementLineKind.advance,
@@ -92,7 +93,25 @@ class StatementBuilder {
 
     final List<_Entry> entries = <_Entry>[];
     final Map<String, int> earnedOn = <String, int>{};
+    // A target plan (review C item 20): the shares count only above the month target, so they are
+    // gathered per month and one line is added on the month's last day.
+    final Map<String, ({int shares, int base, String planId})> targetMonths =
+        <String, ({int shares, int base, String planId})>{};
+    final Set<String> targetPlans = <String>{
+      for (final PayPlan p in plans)
+        if (p.hasTarget) p.id,
+    };
     for (final Earning e in earnings) {
+      if (e.role == EarnerRole.doctor && targetPlans.contains(e.planId)) {
+        final String m = PayDay.monthStart(e.earnedOn);
+        final ({int shares, int base, String planId})? t = targetMonths[m];
+        targetMonths[m] = (
+          shares: (t?.shares ?? 0) + e.shareMinor,
+          base: (t?.base ?? 0) + e.baseMinor - e.costMinor - e.feeMinor,
+          planId: e.planId,
+        );
+        continue;
+      }
       final StatementLineKind kind = e.source == EarningSource.costLink
           ? StatementLineKind.costAdjust
           : (e.source.isTakeBack ? StatementLineKind.takeBack : StatementLineKind.share);
@@ -180,6 +199,24 @@ class StatementBuilder {
               ofCount: days,
             ),
           );
+        }
+        final ({int shares, int base, String planId})? t = targetMonths[m];
+        final PayPlan? targetPlan = plans.where((PayPlan p) => p.id == t?.planId).firstOrNull;
+        if (t != null && targetPlan != null && end.compareTo(to) <= 0) {
+          final int over =
+              t.shares - PayMath.ratio(targetPlan.targetMinor * targetPlan.shareValue, 10000);
+          if (over > 0) {
+            entries.add(
+              _Entry(
+                end,
+                StatementLineKind.targetCommission,
+                over,
+                planId: targetPlan.id,
+                count: t.base,
+                ofCount: targetPlan.targetMinor,
+              ),
+            );
+          }
         }
         final PayPlan? atEnd = planOn(end);
         if (end.compareTo(to) <= 0 && atEnd != null && atEnd.guaranteeKind == PeriodKind.month) {
@@ -306,7 +343,7 @@ class StatementBuilder {
             StatementLineKind.dayFixed ||
             StatementLineKind.monthFixed:
           fixed += x.amount;
-        case StatementLineKind.guaranteeTopUp:
+        case StatementLineKind.guaranteeTopUp || StatementLineKind.targetCommission:
           topUp += x.amount;
         case StatementLineKind.advanceRecovery:
           recovered += x.recovered;
@@ -330,6 +367,8 @@ class StatementBuilder {
       openingMinor: opening,
       closingMinor: running,
       lines: lines,
+      targetReachedMinor: targetMonths[PayDay.monthStart(to)]?.base ?? 0,
+      targetMinor: planOn(to)?.targetMinor ?? 0,
       sharesMinor: shares,
       fixedMinor: fixed,
       topUpMinor: topUp,

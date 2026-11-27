@@ -91,6 +91,12 @@ abstract class Tables {
   static const String doctorShiftsWorked = 'doctor_shifts_worked';
   static const String doctorEarnings = 'doctor_earnings';
   static const String doctorMoney = 'doctor_money';
+  // Phase 4 (review C items 18, 20): pay orders merge through merge_row; cash-ins, their owner
+  // confirmations and late bill photos are insert-only.
+  static const String doctorPayOrders = 'doctor_pay_orders';
+  static const String cashIns = 'cash_ins';
+  static const String cashInConfirms = 'cash_in_confirms';
+  static const String expenseAttachments = 'expense_attachments';
   // Growth engine (specs/016). Tags, opportunities and engagement settings merge through merge_row;
   // conversations and channel connections take only a few columns from devices (merge_row); contact tags
   // go through tag_contact / untag_contact; messages only as manual ones (record_manual_message).
@@ -206,6 +212,10 @@ abstract class Tables {
     doctorShiftsWorked,
     doctorEarnings,
     doctorMoney,
+    doctorPayOrders,
+    cashIns,
+    cashInConfirms,
+    expenseAttachments,
     channelConnections,
     conversations,
     messages,

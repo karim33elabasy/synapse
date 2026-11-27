@@ -246,6 +246,7 @@ class CashDayView extends Equatable {
     this.expensesMinor = 0,
     this.expenses = const <DayExpense>[],
     this.doctorPayoutsMinor = 0,
+    this.addedMinor = 0,
     required this.methods,
     required this.transfers,
     required this.lateCount,
@@ -271,6 +272,9 @@ class CashDayView extends Equatable {
   /// (specs/015).
   final int doctorPayoutsMinor;
 
+  /// Money put into the drawer during the day (review C item 20).
+  final int addedMinor;
+
   /// Every method used on the day, cash included.
   final List<MethodTotal> methods;
   final List<CashTransfer> transfers;
@@ -284,7 +288,8 @@ class CashDayView extends Equatable {
       cashOutMinor -
       transfersMinor -
       expensesMinor -
-      doctorPayoutsMinor;
+      doctorPayoutsMinor +
+      addedMinor;
 
   @override
   List<Object?> get props => <Object?>[
@@ -297,6 +302,7 @@ class CashDayView extends Equatable {
     expensesMinor,
     expenses,
     doctorPayoutsMinor,
+    addedMinor,
     methods,
     transfers,
     lateCount,
@@ -500,4 +506,28 @@ class DayExpense extends Equatable {
     paidTo,
     isReversal,
   ];
+}
+
+/// Money put into a drawer, waiting for the owner's answer (review C item 20).
+class CashInRow extends Equatable {
+  const CashInRow({
+    required this.id,
+    required this.amountMinor,
+    required this.source,
+    required this.reason,
+    required this.movedAt,
+    required this.who,
+  });
+
+  final String id;
+  final int amountMinor;
+
+  /// `owner`, `safe`, `bank`, `change` or `other`.
+  final String source;
+  final String reason;
+  final String movedAt;
+  final String who;
+
+  @override
+  List<Object?> get props => <Object?>[id, amountMinor, source, reason, movedAt, who];
 }

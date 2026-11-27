@@ -74,7 +74,7 @@ class LocalDoctorPayDatasource {
   Future<void> savePlan(PayPlan p) => _upsert(Tables.doctorPayPlans, p.id, <String, Object?>{
     DoctorPayPlansCols.doctorId: p.doctorId,
     DoctorPayPlansCols.validFrom: p.validFrom,
-    DoctorPayPlansCols.preset: p.preset.wire,
+    DoctorPayPlansCols.preset: p.preset.stored,
     DoctorPayPlansCols.basis: p.basis.wire,
     DoctorPayPlansCols.fixedKind: p.fixedKind.wire,
     DoctorPayPlansCols.fixedMinor: p.fixedMinor,
@@ -90,6 +90,9 @@ class LocalDoctorPayDatasource {
     DoctorPayPlansCols.assistValue: p.assistValue,
     DoctorPayPlansCols.showStatement: p.showStatement ? 1 : 0,
     DoctorPayPlansCols.note: (p.note ?? '').trim().isEmpty ? null : p.note!.trim(),
+    DoctorPayPlansCols.payEvery: p.payEvery.wire,
+    DoctorPayPlansCols.payDay: p.payDay,
+    DoctorPayPlansCols.targetMinor: p.hasTarget ? p.targetMinor : 0,
   });
 
   Future<void> saveRule(PayRule r) => _upsert(Tables.doctorPayRules, r.id, <String, Object?>{

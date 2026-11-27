@@ -80,4 +80,10 @@ abstract class QueueMovesCols {
 
   /// For `step_undone`: the step row it reverted.
   static const String undoes = 'undoes';
+
+  /// One id shared by every row one desk action wrote (review E item 11).
+  static const String actionId = 'action_id';
+
+  /// For `step_undone` rows of an action undo: the action it reverted (the server lets it happen once).
+  static const String undoesAction = 'undoes_action';
 }

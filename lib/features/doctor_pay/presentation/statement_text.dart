@@ -55,6 +55,10 @@ class StatementLineText {
         args: <String>['${l.count}', '${l.ofCount}'],
       ),
       StatementLineKind.guaranteeTopUp => words.t(DoctorPayStrings.kindTopUp),
+      StatementLineKind.targetCommission => words.t(
+        DoctorPayStrings.kindTargetCommission,
+        args: <String>[m(l.count), m(l.ofCount)],
+      ),
       StatementLineKind.adjustment => words.t(DoctorPayStrings.kindAdjustment),
       StatementLineKind.payout => words.t(DoctorPayStrings.kindPayout),
       StatementLineKind.advance => words.t(DoctorPayStrings.kindAdvance),

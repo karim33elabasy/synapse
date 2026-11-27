@@ -273,6 +273,41 @@ class DoctorPayCalculator {
       fixedMinor: fixed,
       topUpMinor: topUp,
       monthlyMinor: plan.fixedKind == PeriodKind.month ? plan.fixedMinor : 0,
+      target: plan.hasTarget,
+    );
+  }
+
+  /// [day] over [workDays] working days: the salary, a month guarantee and a target's percent
+  /// worked out the way the statement does at the month's end.
+  PayMonthPreview month(PayPlan plan, SampleDay sample, PayPreview day, int workDays) {
+    final int days = workDays < 0 ? 0 : workDays;
+    int base = 0;
+    for (int i = 0; i < sample.lines.length && i < day.lines.length; i++) {
+      final SampleLine s = sample.lines[i];
+      final PreviewLine l = day.lines[i];
+      if (l.rate != null) {
+        base += s.qty * s.unitPriceMinor - s.discountMinor - l.costMinor - l.feeMinor;
+      }
+    }
+    base *= days;
+    final int salary = plan.fixedKind == PeriodKind.month ? plan.fixedMinor : 0;
+    int commission = 0;
+    if (plan.hasTarget) {
+      final int over =
+          day.sharesMinor * days - PayMath.ratio(plan.targetMinor * plan.shareValue, 10000);
+      commission = over > 0 ? over : 0;
+    }
+    final int earned = day.totalMinor * days + salary + commission;
+    final int guarantee = plan.guaranteeKind == PeriodKind.month ? plan.guaranteeMinor : 0;
+    return PayMonthPreview(
+      days: days,
+      dayMinor: day.totalMinor,
+      salaryMinor: salary,
+      baseMinor: base,
+      targetMinor: plan.targetMinor,
+      commissionMinor: commission,
+      topUpMinor: guarantee > earned ? guarantee - earned : 0,
+      guaranteeMinor: guarantee,
     );
   }
 

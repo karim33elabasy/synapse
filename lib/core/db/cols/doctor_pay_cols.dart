@@ -22,6 +22,9 @@ abstract class DoctorPayPlansCols {
   static const String assistValue = 'assist_value';
   static const String showStatement = 'show_statement';
   static const String note = 'note';
+  static const String payEvery = 'pay_every';
+  static const String payDay = 'pay_day';
+  static const String targetMinor = 'target_minor';
 }
 
 /// `doctor_pay_rules` (specs/015): a share override per service, category or branch (merge_row).

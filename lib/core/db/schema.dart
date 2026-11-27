@@ -17,6 +17,7 @@ import 'package:synapse/core/db/cols/device_settings_cols.dart';
 import 'package:synapse/core/db/cols/devices_cols.dart';
 import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
+import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
@@ -728,6 +729,8 @@ const Schema appSchema = Schema(<Table>[
     Column.text(QueueMovesCols.at),
     Column.text(QueueMovesCols.snapshot),
     Column.text(QueueMovesCols.undoes),
+    Column.text(QueueMovesCols.actionId),
+    Column.text(QueueMovesCols.undoesAction),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
   ], trackMetadata: true),
@@ -1287,6 +1290,7 @@ const Schema appSchema = Schema(<Table>[
     ],
   ),
   ...doctorPayTables,
+  ...phase4Tables,
   ...engineTables,
   ...adTables,
   ...growthReportTables,
@@ -1585,6 +1589,9 @@ const List<Table> doctorPayTables = <Table>[
       Column.integer(DoctorPayPlansCols.assistValue),
       Column.integer(DoctorPayPlansCols.showStatement),
       Column.text(DoctorPayPlansCols.note),
+      Column.text(DoctorPayPlansCols.payEvery),
+      Column.integer(DoctorPayPlansCols.payDay),
+      Column.integer(DoctorPayPlansCols.targetMinor),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -1698,4 +1705,51 @@ const List<Table> doctorPayTables = <Table>[
       Index('doctor_money_day', <IndexedColumn>[IndexedColumn(DoctorMoneyCols.cashDayId)]),
     ],
   ),
+];
+
+/// Phase 4 (review C items 18, 20): pay orders merge; cash-ins, confirmations and late bill photos are
+/// insert-only.
+const List<Table> phase4Tables = <Table>[
+  Table(Tables.doctorPayOrders, <Column>[
+    Column.text(DoctorPayOrdersCols.branchId),
+    Column.text(DoctorPayOrdersCols.doctorId),
+    Column.text(DoctorPayOrdersCols.kind),
+    Column.text(DoctorPayOrdersCols.periodFrom),
+    Column.text(DoctorPayOrdersCols.periodTo),
+    Column.integer(DoctorPayOrdersCols.amountMinor),
+    Column.text(DoctorPayOrdersCols.assignTo),
+    Column.text(DoctorPayOrdersCols.assigneeRoleId),
+    Column.text(DoctorPayOrdersCols.assigneeMemberId),
+    Column.text(DoctorPayOrdersCols.status),
+    Column.text(DoctorPayOrdersCols.moneyId),
+    Column.text(DoctorPayOrdersCols.note),
+    Column.text(DoctorPayOrdersCols.doneBy),
+    Column.text(DoctorPayOrdersCols.doneAt),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.cashIns, <Column>[
+    Column.text(CashInsCols.cashDayId),
+    Column.integer(CashInsCols.amountMinor),
+    Column.text(CashInsCols.source),
+    Column.text(CashInsCols.reason),
+    Column.text(CashInsCols.movedBy),
+    Column.text(CashInsCols.movedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.cashInConfirms, <Column>[
+    Column.text(CashInConfirmsCols.cashInId),
+    Column.integer(CashInConfirmsCols.ok),
+    Column.text(CashInConfirmsCols.note),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(Tables.expenseAttachments, <Column>[
+    Column.text(ExpenseAttachmentsCols.expenseId),
+    Column.text(ExpenseAttachmentsCols.path),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
 ];

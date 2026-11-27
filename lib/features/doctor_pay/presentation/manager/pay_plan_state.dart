@@ -15,7 +15,15 @@ class SampleSettings extends Equatable {
     this.procedureMinor = 200000,
     this.labMinor = 60000,
     this.shifts = 1,
+    this.workDays = 26,
+    this.month = false,
   });
+
+  /// Working days in a month, for the month view.
+  final int workDays;
+
+  /// The preview shows the month instead of one day.
+  final bool month;
 
   final int checkups;
   final int checkupMinor;
@@ -38,16 +46,28 @@ class SampleSettings extends Equatable {
     int? procedureMinor,
     int? labMinor,
     int? shifts,
+    int? workDays,
+    bool? month,
   }) => SampleSettings(
     checkups: checkups ?? this.checkups,
     checkupMinor: checkupMinor ?? this.checkupMinor,
     procedureMinor: procedureMinor ?? this.procedureMinor,
     labMinor: labMinor ?? this.labMinor,
     shifts: shifts ?? this.shifts,
+    workDays: workDays ?? this.workDays,
+    month: month ?? this.month,
   );
 
   @override
-  List<Object?> get props => <Object?>[checkups, checkupMinor, procedureMinor, labMinor, shifts];
+  List<Object?> get props => <Object?>[
+    checkups,
+    checkupMinor,
+    procedureMinor,
+    labMinor,
+    shifts,
+    workDays,
+    month,
+  ];
 }
 
 /// Why Save cannot save, in the order it is checked.

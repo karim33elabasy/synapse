@@ -72,7 +72,13 @@ class PayPlanScreen extends StatelessWidget {
                               style: context.type.body.copyWith(color: context.colors.danger),
                             ),
                           PresetSection(state: s, cubit: cubit, currency: currency),
-                          if (s.chosen) PreviewSection(state: s, cubit: cubit, currency: currency),
+                          if (s.chosen)
+                            PreviewSection(
+                              state: s,
+                              cubit: cubit,
+                              currency: currency,
+                              doctorName: lookups.doctorName,
+                            ),
                           AdvancedSection(
                             state: s,
                             cubit: cubit,

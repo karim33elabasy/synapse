@@ -223,7 +223,11 @@ class PayPreview extends Equatable {
     required this.fixedMinor,
     required this.topUpMinor,
     required this.monthlyMinor,
+    this.target = false,
   });
+
+  /// A target plan: the shares count only in the month view, above the target.
+  final bool target;
 
   final List<PreviewLine> lines;
   final int sharesMinor;
@@ -237,8 +241,62 @@ class PayPreview extends Equatable {
   /// A month's fixed amount (shown beside the day, not in it).
   final int monthlyMinor;
 
-  int get totalMinor => sharesMinor + fixedMinor + topUpMinor;
+  int get totalMinor => (target ? 0 : sharesMinor) + fixedMinor + topUpMinor;
 
   @override
-  List<Object?> get props => <Object?>[lines, sharesMinor, fixedMinor, topUpMinor, monthlyMinor];
+  List<Object?> get props => <Object?>[
+    lines,
+    sharesMinor,
+    fixedMinor,
+    topUpMinor,
+    monthlyMinor,
+    target,
+  ];
+}
+
+/// The sample day over a month (review C item 6): the day × working days, the salary, a month
+/// guarantee and a target's percent, so salary, month-guarantee and target plans can be judged.
+class PayMonthPreview extends Equatable {
+  const PayMonthPreview({
+    required this.days,
+    required this.dayMinor,
+    required this.salaryMinor,
+    required this.baseMinor,
+    required this.targetMinor,
+    required this.commissionMinor,
+    required this.topUpMinor,
+    required this.guaranteeMinor,
+  });
+
+  final int days;
+
+  /// What one day earns (without a target plan's shares).
+  final int dayMinor;
+  final int salaryMinor;
+
+  /// A target plan: what came in over the month (the share base) and the target.
+  final int baseMinor;
+  final int targetMinor;
+
+  /// A target plan: the percent of what is above the target.
+  final int commissionMinor;
+
+  /// What a month guarantee adds.
+  final int topUpMinor;
+  final int guaranteeMinor;
+
+  int get daysMinor => dayMinor * days;
+  int get totalMinor => daysMinor + salaryMinor + commissionMinor + topUpMinor;
+
+  @override
+  List<Object?> get props => <Object?>[
+    days,
+    dayMinor,
+    salaryMinor,
+    baseMinor,
+    targetMinor,
+    commissionMinor,
+    topUpMinor,
+    guaranteeMinor,
+  ];
 }

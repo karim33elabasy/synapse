@@ -224,6 +224,7 @@ class _CloseDaySheetState extends State<CloseDaySheet> {
       line(CashStrings.reviewCashOut.tr(), view.cashOutMinor),
       line(CashStrings.reviewTransfers.tr(), -view.transfersMinor),
       DayExpensesLines(view: view, fmt: _fmt),
+      if (view.addedMinor != 0) line(CashStrings.inMoves.tr(), view.addedMinor),
       if (view.doctorPayoutsMinor != 0)
         line(DoctorPayStrings.closingPaidToDoctors.tr(), -view.doctorPayoutsMinor),
       const Divider(),
