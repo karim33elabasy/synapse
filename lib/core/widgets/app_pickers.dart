@@ -5,7 +5,6 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
-import 'package:synapse/core/utils/time_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
@@ -174,78 +173,4 @@ class _DatePickerState extends State<_DatePicker> {
       ),
     );
   }
-}
-
-/// Times of day as a grid of chips every [step] minutes, grouped by part of the day. Returns
-/// minutes since midnight, or null when closed.
-Future<int?> showAppTimePicker(BuildContext context, {int? initial, int step = 15}) {
-  return showDialog<int>(
-    context: context,
-    barrierColor: context.colors.scrim,
-    builder: (BuildContext dialog) {
-      final AppColors c = context.colors;
-      String label(int m) =>
-          TimeInput.clock(m, amLabel: TimeStrings.am.tr(), pmLabel: TimeStrings.pm.tr());
-      final List<(String, int, int)> parts = <(String, int, int)>[
-        (TimeStrings.partMorning, 6 * 60, 12 * 60),
-        (TimeStrings.partAfternoon, 12 * 60, 17 * 60),
-        (TimeStrings.partEvening, 17 * 60, 24 * 60),
-        (TimeStrings.partNight, 0, 6 * 60),
-      ];
-      return AppDialog(
-        title: TimeStrings.pickTime.tr(),
-        body: SizedBox(
-          width: 520,
-          height: 420,
-          child: ListView(
-            children: <Widget>[
-              for (final (String name, int from, int to) in parts) ...<Widget>[
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(top: AppSizes.s8, bottom: AppSizes.s4),
-                  child: Text(name.tr(), style: context.type.label),
-                ),
-                Wrap(
-                  spacing: AppSizes.s4,
-                  runSpacing: AppSizes.s4,
-                  children: <Widget>[
-                    for (int m = from; m < to; m += step)
-                      AppPressable(
-                        key: ValueKey<String>('time_$m'),
-                        radius: AppSizes.rSm,
-                        onPressed: () => Navigator.of(dialog).pop(m),
-                        builder: (BuildContext _, PressState s) => Container(
-                          width: 76,
-                          padding: const EdgeInsets.symmetric(vertical: AppSizes.s8),
-                          alignment: Alignment.center,
-                          decoration: BoxDecoration(
-                            color: m == initial
-                                ? c.primary
-                                : (s.hovered ? c.surfaceSunken : c.surface),
-                            borderRadius: BorderRadius.circular(AppSizes.rSm),
-                            border: Border.all(color: m == initial ? c.primary : c.border),
-                          ),
-                          child: Text(
-                            label(m),
-                            style: context.type.caption.copyWith(
-                              color: m == initial ? c.onPrimary : c.textPrimary,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ],
-          ),
-        ),
-        actions: <Widget>[
-          AppButton(
-            label: CommonStrings.back.tr(),
-            variant: AppButtonVariant.ghost,
-            onPressed: () => Navigator.of(dialog).pop(),
-          ),
-        ],
-      );
-    },
-  );
 }

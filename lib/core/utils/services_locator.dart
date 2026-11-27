@@ -105,6 +105,7 @@ import 'package:synapse/core/tts/domain/tts_repo.dart';
 import 'package:synapse/core/tts/domain/tts_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/app_logger.dart';
+import 'package:synapse/core/utils/clinic_hours_watcher.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/member_language.dart';
@@ -423,6 +424,7 @@ Future<void> setupLocator({
   await getIt<NumberingService>().reconcile();
   await getIt<NumberingService>().reconcileMoney();
   getIt<ClinicRulesWatcher>().start();
+  getIt<ClinicHoursWatcher>().start();
   getIt<AppConfigWatcher>().start();
   getIt<ClashWatcher>().start();
   // Media opened in the system's app last time is not kept (specs/016 T027).
@@ -995,6 +997,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
+  getIt.registerLazySingleton(() => ClinicHoursWatcher(db: getIt()));
   getIt.registerLazySingleton(() => AppConfigWatcher(database: getIt()));
   // slice 010 booking
   getIt.registerLazySingleton(

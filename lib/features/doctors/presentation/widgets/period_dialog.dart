@@ -245,6 +245,9 @@ class _PeriodFormState extends State<_PeriodForm> {
                     label: DoctorsStrings.periodEnd.tr(),
                     help: DoctorsStrings.infoPeriodEnd.tr(),
                     description: DoctorsStrings.descPeriodEnd.tr(),
+                    // «11» after a 5 pm start is 11 pm, not 11 am.
+                    window: _starts == null ? null : (start: _starts!, end: _starts! + 12 * 60),
+                    anchor: _starts,
                     onChanged: (int? m) => setState(() => _ends = m),
                   ),
                 ),

@@ -2,14 +2,17 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/utils/time_input.dart';
+import 'package:synapse/core/widgets/app_clock_picker.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/core/widgets/app_pickers.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 
-/// A time of day typed as `HH:MM`. Read when the field loses focus or Enter is pressed: rounded to
-/// five minutes and shown as a 12-hour clock with the marker of the language. A value that is not a
-/// time keeps the text and shows the message under the field.
+/// A time of day typed the way reception types it (phase 2, review B item 5): «7», «7م», «730», «7:30», «19»,
+/// «٧ونص». A bare hour is placed inside [window] (the doctor's hours), else the clinic's usual hours, so «7»
+/// is 7 in the evening for an evening clinic; the field says how it read it («= 7:00 م (بالليل)») while
+/// typing and shows the clock form once committed (leaving the field or Enter). A value that is not a time
+/// keeps the text and shows the message under the field. The clock button opens a picker with [suggestions]
+/// (the doctor's start and end, now) and hours, ص / م and minutes.
 class AppTimeField extends StatefulWidget {
   const AppTimeField({
     required this.onChanged,
@@ -18,6 +21,9 @@ class AppTimeField extends StatefulWidget {
     this.help,
     this.description,
     this.autofocus = false,
+    this.window,
+    this.anchor,
+    this.suggestions = const <TimeSuggestion>[],
     super.key,
   });
 
@@ -31,6 +37,15 @@ class AppTimeField extends StatefulWidget {
   final String? description;
   final bool autofocus;
 
+  /// The hours this time belongs to (the doctor's day); null uses the clinic's usual hours.
+  final ({int start, int end})? window;
+
+  /// When 7:00 and 19:00 both fit [window], the one nearest this minute wins (an end field passes its start).
+  final int? anchor;
+
+  /// Ready-made times offered at the top of the picker.
+  final List<TimeSuggestion> suggestions;
+
   @override
   State<AppTimeField> createState() => _AppTimeFieldState();
 }
@@ -40,9 +55,40 @@ class _AppTimeFieldState extends State<AppTimeField> {
   late final FocusNode _focus = FocusNode()..addListener(_onFocus);
   String? _errorKey;
 
+  /// How the text being typed was read, shown under the field until it is committed.
+  String? _echo;
+
+  @override
+  void didUpdateWidget(AppTimeField old) {
+    super.didUpdateWidget(old);
+    // A value set from outside (a prefilled day, a reset) replaces the text unless the person is typing.
+    if (widget.value != old.value && !_focus.hasFocus) {
+      final int? parsed = _parse(_controller.text);
+      if (parsed != widget.value) {
+        _controller.text = _shown(widget.value);
+        _echo = null;
+        _errorKey = null;
+      }
+    }
+  }
+
+  int? _parse(String text) =>
+      TimeInput.parseSmart(text.trim(), window: widget.window, anchor: widget.anchor);
+
   String _shown(int? minutes) => minutes == null
       ? ''
       : TimeInput.clock(minutes, amLabel: TimeStrings.am.tr(), pmLabel: TimeStrings.pm.tr());
+
+  /// «7:00 م (بالليل)».
+  String _read(int minutes) {
+    final String part = switch (TimeInput.partOf(minutes)) {
+      PartOfClock.morning => TimeStrings.partMorning,
+      PartOfClock.afternoon => TimeStrings.partAfternoon,
+      PartOfClock.evening => TimeStrings.partEvening,
+      PartOfClock.night => TimeStrings.partNight,
+    }.tr();
+    return TimeStrings.readAs.tr(args: <String>[_shown(minutes), part]);
+  }
 
   void _onFocus() {
     if (!_focus.hasFocus) {
@@ -53,7 +99,8 @@ class _AppTimeFieldState extends State<AppTimeField> {
   /// A complete, valid time is reported while typing, so a save that follows at once reads it. The text
   /// is only reshaped to the clock form on commit (leaving the field or Enter).
   void _live(String text) {
-    final int? minutes = TimeInput.parse(text.trim());
+    final int? minutes = _parse(text);
+    setState(() => _echo = minutes == null ? null : _read(minutes));
     if (minutes != null) {
       widget.onChanged(minutes);
     }
@@ -62,17 +109,24 @@ class _AppTimeFieldState extends State<AppTimeField> {
   void _commit() {
     final String text = _controller.text.trim();
     if (text.isEmpty) {
-      setState(() => _errorKey = null);
+      setState(() {
+        _errorKey = null;
+        _echo = null;
+      });
       widget.onChanged(null);
       return;
     }
-    final int? minutes = TimeInput.parse(text);
+    final int? minutes = _parse(text);
     if (minutes == null) {
-      setState(() => _errorKey = TimeStrings.invalid);
+      setState(() {
+        _errorKey = TimeStrings.invalid;
+        _echo = null;
+      });
       return;
     }
     setState(() {
       _errorKey = null;
+      _echo = null;
       _controller.text = _shown(minutes);
     });
     widget.onChanged(minutes);
@@ -94,6 +148,7 @@ class _AppTimeFieldState extends State<AppTimeField> {
       label: widget.label,
       help: widget.help,
       description: widget.description,
+      hint: _echo,
       ltr: true,
       autofocus: widget.autofocus,
       errorText: _errorKey?.tr(),
@@ -104,15 +159,18 @@ class _AppTimeFieldState extends State<AppTimeField> {
         icon: AppIcons.clock,
         tooltip: TimeStrings.pickTime.tr(),
         onPressed: () async {
-          final int? m = await showAppTimePicker(
+          final int? m = await showAppClockPicker(
             context,
-            initial: TimeInput.parse(_controller.text.trim()),
+            initial: _parse(_controller.text) ?? widget.value,
+            window: widget.window,
+            suggestions: widget.suggestions,
           );
           if (m == null || !mounted) {
             return;
           }
           setState(() {
             _errorKey = null;
+            _echo = null;
             _controller.text = _shown(m);
           });
           widget.onChanged(m);

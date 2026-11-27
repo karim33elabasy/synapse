@@ -8,12 +8,14 @@ import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_clock_picker.dart';
 import 'package:synapse/core/widgets/app_date_field.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -60,6 +62,24 @@ Future<void> showShiftChange(
 
 class ShiftChangeSheet extends StatelessWidget {
   const ShiftChangeSheet({super.key});
+
+  /// The doctor's scheduled hours that day, a little wider (late arrivals, staying late): «7» lands in them.
+  ({int start, int end})? _window(ShiftChangeState s) =>
+      s.hasHours ? (start: s.shiftStarts! - 60, end: s.shiftEnds! + 4 * 60) : null;
+
+  /// The doctor's start and end, and now (today), at the top of the clock picker.
+  List<TimeSuggestion> _suggestions(ShiftChangeState s) => <TimeSuggestion>[
+    if (s.hasHours) ...<TimeSuggestion>[
+      TimeSuggestion(
+        label: TimeStrings.suggestStart.tr(args: <String>[clockText(s.shiftStarts!)]),
+        minutes: s.shiftStarts!,
+      ),
+      TimeSuggestion(
+        label: TimeStrings.suggestEnd.tr(args: <String>[clockText(s.shiftEnds! % 1440)]),
+        minutes: s.shiftEnds! % 1440,
+      ),
+    ],
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -148,6 +168,9 @@ class ShiftChangeSheet extends StatelessWidget {
                       key: ValueKey<String>('shift_change_start_${s.day}_${s.loaded}'),
                       label: DoctorsStrings.shiftStarts.tr(),
                       value: s.startMin,
+                      window: _window(s),
+                      anchor: s.shiftStarts,
+                      suggestions: _suggestions(s),
                       onChanged: cubit.setStart,
                     ),
                   ),
@@ -156,6 +179,9 @@ class ShiftChangeSheet extends StatelessWidget {
                       key: ValueKey<String>('shift_change_end_${s.day}_${s.loaded}'),
                       label: DoctorsStrings.shiftEnds.tr(),
                       value: s.endsMin,
+                      window: _window(s),
+                      anchor: s.shiftEnds,
+                      suggestions: _suggestions(s),
                       onChanged: cubit.setEnd,
                     ),
                   ),

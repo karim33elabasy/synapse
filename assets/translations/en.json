@@ -1617,7 +1617,7 @@
   "time": {
     "am": "am",
     "pm": "pm",
-    "invalid": "Enter a time, for example 5:00 pm.",
+    "invalid": "Type a time, for example 7, 7:30 or 7:30 pm.",
     "weekday": {
       "1": "Mon",
       "2": "Tue",
@@ -1637,6 +1637,17 @@
       "afternoon": "Afternoon",
       "evening": "Evening",
       "night": "Night"
+    },
+    "hour": "Hour",
+    "minute": "Minutes",
+    "am_long": "Morning (AM)",
+    "pm_long": "Afternoon / evening (PM)",
+    "pick_this": "Use this time",
+    "read_as": "= {} ({})",
+    "suggest": {
+      "start": "His start {}",
+      "end": "His end {}",
+      "now": "Now"
     }
   },
   "doctors": {

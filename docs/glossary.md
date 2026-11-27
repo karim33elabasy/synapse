@@ -6924,3 +6924,12 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `catalog.service.slots_n` | {} خانة | {} slots |
 | `permissions.visits.record_past.title` | تسجيل زيارة فاتت | Record a past visit |
 | `permissions.visits.record_past.hint` | تسجيل زيارة حصلت في يوم فات (السيستم كان واقع). لازم سبب، وصاحب العيادة بيتبلغ. | Enter a visit of an earlier day (the system was down). A reason is required and the owner is told. |
+| `time.hour` | الساعة | Hour |
+| `time.minute` | الدقايق | Minutes |
+| `time.am_long` | الصبح (ص) | Morning (AM) |
+| `time.pm_long` | الضهر / بالليل (م) | Afternoon / evening (PM) |
+| `time.pick_this` | اختاري الوقت ده | Use this time |
+| `time.read_as` | = {} ({}) | = {} ({}) |
+| `time.suggest.start` | بداية مواعيده {} | His start {} |
+| `time.suggest.end` | نهاية مواعيده {} | His end {} |
+| `time.suggest.now` | دلوقتي | Now |

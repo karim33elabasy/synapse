@@ -30,4 +30,13 @@ abstract class TimeStrings {
   static const String partAfternoon = 'time.part.afternoon';
   static const String partEvening = 'time.part.evening';
   static const String partNight = 'time.part.night';
+  static const String hour = 'time.hour';
+  static const String minute = 'time.minute';
+  static const String amLong = 'time.am_long';
+  static const String pmLong = 'time.pm_long';
+  static const String pickThis = 'time.pick_this';
+  static const String readAs = 'time.read_as';
+  static const String suggestStart = 'time.suggest.start';
+  static const String suggestEnd = 'time.suggest.end';
+  static const String suggestNow = 'time.suggest.now';
 }
