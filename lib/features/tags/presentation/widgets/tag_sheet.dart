@@ -248,7 +248,7 @@ class _TagSheetState extends State<TagSheet> {
           key: const ValueKey<String>('tag_exclusive_group'),
           controller: _group,
           label: TagStrings.formGroup.tr(),
-          description: TagStrings.formGroupDesc.tr(),
+          help: TagStrings.formGroupDesc.tr(),
           maxLength: 40,
         ),
         Column(

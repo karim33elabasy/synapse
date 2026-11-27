@@ -53,4 +53,7 @@ abstract class SetupBranchesStrings {
   static const String retry = 'setup_branches.retry';
   static const String pcsTitle = 'setup_branches.pcs_title';
   static const String nameSeparator = 'setup_branches.name_separator';
+  static const String fieldCountry = 'setup_branches.field_country';
+  static const String fieldCountryDesc = 'setup_branches.field_country_desc';
+  static const String countryClinic = 'setup_branches.country_clinic';
 }

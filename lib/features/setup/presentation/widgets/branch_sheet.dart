@@ -13,6 +13,8 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/setup/domain/branch_entities.dart';
 import 'package:synapse/features/setup/domain/rules/branch_rules.dart';
 import 'package:synapse/features/setup/presentation/manager/branches_cubit.dart';
+import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/core/widgets/phone_country_button.dart';
 
 /// The plain message of a branch change that did not go through.
 String branchFailureText(Failure f) {
@@ -73,6 +75,9 @@ class _BranchSheetState extends State<_BranchSheet> {
   late final TextEditingController _address = TextEditingController(text: widget.branch?.address);
   late final TextEditingController _phone = TextEditingController(text: widget.branch?.phone);
 
+  /// The phone field's default country for this branch (review A item 1); '' = the clinic's country.
+  late String _country = widget.branch?.country ?? '';
+
   /// The code follows the name until the owner types one (only for a new branch).
   late bool _codeTyped = widget.branch != null;
   bool _busy = false;
@@ -120,6 +125,7 @@ class _BranchSheetState extends State<_BranchSheet> {
         code: _code.text.trim().toUpperCase(),
         address: _address.text,
         phone: _phone.text,
+        country: _country,
       ),
     );
     if (!mounted) {
@@ -202,6 +208,18 @@ class _BranchSheetState extends State<_BranchSheet> {
             optionalTag: SetupBranchesStrings.optional.tr(),
             ltr: true,
             errorText: _fieldError(BranchRules.fieldPhone),
+          ),
+          AppSelect<String>(
+            key: const ValueKey<String>('branch_field_country'),
+            items: <String>['', for (final (String iso, _) in PhoneCountryButton.allRegions) iso],
+            labelOf: (String iso) => iso.isEmpty
+                ? SetupBranchesStrings.countryClinic.tr()
+                : PhoneCountryButton.countryLabel(iso),
+            value: _country,
+            placeholder: SetupBranchesStrings.countryClinic.tr(),
+            label: SetupBranchesStrings.fieldCountry.tr(),
+            description: SetupBranchesStrings.fieldCountryDesc.tr(),
+            onChanged: (String iso) => setState(() => _country = iso),
           ),
           AppTextField(
             key: const ValueKey<String>('branch_field_address'),

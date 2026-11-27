@@ -408,4 +408,8 @@ abstract class PatientsStrings {
   static const String addressGuessed = 'patients.quick_register.address_guessed';
   static const String spokenNameLabel = 'patients.fields.spoken_name';
   static const String spokenNameHint = 'patients.fields.spoken_name_hint';
+  static const String phoneCountryTitle = 'patients.phone_country.title';
+  static const String phoneCountrySearch = 'patients.phone_country.search';
+  static const String phoneCountryDefault = 'patients.phone_country.default';
+  static const String phoneCountryNone = 'patients.phone_country.none';
 }

@@ -34,6 +34,7 @@ class BranchInfo extends Equatable {
     this.address = '',
     this.phone = '',
     this.codeLockedAt,
+    this.country,
     this.devices = const <BranchDevice>[],
     this.doctorNames = const <String>[],
   });
@@ -44,6 +45,9 @@ class BranchInfo extends Equatable {
   final bool isActive;
   final String address;
   final String phone;
+
+  /// ISO country (phase 3): the phone field's default; null = the clinic's country.
+  final String? country;
 
   /// Set once a numbered row (ticket, invoice, payment, patient) exists in the branch.
   final DateTime? codeLockedAt;
@@ -70,6 +74,7 @@ class BranchInfo extends Equatable {
     isActive: isActive ?? this.isActive,
     address: address ?? this.address,
     phone: phone ?? this.phone,
+    country: country,
     codeLockedAt: codeLockedAt ?? this.codeLockedAt,
     devices: devices ?? this.devices,
     doctorNames: doctorNames ?? this.doctorNames,
@@ -102,6 +107,7 @@ class ManageBranchParams extends Equatable {
     this.address = '',
     this.phone = '',
     this.active,
+    this.country,
   });
 
   const ManageBranchParams.setActive({required String this.branchId, required bool this.active})
@@ -109,7 +115,8 @@ class ManageBranchParams extends Equatable {
       name = '',
       code = '',
       address = '',
-      phone = '';
+      phone = '',
+      country = null;
 
   final BranchAction action;
   final String? branchId;
@@ -119,8 +126,20 @@ class ManageBranchParams extends Equatable {
   final String phone;
   final bool? active;
 
+  /// ISO country for the phone field (empty clears it, null leaves it); sent with `set_branch_country`.
+  final String? country;
+
   @override
-  List<Object?> get props => <Object?>[action, branchId, name, code, address, phone, active];
+  List<Object?> get props => <Object?>[
+    action,
+    branchId,
+    name,
+    code,
+    address,
+    phone,
+    active,
+    country,
+  ];
 }
 
 /// The licence allows no more active branches. [limit] is the licence's number when the server

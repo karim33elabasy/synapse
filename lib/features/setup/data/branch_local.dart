@@ -22,6 +22,7 @@ class LocalBranchDatasource {
 SELECT b.${CommonCols.id} AS id, b.${BranchesCols.name} AS name, b.${BranchesCols.code} AS code,
   b.${BranchesCols.isActive} AS is_active, b.${BranchesCols.address} AS address,
   b.${BranchesCols.phone} AS phone, b.${BranchesCols.codeLockedAt} AS locked_at,
+  b.${BranchesCols.country} AS country,
   (SELECT json_group_array(json_object('id', d.${CommonCols.id}, 'code', d.${DevicesCols.code},
           'name', d.${DevicesCols.name}, 'seen', d.${DevicesCols.lastSeenAt}))
      FROM ${Tables.devices} d WHERE d.${DevicesCols.branchId} = b.${CommonCols.id}) AS pcs,
@@ -62,6 +63,7 @@ ORDER BY b.${BranchesCols.isActive} DESC, b.${BranchesCols.name} COLLATE NOCASE
       isActive: r['is_active'] == 1,
       address: (r['address'] as String?) ?? '',
       phone: (r['phone'] as String?) ?? '',
+      country: r['country'] as String?,
       codeLockedAt: _time(r['locked_at']),
       devices: pcs,
       doctorNames: doctors,

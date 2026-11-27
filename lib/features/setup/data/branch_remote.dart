@@ -32,7 +32,20 @@ class SupabaseBranchRemote implements BranchRemote {
       final Object? id = await client
           .rpc('manage_branch', params: toParams(params))
           .timeout(timeout);
-      return id is String ? id : (params.branchId ?? '');
+      final String branchId = id is String ? id : (params.branchId ?? '');
+      final String? country = params.country;
+      if (country != null && branchId.isNotEmpty) {
+        await client
+            .rpc(
+              'set_branch_country',
+              params: <String, dynamic>{
+                'p_branch': branchId,
+                'p_country': country.isEmpty ? null : country,
+              },
+            )
+            .timeout(timeout);
+      }
+      return branchId;
     } on PostgrestException catch (e) {
       throw failureOf(e.message.trim(), detail: e.details);
     }

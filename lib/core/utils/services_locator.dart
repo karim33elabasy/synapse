@@ -1013,7 +1013,7 @@ void registerDependencies({
   );
   getIt.registerLazySingleton(() => WatchClinicRulesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveClinicRulesUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt()));
+  getIt.registerLazySingleton(() => ClinicRulesWatcher(watchClinicRules: getIt(), db: getIt()));
   getIt.registerLazySingleton(() => ClinicHoursWatcher(db: getIt()));
   getIt.registerLazySingleton(() => AppConfigWatcher(database: getIt()));
   // slice 010 booking

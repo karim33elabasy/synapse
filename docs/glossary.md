@@ -7045,3 +7045,10 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `booking.story.invoiced` | الفاتورة {} | Invoiced {} |
 | `booking.story.paid` | اتدفع {} | Paid {} |
 | `booking.story.owed` | باقي عليه {} | Still owed {} |
+| `patients.phone_country.title` | الرقم من أنهي بلد؟ | Number from which country? |
+| `patients.phone_country.search` | دوري على البلد أو الكود | Search the country or its code |
+| `patients.phone_country.default` | {} (الفرع ده) | {} (this branch) |
+| `patients.phone_country.none` | مفيش بلد بالاسم ده | No country matches |
+| `setup_branches.field_country` | بلد أرقام التليفون | Country of the phone numbers |
+| `setup_branches.field_country_desc` | الرقم اللي يتكتب من غير كود البلد بيتقري على البلد دي، وبيتحفظ بالصيغة الدولية. | A number typed without a country code is read in this country, and stored in its international form. |
+| `setup_branches.country_clinic` | زي العيادة | Same as the clinic |

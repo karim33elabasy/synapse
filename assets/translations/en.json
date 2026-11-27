@@ -210,7 +210,11 @@
       "qa": "Qatar",
       "bh": "Bahrain",
       "om": "Oman",
-      "jo": "Jordan"
+      "jo": "Jordan",
+      "title": "Number from which country?",
+      "search": "Search the country or its code",
+      "default": "{} (this branch)",
+      "none": "No country matches"
     },
     "alerts": {
       "title": "Alerts",
@@ -4888,7 +4892,10 @@
     "load_error": "The branches could not be shown.",
     "retry": "Try again",
     "pcs_title": "PCs",
-    "name_separator": ", "
+    "name_separator": ", ",
+    "field_country": "Country of the phone numbers",
+    "field_country_desc": "A number typed without a country code is read in this country, and stored in its international form.",
+    "country_clinic": "Same as the clinic"
   },
   "guide": {
     "panel": {

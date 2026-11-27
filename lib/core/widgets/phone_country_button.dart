@@ -1,14 +1,22 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:phone_numbers_parser/metadata.dart' as pnp_meta;
+import 'package:phone_numbers_parser/phone_numbers_parser.dart' as pnp;
 import 'package:synapse/core/strings/patients_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_text_field.dart';
 
-/// For the rare patient whose phone is from another country (a Saudi number in an Egyptian clinic, for
-/// example). Choosing a country writes the typed number in its international form (`+966 501234567`), so the
-/// number is read in that country; everything after the field works as before. The clinic's own country is
-/// the default and is not listed. Any other country: type the number starting with + (or 00).
+/// For the patient whose phone is from another country (a Saudi number in an Egyptian clinic, for example).
+/// Choosing a country writes the typed number in its international form (`+966 501234567`), so the number is read
+/// in that country and stored E.164; everything after the field works as before. A number without a code is read in
+/// the branch's country (branches.country, else the clinic's), listed first. Typing + (or 00) also works.
 class PhoneCountryButton extends StatelessWidget {
   const PhoneCountryButton({required this.controller, this.onChanged, super.key});
 
@@ -43,38 +51,146 @@ class PhoneCountryButton extends StatelessWidget {
     return digits.isEmpty ? '+$code ' : '+$code $digits';
   }
 
+  /// Every region the phone check knows (libphonenumber metadata), as (ISO code, calling code): the named
+  /// countries above first, then the rest by code (review A item 1).
+  static List<(String, String)> get allRegions {
+    final Set<String> named = <String>{for (final (String iso, _, _) in countries) iso};
+    final List<(String, String)> rest = <(String, String)>[
+      for (final MapEntry<pnp.IsoCode, dynamic> e in pnp_meta.metadataByIsoCode.entries)
+        if (!named.contains(e.key.name)) (e.key.name, (e.value as dynamic).countryCode as String),
+    ]..sort(((String, String) a, (String, String) b) => a.$1.compareTo(b.$1));
+    return <(String, String)>[
+      for (final (String iso, String code, _) in countries) (iso, code),
+      ...rest,
+    ];
+  }
+
+  /// «السعودية  +966» for a named country, «DE  +49» for the rest.
+  static String countryLabel(String iso) {
+    for (final (String i, String code) in allRegions) {
+      if (i == iso) {
+        final String? key = _nameKey(iso);
+        return '${key == null ? iso : key.tr()}  +$code';
+      }
+    }
+    return iso;
+  }
+
+  static String? _nameKey(String iso) {
+    for (final (String i, _, String name) in countries) {
+      if (i == iso) {
+        return name;
+      }
+    }
+    return null;
+  }
+
+  void _pick(String code) {
+    final String text = withCountry(controller.text, code);
+    controller.value = TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+    onChanged?.call(text);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return PopupMenuButton<String?>(
+    return AppIconButton(
       key: const ValueKey<String>('phone_country'),
       tooltip: PatientsStrings.phoneCountryTooltip.tr(),
-      icon: const Icon(AppIcons.language, size: 18),
-      onSelected: (String? code) {
-        if (code == null) {
-          return;
-        }
-        final String text = withCountry(controller.text, code);
-        controller.value = TextEditingValue(
-          text: text,
-          selection: TextSelection.collapsed(offset: text.length),
+      icon: AppIcons.language,
+      onPressed: () async {
+        final String? code = await showAppDialog<String>(
+          context,
+          builder: (BuildContext c) => const _CountryDialog(),
         );
-        onChanged?.call(text);
+        if (code != null) {
+          _pick(code);
+        }
       },
-      itemBuilder: (BuildContext context) => <PopupMenuEntry<String?>>[
-        for (final (String iso, String code, String name) in countries)
-          if (iso != PhoneUtil.clinicRegion)
-            PopupMenuItem<String?>(
-              key: ValueKey<String>('phone_country_$iso'),
-              value: code,
-              child: Text('${name.tr()}  +$code'),
+    );
+  }
+}
+
+/// «الرقم من أنهي بلد؟»: the branch's own country on top, then every country, searchable by name, ISO code or
+/// calling code.
+class _CountryDialog extends StatefulWidget {
+  const _CountryDialog();
+
+  @override
+  State<_CountryDialog> createState() => _CountryDialogState();
+}
+
+class _CountryDialogState extends State<_CountryDialog> {
+  final TextEditingController _q = TextEditingController();
+  late final List<(String, String)> _all = PhoneCountryButton.allRegions;
+
+  @override
+  void dispose() {
+    _q.dispose();
+    super.dispose();
+  }
+
+  String _label(String iso, String code) {
+    final String? key = PhoneCountryButton._nameKey(iso);
+    final String name = key == null ? iso : key.tr();
+    final String shown = iso == PhoneUtil.clinicRegion
+        ? PatientsStrings.phoneCountryDefault.tr(args: <String>[name])
+        : name;
+    return '$shown  +$code';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String q = SearchNormalizer.normalize(_q.text).replaceAll('+', '');
+    final String home = PhoneUtil.clinicRegion;
+    final List<(String, String)> list =
+        <(String, String)>[
+          for (final (String iso, String code) in _all)
+            if (iso == home) (iso, code),
+          for (final (String iso, String code) in _all)
+            if (iso != home) (iso, code),
+        ].where(((String, String) r) {
+          if (q.isEmpty) {
+            return true;
+          }
+          final String? key = PhoneCountryButton._nameKey(r.$1);
+          return r.$1.toLowerCase().contains(q) ||
+              r.$2.startsWith(q) ||
+              (key != null && SearchNormalizer.normalize(key.tr()).contains(q));
+        }).toList();
+    return AppDialog(
+      title: PatientsStrings.phoneCountryTitle.tr(),
+      body: SizedBox(
+        width: 360,
+        height: 420,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s8,
+          children: <Widget>[
+            AppTextField(
+              key: const ValueKey<String>('phone_country_search'),
+              controller: _q,
+              autofocus: true,
+              hint: PatientsStrings.phoneCountrySearch.tr(),
+              onChanged: (_) => setState(() {}),
             ),
-        const PopupMenuDivider(),
-        PopupMenuItem<String?>(
-          enabled: false,
-          value: null,
-          child: Text(PatientsStrings.phoneCountryOther.tr()),
+            Expanded(
+              child: list.isEmpty
+                  ? Text(PatientsStrings.phoneCountryNone.tr(), style: context.type.caption)
+                  : ListView.builder(
+                      itemCount: list.length,
+                      itemBuilder: (BuildContext c, int i) => AppListTile(
+                        key: ValueKey<String>('phone_country_${list[i].$1}'),
+                        title: _label(list[i].$1, list[i].$2),
+                        onPressed: () => Navigator.of(context).pop(list[i].$2),
+                      ),
+                    ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 }
