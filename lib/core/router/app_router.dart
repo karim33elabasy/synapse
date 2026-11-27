@@ -1064,6 +1064,8 @@ abstract class AppRouter {
                               setGenderUsecase: getIt(),
                               setMemberRoleUsecase: getIt(),
                               setDoctorUsecase: getIt(),
+                              signInLockedUsecase: getIt(),
+                              unlockSignInUsecase: getIt(),
                             ),
                           ),
                         );

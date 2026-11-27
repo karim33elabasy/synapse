@@ -44,6 +44,22 @@ class _Remote implements SettingsRemote {
     }
   }
 
+  final List<String> rpcs = <String>[];
+  Object? rpcResult;
+
+  @override
+  Future<Object?> rpc({
+    required String memberId,
+    required String function,
+    required Map<String, dynamic> params,
+  }) async {
+    rpcs.add('$function:${params.values.join(',')}');
+    if (error != null) {
+      throw error!;
+    }
+    return rpcResult;
+  }
+
   @override
   Future<void> setIdleLock({
     required String memberId,
@@ -249,6 +265,29 @@ void main() {
       final ClinicEntity? c = (await clinic.watchClinic().first).getOrElse(() => null);
       expect(c?.name, 'Nile Dental');
       expect(c?.idleLockMinutes, 12);
+    });
+  });
+
+  group('review D item 9: sign-in locks', () {
+    test('a paused sign-in is read from the server; lifting it needs a reason', () async {
+      remote.rpcResult = <Map<String, Object?>>[
+        <String, Object?>{'member_id': 'm2', 'failures': 10},
+      ];
+      expect((await repo.signInLocked(memberId: 'm2')).getOrElse(() => false), isTrue);
+      expect((await repo.signInLocked(memberId: 'm3')).getOrElse(() => true), isFalse);
+      final Failure f = _left(
+        await repo.unlockSignIn(
+          params: const UnlockSignInParams(memberId: 'm2', reason: ' '),
+        ),
+      );
+      expect(f, isA<ValidationFailure>());
+      expect(
+        (await repo.unlockSignIn(
+          params: const UnlockSignInParams(memberId: 'm2', reason: 'I checked it was her'),
+        )).isRight(),
+        isTrue,
+      );
+      expect(remote.rpcs.last, 'unlock_member_sign_in:m2,I checked it was her');
     });
   });
 }

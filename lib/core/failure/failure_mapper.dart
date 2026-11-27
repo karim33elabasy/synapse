@@ -73,6 +73,10 @@ abstract class FailureMapper {
         return const CurrencyLockedFailure();
       case 'last_owner':
         return const LastOwnerFailure();
+      case 'wrong_credentials':
+        return const WrongCredentialsFailure();
+      case 'account_disabled':
+        return const AccountDisabledFailure();
       case 'doctor_already_linked':
         return const Failure(
           errorMessage: 'doctor_already_linked',
@@ -181,6 +185,12 @@ abstract class FailureMapper {
 
   static Failure _fromFunction(FunctionException e) {
     final Object? details = e.details;
+    if (details is Map && details['code'] == 'sign_in_throttled') {
+      return SignInThrottledFailure(
+        seconds: (details['retry_after_s'] as num?)?.toInt() ?? 60,
+        locked: details['locked'] == true,
+      );
+    }
     if (details is Map && details['code'] is String) {
       return fromServerCode(details['code'] as String);
     }

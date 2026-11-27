@@ -144,6 +144,14 @@ const Schema appSchema = Schema(<Table>[
     Column.text(AuditLogCols.at),
     ..._stamps,
   ], trackMetadata: true),
+  // Review D item 9: uploaded insert-only, never downloaded (owners read them on the server).
+  Table(Tables.securityEvents, <Column>[
+    Column.text('member_id'),
+    Column.text('kind'),
+    Column.text('details'),
+    Column.text('device_time'),
+    ..._stamps,
+  ]),
   Table(Tables.organizations, <Column>[
     Column.text(OrganizationsCols.name),
     Column.text(OrganizationsCols.settings),

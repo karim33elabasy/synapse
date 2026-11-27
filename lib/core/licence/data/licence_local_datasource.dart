@@ -26,6 +26,10 @@ class LicenceLocalDatasource implements LicenceClockStore {
   static const String keyLatestSeenAt = 'licence.latest_seen_at';
   static const String keyRunMs = 'licence.run_ms_since_contact';
   static const String keyOfflineOverDay = 'licence.offline_over_day';
+
+  /// The app's running time ever (review D item 9): never reset, so waits and locks counted in it cannot be
+  /// shortened by moving the PC clock.
+  static const String keyTotalRunMs = 'clock.total_run_ms';
   static const String keyRemindedPrefix = 'licence.reminded.';
 
   Stream<List<LicencePeriod>> watchPeriods() {
@@ -136,6 +140,7 @@ class LicenceLocalDatasource implements LicenceClockStore {
       offsetMs: int.tryParse(await _read(keyOffsetMs) ?? '') ?? 0,
       latestSeenAt: latest == null ? null : DateTime.tryParse(latest)?.toUtc(),
       runMs: int.tryParse(await _read(keyRunMs) ?? '') ?? 0,
+      totalRunMs: int.tryParse(await _read(keyTotalRunMs) ?? '') ?? 0,
     );
   }
 
@@ -146,6 +151,7 @@ class LicenceLocalDatasource implements LicenceClockStore {
       keyOffsetMs: '${s.offsetMs}',
       keyLatestSeenAt: s.latestSeenAt?.toUtc().toIso8601String(),
       keyRunMs: '${s.runMs}',
+      keyTotalRunMs: '${s.totalRunMs}',
     });
   }
 

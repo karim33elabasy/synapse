@@ -9,6 +9,7 @@ import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/sign_in/presentation/manager/team_enter_cubit.dart';
@@ -106,6 +107,17 @@ class LockCubit extends Cubit<LockScreenState> {
   }
 
   final UnlockUsecase unlockUsecase;
+
+  /// Set when the PIN just typed is shorter than this member's rule; read once by [takeShortPinNotice].
+  bool shortPinNotice = false;
+
+  /// Whether to ask the member who just unlocked for a longer PIN (true once).
+  bool takeShortPinNotice() {
+    final bool v = shortPinNotice;
+    shortPinNotice = false;
+    return v;
+  }
+
   final SignInUsecase signInUsecase;
   final SetPinUsecase setPinUsecase;
   final ChangeOwnPasswordUsecase changeOwnPasswordUsecase;
@@ -275,6 +287,8 @@ class LockCubit extends Cubit<LockScreenState> {
       },
       (CurrentMember m) {
         emit(state.copyWith(busy: false, clearFailure: true));
+        // An approver still on a 4- or 5-digit PIN is asked to change it (review D item 9); it keeps working.
+        shortPinNotice = AuthValidators.pinTooShortFor(m, pin);
         onUnlocked(m);
       },
     );

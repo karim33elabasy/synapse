@@ -115,3 +115,25 @@ class SetMethodDestinationUsecase extends MainUsecase<Unit, Acting<SetMethodDest
     return repo.setMethodDestination(params.params);
   }
 }
+
+/// Whether a member's password sign-in is paused after wrong passwords (review D item 9).
+class SignInLockedUsecase extends MainUsecase<bool, String> {
+  const SignInLockedUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, bool>> call({required String params}) =>
+      repo.signInLocked(memberId: params);
+}
+
+/// The owner lifts that pause, with a reason (review D item 9).
+class UnlockSignInUsecase extends MainUsecase<Unit, UnlockSignInParams> {
+  const UnlockSignInUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required UnlockSignInParams params}) =>
+      repo.unlockSignIn(params: params);
+}

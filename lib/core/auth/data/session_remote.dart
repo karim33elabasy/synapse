@@ -1,4 +1,4 @@
-import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient, UserAttributes;
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:synapse/core/auth/data/auth_constants.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
@@ -116,7 +116,13 @@ class SupabaseSessionRemote implements SessionRemote {
   @override
   Future<void> changePassword({required String memberId, required String newPassword}) async {
     final SupabaseClient client = _client(memberId);
-    await client.auth.updateUser(UserAttributes(password: newPassword)).timeout(timeout);
+    // Through `staff-sign-in` (review D item 9): it stores the password the way sign-in checks it.
+    await client.functions
+        .invoke(
+          'staff-sign-in',
+          body: <String, dynamic>{'action': 'change_password', 'new_password': newPassword},
+        )
+        .timeout(timeout);
     await client.rpc('clear_must_change_password').timeout(timeout);
   }
 

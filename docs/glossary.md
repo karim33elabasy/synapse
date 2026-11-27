@@ -163,7 +163,7 @@ the translation key. The design gallery's test texts are left out.
 | `auth.errors.wrong_credentials` | اسم الدخول أو كلمة السر غلط. | The sign-in name or password is wrong. |
 | `auth.errors.account_disabled` | الحساب ده متوقّف. اسألي صاحب العيادة. | This account is turned off. Ask the clinic owner. |
 | `auth.errors.wrong_pin` | الرقم السري غلط. فاضل {} محاولات. | Wrong PIN. {} tries left. |
-| `auth.errors.pin_blocked` | جرّبتي رقم سري غلط كتير. سجّلي دخول من الأول علشان تفتحي. | Too many wrong PINs. Sign in again to unlock. |
+| `auth.errors.pin_blocked` | اتقفل الدخول بالرقم السري بعد ٥ محاولات غلط. ادخلي باسمك وكلمة السر. | PIN unlock is off after 5 wrong tries. Sign in with your name and password. |
 | `auth.errors.waiting_changes` | لسه فيه {} تعديلات مستنية تتبعت. اخرجي بعد ما الجهاز يتوصّل بالنت. | {} changes are still waiting to be sent. Sign out once this PC has been online. |
 | `auth.validation.sign_in_name_invalid` | استخدمي من 3 لـ 32 حرف إنجليزي أو رقم أو نقطة أو شرطة، وابدئي بحرف. | Use 3 to 32 English letters, digits, dots or hyphens, starting with a letter. |
 | `auth.validation.keyboard_language` | اتأكدي من لغة الكيبورد: اسم الدخول بحروف إنجليزي. | Check the keyboard language: sign-in names use English letters. |
@@ -6820,3 +6820,14 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `pc_clock.blocked` | مش هينفع دلوقتي: ساعة الجهاز مش مظبوطة. اضبطي التاريخ والوقت الأول. | Not now: this PC's clock is wrong. Fix the date and time first. |
 | `billing.review.rule.clock_backdated` | اتسجل بوقت قبل اللي قبله على نفس الجهاز. ممكن الساعة اتغيّرت. | Recorded with a time earlier than the entry before it on the same PC. The clock may have been changed. |
 | `billing.review.rule.clock_future` | وقته بعد وقت وصوله للسيرفر: ساعة الجهاز كانت متقدمة. | Its time is after it reached the server: the PC's clock was ahead. |
+| `auth.errors.sign_in_wait_seconds` | محاولات غلط كتير. جرّبي تاني بعد {} ثانية. | Too many wrong tries. Try again in {} seconds. |
+| `auth.errors.sign_in_wait_minutes` | محاولات غلط كتير. جرّبي تاني بعد {} دقيقة، أو كلّمي صاحب العيادة يفتح الحساب. | Too many wrong tries. Try again in {} minutes, or ask the clinic owner to unlock your account. |
+| `auth.errors.sign_in_locked` | محاولات غلط كتير: الدخول واقف {} دقيقة. صاحب العيادة يقدر يفتح الحساب من المستخدمين. | Too many wrong tries: signing in is paused for {} minutes. The clinic owner can unlock your account from Users. |
+| `auth.errors.pin_wait` | استنّي {} ثانية وجرّبي تاني. | Wait {} seconds, then try again. |
+| `auth.validation.pin_six` | الرقم السري ٦ أرقام لأن عندك صلاحيات حساسة. | Your PIN needs 6 digits because you can approve sensitive actions. |
+| `auth.pin_upgrade.prompt` | عندك صلاحية الموافقة، فالرقم السري لازم يبقى ٦ أرقام. غيّريه من «حسابي». | You can approve sensitive actions, so your PIN should have 6 digits. Change it from My panel. |
+| `auth.pin_upgrade.action` | غيّري الرقم السري | Change PIN |
+| `staff.unlock.action` | افتح الحساب | Unlock account |
+| `staff.unlock.locked` | الدخول واقف بعد كلمات سر غلط | Sign-in paused after wrong passwords |
+| `staff.unlock.reason` | ليه بتفتحه؟ (مثلاً: اتأكدت إنها هي) | Why? (e.g. I checked it was her) |
+| `staff.unlock.done` | اتفتح. يقدر يدخل دلوقتي. | Unlocked. They can sign in now. |

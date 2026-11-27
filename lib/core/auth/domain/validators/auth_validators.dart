@@ -1,3 +1,5 @@
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 
 /// Field names used in [ValidationFailure.field] by the sign-in, PC and staff forms.
@@ -60,10 +62,22 @@ abstract class AuthValidators {
     return null;
   }
 
-  /// A PIN typed twice: 4 to 6 digits, equal, and not trivially simple.
-  static ValidationFailure? pin(String pin, String confirm) {
-    if (pin.length < pinMin || pin.length > pinMax || !_digitsOnly.hasMatch(pin)) {
+  /// The shortest new PIN for [m]: 6 digits for whoever approves requests (review D item 9), else 4.
+  static int pinMinFor(CurrentMember m) => m.can(Permission.adminApproveRequests) ? pinMax : pinMin;
+
+  /// Whether [m] unlocked with a PIN shorter than the one they would choose today (ask them to change it).
+  static bool pinTooShortFor(CurrentMember m, String typed) => typed.length < pinMinFor(m);
+
+  /// A PIN typed twice: 4 (or [minLength]) to 6 digits, equal, and not trivially simple.
+  static ValidationFailure? pin(String pin, String confirm, {int minLength = pinMin}) {
+    if (pin.length > pinMax || !_digitsOnly.hasMatch(pin)) {
       return _f(AuthFields.pin, 'auth.validation.pin_length');
+    }
+    if (pin.length < minLength) {
+      return _f(
+        AuthFields.pin,
+        minLength >= pinMax ? 'auth.validation.pin_six' : 'auth.validation.pin_length',
+      );
     }
     if (pin != confirm) {
       return _f(AuthFields.pinConfirm, 'auth.validation.pin_mismatch');

@@ -69,6 +69,9 @@ class _PinEntryState extends State<PinEntry> with SingleTickerProviderStateMixin
     if (f is WrongPinFailure) {
       return f.messageKey.tr(args: <String>['${f.triesLeft}']);
     }
+    if (f is PinWaitFailure) {
+      return f.messageKey.tr(args: <String>['${f.seconds}']);
+    }
     if (f != null &&
         (f is ValidationFailure || f is NeedsInternetFailure || f is NotAllowedFailure)) {
       return f.messageKey.tr();

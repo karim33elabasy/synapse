@@ -110,4 +110,11 @@ abstract class AuthStrings {
   static const String teamLockedSoon = 'auth.team.locked_soon';
   static const String teamOtherClinic = 'auth.team.other_clinic';
   static const String teamOffline = 'auth.team.offline';
+  static const String signInWaitSeconds = 'auth.errors.sign_in_wait_seconds';
+  static const String signInWaitMinutes = 'auth.errors.sign_in_wait_minutes';
+  static const String signInLocked = 'auth.errors.sign_in_locked';
+  static const String pinWait = 'auth.errors.pin_wait';
+  static const String pinSix = 'auth.validation.pin_six';
+  static const String pinUpgradePrompt = 'auth.pin_upgrade.prompt';
+  static const String pinUpgradeAction = 'auth.pin_upgrade.action';
 }

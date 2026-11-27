@@ -17,10 +17,18 @@ class FailureBanner extends StatelessWidget {
     final AppColors c = context.colors;
     final bool calm = failure is NeedsInternetFailure;
     return AppBanner(
-      message: failure.messageKey.tr(),
+      message: failureText(failure),
       icon: calm ? AppIcons.info : AppIcons.warning,
       fg: calm ? c.info : c.warning,
       bg: calm ? c.infoSoft : c.warningSoft,
     );
   }
 }
+
+/// The words for [f], with the number a failure carries (a wait, tries left).
+String failureText(Failure f) => switch (f) {
+  SignInThrottledFailure() => f.messageKey.tr(args: <String>[f.shown]),
+  PinWaitFailure() => f.messageKey.tr(args: <String>['${f.seconds}']),
+  WrongPinFailure() => f.messageKey.tr(args: <String>['${f.triesLeft}']),
+  _ => f.messageKey.tr(),
+};

@@ -383,6 +383,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.consentChanges:
       case Tables.events:
       case Tables.auditLog:
+      case Tables.securityEvents:
       case Tables.priceChanges:
       case Tables.queueMoves:
       case Tables.absenceDecisions:

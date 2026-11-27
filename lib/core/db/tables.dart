@@ -4,6 +4,9 @@ abstract class Tables {
   static const String contacts = 'contacts';
   static const String events = 'events';
   static const String auditLog = 'audit_log';
+
+  /// Wrong PINs and other security notes (review D item 9): written here insert-only, uploaded, never downloaded.
+  static const String securityEvents = 'security_events';
   // Synced, read-only on the PC (written on the server by functions).
   static const String organizations = 'organizations';
   static const String branches = 'branches';

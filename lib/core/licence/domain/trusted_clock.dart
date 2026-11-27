@@ -1,6 +1,12 @@
 /// What the clock remembers between runs (the four `licence.*` device keys).
 class ClockSnapshot {
-  const ClockSnapshot({this.serverSeenAt, this.offsetMs = 0, this.latestSeenAt, this.runMs = 0});
+  const ClockSnapshot({
+    this.serverSeenAt,
+    this.offsetMs = 0,
+    this.latestSeenAt,
+    this.runMs = 0,
+    this.totalRunMs = 0,
+  });
 
   /// Server time at the last successful contact.
   final DateTime? serverSeenAt;
@@ -13,6 +19,9 @@ class ClockSnapshot {
 
   /// Running time accumulated since the last contact.
   final int runMs;
+
+  /// Running time ever, never reset (review D item 9).
+  final int totalRunMs;
 }
 
 /// What the clock knows about the PC's own date and time (review D item 23).
@@ -84,6 +93,8 @@ class TrustedClock {
   DateTime? _latestSeenAt;
   int _runBaseMs = 0;
   int _runMarkMs = 0;
+  int _totalBaseMs = 0;
+  int _totalMarkMs = 0;
   bool _loaded = false;
 
   // The PC time and the running time at the last anchor (load or contact): a PC clock moved while the
@@ -104,6 +115,8 @@ class TrustedClock {
     _latestSeenAt = s.latestSeenAt?.toUtc();
     _runBaseMs = s.runMs;
     _runMarkMs = _runElapsed().inMilliseconds;
+    _totalBaseMs = s.totalRunMs;
+    _totalMarkMs = _runMarkMs;
     _offsetMeasured = s.serverSeenAt != null;
     _mark();
     _loaded = true;
@@ -166,6 +179,11 @@ class TrustedClock {
 
   int get runMs => _runBaseMs + (_runElapsed().inMilliseconds - _runMarkMs).clamp(0, 1 << 62);
 
+  /// The app's running time ever, in milliseconds: only grows, across restarts (saved every minute), and no
+  /// clock change moves it (review D item 9: PIN waits and locks are counted in it).
+  int get totalRunMs =>
+      _totalBaseMs + (_runElapsed().inMilliseconds - _totalMarkMs).clamp(0, 1 << 62);
+
   /// The PC clock was set back by more than ten minutes since the highest time seen.
   bool get clockLooksWrong {
     final DateTime? latest = _latestSeenAt;
@@ -222,5 +240,6 @@ class TrustedClock {
     offsetMs: _offsetMs,
     latestSeenAt: _latestSeenAt,
     runMs: runMs,
+    totalRunMs: totalRunMs,
   );
 }

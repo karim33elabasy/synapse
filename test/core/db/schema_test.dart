@@ -12,6 +12,7 @@ void main() {
       Tables.contacts,
       Tables.events,
       Tables.auditLog,
+      Tables.securityEvents,
       Tables.organizations,
       Tables.branches,
       Tables.roles,

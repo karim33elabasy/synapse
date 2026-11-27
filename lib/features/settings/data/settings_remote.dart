@@ -8,6 +8,13 @@ abstract class SettingsRemote {
   /// One `staff-admin` action (`create_member`, `reset_password`, `set_active`, `set_role`).
   Future<void> staffAction({required String memberId, required Map<String, Object?> body});
 
+  /// A database function called with the working member's session (review D item 9: the sign-in locks).
+  Future<Object?> rpc({
+    required String memberId,
+    required String function,
+    required Map<String, dynamic> params,
+  });
+
   /// `set_idle_lock_minutes`.
   Future<void> setIdleLock({required String memberId, required String orgId, required int minutes});
 
@@ -43,6 +50,13 @@ class SupabaseSettingsRemote implements SettingsRemote {
       throw ServerCodeException(_code(res.data));
     }
   }
+
+  @override
+  Future<Object?> rpc({
+    required String memberId,
+    required String function,
+    required Map<String, dynamic> params,
+  }) => _client(memberId).rpc<Object?>(function, params: params).timeout(timeout);
 
   static String _code(Object? data) =>
       data is Map && data['code'] is String ? data['code'] as String : 'server_error';

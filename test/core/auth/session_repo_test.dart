@@ -5,6 +5,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/data/pin_hasher.dart';
+import 'package:synapse/core/auth/data/security_events_writer.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
 import 'package:synapse/core/auth/data/session_repo_impl.dart';
@@ -16,8 +17,11 @@ import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
 import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
+import 'package:synapse/core/auth/temporary_identity.dart';
+import 'package:synapse/core/clock/run_waits.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/licence/domain/trusted_clock.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 
 import '../../helpers/test_database.dart';
@@ -113,6 +117,14 @@ MemberModel _member({
   pinSetAt: pinHash == null ? null : pinSetAt,
 );
 
+class _ClockStore implements LicenceClockStore {
+  ClockSnapshot snap = const ClockSnapshot();
+  @override
+  Future<ClockSnapshot> load() async => snap;
+  @override
+  Future<void> save(ClockSnapshot snapshot) async => snap = snapshot;
+}
+
 Failure _left<T>(Either<Failure, T> e) => e.fold((Failure f) => f, (_) => fail('expected Left'));
 
 void main() {
@@ -143,6 +155,61 @@ void main() {
       params: UnlockParams(memberId: 'm1', pin: pin),
     ),
   );
+
+  group('review D item 9: PIN waits and notes', () {
+    late Duration run;
+    late TrustedClock trusted;
+
+    setUp(() async {
+      run = Duration.zero;
+      trusted = TrustedClock(pcNow: t.clock.now, store: _ClockStore(), runElapsed: () => run);
+      await trusted.load();
+      repo = SessionRepoImpl(
+        local: local,
+        remote: remote,
+        hasher: _fast,
+        waits: RunWaits(db: t.db, clock: trusted),
+        events: SecurityEventsWriter(db: t.db, clock: t.clock, identity: const TemporaryIdentity()),
+      );
+    });
+
+    test(
+      'the third wrong PIN waits 30 s in running time; a clock moved forward does not end it',
+      () async {
+        await signInWithPin();
+        await unlockFail('0000');
+        await unlockFail('0000');
+        expect(await unlockFail('0000'), isA<WrongPinFailure>());
+        final Failure f = await unlockFail('2580');
+        expect(f, isA<PinWaitFailure>());
+        expect((f as PinWaitFailure).seconds, 30);
+        t.clock.current = t.clock.current.add(const Duration(hours: 1));
+        expect(await unlockFail('2580'), isA<PinWaitFailure>());
+        run = const Duration(seconds: 31);
+        expect(
+          (await repo.unlock(
+            params: const UnlockParams(memberId: 'm1', pin: '2580'),
+          )).isRight(),
+          isTrue,
+        );
+      },
+    );
+
+    test('each wrong PIN and the block are noted for the clinic, never the digits', () async {
+      await signInWithPin();
+      for (int i = 0; i < 5; i++) {
+        run += const Duration(minutes: 5);
+        await unlockFail('0000');
+      }
+      final List<DbRow> rows = await t.db.getAll(
+        'SELECT kind, member_id, created_by, details FROM security_events ORDER BY created_at, kind',
+      );
+      expect(rows.where((DbRow r) => r['kind'] == 'pin_wrong').length, 5);
+      expect(rows.where((DbRow r) => r['kind'] == 'pin_blocked').length, 1);
+      expect(rows.every((DbRow r) => r['member_id'] == 'm1' && r['created_by'] == 'm1'), isTrue);
+      expect(rows.any((DbRow r) => (r['details'] as String).contains('0000')), isFalse);
+    });
+  });
 
   group('unlock', () {
     test('the right PIN returns the acting member with the role permissions', () async {

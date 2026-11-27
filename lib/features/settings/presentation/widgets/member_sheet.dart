@@ -22,7 +22,7 @@ import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
 
-enum _Mode { menu, reset, disable }
+enum _Mode { menu, reset, disable, unlock }
 
 /// One member: change the role, reset the password, turn the account off or on.
 Future<void> showMemberSheet(
@@ -53,6 +53,7 @@ Future<void> showMemberSheet(
                   StaffDone.roleChanged => StaffStrings.roleDone,
                   StaffDone.genderChanged => StaffStrings.genderDone,
                   StaffDone.doctorChanged => StaffStrings.doctorDone,
+                  StaffDone.unlocked => StaffStrings.unlockDone,
                 }.tr(),
                 tone: AppTone.success,
               );
@@ -108,6 +109,7 @@ class _MemberBodyState extends State<_MemberBody> {
   late MemberGender? _gender = widget.member.gender;
   late String? _roleId = widget.member.roleId;
   late String? _doctorId = widget.member.doctorId;
+  Future<bool>? _locked;
 
   @override
   void dispose() {
@@ -125,6 +127,9 @@ class _MemberBodyState extends State<_MemberBody> {
         ? (widget.state as StaffActionIdle).failure
         : null;
     final StaffActionCubit cubit = context.read<StaffActionCubit>();
+    _locked ??= widget.online && cubit.unlockSignInUsecase != null
+        ? cubit.signInLocked(m.id)
+        : Future<bool>.value(false);
     final bool useRoles =
         widget.roles.isNotEmpty && m.roleId != null && cubit.setMemberRoleUsecase != null;
 
@@ -211,6 +216,24 @@ class _MemberBodyState extends State<_MemberBody> {
                         ? () => cubit.setRole(SetRoleParams(memberId: m.id, roleKey: _role))
                         : null),
             ),
+            // Review D item 9: password sign-in paused after wrong tries; the owner lifts it with a reason.
+            FutureBuilder<bool>(
+              future: _locked,
+              builder: (BuildContext context, AsyncSnapshot<bool> locked) => locked.data ?? false
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSizes.s8,
+                      children: <Widget>[
+                        Text(StaffStrings.unlockLocked.tr()),
+                        AppButton(
+                          key: const ValueKey<String>('member_unlock'),
+                          label: StaffStrings.unlockAction.tr(),
+                          onPressed: canAct ? () => setState(() => _mode = _Mode.unlock) : null,
+                        ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
             AppButton(
               key: const ValueKey<String>('member_reset'),
               label: StaffStrings.actionReset.tr(),
@@ -283,6 +306,31 @@ class _MemberBodyState extends State<_MemberBody> {
           onSave: () => cubit.setActive(
             SetActiveParams(memberId: m.id, isActive: false, reason: _reason.text),
           ),
+        );
+      case _Mode.unlock:
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            FormNotice(failure: failure),
+            Text(StaffStrings.unlockLocked.tr()),
+            AppTextField(
+              key: const ValueKey<String>('unlock_reason'),
+              controller: _reason,
+              label: StaffStrings.fieldReason.tr(),
+              placeholder: StaffStrings.unlockReason.tr(),
+              autofocus: true,
+              errorText: fieldError(failure, AuthFields.reason),
+            ),
+          ],
+        );
+        footer = SheetSaveFooter(
+          saveKey: 'unlock_save',
+          label: StaffStrings.unlockAction.tr(),
+          busy: busy,
+          canAct: canAct,
+          onSave: () =>
+              cubit.unlockSignIn(UnlockSignInParams(memberId: m.id, reason: _reason.text)),
         );
     }
 

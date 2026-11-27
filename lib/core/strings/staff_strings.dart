@@ -86,4 +86,8 @@ abstract class StaffStrings {
   static const String readyLastChecked = 'staff.ready.last_checked';
   static const String readyNeedsInternet = 'staff.ready.needs_internet';
   static const String deskWarning = 'staff.setup.desk_warning';
+  static const String unlockAction = 'staff.unlock.action';
+  static const String unlockLocked = 'staff.unlock.locked';
+  static const String unlockReason = 'staff.unlock.reason';
+  static const String unlockDone = 'staff.unlock.done';
 }

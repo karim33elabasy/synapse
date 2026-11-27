@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/data/pin_hasher.dart';
+import 'package:synapse/core/auth/data/security_events_writer.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
@@ -12,6 +13,7 @@ import 'package:synapse/core/auth/domain/params/pin_params.dart';
 import 'package:synapse/core/auth/domain/params/sign_in_params.dart';
 import 'package:synapse/core/auth/domain/repo/session_repo.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
+import 'package:synapse/core/clock/run_waits.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/core/utils/app_logger.dart';
@@ -22,7 +24,22 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
     required this.remote,
     this.hasher = const PinHasher(),
     this.afterSignIn,
+    this.waits,
+    this.events,
   });
+
+  /// The wait after the 3rd (30 s) and 4th (2 min) wrong PIN in a row (review D item 9).
+  static Duration waitAfter(int failed) => switch (failed) {
+    3 => const Duration(seconds: 30),
+    4 => const Duration(minutes: 2),
+    _ => Duration.zero,
+  };
+
+  /// Waits counted in the app's running time; null (plain tests) waits for nothing.
+  final RunWaits? waits;
+
+  /// Wrong PINs and blocks are noted for the clinic (uploaded later); null (plain tests) notes nothing.
+  final SecurityEventsWriter? events;
 
   /// Five wrong PINs in a row stop PIN unlock for that member on this PC (FR-010).
   static const int maxFailedAttempts = 5;
@@ -118,14 +135,16 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   @override
   Future<Either<Failure, Unit>> setPin({required SetPinRequest request}) {
     return execute<Unit>(() async {
+      final SessionRow row = await _requireRow(request.memberId);
+      // Approvers need 6 digits (review D item 9); a 4-digit PIN they already have keeps working.
       final ValidationFailure? invalid = AuthValidators.pin(
         request.params.pin,
         request.params.confirm,
+        minLength: AuthValidators.pinMinFor(row.toCurrent()),
       );
       if (invalid != null) {
         throw invalid;
       }
-      await _requireRow(request.memberId);
       final String hash = await hasher.hash(request.params.pin);
       await remote.setPin(memberId: request.memberId, pinHash: hash);
       String? setAt;
@@ -156,15 +175,36 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       if (!row.hasPin) {
         throw const PinNotSetFailure();
       }
+      final String waitKey = 'pin.${row.memberId}';
+      final Duration left = await waits?.left(waitKey) ?? Duration.zero;
+      if (left > Duration.zero) {
+        throw PinWaitFailure(seconds: (left.inMilliseconds / 1000).ceil());
+      }
       if (await hasher.verify(params.pin, row.pinHash!)) {
         await local.recordUnlock(row.memberId);
+        await waits?.clear(waitKey);
         return row.toCurrent();
       }
       final int failed = row.failedPinAttempts + 1;
       final bool blocked = failed >= maxFailedAttempts;
       await local.recordFailedAttempt(row.memberId, failed: failed, blocked: blocked);
+      await events?.record(
+        kind: SecurityEventsWriter.pinWrong,
+        authorId: row.memberId,
+        memberId: row.memberId,
+        details: <String, Object?>{'failed': failed},
+      );
       if (blocked) {
+        await events?.record(
+          kind: SecurityEventsWriter.pinBlocked,
+          authorId: row.memberId,
+          memberId: row.memberId,
+        );
         throw const PinBlockedFailure();
+      }
+      final Duration wait = waitAfter(failed);
+      if (wait > Duration.zero) {
+        await waits?.start(waitKey, wait);
       }
       throw WrongPinFailure(triesLeft: maxFailedAttempts - failed);
     });

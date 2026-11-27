@@ -26,6 +26,7 @@ import 'package:synapse/core/auth/data/device_repo_impl.dart';
 import 'package:synapse/core/auth/data/idle_lock_repo_impl.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/auth/data/pin_hasher.dart';
+import 'package:synapse/core/auth/data/security_events_writer.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
 import 'package:synapse/core/auth/data/session_identity.dart';
 import 'package:synapse/core/auth/data/session_remote.dart';
@@ -44,6 +45,7 @@ import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/team_enter_usecases.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/clock/clock_health.dart';
+import 'package:synapse/core/clock/run_waits.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
@@ -451,6 +453,7 @@ void registerDependencies({
       secureStore: secureStore ?? getIt<SecureStore>(),
       supabaseUrl: AppEnv.supabaseUrl,
       supabaseAnonKey: AppEnv.supabaseAnonKey,
+      passwordSignIn: MemberSessionPool.signInThroughFunction,
     ),
   );
   getIt.registerLazySingleton<ClinicClosedNotice>(
@@ -592,6 +595,9 @@ void registerDependencies({
           await sync.resendAfterSignIn(memberId);
         }
       },
+      // Review D item 9: PIN waits in running time, wrong PINs noted for the clinic.
+      waits: getIt<RunWaits>(),
+      events: getIt<SecurityEventsWriter>(),
     ),
   );
   // The quiet "Synapse team" entry (specs/016 US7): its session is kept in memory only.
@@ -1365,6 +1371,10 @@ void registerDependencies({
     ),
   );
   getIt.registerLazySingleton(() => RecordServerContact(clock: getIt(), repo: getIt()));
+  getIt.registerLazySingleton(() => RunWaits(db: getIt(), clock: getIt<TrustedClock>()));
+  getIt.registerLazySingleton(
+    () => SecurityEventsWriter(db: getIt(), clock: getIt(), identity: getIt<CurrentIdentity>()),
+  );
   getIt.registerLazySingleton(() => ClockHealth(clock: getIt<TrustedClock>(), guard: guard));
   getIt.registerLazySingleton(() => TickTrustedClock(clock: getIt()));
   getIt.registerLazySingleton(() => CheckReminder(repo: getIt()));
@@ -1426,7 +1436,16 @@ void registerDependencies({
   getIt.registerLazySingleton<ApprovalsRepo>(
     () => ApprovalsRepoImpl(local: getIt(), identity: getIt()),
   );
-  getIt.registerLazySingleton(() => PinLock(db: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(
+    () => PinLock(
+      db: getIt(),
+      clock: getIt(),
+      waits: getIt<RunWaits>(),
+      events: getIt<SecurityEventsWriter>(),
+      author: () =>
+          getIt.isRegistered<SessionIdentity>() ? getIt<SessionIdentity>().member?.memberId : null,
+    ),
+  );
   getIt.registerLazySingleton(
     () =>
         WatchPendingApprovalsUsecase(repo: getIt(), member: () => getIt<SessionIdentity>().member),
@@ -1655,6 +1674,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SetStaffActiveUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffRoleUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffGenderUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SignInLockedUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => UnlockSignInUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffDoctorUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));

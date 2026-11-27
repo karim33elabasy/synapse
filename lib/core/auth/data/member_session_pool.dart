@@ -18,7 +18,33 @@ class MemberSessionPool {
     required this.supabaseUrl,
     required this.supabaseAnonKey,
     SupabaseClient Function(String url, String key)? clientFactory,
+    this.passwordSignIn,
   }) : _clientFactory = clientFactory ?? _defaultCreateClient;
+
+  /// How a name and password become a session. The app passes [signInThroughFunction] (review D item 9:
+  /// the `staff-sign-in` Edge Function throttles per account); null (tests) asks Auth directly.
+  final Future<AuthResponse> Function(SupabaseClient client, String email, String password)?
+  passwordSignIn;
+
+  /// Signs in through the `staff-sign-in` Edge Function and puts the session it returns on [client].
+  /// A refused sign-in throws the function's [FunctionException] (`wrong_credentials`,
+  /// `sign_in_throttled` with `retry_after_s`, `account_disabled`), mapped by `FailureMapper`.
+  static Future<AuthResponse> signInThroughFunction(
+    SupabaseClient client,
+    String email,
+    String password,
+  ) async {
+    final FunctionResponse r = await client.functions.invoke(
+      'staff-sign-in',
+      body: <String, dynamic>{'action': 'sign_in', 'email': email, 'password': password},
+    );
+    final Object? data = r.data;
+    final Object? session = data is Map ? data['session'] : null;
+    if (session is! Map) {
+      throw StateError('staff-sign-in returned no session');
+    }
+    return client.auth.recoverSession(jsonEncode(session));
+  }
 
   final SecureStore _secureStore;
   final String supabaseUrl;
@@ -154,10 +180,9 @@ class MemberSessionPool {
     );
     final Session session;
     try {
-      final AuthResponse response = await client.auth.signInWithPassword(
-        email: email,
-        password: password,
-      );
+      final AuthResponse response = passwordSignIn != null
+          ? await passwordSignIn!(client, email, password)
+          : await client.auth.signInWithPassword(email: email, password: password);
       final Session? s = response.session;
       if (s == null) {
         throw StateError('supabase sign-in returned no session');

@@ -52,6 +52,41 @@ class WrongCredentialsFailure extends Failure {
     : super(errorMessage: 'wrong_credentials', messageKey: 'auth.errors.wrong_credentials');
 }
 
+/// Too many wrong passwords for this account (review D item 9): the server makes it wait [seconds]; [locked]
+/// after ten, until the wait ends or the owner unlocks the account.
+class SignInThrottledFailure extends Failure {
+  const SignInThrottledFailure({required this.seconds, this.locked = false})
+    : super(
+        errorMessage: 'sign_in_throttled',
+        messageKey: locked
+            ? 'auth.errors.sign_in_locked'
+            : (seconds < 60
+                  ? 'auth.errors.sign_in_wait_seconds'
+                  : 'auth.errors.sign_in_wait_minutes'),
+      );
+
+  final int seconds;
+  final bool locked;
+
+  /// The number the message shows: seconds under a minute, else whole minutes (rounded up).
+  String get shown => locked || seconds >= 60 ? '${(seconds / 60).ceil()}' : '$seconds';
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, seconds, locked];
+}
+
+/// Wrong PINs in a row (review D item 9): wait [seconds] before the next try. Counted in running time, so
+/// moving the PC clock does not shorten it.
+class PinWaitFailure extends Failure {
+  const PinWaitFailure({required this.seconds})
+    : super(errorMessage: 'pin_wait', messageKey: 'auth.errors.pin_wait');
+
+  final int seconds;
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, seconds];
+}
+
 class AccountDisabledFailure extends Failure {
   const AccountDisabledFailure()
     : super(errorMessage: 'account_disabled', messageKey: 'auth.errors.account_disabled');

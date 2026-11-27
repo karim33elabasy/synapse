@@ -62,6 +62,20 @@ class FakeStaffRepo implements StaffRepo {
     return _result();
   }
 
+  /// Members whose sign-in is paused (review D item 9).
+  Set<String> locked = <String>{};
+
+  @override
+  Future<Either<Failure, bool>> signInLocked({required String memberId}) async =>
+      Right<Failure, bool>(locked.contains(memberId));
+
+  @override
+  Future<Either<Failure, Unit>> unlockSignIn({required UnlockSignInParams params}) async {
+    calls.add('unlock:${params.memberId}:${params.reason}');
+    locked.remove(params.memberId);
+    return _result();
+  }
+
   @override
   Future<Either<Failure, Unit>> setActive({required SetActiveParams params}) async {
     if (!params.isActive && (params.reason ?? '').trim().isEmpty) {

@@ -19,7 +19,16 @@ class StaffListCubit extends StreamCubit<List<MemberEntity>> {
   void watch() => listenTo(watchStaffUsecase(params: const NoParams()));
 }
 
-enum StaffDone { added, reset, disabled, enabled, roleChanged, genderChanged, doctorChanged }
+enum StaffDone {
+  added,
+  reset,
+  disabled,
+  enabled,
+  roleChanged,
+  genderChanged,
+  doctorChanged,
+  unlocked,
+}
 
 sealed class StaffActionState extends Equatable {
   const StaffActionState();
@@ -60,7 +69,27 @@ class StaffActionCubit extends Cubit<StaffActionState> {
     required this.setGenderUsecase,
     this.setMemberRoleUsecase,
     this.setDoctorUsecase,
+    this.signInLockedUsecase,
+    this.unlockSignInUsecase,
   }) : super(const StaffActionIdle());
+
+  /// Review D item 9: whether the sign-in is paused, and lifting it. Null hides the action.
+  final SignInLockedUsecase? signInLockedUsecase;
+  final UnlockSignInUsecase? unlockSignInUsecase;
+
+  /// Whether [memberId]'s sign-in is paused after wrong passwords (false offline or unknown).
+  Future<bool> signInLocked(String memberId) async {
+    final SignInLockedUsecase? u = signInLockedUsecase;
+    if (u == null) {
+      return false;
+    }
+    return (await u(params: memberId)).fold((Failure _) => false, (bool v) => v);
+  }
+
+  Future<void> unlockSignIn(UnlockSignInParams p) {
+    final UnlockSignInUsecase? u = unlockSignInUsecase;
+    return u == null ? Future<void>.value() : _run(u(params: p), StaffDone.unlocked);
+  }
 
   final CreateStaffMemberUsecase createUsecase;
   final ResetStaffPasswordUsecase resetUsecase;

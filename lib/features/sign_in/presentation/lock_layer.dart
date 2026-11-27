@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -6,8 +7,11 @@ import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_activity_detector.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/draft_scope.dart';
 import 'package:synapse/features/sign_in/presentation/lock_overlay.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
@@ -78,9 +82,26 @@ class _LockLayerState extends State<LockLayer> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    _lock ??= context.read<LockCubitFactory>().create(
-      (member) => context.read<SessionBloc>().add(Unlocked(member)),
-    );
+    _lock ??= context.read<LockCubitFactory>().create((member) {
+      context.read<SessionBloc>().add(Unlocked(member));
+      if (_lock?.takeShortPinNotice() ?? false) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) {
+            return;
+          }
+          try {
+            AppToast.show(
+              context,
+              message: AuthStrings.pinUpgradePrompt.tr(),
+              tone: AppTone.warning,
+              duration: const Duration(seconds: 10),
+            );
+          } on Object {
+            // No overlay above this layer (a bare test host): nothing to show.
+          }
+        });
+      }
+    });
     final SessionState s = context.read<SessionBloc>().state;
     _previous ??= s;
     if (s is SessionUnlocked) {

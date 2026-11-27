@@ -95,3 +95,14 @@ class SetIdleLockParams extends Equatable {
   @override
   List<Object?> get props => <Object?>[minutes];
 }
+
+/// Lift a sign-in lock after wrong passwords (review D item 9). [reason] is required and kept.
+class UnlockSignInParams extends Equatable {
+  const UnlockSignInParams({required this.memberId, required this.reason});
+
+  final String memberId;
+  final String reason;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, reason];
+}

@@ -16,4 +16,10 @@ abstract class StaffRepo {
   Future<Either<Failure, Unit>> setGender({required SetGenderParams params});
 
   Future<Either<Failure, Unit>> setDoctor({required SetMemberDoctorParams params});
+
+  /// Whether [memberId]'s password sign-in waits or is locked after wrong passwords (online; false offline).
+  Future<Either<Failure, bool>> signInLocked({required String memberId});
+
+  /// Lifts that wait or lock (`unlock_member_sign_in`, staff.manage, a reason).
+  Future<Either<Failure, Unit>> unlockSignIn({required UnlockSignInParams params});
 }

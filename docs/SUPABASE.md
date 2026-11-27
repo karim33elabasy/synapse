@@ -704,6 +704,7 @@ results so everything rolls back.
 | 2026-11-25 | 019 | Review fixes: M11 `20270120100000_review_fixes` **applied** on dev (`review_fixes`): no money on any suggestion without `reports.money_ads`; people filters, clinic day and weak-ad bookings; `platform_growth_set` / `platform_growth_prepare` for a real platform admin only (start date ≤ the clinic's today). `platform-admin` unchanged. Details in "Slice 019 — review fixes" at the end of this file |
 | 2026-11-27 | review D | Permissions matrix (item 21): `20270215100000_permission_matrix` **applied** on dev; pgTAP `permission_matrix` 14/14. Details in "Phase 1 review fixes" at the end of this file |
 | 2026-11-27 | review D | Trusted clock (item 23): `20270215100200_clock_flags` **applied**; `20270215100100_review_flags_clock_rules` written, **not applied** (drop constraint); pgTAP `clock_flags` 7/7. The app stamps with the trusted clock and pauses money/cash/approvals/queue saves while the PC clock is wrong |
+| 2026-11-27 | review D | Sign-in and PIN brute force (item 9): `20270215100300_sign_in_security` **applied**; Edge Function `staff-sign-in` **deployed** (v1, verify_jwt off); pgTAP `sign_in_security` 18/18; Deno 9/9. Owner steps in "Phase 1 review fixes" |
 
 ## Slice 010 — booking policies and conflicts
 
@@ -2873,6 +2874,24 @@ config** (until then PCs read the switch as on and the owner's change still uplo
 
 | `20270215100100_review_flags_clock_rules` | Review D item 23. Widens `review_flags_rule_check` with `clock_backdated`, `clock_future` (drop + add constraint) | **not applied — main session** (pgTAP `clock_flags` 7/7 with it inside a rolled-back run) |
 | `20270215100200_clock_flags` | Review D item 23. `device_clock_marks` (server only) + `_clock_mark()` AFTER INSERT on the eight money tables: a row stamped > 2 min before the device's highest stamp is flagged `clock_backdated`, > 5 min after its arrival `clock_future`; always kept; the flag is skipped (check violation caught) until the rule migration above is applied | applied |
+
+| `20270215100300_sign_in_security` | Review D item 9. `security_events` (insert-only; PCs send `pin_wrong`, `pin_blocked`, `approver_pin_wrong`, `approver_pin_locked`, `clock_wrong`; read with `admin.view_audit_log`); `auth_throttle`, `auth_password_state` (server only); `sign_in_lookup` / `sign_in_record` / `sign_in_peppered` (service role, for `staff-sign-in`); `unlock_member_sign_in` and `member_sign_in_locks` (staff.manage); trigger: 10 wrong PINs for one person in 24 h clear `members.pin_hash` + owner task | applied (pgTAP `sign_in_security` 18/18) |
+
+**Edge Function `staff-sign-in` (review D item 9, deployed v1, verify_jwt off, own checks).** The app signs staff in
+through it (`MemberSessionPool.signInThroughFunction`) and changes a password through it (`change_password` with the
+member's bearer). Waits per sign-in name: failures 1–3 free, 4th 30 s, 5th 1 min, 6th 2 min, 7th 4 min, 8th–9th
+8 min, 10th a 30-minute soft lock (owner task, `password_locked` event); a right password or the owner's "Unlock
+account" (Users › member) resets it; a day without failures starts over. Passwords are checked in the function
+(bcrypt), never sent to SQL; Auth is asked only after a right password. Deno tests:
+`supabase/functions/_shared/staff_sign_in_test.ts` (9).
+
+**Owner steps (item 9).** (1) After every PC runs this build, add the Edge secret `STAFF_PASSWORD_PEPPER` (≥ 32 random
+characters, Dashboard › Edge Functions › Secrets): from then on each person's Auth password is stored peppered at
+their next sign-in, so the public Auth endpoint no longer accepts typed passwords (older builds would then fail to
+sign in). (2) Leaked-password protection needs the Pro plan (project is on Free): turn it on after upgrading
+(Auth › Providers › Email). (3) Auth › Providers › Email: minimum password length 8. (4) Auth › Rate limits: keep
+sign-in/sign-up per IP at about 30 / 5 min (failed tries no longer reach Auth). (5) Sessions: set a refresh-token
+time-box / inactivity timeout (today none) — see item 19.
 
 **Adding a permission (from now on).** Add the key to `supabase/tests/fixtures/permissions.json` with a decision for
 every preset, then `python3 tool/gen_permission_sql.py` for the two functions in the migration, grant it to live

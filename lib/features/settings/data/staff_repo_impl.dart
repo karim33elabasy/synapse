@@ -76,6 +76,37 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
     });
   }
 
+  @override
+  Future<Either<Failure, bool>> signInLocked({required String memberId}) {
+    return execute<bool>(() async {
+      final Object? rows = await remote.rpc(
+        memberId: identity.memberId,
+        function: 'member_sign_in_locks',
+        params: <String, dynamic>{'p_org': identity.orgId},
+      );
+      return rows is List && rows.any((Object? r) => r is Map && r['member_id'] == memberId);
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> unlockSignIn({required UnlockSignInParams params}) {
+    return execute<Unit>(() async {
+      final String reason = params.reason.trim();
+      if (reason.isEmpty || reason.length > AuthValidators.reasonMax) {
+        throw const ValidationFailure(
+          field: AuthFields.reason,
+          messageKey: 'common.validation.reason_required',
+        );
+      }
+      await remote.rpc(
+        memberId: identity.memberId,
+        function: 'unlock_member_sign_in',
+        params: <String, dynamic>{'p_member': params.memberId, 'p_reason': reason},
+      );
+      return unit;
+    });
+  }
+
   Future<void> _act(Map<String, Object?> body) => remote.staffAction(
     memberId: identity.memberId,
     body: <String, Object?>{'org_id': identity.orgId, ...body},
