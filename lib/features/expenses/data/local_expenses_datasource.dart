@@ -64,6 +64,40 @@ class LocalExpensesDatasource {
     );
   }
 
+  /// The bill photo added after the expense was saved (review C item 18): `(id, path)` of the first.
+  Stream<({String id, String path})?> watchAttachment(String expenseId) => db
+      .watch(
+        'SELECT id, path FROM ${Tables.expenseAttachments} WHERE expense_id = ? '
+        'ORDER BY created_at LIMIT 1',
+        parameters: <Object?>[expenseId],
+      )
+      .map(
+        (List<DbRow> rows) => rows.isEmpty
+            ? null
+            : (id: rows.first['id']! as String, path: rows.first['path']! as String),
+      );
+
+  /// Attaches a kept photo to a saved expense: the insert-only attachment row and its place in the
+  /// upload line are written together.
+  Future<void> attachPhoto(String expenseId, String localPath, String now) =>
+      db.writeTransaction((DbTransaction tx) async {
+        final String id = DeterministicId.of(identity.orgId, 'expense_attachment|$expenseId|$now');
+        final String path = UploadQueue.expensePhotoPath(identity.orgId, id);
+        await tx.insert(Tables.expenseAttachments, <String, Object?>{
+          'id': id,
+          'expense_id': expenseId,
+          'path': path,
+        });
+        await UploadQueue.enqueueIn(
+          tx,
+          path: path,
+          localPath: localPath,
+          entity: Tables.expenseAttachments,
+          entityId: id,
+          now: now,
+        );
+      });
+
   Future<void> saveCategory(ExpenseCategory c) => db.writeTransaction((DbTransaction tx) async {
     final DbRow row = <String, Object?>{
       ExpenseCategoriesCols.nameI18n: jsonEncode(<String, String>{

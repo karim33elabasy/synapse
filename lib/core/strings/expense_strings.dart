@@ -263,4 +263,17 @@ abstract class ExpenseStrings {
   static const String formWhyLoading = 'expenses.form.why_loading';
   static const String accountsToday = 'expenses.form.accounts_today';
   static const String accountsTodayDesc = 'expenses.form.accounts_today_desc';
+  static const String quickAddChip = 'expenses.quick.add_chip';
+  static const String quickEditChips = 'expenses.quick.edit_chips';
+  static const String quickEditDone = 'expenses.quick.edit_done';
+  static const String quickRemoveChip = 'expenses.quick.remove_chip';
+  static const String quickDuplicate = 'expenses.quick.duplicate';
+  static const String quickUseIt = 'expenses.quick.use_it';
+  static const String quickChipHelp = 'expenses.quick.chip_help';
+  static const String photoAddLater = 'expenses.photo.add_later';
+  static const String photoAdded = 'expenses.photo.added';
+  static const String photoStateWaiting = 'expenses.photo.state_waiting';
+  static const String photoStateFailed = 'expenses.photo.state_failed';
+  static const String photoStateUploaded = 'expenses.photo.state_uploaded';
+  static const String photoUploadedOffline = 'expenses.photo.uploaded_offline';
 }

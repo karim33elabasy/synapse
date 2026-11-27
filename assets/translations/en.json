@@ -5265,7 +5265,14 @@
         "vat": "The VAT can't be more than the amount"
       },
       "record": "Record expense",
-      "record_help": "Money paid from the drawer, like tea, cleaning or a courier. The drawer's expected cash goes down by the amount. Shortcut: F8."
+      "record_help": "Money paid from the drawer, like tea, cleaning or a courier. The drawer's expected cash goes down by the amount. Shortcut: F8.",
+      "add_chip": "New item",
+      "edit_chips": "Edit quick choices",
+      "edit_done": "Done",
+      "remove_chip": "Remove from quick choices",
+      "duplicate": "\"{}\" already exists. Use it?",
+      "use_it": "Use it",
+      "chip_help": "Pick what it was for. \"+\" adds a new item; the pencil renames or hides the quick choices."
     },
     "photo": {
       "add": "Add a photo of the bill",
@@ -5280,7 +5287,13 @@
       "too_large": "This picture is still too large after shrinking. Take it again from a little farther away.",
       "waiting": "Photo waiting",
       "not_uploaded": "The photo is still on PC {}; it uploads once that PC is online",
-      "not_uploaded_any_pc": "The photo is not uploaded yet"
+      "not_uploaded_any_pc": "The photo is not uploaded yet",
+      "add_later": "Attach bill photo",
+      "added": "Photo attached. It uploads when this PC is online.",
+      "state_waiting": "Waiting to upload (try {})",
+      "state_failed": "Upload failed: {}. It is tried again.",
+      "state_uploaded": "Uploaded",
+      "uploaded_offline": "Saved in clinic storage; opens when online."
     },
     "list": {
       "help": "Money paid out of the clinic: rent, salaries, supplies. Pick dates and filters to find an expense; open one to see every detail or reverse it.",

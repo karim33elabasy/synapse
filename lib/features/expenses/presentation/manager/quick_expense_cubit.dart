@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/files/upload_queue.dart';
@@ -114,7 +115,55 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
     required this.myCategoryUse,
     this.expectedCash,
     this.uploads,
+    this.saveCategoryUsecase,
   }) : super(const QuickExpenseState());
+
+  /// Adds, renames or hides a quick choice from the sheet (`expenses.categories`); null hides «+».
+  final SaveExpenseCategoryUsecase? saveCategoryUsecase;
+
+  bool get canEditCategories => saveCategoryUsecase != null;
+
+  /// A category with the same name (after [ExpenseRules.normalizeName]), or null.
+  ExpenseCategory? sameName(String name) {
+    final String n = ExpenseRules.normalizeName(name);
+    for (final ExpenseCategory c in state.categories) {
+      if (ExpenseRules.normalizeName(c.nameAr) == n || ExpenseRules.normalizeName(c.nameEn) == n) {
+        return c;
+      }
+    }
+    return null;
+  }
+
+  /// A new quick choice, picked at once. Its id comes from the name, so two PCs adding «قهوة»
+  /// offline merge into one row.
+  Future<bool> addCategory(String nameAr, String nameEn) async {
+    final SaveExpenseCategoryUsecase? save = saveCategoryUsecase;
+    final String key = ExpenseRules.normalizeName(nameAr.isEmpty ? nameEn : nameAr);
+    if (save == null || key.isEmpty) {
+      return false;
+    }
+    int sort = 0;
+    for (final ExpenseCategory c in state.categories) {
+      sort = c.sort > sort ? c.sort : sort;
+    }
+    final ExpenseCategory c = ExpenseCategory(
+      id: DeterministicId.of(orgId, 'expense_category|$key'),
+      nameAr: nameAr.trim(),
+      nameEn: nameEn.trim(),
+      sort: sort + 1,
+      desk: true,
+      isActive: true,
+    );
+    final bool ok = (await save(params: c)).isRight();
+    if (ok) {
+      pickCategory(c.id);
+    }
+    return ok;
+  }
+
+  /// Renames a quick choice, or takes it off the chips ([ExpenseCategory.desk] false; never deleted).
+  Future<bool> saveCategory(ExpenseCategory c) async =>
+      (await saveCategoryUsecase?.call(params: c))?.isRight() ?? false;
 
   final CurrentMember? member;
   final String branchId;

@@ -27,6 +27,7 @@ import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_mapper.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
+import 'package:synapse/features/expenses/data/local_expenses_datasource.dart';
 import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/help/help_mode.dart';
 import 'package:synapse/core/licence/domain/clinic_day.dart';
@@ -152,7 +153,7 @@ import 'package:synapse/features/expenses/presentation/month_screen.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
 import 'package:synapse/features/expenses/presentation/settings/expense_settings_screen.dart';
 import 'package:synapse/features/expenses/presentation/widgets/due_strip.dart';
-import 'package:synapse/features/expenses/presentation/widgets/expense_photo_view.dart';
+import 'package:synapse/features/expenses/presentation/widgets/expense_photo_panel.dart';
 import 'package:synapse/features/guide/domain/guide_usecases.dart';
 import 'package:synapse/features/guide/presentation/manager/guided_steps_settings_cubit.dart';
 import 'package:synapse/features/guide/presentation/manager/help_cubit.dart';
@@ -719,13 +720,21 @@ abstract class AppRouter {
                         showMonth: !lock || _canOverseeMoney(member),
                         onAdd: (BuildContext ctx) => openExpenseForm(ctx),
                         dueStrip: ExpenseDueStrip(canRecord: ExpenseRules.canRecord(member)),
-                        photoBuilder: (Expense e) => e.photoPath == null
-                            ? null
-                            : ExpensePhotoView(
-                                expenseId: e.id,
-                                photoPath: e.photoPath!,
-                                uploads: getIt<UploadQueue>(),
-                              ),
+                        photoBuilder: (Expense e) => ExpensePhotoPanel(
+                          expense: e,
+                          uploads: getIt<UploadQueue>(),
+                          watchAttachment: getIt<LocalExpensesDatasource>().watchAttachment,
+                          attach: lock && ExpenseRules.canRecord(member)
+                              ? (String id, String path) async {
+                                  await getIt<LocalExpensesDatasource>().attachPhoto(
+                                    id,
+                                    path,
+                                    getIt<ClockService>().now().toUtc().toIso8601String(),
+                                  );
+                                  getIt<UploadQueue>().kick();
+                                }
+                              : null,
+                        ),
                       ),
                     );
                   },

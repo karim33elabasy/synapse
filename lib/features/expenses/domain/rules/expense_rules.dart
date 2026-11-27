@@ -33,6 +33,17 @@ abstract class ExpenseRules {
   static bool canManage(CurrentMember? m) => m != null && m.can(Permission.expensesManage);
 
   /// The expense categories (review D item 21).
+  /// A category name made comparable (review C item 18): أ/إ/آ→ا, ة→ه, ى→ي, no tatweel or
+  /// diacritics, single spaces, lower case. Two PCs that both add «قهوة» get the same id.
+  static String normalizeName(String name) => name
+      .trim()
+      .toLowerCase()
+      .replaceAll(RegExp('[أإآ]'), 'ا')
+      .replaceAll('ة', 'ه')
+      .replaceAll('ى', 'ي')
+      .replaceAll(RegExp('[\u0640\u064B-\u0652]'), '')
+      .replaceAll(RegExp(r'\s+'), ' ');
+
   static bool canManageCategories(CurrentMember? m) =>
       m != null && m.can(Permission.expensesCategories);
 

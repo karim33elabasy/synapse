@@ -191,6 +191,9 @@ class _QuickExpenseSheetState extends State<QuickExpenseSheet> {
                       all: s.categories,
                       selectedId: s.draft.categoryId,
                       onPick: cubit.pickCategory,
+                      onAdd: cubit.canEditCategories ? cubit.addCategory : null,
+                      onSave: cubit.canEditCategories ? cubit.saveCategory : null,
+                      sameName: cubit.sameName,
                     ),
                     AppMoneyField(
                       key: const ValueKey<String>('quick_expense_amount'),

@@ -145,6 +145,23 @@ class UploadQueue {
       )
       .map((List<DbRow> rows) => rows.isNotEmpty && ((rows.first['n'] as num?) ?? 0) > 0);
 
+  /// Where a file of [entityId] stands on this PC (review C item 18): tries so far and the last
+  /// error, or null when nothing waits here (uploaded, or kept on another PC).
+  Stream<({int attempts, String? error})?> watchState(String entityId) => db
+      .watch(
+        'SELECT ${UploadQueueCols.attempts} AS a, ${UploadQueueCols.lastError} AS e '
+        'FROM ${Tables.uploadQueue} WHERE ${UploadQueueCols.entityId} = ? LIMIT 1',
+        parameters: <Object?>[entityId],
+      )
+      .map(
+        (List<DbRow> rows) => rows.isEmpty
+            ? null
+            : (
+                attempts: (rows.first['a'] as num?)?.toInt() ?? 0,
+                error: rows.first['e'] as String?,
+              ),
+      );
+
   /// The copy on this PC of a file of [entityId] that has not gone up yet, or null.
   Future<String?> localPathFor(String entityId) async {
     final DbRow? r = await db.getOptional(

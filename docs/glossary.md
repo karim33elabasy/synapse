@@ -7120,3 +7120,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctor_pay.orders.sent` | اتبعتت. الاستقبال هيشوفها على كروت الدكاترة. | Sent. Reception will see them on the doctors' cards. |
 | `doctor_pay.orders.none` | مفيش دكتور شهري ليه مستحقات الشهر ده. | No monthly doctor has money due for this month. |
 | `doctor_pay.orders.open` | أوامر صرف لسه متصرفتش | Open pay orders |
+| `expenses.quick.add_chip` | بند جديد | New item |
+| `expenses.quick.edit_chips` | تعديل الاختيارات السريعة | Edit quick choices |
+| `expenses.quick.edit_done` | خلصت | Done |
+| `expenses.quick.remove_chip` | شيليه من الاختيارات السريعة | Remove from quick choices |
+| `expenses.quick.duplicate` | «{}» موجود بالفعل. تختاريه؟ | "{}" already exists. Use it? |
+| `expenses.quick.use_it` | اختاريه | Use it |
+| `expenses.quick.chip_help` | اختاري الفلوس اتصرفت في إيه. «+» بيضيف بند جديد، والقلم بيغيّر الاسم أو يشيل الاختيار. | Pick what it was for. "+" adds a new item; the pencil renames or hides the quick choices. |
+| `expenses.photo.add_later` | ضيفي صورة للفاتورة | Attach bill photo |
+| `expenses.photo.added` | الصورة اتضافت، وهتترفع أول ما الجهاز يتصل بالنت. | Photo attached. It uploads when this PC is online. |
+| `expenses.photo.state_waiting` | مستنية تترفع (محاولة {}) | Waiting to upload (try {}) |
+| `expenses.photo.state_failed` | الرفع فشل: {}. هيتجرب تاني. | Upload failed: {}. It is tried again. |
+| `expenses.photo.state_uploaded` | اترفعت | Uploaded |
+| `expenses.photo.uploaded_offline` | الصورة على مساحة العيادة. افتحيها لما النت يرجع. | Saved in clinic storage; opens when online. |

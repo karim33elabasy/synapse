@@ -39,6 +39,8 @@ class ExpensePhotoView extends StatefulWidget {
 
 class _ExpensePhotoViewState extends State<ExpensePhotoView> {
   StreamSubscription<bool>? _pending;
+  StreamSubscription<({int attempts, String? error})?>? _stateSub;
+  ({int attempts, String? error})? _state;
   String? _local;
   String? _url;
   bool _loading = true;
@@ -47,6 +49,9 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
   void initState() {
     super.initState();
     _pending = widget.uploads.watchPending(widget.expenseId).listen((_) => unawaited(_load()));
+    _stateSub = widget.uploads
+        .watchState(widget.expenseId)
+        .listen((({int attempts, String? error})? s) => setState(() => _state = s));
   }
 
   @override
@@ -80,6 +85,7 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
   @override
   void dispose() {
     unawaited(_pending?.cancel());
+    unawaited(_stateSub?.cancel());
     super.dispose();
   }
 
@@ -121,10 +127,30 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
     if (image == null) {
       return _missing(context);
     }
-    return ClipRRect(
-      key: const ValueKey<String>('expense_photo'),
-      borderRadius: BorderRadius.circular(AppSizes.rSm),
-      child: image,
+    // The upload status is always visible (review C item 18): waiting or failed on this PC, or up.
+    final ({int attempts, String? error})? st = _state;
+    final String status = st == null
+        ? ExpenseStrings.photoStateUploaded.tr()
+        : (st.error != null && st.error!.isNotEmpty
+              ? ExpenseStrings.photoStateFailed.tr(args: <String>[st.error!])
+              : ExpenseStrings.photoStateWaiting.tr(args: <String>['${st.attempts + 1}']));
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: AppSizes.s4,
+      children: <Widget>[
+        ClipRRect(
+          key: const ValueKey<String>('expense_photo'),
+          borderRadius: BorderRadius.circular(AppSizes.rSm),
+          child: image,
+        ),
+        Text(
+          status,
+          key: const ValueKey<String>('expense_photo_status'),
+          style: context.type.caption.copyWith(
+            color: st?.error != null ? context.colors.danger : context.colors.textSecondary,
+          ),
+        ),
+      ],
     );
   }
 }

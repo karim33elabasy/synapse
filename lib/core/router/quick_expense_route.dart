@@ -11,6 +11,7 @@ import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/desk/presentation/widgets/day_panel.dart';
 import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
+import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/expenses/presentation/manager/quick_expense_cubit.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
 
@@ -47,6 +48,9 @@ QuickExpenseFactory buildQuickExpenseFactory({
       recentPayees: getIt(),
       myCategoryUse: getIt(),
       uploads: uploads,
+      saveCategoryUsecase: ExpenseRules.canManageCategories(member) && canWrite
+          ? getIt<SaveExpenseCategoryUsecase>()
+          : null,
       expectedCash: (String dayId) async {
         final Either<Failure, CashDayView?> r = await getIt<LoadCashDayUsecase>()(params: dayId);
         return r.fold((Failure _) => null, (CashDayView? v) => v?.expectedMinor);
