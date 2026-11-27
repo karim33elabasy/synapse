@@ -11,7 +11,6 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
-import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/call_items/data/local_call_items_datasource.dart';
 import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/doctor_day/data/absence_sql.dart';
@@ -31,8 +30,9 @@ import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entit
 /// - the day row gets `start_min` / `ends_min`, beside its status (closed and limited stay);
 /// - the shift record (`doctor_absences`, kind `shift`, one per doctor, branch and day) is the
 ///   parent of the listed bookings' choices and of the calls;
-/// - fixed-time bookings move later in order (the latest first) through the normal reschedule,
-///   each with a call; period and booking-order patients get a "starts at …" call;
+/// - nothing moves by itself (specs/011 FR-011, review B item 4): fixed-time bookings outside the
+///   new hours are listed for reception to decide (the sheet shows them before saving, see
+///   [preview]); period and booking-order patients get a "starts at …" call;
 /// - one audit row `doctor_shift_changed` and one history row per patient touched.
 class LocalShiftChangeDatasource {
   const LocalShiftChangeDatasource({
@@ -82,8 +82,8 @@ class LocalShiftChangeDatasource {
           absenceId: now?.absenceId,
           fromMin: now?.fromMin,
           toMin: now?.toMin,
-          startMin: c.startMin,
-          endsMin: c.endsMin,
+          startMin: c.effectiveStart,
+          endsMin: c.effectiveEnd,
         ),
         audit: false,
       );
@@ -95,43 +95,10 @@ class LocalShiftChangeDatasource {
         c.date,
         c.date,
       ])).map(AbsenceModel.candidateOf).toList();
-      final Map<String, int> was = <String, int>{
-        for (final DbRow r in await tx.getAll(AbsenceSql.wasStartsOf, <Object?>[id]))
-          if (r['appointment_id'] is String && r['was_starts_min'] is num)
-            r['appointment_id']! as String: (r['was_starts_min']! as num).toInt(),
-      };
-      final ShiftOutcome out = LatePlanner.forRows(
-        shift: shift,
-        rows: rows,
-        startMin: c.startMin,
-        endsMin: c.endsMin,
-        periods: await _periods(tx, c.doctorId),
-        wasStarts: was,
-      );
-      // The latest first, so no booking moves onto a time another one still holds.
-      final List<MapEntry<String, int>> moves = out.moved.entries.toList()
-        ..sort((MapEntry<String, int> a, MapEntry<String, int> b) => b.value.compareTo(a.value));
-      for (final MapEntry<String, int> m in moves) {
-        final AppointmentEntity a = await AbsenceTxReads.appointment(tx, m.key);
-        if (a.startsMin == m.value) {
-          continue;
-        }
-        await booking.rescheduleIn(
-          tx,
-          RescheduleParams(
-            member: null,
-            appointment: a,
-            date: DateTime.parse(c.date),
-            startsMin: m.value,
-            settings: settings,
-            reason: 'doctor_late',
-          ),
-        );
-        await _call(tx, id, a, CallChange.later, m.value);
-      }
+      final ShiftOutcome out = await _plan(tx, id, c, shift, rows);
       for (final String later in out.startsLater) {
         final AppointmentEntity a = await AbsenceTxReads.appointment(tx, later);
-        await _call(tx, id, a, CallChange.startsLater, c.startMin);
+        await _call(tx, id, a, CallChange.startsLater, c.effectiveStart);
       }
       final Set<String> touched = <String>{...out.moved.keys, ...out.startsLater, ...out.listed};
       await tx.insert(Tables.auditLog, <String, Object?>{
@@ -147,8 +114,9 @@ class LocalShiftChangeDatasource {
         'diff': jsonEncode(<String, Object?>{
           'doctor_id': c.doctorId,
           'date': c.date,
-          'start_min': c.startMin,
-          'ends_min': c.endsMin,
+          'start_min': c.effectiveStart,
+          'ends_min': c.effectiveEnd,
+          'before': <String, Object?>{'start_min': c.savedStart, 'ends_min': c.savedEnd},
           'moved': out.moved.length,
           'listed': out.listed.length,
           'starts_later': out.startsLater.length,
@@ -167,8 +135,8 @@ class LocalShiftChangeDatasource {
             'shift_id': id,
             'doctor_id': c.doctorId,
             'date': c.date,
-            'start_min': c.startMin,
-            'ends_min': c.endsMin,
+            'start_min': c.effectiveStart,
+            'ends_min': c.effectiveEnd,
           },
         );
       }
@@ -181,24 +149,84 @@ class LocalShiftChangeDatasource {
     });
   }
 
-  /// The shift record of the day, written once; its window is the doctor's hours that day.
+  /// Who the change [c] touches, without saving anything (the sheet's preview).
+  Future<ShiftPreview> preview(ShiftChange c) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final String id = shiftIdOf(identity.orgId, c.branchId, c.doctorId, c.date);
+      final DbRow? old = await tx.getOptional(AbsenceSql.one, <Object?>[id]);
+      final AbsenceEntity shift = old != null
+          ? AbsenceModel.fromRow(old)
+          : AbsenceModel.fromRow(<String, Object?>{'id': id, ..._shiftRow(c)});
+      final List<AffectedRow> rows = (await tx.getAll(AbsenceSql.candidates, <Object?>[
+        c.doctorId,
+        c.doctorId,
+        c.date,
+        c.date,
+      ])).map(AbsenceModel.candidateOf).toList();
+      final ShiftOutcome out = await _plan(tx, id, c, shift, rows);
+      final Map<String, AffectedRow> byId = <String, AffectedRow>{
+        for (final AffectedRow r in rows) r.appointmentId: r,
+      };
+      return ShiftPreview(
+        listed: <AffectedRow>[
+          for (final String i in out.listed)
+            if (byId[i] != null) byId[i]!,
+        ],
+        startsLater: <AffectedRow>[
+          for (final String i in out.startsLater)
+            if (byId[i] != null) byId[i]!,
+        ],
+      );
+    });
+  }
+
+  Future<ShiftOutcome> _plan(
+    DbTransaction tx,
+    String id,
+    ShiftChange c,
+    AbsenceEntity shift,
+    List<AffectedRow> rows,
+  ) async => LatePlanner.forRows(
+    shift: shift,
+    rows: rows,
+    startMin: c.effectiveStart,
+    endsMin: c.effectiveEnd,
+    periods: await _periods(tx, c.doctorId),
+    wasStarts: <String, int>{
+      for (final DbRow r in await tx.getAll(AbsenceSql.wasStartsOf, <Object?>[id]))
+        if (r['appointment_id'] is String && r['was_starts_min'] is num)
+          r['appointment_id']! as String: (r['was_starts_min']! as num).toInt(),
+    },
+    pushLater: false,
+  );
+
+  DbRow _shiftRow(ShiftChange c) => <String, Object?>{
+    DoctorAbsencesCols.doctorId: c.doctorId,
+    DoctorAbsencesCols.branchIds: jsonEncode(<String>[c.branchId]),
+    DoctorAbsencesCols.fromDate: c.date,
+    DoctorAbsencesCols.toDate: c.date,
+    DoctorAbsencesCols.fromMin: c.shiftStarts,
+    DoctorAbsencesCols.toMin: c.shiftEnds,
+    DoctorAbsencesCols.reasonCode: DayAbsenceReason.personal.value,
+    DoctorAbsencesCols.reasonText: c.note.trim().isEmpty ? null : c.note.trim(),
+    DoctorAbsencesCols.state: 'open',
+    DoctorAbsencesCols.kind: 'shift',
+  };
+
+  /// The shift record of the day; its window is the doctor's hours that day. A later save keeps the
+  /// record and updates its reason.
   Future<AbsenceEntity> _shiftRecord(DbTransaction tx, String id, ShiftChange c) async {
     final DbRow? old = await tx.getOptional(AbsenceSql.one, <Object?>[id]);
     if (old != null) {
+      final String note = c.note.trim();
+      if (note.isNotEmpty && old[DoctorAbsencesCols.reasonText] != note) {
+        await tx.update(Tables.doctorAbsences, id, <String, Object?>{
+          DoctorAbsencesCols.reasonText: note,
+        });
+      }
       return AbsenceModel.fromRow(old);
     }
-    final DbRow row = <String, Object?>{
-      DoctorAbsencesCols.doctorId: c.doctorId,
-      DoctorAbsencesCols.branchIds: jsonEncode(<String>[c.branchId]),
-      DoctorAbsencesCols.fromDate: c.date,
-      DoctorAbsencesCols.toDate: c.date,
-      DoctorAbsencesCols.fromMin: c.shiftStarts,
-      DoctorAbsencesCols.toMin: c.shiftEnds,
-      DoctorAbsencesCols.reasonCode: DayAbsenceReason.personal.value,
-      DoctorAbsencesCols.reasonText: c.note.trim().isEmpty ? null : c.note.trim(),
-      DoctorAbsencesCols.state: 'open',
-      DoctorAbsencesCols.kind: 'shift',
-    };
+    final DbRow row = _shiftRow(c);
     await tx.insert(Tables.doctorAbsences, <String, Object?>{'id': id, ...row});
     return AbsenceModel.fromRow(<String, Object?>{'id': id, ...row});
   }

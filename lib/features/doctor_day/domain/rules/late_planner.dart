@@ -83,6 +83,7 @@ abstract class LatePlanner {
     int? endsMin,
     Map<String, (int, int)> periods = const <String, (int, int)>{},
     Map<String, int> wasStarts = const <String, int>{},
+    bool pushLater = true,
   }) {
     final int starts = shift.fromMin ?? 0;
     final int ends = shift.toMin ?? 24 * 60;
@@ -91,6 +92,7 @@ abstract class LatePlanner {
       shiftEnds: ends,
       startMin: startMin,
       endsMin: endsMin,
+      pushLater: pushLater,
       bookings: <ShiftBooking>[
         for (final AffectedRow r in rows)
           if (r.date == shift.fromDate &&
@@ -131,6 +133,9 @@ abstract class LatePlanner {
   /// - period or booking order, leaving early: each period's capacity ([capacity], else its
   ///   highest number) is cut in proportion to the time left; the numbers beyond it are listed,
   ///   last first.
+  ///
+  /// With [pushLater] false (the shift sheet, specs/011 FR-011: nothing moves by itself) a fixed-time
+  /// booking that would have to move is listed for a decision instead of moved.
   static ShiftOutcome shiftChange({
     required int shiftStarts,
     required int shiftEnds,
@@ -138,6 +143,7 @@ abstract class LatePlanner {
     int? startMin,
     int? endsMin,
     int? capacity,
+    bool pushLater = true,
   }) {
     final int end = endsMin != null && endsMin < shiftEnds ? endsMin : shiftEnds;
     final int delay = startMin == null ? 0 : startMin - shiftStarts;
@@ -153,7 +159,11 @@ abstract class LatePlanner {
       if (to >= end || to + b.lengthMin > end) {
         listed.add(b.id);
       } else if (to != b.startsMin) {
-        moved[b.id] = to;
+        if (pushLater) {
+          moved[b.id] = to;
+        } else {
+          listed.add(b.id);
+        }
       }
     }
     final Map<String, List<ShiftBooking>> byPeriod = <String, List<ShiftBooking>>{};

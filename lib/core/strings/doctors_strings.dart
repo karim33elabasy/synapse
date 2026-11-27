@@ -370,4 +370,16 @@ abstract class DoctorsStrings {
   static const String shiftAway = 'doctors.shift.away';
   static const String shiftScreenTitle = 'doctors.shift.screen_title';
   static const String dayChipArrives = 'doctors.day.chip.arrives';
+  static const String shiftBadStart = 'doctors.shift.bad_start';
+  static const String shiftBadEnd = 'doctors.shift.bad_end';
+  static const String shiftAfterMidnight = 'doctors.shift.after_midnight';
+  static const String shiftNothing = 'doctors.shift.nothing';
+  static const String shiftReasonNeeded = 'doctors.shift.reason_needed';
+  static const String shiftReason = 'doctors.shift.reason';
+  static const String shiftSavedNow = 'doctors.shift.saved_now';
+  static const String shiftReset = 'doctors.shift.reset';
+  static const String shiftPreviewTitle = 'doctors.shift.preview_title';
+  static const String shiftPreviewNone = 'doctors.shift.preview_none';
+  static const String shiftPreviewListed = 'doctors.shift.preview_listed';
+  static const String shiftPreviewLater = 'doctors.shift.preview_later';
 }

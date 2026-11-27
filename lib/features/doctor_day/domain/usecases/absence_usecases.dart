@@ -149,8 +149,20 @@ class EndAbsenceUsecase
   }
 }
 
-/// "Late / leaves early…" on any day from today (specs/011 US4). Needs `doctors.absence`. The
-/// doctor's booking policy at the branch is used to push fixed-time bookings later.
+/// Who a "Late / leaves early…" change touches before it is saved (review B item 4: reception sees
+/// the patients first; nothing moves by itself).
+class PreviewShiftChangeUsecase extends MainUsecase<ShiftPreview, ShiftChange> {
+  const PreviewShiftChangeUsecase({required this.repo});
+
+  final AbsenceRepo repo;
+
+  @override
+  Future<Either<Failure, ShiftPreview>> call({required ShiftChange params}) =>
+      repo.previewShift(params);
+}
+
+/// "Late / leaves early…" on any day from today (specs/011 US4). Needs `doctors.absence`. Nothing
+/// moves by itself (FR-011): bookings outside the new hours are listed for a decision.
 class SaveShiftChangeUsecase
     extends MainUsecase<ShiftSaved, ({CurrentMember? member, ShiftChange change, DateTime today})> {
   const SaveShiftChangeUsecase({required this.repo, required this.policy});

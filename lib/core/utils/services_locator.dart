@@ -1583,6 +1583,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ChangeAbsenceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => EndAbsenceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SaveShiftChangeUsecase(repo: getIt(), policy: getIt()));
+  getIt.registerLazySingleton(() => PreviewShiftChangeUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => DecideAbsenceRowUsecase(repo: getIt(), policy: getIt(), price: getIt()),
   );

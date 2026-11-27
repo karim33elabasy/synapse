@@ -2468,6 +2468,8 @@ abstract class AppRouter {
     change: getIt(),
     end: getIt(),
     saveShift: getIt(),
+    previewShift: getIt(),
+    hours: getIt(),
     paidFor: getIt(),
     settleMoney: getIt(),
     calls: CallListActions(

@@ -31,6 +31,9 @@ abstract class AbsenceRepo {
   /// Late or leaving early on one day (specs/011 US4); [settings] is the doctor's booking policy.
   Future<Either<Failure, ShiftSaved>> saveShift(ShiftChange change, BookingSettings settings);
 
+  /// Who [change] touches, before it is saved (nothing is written).
+  Future<Either<Failure, ShiftPreview>> previewShift(ShiftChange change);
+
   /// Saves one choice for one row: the booking change and the decision row, in one step (US2).
   Future<Either<Failure, AbsenceDecision>> decide(DecisionWrite write);
 

@@ -31,6 +31,8 @@ class AbsenceActions {
     this.change,
     this.end,
     this.saveShift,
+    this.previewShift,
+    this.hours,
     this.paidFor,
     this.settleMoney,
   });
@@ -69,6 +71,13 @@ class AbsenceActions {
 
   /// "Late / leaves early…" on any day (US4); null hides it.
   final SaveShiftChangeUsecase? saveShift;
+
+  /// Who a shift change touches, shown before saving; null shows no preview.
+  final PreviewShiftChangeUsecase? previewShift;
+
+  /// The doctor's schedule and day rows: the shift sheet compares with the SCHEDULED hours and
+  /// opens with what is saved for the day (review B item 4). Null: the open periods are used.
+  final WatchDoctorHoursUsecase? hours;
 
   /// The money of a paid patient after a new time, a cancel or sent home (US5); null hides it.
   final PaidForUsecase? paidFor;

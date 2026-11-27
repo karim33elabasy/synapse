@@ -3327,16 +3327,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `doctors.absence.join.yes` | ضيفيها للغياب ده | Add to that absence |
 | `doctors.absence.join.no` | سجّليه لوحده | Record separately |
 | `doctors.shift.action` | متأخر / هيمشي بدري… | Late / leaves early… |
-| `doctors.shift.action_hint` | أي يوم: الحجوزات تتأخر أو نبلّغ المرضى | Any day: the bookings move later or the patients are told |
+| `doctors.shift.action_hint` | أي يوم: سجّلي التغيير، شوفي مين اتأثر، وبعدين قرري لهم | Any day: record it, see who is affected, then decide for them |
 | `doctors.shift.title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
 | `doctors.shift.day` | اليوم | Day |
 | `doctors.shift.starts` | هيبدأ الساعة | Starts at |
 | `doctors.shift.ends` | هيمشي الساعة | Leaves at |
 | `doctors.shift.hours` | مواعيده اليوم ده: من {} لـ {} | Scheduled that day: {} to {} |
 | `doctors.shift.no_hours` | مفيش مواعيد اليوم ده في الفرع ده | No hours that day at this branch |
-| `doctors.shift.hint` | حجوزات الميعاد المحدد تتأخر بالترتيب، واللي يعدّي آخر الوقت محتاج قرار. ومرضى الفترة والدور يفضل رقمهم ونبلّغهم بميعاد البداية الجديد. | Fixed-time bookings move later in order; those past the end need a decision. Period and number patients keep their number and are told the new start. |
+| `doctors.shift.hint` | مفيش حاجة بتتحرك لوحدها: حجوزات الميعاد المحدد اللي برّه المواعيد الجديدة بتظهر في قائمة تقرري لها بعد الحفظ. ومرضى الفترة والدور يفضل رقمهم ونبلّغهم بميعاد البداية الجديد. | Nothing moves by itself: fixed-time bookings outside the new hours are listed for you to decide after saving. Period and number patients keep their number and are told the new start. |
 | `doctors.shift.bad_time` | اختاري بداية بعد ميعاده أو نهاية قبل آخر ميعاده | Choose a start after the scheduled start, or an end before the scheduled end |
-| `doctors.shift.saved` | {} اتأخروا، {} محتاجين قرار، {} هنبلّغهم بالبداية الجديدة | {} moved later, {} need a decision, {} to be told the new start |
+| `doctors.shift.saved` | اتحفظ: {} اتنقلوا، {} محتاجين قرار، {} هنبلّغهم بالبداية الجديدة | Saved: {} moved, {} need a decision, {} to be told the new start |
 | `doctors.shift.away` | الدكتور غايب اليوم ده كله | The doctor is away all that day |
 | `doctors.shift.screen_title` | {}: متأخر أو هيمشي بدري | Dr {}: late or leaving early |
 | `doctors.day.chip.arrives` | جاي الساعة {} | Arrives {} |
@@ -6782,3 +6782,15 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `approvals.err_pin_not_here` | الرقم السري بتاع اللي هيوافق مش متسجل على الجهاز ده. يدخل على الجهاز ده مرة، أو يوافق من جهازه. | This approver's PIN isn't on this PC. They sign in here once, or approve from their own device. |
 | `desk.nothing_to_undo` | مفيش حاجة ترجع. الرجوع شغّال ٥ ثواني بعد أي تغيير في الأوضة؛ بعدها استخدمي ↶ جنب المريض. | Nothing to undo. Undo works for 5 seconds after a room change; after that, use ↶ on the patient. |
 | `desk.undo_step_none` | مفيش خطوة ترجع لـ {}. الوصول الغلط بيتلغي من «ألغي الوصول» في الطابور مع السبب. | No step to undo for {}. A wrong arrival is taken back with “Undo arrival” in Queue, with a reason. |
+| `doctors.shift.bad_start` | الوصول لازم يكون بين {} و{} | The arrival must be between {} and {} |
+| `doctors.shift.bad_end` | الخروج لازم يكون بعد {} ومش بعد {} | Leaving must be after {} and no later than {} |
+| `doctors.shift.after_midnight` | مواعيده بتكمّل بعد نص الليل: ميعاد بعد ١٢ بالليل لسه مينفعش يتسجل هنا. سجّلي غياب من الوقت ده بدلها. | His hours run past midnight: a time after 12 am can't be recorded here yet. Record an absence from that time instead. |
+| `doctors.shift.nothing` | مفيش تغيير عن المتسجل | No change from what is saved |
+| `doctors.shift.reason_needed` | اكتبي السبب علشان تحفظي | Write the reason to save |
+| `doctors.shift.reason` | السبب | Reason |
+| `doctors.shift.saved_now` | المتسجل لليوم ده: من {} لـ {} | Saved for this day: from {} to {} |
+| `doctors.shift.reset` | رجّعي مواعيده الأصلية | Back to his scheduled hours |
+| `doctors.shift.preview_title` | مين هيتأثر | Who this touches |
+| `doctors.shift.preview_none` | مفيش مريض محجوز هيتأثر. | No booked patient is affected. |
+| `doctors.shift.preview_listed` | {} برّه المواعيد الجديدة: هتقرري لكل واحد بعد الحفظ | {} outside the new hours: you decide for each after saving |
+| `doctors.shift.preview_later` | {} هنبلّغهم بميعاد البداية الجديد | {} will be told the new start |

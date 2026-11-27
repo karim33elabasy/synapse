@@ -34,6 +34,10 @@ class AbsenceRepoImpl with RepoExecutor implements AbsenceRepo {
       execute<ShiftSaved>(() => shifts.save(change, settings));
 
   @override
+  Future<Either<Failure, ShiftPreview>> previewShift(ShiftChange change) =>
+      execute<ShiftPreview>(() => shifts.preview(change));
+
+  @override
   Future<Either<Failure, int>> change(String absenceId, DateTime from, DateTime to) =>
       execute<int>(() => changes.change(absenceId, from, to));
 

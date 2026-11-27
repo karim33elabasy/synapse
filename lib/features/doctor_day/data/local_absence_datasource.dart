@@ -227,18 +227,29 @@ class LocalAbsenceDatasource {
     (List<DbRow> rows, List<DbRow> periods, List<DbRow> day, List<DbRow> was) {
       final DoctorDayStatus? s = day.isEmpty ? null : DoctorDayStatusModel.fromRow(day.first);
       final List<AffectedRow> all = rows.map(AbsenceModel.candidateOf).toList();
-      final Set<String> listed = LatePlanner.forRows(
+      final Map<String, int> wasStarts = <String, int>{
+        for (final DbRow r in was)
+          if (r['appointment_id'] is String && r['was_starts_min'] is num)
+            r['appointment_id']! as String: (r['was_starts_min']! as num).toInt(),
+      };
+      ShiftOutcome plan({required bool pushLater}) => LatePlanner.forRows(
         shift: shift,
         rows: all,
         startMin: s?.startMin,
         endsMin: s?.dayEndMin,
         periods: _periodsOf(periods),
-        wasStarts: <String, int>{
-          for (final DbRow r in was)
-            if (r['appointment_id'] is String && r['was_starts_min'] is num)
-              r['appointment_id']! as String: (r['was_starts_min']! as num).toInt(),
-        },
-      ).listed.toSet();
+        wasStarts: wasStarts,
+        pushLater: pushLater,
+      );
+      // Nothing moves by itself any more (specs/011 FR-011): a booking that would have to move is
+      // listed. One an older version already pushed later (it has a "was" time) stays where it is.
+      final Set<String> pushedFits = <String>{
+        for (final String id in plan(pushLater: true).moved.keys)
+          if (wasStarts.containsKey(id)) id,
+      };
+      final Set<String> listed = plan(
+        pushLater: false,
+      ).listed.where((String id) => !pushedFits.contains(id)).toSet();
       return <AffectedRow>[
         for (final AffectedRow r in all)
           if (listed.contains(r.appointmentId)) r,

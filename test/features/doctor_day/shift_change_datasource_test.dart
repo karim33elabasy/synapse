@@ -80,7 +80,7 @@ void main() {
   });
   tearDown(() => t.dispose());
 
-  ShiftChange change({int? startMin, int? endsMin}) => ShiftChange(
+  ShiftChange change({int? startMin, int? endsMin, int? savedStart, int? savedEnd}) => ShiftChange(
     doctorId: doctor,
     branchId: branch,
     date: day,
@@ -88,45 +88,65 @@ void main() {
     shiftEnds: 22 * 60,
     startMin: startMin,
     endsMin: endsMin,
+    savedStart: savedStart,
+    savedEnd: savedEnd,
+    note: 'traffic',
   );
 
-  test('fixed time, 1 hour late: the first bookings move later with a call each, the ones past '
-      'the end are listed for a decision; saving again changes nothing', () async {
+  test('fixed time, 1 hour late: nothing moves by itself (FR-011); the patients before the new '
+      'start and past the end are listed for a decision, and shown before saving', () async {
     await book('1', starts: '18:00');
     await book('2', starts: '18:30');
     await book('3', starts: '21:00');
+    await book('4', starts: '20:00');
+    final ShiftPreview preview = await ds.preview(change(startMin: 19 * 60));
+    expect(preview.listed.map((AffectedRow r) => r.appointmentId).toSet(), <String>{
+      '1',
+      '2',
+      '3',
+      '4',
+    });
+    expect(await t.db.getAll('SELECT id FROM doctor_day_status'), isEmpty);
     final ShiftSaved saved = await ds.save(change(startMin: 19 * 60), const BookingSettings());
-    expect(saved.moved, 2);
-    expect(saved.listed, 1);
+    expect(saved.moved, 0);
     final List<DbRow> rows = await t.db.getAll('SELECT id, starts FROM appointments ORDER BY id');
-    expect(rows.map((DbRow r) => r['starts']), <String>['19:00', '19:30', '21:00']);
+    expect(rows.map((DbRow r) => r['starts']), <String>['18:00', '18:30', '21:00', '20:00']);
     final DbRow? dayRow = await t.db.getOptional(
       'SELECT start_min FROM doctor_day_status WHERE doctor_id = ?',
       <Object?>[doctor],
     );
     expect(dayRow?['start_min'], 19 * 60);
-    final List<DbRow> calls = await t.db.getAll(
-      'SELECT appointment_id, change, was_starts_min FROM call_items WHERE absence_id = ? '
-      'ORDER BY appointment_id',
-      <Object?>[saved.shiftId],
-    );
-    expect(calls.map((DbRow r) => r['change']), <String>['later', 'later']);
-    expect(calls.first['was_starts_min'], 18 * 60);
     final List<AffectedRow> listed = await absences.watchAffected(saved.shiftId).first;
-    expect(listed.map((AffectedRow r) => r.appointmentId), <String>['3']);
+    expect(listed.map((AffectedRow r) => r.appointmentId).toSet(), <String>{'1', '2', '3', '4'});
     expect(
       (await t.db.getAll("SELECT id FROM audit_log WHERE action = 'doctor_shift_changed'")).length,
       1,
     );
+  });
 
-    final ShiftSaved again = await ds.save(change(startMin: 19 * 60), const BookingSettings());
-    expect(again.listed, 1);
-    expect(
-      (await t.db.getAll(
-        'SELECT starts FROM appointments ORDER BY id',
-      )).map((DbRow r) => r['starts']),
-      <String>['19:00', '19:30', '21:00'],
+  test('a second save keeps the first: "leaves early" after "late" keeps the late start', () async {
+    await ds.save(change(startMin: 19 * 60), const BookingSettings());
+    await ds.save(
+      change(startMin: 19 * 60, endsMin: 21 * 60, savedStart: 19 * 60),
+      const BookingSettings(),
     );
+    final DbRow? dayRow = await t.db.getOptional(
+      'SELECT start_min, ends_min FROM doctor_day_status WHERE doctor_id = ?',
+      <Object?>[doctor],
+    );
+    expect(dayRow?['start_min'], 19 * 60);
+    expect(dayRow?['ends_min'], 21 * 60);
+  });
+
+  test('back to the scheduled hours clears the day change', () async {
+    await ds.save(change(endsMin: 21 * 60), const BookingSettings());
+    await ds.save(change(savedEnd: 21 * 60), const BookingSettings());
+    final DbRow? dayRow = await t.db.getOptional(
+      'SELECT start_min, ends_min FROM doctor_day_status WHERE doctor_id = ?',
+      <Object?>[doctor],
+    );
+    expect(dayRow?['start_min'], isNull);
+    expect(dayRow?['ends_min'], isNull);
   });
 
   test('period doctor late: numbers kept, one "starts later" call each', () async {
