@@ -78,6 +78,10 @@ class BookingRepoImpl with RepoExecutor implements BookingRepo {
   Future<Either<Failure, String>> book(BookParams params) => execute(() => datasource.book(params));
 
   @override
+  Future<Either<Failure, String>> recordPastVisit(PastVisitParams params) =>
+      execute(() => datasource.recordPastVisit(params));
+
+  @override
   Future<Either<Failure, Unit>> reschedule(RescheduleParams params) => execute(() async {
     await datasource.reschedule(params);
     return unit;

@@ -56,6 +56,10 @@ abstract class BookingRepo {
 
   Future<Either<Failure, String>> book(BookParams params);
 
+  /// Records a visit of an earlier day (a walk-in on that date, arrived) and tells the owner (a task).
+  /// Returns the appointment id, for Record visit.
+  Future<Either<Failure, String>> recordPastVisit(PastVisitParams params);
+
   Future<Either<Failure, Unit>> reschedule(RescheduleParams params);
 
   Future<Either<Failure, Unit>> cancel(CancelParams params);

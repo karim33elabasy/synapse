@@ -7,6 +7,7 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/booking/presentation/manager/past_visit_cubit.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
@@ -22,7 +23,11 @@ class BookingFactory {
     this.createPatientAppointmentsCubit,
     this.canBook = true,
     this.approvals,
+    this.createPastVisitCubit,
   });
+
+  /// «تسجيل زيارة فاتت» (`visits.record_past`); null hides it.
+  final PastVisitCubit Function()? createPastVisitCubit;
 
   final BookCubit Function() createBookCubit;
   final PatientAppointmentsCubit Function()? createPatientAppointmentsCubit;

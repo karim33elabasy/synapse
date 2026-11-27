@@ -6979,3 +6979,23 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `desk.act.doctor_arrived` | وصل | Arrived |
 | `desk.act.doctor_late` | هيتأخر / مش جاي… | Late / not coming… |
 | `desk.do_now.confirm_today` | أكدي حجز {} النهارده {} | Confirm {}'s booking today {} |
+| `doctors.shift.preview_moved` | {} هيتأخروا بالترتيب (أول واحد {} بدل {}) | {} move later in order (the first at {} instead of {}) |
+| `doctors.shift.preview_moved_row` | {}: {} ← {} | {}: {} → {} |
+| `doctors.shift.preview_waiting` | {} موجودين في الانتظار دلوقتي (مش هيتنقلوا — بلّغيهم) | {} already waiting here (not moved — tell them) |
+| `booking.past.title` | تسجيل زيارة فاتت | Record a past visit |
+| `booking.past.intro` | لزيارة حصلت في يوم فات ومتسجلتش (السيستم كان واقع، النور قطع). صاحب العيادة بيتبلغ. | For a visit that happened on an earlier day and was not entered (the system was down, the power was cut). The owner is told. |
+| `booking.past.day` | يوم الزيارة | The visit's day |
+| `booking.past.time` | الساعة كام تقريبًا | About what time |
+| `booking.past.doctor` | الدكتور | Doctor |
+| `booking.past.reason` | ليه بتتسجل متأخر؟ | Why is it recorded late? |
+| `booking.past.reason_down` | السيستم كان واقع | The system was down |
+| `booking.past.reason_power` | النور قطع | Power cut |
+| `booking.past.reason_forgot` | اتنسيت ساعتها | Forgotten at the time |
+| `booking.past.save` | سجّليها وافتحي الزيارة | Record it and open the visit |
+| `booking.past.reason_needed` | اكتبي ليه بتتسجل متأخر. | Write why it is recorded late. |
+| `booking.past.not_past` | اختاري يوم فات: زيارات النهارده بتتضاف بالطريقة العادية. | Pick an earlier day: today's visits are added the usual way. |
+| `booking.past.too_old` | ينفع تسجلي هنا آخر 30 يوم بس. | Only the last 30 days can be recorded here. |
+| `booking.past.owner_title` | زيارة فاتت اتسجلت: {} يوم {} | Past visit recorded: {} on {} |
+| `booking.past.owner_note` | سجّلها {} عند {}. السبب: {} | Recorded by {} with {}. Reason: {} |
+| `booking.past.action` | تسجيل زيارة فاتت | Record a past visit |
+| `booking.past.reason_help` | كلمتين؛ صاحب العيادة بيشوفهم مع الزيارة. مثال: السيستم كان واقع من 6 لـ 8. | A few words; the owner sees them with the visit. Example: the system was down from 6 to 8. |

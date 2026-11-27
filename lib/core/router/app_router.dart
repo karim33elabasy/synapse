@@ -87,6 +87,7 @@ import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/calendar_screen.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/manager/calendar_cubit.dart';
+import 'package:synapse/features/booking/presentation/manager/past_visit_cubit.dart';
 import 'package:synapse/features/call_items/presentation/manager/absence_calls_cubit.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
@@ -383,6 +384,19 @@ abstract class AppRouter {
                     createPatientAppointmentsCubit:
                         getIt.isRegistered<WatchPatientAppointmentsUsecase>()
                         ? () => PatientAppointmentsCubit(watchPatientAppointmentsUsecase: getIt())
+                        : null,
+                    // «تسجيل زيارة فاتت» (phase 2): visits.record_past, at this PC's branch.
+                    createPastVisitCubit:
+                        lock &&
+                            _can(context, Permission.visitsRecordPast) &&
+                            getIt<CurrentIdentity>().branchId.isNotEmpty
+                        ? () => PastVisitCubit(
+                            watchDoctors: getIt(),
+                            record: getIt(),
+                            clock: getIt(),
+                            member: _currentMember(context),
+                            branchId: getIt<CurrentIdentity>().branchId,
+                          )
                         : null,
                   ),
                 ),

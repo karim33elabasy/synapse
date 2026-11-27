@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -12,10 +14,12 @@ import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
+import 'package:synapse/features/booking/presentation/past_visit_sheet.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 
@@ -44,6 +48,23 @@ class PatientAppointmentsSection extends StatelessWidget {
 
   final PatientSummaryEntity patient;
 
+  /// «تسجيل زيارة فاتت», then Record visit on the visit just made (services and money, today's cash day).
+  Future<void> _pastVisit(BuildContext context, BookingFactory f) async {
+    final ({String appointmentId, String doctorId, String branchId})? made =
+        await showPastVisitSheet(context, patient: patient, createCubit: f.createPastVisitCubit!);
+    if (made == null || !context.mounted) {
+      return;
+    }
+    await openRecordVisit(
+      context,
+      contactId: patient.id,
+      patientName: patient.fullName,
+      doctorId: made.doctorId,
+      branchId: made.branchId,
+      appointmentId: made.appointmentId,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final BookingFactory? f = readOptional<BookingFactory>(context);
@@ -62,12 +83,25 @@ class PatientAppointmentsSection extends StatelessWidget {
         child: AppSection(
           title: BookingStrings.appointmentsTitle.tr(),
           icon: AppIcons.calendar,
-          action: f.canBook
-              ? AppButton(
-                  key: const ValueKey<String>('patient_book'),
-                  label: BookingStrings.book.tr(),
-                  variant: AppButtonVariant.soft,
-                  onPressed: () => openBookSheet(context, patient: patient),
+          action: f.canBook || f.createPastVisitCubit != null
+              ? Wrap(
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    if (f.createPastVisitCubit != null)
+                      AppButton(
+                        key: const ValueKey<String>('patient_past_visit'),
+                        label: BookingStrings.pastAction.tr(),
+                        variant: AppButtonVariant.ghost,
+                        onPressed: () => unawaited(_pastVisit(context, f)),
+                      ),
+                    if (f.canBook)
+                      AppButton(
+                        key: const ValueKey<String>('patient_book'),
+                        label: BookingStrings.book.tr(),
+                        variant: AppButtonVariant.soft,
+                        onPressed: () => openBookSheet(context, patient: patient),
+                      ),
+                  ],
                 )
               : null,
           child: BlocBuilder<PatientAppointmentsCubit, StreamState<List<AppointmentEntity>>>(

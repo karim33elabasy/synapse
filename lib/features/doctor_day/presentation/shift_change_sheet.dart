@@ -21,10 +21,10 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_time_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
-import 'package:synapse/features/doctor_day/domain/entities/affected_row.dart';
 import 'package:synapse/features/doctor_day/domain/entities/shift_change.dart';
 import 'package:synapse/features/doctor_day/presentation/absence_actions.dart';
 import 'package:synapse/features/doctor_day/presentation/manager/shift_change_cubit.dart';
+import 'package:synapse/features/doctor_day/presentation/widgets/shift_preview_view.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/presentation/widgets/period_dialog.dart' show clockText;
 
@@ -215,7 +215,7 @@ class ShiftChangeSheet extends StatelessWidget {
                   key: const ValueKey<String>('shift_change_reason_needed'),
                   style: context.type.caption.copyWith(color: c.textSecondary),
                 ),
-              if (s.preview != null) _Preview(preview: s.preview!),
+              if (s.preview != null) ShiftPreviewView(preview: s.preview!),
             ],
           ),
         );
@@ -225,46 +225,6 @@ class ShiftChangeSheet extends StatelessWidget {
 }
 
 /// Who the change touches, before saving (review B item 4; specs/011 FR-011: nothing moves).
-class _Preview extends StatelessWidget {
-  const _Preview({required this.preview});
-
-  final ShiftPreview preview;
-
-  @override
-  Widget build(BuildContext context) {
-    final AppColors c = context.colors;
-    final TextStyle body = context.type.body.copyWith(color: c.textPrimary);
-    final TextStyle small = context.type.caption.copyWith(color: c.textSecondary);
-    String line(AffectedRow r) =>
-        r.startsMin == null ? r.patientName : '${clockText(r.startsMin!)} · ${r.patientName}';
-    return Column(
-      key: const ValueKey<String>('shift_change_preview'),
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSizes.s4,
-      children: <Widget>[
-        Text(DoctorsStrings.shiftPreviewTitle.tr(), style: context.type.bodyStrong),
-        if (preview.listed.isEmpty && preview.startsLater.isEmpty)
-          Text(DoctorsStrings.shiftPreviewNone.tr(), style: small),
-        if (preview.listed.isNotEmpty) ...<Widget>[
-          Text(
-            DoctorsStrings.shiftPreviewListed.tr(args: <String>['${preview.listed.length}']),
-            key: const ValueKey<String>('shift_change_preview_listed'),
-            style: body.copyWith(color: c.warning),
-          ),
-          for (final AffectedRow r in preview.listed) Text(line(r), style: small),
-        ],
-        if (preview.startsLater.isNotEmpty) ...<Widget>[
-          Text(
-            DoctorsStrings.shiftPreviewLater.tr(args: <String>['${preview.startsLater.length}']),
-            style: body,
-          ),
-          for (final AffectedRow r in preview.startsLater) Text(line(r), style: small),
-        ],
-      ],
-    );
-  }
-}
-
 class _Day extends StatefulWidget {
   const _Day({required this.today, required this.day, required this.onDay});
 

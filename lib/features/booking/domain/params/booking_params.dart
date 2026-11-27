@@ -190,3 +190,56 @@ class BookPeriodOutcome {
 
   bool get booked => id != null;
 }
+
+/// «تسجيل زيارة فاتت» (review B item 5): a visit that happened on an earlier day (the system was down).
+class PastVisitParams {
+  const PastVisitParams({
+    required this.member,
+    required this.contactId,
+    required this.patientName,
+    required this.doctorId,
+    required this.branchId,
+    required this.date,
+    required this.reason,
+    this.startsMin,
+    this.ownerTaskTitle = '',
+    this.ownerTaskNote = '',
+  });
+
+  final CurrentMember? member;
+  final String contactId;
+  final String patientName;
+  final String doctorId;
+  final String branchId;
+
+  /// The visit's day (clinic date): before today, at most [PastVisitRules.maxDaysBack] days back.
+  final DateTime date;
+
+  /// When it happened (clinic minutes); null: not known.
+  final int? startsMin;
+
+  /// Why it is recorded late («السيستم كان واقع»): required.
+  final String reason;
+
+  /// The owner's task, in the words of the person recording it.
+  final String ownerTaskTitle;
+  final String ownerTaskNote;
+}
+
+/// The limits of a past visit.
+abstract final class PastVisitRules {
+  static const int maxDaysBack = 30;
+
+  /// Null when [date] may be recorded on [today] (both clinic dates); else why not.
+  static String? refusal(DateTime date, DateTime today) {
+    final DateTime d = DateTime(date.year, date.month, date.day);
+    final DateTime t = DateTime(today.year, today.month, today.day);
+    if (!d.isBefore(t)) {
+      return 'not_past';
+    }
+    if (t.difference(d).inDays > maxDaysBack) {
+      return 'too_old';
+    }
+    return null;
+  }
+}

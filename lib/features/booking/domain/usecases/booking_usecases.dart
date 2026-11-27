@@ -7,6 +7,7 @@ import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -622,4 +623,25 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
     }
   }
   return (free: free, open: open, firstMin: firstMin);
+}
+
+/// «تسجيل زيارة فاتت» (review B item 5): `visits.record_past` and a written reason. The date check (before
+/// today by the trusted clock, at most 30 days back) is in the data layer, where the clock is.
+class RecordPastVisitUsecase extends MainUsecase<String, PastVisitParams> {
+  const RecordPastVisitUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, String>> call({required PastVisitParams params}) async {
+    if (params.member == null || !params.member!.can(Permission.visitsRecordPast)) {
+      return const Left<Failure, String>(NotAllowedFailure());
+    }
+    if (params.reason.trim().length < 3) {
+      return const Left<Failure, String>(
+        ValidationFailure(field: 'reason', messageKey: BookingStrings.pastReasonNeeded),
+      );
+    }
+    return repo.recordPastVisit(params);
+  }
 }

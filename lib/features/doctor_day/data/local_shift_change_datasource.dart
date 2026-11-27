@@ -176,6 +176,14 @@ class LocalShiftChangeDatasource {
           for (final String i in out.startsLater)
             if (byId[i] != null) byId[i]!,
         ],
+        moved: <(AffectedRow, int)>[
+          for (final MapEntry<String, int> m in out.moved.entries)
+            if (byId[m.key] != null) (byId[m.key]!, m.value),
+        ],
+        waiting: <AffectedRow>[
+          for (final AffectedRow r in rows)
+            if (r.ticketId != null && r.ticketStatus == 'waiting') r,
+        ],
       );
     });
   }

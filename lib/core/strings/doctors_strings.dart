@@ -417,4 +417,7 @@ abstract class DoctorsStrings {
   static const String autoFirst = 'doctors.auto.first';
   static const String autoNo = 'doctors.auto.no';
   static const String autoOff = 'doctors.auto.off';
+  static const String shiftPreviewMoved = 'doctors.shift.preview_moved';
+  static const String shiftPreviewMovedRow = 'doctors.shift.preview_moved_row';
+  static const String shiftPreviewWaiting = 'doctors.shift.preview_waiting';
 }

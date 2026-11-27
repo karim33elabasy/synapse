@@ -95,7 +95,15 @@ class ShiftPreview extends Equatable {
   const ShiftPreview({
     this.listed = const <AffectedRow>[],
     this.startsLater = const <AffectedRow>[],
+    this.moved = const <(AffectedRow, int)>[],
+    this.waiting = const <AffectedRow>[],
   });
+
+  /// Fixed-time bookings that move later, in order, with their new start (phase 2: shown before saving).
+  final List<(AffectedRow, int)> moved;
+
+  /// Patients already waiting today: never moved, listed so reception can tell them.
+  final List<AffectedRow> waiting;
 
   /// Bookings outside the new hours: reception decides for each after saving.
   final List<AffectedRow> listed;
@@ -104,7 +112,7 @@ class ShiftPreview extends Equatable {
   final List<AffectedRow> startsLater;
 
   @override
-  List<Object?> get props => <Object?>[listed, startsLater];
+  List<Object?> get props => <Object?>[listed, startsLater, moved, waiting];
 }
 
 /// What a saved shift change did.

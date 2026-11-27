@@ -2156,7 +2156,10 @@
       "preview_title": "Who this touches",
       "preview_none": "No booked patient is affected.",
       "preview_listed": "{} outside the new hours: you decide for each after saving",
-      "preview_later": "{} will be told the new start"
+      "preview_later": "{} will be told the new start",
+      "preview_moved": "{} move later in order (the first at {} instead of {})",
+      "preview_moved_row": "{}: {} → {}",
+      "preview_waiting": "{} already waiting here (not moved — tell them)"
     },
     "booking": {
       "section_way": "How patients book",
@@ -2553,6 +2556,25 @@
     },
     "saved": {
       "estimate": "Expected around {}."
+    },
+    "past": {
+      "title": "Record a past visit",
+      "intro": "For a visit that happened on an earlier day and was not entered (the system was down, the power was cut). The owner is told.",
+      "day": "The visit's day",
+      "time": "About what time",
+      "doctor": "Doctor",
+      "reason": "Why is it recorded late?",
+      "reason_down": "The system was down",
+      "reason_power": "Power cut",
+      "reason_forgot": "Forgotten at the time",
+      "save": "Record it and open the visit",
+      "reason_needed": "Write why it is recorded late.",
+      "not_past": "Pick an earlier day: today's visits are added the usual way.",
+      "too_old": "Only the last 30 days can be recorded here.",
+      "owner_title": "Past visit recorded: {} on {}",
+      "owner_note": "Recorded by {} with {}. Reason: {}",
+      "action": "Record a past visit",
+      "reason_help": "A few words; the owner sees them with the visit. Example: the system was down from 6 to 8."
     }
   },
   "queue": {

@@ -4,14 +4,17 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/lead_growth.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/policy_sql.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/core/utils/trusted_clock_service.dart';
 import 'package:synapse/features/booking/data/datasources/booking_sql.dart';
 import 'package:synapse/features/booking/data/models/appointment_model.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
@@ -383,6 +386,62 @@ class LocalBookingDatasource {
   /// A period booking has no clock time: it is stored without `starts`/`ends` (the server's
   /// `appointments_times` check requires that) and is not checked against fixed-time clashes; the
   /// period's maximum was already decided by the use case.
+  /// «تسجيل زيارة فاتت»: the visit's day must be before today by the TRUSTED clock (never the PC's own
+  /// clock: a wrong PC clock refuses), at most 30 days back. The visit is an arrived walk-in of that day
+  /// (Record visit then bills it: money keeps today's cash day, constitution III); the reason is its
+  /// note, and the owner gets a task. The server adds an audit row from the row's own times.
+  Future<String> recordPastVisit(PastVisitParams p) {
+    final ClockService c = clock;
+    if (c is TrustedClockService && c.check.isWrong) {
+      throw const ClockWrongFailure();
+    }
+    return db.writeTransaction((DbTransaction tx) async {
+      final ClinicNow now = ClinicTime.at(c.now(), ClinicTime.clinicZone);
+      final String? refusal = PastVisitRules.refusal(p.date, now.date);
+      if (refusal != null) {
+        throw ValidationFailure(
+          field: 'date',
+          messageKey: refusal == 'not_past'
+              ? BookingStrings.pastNotPast
+              : BookingStrings.pastTooOld,
+        );
+      }
+      final String id = await tx.insert(Tables.appointments, <String, Object?>{
+        AppointmentsCols.branchId: p.branchId,
+        AppointmentsCols.doctorId: p.doctorId,
+        AppointmentsCols.contactId: p.contactId,
+        AppointmentsCols.kind: AppointmentKind.walkIn.value,
+        AppointmentsCols.bookingMode: AppointmentBookingMode.walkIn.value,
+        AppointmentsCols.source: AppointmentSource.desk.value,
+        AppointmentsCols.date: AppointmentModel.day(p.date),
+        AppointmentsCols.status: AppointmentStatus.arrived.value,
+        AppointmentsCols.confirmState: ConfirmState.none.value,
+        AppointmentsCols.notes: p.reason.trim(),
+      });
+      // The owner is told, whoever records it (a synced task for the owner role, works offline).
+      final DbRow? owner = await tx.getOptional(
+        "SELECT id FROM ${Tables.roles} WHERE key = 'owner' AND deleted_at IS NULL LIMIT 1",
+      );
+      if (owner != null && p.ownerTaskTitle.isNotEmpty) {
+        await tx.insert(Tables.staffTasks, <String, Object?>{
+          TaskCols.branchId: p.branchId,
+          TaskCols.title: p.ownerTaskTitle.length > 120
+              ? p.ownerTaskTitle.substring(0, 120)
+              : p.ownerTaskTitle,
+          TaskCols.note: p.ownerTaskNote.length > 500
+              ? p.ownerTaskNote.substring(0, 500)
+              : p.ownerTaskNote,
+          TaskCols.assignTo: 'role',
+          TaskCols.assigneeRoleId: owner['id'],
+          StaffTasksCols.dueDate: AppointmentModel.day(now.date),
+          TaskCols.urgent: 1,
+          StaffTasksCols.status: 'open',
+        });
+      }
+      return id;
+    });
+  }
+
   Future<String> book(BookParams p) => db.writeTransaction((DbTransaction tx) => bookIn(tx, p));
 
   /// [book] inside [tx], so another feature can book as one step of its own change.

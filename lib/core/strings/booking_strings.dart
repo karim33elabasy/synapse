@@ -289,4 +289,21 @@ abstract class BookingStrings {
   static const String sourceFrom = 'booking.source.from';
   static const String sourceWhatsapp = 'booking.source.whatsapp';
   static const String savedEstimate = 'booking.saved.estimate';
+  static const String pastTitle = 'booking.past.title';
+  static const String pastIntro = 'booking.past.intro';
+  static const String pastDay = 'booking.past.day';
+  static const String pastTime = 'booking.past.time';
+  static const String pastDoctor = 'booking.past.doctor';
+  static const String pastReason = 'booking.past.reason';
+  static const String pastReasonDown = 'booking.past.reason_down';
+  static const String pastReasonPower = 'booking.past.reason_power';
+  static const String pastReasonForgot = 'booking.past.reason_forgot';
+  static const String pastSave = 'booking.past.save';
+  static const String pastReasonNeeded = 'booking.past.reason_needed';
+  static const String pastNotPast = 'booking.past.not_past';
+  static const String pastTooOld = 'booking.past.too_old';
+  static const String pastOwnerTitle = 'booking.past.owner_title';
+  static const String pastOwnerNote = 'booking.past.owner_note';
+  static const String pastAction = 'booking.past.action';
+  static const String pastReasonHelp = 'booking.past.reason_help';
 }
