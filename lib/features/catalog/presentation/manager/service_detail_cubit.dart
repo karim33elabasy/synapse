@@ -10,8 +10,10 @@ import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/visit_charge_rule.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
 import 'package:synapse/features/catalog/domain/params/price_params.dart';
+import 'package:synapse/features/catalog/domain/usecases/charge_rules_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/set_branch_price_usecase.dart';
@@ -30,7 +32,11 @@ class ServiceDetailState extends Equatable {
     this.overrides = ItemPriceOverrides.none,
     this.branches = const <DoctorBranchEntity>[],
     this.doctors = const <DoctorEntity>[],
+    this.chargeRules = const <VisitChargeRule>[],
   });
+
+  /// The clinic's automatic visit charges (this service's specialty rule is shown and set here).
+  final List<VisitChargeRule> chargeRules;
 
   /// The clinic's currency; null until it has been read (editing waits for it).
   final CurrencyCode? currency;
@@ -58,7 +64,9 @@ class ServiceDetailState extends Equatable {
     ItemPriceOverrides? overrides,
     List<DoctorBranchEntity>? branches,
     List<DoctorEntity>? doctors,
+    List<VisitChargeRule>? chargeRules,
   }) => ServiceDetailState(
+    chargeRules: chargeRules ?? this.chargeRules,
     overrides: overrides ?? this.overrides,
     branches: branches ?? this.branches,
     doctors: doctors ?? this.doctors,
@@ -79,6 +87,7 @@ class ServiceDetailState extends Equatable {
     overrides,
     branches,
     doctors,
+    chargeRules,
   ];
 }
 
@@ -95,7 +104,43 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
     required this.watchBranchesUsecase,
     required this.watchDoctorsUsecase,
     required this.setBranchPriceUsecase,
+    this.watchChargeRules,
+    this.setChargeRule,
   }) : super(const ServiceDetailState());
+
+  /// «بيتحسب تلقائي مع زيارات التخصص» (phase 2); null hides it.
+  final WatchChargeRulesUsecase? watchChargeRules;
+  final SetChargeRuleUsecase? setChargeRule;
+  StreamSubscription<dynamic>? _charges;
+
+  /// The specialty's automatic charge of this service; null: not charged automatically.
+  AutoCharge? autoChargeIn(String departmentId) => state.chargeRules
+      .where(
+        (VisitChargeRule r) => r.departmentId == departmentId && r.itemId == itemId && r.isActive,
+      )
+      .firstOrNull
+      ?.appliesOn;
+
+  /// Sets (or clears, [on] null) the specialty's automatic charge of this service.
+  Future<void> setAutoCharge(String departmentId, AutoCharge? on) async {
+    final SetChargeRuleUsecase? u = setChargeRule;
+    if (u == null) {
+      return;
+    }
+    _emitIfOpen(state.copyWith(busy: true, clearFailure: true));
+    final Either<Failure, Unit> r = await u(
+      params: SetChargeRuleParams(
+        itemId: itemId,
+        departmentId: departmentId,
+        appliesOn: on,
+        member: member,
+      ),
+    );
+    r.fold(
+      (Failure f) => _emitIfOpen(state.copyWith(busy: false, failure: f)),
+      (_) => _emitIfOpen(state.copyWith(busy: false, clearFailure: true)),
+    );
+  }
 
   final WatchPriceHistoryUsecase watchHistoryUsecase;
   final SetClinicPriceUsecase setPriceUsecase;
@@ -115,6 +160,11 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
   StreamSubscription<dynamic>? _doctors;
 
   void watch() {
+    _charges = watchChargeRules?.call(params: const NoParams()).listen((
+      Either<Failure, List<VisitChargeRule>> r,
+    ) {
+      r.fold((_) {}, (List<VisitChargeRule> l) => _emitIfOpen(state.copyWith(chargeRules: l)));
+    });
     _overrides?.cancel();
     _overrides = watchOverridesUsecase(params: itemId).listen((dynamic r) {
       r.fold((_) {}, (ItemPriceOverrides o) => _emitIfOpen(state.copyWith(overrides: o)));
@@ -199,6 +249,7 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
 
   @override
   Future<void> close() async {
+    await _charges?.cancel();
     await _history?.cancel();
     await _currency?.cancel();
     await _overrides?.cancel();

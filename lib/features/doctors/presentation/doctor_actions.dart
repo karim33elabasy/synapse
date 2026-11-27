@@ -4,6 +4,7 @@ import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
+import 'package:synapse/features/catalog/domain/usecases/charge_rules_usecases.dart';
 import 'package:synapse/features/doctor_day/presentation/doctor_day_actions.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -38,7 +39,13 @@ class DoctorActions {
     this.canSeePay = false,
     this.policies,
     this.clinicFollowUp,
+    this.watchChargeRules,
+    this.setChargeRule,
   });
+
+  /// The automatic visit charges (phase 2): the doctor's own beside the specialty's, per service.
+  final WatchChargeRulesUsecase? watchChargeRules;
+  final SetChargeRuleUsecase? setChargeRule;
 
   /// Changes the doctor's booking rules on «الحجز والمتابعة» (`booking.settings`); others read them.
   final bool canBookingSettings;

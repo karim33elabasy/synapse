@@ -61,6 +61,18 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
   );
 
   @override
+  Future<Either<Failure, List<String>>> autoCharges(AutoChargesParams params) => execute(
+    () => datasource.autoCharges(
+      datasource.db.getAll,
+      datasource.db.getOptional,
+      doctorId: params.doctorId,
+      contactId: params.contactId,
+      followUp: params.followUp,
+      entryItemId: params.entryItemId,
+    ),
+  );
+
+  @override
   Future<Either<Failure, int?>> maxDiscountPct() => execute(datasource.maxDiscountPct);
 
   @override

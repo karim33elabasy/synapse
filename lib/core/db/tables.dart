@@ -20,6 +20,9 @@ abstract class Tables {
   static const String priceChanges = 'price_changes';
   static const String doctors = 'doctors';
   static const String doctorServices = 'doctor_services';
+
+  /// Services a visit is charged automatically (phase 2): per specialty or per doctor.
+  static const String visitChargeRules = 'visit_charge_rules';
   static const String doctorSchedules = 'doctor_schedules';
   static const String doctorPeriods = 'doctor_periods';
   // Slice 004: booking and the queue. queue_moves is insert-only.
@@ -163,6 +166,7 @@ abstract class Tables {
     priceChanges,
     doctors,
     doctorServices,
+    visitChargeRules,
     doctorSchedules,
     doctorPeriods,
     roomSignals,

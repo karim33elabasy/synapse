@@ -28,6 +28,10 @@ abstract class DoctorDayStatusCols {
 
   /// Part of a day (minutes after the clinic's midnight), only on `absent`. Both null: whole day.
   static const String fromMin = 'from_min';
+
+  /// When reception marked the doctor arrived (the attendance card, phase 2), and who.
+  static const String arrivedAt = 'arrived_at';
+  static const String arrivedBy = 'arrived_by';
   static const String toMin = 'to_min';
 
   /// Late: the new start of the shift. Beside [status].

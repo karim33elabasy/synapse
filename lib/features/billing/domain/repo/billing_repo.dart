@@ -21,6 +21,9 @@ abstract class BillingRepo {
 
   Future<Either<Failure, ListPrice>> listPrice(ListPriceParams params);
 
+  /// The services a visit is charged automatically besides [AutoChargesParams.entryItemId] (phase 2).
+  Future<Either<Failure, List<String>>> autoCharges(AutoChargesParams params);
+
   /// The acting member's discount limit in percent; null = no limit.
   Future<Either<Failure, int?>> maxDiscountPct();
 

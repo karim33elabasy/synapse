@@ -6961,3 +6961,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `catalog.info.specialty_consult_price` | ده اللي المريض بيدفعه في الكشف الجديد في التخصص ده. سعر الدكتور أو الفرع لو متحدد بيفضل هو اللي يتطبق. لو سبتيه فاضي مفيش حاجة بتتغير. | What a patient pays for a new visit in this specialty. A doctor's or a branch's own price still wins where set. Left empty, nothing changes. |
 | `catalog.desc.specialty_consult_price` | بيتستخدم لما الزيارة تتفتح: سعر الكشف. | Used when a visit opens: the consultation's price. |
 | `catalog.specialty.consult_name` | كشف ({}) | Consultation ({}) |
+| `catalog.auto.charge` | بيتحسب تلقائي مع زيارات {} | Charged automatically with {} visits |
+| `catalog.info.auto_charge` | لما الزيارة تتفتح (عند الوصول أو لما تتسجل) الخدمة دي بتتضاف للحساب لوحدها، بسعرها العادي (سعر الدكتور أو الفرع أو العيادة). الاستقبال تقدر تشيلها قبل الحفظ. مثال: «فتح ملف» أول زيارة بس. | When a visit opens (on arrival, or when it is recorded) this service is added to the bill by itself, priced like any service (doctor, branch or clinic price). Reception can still remove it before saving. Example: «Open a file» on the first visit only. |
+| `catalog.desc.auto_charge` | بيتستخدم عند الوصول وفي تسجيل الزيارة: الحساب بيبدأ بيها. | Used on arrival and in Record visit: the bill starts with it. |
+| `catalog.auto.every` | كل زيارة | Every visit |
+| `catalog.auto.new` | الكشف الجديد بس | New visits only |
+| `catalog.auto.first` | أول زيارة بس | First visit only |
+| `doctors.auto.label` | بيتحسب تلقائي للدكتور ده | Charged automatically for this doctor |
+| `doctors.auto.inherit` | زي التخصص ({}) | Like the specialty ({}) |
+| `doctors.auto.every` | كل زيارة | Every visit |
+| `doctors.auto.new` | الكشف الجديد بس | New visits only |
+| `doctors.auto.first` | أول زيارة بس | First visit only |
+| `doctors.auto.no` | مش بيتحسب | not charged |
+| `doctors.auto.off` | لأ للدكتور ده | Not for this doctor |

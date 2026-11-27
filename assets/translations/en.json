@@ -1531,7 +1531,8 @@
       "bulk_set_all": "Every service in this group gets this price, including the ones without a price. You see the old and new prices before anything is saved.",
       "exceptions_doctor": "A doctor's own price is used in every branch and wins over the branch and clinic prices.",
       "slots": "A booking of this service takes this many of the doctor's slots in a row. With 15-minute slots, 2 slots booked at 6:00 end at 6:30. «Automatic» works it out from the length (at most 4).",
-      "specialty_consult_price": "What a patient pays for a new visit in this specialty. A doctor's or a branch's own price still wins where set. Left empty, nothing changes."
+      "specialty_consult_price": "What a patient pays for a new visit in this specialty. A doctor's or a branch's own price still wins where set. Left empty, nothing changes.",
+      "auto_charge": "When a visit opens (on arrival, or when it is recorded) this service is added to the bill by itself, priced like any service (doctor, branch or clinic price). Reception can still remove it before saving. Example: «Open a file» on the first visit only."
     },
     "desc": {
       "name": "Shown when booking and when the visit is recorded.",
@@ -1551,7 +1552,8 @@
       "bulk_note": "Kept in the price history of every changed service.",
       "diag_name": "Offered as a quick choice when a visit is recorded.",
       "slots": "Used in booking: how long the appointment blocks the doctor.",
-      "specialty_consult_price": "Used when a visit opens: the consultation's price."
+      "specialty_consult_price": "Used when a visit opens: the consultation's price.",
+      "auto_charge": "Used on arrival and in Record visit: the bill starts with it."
     },
     "exceptions": {
       "title": "Prices of {}",
@@ -1607,6 +1609,12 @@
     "specialty": {
       "consult_price": "Consultation price",
       "consult_name": "Consultation ({})"
+    },
+    "auto": {
+      "charge": "Charged automatically with {} visits",
+      "every": "Every visit",
+      "new": "New visits only",
+      "first": "First visit only"
     }
   },
   "money": {
@@ -2177,6 +2185,15 @@
     "pay_tab": {
       "title": "How the doctor is paid",
       "body": "{}'s share, fixed amount or both, worked out when money is collected. Open the plan to see or change it."
+    },
+    "auto": {
+      "label": "Charged automatically for this doctor",
+      "inherit": "Like the specialty ({})",
+      "every": "Every visit",
+      "new": "New visits only",
+      "first": "First visit only",
+      "no": "not charged",
+      "off": "Not for this doctor"
     }
   },
   "booking": {

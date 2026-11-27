@@ -410,4 +410,11 @@ abstract class DoctorsStrings {
   static const String fuExplainNone = 'doctors.follow_up.explain_none';
   static const String payTabTitle = 'doctors.pay_tab.title';
   static const String payTabBody = 'doctors.pay_tab.body';
+  static const String autoLabel = 'doctors.auto.label';
+  static const String autoInherit = 'doctors.auto.inherit';
+  static const String autoEvery = 'doctors.auto.every';
+  static const String autoNew = 'doctors.auto.new';
+  static const String autoFirst = 'doctors.auto.first';
+  static const String autoNo = 'doctors.auto.no';
+  static const String autoOff = 'doctors.auto.off';
 }

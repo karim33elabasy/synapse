@@ -167,14 +167,18 @@ import 'package:synapse/features/cash/domain/repo/cash_repo.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_setup_datasource.dart';
+import 'package:synapse/features/catalog/data/datasources/local_charge_rules_datasource.dart';
 import 'package:synapse/features/catalog/data/datasources/preset_source.dart';
 import 'package:synapse/features/catalog/data/repo/catalog_repo_impl.dart';
 import 'package:synapse/features/catalog/data/repo/catalog_setup_repo_impl.dart';
+import 'package:synapse/features/catalog/data/repo/charge_rules_repo_impl.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/catalog_setup_repo.dart';
+import 'package:synapse/features/catalog/domain/repo/charge_rules_repo.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_setup_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/catalog/domain/usecases/charge_rules_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/manage_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/price_usecases.dart';
 import 'package:synapse/features/catalog/domain/usecases/resolve_price_usecase.dart';
@@ -497,6 +501,12 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => LocalCatalogSetupDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
+  getIt.registerLazySingleton(
+    () => LocalChargeRulesDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  getIt.registerLazySingleton<ChargeRulesRepo>(() => ChargeRulesRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton(() => WatchChargeRulesUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetChargeRuleUsecase(repo: getIt()));
   getIt.registerLazySingleton<LocalDoctorsDatasource>(
     () => LocalDoctorsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
@@ -1318,6 +1328,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchPatientBalanceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientMoneyUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchReviewFlagsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ResolveAutoChargesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => ResolveListPriceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordVisitAndBillUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CollectUsecase(repo: getIt()));

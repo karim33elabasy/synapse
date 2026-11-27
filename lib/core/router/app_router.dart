@@ -972,6 +972,8 @@ abstract class AppRouter {
                             setActiveUsecase: getIt(),
                             itemId: itemId,
                             member: lock ? _currentMember(c) : null,
+                            watchChargeRules: getIt(),
+                            setChargeRule: getIt(),
                           ),
                           createManageCubit: () => ManageCatalogCubit(
                             saveServiceUsecase: getIt(),
@@ -2189,6 +2191,7 @@ abstract class AppRouter {
         saveDiagnosis: getIt(),
         approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
         watchDoctors: getIt(),
+        autoCharges: getIt(),
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(
@@ -2464,6 +2467,8 @@ abstract class AppRouter {
     canBookingSettings: lock && _can(c, Permission.bookingSettings),
     canSeePay: lock && (_can(c, Permission.doctorsManage) || _can(c, Permission.doctorsPay)),
     policies: getIt.isRegistered<PolicyRepository>() ? getIt<PolicyRepository>() : null,
+    watchChargeRules: getIt(),
+    setChargeRule: getIt(),
     clinicFollowUp: () {
       final BookingSettings b = getIt<ClinicRulesWatcher>().current.booking;
       return FollowUpPolicy(

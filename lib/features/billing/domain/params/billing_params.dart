@@ -461,3 +461,18 @@ class SaveDiagnosisParams extends Equatable {
   @override
   List<Object?> get props => <Object?>[id, nameAr, nameEn, isActive, departmentId];
 }
+
+/// The visit whose automatic charges are asked for (phase 2 visit charge rules).
+class AutoChargesParams {
+  const AutoChargesParams({
+    required this.doctorId,
+    required this.contactId,
+    required this.followUp,
+    this.entryItemId,
+  });
+
+  final String doctorId;
+  final String contactId;
+  final bool followUp;
+  final String? entryItemId;
+}

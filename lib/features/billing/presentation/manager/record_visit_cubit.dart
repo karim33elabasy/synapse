@@ -16,6 +16,7 @@ import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
+import 'package:synapse/features/booking/domain/rules/entry_service.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -464,6 +465,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     this.saveDiagnosis,
     this.approvals,
     this.watchDoctors,
+    this.autoCharges,
     WatchPatientMoneyUsecase? watchMoney,
   }) : _hasMoney = watchMoney != null,
        super(
@@ -592,6 +594,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   /// Turns an over-limit discount into a request (T043); null = no approvals here (blocked as before).
   final ApprovalAsker? approvals;
 
+  /// The services charged automatically as a visit opens (phase 2 visit charge rules); null: none ticked.
+  final ResolveAutoChargesUsecase? autoCharges;
+
   /// The invoice's id, made up front so an approval can point at it before it is saved. A new one is
   /// made whenever the bill changes after an approval, so an old approval never covers a new bill.
   String get invoiceId => _invoiceId;
@@ -638,6 +643,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     if (s != null && !isPicked(s.id)) {
       unawaited(toggle(s));
     }
+    unawaited(_tickAutoCharges(s?.id));
   }
 
   /// The service this visit opens with: the booked one, else (for a walk-in or a booking made without
@@ -656,21 +662,40 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     if (co == null || args.appointmentId == null || co.isFreeFollowUp) {
       return null;
     }
-    ServiceEntity? pick(ServiceType t) {
-      ServiceEntity? any;
-      for (final ServiceEntity s in state.offered) {
-        if (s.serviceType == t) {
-          if (s.departmentId == co.departmentId) {
-            return s;
-          }
-          any ??= s;
-        }
-      }
-      return any;
-    }
+    // The same rule as booking and walk-in (EntryService).
+    return EntryService.pick(
+      offered: state.offered,
+      departmentId: co.departmentId,
+      followUp: co.isFollowUpVisit,
+      fee: co.visitFee ?? FollowUpFee.paid,
+    );
+  }
 
-    final bool reduced = co.isFollowUpVisit && !(co.visitFee?.usesConsultation ?? false);
-    return (reduced ? pick(ServiceType.followUp) : null) ?? pick(ServiceType.consultation);
+  /// Ticks the services the specialty's or doctor's rules charge with every visit (or the first one),
+  /// besides the entry service [entryId]; each can still be unticked before saving.
+  Future<void> _tickAutoCharges(String? entryId) async {
+    final ResolveAutoChargesUsecase? u = autoCharges;
+    if (u == null) {
+      return;
+    }
+    final Either<Failure, List<String>> r = await u(
+      params: AutoChargesParams(
+        doctorId: args.doctorId,
+        contactId: args.contactId,
+        followUp: args.checkout?.isFollowUpVisit ?? false,
+        entryItemId: entryId,
+      ),
+    );
+    if (isClosed) {
+      return;
+    }
+    for (final String id in r.getOrElse(() => const <String>[])) {
+      final ServiceEntity? svc = state.offered.where((ServiceEntity x) => x.id == id).firstOrNull;
+      final bool billed = state.billed.any((AlreadyBilled b) => b.line.itemId == id);
+      if (svc != null && !billed && !isPicked(id)) {
+        await toggle(svc);
+      }
+    }
   }
 
   /// Services already billed for this appointment are not offered again (they show on the bill).

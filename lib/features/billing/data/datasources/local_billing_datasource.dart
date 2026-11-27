@@ -25,6 +25,12 @@ import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:synapse/features/booking/data/datasources/offered_sql.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/visit_charges.dart';
+import 'package:synapse/features/catalog/data/datasources/local_charge_rules_datasource.dart';
+import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/visit_charge_rule.dart';
 import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
@@ -984,11 +990,28 @@ class LocalBillingDatasource implements ArrivalHooks {
       return;
     }
     final DbRow? a = await tx.getOptional(
-      'SELECT contact_id, branch_id, doctor_id, item_id FROM ${Tables.appointments} WHERE id = ?',
+      'SELECT contact_id, branch_id, doctor_id, item_id, kind FROM ${Tables.appointments} WHERE id = ?',
       <Object?>[appointmentId],
     );
-    final String? itemId = a?['item_id'] as String?;
-    if (a == null || itemId == null) {
+    if (a == null) {
+      return;
+    }
+    final String? itemId = a['item_id'] as String?;
+    final bool followUp = a['kind'] == AppointmentKind.followUp.value;
+    final String doctorId = a['doctor_id'] as String;
+    // The services charged automatically besides the opening one (phase 2 visit charge rules). A follow-up
+    // with no opening service is free: nothing is charged.
+    final List<String> extras = followUp && itemId == null
+        ? const <String>[]
+        : await autoCharges(
+            tx.getAll,
+            tx.getOptional,
+            doctorId: doctorId,
+            contactId: a['contact_id'] as String,
+            followUp: followUp,
+            entryItemId: itemId,
+          );
+    if (itemId == null && extras.isEmpty) {
       // A walk-in (or a booking without a service): billed when the visit is recorded.
       return;
     }
@@ -1000,18 +1023,33 @@ class LocalBillingDatasource implements ArrivalHooks {
     if (already != null) {
       return;
     }
-    final ListPrice price = await _listPriceWith(
-      tx.getOptional,
-      itemId: itemId,
-      doctorId: a['doctor_id'] as String?,
-      branchId: a['branch_id'] as String?,
-    );
-    final DbRow? item = await tx.getOptional(
-      'SELECT name FROM ${Tables.catalogItems} WHERE id = ?',
-      <Object?>[itemId],
-    );
-    if (price.minor == null || item == null) {
-      // No price yet: the arrival goes on, and the visit is billed when it is recorded.
+    final List<VisitLineParams> lines = <VisitLineParams>[];
+    for (final String id in <String>[?itemId, ...extras]) {
+      final ListPrice price = await _listPriceWith(
+        tx.getOptional,
+        itemId: id,
+        doctorId: doctorId,
+        branchId: a['branch_id'] as String?,
+      );
+      final DbRow? item = await tx.getOptional(
+        'SELECT name FROM ${Tables.catalogItems} WHERE id = ?',
+        <Object?>[id],
+      );
+      if (price.minor == null || item == null) {
+        // No price yet: the arrival goes on, and this service is billed when the visit is recorded.
+        continue;
+      }
+      lines.add(
+        VisitLineParams(
+          itemId: id,
+          description: item['name'] as String,
+          qty: 1,
+          unitPriceMinor: price.minor!,
+          listPriceMinor: price.minor,
+        ),
+      );
+    }
+    if (lines.isEmpty) {
       return;
     }
     final String currency = await _currency(tx);
@@ -1019,33 +1057,55 @@ class LocalBillingDatasource implements ArrivalHooks {
       tx,
       RecordVisitParams(
         contactId: a['contact_id'] as String,
-        doctorId: a['doctor_id'] as String,
+        doctorId: doctorId,
         branchId: a['branch_id'] as String,
         appointmentId: appointmentId,
         roundMinor: money.roundMinor,
-        lines: <VisitLineParams>[
-          VisitLineParams(
-            itemId: itemId,
-            description: item['name'] as String,
-            qty: 1,
-            unitPriceMinor: price.minor!,
-            listPriceMinor: price.minor,
-          ),
-        ],
+        lines: lines,
       ),
-      lines: <VisitLineParams>[
-        VisitLineParams(
-          itemId: itemId,
-          description: item['name'] as String,
-          qty: 1,
-          unitPriceMinor: price.minor!,
-          listPriceMinor: price.minor,
-        ),
-      ],
+      lines: lines,
       currency: currency,
       visitId: null,
       replacesId: null,
       allowInvoiceDiscount: false,
+    );
+  }
+
+  /// The services a visit of [doctorId] is charged automatically (specialty and doctor rules), besides
+  /// [entryItemId]. "First visit" means the patient has no finished visit in the doctor's specialty yet.
+  Future<List<String>> autoCharges(
+    Future<List<DbRow>> Function(String sql, [List<Object?> args]) all,
+    Future<DbRow?> Function(String sql, [List<Object?> args]) one, {
+    required String doctorId,
+    required String contactId,
+    required bool followUp,
+    String? entryItemId,
+  }) async {
+    final List<VisitChargeRule> rules = <VisitChargeRule>[
+      for (final DbRow r in await all(LocalChargeRulesDatasource.rulesSql))
+        ?LocalChargeRulesDatasource.fromRow(r),
+    ];
+    if (rules.isEmpty) {
+      return const <String>[];
+    }
+    final ({String? departmentId, List<ServiceEntity> offered})? o = await OfferedSql.of(
+      all,
+      doctorId,
+    );
+    final String? dep = o?.departmentId;
+    final DbRow? seen = await one(
+      'SELECT 1 AS x FROM ${Tables.visits} v WHERE v.contact_id = ? AND v.deleted_at IS NULL '
+      'AND (v.department_id = ? OR (v.department_id IS NULL AND v.doctor_id = ?)) LIMIT 1',
+      <Object?>[contactId, dep, doctorId],
+    );
+    return VisitCharges.extras(
+      rules: rules,
+      doctorId: doctorId,
+      departmentId: dep,
+      isFollowUp: followUp,
+      isFirstVisit: seen == null,
+      entryItemId: entryItemId,
+      offeredIds: o == null ? null : <String>{for (final ServiceEntity s in o.offered) s.id},
     );
   }
 

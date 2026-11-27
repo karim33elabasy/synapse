@@ -54,3 +54,15 @@ abstract class PriceChangesCols {
   static const String note = 'note';
   static const String changedAt = 'changed_at';
 }
+
+/// `visit_charge_rules` (phase 2): exactly one of department_id / doctor_id.
+abstract class VisitChargeRulesCols {
+  static const String departmentId = 'department_id';
+  static const String doctorId = 'doctor_id';
+  static const String itemId = 'item_id';
+
+  /// `every_visit`, `new_visit` or `first_visit`.
+  static const String appliesOn = 'applies_on';
+  static const String isActive = 'is_active';
+  static const String sort = 'sort';
+}

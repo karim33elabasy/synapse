@@ -377,3 +377,15 @@ class UploadLogoUsecase extends MainUsecase<String, Acting<({Uint8List bytes, St
         Permission.settingsClinic,
       ], () => repo.uploadLogo(params.params.bytes, params.params.ext));
 }
+
+/// The services a visit is charged automatically (the specialty's and the doctor's visit charge rules):
+/// Record visit ticks them as it opens, like arrival bills them (phase 2).
+class ResolveAutoChargesUsecase extends MainUsecase<List<String>, AutoChargesParams> {
+  const ResolveAutoChargesUsecase({required this.repo});
+
+  final BillingRepo repo;
+
+  @override
+  Future<Either<Failure, List<String>>> call({required AutoChargesParams params}) =>
+      repo.autoCharges(params);
+}

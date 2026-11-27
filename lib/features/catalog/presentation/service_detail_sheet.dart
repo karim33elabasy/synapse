@@ -14,6 +14,7 @@ import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
@@ -23,6 +24,7 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/features/catalog/domain/entities/item_price_overrides_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/price_change_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/catalog/domain/entities/visit_charge_rule.dart';
 import 'package:synapse/features/catalog/presentation/manager/service_detail_cubit.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
@@ -159,6 +161,16 @@ class _DetailBodyState extends State<_DetailBody> {
                           },
                   ),
                 ),
+              // Phase 2: «بيتحسب تلقائي مع زيارات التخصص» (a checkbox, with "first visit only").
+              if (context.read<ServiceDetailCubit>().setChargeRule != null &&
+                  s.departmentId.isNotEmpty)
+                _AutoCharge(
+                  specialty: s.departmentName ?? '',
+                  value: context.read<ServiceDetailCubit>().autoChargeIn(s.departmentId),
+                  enabled: widget.canManage && !state.busy,
+                  onChanged: (AutoCharge? on) =>
+                      context.read<ServiceDetailCubit>().setAutoCharge(s.departmentId, on),
+                ),
               if (state.branches.length > 1)
                 _BranchPrices(
                   branches: state.branches,
@@ -193,6 +205,57 @@ class _DetailBodyState extends State<_DetailBody> {
           ),
         );
       },
+    );
+  }
+}
+
+/// «بيتحسب تلقائي مع كل زيارة في {التخصص}» and «أول زيارة بس» (phase 2 visit charge rules).
+class _AutoCharge extends StatelessWidget {
+  const _AutoCharge({
+    required this.specialty,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final String specialty;
+  final AutoCharge? value;
+  final bool enabled;
+  final ValueChanged<AutoCharge?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        AppCheckbox(
+          key: const ValueKey<String>('detail_auto_charge'),
+          value: value != null,
+          label: CatalogStrings.autoCharge.tr(args: <String>[specialty]),
+          help: CatalogStrings.infoAutoCharge.tr(),
+          description: CatalogStrings.descAutoCharge.tr(),
+          onChanged: enabled ? (bool v) => onChanged(v ? AutoCharge.everyVisit : null) : null,
+        ),
+        if (value != null)
+          Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            children: <Widget>[
+              for (final (AutoCharge a, String label) in <(AutoCharge, String)>[
+                (AutoCharge.everyVisit, CatalogStrings.autoEvery),
+                (AutoCharge.newVisit, CatalogStrings.autoNew),
+                (AutoCharge.firstVisit, CatalogStrings.autoFirst),
+              ])
+                AppChip(
+                  key: ValueKey<String>('detail_auto_${a.wire}'),
+                  label: label.tr(),
+                  selected: value == a,
+                  onPressed: enabled ? () => onChanged(a) : null,
+                ),
+            ],
+          ),
+      ],
     );
   }
 }

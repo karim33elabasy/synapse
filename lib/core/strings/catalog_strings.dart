@@ -243,4 +243,10 @@ abstract class CatalogStrings {
   static const String infoSpecialtyConsultPrice = 'catalog.info.specialty_consult_price';
   static const String descSpecialtyConsultPrice = 'catalog.desc.specialty_consult_price';
   static const String consultName = 'catalog.specialty.consult_name';
+  static const String autoCharge = 'catalog.auto.charge';
+  static const String infoAutoCharge = 'catalog.info.auto_charge';
+  static const String descAutoCharge = 'catalog.desc.auto_charge';
+  static const String autoEvery = 'catalog.auto.every';
+  static const String autoNew = 'catalog.auto.new';
+  static const String autoFirst = 'catalog.auto.first';
 }
