@@ -526,6 +526,20 @@ red `ClockAppStrip` shows and `LicenceWriteGuard.clockSensitive` tables (money, 
 payouts, approvals, the queue) refuse saves with `ClockWrongFailure`. Never call `DateTime.now()` for a
 stamp, a lock or a timer that a person could shorten by moving the clock.
 
+### 11.1 Scheduling rules (phase 2)
+
+Booking, walk-ins, arrival and Record visit share these pure domain rules; a screen never decides on its own:
+
+| Rule | File | Decides |
+| --- | --- | --- |
+| `PolicyResolver` | `core/region/policy_resolver.dart` | Each booking setting for (doctor, branch): doctor@branch > doctor > specialty@branch > specialty > branch > clinic > default, with where it came from (`BookingSettings.from`). Mirrored by `_resolve_booking_policy`. |
+| `SlotGrid` | `features/booking/domain/rules/slot_grid.dart` | The doctor's grid is `slot_minutes`; a service takes 1–4 slots in a row (`catalog_items.slots`, else its length in whole slots); the estimated time of the n-th patient of a period. |
+| `FreeTimes.of` | `features/booking/domain/rules/free_times.dart` | Bookable starts on the grid, a visit of `slots × grid` that fits and overlaps nothing; periods that book by place (their own `doctor_periods.policy`, else the doctor's) offer no times. |
+| `IntakeRules` | `features/booking/domain/rules/intake_rules.dart` | Whether a walk-in can be added now (bookings-only doctor or period, walk-in cut-off, day over). Asked by the walk-in sheet and again inside `addWalkIn`. |
+| `EntryService` | `features/booking/domain/rules/entry_service.dart` | The visit's opening service (consultation, follow-up service, nothing for a free follow-up). Used by Book, Walk-in (`OfferedSql`), Record visit. |
+| `VisitCharges` | `features/booking/domain/rules/visit_charges.dart` | Services charged automatically besides the opening one (`visit_charge_rules`: specialty rules, a doctor's own or "off"; every visit / new visits / first visit). Used by arrival (one multi-line invoice) and Record visit. Prices stay with the price resolver. |
+| `TimeInput.parseSmart` | `core/utils/time_input.dart` | «7», «7م», «730», «٧ونص»: a bare hour is placed in the field's window (the doctor's hours) or `TimeInput.clinicHours` (`ClinicHoursWatcher`). |
+
 ---
 
 ## 12. Errors and logging
