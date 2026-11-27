@@ -377,6 +377,9 @@ import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:synapse/features/booking/data/datasources/appointment_story_datasource.dart';
+import 'package:synapse/features/booking/data/repo/appointment_story_repo_impl.dart';
+import 'package:synapse/features/booking/domain/usecases/appointment_story_usecase.dart';
 
 final GetIt getIt = GetIt.instance;
 
@@ -1080,6 +1083,10 @@ void registerDependencies({
     () => LocalBookingDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   getIt.registerLazySingleton<BookingRepo>(() => BookingRepoImpl(datasource: getIt()));
+  getIt.registerLazySingleton<AppointmentStoryRepo>(
+    () => AppointmentStoryRepoImpl(datasource: AppointmentStoryDatasource(db: getIt())),
+  );
+  getIt.registerLazySingleton(() => WatchAppointmentStoryUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchBookingSettingsUsecase(repo: getIt(), rules: getIt()));
   getIt.registerLazySingleton(() => WatchFreeTimesUsecase(repo: getIt(), settings: getIt()));
   getIt.registerLazySingleton(() => WatchDoctorHoursUsecase(repo: getIt()));

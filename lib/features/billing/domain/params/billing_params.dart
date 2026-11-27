@@ -244,12 +244,16 @@ class DepositParams extends Equatable {
     this.reference,
     this.id,
     this.approvalId,
+    this.appointmentId,
   });
 
   final String contactId;
   final int amountMinor;
   final String methodId;
   final String? reference;
+
+  /// The appointment the money is taken for (the fee on arrival; review A item 22), so its details show it.
+  final String? appointmentId;
 
   /// The row's id, chosen ahead so an approval can name it and a second run writes nothing. Null
   /// makes a new one.
@@ -259,7 +263,15 @@ class DepositParams extends Equatable {
   final String? approvalId;
 
   @override
-  List<Object?> get props => <Object?>[contactId, amountMinor, methodId, reference, id, approvalId];
+  List<Object?> get props => <Object?>[
+    contactId,
+    amountMinor,
+    methodId,
+    reference,
+    id,
+    approvalId,
+    appointmentId,
+  ];
 }
 
 class VoidInvoiceParams extends Equatable {

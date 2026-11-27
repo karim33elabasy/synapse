@@ -38,6 +38,8 @@ import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_story.dart';
+import 'package:synapse/features/booking/domain/usecases/appointment_story_usecase.dart';
 
 /// What the sheet still needs before it can save.
 enum BookMissing { patient, specialty, doctor, time, period }
@@ -1115,4 +1117,13 @@ class PatientAppointmentsCubit extends StreamCubit<List<AppointmentEntity>> {
   final WatchPatientAppointmentsUsecase watchPatientAppointmentsUsecase;
 
   void watch(String contactId) => listenTo(watchPatientAppointmentsUsecase(params: contactId));
+}
+
+/// One appointment's story for the details sheet (review A item 22).
+class AppointmentStoryCubit extends StreamCubit<AppointmentStory?> {
+  AppointmentStoryCubit({required this.watchAppointmentStoryUsecase});
+
+  final WatchAppointmentStoryUsecase watchAppointmentStoryUsecase;
+
+  void watch(String appointmentId) => listenTo(watchAppointmentStoryUsecase(params: appointmentId));
 }

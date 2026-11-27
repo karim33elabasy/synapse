@@ -7021,3 +7021,27 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tags.form.group` | مجموعة (واحد بس منها) | Group (one at a time) |
 | `tags.form.group_desc` | التاجات اللي ليها نفس المجموعة مش بتتحط على نفس الشخص مع بعض: لما تضيفي واحد التاني بيتشال. مثال: «بييجي في معاده» و«يتأخر عادة» في مجموعة «المواعيد». | Tags with the same group never sit on one person together: adding one takes the other off. Example: «On time» and «Usually late» in the group «Punctuality». |
 | `tags.picker.group_replaced` | شلنا «{}» عشان مينفعش مع «{}» | Removed «{}» because it can't go with «{}» |
+| `booking.story.title` | تفاصيل الميعاد | Appointment details |
+| `booking.story.timeline` | اللي حصل | What happened |
+| `booking.story.empty` | لسه مفيش حاجة متسجلة عليه. | Nothing recorded for it yet. |
+| `booking.story.booked` | اتحجز | Booked |
+| `booking.story.confirmed` | اتأكد | Confirmed |
+| `booking.story.confirm_call` | مكالمة تأكيد | Confirmation call |
+| `booking.story.rescheduled` | اتأجل | Rescheduled |
+| `booking.story.arrived` | وصل | Arrived |
+| `booking.story.called` | اتنادى | Called |
+| `booking.story.went_in` | دخل | Went in |
+| `booking.story.out` | خرج | Came out |
+| `booking.story.not_here` | مكانش موجود وقت النداء | Not there when called |
+| `booking.story.left` | مشي | Left |
+| `booking.story.doctor_changed` | الدكتور اتغير | Doctor changed |
+| `booking.story.visit_recorded` | اتسجلت الزيارة | Visit recorded |
+| `booking.story.cancelled` | اتلغى | Cancelled |
+| `booking.story.no_show` | مجاش | Didn't come |
+| `booking.story.waited` | استنى {} دقيقة | Waited {} min |
+| `booking.story.inside` | قعد جوه {} دقيقة | Inside {} min |
+| `booking.story.done` | اللي اتعمل | What was done |
+| `booking.story.money` | الفلوس | Money |
+| `booking.story.invoiced` | الفاتورة {} | Invoiced {} |
+| `booking.story.paid` | اتدفع {} | Paid {} |
+| `booking.story.owed` | باقي عليه {} | Still owed {} |

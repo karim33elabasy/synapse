@@ -665,6 +665,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         methodId: m.id,
         reference: p.reference,
         approvalId: p.approvalId,
+        appointmentId: p.appointmentId,
       );
       await tx.insertEvent(
         contactId: p.contactId,
@@ -1813,6 +1814,7 @@ class LocalBillingDatasource implements ArrivalHooks {
     String? reasonCode,
     String? reasonText,
     String? approvalId,
+    String? appointmentId,
   }) async {
     // A payment carries the cash day this PC has open (slice 006). Cash needs one when the clinic asks for it;
     // credit use never touches the drawer.
@@ -1846,6 +1848,7 @@ class LocalBillingDatasource implements ArrivalHooks {
       'reason_code': reasonCode,
       'reason_text': _blank(reasonText),
       'approval_id': approvalId,
+      'appointment_id': ?appointmentId,
       'received_by': identity.memberId,
       'paid_at': _stamp,
       'cash_day_id': cashDayId,

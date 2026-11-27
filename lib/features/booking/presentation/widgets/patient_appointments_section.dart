@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
@@ -20,6 +21,7 @@ import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/past_visit_sheet.dart';
+import 'package:synapse/features/booking/presentation/widgets/appointment_details_sheet.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 
@@ -121,34 +123,12 @@ class PatientAppointmentsSection extends StatelessWidget {
                     });
               final List<AppointmentEntity> past = all
                   .where((AppointmentEntity a) => a.date.compareTo(today) < 0)
-                  .take(10)
                   .toList();
-              return _list(context, upcoming, past);
+              return _AppointmentsList(upcoming: upcoming, past: past, row: _row);
             },
           ),
         ),
       ),
-    );
-  }
-
-  Widget _list(
-    BuildContext context,
-    List<AppointmentEntity> upcoming,
-    List<AppointmentEntity> past,
-  ) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: AppSizes.s8,
-      children: <Widget>[
-        if (upcoming.isNotEmpty) ...<Widget>[
-          Text(BookingStrings.upcoming.tr(), style: context.type.label),
-          for (final AppointmentEntity a in upcoming) _row(context, a),
-        ],
-        if (past.isNotEmpty) ...<Widget>[
-          Text(BookingStrings.past.tr(), style: context.type.label),
-          for (final AppointmentEntity a in past) _row(context, a),
-        ],
-      ],
     );
   }
 
@@ -159,14 +139,72 @@ class PatientAppointmentsSection extends StatelessWidget {
       if (a.startsMin != null) clockText(a.startsMin!),
     ].join(' · ');
     final String who = <String>[?appointmentDoctorText(a), ?a.serviceName].join(' · ');
+    final BookingFactory? f = readOptional<BookingFactory>(context);
+    final AppointmentStoryCubit Function()? story = f?.createAppointmentStoryCubit;
     return AppListTile(
       key: ValueKey<String>('appointment_${a.id}'),
+      // The appointment's whole story (review A item 22).
+      onPressed: story == null
+          ? null
+          : () => unawaited(
+              showAppointmentDetailsSheet(
+                context,
+                appointmentId: a.id,
+                createCubit: story,
+                canSeeMoney: f!.canSeeMoney,
+              ),
+            ),
       title: when,
       subtitle: Text(who, style: context.type.caption),
       trailing: AppStatusChip(
         label: appointmentStatusLabel(a.status),
         tone: appointmentStatusTone(a.status),
       ),
+    );
+  }
+}
+
+/// Upcoming, then the past 10 with «عرض المزيد» for 10 more (review A item 22: no longer cut at 10).
+class _AppointmentsList extends StatefulWidget {
+  const _AppointmentsList({required this.upcoming, required this.past, required this.row});
+
+  final List<AppointmentEntity> upcoming;
+  final List<AppointmentEntity> past;
+  final Widget Function(BuildContext, AppointmentEntity) row;
+
+  @override
+  State<_AppointmentsList> createState() => _AppointmentsListState();
+}
+
+class _AppointmentsListState extends State<_AppointmentsList> {
+  static const int _step = 10;
+  int _shown = _step;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        if (widget.upcoming.isNotEmpty) ...<Widget>[
+          Text(BookingStrings.upcoming.tr(), style: context.type.label),
+          for (final AppointmentEntity a in widget.upcoming) widget.row(context, a),
+        ],
+        if (widget.past.isNotEmpty) ...<Widget>[
+          Text(BookingStrings.past.tr(), style: context.type.label),
+          for (final AppointmentEntity a in widget.past.take(_shown)) widget.row(context, a),
+          if (widget.past.length > _shown)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                key: const ValueKey<String>('appointments_more'),
+                label: PatientsStrings.timelineMore.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: () => setState(() => _shown += _step),
+              ),
+            ),
+        ],
+      ],
     );
   }
 }

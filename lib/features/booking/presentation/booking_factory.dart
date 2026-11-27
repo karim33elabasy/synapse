@@ -24,7 +24,15 @@ class BookingFactory {
     this.canBook = true,
     this.approvals,
     this.createPastVisitCubit,
+    this.createAppointmentStoryCubit,
+    this.canSeeMoney = false,
   });
+
+  /// The appointment details sheet (review A item 22); null: rows are not tappable.
+  final AppointmentStoryCubit Function()? createAppointmentStoryCubit;
+
+  /// The member may see money (billing.collect or reports.view): the sheet's money block.
+  final bool canSeeMoney;
 
   /// «تسجيل زيارة فاتت» (`visits.record_past`); null hides it.
   final PastVisitCubit Function()? createPastVisitCubit;

@@ -135,6 +135,7 @@ Future<void> promptWalkInMoney(
       amountMinor: e.amountMinor,
       methodId: e.methodId,
       reference: e.reference,
+      appointmentId: appointmentId,
     );
     final String? receipt = await receiptOf(context, f, () => cubit.deposit(params));
     if (receipt != null && context.mounted) {

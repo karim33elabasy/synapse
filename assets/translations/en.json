@@ -2587,6 +2587,32 @@
       "owner_note": "Recorded by {} with {}. Reason: {}",
       "action": "Record a past visit",
       "reason_help": "A few words; the owner sees them with the visit. Example: the system was down from 6 to 8."
+    },
+    "story": {
+      "title": "Appointment details",
+      "timeline": "What happened",
+      "empty": "Nothing recorded for it yet.",
+      "booked": "Booked",
+      "confirmed": "Confirmed",
+      "confirm_call": "Confirmation call",
+      "rescheduled": "Rescheduled",
+      "arrived": "Arrived",
+      "called": "Called",
+      "went_in": "Went in",
+      "out": "Came out",
+      "not_here": "Not there when called",
+      "left": "Left",
+      "doctor_changed": "Doctor changed",
+      "visit_recorded": "Visit recorded",
+      "cancelled": "Cancelled",
+      "no_show": "Didn't come",
+      "waited": "Waited {} min",
+      "inside": "Inside {} min",
+      "done": "What was done",
+      "money": "Money",
+      "invoiced": "Invoiced {}",
+      "paid": "Paid {}",
+      "owed": "Still owed {}"
     }
   },
   "queue": {
