@@ -111,4 +111,6 @@ abstract class PermissionStrings {
   static const String permissionsReportsExportHint = 'permissions.reports.export.hint';
   static const String permissionsVisitsRecordPastTitle = 'permissions.visits.record_past.title';
   static const String permissionsVisitsRecordPastHint = 'permissions.visits.record_past.hint';
+  static const String permissionsTtsWordsTitle = 'permissions.tts.words.title';
+  static const String permissionsTtsWordsHint = 'permissions.tts.words.hint';
 }

@@ -39,6 +39,9 @@ abstract class ContactsCols {
   /// `merge_contact`'s own route (reports.money_ads). Null on a PC that has not synced it yet means on.
   static const String adsShare = 'ads_share';
 
+  /// How the caller voice says the name (review A item 10); null = the name itself. Edited in the patient form only.
+  static const String spokenName = 'spoken_name';
+
   /// How many live flows the person is in (specs/017), written by the server for members without automation.view.
   static const String liveFlows = 'live_flows';
   // Milestones stamped once by the server (specs/019 R5); never written by a PC.

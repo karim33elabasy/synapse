@@ -24,9 +24,12 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
 /// Settings › Calling patients › Name pronunciation: type a name, hear it, fix how it is said with
-/// tashkeel and keep the fix on this PC (it wins over the shipped Egyptian names list).
+/// tashkeel and keep the fix for the whole clinic (synced `spoken_words`; it wins over the shipped Egyptian names
+/// list). Saving and removing need `tts.words` ([canEdit]); anyone may listen.
 class PronunciationScreen extends StatefulWidget {
-  const PronunciationScreen({super.key});
+  const PronunciationScreen({this.canEdit = true, super.key});
+
+  final bool canEdit;
 
   @override
   State<PronunciationScreen> createState() => _PronunciationScreenState();
@@ -148,7 +151,10 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
                         AppButton(
                           key: const ValueKey<String>('pron_save'),
                           label: TtsStrings.pronSave.tr(),
-                          onPressed: _typed.text.trim().isEmpty || _spoken.text.trim().isEmpty
+                          onPressed:
+                              !widget.canEdit ||
+                                  _typed.text.trim().isEmpty ||
+                                  _spoken.text.trim().isEmpty
                               ? null
                               : () => unawaited(_save()),
                         ),
@@ -187,11 +193,12 @@ class _PronunciationScreenState extends State<PronunciationScreen> {
                                         ? () => unawaited(_cubit.speak(e.value, options: _once))
                                         : null,
                                   ),
-                                  AppIconButton(
-                                    icon: AppIcons.close,
-                                    tooltip: TtsStrings.pronRemove.tr(),
-                                    onPressed: () => unawaited(_cubit.removeCorrection(e.key)),
-                                  ),
+                                  if (widget.canEdit)
+                                    AppIconButton(
+                                      icon: AppIcons.close,
+                                      tooltip: TtsStrings.pronRemove.tr(),
+                                      onPressed: () => unawaited(_cubit.removeCorrection(e.key)),
+                                    ),
                                 ],
                               ),
                             ),

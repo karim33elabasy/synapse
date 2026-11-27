@@ -16,8 +16,9 @@ class LocalCallInfoDatasource {
   static const String _sql =
       '''
 SELECT c.${ContactsCols.fullName} AS full_name, c.${ContactsCols.gender} AS gender,
-       c.${ContactsCols.birthDate} AS birth_date,
+       c.${ContactsCols.birthDate} AS birth_date, c.${ContactsCols.spokenName} AS spoken,
        d.${DoctorsCols.title} AS doctor_title, d.${DoctorsCols.name} AS doctor_name,
+       d.${DoctorsCols.spokenName} AS doctor_spoken, d.${DoctorsCols.gender} AS doctor_gender,
        (SELECT p.${DoctorPeriodsCols.room} FROM ${Tables.doctorPeriods} p
          WHERE p.${DoctorPeriodsCols.doctorId} = ? AND p.${DoctorPeriodsCols.branchId} = ?
            AND p.${DoctorPeriodsCols.weekday} = ? AND p.deleted_at IS NULL
@@ -39,6 +40,8 @@ LEFT JOIN ${Tables.doctors} d ON d.id = ?
     final String title = (r?['doctor_title'] as String? ?? '').trim();
     final String doctor = (r?['doctor_name'] as String? ?? '').trim();
     final String? room = (r?['room'] as String?)?.trim();
+    final String spoken = (r?['spoken'] as String? ?? '').trim();
+    final String doctorSpoken = (r?['doctor_spoken'] as String? ?? '').trim();
     return CallInfo(
       ticketId: t.id,
       ticketNo: t.ticketNo,
@@ -48,6 +51,11 @@ LEFT JOIN ${Tables.doctors} d ON d.id = ?
       gender: PatientGender.fromValue(r?['gender'] as String?),
       birthDate: DateTime.tryParse(r?['birth_date'] as String? ?? ''),
       room: room == null || room.isEmpty ? null : room,
+      patientSpoken: spoken.isEmpty ? null : spoken,
+      doctorSpoken: doctorSpoken.isEmpty
+          ? null
+          : (title.isEmpty ? doctorSpoken : '$title $doctorSpoken'),
+      doctorGender: PatientGender.fromValue(r?['doctor_gender'] as String?),
     );
   }
 }

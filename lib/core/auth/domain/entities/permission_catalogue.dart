@@ -82,6 +82,8 @@ abstract final class PermissionCatalogue {
       PermissionGroup.appointmentsQueue,
       requires: <String>['patients.view'],
     ),
+    // Phase 3: the clinic's pronunciation dictionary for the caller voice.
+    PermissionDef('tts.words', PermissionGroup.appointmentsQueue),
     PermissionDef('visits.record', PermissionGroup.visits, requires: <String>['patients.view']),
     // Phase 2: record a visit of a past day (needs a reason; the owner gets a task; the server notes it).
     PermissionDef(

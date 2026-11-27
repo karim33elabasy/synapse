@@ -13,6 +13,19 @@ abstract class DoctorsCols {
 
   /// The doctor's own follow-up rule `{mode, days, fee, max_free}` as JSON; null = like the specialty.
   static const String followUp = 'follow_up';
+
+  /// male / female, null = neutral wording (review A item 12): «دكتور/دكتورة» in calls and messages.
+  static const String gender = 'gender';
+
+  /// How the caller voice says the name; null = the name itself (review A item 10).
+  static const String spokenName = 'spoken_name';
+}
+
+/// The clinic's pronunciation dictionary (phase 3): a written word and how the caller voice says it.
+abstract class SpokenWordsCols {
+  static const String written = 'written';
+  static const String spoken = 'spoken';
+  static const String lang = 'lang';
 }
 
 abstract class DoctorServicesCols {

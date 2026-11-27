@@ -167,6 +167,9 @@ abstract class TagsCols {
   static const String owner = 'owner';
   static const String sort = 'sort';
   static const String archivedAt = 'archived_at';
+
+  /// Tags sharing a group never sit on one person together: adding one replaces the other (review A item 14).
+  static const String exclusiveGroup = 'exclusive_group';
 }
 
 abstract class ContactTagsCols {

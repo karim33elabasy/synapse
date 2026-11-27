@@ -26,6 +26,9 @@ enum Permission {
   bookingSettings('booking.settings'),
   roomUse('room.use'),
   queueManage('queue.manage'),
+
+  /// Teach the caller voice how a word is said, for the whole clinic (phase 3, review A item 10).
+  ttsWords('tts.words'),
   visitsRecord('visits.record'),
 
   /// «تسجيل زيارة فاتت»: a visit of a past day (the system was down); a reason, and the owner is told.
@@ -97,6 +100,7 @@ enum Permission {
     bookingSettings,
     roomUse,
     queueManage,
+    ttsWords,
     visitsRecord,
     visitsRecordPast,
     billingCollect,

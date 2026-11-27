@@ -98,6 +98,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
   String? _namesJson;
   EnglishG2p? _english;
   NamesDictionary? _dictionary;
+  StreamSubscription<Map<String, String>>? _wordsSub;
 
   void _emit(TtsStatus s) {
     _status = s;
@@ -343,6 +344,11 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
   }
 
   Future<SpeechPipeline> _pipeline(TtsSettings s) async {
+    // A word another PC taught the clinic (synced) rebuilds the dictionary on the next call.
+    _wordsSub ??= local
+        .watchCorrections()
+        .skip(1)
+        .listen((_) => _dictionary = null, onError: (Object _) {});
     _namesJson ??= await loadString(TtsAssets.names);
     _dictionary ??= NamesDictionary(
       base: NamesDictionary.parseAsset(_namesJson!),
@@ -549,9 +555,7 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
   @override
   Future<Either<Failure, void>> saveCorrection({required String typed, required String spoken}) {
     return execute(() async {
-      final Map<String, String> m = Map<String, String>.of(await local.readCorrections());
-      m[typed.trim()] = spoken.trim();
-      await local.saveCorrections(m);
+      await local.saveWord(typed.trim(), spoken.trim());
       _dictionary = null;
     });
   }
@@ -559,14 +563,13 @@ class TtsRepoImpl with RepoExecutor implements TtsRepo {
   @override
   Future<Either<Failure, void>> removeCorrection({required String typed}) {
     return execute(() async {
-      final Map<String, String> m = Map<String, String>.of(await local.readCorrections())
-        ..remove(typed);
-      await local.saveCorrections(m);
+      await local.saveWord(typed, null);
       _dictionary = null;
     });
   }
 
   Future<void> dispose() async {
+    await _wordsSub?.cancel();
     await _speakingSub?.cancel();
     await announcer.dispose();
     await engine.dispose();

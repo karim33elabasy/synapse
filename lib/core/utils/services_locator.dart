@@ -576,7 +576,11 @@ void registerDependencies({
   // Calling patients aloud: offline voices on this PC (docs/tts-setup.md).
   getIt.registerLazySingleton<TtsRepo>(
     () => TtsRepoImpl(
-      local: TtsLocalDatasource(settings: LocalDeviceSettingsDatasource(db: getIt())),
+      local: TtsLocalDatasource(
+        settings: LocalDeviceSettingsDatasource(db: getIt()),
+        db: getIt(),
+        identity: getIt(),
+      ),
       store: ModelStore(
         root: () async => Directory(p.join((await getApplicationSupportDirectory()).path, 'tts')),
         // Debug builds take the voice from the developer's computer first (tool/tts_mirror.sh,

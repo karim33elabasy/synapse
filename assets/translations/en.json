@@ -3852,6 +3852,12 @@
         "title": "Edit roles",
         "hint": "Make, change and remove roles: what each role may do and its limits."
       }
+    },
+    "tts": {
+      "words": {
+        "title": "Teach the caller voice",
+        "hint": "Fix how the voice says a name or word, for every PC in the clinic."
+      }
     }
   },
   "permission_groups": {
@@ -4746,17 +4752,17 @@
     "save": "Save voice settings",
     "saved": "Saved",
     "pronunciation": "Name pronunciation",
-    "pronunciation_info": "Listen to how a name is said and fix it when it is wrong. Fixes are kept on this PC.",
+    "pronunciation_info": "Listen to how a name is said and fix it when it is wrong. Fixes reach every PC in the clinic.",
     "pron": {
       "title": "Name pronunciation",
-      "intro": "Type a name as it is written in the file, listen, then fix how it is said with tashkeel. Your fixes are kept on this PC and win over the app's list of Egyptian names.",
+      "intro": "Type a name or word as it is written, listen, then fix how it is said with tashkeel. Fixes are the clinic's: every PC calls it the new way, and they win over the app's list of Egyptian names.",
       "name": "Name as written",
       "listen": "Listen",
       "spoken": "How it is said (with tashkeel)",
       "spoken_info": "Supertonic reads the letters only: write the name the way it sounds (هبة → هبه, عمرو → عمر). Kareem and the older voices also follow tashkeel (مِنَّة، فَاطْمَة). Then listen again and save.",
       "listen_fix": "Listen to the fix",
       "save": "Save this pronunciation",
-      "saved_toast": "Saved. Calls on this PC will say it this way.",
+      "saved_toast": "Saved. Every PC in the clinic will say it this way.",
       "list": "Saved pronunciations",
       "empty": "No fixes yet. The app's list of Egyptian names is used.",
       "remove": "Remove"

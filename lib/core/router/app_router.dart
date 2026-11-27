@@ -1523,7 +1523,8 @@ abstract class AppRouter {
                 // How names are said by this PC's announcer (TtsCubit is app-wide).
                 GoRoute(
                   path: 'pronunciation',
-                  pageBuilder: (_, GoRouterState s) => _page(s, const PronunciationScreen()),
+                  pageBuilder: (BuildContext c, GoRouterState s) =>
+                      _page(s, PronunciationScreen(canEdit: _can(c, Permission.ttsWords))),
                 ),
               ],
             ),

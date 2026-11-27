@@ -91,6 +91,9 @@ abstract class PaymentsCols {
 
   /// The approval this row cites (slice 007); null when none was needed.
   static const String approvalId = 'approval_id';
+
+  /// The appointment this money was taken for (phase 3, review A item 22): the deposit on arrival; null otherwise.
+  static const String appointmentId = 'appointment_id';
 }
 
 abstract class ReviewFlagsCols {

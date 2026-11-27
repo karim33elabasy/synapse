@@ -119,11 +119,17 @@ class CallBarCubit extends Cubit<CallBarState> {
     unawaited(
       speak(
         params: CallFacts(
-          name: CallSentence.name(i.patientName, state.settings.nameStyle),
-          doctor: i.doctorName,
+          // The name style cuts the spoken form too (review A item 10).
+          name: CallSentence.name(i.patientSpoken ?? i.patientName, state.settings.nameStyle),
+          doctor: i.doctorSpoken ?? i.doctorName,
           room: i.room ?? '',
           ticket: i.ticketNo,
           gender: switch (i.gender) {
+            PatientGender.male => SpokenGender.male,
+            PatientGender.female => SpokenGender.female,
+            null => SpokenGender.unknown,
+          },
+          doctorGender: switch (i.doctorGender) {
             PatientGender.male => SpokenGender.male,
             PatientGender.female => SpokenGender.female,
             null => SpokenGender.unknown,

@@ -3073,16 +3073,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `tts.save` | احفظي إعدادات الصوت | Save voice settings |
 | `tts.saved` | اتحفظ | Saved |
 | `tts.pronunciation` | نطق الأسامي | Name pronunciation |
-| `tts.pronunciation_info` | اسمعي الاسم بيتقال إزاي وصلّحيه لو غلط. التصليحات بتتحفظ على الجهاز ده. | Listen to how a name is said and fix it when it is wrong. Fixes are kept on this PC. |
+| `tts.pronunciation_info` | اسمعي الاسم بيتقال إزاي وصلّحيه لو غلط. التصليحات بتوصل لكل أجهزة العيادة. | Listen to how a name is said and fix it when it is wrong. Fixes reach every PC in the clinic. |
 | `tts.pron.title` | نطق الأسامي | Name pronunciation |
-| `tts.pron.intro` | اكتبي الاسم زي ما هو مكتوب في الملف، اسمعيه، وبعدين صلّحي نطقه بالتشكيل. تصليحاتك بتتحفظ على الجهاز ده وبتتقدم على قايمة الأسامي المصرية اللي في البرنامج. | Type a name as it is written in the file, listen, then fix how it is said with tashkeel. Your fixes are kept on this PC and win over the app's list of Egyptian names. |
+| `tts.pron.intro` | اكتبي الاسم أو الكلمة زي ما هي مكتوبة، اسمعيها، وبعدين صلّحي نطقها بالتشكيل. التصليحات للعيادة كلها: كل الأجهزة هتنادي بيها، وبتتقدم على قايمة الأسامي المصرية اللي في البرنامج. | Type a name or word as it is written, listen, then fix how it is said with tashkeel. Fixes are the clinic's: every PC calls it the new way, and they win over the app's list of Egyptian names. |
 | `tts.pron.name` | الاسم زي ما هو مكتوب | Name as written |
 | `tts.pron.listen` | اسمعي | Listen |
 | `tts.pron.spoken` | بيتقال إزاي (بالتشكيل) | How it is said (with tashkeel) |
 | `tts.pron.spoken_info` | سوبرتونيك بيقرا الحروف بس: اكتبي الاسم زي ما بيتنطق (هبة → هبه، عمرو → عمر). كريم والأصوات القديمة كمان بيمشوا على التشكيل (مِنَّة، فَاطْمَة). وبعدين اسمعيه تاني واحفظي. | Supertonic reads the letters only: write the name the way it sounds (هبة → هبه, عمرو → عمر). Kareem and the older voices also follow tashkeel (مِنَّة، فَاطْمَة). Then listen again and save. |
 | `tts.pron.listen_fix` | اسمعي التصليح | Listen to the fix |
 | `tts.pron.save` | احفظي النطق ده | Save this pronunciation |
-| `tts.pron.saved_toast` | اتحفظ. النداء على الجهاز ده هيقوله كده. | Saved. Calls on this PC will say it this way. |
+| `tts.pron.saved_toast` | اتحفظ. كل أجهزة العيادة هتقوله كده. | Saved. Every PC in the clinic will say it this way. |
 | `tts.pron.list` | النطق المحفوظ | Saved pronunciations |
 | `tts.pron.empty` | مفيش تصليحات لسه. البرنامج بيستخدم قايمة الأسامي المصرية بتاعته. | No fixes yet. The app's list of Egyptian names is used. |
 | `tts.pron.remove` | إزالة | Remove |
@@ -7000,3 +7000,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `booking.past.action` | تسجيل زيارة فاتت | Record a past visit |
 | `booking.past.reason_help` | كلمتين؛ صاحب العيادة بيشوفهم مع الزيارة. مثال: السيستم كان واقع من 6 لـ 8. | A few words; the owner sees them with the visit. Example: the system was down from 6 to 8. |
 | `billing.record.kind_differs` | اتحجز {}، بس المريض النهارده {}. | Booked as {}, but today it is {} for this patient. |
+| `permissions.tts.words.title` | تعلّمي صوت النداء | Teach the caller voice |
+| `permissions.tts.words.hint` | تصليح نطق اسم أو كلمة في النداء، لكل أجهزة العيادة. | Fix how the voice says a name or word, for every PC in the clinic. |

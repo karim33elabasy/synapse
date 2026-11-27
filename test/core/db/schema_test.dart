@@ -30,6 +30,7 @@ void main() {
       Tables.doctors,
       Tables.doctorServices,
       Tables.visitChargeRules,
+      Tables.spokenWords,
       Tables.doctorSchedules,
       Tables.doctorPeriods,
       Tables.bookingPolicySettings,

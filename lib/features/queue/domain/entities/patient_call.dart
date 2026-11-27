@@ -13,6 +13,9 @@ class CallInfo extends Equatable {
     this.gender,
     this.birthDate,
     this.room,
+    this.patientSpoken,
+    this.doctorSpoken,
+    this.doctorGender,
   });
 
   final String ticketId;
@@ -28,6 +31,14 @@ class CallInfo extends Equatable {
   /// The doctor's room today (the first period's room), when set.
   final String? room;
 
+  /// How the voice says the patient's / doctor's name (review A item 10), when set in their form; the doctor's
+  /// with the title. Null: the written name.
+  final String? patientSpoken;
+  final String? doctorSpoken;
+
+  /// The doctor's gender from the doctor's form (review A item 12); null: guessed from the name.
+  final PatientGender? doctorGender;
+
   @override
   List<Object?> get props => <Object?>[
     ticketId,
@@ -38,6 +49,9 @@ class CallInfo extends Equatable {
     gender,
     birthDate,
     room,
+    patientSpoken,
+    doctorSpoken,
+    doctorGender,
   ];
 }
 

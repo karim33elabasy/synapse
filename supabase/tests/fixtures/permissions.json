@@ -173,6 +173,23 @@
         "cashier": false
       }
     },
+    "tts.words": {
+      "group": "appointmentsQueue",
+      "requires": [],
+      "sensitive": false,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": true,
+        "cashier": false
+      }
+    },
     "visits.record": {
       "group": "visits",
       "requires": [
