@@ -84,19 +84,19 @@ from fx f where f.k = 'orgA';
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select throws_ok($$ select public.merge_contacts(pg_temp.mid('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002'),
-  'c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002','{}'::jsonb,'',now()) $$,
+  'c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002','{}'::jsonb,'dup',now()) $$,
   '42501', null, '1: receptionist cannot merge');
 reset role; reset request.jwt.claims;
 
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select throws_ok($$ select public.merge_contacts(gen_random_uuid(), gen_random_uuid(),
-  'c1000000-0000-4000-8000-000000000001','{}'::jsonb,'',now()) $$, 'P0001', 'not_found', '2: unknown contact');
+  'c1000000-0000-4000-8000-000000000001','{}'::jsonb,'dup',now()) $$, 'P0001', 'not_found', '2: unknown contact');
 select throws_ok($$ select public.merge_contacts(gen_random_uuid(),
-  'c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002','{}'::jsonb,'',now()) $$,
+  'c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002','{}'::jsonb,'dup',now()) $$,
   '22023', null, '3: wrong merge id');
 select throws_ok($$ select public.merge_contacts(pg_temp.mid('c1000000-0000-4000-8000-000000000007','c1000000-0000-4000-8000-000000000008'),
-  'c1000000-0000-4000-8000-000000000007','c1000000-0000-4000-8000-000000000008','{}'::jsonb,'',now()) $$,
+  'c1000000-0000-4000-8000-000000000007','c1000000-0000-4000-8000-000000000008','{}'::jsonb,'dup',now()) $$,
   'P0012', null, '4: open ticket blocks merge');
 select is((public.merge_contacts(pg_temp.mid('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000002'),
   'c1000000-0000-4000-8000-000000000002','c1000000-0000-4000-8000-000000000001','{}'::jsonb,'dup',now()) ->> 'survivor_id'),
@@ -131,7 +131,7 @@ select throws_ok(format($$ select public.merge_row('contact_flags', gen_random_u
   jsonb_build_object('org_id', %L, 'contact_id', 'c1000000-0000-4000-8000-000000000002', 'flag_id', 'e2000000-0000-4000-8000-0000000000a1'), now()) $$, (select v from fx where k = 'orgA')),
   'P0009', null, '15: flag on merged contact refused');
 select is((public.merge_contacts(pg_temp.mid('c1000000-0000-4000-8000-000000000001','c1000000-0000-4000-8000-000000000003'),
-  'c1000000-0000-4000-8000-000000000002','c1000000-0000-4000-8000-000000000003','{}'::jsonb,'',now()) ->> 'survivor_id'),
+  'c1000000-0000-4000-8000-000000000002','c1000000-0000-4000-8000-000000000003','{}'::jsonb,'dup',now()) ->> 'survivor_id'),
   'c1000000-0000-4000-8000-000000000001', '16: chain resolves to the root');
 select lives_ok($$ select public.merge_contact('c1000000-0000-4000-8000-000000000004', 'PATCH',
   '{"national_id":"29001011234567","email":"a@b.co"}'::jsonb, now()) $$, '17a: profile columns accepted');
@@ -159,7 +159,7 @@ select f.v, 'active', current_date - 400, current_date - 30, 'a0000000-0000-4000
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select throws_ok($$ select public.merge_contacts(pg_temp.mid('c1000000-0000-4000-8000-000000000005','c1000000-0000-4000-8000-000000000006'),
-  'c1000000-0000-4000-8000-000000000005','c1000000-0000-4000-8000-000000000006','{}'::jsonb,'',now()) $$,
+  'c1000000-0000-4000-8000-000000000005','c1000000-0000-4000-8000-000000000006','{}'::jsonb,'dup',now()) $$,
   'P0001', 'licence_ended', '24: expired licence blocks merge');
 reset role; reset request.jwt.claims;
 

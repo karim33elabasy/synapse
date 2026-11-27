@@ -69,17 +69,18 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
       'FROM ${Tables.doctorPeriods} WHERE doctor_id = ? AND deleted_at IS NULL';
 
   /// The patient's last recorded visit with a doctor that was not itself a follow-up, with the doctor's
-  /// follow-up grant (specs/visit-flow §3).
+  /// follow-up grant (specs/visit-flow §3). Root-aware (review A item 15): a merged twin's visits
+  /// count, so a follow-up is not charged as a new visit after a merge. The same for the three below.
   static const String lastVisit =
       'SELECT v.id AS id, v.visited_at AS at, v.follow_up_until AS until, v.follow_up_fee AS fee '
       'FROM ${Tables.visits} v LEFT JOIN ${Tables.appointments} a ON a.id = v.appointment_id '
-      "WHERE v.contact_id = ? AND v.doctor_id = ? AND v.deleted_at IS NULL AND (a.id IS NULL OR (a.kind <> 'follow_up' AND a.follow_up_of IS NULL)) "
+      "WHERE v.contact_id IN (${ContactRoot.ids}) AND v.doctor_id = ? AND v.deleted_at IS NULL AND (a.id IS NULL OR (a.kind <> 'follow_up' AND a.follow_up_of IS NULL)) "
       'ORDER BY v.visited_at DESC LIMIT 1';
 
   /// The last finished appointment that was not a follow-up (when no visit was recorded).
   static const String lastDone =
       'SELECT MAX(date) AS d FROM ${Tables.appointments} '
-      "WHERE contact_id = ? AND doctor_id = ? AND status = 'done' AND kind <> 'follow_up' AND follow_up_of IS NULL AND deleted_at IS NULL";
+      "WHERE contact_id IN (${ContactRoot.ids}) AND doctor_id = ? AND status = 'done' AND kind <> 'follow_up' AND follow_up_of IS NULL AND deleted_at IS NULL";
 
   /// The grant of the visit a follow-up comes from (the doctor's "follow-up until … free or paid").
   static const String grantOf =
@@ -88,14 +89,14 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
   /// Other follow-ups of the same patient and doctor from a day up to the day of this one (not this one).
   static const String followUpsBefore =
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
-      "WHERE contact_id = ? AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
+      "WHERE contact_id IN (${ContactRoot.ids}) AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
       "AND status NOT IN ('cancelled', 'no_show') "
       'AND deleted_at IS NULL AND date >= ? AND date <= ? AND id <> ?';
 
   /// Follow-ups booked with the doctor since a day (they use up the free follow-ups of that visit).
   static const String followUpsSince =
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
-      "WHERE contact_id = ? AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
+      "WHERE contact_id IN (${ContactRoot.ids}) AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
       "AND status NOT IN ('cancelled', 'no_show') "
       'AND deleted_at IS NULL AND date >= ?';
 

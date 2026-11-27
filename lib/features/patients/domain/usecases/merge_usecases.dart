@@ -50,6 +50,9 @@ class MergePatientsParams {
 /// repeat on this or another device is one merge, not two.
 class MergePatientsUsecase extends MainUsecase<Unit, MergePatientsParams> {
   const MergePatientsUsecase({required this.repo});
+
+  /// The shortest reason accepted; the server checks the same (`merge_contacts`).
+  static const int minReasonLength = 3;
   final MergeRepo repo;
   @override
   Future<Either<Failure, Unit>> call({required MergePatientsParams params}) async {
@@ -58,7 +61,13 @@ class MergePatientsUsecase extends MainUsecase<Unit, MergePatientsParams> {
         ValidationFailure(field: 'merge', messageKey: PatientsStrings.mergeSame),
       );
     }
+    // A reason is required and goes into the audit row (Constitution V, review A item 15).
     final String reason = params.reason?.trim() ?? '';
+    if (reason.length < minReasonLength) {
+      return const Left<Failure, Unit>(
+        ValidationFailure(field: 'reason', messageKey: PatientsStrings.mergeReasonNeeded),
+      );
+    }
     return repo.merge(
       request: MergeRequest(
         id: DeterministicId.global(MergeRule.mergeKey(params.a, params.b)),

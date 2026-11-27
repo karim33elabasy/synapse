@@ -10,6 +10,7 @@ import 'package:synapse/core/usecases/combine_latest.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/doctor_day/domain/entities/absence_plan.dart';
 import 'package:synapse/features/doctor_day/domain/entities/money_task.dart';
+import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 
 /// The money steps waiting for a manager (`money_tasks`) on this PC. Written through `merge_row`.
 class LocalMoneyTasksDatasource {
@@ -34,8 +35,10 @@ class LocalMoneyTasksDatasource {
   Stream<List<MoneyTask>> watchBranch(String branchId) =>
       _watch('$_select AND t.branch_id = ? ORDER BY t.created_at', <Object?>[branchId]);
 
-  Stream<List<MoneyTask>> watchPatient(String contactId) =>
-      _watch('$_select AND t.contact_id = ? ORDER BY t.created_at', <Object?>[contactId]);
+  Stream<List<MoneyTask>> watchPatient(String contactId) => _watch(
+    '$_select AND t.contact_id IN (${ContactRoot.ids}) ORDER BY t.created_at',
+    <Object?>[contactId],
+  );
 
   Stream<List<MoneyTask>> _watch(String sql, List<Object?> params) => combineLatest2(
     db.watch(sql, parameters: params),

@@ -400,4 +400,6 @@ abstract class PatientsStrings {
   static const String viewLeads = 'patients.views.leads';
   static const String viewCount = 'patients.view_count';
   static const String tlMessageOutcome = 'patients.timeline.t_message_outcome';
+  static const String mergeReasonHint = 'patients.merge.reason_hint';
+  static const String mergeReasonNeeded = 'patients.merge.reason_needed';
 }

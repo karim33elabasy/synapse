@@ -105,20 +105,26 @@ void main() {
     expect(enabled(tester, 'merge_next'), isFalse);
   });
 
-  testWidgets('confirm stays disabled until the word is typed', (WidgetTester tester) async {
+  testWidgets('confirm stays disabled until a reason and the word are typed', (
+    WidgetTester tester,
+  ) async {
     await pumpSheet(tester, const <MergeBlocker>[]);
     expect(enabled(tester, 'merge_next'), isTrue);
     await tester.tap(find.byKey(const ValueKey<String>('merge_next')));
     await tester.pumpAndSettle();
     expect(enabled(tester, 'merge_confirm'), isFalse);
-    await tester.enterText(
-      find.descendant(
-        of: find.byKey(const ValueKey<String>('merge_confirm_text')),
-        matching: find.byType(EditableText),
-      ),
-      PatientsStrings.mergeConfirmWord,
-    );
-    await tester.pumpAndSettle();
+    Future<void> type(String key, String text) async {
+      await tester.enterText(
+        find.descendant(of: find.byKey(ValueKey<String>(key)), matching: find.byType(EditableText)),
+        text,
+      );
+      await tester.pumpAndSettle();
+    }
+
+    await type('merge_confirm_text', PatientsStrings.mergeConfirmWord);
+    // The reason is required (review A item 15).
+    expect(enabled(tester, 'merge_confirm'), isFalse);
+    await type('merge_reason', 'registered twice');
     expect(enabled(tester, 'merge_confirm'), isTrue);
   });
 }

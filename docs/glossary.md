@@ -1816,7 +1816,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `patients.merge.keep_survivor` | احتفظي بـ {} | Keep {} |
 | `patients.merge.keep_merged` | استخدمي ده | Use this |
 | `patients.merge.no_differences` | السجلّين متطابقين. مفيش حاجة تختاريها. | Both records match. Nothing to choose. |
-| `patients.merge.reason_label` | السبب (اختياري) | Reason (optional) |
+| `patients.merge.reason_label` | ليه بتدمجي الملفين؟ | Why are you merging the two files? |
 | `patients.merge.moves_title` | اللي هيتنقل | What moves across |
 | `patients.merge.visits` | الزيارات | Visits |
 | `patients.merge.invoices` | الفواتير | Invoices |
@@ -6797,3 +6797,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `catalog.specialty_form.name_ar` | الاسم بالعربي | Name in Arabic |
 | `catalog.specialty_form.name_en` | الاسم بالإنجليزي (اختياري) | Name in English (optional) |
 | `catalog.specialty_form.name_ar_needed` | اكتبي اسم التخصص بالعربي | Write the specialty's name in Arabic |
+| `patients.merge.reason_hint` | مثلاً: نفس المريض اتسجل مرتين | e.g. the same patient was registered twice |
+| `patients.merge.reason_needed` | اكتبي السبب (٣ حروف على الأقل) علشان تدمجي | Write the reason (at least 3 letters) to merge |

@@ -25,6 +25,7 @@ import 'package:synapse/features/doctors/data/models/schedule_model.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
+import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 
 /// Appointments on this PC (specs/004 T030). Every write is one transaction with its event and
 /// audit rows, so either everything is saved or nothing is.
@@ -406,7 +407,9 @@ class LocalBookingDatasource {
       }
       if (!p.sameDayConfirmed) {
         final DbRow? same = await tx.getOptional(
-          'SELECT id FROM ${Tables.appointments} WHERE contact_id = ? AND doctor_id = ? AND date = ? '
+          // Root-aware: a merged twin's booking today counts (review A item 15).
+          'SELECT id FROM ${Tables.appointments} WHERE contact_id IN (${ContactRoot.ids}) '
+          'AND doctor_id = ? AND date = ? '
           "AND status NOT IN ('cancelled', 'no_show') AND deleted_at IS NULL LIMIT 1",
           <Object?>[p.contactId, p.doctorId, AppointmentModel.day(p.date)],
         );

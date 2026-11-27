@@ -378,7 +378,7 @@
       "keep_survivor": "Keep {}",
       "keep_merged": "Use this",
       "no_differences": "Both records match. Nothing to choose.",
-      "reason_label": "Reason (optional)",
+      "reason_label": "Why are you merging the two files?",
       "moves_title": "What moves across",
       "visits": "Visits",
       "invoices": "Invoices",
@@ -393,7 +393,9 @@
       "merged_banner": "This file was merged into another patient. It is read-only history now.",
       "open_survivor": "Open the kept file",
       "redirected_from": "You opened {}. It was merged into this file.",
-      "valueEmpty": "Not set"
+      "valueEmpty": "Not set",
+      "reason_hint": "e.g. the same patient was registered twice",
+      "reason_needed": "Write the reason (at least 3 letters) to merge"
     },
     "errors": {
       "pregnancy_needs_female": "Pregnancy can only be added for a female patient.",

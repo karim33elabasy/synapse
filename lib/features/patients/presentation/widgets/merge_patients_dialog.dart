@@ -24,6 +24,7 @@ import 'package:synapse/features/patients/domain/entities/merge_preview.dart';
 import 'package:synapse/features/patients/domain/entities/merge_request.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/rules/merge_rule.dart';
+import 'package:synapse/features/patients/domain/usecases/merge_usecases.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
@@ -93,8 +94,12 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
   }
 
   bool get _confirmed =>
+      _reasonOk &&
       _confirm.text.trim().toLowerCase() ==
-      PatientsStrings.mergeConfirmWord.tr().trim().toLowerCase();
+          PatientsStrings.mergeConfirmWord.tr().trim().toLowerCase();
+
+  /// The reason is required (review A item 15).
+  bool get _reasonOk => _reason.text.trim().length >= MergePatientsUsecase.minReasonLength;
 
   Future<void> _close() async {
     // Never leave mid-save: the write would finish with nobody to report it.
@@ -442,7 +447,12 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
           key: const ValueKey<String>('merge_reason'),
           controller: _reason,
           label: PatientsStrings.mergeReasonLabel.tr(),
+          hint: PatientsStrings.mergeReasonHint.tr(),
           kind: AppTextFieldKind.multiline,
+          errorText: _reasonOk || _reason.text.isEmpty
+              ? null
+              : PatientsStrings.mergeReasonNeeded.tr(),
+          description: _reason.text.isEmpty ? PatientsStrings.mergeReasonNeeded.tr() : null,
           onChanged: (_) => setState(() {}),
         ),
         const SizedBox(height: AppSizes.s16),

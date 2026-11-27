@@ -26,6 +26,7 @@ import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
 import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
+import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:uuid/uuid.dart';
@@ -87,7 +88,7 @@ class LocalBillingDatasource implements ArrivalHooks {
         'SELECT ci.name AS name, MAX(v.visited_at) AS at FROM ${Tables.visitItems} vi '
         'JOIN ${Tables.visits} v ON v.id = vi.visit_id '
         'JOIN ${Tables.catalogItems} ci ON ci.id = vi.item_id '
-        "WHERE v.contact_id = ? AND vi.kind = 'diagnosis' AND vi.deleted_at IS NULL "
+        "WHERE v.contact_id IN (${ContactRoot.ids}) AND vi.kind = 'diagnosis' AND vi.deleted_at IS NULL "
         'AND v.deleted_at IS NULL GROUP BY ci.id, ci.name ORDER BY at DESC',
         parameters: <Object?>[contactId],
       )
