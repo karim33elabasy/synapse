@@ -29,7 +29,12 @@ Future<void> showManualSendDialog(
   required String text,
   required int left,
   required Future<Either<Failure, ManualDraft>> Function(String text) start,
-  required Future<Either<Failure, Unit>> Function(String messageId, {required bool sent}) finish,
+  required Future<Either<Failure, Unit>> Function(
+    String messageId, {
+    required bool sent,
+    bool notSent,
+  })
+  finish,
   bool clinicNumberNote = false,
 }) {
   return showAppDialog<void>(
@@ -44,7 +49,12 @@ Future<void> showManualSendDialog(
 Future<void> showManualDidSendDialog(
   BuildContext context, {
   required String messageId,
-  required Future<Either<Failure, Unit>> Function(String messageId, {required bool sent}) finish,
+  required Future<Either<Failure, Unit>> Function(
+    String messageId, {
+    required bool sent,
+    bool notSent,
+  })
+  finish,
 }) {
   return showAppDialog<void>(
     context,
@@ -77,7 +87,8 @@ class _ManualDialog extends StatefulWidget {
   /// A message already written: straight to "Did the message go?".
   final String? pendingId;
   final Future<Either<Failure, ManualDraft>> Function(String text) start;
-  final Future<Either<Failure, Unit>> Function(String messageId, {required bool sent}) finish;
+  final Future<Either<Failure, Unit>> Function(String messageId, {required bool sent, bool notSent})
+  finish;
 
   @override
   State<_ManualDialog> createState() => _ManualDialogState();
@@ -116,13 +127,13 @@ class _ManualDialogState extends State<_ManualDialog> {
     );
   }
 
-  Future<void> _finish({required bool sent}) async {
+  Future<void> _finish({required bool sent, bool notSent = false}) async {
     final String? id = _messageId;
     if (id == null) {
       return;
     }
     setState(() => _busy = true);
-    final Either<Failure, Unit> r = await widget.finish(id, sent: sent);
+    final Either<Failure, Unit> r = await widget.finish(id, sent: sent, notSent: notSent);
     if (!mounted) {
       return;
     }
@@ -131,7 +142,9 @@ class _ManualDialogState extends State<_ManualDialog> {
       context,
       message: r.isLeft()
           ? InboxStrings.messageReasonOther.tr()
-          : (sent ? InboxStrings.manualRecorded.tr() : InboxStrings.whatsappNone.tr()),
+          : (sent
+                ? InboxStrings.manualRecorded.tr()
+                : (notSent ? InboxStrings.manualNotSentDone.tr() : InboxStrings.whatsappNone.tr())),
       tone: r.isLeft() ? AppTone.danger : AppTone.success,
     );
   }
@@ -143,11 +156,18 @@ class _ManualDialogState extends State<_ManualDialog> {
       return AppDialog(
         title: InboxStrings.manualDidSend.tr(),
         actions: <Widget>[
+          // Three honest answers (review A item 14): "no WhatsApp" is not the only way out.
           AppButton(
             key: const ValueKey<String>('manual_no_whatsapp'),
             label: InboxStrings.whatsappNone.tr(),
-            variant: AppButtonVariant.secondary,
+            variant: AppButtonVariant.ghost,
             onPressed: _busy ? null : () => unawaited(_finish(sent: false)),
+          ),
+          AppButton(
+            key: const ValueKey<String>('manual_not_sent'),
+            label: InboxStrings.manualNotSent.tr(),
+            variant: AppButtonVariant.secondary,
+            onPressed: _busy ? null : () => unawaited(_finish(sent: false, notSent: true)),
           ),
           AppButton(
             key: const ValueKey<String>('manual_sent'),

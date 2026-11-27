@@ -370,10 +370,13 @@ class ThreadCubit extends Cubit<ThreadState> {
     return (await u(params: const NoParams())).getOrElse(() => false);
   }
 
-  Future<Either<Failure, Unit>> finishManual(String messageId, {required bool sent}) =>
-      actions.finishManual(
-        params: FinishManualParams(messageId: messageId, sent: sent),
-      );
+  Future<Either<Failure, Unit>> finishManual(
+    String messageId, {
+    required bool sent,
+    bool notSent = false,
+  }) => actions.finishManual(
+    params: FinishManualParams(messageId: messageId, sent: sent, notSent: notSent),
+  );
 
   Future<Either<Failure, Unit>> answerPhone({required bool yes}) => actions.answerPendingPhone(
     params: PendingPhoneParams(conversationId: conversationId, yes: yes),

@@ -104,10 +104,14 @@ class ManualParams {
 }
 
 class FinishManualParams {
-  const FinishManualParams({required this.messageId, required this.sent});
+  const FinishManualParams({required this.messageId, required this.sent, this.notSent = false});
 
   final String messageId;
 
-  /// False: the number has no WhatsApp.
+  /// False: the number has no WhatsApp (unless [notSent]).
   final bool sent;
+
+  /// "Couldn't send" (review A item 14): the message did not go, and nothing is said about the
+  /// number. Only read when [sent] is false.
+  final bool notSent;
 }

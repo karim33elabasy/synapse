@@ -458,6 +458,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
             await remote.markManualMessage(memberId: memberId, id: e.id, outcome: 'sent');
           } else if (state == 'failed' && row['failure_code'] == 'manual_no_whatsapp') {
             await remote.markManualMessage(memberId: memberId, id: e.id, outcome: 'no_whatsapp');
+          } else if (state == 'failed' && row['failure_code'] == 'manual_not_sent') {
+            // "Couldn't send": the message is closed, the number's WhatsApp state is not touched.
+            await remote.markManualMessage(memberId: memberId, id: e.id, outcome: 'not_sent');
           } else {
             throw const ChangeNotSendable('server_only');
           }

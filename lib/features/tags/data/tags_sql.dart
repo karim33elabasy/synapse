@@ -115,15 +115,26 @@ abstract final class ComputedTagSql {
   static String _wrote(String c) =>
       _identity(c, 'ci.${ChannelIdentitiesCols.lastInboundAt} IS NOT NULL');
 
+  static String _noWhatsapp(String c) =>
+      '(${_identity(c, "ci.${ChannelIdentitiesCols.waState} = 'none'")} AND NOT '
+      '${_identity(c, "ci.${ChannelIdentitiesCols.waState} = 'confirmed'")})';
+
+  /// The person and the files merged into them (two hops; review A item 15), for visit history.
+  static String _mine(String c, String col) =>
+      '($col = $c.$_id OR $col IN (SELECT m1.$_id FROM ${Tables.contacts} m1 '
+      'WHERE m1.${ContactsCols.mergedIntoId} = $c.$_id UNION SELECT m2.$_id FROM ${Tables.contacts} m2 '
+      'JOIN ${Tables.contacts} m1 ON m2.${ContactsCols.mergedIntoId} = m1.$_id '
+      'WHERE m1.${ContactsCols.mergedIntoId} = $c.$_id))';
+
   static String _temperature(String c, String value) => "$c.${ContactsCols.temperature} = '$value'";
 
   static String _engagement(String c, String value) =>
       _identity(c, "ci.${ChannelIdentitiesCols.engagement} = '$value'");
 
   static SqlPart _noVisitSince(String c, DateTime cutoff) => SqlPart(
-    'EXISTS (SELECT 1 FROM ${Tables.visits} vv WHERE vv.${VisitsCols.contactId} = $c.$_id '
+    'EXISTS (SELECT 1 FROM ${Tables.visits} vv WHERE ${_mine(c, 'vv.${VisitsCols.contactId}')} '
     'AND vv.$_del IS NULL) AND NOT EXISTS (SELECT 1 FROM ${Tables.visits} vv '
-    'WHERE vv.${VisitsCols.contactId} = $c.$_id AND vv.$_del IS NULL '
+    'WHERE ${_mine(c, 'vv.${VisitsCols.contactId}')} AND vv.$_del IS NULL '
     'AND datetime(vv.${VisitsCols.visitedAt}) >= ?)',
     <Object?>[sqlUtc(cutoff)],
   );
@@ -170,7 +181,9 @@ abstract final class ComputedTagSql {
       ComputedTags.isPatient => SqlPart(
         "COALESCE($c.${ContactsCols.lifecycle}, 'active') NOT IN ('lead', 'merged')",
       ),
-      ComputedTags.wroteOnWhatsapp => SqlPart(_wrote(c)),
+      // "Wrote on WhatsApp" and "No WhatsApp" never show together (review A item 14): a number
+      // confirmed to have none wins over the history.
+      ComputedTags.wroteOnWhatsapp => SqlPart('${_wrote(c)} AND NOT ${_noWhatsapp(c)}'),
       ComputedTags.cameFromAd => SqlPart('$c.${ContactsCols.firstTouchId} IS NOT NULL'),
       ComputedTags.directMessage => SqlPart(
         '$c.${ContactsCols.firstTouchId} IS NULL AND ${_wrote(c)}',
@@ -186,10 +199,7 @@ abstract final class ComputedTagSql {
       ComputedTags.hasWhatsapp => SqlPart(
         _identity(c, "ci.${ChannelIdentitiesCols.waState} = 'confirmed'"),
       ),
-      ComputedTags.noWhatsapp => SqlPart(
-        '${_identity(c, "ci.${ChannelIdentitiesCols.waState} = 'none'")} AND NOT '
-        '${_identity(c, "ci.${ChannelIdentitiesCols.waState} = 'confirmed'")}',
-      ),
+      ComputedTags.noWhatsapp => SqlPart(_noWhatsapp(c)),
       ComputedTags.noVisit6m => _noVisitSince(c, DateTime(local.year, local.month - 6, local.day)),
       ComputedTags.noVisit12m => _noVisitSince(c, DateTime(local.year - 1, local.month, local.day)),
       ComputedTags.waitingForReply => SqlPart(

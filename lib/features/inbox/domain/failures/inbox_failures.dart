@@ -16,6 +16,7 @@ class InboxSendFailure extends Failure {
     'window_closed' => InboxStrings.messageReasonWindow,
     'do_not_message' || 'opted_out' => InboxStrings.messageReasonDoNotMessage,
     'no_whatsapp' || InboxFailureCodes.manualNoWhatsapp => InboxStrings.messageReasonNoWhatsapp,
+    InboxFailureCodes.manualNotSent => InboxStrings.messageReasonNotSent,
     'token_expired' => InboxStrings.messageReasonTokenExpired,
     'not_connected' || 'broken' => InboxStrings.composerNotConnected,
     'needs_internet' => InboxStrings.messageReasonOffline,
@@ -44,6 +45,7 @@ class ManualLimitFailure extends Failure {
 
 abstract final class InboxFailureCodes {
   static const String manualNoWhatsapp = 'manual_no_whatsapp';
+  static const String manualNotSent = 'manual_not_sent';
 }
 
 /// A refusal of **Rate now** (`ai-rate`), in plain words ([code] is the server's short code).

@@ -901,13 +901,17 @@ class DeskCubit extends Cubit<DeskState> {
   }
 
   /// "Sent" or "Has no WhatsApp" after WhatsApp opened (kept on this PC, sent when online).
-  Future<Either<Failure, Unit>> finishManual(String messageId, {required bool sent}) async {
+  Future<Either<Failure, Unit>> finishManual(
+    String messageId, {
+    required bool sent,
+    bool notSent = false,
+  }) async {
     final DeskMessageActions? a = messageActions;
     if (a == null) {
       return const Left<Failure, Unit>(NotFoundFailure());
     }
     return a.finishManual(
-      params: FinishManualParams(messageId: messageId, sent: sent),
+      params: FinishManualParams(messageId: messageId, sent: sent, notSent: notSent),
     );
   }
 

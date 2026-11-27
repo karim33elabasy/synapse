@@ -6799,3 +6799,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `catalog.specialty_form.name_ar_needed` | اكتبي اسم التخصص بالعربي | Write the specialty's name in Arabic |
 | `patients.merge.reason_hint` | مثلاً: نفس المريض اتسجل مرتين | e.g. the same patient was registered twice |
 | `patients.merge.reason_needed` | اكتبي السبب (٣ حروف على الأقل) علشان تدمجي | Write the reason (at least 3 letters) to merge |
+| `inbox.manual.not_sent` | ماقدرتش أبعت | Couldn't send |
+| `inbox.manual.not_sent_done` | اتسجل إنها مااتبعتتش. مفيش حاجة اتغيرت في الرقم. | Noted: not sent. Nothing changed about this number. |
+| `inbox.message.reason.not_sent` | مااتبعتتش (ماقدرناش نبعتها بإيدنا) | Not sent (couldn't send by hand) |

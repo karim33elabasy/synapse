@@ -5832,7 +5832,10 @@
       "deleted": "This message was deleted",
       "semantics_ours": "Our message, {}, {}",
       "semantics_theirs": "Message from {}, {}",
-      "reason_token_expired": "Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it."
+      "reason_token_expired": "Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it.",
+      "reason": {
+        "not_sent": "Not sent (couldn't send by hand)"
+      }
     },
     "question": {
       "number": "Is {} this person's number? It was typed in the chat",
@@ -5868,7 +5871,9 @@
       "needs_person": "Say who is writing first",
       "text_help": "You can change the text before WhatsApp opens",
       "text_missing": "Write the message first",
-      "clinic_number_note": "Answers reach the Inbox only when WhatsApp on this PC uses the clinic's number."
+      "clinic_number_note": "Answers reach the Inbox only when WhatsApp on this PC uses the clinic's number.",
+      "not_sent": "Couldn't send",
+      "not_sent_done": "Noted: not sent. Nothing changed about this number."
     },
     "person": {
       "title": "Person",

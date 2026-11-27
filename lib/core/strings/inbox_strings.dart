@@ -376,4 +376,7 @@ abstract class InboxStrings {
   static const String temperatureAiPlatformOff = 'inbox.temperature.ai_platform_off';
   static const String temperatureAiOn = 'inbox.temperature.ai_on';
   static const String temperatureAiOff = 'inbox.temperature.ai_off';
+  static const String manualNotSent = 'inbox.manual.not_sent';
+  static const String manualNotSentDone = 'inbox.manual.not_sent_done';
+  static const String messageReasonNotSent = 'inbox.message.reason.not_sent';
 }

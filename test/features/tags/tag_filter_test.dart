@@ -84,9 +84,9 @@ void main() {
       ComputedTags.hasWhatsapp,
       ComputedTags.waitingForReply,
     });
+    // Review A item 14: "wrote on WhatsApp" never shows beside "no WhatsApp".
     expect(await computed('lead2'), <String>{
       ComputedTags.isLead,
-      ComputedTags.wroteOnWhatsapp,
       ComputedTags.directMessage,
       ComputedTags.tempWarm,
       ComputedTags.engReadsNoReply,
@@ -117,7 +117,8 @@ void main() {
       all: <String>{ComputedTags.idOf(ComputedTags.wroteOnWhatsapp)},
       none: <String>{ComputedTags.idOf(ComputedTags.isPatient)},
     );
-    expect(await ids(q13), <String>['lead2', 'lead1']);
+    // lead2 wrote, but its number is now "no WhatsApp": the two tags are exclusive (review A item 14).
+    expect(await ids(q13), <String>['lead1']);
     expect(
       await ids(TagFilter(any: <String>{'B', ComputedTags.idOf(ComputedTags.noVisit6m)})),
       <String>['pat2', 'pat1'],

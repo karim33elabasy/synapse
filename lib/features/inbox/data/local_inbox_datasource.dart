@@ -168,7 +168,9 @@ class LocalInboxDatasource {
             }
           : <String, Object?>{
               MessagesCols.state: MessageState.failed.value,
-              MessagesCols.failureCode: InboxCodes.manualNoWhatsapp,
+              MessagesCols.failureCode: p.notSent
+                  ? InboxCodes.manualNotSent
+                  : InboxCodes.manualNoWhatsapp,
               MessagesCols.failedAt: now,
             },
     );

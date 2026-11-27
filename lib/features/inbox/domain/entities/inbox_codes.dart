@@ -131,6 +131,10 @@ enum MessageState {
 /// The failure code a manual message gets when the person has no WhatsApp.
 abstract final class InboxCodes {
   static const String manualNoWhatsapp = 'manual_no_whatsapp';
+
+  /// The failure code of a manual message reception could not send ("Couldn't send"): the number's
+  /// WhatsApp state is not touched.
+  static const String manualNotSent = 'manual_not_sent';
   static const String sentViaManual = 'manual';
   static const String sentViaApi = 'api';
   static const String directionIn = 'in';

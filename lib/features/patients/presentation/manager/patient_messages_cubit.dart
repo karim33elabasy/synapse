@@ -156,13 +156,17 @@ class PatientMessagesCubit extends Cubit<PatientMessagesState> {
     return r;
   }
 
-  Future<Either<Failure, Unit>> finishManual(String messageId, {required bool sent}) async {
+  Future<Either<Failure, Unit>> finishManual(
+    String messageId, {
+    required bool sent,
+    bool notSent = false,
+  }) async {
     final PatientManualActions? m = manual;
     if (m == null) {
       return const Left<Failure, Unit>(NotFoundFailure());
     }
     return m.finishManual(
-      params: FinishManualParams(messageId: messageId, sent: sent),
+      params: FinishManualParams(messageId: messageId, sent: sent, notSent: notSent),
     );
   }
 
