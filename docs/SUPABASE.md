@@ -2847,3 +2847,17 @@ survivor and was rewritten to be survivor-agnostic, not re-run). `018_ads.test.s
 **PowerSync.** `powersync/sync-config.yaml` `contacts` query gains `ads_share`; **the owner redeploys the sync
 config** (until then PCs read the switch as on and the owner's change still uploads).
 
+
+### Phase 0 review fixes (2026-11-27)
+
+| Migration | What | State on dev |
+|---|---|---|
+| `20270210100000_pin_hash_private` | `members.pin_hash` no longer readable by `authenticated`/`anon` (column grants; a new `members` column must be added to that grant list); `members.pin_set_at` (trigger); `my_pin_hash()`; `set_my_pin` accepts 210 000–2 000 000 rounds, salt ≥ 16 bytes, 32-byte hash | applied |
+| `20270210100100_undo_orphan_walk_ins` | cancels walk-in appointments left `arrived` with only an undone ticket (2 in Elmagd), with an audit row | applied |
+| `20270210100200_one_fold_routine` | `_fold_contact` for `merge_contacts` / `link_lead` / `_wa_link_phone`; merge reason required; `contact_merges.mode`; `contact_ids_of()`; root-aware automation tags; ledger backfill | **not applied — main session** (the function body carries the DELETEs merge_contacts already runs; the MCP asked for confirmation) |
+| `20270210100300_whatsapp_state_precedence` | `mark_manual_message('not_sent')`; a click never overrides inbound/delivered WhatsApp; exclusive computed tags; data fix (Afaf Reda) | **not applied — main session** (pgTAP-verified in a rolled-back transaction) |
+| `20270210100400_bill_photos_private` | bill photos (`clinic-files/<org>/expenses/`) and `expenses` over the API need `expenses.record`/`expenses.manage`/`cash.oversee` (ALTER POLICY) | **not applied — main session** (pgTAP-verified) |
+| `20270210100500_reception_payout_limit` | receptionist and cashier presets (and the live system roles still on "no limit") get `max_doctor_payout_minor = 200000` (2,000). Above it the payout is kept and flagged `over_payout_limit` (spec 015); a hard approval step needs a new approval kind `doctor_payout` (deferred) | **not applied — main session** (pgTAP-verified) |
+
+**Owner steps.** Redeploy the PowerSync sync config: `members` now sends `pin_set_at` instead of `pin_hash`
+(older app builds then see no PIN and ask for the password / a new PIN once).
