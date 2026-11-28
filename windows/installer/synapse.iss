@@ -13,7 +13,7 @@
 ; PCs that lack it. Without that file the script still compiles.
 
 #ifndef AppVersion
-  #define AppVersion "2.0.0"
+  #define AppVersion "2.1.0"
 #endif
 #define AppName "SYNAPSE"
 #define AppExe "SYNAPSE.exe"
