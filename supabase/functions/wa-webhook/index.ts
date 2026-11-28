@@ -6,6 +6,8 @@
 // The instant path (specs/017 research R6, T029): when wa_ingest says the clinic's engine has work due now (a rule
 // listens to what arrived, or a run waits for this reply), the clinic's queue and runs are processed and its due
 // automatic messages sent after Meta has its 200, in EdgeRuntime.waitUntil. Nothing there can change the answer.
+// Messenger and Instagram (same Meta app, same app secret and verify token): a body with `object: "page"` or
+// `object: "instagram"` goes to meta_ingest instead; the profile name of a new sender is read once, after the 200.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { runClinic } from "../_shared/engine_send.ts";
 
@@ -13,6 +15,7 @@ const MAX_BYTES = 3 * 1024 * 1024;
 const KEY = /^[0-9a-f]{36}$/;
 /** Background work stays well inside the function's wall clock (150 s on the free plan) after the answer. */
 const INSTANT_BUDGET_MS = 60_000;
+const GRAPH = `https://graph.facebook.com/${Deno.env.get("GRAPH_VERSION") ?? "v26.0"}`;
 
 type Ingest = { org_id?: string | null; engine_due?: boolean | null };
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
@@ -26,6 +29,34 @@ function afterAnswer(admin: SupabaseClient, ingest: Ingest | null) {
     if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(work);
   } catch (_) {
     // No background runtime: the work still runs while the isolate lives; the tick is the safety net.
+  }
+}
+
+type NewProfile = { identity_id: string; psid: string; channel: string; connection_id: string };
+
+/** Reads each new Messenger/Instagram sender's name once with the Page token; a refusal leaves the placeholder. */
+async function fetchProfiles(admin: SupabaseClient, list: NewProfile[]) {
+  for (const p of list.slice(0, 10)) {
+    if (!/^[0-9]{3,64}$/.test(p.psid)) continue;
+    const { data } = await admin.rpc("wa_token_for", { p_connection: p.connection_id });
+    const token = (Array.isArray(data) ? data[0] : null)?.token as string | undefined;
+    if (!token) continue;
+    const fields = p.channel === "instagram" ? "name,username" : "name,first_name,last_name";
+    const res = await fetch(`${GRAPH}/${p.psid}?fields=${fields}`, { headers: { Authorization: `Bearer ${token}` } })
+      .catch(() => null);
+    if (!res || !res.ok) continue;
+    const info = await res.json().catch(() => ({})) as { name?: string; username?: string; first_name?: string;
+      last_name?: string };
+    const name = info.name ?? ([info.first_name, info.last_name].filter(Boolean).join(" ") || info.username);
+    if (name) await admin.rpc("meta_set_profile", { p_identity: p.identity_id, p_name: name });
+  }
+}
+
+function inBackground(work: Promise<unknown>) {
+  try {
+    if (typeof EdgeRuntime !== "undefined") EdgeRuntime.waitUntil(work);
+  } catch (_) {
+    // No background runtime: the work still runs while the isolate lives.
   }
 }
 
@@ -90,6 +121,13 @@ Deno.serve(async (req: Request) => {
     try {
       body = JSON.parse(new TextDecoder().decode(raw));
     } catch {
+      return new Response("ok", { status: 200 });
+    }
+    const object = (body as { object?: unknown })?.object;
+    if (object === "page" || object === "instagram") {
+      const { data: meta } = await admin.rpc("meta_ingest", { p_connection: conn.connection_id, p_body: body });
+      const list = ((meta as { new_profiles?: NewProfile[] } | null)?.new_profiles ?? []);
+      if (list.length > 0) inBackground(fetchProfiles(admin, list).catch(() => undefined));
       return new Response("ok", { status: 200 });
     }
     // wa_ingest stores, deduplicates and logs; whatever it answers, Meta gets 200.

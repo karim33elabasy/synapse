@@ -503,7 +503,7 @@ async function whatsappStatus(admin: Admin, body: Record<string, unknown>) {
   if (typeof orgId !== "string" || !UUID.test(orgId)) return fail(400, "invalid_input");
   const { data } = await admin.from("channel_connections")
     .select("id, phone_number_id, display_phone, status, broken_reason, quality, messaging_limit, token_expires_at, checked_at, free_service_used")
-    .eq("org_id", orgId).is("deleted_at", null).maybeSingle();
+    .eq("org_id", orgId).eq("channel", "whatsapp").is("deleted_at", null).maybeSingle();
   return json(200, { connection: data ?? null });
 }
 

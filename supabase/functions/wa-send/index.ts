@@ -1,6 +1,8 @@
 // wa-send: everything the app asks of a clinic's WhatsApp, as the signed-in member (specs/016 US1).
 // Actions: reply (text, or since specs/017 an approved conversation message with reply buttons), resend, media_url,
-// test, refresh_health. The token never leaves the server; errors are
+// test, refresh_health, and meta_connect (Settings › Messages, settings.clinic: subscribes the app to the clinic's
+// Facebook Page and records the Page and its Instagram account). A reply in a Messenger or Instagram conversation
+// goes through the Send API with the Page token (Vault). The token never leaves the server; errors are
 // { "code": "<code>" } only. Sending is the one online exception of the offline-first app (constitution II).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { readHealth } from "../_shared/wa_health.ts";
@@ -47,6 +49,8 @@ Deno.serve(async (req: Request) => {
         return await testSend(ctx);
       case "refresh_health":
         return await refreshHealth(ctx);
+      case "meta_connect":
+        return await metaConnect(ctx);
       default:
         return fail(400, "invalid_input");
     }
@@ -126,6 +130,11 @@ async function reply(ctx: Ctx, conversationId: string, clientId: string, text: u
       .eq("id", clientId).eq("state", "queued");
   }
 
+  const { data: link } = await ctx.admin.from("channel_connections").select("channel, page_id, human_agent_tag")
+    .eq("id", out.connection_id as string).maybeSingle();
+  if (link && link.channel !== "whatsapp") {
+    return await metaReply(ctx, conv.org_id as string, conversationId, clientId, body, session, out, link as MetaLink);
+  }
   const tok = await tokenFor(ctx.admin, out.connection_id as string | null);
   if (!tok) {
     await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: null, p_error: "not_connected" });
@@ -198,6 +207,7 @@ async function media(ctx: Ctx) {
   if (!msg || !msg.media_id) return fail(404, "not_found");
   if (!(await memberWith(ctx.caller, msg.org_id as string, "inbox.view"))) return fail(403, "not_allowed");
   const { data: conv } = await ctx.admin.from("conversations").select("connection_id").eq("id", msg.conversation_id).maybeSingle();
+  if (/^https:\/\//.test(msg.media_id as string)) return await metaMedia(msg.media_id as string, msg.media_mime as string | null);
   const tok = await tokenFor(ctx.admin, (conv?.connection_id as string) ?? null);
   if (!tok) return fail(409, "not_connected");
   const meta = await fetch(`${GRAPH}/${msg.media_id}`, { headers: { Authorization: `Bearer ${tok.token}` } });
@@ -225,7 +235,7 @@ async function teamConnection(ctx: Ctx) {
   const { data: m } = await ctx.admin.from("members").select("is_system").eq("id", member).maybeSingle();
   if (m?.is_system !== true) return { error: fail(403, "not_allowed") };
   const { data: conn } = await ctx.admin.from("channel_connections").select("id")
-    .eq("org_id", orgId).is("deleted_at", null).maybeSingle();
+    .eq("org_id", orgId).eq("channel", "whatsapp").is("deleted_at", null).maybeSingle();
   const tok = await tokenFor(ctx.admin, (conn?.id as string) ?? null);
   if (!conn || !tok) return { error: fail(409, "not_connected") };
   return { orgId, connectionId: conn.id as string, tok };
@@ -267,4 +277,169 @@ async function refreshHealth(ctx: Ctx) {
   const s = (saved ?? {}) as Record<string, string | null>;
   return json(200, { quality: s.quality ?? null, status: reading.status, name_status: reading.name_status,
     messaging_limit: s.messaging_limit ?? reading.limit_tier });
+}
+
+// ---- Messenger and Instagram (same Meta app as WhatsApp; the Page token is derived from the clinic's stored
+// system-user token of specs/018 and kept in Vault) ----
+
+type MetaLink = { channel: string; page_id: string | null; human_agent_tag: boolean | null };
+type GraphError = { error?: { code?: number; error_subcode?: number; message?: string } };
+
+function metaSendCode(payload: unknown): string {
+  const e = (payload as GraphError)?.error;
+  if (!e) return "send_failed";
+  if (e.code === 10 && e.error_subcode === 2018278) return "window_closed";
+  if (e.code === 10 || e.code === 200 || e.code === 230) return "meta_permission";
+  if (e.code === 551) return "no_whatsapp";
+  if (e.code === 190) return "token_expired";
+  if (e.code === 4 || e.code === 613 || e.code === 32) return "rate_limited";
+  return e.code ? `meta_${e.code}` : "send_failed";
+}
+
+/** The Page token: the cached one (Vault), or a fresh one read from the system-user token and cached. */
+async function pageToken(admin: Client, org: string, connectionId: string, pageId: string | null, fresh: boolean) {
+  if (!fresh) {
+    const tok = await tokenFor(admin, connectionId);
+    if (tok?.token) return tok.token;
+  }
+  if (!pageId) return null;
+  const { data } = await admin.rpc("ads_token_for", { p_org: org });
+  const system = (Array.isArray(data) ? data[0] : null)?.token as string | undefined;
+  if (!system) return null;
+  const res = await fetch(`${GRAPH}/${pageId}?fields=access_token`, { headers: { Authorization: `Bearer ${system}` } });
+  const info = await res.json().catch(() => ({})) as { access_token?: string };
+  if (!res.ok || !info.access_token) return null;
+  await admin.rpc("meta_page_token_put", { p_org: org, p_token: info.access_token });
+  return info.access_token;
+}
+
+async function metaReply(ctx: Ctx, org: string, conversationId: string, clientId: string, body: string,
+  session: Session | null, out: Record<string, unknown>, link: MetaLink) {
+  const connectionId = out.connection_id as string;
+  const recipient = (out.recipient ?? out.to) as string | null;
+  if (!recipient) {
+    await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: null, p_error: "send_failed" });
+    return fail(400, "send_failed");
+  }
+  // Past the standard 24 hours only when the clinic allowed the HUMAN_AGENT tag (the window is then 7 days).
+  const { data: cv } = await ctx.admin.from("conversations").select("identity_id").eq("id", conversationId).maybeSingle();
+  const { data: who } = await ctx.admin.from("channel_identities").select("last_inbound_at")
+    .eq("id", (cv?.identity_id as string) ?? "").maybeSingle();
+  const last = who?.last_inbound_at ? Date.parse(who.last_inbound_at as string) : 0;
+  const tagged = link.human_agent_tag === true && Date.now() - last > 24 * 3600 * 1000;
+  const message: Record<string, unknown> = { text: body };
+  if (session) {
+    message.quick_replies = session.buttons.map((b, i) => ({
+      content_type: "text", title: (b.text ?? "").slice(0, 20), payload: `msg:${clientId}:${b.key || i}`.slice(0, 1000),
+    }));
+  }
+  const payloadOut = JSON.stringify({
+    recipient: { id: recipient },
+    messaging_type: tagged ? "MESSAGE_TAG" : "RESPONSE",
+    ...(tagged ? { tag: "HUMAN_AGENT" } : {}),
+    message,
+  });
+  let token = await pageToken(ctx.admin, org, connectionId, link.page_id, false);
+  let res: Response | null = null;
+  let payload: unknown = {};
+  for (let attempt = 0; attempt < 2 && token; attempt++) {
+    res = await fetch(`${GRAPH}/me/messages`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "content-type": "application/json" },
+      body: payloadOut,
+    });
+    payload = await res.json().catch(() => ({}));
+    if (res.ok || metaSendCode(payload) !== "token_expired") break;
+    token = await pageToken(ctx.admin, org, connectionId, link.page_id, true);
+  }
+  if (!token) {
+    await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: null, p_error: "not_connected" });
+    return fail(409, "not_connected");
+  }
+  const providerId = (payload as { message_id?: string })?.message_id ?? null;
+  if (!res?.ok || !providerId) {
+    const code = metaSendCode(payload);
+    await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: null, p_error: code });
+    if (code === "token_expired") {
+      await ctx.admin.from("channel_connections").update({ status: "broken", broken_reason: "token_expired" })
+        .eq("id", connectionId);
+    }
+    return fail(code === "window_closed" ? 409 : 502, code);
+  }
+  await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: providerId, p_error: null });
+  return json(200, { id: clientId, state: "sent" });
+}
+
+/** Messenger/Instagram attachments come as Meta CDN URLs; only those hosts are fetched. */
+async function metaMedia(url: string, mime: string | null) {
+  let host = "";
+  try {
+    host = new URL(url).hostname;
+  } catch {
+    return fail(410, "gone");
+  }
+  if (!/(^|\.)(fbcdn\.net|fbsbx\.com|cdninstagram\.com|facebook\.com)$/.test(host)) return fail(410, "gone");
+  const file = await fetch(url);
+  if (!file.ok || !file.body) return fail(410, "gone");
+  return new Response(file.body, {
+    status: 200,
+    headers: {
+      "content-type": file.headers.get("content-type") ?? mime ?? "application/octet-stream",
+      "cache-control": "no-store",
+    },
+  });
+}
+
+/** The permission Meta names in a refusal ("(#200) Requires pages_messaging permission ..."), or null. */
+function missingPermission(message: string | undefined): string | null {
+  const m = /\b(pages_[a-z_]+|instagram_[a-z_]+|business_management|human_agent)\b/.exec(message ?? "");
+  return m ? m[1] : null;
+}
+
+// "Connect Facebook & Instagram" (owner, settings.clinic): reads the Page token with the stored system-user token,
+// subscribes the app to the Page's messaging fields, finds the linked Instagram account and records all of it.
+async function metaConnect(ctx: Ctx) {
+  const org = String(ctx.body.org_id ?? "");
+  if (!UUID.test(org)) return fail(400, "invalid_input");
+  const member = await memberWith(ctx.caller, org, "settings.clinic");
+  if (!member) return fail(403, "not_allowed");
+  const { data } = await ctx.admin.rpc("ads_token_for", { p_org: org });
+  const row = (Array.isArray(data) ? data[0] : null) as { token?: string; page_id?: string } | null;
+  const typed = typeof ctx.body.page_id === "string" ? (ctx.body.page_id as string).trim() : "";
+  const page = /^[0-9]{5,30}$/.test(typed) ? typed : (row?.page_id ?? "");
+  if (!row?.token) return fail(409, "ads_not_connected");
+  if (!/^[0-9]{5,30}$/.test(page)) return fail(409, "no_page");
+
+  const refuse = async (step: string, payload: unknown, status = 502) => {
+    const msg = (payload as GraphError)?.error?.message;
+    const permission = missingPermission(msg);
+    const reason = `${step}:${permission ?? (payload as GraphError)?.error?.code ?? "failed"}`;
+    await ctx.admin.rpc("meta_connect_save", { p_org: org, p_member: member, p_page: page, p_page_name: null,
+      p_ig: null, p_ig_name: null, p_token: null, p_error: reason });
+    return json(status, { code: "meta_refused", step, permission, message: (msg ?? "").slice(0, 300) });
+  };
+
+  const info = await fetch(
+    `${GRAPH}/${page}?fields=name,access_token,instagram_business_account{id,username}`,
+    { headers: { Authorization: `Bearer ${row.token}` } },
+  );
+  const pageInfo = await info.json().catch(() => ({})) as GraphError & { name?: string; access_token?: string;
+    instagram_business_account?: { id?: string; username?: string } };
+  if (!info.ok || !pageInfo.access_token) return await refuse("page_token", pageInfo);
+
+  const fields = "messages,messaging_postbacks,message_deliveries,message_reads,messaging_referrals";
+  const sub = await fetch(`${GRAPH}/${page}/subscribed_apps?subscribed_fields=${fields}`, {
+    method: "POST", headers: { Authorization: `Bearer ${pageInfo.access_token}` },
+  });
+  const subBody = await sub.json().catch(() => ({})) as GraphError & { success?: boolean };
+  if (!sub.ok || subBody.success !== true) return await refuse("subscribe", subBody);
+
+  const ig = pageInfo.instagram_business_account;
+  const { data: saved, error } = await ctx.admin.rpc("meta_connect_save", {
+    p_org: org, p_member: member, p_page: page, p_page_name: pageInfo.name ?? null, p_ig: ig?.id ?? null,
+    p_ig_name: ig?.username ?? null, p_token: pageInfo.access_token, p_error: null,
+  });
+  if (error) return fail(500, "server_error");
+  return json(200, { page_id: page, page_name: pageInfo.name ?? null, instagram_id: ig?.id ?? null,
+    instagram_username: ig?.username ?? null, connections: saved ?? [] });
 }
