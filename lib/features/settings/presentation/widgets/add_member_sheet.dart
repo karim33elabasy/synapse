@@ -30,6 +30,7 @@ Future<void> showAddMemberSheet(
   BuildContext context, {
   required StaffActionCubit Function() createCubit,
   List<Role> roles = const <Role>[],
+  Stream<List<Role>>? rolesStream,
   String? roleKey,
 }) {
   return showAppSideSheet<void>(
@@ -43,11 +44,16 @@ Future<void> showAddMemberSheet(
               AppToast.show(context, message: StaffStrings.added.tr(), tone: AppTone.success);
             }
           },
-          builder: (BuildContext context, StaffActionState state) => _AddBody(
-            state: state,
-            roles: roles,
-            roleKey: roleKey,
-            onClose: () => Navigator.of(sheet).pop(),
+          builder: (BuildContext context, StaffActionState state) => StreamBuilder<List<Role>>(
+            // The clinic's roles may still be loading when the sheet opens: follow them.
+            stream: rolesStream,
+            initialData: roles,
+            builder: (BuildContext context, AsyncSnapshot<List<Role>> snap) => _AddBody(
+              state: state,
+              roles: snap.data ?? roles,
+              roleKey: roleKey,
+              onClose: () => Navigator.of(sheet).pop(),
+            ),
           ),
         ),
       );
@@ -80,7 +86,7 @@ class _AddBodyState extends State<_AddBody> {
   MemberGender? _gender;
 
   String _initialRole() {
-    final List<String> keys = availablePresetKeys(widget.roles);
+    final List<String> keys = availableRoleChoices(widget.roles);
     final String? wanted = widget.roleKey;
     return wanted != null && keys.contains(wanted) ? wanted : recommendedRoleKey;
   }
@@ -94,14 +100,17 @@ class _AddBodyState extends State<_AddBody> {
   }
 
   void _save() {
-    final bool fixed = _role == RoleKey.owner.value || _role == RoleKey.receptionist.value;
+    final Role? custom = customRoleOf(widget.roles, _role);
+    final String role = custom == null ? _role : RoleKey.receptionist.value;
+    final bool fixed = role == RoleKey.owner.value || role == RoleKey.receptionist.value;
     context.read<StaffActionCubit>().create(
       CreateStaffParams(
         displayName: _name.text,
         signInName: _signIn.text,
         password: _password.text,
-        roleKey: RoleKey.fromValue(_role),
-        presetKey: fixed ? null : _role,
+        roleKey: RoleKey.fromValue(role),
+        presetKey: fixed ? null : role,
+        roleId: custom?.id,
         gender: _gender,
       ),
     );

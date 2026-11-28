@@ -37,11 +37,15 @@ class _Remote implements SettingsRemote {
   final List<int> idle = <int>[];
 
   @override
-  Future<void> staffAction({required String memberId, required Map<String, Object?> body}) async {
+  Future<Object?> staffAction({
+    required String memberId,
+    required Map<String, Object?> body,
+  }) async {
     sent.add(body);
     if (error != null) {
       throw error!;
     }
+    return null;
   }
 
   final List<String> rpcs = <String>[];

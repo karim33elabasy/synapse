@@ -91,6 +91,9 @@ class StaffScreen extends StatelessWidget {
                         context,
                         createCubit: createAction,
                         roles: withRoles ? context.read<RolesCubit>().state.roles : const [],
+                        rolesStream: withRoles
+                            ? context.read<RolesCubit>().stream.map((RolesState s) => s.roles)
+                            : null,
                       )
                     : null,
               ),

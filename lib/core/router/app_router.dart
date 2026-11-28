@@ -1091,6 +1091,8 @@ abstract class AppRouter {
                               create: (_) => StaffListCubit(watchStaffUsecase: getIt())..watch(),
                             ),
                             BlocProvider<RolesCubit>(
+                              // Loaded with the page, so "Add a member" has every role at once.
+                              lazy: false,
                               create: (_) =>
                                   RolesCubit(watch: getIt(), copy: getIt(), delete: getIt()),
                             ),

@@ -24,6 +24,23 @@ List<String> availablePresetKeys(List<Role> roles) {
   ];
 }
 
+/// The picker value of a role the owner made (it has no preset key).
+const String customRolePrefix = 'role:';
+
+/// Every role a new member can be added with: the presets this clinic has, then the roles the owner
+/// made (Settings › Roles), each as `role:<id>`. The doctor role is given from the doctor's page.
+List<String> availableRoleChoices(List<Role> roles) => <String>[
+  ...availablePresetKeys(roles),
+  for (final Role r in roles)
+    if (r.key == null || (!presetRoleKeys.contains(r.key) && r.key != 'doctor'))
+      '$customRolePrefix${r.id}',
+];
+
+/// The role behind a `role:<id>` picker value, or null for a preset key.
+Role? customRoleOf(List<Role> roles, String value) => value.startsWith(customRolePrefix)
+    ? roles.where((Role r) => r.id == value.substring(customRolePrefix.length)).firstOrNull
+    : null;
+
 /// The name of a preset in this clinic: the owner's own name when renamed, else the translated one.
 String presetLabelIn(List<Role> roles, String key) {
   final Role? r = roles.where((Role x) => x.key == key).firstOrNull;
@@ -40,7 +57,7 @@ class PresetRolePicker extends StatelessWidget {
     super.key,
   });
 
-  /// The clinic's roles; only presets it has are offered.
+  /// The clinic's roles: the presets it has and the roles the owner made are offered.
   final List<Role> roles;
   final String value;
   final ValueChanged<String> onChanged;
@@ -63,14 +80,14 @@ class PresetRolePicker extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              for (final String k in availablePresetKeys(roles))
+              for (final String k in availableRoleChoices(roles))
                 Semantics(
                   selected: k == value,
                   inMutuallyExclusiveGroup: true,
                   child: AppListTile(
                     key: ValueKey<String>('role_option_$k'),
-                    title: presetLabelIn(roles, k),
-                    description: roleOneLiner(k),
+                    title: customRoleOf(roles, k)?.name ?? presetLabelIn(roles, k),
+                    description: customRoleOf(roles, k) == null ? roleOneLiner(k) : null,
                     selected: k == value,
                     leading: Icon(
                       k == value ? AppIcons.checkCircle : AppIcons.user,

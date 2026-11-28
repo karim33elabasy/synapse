@@ -1,10 +1,14 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/money_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/statement_cubit.dart';
@@ -71,6 +75,13 @@ List<RouteBase> moneyRoutes({
                   doctorId: id,
                   doctorName: name.data ?? '',
                   currency: CurrencyCode.of(f.currency),
+                  // Back to the Money page (the statement opens from it, the desk and reports).
+                  leading: AppIconButton(
+                    key: const ValueKey<String>('statement_back'),
+                    icon: AppIcons.back(context),
+                    tooltip: CommonStrings.back.tr(),
+                    onPressed: () => context.go(AppRoutes.money),
+                  ),
                 ),
               ),
             );

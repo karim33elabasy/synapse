@@ -6,7 +6,8 @@ import 'package:synapse/core/failure/failure.dart';
 /// member who is working. Every method throws; the 10-second limit becomes "needs the internet".
 abstract class SettingsRemote {
   /// One `staff-admin` action (`create_member`, `reset_password`, `set_active`, `set_role`).
-  Future<void> staffAction({required String memberId, required Map<String, Object?> body});
+  /// Returns the function's answer (`create_member` answers `{member_id}`).
+  Future<Object?> staffAction({required String memberId, required Map<String, Object?> body});
 
   /// A database function called with the working member's session (review D item 9: the sign-in locks).
   Future<Object?> rpc({
@@ -42,13 +43,17 @@ class SupabaseSettingsRemote implements SettingsRemote {
   }
 
   @override
-  Future<void> staffAction({required String memberId, required Map<String, Object?> body}) async {
+  Future<Object?> staffAction({
+    required String memberId,
+    required Map<String, Object?> body,
+  }) async {
     final FunctionResponse res = await _client(
       memberId,
     ).functions.invoke('staff-admin', body: body).timeout(timeout);
     if (res.status >= 400) {
       throw ServerCodeException(_code(res.data));
     }
+    return res.data;
   }
 
   @override

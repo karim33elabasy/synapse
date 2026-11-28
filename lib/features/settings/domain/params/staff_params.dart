@@ -11,6 +11,7 @@ class CreateStaffParams extends Equatable {
     required this.roleKey,
     this.gender,
     this.presetKey,
+    this.roleId,
   });
 
   final String displayName;
@@ -23,11 +24,14 @@ class CreateStaffParams extends Equatable {
   /// role the member gets, instead of [roleKey].
   final String? presetKey;
 
+  /// A role the owner made (it has no preset key): the member is moved to it once created.
+  final String? roleId;
+
   /// The role key sent to the server.
   String get serverRoleKey => presetKey ?? roleKey.value;
 
   @override
-  List<Object?> get props => <Object?>[displayName, signInName, roleKey, gender, presetKey];
+  List<Object?> get props => <Object?>[displayName, signInName, roleKey, gender, presetKey, roleId];
 }
 
 class ResetPasswordParams extends Equatable {

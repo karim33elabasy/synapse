@@ -107,7 +107,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
     });
   }
 
-  Future<void> _act(Map<String, Object?> body) => remote.staffAction(
+  Future<Object?> _act(Map<String, Object?> body) => remote.staffAction(
     memberId: identity.memberId,
     body: <String, Object?>{'org_id': identity.orgId, ...body},
   );
@@ -122,7 +122,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
       if (invalid != null) {
         throw invalid;
       }
-      await _act(<String, Object?>{
+      final Object? answer = await _act(<String, Object?>{
         'action': 'create_member',
         'display_name': params.displayName.trim(),
         'sign_in_name': AuthValidators.tidySignInName(params.signInName),
@@ -130,6 +130,15 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
         'role_key': params.serverRoleKey,
         if (params.gender != null) 'gender': params.gender!.value,
       });
+      // A role the owner made (no preset key): the member is created as Reception, then moved to it.
+      final String? memberId = answer is Map ? answer['member_id'] as String? : null;
+      if (params.roleId != null && memberId != null) {
+        await remote.rpc(
+          memberId: identity.memberId,
+          function: 'set_member_role',
+          params: <String, dynamic>{'p_member': memberId, 'p_role': params.roleId},
+        );
+      }
       return unit;
     });
   }
