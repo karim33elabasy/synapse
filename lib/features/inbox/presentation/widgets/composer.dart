@@ -64,7 +64,6 @@ class Composer extends StatefulWidget {
 class _ComposerState extends State<Composer> {
   late final TextEditingController _text = TextEditingController(text: widget.draft);
   late final FocusNode _node = widget.focusNode ?? FocusNode(debugLabel: 'composer');
-  bool _sending = false;
 
   @override
   void initState() {
@@ -99,36 +98,36 @@ class _ComposerState extends State<Composer> {
       (widget.block == ComposerBlock.none || widget.block == ComposerBlock.notConnected) &&
       widget.online;
 
+  /// Clears at once and never waits: each message is queued in order with its own bubble
+  /// (sending, sent, failed with **Send again**). Only "no internet" gives the text back.
   Future<void> _send() async {
     final String text = _text.text;
-    if (!_canType || _sending || !InboxRules.canSend(text)) {
+    if (!_canType || !InboxRules.canSend(text)) {
       return;
     }
-    setState(() => _sending = true);
     _text.clear();
     widget.onDraft('');
     final Failure? f = await widget.onSend(text);
-    if (!mounted) {
+    if (!mounted || f == null) {
       return;
     }
-    setState(() => _sending = false);
-    if (f != null) {
-      // Nothing was sent: the text comes back, kept as the draft.
+    final bool offline = f is NeedsInternetFailure;
+    if (offline && _text.text.isEmpty) {
       _text.text = text;
       widget.onDraft(text);
-      final bool offline = f is NeedsInternetFailure;
-      AppToast.show(
-        context,
-        message: offline ? InboxStrings.composerOffline.tr() : f.messageKey.tr(),
-        tone: offline ? AppTone.info : AppTone.danger,
-      );
     }
+    AppToast.show(
+      context,
+      message: offline ? InboxStrings.composerOffline.tr() : f.messageKey.tr(),
+      tone: offline ? AppTone.info : AppTone.danger,
+    );
   }
 
   String? _blockedText() => switch (widget.block) {
     ComposerBlock.noPermission => InboxStrings.composerNoPermission.tr(),
     ComposerBlock.doNotMessage => InboxStrings.composerDoNotMessage.tr(),
     ComposerBlock.noWhatsapp => InboxStrings.composerNoWhatsapp.tr(),
+    ComposerBlock.metaWindowClosed => InboxStrings.composerMetaWindowClosed.tr(),
     ComposerBlock.notConnected || ComposerBlock.windowClosed || ComposerBlock.none => null,
   };
 
@@ -250,8 +249,7 @@ class _ComposerState extends State<Composer> {
                   key: const ValueKey<String>('inbox_send'),
                   label: InboxStrings.composerSend.tr(),
                   icon: AppIcons.send,
-                  isLoading: _sending,
-                  onPressed: offline || tooLong || _sending || _text.text.trim().isEmpty
+                  onPressed: offline || tooLong || _text.text.trim().isEmpty
                       ? null
                       : () => unawaited(_send()),
                   disabledReason: offline

@@ -202,6 +202,18 @@ class ThreadCubit extends Cubit<ThreadState> {
       if (b.type == TemplateButtonType.quickReply) b.text,
   ];
 
+  /// The replies of this conversation go out one after the other, in the order they were written:
+  /// the composer never waits, each bubble shows sending / sent / failed.
+  Future<void> _line = Future<void>.value();
+
+  Future<T> _inOrder<T>(Future<T> Function() job) {
+    final Future<T> r = _line.then((_) => job());
+    _line = r.then<void>((_) {}, onError: (Object _) {});
+    return r;
+  }
+
+  /// Puts the bubble up at once and queues the send. Offline nothing is written (the composer gets
+  /// the text back); any other refusal leaves a failed bubble with **Send again**.
   Future<Failure?> _send(String clientId, String text) async {
     if (!state.online) {
       return const NeedsInternetFailure();
@@ -220,31 +232,39 @@ class ThreadCubit extends Cubit<ThreadState> {
       buttons: session == null ? const <String>[] : _quickReplies(session),
     );
     _emit(state.copyWith(pending: <MessageEntity>[..._without(clientId), local]));
-    final Either<Failure, MessageEntity> r = await actions.sendReply(
-      params: ReplyParams(
-        conversationId: conversationId,
-        clientId: clientId,
-        text: text,
-        templateId: session?.id,
-      ),
-    );
-    if (isClosed) {
-      return null;
-    }
-    return r.fold(
-      (Failure f) {
-        if (f is InboxSendFailure) {
-          _replace(local.copyWith(state: MessageState.failed, failureCode: f.code));
-          return null;
-        }
-        _emit(state.copyWith(pending: _without(clientId)));
-        return f;
-      },
-      (MessageEntity sent) {
-        _replace(local.copyWith(state: sent.state));
+    return _inOrder(() async {
+      final Either<Failure, MessageEntity> r = await actions.sendReply(
+        params: ReplyParams(
+          conversationId: conversationId,
+          clientId: clientId,
+          text: text,
+          templateId: session?.id,
+        ),
+      );
+      if (isClosed) {
         return null;
-      },
-    );
+      }
+      return r.fold(
+        (Failure f) {
+          if (f is NeedsInternetFailure) {
+            // The line dropped before it went: nothing was written, the text goes back to the box.
+            _emit(state.copyWith(pending: _without(clientId)));
+            return f;
+          }
+          _replace(
+            local.copyWith(
+              state: MessageState.failed,
+              failureCode: f is InboxSendFailure ? f.code : InboxSendFailure.sendFailed,
+            ),
+          );
+          return f is InboxSendFailure ? null : f;
+        },
+        (MessageEntity sent) {
+          _replace(local.copyWith(state: sent.state));
+          return null;
+        },
+      );
+    });
   }
 
   List<MessageEntity> _without(String id) =>
@@ -277,8 +297,10 @@ class ThreadCubit extends Cubit<ThreadState> {
       state: MessageState.queued,
     );
     _emit(state.copyWith(pending: <MessageEntity>[...state.pending, local]));
-    final Either<Failure, MessageEntity> r = await actions.resend(
-      params: ResendParams(messageId: m.id, clientId: clientId),
+    final Either<Failure, MessageEntity> r = await _inOrder(
+      () => actions.resend(
+        params: ResendParams(messageId: m.id, clientId: clientId),
+      ),
     );
     if (isClosed) {
       return null;

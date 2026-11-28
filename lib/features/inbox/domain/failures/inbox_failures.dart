@@ -9,6 +9,9 @@ class InboxSendFailure extends Failure {
 
   final String code;
 
+  /// A reply that did not go for a reason other than Meta's (the bubble offers **Send again**).
+  static const String sendFailed = 'send_failed';
+
   /// The plain words for a `wa-send` or Meta code.
   factory InboxSendFailure.of(String code) => InboxSendFailure(code: code, messageKey: keyOf(code));
 
