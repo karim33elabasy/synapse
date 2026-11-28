@@ -24,6 +24,29 @@ enum InboxTemperature {
   }
 }
 
+/// Where the conversation happens (`channel_identities.channel`).
+enum InboxChannel {
+  whatsapp('whatsapp'),
+  messenger('messenger'),
+  instagram('instagram');
+
+  const InboxChannel(this.value);
+
+  final String value;
+
+  /// Messenger and Instagram go through the Page: no number, no template, no "send by hand".
+  bool get isMeta => this != InboxChannel.whatsapp;
+
+  static InboxChannel fromValue(String? value) {
+    for (final InboxChannel c in values) {
+      if (c.value == value) {
+        return c;
+      }
+    }
+    return InboxChannel.whatsapp;
+  }
+}
+
 /// Whether the number has WhatsApp (`channel_identities.wa_state`).
 enum WaState {
   unknown('unknown'),

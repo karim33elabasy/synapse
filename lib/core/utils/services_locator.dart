@@ -663,6 +663,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => SaveMessageLimitsUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => SetMessageNoticesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SendTestMessageUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => WatchMetaChannelsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ConnectMetaUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(
     () => RefreshMessagesHealthUsecase(repo: getIt(), member: workingMember),
   );

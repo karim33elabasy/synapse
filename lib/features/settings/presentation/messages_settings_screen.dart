@@ -87,7 +87,9 @@ class _Body extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSizes.s16,
             children: <Widget>[
-              if (failure != null && failure is! ValidationFailure)
+              if (failure != null &&
+                  failure is! ValidationFailure &&
+                  failure is! MetaRefusedFailure)
                 AppBanner(
                   key: const ValueKey<String>('messages_failure'),
                   message: failure.messageKey.tr(),
@@ -96,6 +98,7 @@ class _Body extends StatelessWidget {
                   bg: failure is NotAvailableYetFailure ? c.infoSoft : c.warningSoft,
                 ),
               _ConnectionSection(s: s, online: online, isTeam: cubit.isTeam),
+              if (cubit.canConnectMeta || s.meta.isNotEmpty) _MetaSection(s: s, online: online),
               if (connection != null)
                 _LimitsCard(
                   key: ValueKey<String>(
@@ -118,6 +121,91 @@ class _Body extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Facebook & Instagram: the Page and the Instagram account whose messages come into the Inbox, and
+/// for the owner **Connect Facebook & Instagram** (online). A refusal names the permission Meta wants.
+class _MetaSection extends StatelessWidget {
+  const _MetaSection({required this.s, required this.online});
+
+  final MessagesSettingsState s;
+  final bool online;
+
+  String? _problem() {
+    final Failure? f = s.failure;
+    if (f is MetaRefusedFailure) {
+      final String? p = f.permission;
+      return p == null
+          ? InboxStrings.metaRefusedOther.tr()
+          : InboxStrings.metaRefused.tr(args: <String>[p]);
+    }
+    for (final MetaChannel m in s.meta) {
+      if (m.error == 'no_instagram_account') {
+        return InboxStrings.metaNoInstagram.tr();
+      }
+      if (m.error != null) {
+        final String? p = m.missingPermission;
+        return p == null
+            ? InboxStrings.metaRefusedOther.tr()
+            : InboxStrings.metaRefused.tr(args: <String>[p]);
+      }
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final MessagesSettingsCubit cubit = context.read<MessagesSettingsCubit>();
+    final AppColors c = context.colors;
+    final String? problem = _problem();
+    return AppSection(
+      key: const ValueKey<String>('messages_meta'),
+      title: InboxStrings.metaTitle.tr(),
+      description: InboxStrings.metaHelp.tr(),
+      icon: AppIcons.chat,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s12,
+        children: <Widget>[
+          for (final (String, String) ch in <(String, String)>[
+            ('messenger', InboxStrings.channelMessenger.tr()),
+            ('instagram', InboxStrings.channelInstagram.tr()),
+          ])
+            AppInfoRow(
+              label: ch.$2,
+              value: () {
+                final MetaChannel? m = s.meta
+                    .where((MetaChannel m) => m.channel == ch.$1)
+                    .firstOrNull;
+                return m != null && m.connected
+                    ? InboxStrings.metaConnected.tr(args: <String>[m.name ?? ch.$2])
+                    : InboxStrings.metaNotConnected.tr();
+              }(),
+            ),
+          if (problem != null)
+            AppBanner(
+              key: const ValueKey<String>('messages_meta_problem'),
+              message: problem,
+              icon: AppIcons.warning,
+              fg: c.warning,
+              bg: c.warningSoft,
+            ),
+          if (cubit.canConnectMeta)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                key: const ValueKey<String>('messages_meta_connect'),
+                label: InboxStrings.metaConnect.tr(),
+                icon: AppIcons.chat,
+                isLoading: s.connectingMeta,
+                onPressed: online && !s.connectingMeta ? cubit.connectMeta : null,
+                disabledReason: online ? null : InboxStrings.composerOffline.tr(),
+              ),
+            ),
+        ],
       ),
     );
   }

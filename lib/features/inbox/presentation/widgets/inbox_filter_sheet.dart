@@ -74,6 +74,23 @@ class _FilterSheetState extends State<_FilterSheet> {
         spacing: AppSizes.s24,
         children: <Widget>[
           _Group(
+            title: InboxStrings.filtersPeople.tr(),
+            children: <Widget>[
+              for (final (InboxPeople, String) p in <(InboxPeople, String)>[
+                (InboxPeople.leads, InboxStrings.filtersPeopleLeads.tr()),
+                (InboxPeople.patients, InboxStrings.filtersPeoplePatients.tr()),
+              ])
+                AppChip(
+                  key: ValueKey<String>('inbox_people_${p.$1.name}'),
+                  label: p.$2,
+                  selected: _f.people == p.$1,
+                  onPressed: () => setState(
+                    () => _f = _f.copyWith(people: _f.people == p.$1 ? InboxPeople.all : p.$1),
+                  ),
+                ),
+            ],
+          ),
+          _Group(
             title: InboxStrings.termsTemperature.tr(),
             children: <Widget>[
               for (final InboxTemperature t in InboxTemperature.values)

@@ -83,3 +83,28 @@ class RefreshMessagesHealthUsecase extends MainUsecase<Unit, String> {
     return repo.refreshHealth(connectionId: params);
   }
 }
+
+class WatchMetaChannelsUsecase extends StreamUsecase<List<MetaChannel>, NoParams> {
+  const WatchMetaChannelsUsecase({required this.repo});
+
+  final MessagesSettingsRepo repo;
+
+  @override
+  Stream<Either<Failure, List<MetaChannel>>> call({required NoParams params}) => repo.watchMeta();
+}
+
+/// "Connect Facebook & Instagram": needs `settings.clinic` (wa-send checks it again).
+class ConnectMetaUsecase extends MainUsecase<Unit, NoParams> {
+  const ConnectMetaUsecase({required this.repo, required this.member});
+
+  final MessagesSettingsRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required NoParams params}) async {
+    if (!(member()?.can(Permission.settingsClinic) ?? false)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    return repo.connectMeta();
+  }
+}

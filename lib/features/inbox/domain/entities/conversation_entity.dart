@@ -11,6 +11,7 @@ class ConversationEntity extends Equatable {
     this.contactId,
     this.name,
     this.isLead = false,
+    this.channel = InboxChannel.whatsapp,
     this.lastMessageAt,
     this.preview = '',
     this.lastKind,
@@ -43,6 +44,9 @@ class ConversationEntity extends Equatable {
   /// The person's name; null when the number is not linked to anyone yet.
   final String? name;
   final bool isLead;
+
+  /// WhatsApp, Messenger or Instagram; on the last two [address] is Meta's person id, never shown.
+  final InboxChannel channel;
   final DateTime? lastMessageAt;
 
   /// The last message, or its caption (120 characters).
@@ -104,6 +108,7 @@ class ConversationEntity extends Equatable {
     contactId,
     name,
     isLead,
+    channel,
     lastMessageAt,
     preview,
     lastKind,

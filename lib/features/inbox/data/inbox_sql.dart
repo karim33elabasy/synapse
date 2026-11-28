@@ -30,7 +30,7 @@ abstract final class InboxSql {
       'c.${ConversationsCols.ratingSource} AS rating_source, c.${ConversationsCols.aiScore} AS ai_score, '
       'c.${ConversationsCols.aiReason} AS ai_reason, c.${ConversationsCols.aiConfidence} AS ai_confidence, '
       'c.${ConversationsCols.ratingChecked} AS rating_checked, '
-      'i.${ChannelIdentitiesCols.address} AS address, '
+      'i.${ChannelIdentitiesCols.address} AS address, i.${ChannelIdentitiesCols.channel} AS channel, '
       'i.${ChannelIdentitiesCols.waState} AS wa_state, '
       'i.${ChannelIdentitiesCols.engagement} AS engagement, '
       'i.${ChannelIdentitiesCols.permission} AS permission, '
@@ -119,6 +119,17 @@ abstract final class InboxSql {
     }
     if (f.noPersonOnly) {
       w.write('AND c.${ConversationsCols.contactId} IS NULL ');
+    }
+    switch (f.people) {
+      case InboxPeople.all:
+        break;
+      case InboxPeople.leads:
+        w.write("AND p.${ContactsCols.lifecycle} = '${InboxCodes.lifecycleLead}' ");
+      case InboxPeople.patients:
+        w.write(
+          'AND c.${ConversationsCols.contactId} IS NOT NULL '
+          "AND COALESCE(p.${ContactsCols.lifecycle}, '') <> '${InboxCodes.lifecycleLead}' ",
+        );
     }
     return (w.toString(), p);
   }

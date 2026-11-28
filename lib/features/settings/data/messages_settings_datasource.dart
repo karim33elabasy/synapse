@@ -21,6 +21,27 @@ class LocalMessagesSettingsDatasource {
       "WHERE ${ChannelConnectionsCols.channel} = 'whatsapp' AND ${CommonCols.deletedAt} IS NULL "
       'ORDER BY ${CommonCols.updatedAt} DESC LIMIT 1';
 
+  static const String _metaSql =
+      'SELECT * FROM ${Tables.channelConnections} '
+      "WHERE ${ChannelConnectionsCols.channel} IN ('messenger', 'instagram') "
+      'AND ${CommonCols.deletedAt} IS NULL ORDER BY ${ChannelConnectionsCols.channel}';
+
+  /// The clinic's Messenger and Instagram rows (none until the owner connects them).
+  Stream<List<MetaChannel>> watchMeta() => db
+      .watch(_metaSql)
+      .map(
+        (List<DbRow> rows) => <MetaChannel>[
+          for (final DbRow r in rows)
+            MetaChannel(
+              channel: (r[ChannelConnectionsCols.channel] as String?) ?? '',
+              connected:
+                  r[ChannelConnectionsCols.status] == MessagesConnectionState.connected.value,
+              name: r[ChannelConnectionsCols.displayPhone] as String?,
+              error: r[ChannelConnectionsCols.setupError] as String?,
+            ),
+        ],
+      );
+
   Stream<MessagesConnection?> watchConnection() =>
       db.watch(_sql).map((List<DbRow> rows) => rows.isEmpty ? null : _connection(rows.first));
 

@@ -33,6 +33,7 @@ class PatientEntity extends Equatable {
     this.alertKinds = const <AlertKind>[],
     this.mergedIntoId,
     this.needsCompletion = false,
+    this.isLead = false,
   });
 
   final String id;
@@ -86,6 +87,10 @@ class PatientEntity extends Equatable {
 
   /// Walk-in registered with the minimum details; the profile still needs completing (slice 010).
   final bool needsCompletion;
+
+  /// Contacted the clinic but no booking or visit yet (`lifecycle = 'lead'`); the server makes them a
+  /// patient at the first one.
+  final bool isLead;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -136,6 +141,7 @@ class PatientEntity extends Equatable {
     alertKinds,
     mergedIntoId,
     needsCompletion,
+    isLead,
     updatedAt,
   ];
 }

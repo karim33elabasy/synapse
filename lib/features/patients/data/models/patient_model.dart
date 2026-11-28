@@ -67,6 +67,7 @@ class PatientModel extends PatientEntity {
     super.alertKinds,
     super.mergedIntoId,
     super.needsCompletion,
+    super.isLead,
   });
 
   //==========================================================================
@@ -99,6 +100,7 @@ class PatientModel extends PatientEntity {
       alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
       mergedIntoId: _text(row[ContactsCols.mergedIntoId]),
       needsCompletion: (row[ContactsCols.needsCompletion] as int? ?? 0) == 1,
+      isLead: row[ContactsCols.lifecycle] == 'lead',
       createdAt: _time(row[CommonCols.createdAt]),
       updatedAt: _time(row[CommonCols.updatedAt]),
     );
@@ -147,6 +149,7 @@ class PatientSummaryModel extends PatientSummaryEntity {
     super.birthDate,
     super.alertKinds,
     super.temperature,
+    super.isLead,
   });
 
   factory PatientSummaryModel.fromRow(DbRow row) {
@@ -159,6 +162,7 @@ class PatientSummaryModel extends PatientSummaryEntity {
       updatedAt: _time(row[CommonCols.updatedAt]),
       alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
       temperature: row[ContactsCols.temperature] as String?,
+      isLead: row[ContactsCols.lifecycle] == 'lead',
     );
   }
 }

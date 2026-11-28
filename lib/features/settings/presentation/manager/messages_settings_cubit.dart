@@ -21,6 +21,8 @@ class MessagesSettingsState extends Equatable {
     this.failure,
     this.done,
     this.doneCount = 0,
+    this.meta = const <MetaChannel>[],
+    this.connectingMeta = false,
   });
 
   final bool loaded;
@@ -38,6 +40,10 @@ class MessagesSettingsState extends Equatable {
   final String? done;
   final int doneCount;
 
+  /// The clinic's Messenger and Instagram connections.
+  final List<MetaChannel> meta;
+  final bool connectingMeta;
+
   MessagesSettingsState copyWith({
     bool? loaded,
     MessagesConnection? Function()? connection,
@@ -47,6 +53,8 @@ class MessagesSettingsState extends Equatable {
     bool clearFailure = false,
     String? done,
     int? doneCount,
+    List<MetaChannel>? meta,
+    bool? connectingMeta,
   }) => MessagesSettingsState(
     loaded: loaded ?? this.loaded,
     connection: connection == null ? this.connection : connection(),
@@ -55,6 +63,8 @@ class MessagesSettingsState extends Equatable {
     failure: clearFailure ? null : (failure ?? this.failure),
     done: done ?? this.done,
     doneCount: doneCount ?? this.doneCount,
+    meta: meta ?? this.meta,
+    connectingMeta: connectingMeta ?? this.connectingMeta,
   );
 
   @override
@@ -66,6 +76,8 @@ class MessagesSettingsState extends Equatable {
     failure,
     done,
     doneCount,
+    meta,
+    connectingMeta,
   ];
 }
 
@@ -80,6 +92,8 @@ class MessagesSettingsCubit extends Cubit<MessagesSettingsState> {
     required this.setNoticesUsecase,
     required this.sendTestUsecase,
     required this.refreshHealthUsecase,
+    this.watchMetaUsecase,
+    this.connectMetaUsecase,
   }) : super(const MessagesSettingsState());
 
   final CurrentMember? member;
@@ -89,6 +103,11 @@ class MessagesSettingsCubit extends Cubit<MessagesSettingsState> {
   final SetMessageNoticesUsecase setNoticesUsecase;
   final SendTestMessageUsecase sendTestUsecase;
   final RefreshMessagesHealthUsecase refreshHealthUsecase;
+  final WatchMetaChannelsUsecase? watchMetaUsecase;
+  final ConnectMetaUsecase? connectMetaUsecase;
+
+  /// Sees **Connect Facebook & Instagram** (owner preset: `settings.clinic`).
+  bool get canConnectMeta => connectMetaUsecase != null && canEdit;
 
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
 
@@ -113,6 +132,15 @@ class MessagesSettingsCubit extends Cubit<MessagesSettingsState> {
         ),
       ),
     );
+    final WatchMetaChannelsUsecase? meta = watchMetaUsecase;
+    if (meta != null) {
+      _subs.add(
+        meta(params: const NoParams()).listen(
+          (Either<Failure, List<MetaChannel>> r) =>
+              r.fold((Failure _) {}, (List<MetaChannel> m) => _emit(state.copyWith(meta: m))),
+        ),
+      );
+    }
     final String? id = member?.memberId;
     if (id != null) {
       _subs.add(
@@ -160,6 +188,26 @@ class MessagesSettingsCubit extends Cubit<MessagesSettingsState> {
       params: SetMessageNoticesParams(memberId: id, on: on),
     );
     r.fold((Failure f) => _emit(state.copyWith(noticesOn: !on, failure: f)), (_) {});
+  }
+
+  /// Online: subscribes the app to the clinic's Page and records Messenger and Instagram.
+  Future<void> connectMeta() async {
+    final ConnectMetaUsecase? connect = connectMetaUsecase;
+    if (connect == null || state.connectingMeta) {
+      return;
+    }
+    _emit(state.copyWith(connectingMeta: true, clearFailure: true));
+    final Either<Failure, Unit> r = await connect(params: const NoParams());
+    r.fold(
+      (Failure f) => _emit(state.copyWith(connectingMeta: false, failure: f)),
+      (_) => _emit(
+        state.copyWith(
+          connectingMeta: false,
+          done: InboxStrings.metaDone,
+          doneCount: state.doneCount + 1,
+        ),
+      ),
+    );
   }
 
   Future<void> sendTest(String to) => _online(

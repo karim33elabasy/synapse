@@ -86,6 +86,32 @@ class MessagesConnection extends Equatable {
   ];
 }
 
+/// The clinic's Messenger or Instagram connection (Settings › Messages › Facebook & Instagram).
+class MetaChannel extends Equatable {
+  const MetaChannel({required this.channel, this.connected = false, this.name, this.error});
+
+  /// `messenger` or `instagram`.
+  final String channel;
+  final bool connected;
+
+  /// The Page's name, or the Instagram `@username`.
+  final String? name;
+
+  /// Why the last connect did not work, as the server wrote it (`subscribe:pages_messaging`).
+  final String? error;
+
+  /// The permission Meta named in [error], or null.
+  String? get missingPermission {
+    final String e = error ?? '';
+    final int i = e.indexOf(':');
+    final String p = i < 0 ? '' : e.substring(i + 1);
+    return RegExp(r'^[a-z_]+$').hasMatch(p) && p.contains('_') ? p : null;
+  }
+
+  @override
+  List<Object?> get props => <Object?>[channel, connected, name, error];
+}
+
 /// The allowed ranges of the two limits a device may change (data-model.md).
 abstract class MessagesLimits {
   static const int replyDefault = 30;

@@ -290,7 +290,8 @@ abstract class PatientFilterSql {
     sql.write(
       'SELECT $_c.${CommonCols.id}, $_c.${ContactsCols.code}, $_c.${ContactsCols.fullName}, '
       '$_c.${ContactsCols.phoneE164}, $_c.${ContactsCols.birthDate}, $_c.${ContactsCols.alertKinds}, '
-      '$_c.${ContactsCols.temperature}, $_c.${CommonCols.updatedAt}, COUNT(*) OVER () AS total',
+      '$_c.${ContactsCols.temperature}, $_c.${ContactsCols.lifecycle}, $_c.${CommonCols.updatedAt}, '
+      'COUNT(*) OVER () AS total',
     );
     if (needVisits) {
       sql.write(', s.last_at AS last_visit_at');

@@ -12,6 +12,7 @@ class PatientSummaryEntity extends Equatable {
     this.birthDate,
     this.alertKinds = const <AlertKind>[],
     this.temperature,
+    this.isLead = false,
   });
 
   final String id;
@@ -29,6 +30,9 @@ class PatientSummaryEntity extends Equatable {
   /// `contacts.temperature` (`hot`, `warm`, `cold`, `not_interested`, `unreachable`, `not_yet`);
   /// null when the query did not read it (specs/016 US4).
   final String? temperature;
+
+  /// No booking or visit yet (`lifecycle = 'lead'`): shown with the lead chip.
+  final bool isLead;
 
   static final PatientSummaryEntity fake = PatientSummaryEntity(
     id: '11111111-1111-4111-8111-111111111111',
@@ -48,5 +52,6 @@ class PatientSummaryEntity extends Equatable {
     updatedAt,
     alertKinds,
     temperature,
+    isLead,
   ];
 }

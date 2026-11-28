@@ -7135,3 +7135,21 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `expenses.photo.uploaded_offline` | الصورة على مساحة العيادة. افتحيها لما النت يرجع. | Saved in clinic storage; opens when online. |
 | `desk.undo_last.too_old` | آخر حركة ليكي عدّى عليها أكتر من 5 دقايق. صحّحيها من ↶ على المريض. | Your last action was more than 5 minutes ago. Correct it with ↶ on the patient. |
 | `desk.undo_last.changed` | مترجعتش: {} اتغيّر بعدها، هنا أو على جهاز تاني. | Not undone: {} was changed since, here or on another PC. |
+| `common.lead_badge` | عميل محتمل | Lead |
+| `common.lead_badge_tip` | كلّم العيادة ولسه ما حجزش ولا زار. بيبقى مريض من أول حجز أو زيارة. | Contacted the clinic but has no booking or visit yet. Becomes a patient at the first one. |
+| `inbox.channel.messenger` | ماسنجر | Messenger |
+| `inbox.channel.instagram` | إنستجرام | Instagram |
+| `inbox.filters.people` | عملاء محتملين ولا مرضى | Leads or patients |
+| `inbox.filters.people_leads` | عملاء محتملين | Leads |
+| `inbox.filters.people_patients` | مرضى | Patients |
+| `inbox.composer.meta_window_closed` | عدّى أكتر من ٢٤ ساعة من آخر رسالة. ماسنجر وإنستجرام مش بيسمحوا بالرد إلا لما الشخص يكتب تاني. | More than 24 hours since their last message. Messenger and Instagram allow a reply only after they write again. |
+| `inbox.settings.meta_title` | فيسبوك وإنستجرام | Facebook & Instagram |
+| `inbox.settings.meta_help` | رسايل صفحة العيادة على فيسبوك وإنستجرام بتيجي هنا في الرسايل جنب واتساب. | Messages to the clinic's Facebook Page and Instagram come into this Inbox, next to WhatsApp. |
+| `inbox.settings.meta_connect` | اربطي فيسبوك وإنستجرام | Connect Facebook & Instagram |
+| `inbox.settings.meta_connected` | متربط: {} | Connected: {} |
+| `inbox.settings.meta_not_connected` | لسه مش متربط | Not connected yet |
+| `inbox.settings.meta_no_instagram` | مفيش حساب إنستجرام متربط بالصفحة. اربطيه من ميتا وبعدين اربطي تاني. | No Instagram account is linked to the Page yet. Link it in Meta, then connect again. |
+| `inbox.settings.meta_refused` | ميتا رفضت: المفتاح محتاج صلاحية {}. | Meta refused: the key needs the {} permission. |
+| `inbox.settings.meta_refused_other` | ميتا رفضت الربط. راجعي صلاحيات التطبيق على الصفحة. | Meta refused the connection. Check the app's permissions for the Page. |
+| `inbox.settings.meta_needs_ads` | اربطي ميتا من الإعدادات › الإعلانات الأول: مفتاح الصفحة بييجي من هناك. | Connect Meta in Settings › Ads first: the Page key comes from there. |
+| `inbox.settings.meta_done` | فيسبوك وإنستجرام اتربطوا | Facebook & Instagram connected |

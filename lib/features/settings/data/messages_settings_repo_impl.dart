@@ -90,4 +90,16 @@ class MessagesSettingsRepoImpl with RepoExecutor implements MessagesSettingsRepo
       return unit;
     });
   }
+
+  @override
+  Stream<Either<Failure, List<MetaChannel>>> watchMeta() =>
+      executeStream<List<MetaChannel>>(local.watchMeta);
+
+  @override
+  Future<Either<Failure, Unit>> connectMeta() {
+    return execute<Unit>(() async {
+      await remote.connectMeta(memberId: identity.memberId, orgId: identity.orgId);
+      return unit;
+    });
+  }
 }

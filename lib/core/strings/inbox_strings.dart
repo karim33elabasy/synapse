@@ -379,4 +379,20 @@ abstract class InboxStrings {
   static const String manualNotSent = 'inbox.manual.not_sent';
   static const String manualNotSentDone = 'inbox.manual.not_sent_done';
   static const String messageReasonNotSent = 'inbox.message.reason.not_sent';
+  static const String channelMessenger = 'inbox.channel.messenger';
+  static const String channelInstagram = 'inbox.channel.instagram';
+  static const String filtersPeople = 'inbox.filters.people';
+  static const String filtersPeopleLeads = 'inbox.filters.people_leads';
+  static const String filtersPeoplePatients = 'inbox.filters.people_patients';
+  static const String composerMetaWindowClosed = 'inbox.composer.meta_window_closed';
+  static const String metaTitle = 'inbox.settings.meta_title';
+  static const String metaHelp = 'inbox.settings.meta_help';
+  static const String metaConnect = 'inbox.settings.meta_connect';
+  static const String metaConnected = 'inbox.settings.meta_connected';
+  static const String metaNotConnected = 'inbox.settings.meta_not_connected';
+  static const String metaNoInstagram = 'inbox.settings.meta_no_instagram';
+  static const String metaRefused = 'inbox.settings.meta_refused';
+  static const String metaRefusedOther = 'inbox.settings.meta_refused_other';
+  static const String metaNeedsAds = 'inbox.settings.meta_needs_ads';
+  static const String metaDone = 'inbox.settings.meta_done';
 }

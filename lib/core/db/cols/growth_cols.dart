@@ -16,6 +16,9 @@ abstract class ChannelConnectionsCols {
 
   /// The template notices are subscribed (specs/017): set by the first notice or by `wa-templates refresh`.
   static const String wabaStatusFields = 'waba_status_fields';
+
+  /// Why "Connect Facebook & Instagram" did not work (`page_token:pages_messaging`, `no_instagram_account`).
+  static const String setupError = 'setup_error';
 }
 
 abstract class ChannelIdentitiesCols {

@@ -7,6 +7,9 @@ enum InboxTab { waiting, all, mine }
 /// Where the conversation came from.
 enum InboxSource { any, ad, direct }
 
+/// Leads (no booking or visit yet) or patients; a conversation nobody is linked to is neither.
+enum InboxPeople { all, leads, patients }
+
 /// What the conversation list shows (tab, search, the filter sheet) and how many rows.
 class InboxFilter extends Equatable {
   const InboxFilter({
@@ -17,6 +20,7 @@ class InboxFilter extends Equatable {
     this.source = InboxSource.any,
     this.waStates = const <WaState>{},
     this.noPersonOnly = false,
+    this.people = InboxPeople.all,
   });
 
   /// Rows per page; the list asks for one more page on scroll.
@@ -35,6 +39,7 @@ class InboxFilter extends Equatable {
 
   /// Only conversations whose number has no person yet.
   final bool noPersonOnly;
+  final InboxPeople people;
 
   /// How many filters of the sheet are on (the tab and the search are not counted).
   int get activeCount =>
@@ -42,7 +47,8 @@ class InboxFilter extends Equatable {
       (tagIds.isEmpty ? 0 : 1) +
       (source == InboxSource.any ? 0 : 1) +
       (waStates.isEmpty ? 0 : 1) +
-      (noPersonOnly ? 1 : 0);
+      (noPersonOnly ? 1 : 0) +
+      (people == InboxPeople.all ? 0 : 1);
 
   bool get isNarrowed => activeCount > 0 || search.trim().isNotEmpty;
 
@@ -54,6 +60,7 @@ class InboxFilter extends Equatable {
     InboxSource? source,
     Set<WaState>? waStates,
     bool? noPersonOnly,
+    InboxPeople? people,
   }) => InboxFilter(
     tab: tab ?? this.tab,
     search: search ?? this.search,
@@ -62,6 +69,7 @@ class InboxFilter extends Equatable {
     source: source ?? this.source,
     waStates: waStates ?? this.waStates,
     noPersonOnly: noPersonOnly ?? this.noPersonOnly,
+    people: people ?? this.people,
   );
 
   /// The same tab and search with the sheet's filters cleared.
@@ -76,6 +84,7 @@ class InboxFilter extends Equatable {
     source,
     waStates,
     noPersonOnly,
+    people,
   ];
 }
 

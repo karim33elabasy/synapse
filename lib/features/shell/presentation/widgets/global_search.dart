@@ -9,6 +9,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/patient_query.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_search_overlay.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -68,6 +69,7 @@ class _GlobalSearchView extends StatelessWidget {
                       p.phone,
                       style: context.type.caption.copyWith(color: context.colors.textMuted),
                     ),
+                    if (p.isLead) ...<Widget>[const SizedBox(width: 12), const AppLeadChip()],
                   ],
                 ),
               ),

@@ -66,6 +66,7 @@ class AppConversationTile extends StatelessWidget {
     this.window,
     this.waitingFor,
     this.selected = false,
+    this.badges = const <Widget>[],
     this.onPressed,
     super.key,
   }) : assert(name != null || phone != null, 'A conversation shows a name or a number');
@@ -99,6 +100,9 @@ class AppConversationTile extends StatelessWidget {
   /// How long the person has waited for a reply; replaces the window chip.
   final Duration? waitingFor;
   final bool selected;
+
+  /// Chips before the temperature: the lead chip, the channel (Messenger, Instagram).
+  final List<Widget> badges;
   final VoidCallback? onPressed;
 
   String _previewText() {
@@ -139,6 +143,7 @@ class AppConversationTile extends StatelessWidget {
     final Duration? waited = waitingFor;
     final WindowState? w = window;
     final List<Widget> chips = <Widget>[
+      ...badges,
       if (temperature != null) AppTemperatureChip(temperature!, reason: temperatureReason),
       if (waited != null)
         AppStatusChip(

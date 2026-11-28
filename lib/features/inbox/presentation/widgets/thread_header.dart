@@ -9,12 +9,14 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
+import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/core/widgets/app_window_chip.dart';
 import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
+import 'package:synapse/features/inbox/presentation/widgets/channel_chip.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 
 /// The top of a thread: who (opens the profile), temperature, WhatsApp on the number, the ad
@@ -92,16 +94,19 @@ class ThreadHeader extends StatelessWidget {
                               builder: (BuildContext context, PressState s) => who,
                             ),
                     ),
+                    if (cv.isLead) const AppLeadChip(),
+                    if (cv.channel.isMeta) ChannelChip(cv.channel),
                     if (temp != null) AppTemperatureChip(temp, reason: InboxLabels.reasonLine(cv)),
-                    AppStatusChip(
-                      label: InboxLabels.waState(cv.waState),
-                      tone: switch (cv.waState) {
-                        WaState.confirmed => AppTone.success,
-                        WaState.none => AppTone.danger,
-                        WaState.unknown => AppTone.neutral,
-                      },
-                      icon: cv.waState == WaState.confirmed ? AppIcons.check : null,
-                    ),
+                    if (!cv.channel.isMeta)
+                      AppStatusChip(
+                        label: InboxLabels.waState(cv.waState),
+                        tone: switch (cv.waState) {
+                          WaState.confirmed => AppTone.success,
+                          WaState.none => AppTone.danger,
+                          WaState.unknown => AppTone.neutral,
+                        },
+                        icon: cv.waState == WaState.confirmed ? AppIcons.check : null,
+                      ),
                   ],
                 ),
               ),

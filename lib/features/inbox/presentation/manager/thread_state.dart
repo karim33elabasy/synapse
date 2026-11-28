@@ -111,7 +111,17 @@ class ThreadState extends Equatable {
 }
 
 /// Whether a conversation can take a typed reply now, and if not, why (in order of the contract).
-enum ComposerBlock { none, noPermission, notConnected, doNotMessage, noWhatsapp, windowClosed }
+/// Why the composer cannot send now. [metaWindowClosed]: Messenger/Instagram after 24 hours (no template,
+/// no sending by hand there); WhatsApp's [windowClosed] offers a template and **Send by hand**.
+enum ComposerBlock {
+  none,
+  noPermission,
+  notConnected,
+  doNotMessage,
+  noWhatsapp,
+  windowClosed,
+  metaWindowClosed,
+}
 
 extension ThreadStateComposer on ThreadState {
   ComposerBlock block({required bool canReply, required bool windowOpen}) {
@@ -119,17 +129,19 @@ extension ThreadStateComposer on ThreadState {
     if (!canReply) {
       return ComposerBlock.noPermission;
     }
-    if (!connection.connected) {
+    // The WhatsApp connection says nothing about the Page: Messenger and Instagram are checked on send.
+    final bool meta = c != null && c.channel.isMeta;
+    if (!meta && !connection.connected) {
       return ComposerBlock.notConnected;
     }
     if (c != null && c.doNotMessage) {
       return ComposerBlock.doNotMessage;
     }
-    if (c != null && c.waState == WaState.none) {
+    if (!meta && c != null && c.waState == WaState.none) {
       return ComposerBlock.noWhatsapp;
     }
     if (!windowOpen) {
-      return ComposerBlock.windowClosed;
+      return meta ? ComposerBlock.metaWindowClosed : ComposerBlock.windowClosed;
     }
     return ComposerBlock.none;
   }

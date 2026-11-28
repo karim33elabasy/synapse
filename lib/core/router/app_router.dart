@@ -1170,6 +1170,8 @@ abstract class AppRouter {
                             setNoticesUsecase: getIt(),
                             sendTestUsecase: getIt(),
                             refreshHealthUsecase: getIt(),
+                            watchMetaUsecase: getIt(),
+                            connectMetaUsecase: getIt(),
                           )..start(),
                           child: const MessagesSettingsScreen(),
                         );

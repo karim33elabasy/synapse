@@ -11,6 +11,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
@@ -18,6 +19,7 @@ import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_filter.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
+import 'package:synapse/features/inbox/presentation/widgets/channel_chip.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 
 /// The list pane: search, filters, the three tabs and the conversations (specs/016 "Conversation
@@ -219,6 +221,10 @@ class _Body extends StatelessWidget {
               freeEndsAt: c.freeEndsAt,
             ),
             selected: c.id == selectedId,
+            badges: <Widget>[
+              if (c.isLead) const AppLeadChip(),
+              if (c.channel.isMeta) ChannelChip(c.channel),
+            ],
             onPressed: () => onOpen(c.id),
           );
         },

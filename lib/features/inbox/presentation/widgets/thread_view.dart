@@ -159,7 +159,7 @@ class ThreadView extends StatelessWidget {
                 onSend: cubit.send,
                 // specs/017: an approved template when the window is closed; a conversation message with
                 // buttons while it is open. Both need Automation's messages on this PC.
-                onSendTemplate: cubit.canUseTemplates
+                onSendTemplate: cubit.canUseTemplates && !cv.channel.isMeta
                     ? () => unawaited(
                         showTemplateSendSheet(context, cubit: cubit, kind: TemplateKind.template),
                       )
@@ -169,7 +169,7 @@ class ThreadView extends StatelessWidget {
                         showTemplateSendSheet(context, cubit: cubit, kind: TemplateKind.session),
                       )
                     : null,
-                onSendByHand: contactId == null
+                onSendByHand: contactId == null || cv.channel.isMeta
                     ? null
                     : () => unawaited(() async {
                         final bool note = await cubit.takeManualNote();

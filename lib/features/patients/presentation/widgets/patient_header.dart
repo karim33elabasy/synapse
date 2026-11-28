@@ -13,6 +13,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
@@ -77,6 +78,7 @@ class PatientHeader extends StatelessWidget {
                       ),
                     ),
                   ),
+                  if (patient.isLead) const AppLeadChip(),
                   ?nameTrailing,
                 ],
               ),

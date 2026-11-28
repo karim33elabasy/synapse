@@ -32,6 +32,7 @@ abstract final class InboxModels {
       contactId: contactId,
       name: contactId == null ? null : r['full_name'] as String?,
       isLead: r['lifecycle'] == InboxCodes.lifecycleLead,
+      channel: InboxChannel.fromValue(r['channel'] as String?),
       lastMessageAt: date(r['last_message_at']),
       preview: media == null ? preview : '',
       lastKind: media == null ? null : MessageKind.fromValue(media.group(1)),

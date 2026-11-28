@@ -23,4 +23,11 @@ abstract class MessagesSettingsRepo {
   Future<Either<Failure, Unit>> sendTest({required SendTestMessageParams params});
 
   Future<Either<Failure, Unit>> refreshHealth({required String connectionId});
+
+  /// The clinic's Messenger and Instagram connections (synced).
+  Stream<Either<Failure, List<MetaChannel>>> watchMeta();
+
+  /// "Connect Facebook & Instagram" (online, `settings.clinic`): [MetaRefusedFailure] names the
+  /// missing permission; [MetaNeedsAdsFailure] when no Meta key is stored yet.
+  Future<Either<Failure, Unit>> connectMeta();
 }

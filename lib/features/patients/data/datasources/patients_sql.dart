@@ -9,7 +9,8 @@ abstract class PatientsSql {
   static const String _summaryCols =
       '${CommonCols.id}, ${ContactsCols.code}, '
       '${ContactsCols.fullName}, ${ContactsCols.phoneE164}, ${ContactsCols.birthDate}, '
-      '${ContactsCols.alertKinds}, ${ContactsCols.temperature}, ${CommonCols.updatedAt}';
+      '${ContactsCols.alertKinds}, ${ContactsCols.temperature}, ${ContactsCols.lifecycle}, '
+      '${CommonCols.updatedAt}';
 
   static const String _alive = '${CommonCols.deletedAt} IS NULL';
 

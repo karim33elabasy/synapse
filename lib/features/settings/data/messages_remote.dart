@@ -14,6 +14,9 @@ abstract class MessagesRemote {
   });
 
   Future<void> refreshHealth({required String memberId, required String connectionId});
+
+  /// `meta_connect`: subscribes the app to the clinic's Page and records the Page and Instagram.
+  Future<void> connectMeta({required String memberId, required String orgId});
 }
 
 class SupabaseMessagesRemote implements MessagesRemote {
@@ -42,6 +45,13 @@ class SupabaseMessagesRemote implements MessagesRemote {
       return const NotAvailableYetFailure();
     }
     final Object? code = details is Map ? details['code'] : null;
+    if (code == 'meta_refused') {
+      final Object? p = details is Map ? details['permission'] : null;
+      return MetaRefusedFailure(permission: p is String ? p : null);
+    }
+    if (code == 'ads_not_connected' || code == 'no_page') {
+      return const MetaNeedsAdsFailure();
+    }
     if (code == 'not_allowed' || status == 401 || status == 403) {
       return const NotAllowedFailure();
     }
@@ -62,4 +72,8 @@ class SupabaseMessagesRemote implements MessagesRemote {
   @override
   Future<void> refreshHealth({required String memberId, required String connectionId}) =>
       _call(memberId, <String, Object?>{'action': 'refresh_health', 'connection_id': connectionId});
+
+  @override
+  Future<void> connectMeta({required String memberId, required String orgId}) =>
+      _call(memberId, <String, Object?>{'action': 'meta_connect', 'org_id': orgId});
 }

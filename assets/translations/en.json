@@ -22,7 +22,9 @@
       "phone": "A phone in layers: glass, board, battery and shell move apart with the pointer",
       "hub": "A hub with eight tiles on dashed links: the tile under the pointer rises",
       "plot": "A bar chart with no data yet: seven flat tabs that lift a little when the pointer brushes them"
-    }
+    },
+    "lead_badge": "Lead",
+    "lead_badge_tip": "Contacted the clinic but has no booking or visit yet. Becomes a patient at the first one."
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -6142,7 +6144,10 @@
       "no_person": "Has no person yet",
       "show": "Show results",
       "clear": "Clear filters",
-      "active": "{} filters on"
+      "active": "{} filters on",
+      "people": "Leads or patients",
+      "people_leads": "Leads",
+      "people_patients": "Patients"
     },
     "state": {
       "empty": "Messages to the clinic's WhatsApp appear here",
@@ -6233,7 +6238,8 @@
       "no_permission": "You can read, but replying needs the reply permission",
       "do_not_message": "This person asked not to be messaged",
       "no_whatsapp": "This number has no WhatsApp. Update the number or call",
-      "not_connected": "The clinic's WhatsApp is not connected"
+      "not_connected": "The clinic's WhatsApp is not connected",
+      "meta_window_closed": "More than 24 hours since their last message. Messenger and Instagram allow a reply only after they write again."
     },
     "manual": {
       "button": "Send by hand",
@@ -6481,7 +6487,17 @@
       "team_only": "Shown to the Synapse team only.",
       "title_help": "The clinic's WhatsApp: whether it is connected, a test message, notices and the limits for replies.",
       "test_to_help": "Use a phone you have with you, to see that the message arrives.",
-      "saving_reason": "Saving the last change…"
+      "saving_reason": "Saving the last change…",
+      "meta_title": "Facebook & Instagram",
+      "meta_help": "Messages to the clinic's Facebook Page and Instagram come into this Inbox, next to WhatsApp.",
+      "meta_connect": "Connect Facebook & Instagram",
+      "meta_connected": "Connected: {}",
+      "meta_not_connected": "Not connected yet",
+      "meta_no_instagram": "No Instagram account is linked to the Page yet. Link it in Meta, then connect again.",
+      "meta_refused": "Meta refused: the key needs the {} permission.",
+      "meta_refused_other": "Meta refused the connection. Check the app's permissions for the Page.",
+      "meta_needs_ads": "Connect Meta in Settings › Ads first: the Page key comes from there.",
+      "meta_done": "Facebook & Instagram connected"
     },
     "keys": {
       "open_inbox": "Open the Inbox",
@@ -6519,6 +6535,10 @@
       "bubble_template_named": "Template · {}",
       "bubble_buttons": "Message with buttons",
       "bubble_buttons_named": "Message with buttons · {}"
+    },
+    "channel": {
+      "messenger": "Messenger",
+      "instagram": "Instagram"
     }
   },
   "tags": {

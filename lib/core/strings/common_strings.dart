@@ -14,4 +14,6 @@ abstract class CommonStrings {
   static const String hairlinePhone = 'common.hairline.phone';
   static const String hairlineHub = 'common.hairline.hub';
   static const String hairlinePlot = 'common.hairline.plot';
+  static const String leadBadge = 'common.lead_badge';
+  static const String leadBadgeTip = 'common.lead_badge_tip';
 }
