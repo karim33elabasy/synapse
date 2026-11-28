@@ -303,6 +303,12 @@ async function pageToken(admin: Client, org: string, connectionId: string, pageI
     if (tok?.token) return tok.token;
   }
   if (!pageId) return null;
+  // The never-expiring Page token the team stored (messenger_page_token:<org>:<page>), when there is one.
+  const { data: stored } = await admin.rpc("meta_stored_page_token", { p_org: org, p_page: pageId });
+  if (typeof stored === "string" && stored.length >= 20) {
+    await admin.rpc("meta_page_token_put", { p_org: org, p_token: stored });
+    return stored;
+  }
   const { data } = await admin.rpc("ads_token_for", { p_org: org });
   const system = (Array.isArray(data) ? data[0] : null)?.token as string | undefined;
   if (!system) return null;
@@ -396,8 +402,10 @@ function missingPermission(message: string | undefined): string | null {
   return m ? m[1] : null;
 }
 
-// "Connect Facebook & Instagram" (owner, settings.clinic): reads the Page token with the stored system-user token,
-// subscribes the app to the Page's messaging fields, finds the linked Instagram account and records all of it.
+// "Connect Facebook & Instagram" (owner, settings.clinic). The Page token is the one the team stored in Vault
+// (messenger_page_token:<org>:<page>), else one read with the stored system-user token. Subscribing the app to the
+// Page is tried and a refusal is tolerated (the webhook may already be subscribed in the Meta dashboard); the Page
+// name and its Instagram account are read when the token may, else left out. Connected = token + Page id recorded.
 async function metaConnect(ctx: Ctx) {
   const org = String(ctx.body.org_id ?? "");
   if (!UUID.test(org)) return fail(400, "invalid_input");
@@ -407,7 +415,6 @@ async function metaConnect(ctx: Ctx) {
   const row = (Array.isArray(data) ? data[0] : null) as { token?: string; page_id?: string } | null;
   const typed = typeof ctx.body.page_id === "string" ? (ctx.body.page_id as string).trim() : "";
   const page = /^[0-9]{5,30}$/.test(typed) ? typed : (row?.page_id ?? "");
-  if (!row?.token) return fail(409, "ads_not_connected");
   if (!/^[0-9]{5,30}$/.test(page)) return fail(409, "no_page");
 
   const refuse = async (step: string, payload: unknown, status = 502) => {
@@ -419,27 +426,47 @@ async function metaConnect(ctx: Ctx) {
     return json(status, { code: "meta_refused", step, permission, message: (msg ?? "").slice(0, 300) });
   };
 
-  const info = await fetch(
-    `${GRAPH}/${page}?fields=name,access_token,instagram_business_account{id,username}`,
-    { headers: { Authorization: `Bearer ${row.token}` } },
-  );
-  const pageInfo = await info.json().catch(() => ({})) as GraphError & { name?: string; access_token?: string;
-    instagram_business_account?: { id?: string; username?: string } };
-  if (!info.ok || !pageInfo.access_token) return await refuse("page_token", pageInfo);
+  let pageTok: string | null = null;
+  const { data: stored } = await ctx.admin.rpc("meta_stored_page_token", { p_org: org, p_page: page });
+  if (typeof stored === "string" && stored.length >= 20) pageTok = stored;
+  if (!pageTok) {
+    if (!row?.token) return fail(409, "ads_not_connected");
+    const res = await fetch(`${GRAPH}/${page}?fields=access_token`, { headers: { Authorization: `Bearer ${row.token}` } });
+    const body = await res.json().catch(() => ({})) as GraphError & { access_token?: string };
+    if (!res.ok || !body.access_token) return await refuse("page_token", body);
+    pageTok = body.access_token;
+  }
 
+  // Optional reads and the subscription: each refusal is tolerated.
+  let name: string | null = null;
+  let ig: { id?: string; username?: string } | undefined;
+  const info = await fetch(`${GRAPH}/${page}?fields=name,instagram_business_account{id,username}`,
+    { headers: { Authorization: `Bearer ${pageTok}` } }).catch(() => null);
+  const pageInfo = info ? await info.json().catch(() => ({})) as { name?: string;
+    instagram_business_account?: { id?: string; username?: string } } : {};
+  if (info?.ok) {
+    name = pageInfo.name ?? null;
+    ig = pageInfo.instagram_business_account;
+  } else {
+    const plain = await fetch(`${GRAPH}/${page}?fields=name`, { headers: { Authorization: `Bearer ${pageTok}` } })
+      .catch(() => null);
+    if (plain?.ok) name = ((await plain.json().catch(() => ({}))) as { name?: string }).name ?? null;
+  }
   const fields = "messages,messaging_postbacks,message_deliveries,message_reads,messaging_referrals";
   const sub = await fetch(`${GRAPH}/${page}/subscribed_apps?subscribed_fields=${fields}`, {
-    method: "POST", headers: { Authorization: `Bearer ${pageInfo.access_token}` },
-  });
-  const subBody = await sub.json().catch(() => ({})) as GraphError & { success?: boolean };
-  if (!sub.ok || subBody.success !== true) return await refuse("subscribe", subBody);
+    method: "POST", headers: { Authorization: `Bearer ${pageTok}` },
+  }).catch(() => null);
+  const subBody = sub ? await sub.json().catch(() => ({})) as GraphError & { success?: boolean } : {};
+  const subscribed = sub?.ok === true && (subBody as { success?: boolean }).success === true;
+  // A refused subscription is reported back (and with the permission Meta named) but does not block.
+  const subscribeRefused = subscribed ? null : missingPermission((subBody as GraphError)?.error?.message);
 
-  const ig = pageInfo.instagram_business_account;
   const { data: saved, error } = await ctx.admin.rpc("meta_connect_save", {
-    p_org: org, p_member: member, p_page: page, p_page_name: pageInfo.name ?? null, p_ig: ig?.id ?? null,
-    p_ig_name: ig?.username ?? null, p_token: pageInfo.access_token, p_error: null,
+    p_org: org, p_member: member, p_page: page, p_page_name: name, p_ig: ig?.id ?? null,
+    p_ig_name: ig?.username ?? null, p_token: pageTok, p_error: null,
   });
   if (error) return fail(500, "server_error");
-  return json(200, { page_id: page, page_name: pageInfo.name ?? null, instagram_id: ig?.id ?? null,
-    instagram_username: ig?.username ?? null, connections: saved ?? [] });
+  return json(200, { page_id: page, page_name: name, instagram_id: ig?.id ?? null,
+    instagram_username: ig?.username ?? null, subscribed, subscribe_permission: subscribeRefused,
+    connections: saved ?? [] });
 }

@@ -440,7 +440,7 @@ begin
     update public.channel_connections set
       page_id = p_page,
       ig_user_id = case when v_ch = 'instagram' then coalesce(p_ig, ig_user_id) else p_ig end,
-      display_phone = left(case when v_ch = 'messenger' then p_page_name
+      display_phone = left(case when v_ch = 'messenger' then coalesce(p_page_name, display_phone)
                                 else coalesce('@' || nullif(p_ig_name, ''), display_phone) end, 120),
       status = case when v_ok and (v_ch = 'messenger' or p_ig is not null) then 'connected' else 'not_connected' end,
       broken_reason = null,
