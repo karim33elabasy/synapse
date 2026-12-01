@@ -43,3 +43,12 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
 - **Clinic › WhatsApp** tab: connect the clinic's own WhatsApp number with its Meta values. The receiving address
   and verify token are shown once after connecting. Steps for the clinic's Meta side: `docs/whatsapp-setup.md`.
 - **Switches** (nav): pause Inbox, WhatsApp sending or Tags and set the lowest app version, for all clinics or one.
+
+## Clinic websites (specs/024)
+
+- **Sites** (nav): every clinic's website on `bondxtech.com` with its address, state, form state, this month's visits,
+  form opens and requests against the monthly cap (meter). Per site: close or reopen the form (reopening a form at its
+  cap offers a higher cap), the monthly cap, a new address (Synapse only; the clinic publishes again afterwards), take
+  down or restore (a reason is required) and the site's last 20 changes. **Reserved names**: reserve an address or
+  free one. All through `platform-admin` (`sites_list`, `site_set`, `site_reserved`); the database checks the platform
+  admin and writes `site_audit` and `platform_audit`.

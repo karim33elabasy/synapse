@@ -17,6 +17,9 @@
 // Growth reports console (specs/019 US8, M10 20270105100900_growth_console): growth_status (list, or one clinic with
 // org_id), growth_set (start date with a reason, week start, thresholds), growth_prepare (the clinic's daily work
 // now); they run as the caller and the database checks the platform admin and writes platform_audit.
+// Clinic websites console (specs/024 US11, T034): sites_list, site_set (take down / restore with a reason, reopen or
+// close the form, the monthly cap, a new subdomain), site_reserved; they run as the caller (platform_sites,
+// platform_site_set, platform_site_reserved check the platform admin and write site_audit and platform_audit).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
@@ -219,6 +222,31 @@ Deno.serve(async (req: Request) => {
         if (!isUuid(body.org_id) || typeof body.usd !== "number") return fail(400, "invalid_input");
         return await rpc(caller, "spend_set_cap", { p_org: body.org_id, p_usd: body.usd, p_reason: text(body.reason, 200) },
           "cap_usd_micro");
+      // specs/024 US11: the console's Sites tab. Each function checks the platform admin and writes site_audit and
+      // platform_audit itself.
+      case "sites_list":
+        return await rpc(caller, "platform_sites", {}, "sites");
+      case "site_set": {
+        if (!isUuid(body.site_id) || !body.patch || typeof body.patch !== "object" || Array.isArray(body.patch)) {
+          return fail(400, "invalid_input");
+        }
+        const p = body.patch as Record<string, unknown>;
+        const patch: Record<string, unknown> = {};
+        // A value that is not text reaches SQL as "?" so it is refused there (invalid_value), never stored as null.
+        const word = (v: unknown, max: number) => text(v, max) ?? "?";
+        if (p.form_state !== undefined) patch.form_state = word(p.form_state, 20);
+        if (p.submission_cap !== undefined) {
+          patch.submission_cap = p.submission_cap === null ? null
+            : typeof p.submission_cap === "number" ? Math.round(p.submission_cap) : "?";
+        }
+        if (p.state !== undefined) patch.state = word(p.state, 20);
+        if (p.subdomain !== undefined) patch.subdomain = word(p.subdomain, 40);
+        if (p.reason !== undefined) patch.reason = text(p.reason, 300);
+        return await rpc(caller, "platform_site_set", { p_site: body.site_id, p_patch: patch }, "result");
+      }
+      case "site_reserved":
+        if (typeof body.on !== "boolean") return fail(400, "invalid_input");
+        return await rpc(caller, "platform_site_reserved", { p_name: text(body.name, 40) ?? "", p_on: body.on }, "ok");
       default:
         return fail(400, "invalid_input");
     }
@@ -543,7 +571,8 @@ async function rpc(caller: Admin, fn: string, args: Record<string, unknown>, key
   const { data, error } = await caller.rpc(fn, args);
   if (error) {
     const code = /^[a-z_]+/.exec(error.message ?? "")?.[0] ?? "server_error";
-    const known = ["not_allowed", "not_found", "invalid_value", "invalid_input", "key_taken"];
+    const known = ["not_allowed", "not_found", "invalid_value", "invalid_input", "key_taken", "reason_required",
+      "name_taken", "name_reserved", "name_invalid"];
     return fail(code === "not_allowed" ? 403 : code === "not_found" ? 404 : 400,
       known.includes(code) ? code : "server_error");
   }

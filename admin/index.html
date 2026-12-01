@@ -222,6 +222,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="engine">Engine and spend</button>
     <button data-view="ailog">AI log</button>
     <button data-view="adsevents">Ads events</button>
+    <button data-view="sites">Sites</button>
     <button data-view="admins">Synapse team</button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
@@ -411,6 +412,31 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
       </div>
     </section>
 
+    <section data-page="sites" class="hidden">
+      <div class="row" style="margin-bottom:16px">
+        <div class="grow"><h1>Sites</h1><p class="sub" style="margin:0">Every clinic's website on <span id="sitesRoot">bondxtech.com</span> (specs/024). Visits, form opens and requests are this month, in the clinic's time zone; requests count against the monthly cap.</p></div>
+        <button class="btn" id="sitesRefresh">Refresh</button>
+      </div>
+      <div class="card">
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>Address</th><th>State</th><th>Form</th><th class="num">Visits</th><th class="num hide-sm">Form opens</th><th>Requests / cap</th><th></th></tr></thead>
+          <tbody id="siteRows"></tbody>
+        </table></div>
+        <p class="hint" id="sitesCapNote"></p>
+        <p class="hint">Take down and restore need a reason; both reach every visitor within about a minute. A reopened form closes again on the next request while the month is still at its cap, so raise the cap too. After a new address the clinic publishes again from the app: the files of the live version sit under the old address.</p>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Reserved names</strong></div>
+        <p class="hint" style="margin:0 0 10px">Addresses no clinic may take (on top of anything with synapse or bondx in it). Switching one off frees it; nothing is ever removed.</p>
+        <form id="reservedForm" class="row" style="gap:8px;margin-bottom:10px" novalidate>
+          <input id="reservedName" aria-label="Name to reserve" maxlength="40" placeholder="e.g. clinic" autocomplete="off" style="max-width:240px" dir="ltr">
+          <button class="btn primary" type="submit" id="reservedAdd">Reserve</button>
+          <span class="err" id="reservedErr" role="alert" style="margin-top:0"></span>
+        </form>
+        <div id="reservedList" class="row" style="gap:6px;flex-wrap:wrap"></div>
+      </div>
+    </section>
+
     <section data-page="admins" class="hidden">
       <div class="row" style="margin-bottom:16px">
         <div class="grow"><h1>Synapse team</h1><p class="sub" style="margin:0">Who can use this console and enter clinics. Each person needs a Supabase Auth account first (Authentication → Users).</p></div>
@@ -530,6 +556,9 @@ const ERRORS = {
   invalid_value: 'A value is not valid.',
   ai_no_key: 'Set the Gemini key first.',
   key_taken: 'Another preset already uses this key.',
+  name_taken: 'Another clinic has that address (or had it in the last 12 months).',
+  name_reserved: 'That address is reserved.',
+  name_invalid: 'An address is 3–40 characters: lowercase letters, digits and single hyphens, not at the start or end.',
 };
 const OWNER_ONLY = 'Only the Synapse owner can change the team. You can still see the list.';
 
@@ -667,6 +696,7 @@ function go(view) {
   if (view === 'switches') loadSwitches();
   if (view === 'engine') loadEngine();
   if (view === 'adsevents') loadEventMap();
+  if (view === 'sites') loadSites();
   if (view === 'ailog') loadAiLog();
 }
 
@@ -1789,6 +1819,189 @@ function rateText(f) {
   const whole = s.slice(0, s.length - shift), frac = s.slice(s.length - shift).replace(/0+$/, '');
   return frac ? `${whole}.${frac}` : whole;
 }
+
+// ---------------------------------------------------------------------------------------- sites (specs/024 T034)
+// platform-admin sites_list / site_set / site_reserved over platform_sites, platform_site_set, platform_site_reserved;
+// the database checks the platform admin and writes site_audit and platform_audit.
+
+let siteList = null;
+const SITE_STATE = { live: ['Live', 'active'], draft: ['Not published', ''], taken_down: ['Taken down', 'off'] };
+const FORM_STATE = { open: ['Open', 'active'], closed_cap: ['Closed: cap reached', 'warn'], closed_admin: ['Closed by Synapse', 'off'] };
+const SITE_ACTIONS = { created: 'Created', template_applied: 'Design switched', published: 'Published', rolled_back: 'Rolled back',
+  unpublished: 'Unpublished', form_closed_cap: 'Form closed at the cap', form_closed_admin: 'Form closed by Synapse',
+  form_reopened: 'Form reopened', cap_changed: 'Cap changed', taken_down: 'Taken down', restored: 'Restored',
+  subdomain_changed: 'Address changed', settings_changed: 'Settings changed' };
+
+$('sitesRefresh').addEventListener('click', () => loadSites());
+
+async function loadSites() {
+  $('siteRows').innerHTML = '<tr><td colspan="8" class="muted">Loading…</td></tr>';
+  try {
+    const { sites } = await action({ action: 'sites_list' });
+    siteList = sites || { sites: [], reserved: [] };
+    drawSites();
+  } catch (e) { $('siteRows').innerHTML = `<tr><td colspan="8" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+
+function capCell(x) {
+  const used = Number(x.month_submissions || 0);
+  if (x.cap === null || x.cap === undefined) return `<span>${esc(used.toLocaleString())}</span> <span class="muted">· no cap</span>`;
+  const cap = Number(x.cap);
+  const pct = cap > 0 ? Math.round(100 * used / cap) : 100;
+  const tone = pct >= 100 ? 'bad' : pct >= 80 ? 'warn' : '';
+  return `<span class="meter" role="img" aria-label="${pct}% of the cap"><i class="${tone}" style="width:${Math.min(pct, 100)}%"></i></span><span>${esc(used.toLocaleString())} / ${esc(cap.toLocaleString())}</span>${x.submission_cap === null ? ' <span class="muted">(default)</span>' : ''}`;
+}
+
+function drawSites() {
+  const d = siteList;
+  $('sitesRoot').textContent = d.root_domain || 'bondxtech.com';
+  $('sitesCapNote').textContent = d.default_cap === null || d.default_cap === undefined
+    ? 'Default cap: none (a clinic without its own cap has no monthly limit).'
+    : `Default cap: ${d.default_cap} requests a month (a clinic without its own cap).`;
+  const rows = d.sites || [];
+  $('siteRows').innerHTML = rows.length ? rows.map((x) => {
+    const st = SITE_STATE[x.state] || [x.state, ''];
+    const fs = FORM_STATE[x.form_state] || [x.form_state, ''];
+    const host = `${x.subdomain}.${d.root_domain || 'bondxtech.com'}`;
+    const down = x.state === 'taken_down';
+    return `<tr style="cursor:default"><td>${esc(x.org_name)}</td>
+      <td><a href="https://${esc(host)}/" target="_blank" rel="noopener noreferrer" dir="ltr">${esc(host)}</a>${x.live_version ? `<div class="muted">version ${esc(x.live_version)}</div>` : ''}</td>
+      <td><span class="chip ${st[1]}">${esc(st[0])}</span></td>
+      <td><span class="chip ${fs[1]}">${esc(fs[0])}</span></td>
+      <td class="num">${esc(Number(x.month_visits || 0).toLocaleString())}</td>
+      <td class="num hide-sm">${esc(Number(x.month_form_opens || 0).toLocaleString())}</td>
+      <td>${capCell(x)}</td>
+      <td><div class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        ${x.form_state === 'open'
+          ? `<button class="btn" data-site-form="${esc(x.id)}">Close form</button>`
+          : `<button class="btn" data-site-form="${esc(x.id)}">Reopen form</button>`}
+        <button class="btn" data-site-cap="${esc(x.id)}">Cap</button>
+        <button class="btn" data-site-address="${esc(x.id)}">Address</button>
+        <button class="btn ${down ? 'primary' : 'danger'}" data-site-down="${esc(x.id)}">${down ? 'Restore' : 'Take down'}</button>
+        <button class="btn ghost" data-site-log="${esc(x.id)}">History</button>
+      </div></td></tr>`;
+  }).join('') : '<tr><td colspan="8" class="muted">No clinic has a website yet. A clinic owner makes one in the app (Settings › Websites).</td></tr>';
+  const find = (id) => rows.find((x) => x.id === id);
+  $('siteRows').querySelectorAll('[data-site-form]').forEach((b) => b.addEventListener('click', () => siteFormDialog(find(b.dataset.siteForm))));
+  $('siteRows').querySelectorAll('[data-site-cap]').forEach((b) => b.addEventListener('click', () => siteCapDialog(find(b.dataset.siteCap))));
+  $('siteRows').querySelectorAll('[data-site-address]').forEach((b) => b.addEventListener('click', () => siteAddressDialog(find(b.dataset.siteAddress))));
+  $('siteRows').querySelectorAll('[data-site-down]').forEach((b) => b.addEventListener('click', () => siteDownDialog(find(b.dataset.siteDown))));
+  $('siteRows').querySelectorAll('[data-site-log]').forEach((b) => b.addEventListener('click', () => siteLogDialog(find(b.dataset.siteLog))));
+  const reserved = d.reserved || [];
+  $('reservedList').innerHTML = reserved.length ? reserved.map((n) =>
+    `<span class="chip" dir="ltr">${esc(n)} <button type="button" class="btn ghost" style="padding:0 4px;min-height:0" data-unreserve="${esc(n)}" aria-label="Free ${esc(n)}">×</button></span>`).join('')
+    : '<span class="muted">No reserved names.</span>';
+  $('reservedList').querySelectorAll('[data-unreserve]').forEach((b) => b.addEventListener('click', () => unreserveDialog(b.dataset.unreserve)));
+}
+
+async function siteSet(x, patch, done) {
+  await action({ action: 'site_set', site_id: x.id, patch });
+  toast(done);
+  await loadSites();
+}
+
+function siteFormDialog(x) {
+  if (!x) return;
+  const reopen = x.form_state !== 'open';
+  const atCap = x.cap !== null && x.cap !== undefined && Number(x.month_submissions || 0) >= Number(x.cap);
+  dialog(reopen ? `Reopen the form · ${x.org_name}` : `Close the form · ${x.org_name}`,
+    reopen ? (atCap ? `This month is at its cap (${x.month_submissions} / ${x.cap}). Raise the cap below, or the next request closes the form again.` : 'Visitors can send requests again within about a minute.')
+      : 'Visitors see "Call us or write on WhatsApp" instead of the form within about a minute. The site stays up.', `
+    ${reopen && atCap ? `<label for="sfCap">New monthly cap (leave empty to keep ${esc(x.cap)})</label><input id="sfCap" name="cap" type="number" min="0" max="1000000" step="1" style="max-width:160px">` : ''}
+    <label for="sfReason">Reason (kept in the site's history)</label>
+    <input id="sfReason" name="reason" maxlength="300" ${reopen ? 'placeholder="Agreed with the owner"' : 'required placeholder="Spam wave"'}>`,
+    reopen ? 'Reopen form' : 'Close form', async (f) => {
+      const patch = { form_state: reopen ? 'open' : 'closed_admin', reason: val(f, 'reason') };
+      if (!reopen && val(f, 'reason').length < 3) throw new Error('reason_required');
+      if (f.elements.cap && val(f, 'cap') !== '') {
+        const n = Number(val(f, 'cap'));
+        if (!Number.isInteger(n) || n < 0 || n > 1000000) throw new Error('invalid_value');
+        patch.submission_cap = n;
+      }
+      await siteSet(x, patch, reopen ? 'Form reopened.' : 'Form closed.');
+    });
+}
+
+function siteCapDialog(x) {
+  if (!x) return;
+  dialog(`Monthly cap · ${x.org_name}`, `Requests a month before the form closes itself (this month so far: ${x.month_submissions}). Empty means the default cap${siteList.default_cap === null || siteList.default_cap === undefined ? ' (none)' : ` (${siteList.default_cap})`}.`, `
+    <label for="scCap">Cap (0–1,000,000)</label>
+    <input id="scCap" name="cap" type="number" min="0" max="1000000" step="1" value="${x.submission_cap === null ? '' : esc(x.submission_cap)}" style="max-width:160px">
+    <label for="scReason">Reason (kept in the site's history)</label>
+    <input id="scReason" name="reason" maxlength="300" placeholder="Campaign month, agreed with the owner">`, 'Save cap', async (f) => {
+      const raw = val(f, 'cap');
+      const n = raw === '' ? null : Number(raw);
+      if (n !== null && (!Number.isInteger(n) || n < 0 || n > 1000000)) throw new Error('invalid_value');
+      await siteSet(x, { submission_cap: n, reason: val(f, 'reason') }, 'Cap saved.');
+    });
+}
+
+function siteAddressDialog(x) {
+  if (!x) return;
+  const root = siteList.root_domain || 'bondxtech.com';
+  dialog(`Address · ${x.org_name}`, `Only the Synapse team changes an address. The old address stops at once and stays held for 12 months. The clinic must publish again from the app before the new address shows its pages.`, `
+    <label for="saName">New address</label>
+    <div class="row" style="gap:6px"><input id="saName" name="name" maxlength="40" value="${esc(x.subdomain)}" dir="ltr" autocomplete="off" style="max-width:240px"><span class="muted" dir="ltr">.${esc(root)}</span></div>
+    <label for="saReason">Reason (required)</label>
+    <input id="saReason" name="reason" maxlength="300" required placeholder="Clinic renamed">`, 'Change address', async (f) => {
+      const name = val(f, 'name').toLowerCase();
+      if (!/^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/.test(name) || name.includes('--')) throw new Error('name_invalid');
+      if (val(f, 'reason').length < 3) throw new Error('reason_required');
+      if (name === x.subdomain) throw new Error('invalid_value');
+      await siteSet(x, { subdomain: name, reason: val(f, 'reason') }, 'Address changed. Ask the clinic to publish again.');
+    });
+}
+
+function siteDownDialog(x) {
+  if (!x) return;
+  const down = x.state === 'taken_down';
+  dialog(down ? `Restore · ${x.org_name}` : `Take down · ${x.org_name}`,
+    down ? (x.live_version ? `Visitors see version ${x.live_version} again within about a minute.` : 'The site has no published version, so it goes back to "not published"; the clinic can publish.')
+      : 'Every page shows a neutral "not available" page within about a minute and the clinic cannot publish, roll back or unpublish until it is restored. Nothing is removed.', `
+    <label for="sdReason">Reason (required, kept in the site's history and Admin activity)</label>
+    <input id="sdReason" name="reason" maxlength="300" required placeholder="${down ? 'Issue fixed with the owner' : 'Content complaint'}">`,
+    down ? 'Restore' : 'Take down', async (f) => {
+      if (val(f, 'reason').length < 3) throw new Error('reason_required');
+      await siteSet(x, { state: down ? 'live' : 'taken_down', reason: val(f, 'reason') }, down ? 'Site restored.' : 'Site taken down.');
+    });
+}
+
+function siteLogDialog(x) {
+  if (!x) return;
+  const items = (x.audit || []).map((a) => {
+    const det = a.detail || {};
+    const extra = [det.before !== undefined && det.after !== undefined ? `${det.before ?? '—'} → ${det.after ?? '—'}` : '',
+      det.reason ? `“${det.reason}”` : ''].filter(Boolean).join(' · ');
+    return `<li>${esc(fmtWhen(a.at))} · ${esc(SITE_ACTIONS[a.action] || a.action)}${a.by_admin ? ' <span class="muted">(Synapse)</span>' : ''}${extra ? ` <span class="muted">${esc(extra)}</span>` : ''}</li>`;
+  }).join('');
+  const form = dialog(`History · ${x.org_name}`, 'The last 20 changes of this site.',
+    items ? `<ul style="margin:0;padding-inline-start:18px;max-height:50vh;overflow:auto">${items}</ul>` : '<p class="muted">Nothing yet.</p>',
+    'Close', async () => {});
+  const cancel = form.querySelector('[data-cancel]'); if (cancel) cancel.remove();
+}
+
+function unreserveDialog(name) {
+  dialog(`Free “${name}”`, 'A clinic may then take this address.', '', 'Free the name', async () => {
+    await action({ action: 'site_reserved', name, on: false });
+    toast('Name freed.');
+    await loadSites();
+  });
+}
+
+$('reservedForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  $('reservedErr').textContent = '';
+  const name = $('reservedName').value.trim().toLowerCase();
+  if (!/^[a-z0-9-]{1,40}$/.test(name)) { $('reservedErr').textContent = 'Lowercase letters, digits and hyphens, up to 40.'; $('reservedName').focus(); return; }
+  $('reservedAdd').disabled = true;
+  try {
+    await action({ action: 'site_reserved', name, on: true });
+    $('reservedName').value = '';
+    toast('Name reserved.');
+    await loadSites();
+  } catch (x) { $('reservedErr').textContent = ERRORS[x.message] || ERRORS.server_error; }
+  finally { $('reservedAdd').disabled = false; }
+});
 
 // ------------------------------------------------------------------------------------- switches
 // One row for every clinic (org_id null) and optional rows per clinic. In the app a clinic's row wins
