@@ -16,6 +16,9 @@
 //   GET  /media/<32 hex>.<webp|jpg|png>    public file of the site (R2 `media/<subdomain>/<file>`)
 //   GET  /_admin/consents                  the site's recorded consents (T040)
 //   POST /_admin/consents                  record one {kind, subject_label, what, how} → the row
+//   POST /_admin/ai                        AI draft / rewrite (US7): forwarded to the Edge Function `sites-ai` with the
+//                                          Worker's secret and the session (cookie only; the app calls sites-ai itself)
+//   GET  /_admin/ai/quota                  the clinic's AI allowance left
 //
 // `/_admin/pages…`, `/_admin/theme` and `GET /_admin/media` take either the editor cookie (+ `x-csrf`, same origin) or
 // the member JWT (`Authorization: Bearer`, `org_id` in the body or the query, CORS for ADMIN_ORIGINS like the other
@@ -349,6 +352,20 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
 
     if (path === "/_admin/pages" && m === "GET") return jsonRes(200, await call(env, host, c, "load", {}), cors);
     if (path === "/_admin/media" && m === "GET") return jsonRes(200, await call(env, host, c, "media_list", {}), cors);
+    if ((path === "/_admin/ai" && m === "POST") || (path === "/_admin/ai/quota" && m === "GET")) {
+      if (c.kind !== "session") throw new Refusal(401, "unauthorized");
+      const keep = ["action", "kind", "prompt", "mode", "from", "to", "section"];
+      const payload = path === "/_admin/ai" ? Object.fromEntries(Object.entries(b).filter(([k]) => keep.includes(k))) : { action: "quota" };
+      const text = JSON.stringify(payload);
+      if (text.length > 16_000) throw new Refusal(413, "too_large");
+      const r = await fetch(`${env.SUPABASE_URL}/functions/v1/sites-ai`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "x-sites-secret": env.SITES_SECRET, "x-editor-session": c.token, "x-site-host": host },
+        body: text,
+      });
+      const data = await r.json().catch(() => ({ code: "server_error" }));
+      return jsonRes(r.status >= 200 && r.status < 600 ? r.status : 502, data && typeof data === "object" ? data : { code: "server_error" });
+    }
     if (path === "/_admin/consents" && m === "GET") return jsonRes(200, await call(env, host, c, "consent_list", {}), cors);
     if (path === "/_admin/consents" && m === "POST") {
       const str = (v: unknown, n: number) => typeof v === "string" && v.length > 0 && v.length <= n;
@@ -469,7 +486,8 @@ export async function editorRoutes(req: Request, env: EditorEnv, host: string, l
     return editorSession(req, env);
   }
   if (path === "/_admin/editor-session/end" || path === "/_admin/pages" || path.startsWith("/_admin/pages/") ||
-    path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents") {
+    path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents" ||
+    path === "/_admin/ai" || path === "/_admin/ai/quota") {
     return adminApi(req, env, host, label, path);
   }
   return null;

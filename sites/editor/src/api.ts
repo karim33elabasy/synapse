@@ -82,6 +82,14 @@ export interface ConsentRow {
 export const listConsents = () => api<{ consents: ConsentRow[] }>("GET", "/_admin/consents");
 export const addConsent = (b: { kind: string; subject_label: string; what: string; how: string }) =>
   api<ConsentRow>("POST", "/_admin/consents", b);
+/** The clinic's AI allowance (US7). */
+export interface AiQuota { day_used: number; day_max: number; month_used: number; month_max: number; left: number }
+export interface AiNote { path: string; code: string }
+export const aiQuota = () => api<{ quota: AiQuota }>("GET", "/_admin/ai/quota");
+export const aiDraft = (b: { kind: "page" | "landing"; prompt: string }) =>
+  api<{ ok: true; title: I18n; draft: PageDraft; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_page", ...b });
+export const aiRewrite = (b: { mode: "improve" | "shorten" | "translate"; from?: string; to?: string; section: unknown }) =>
+  api<{ ok: true; section: import("../../src/index.ts").Section; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "rewrite_section", ...b });
 export const endSession = () => api<{ ok: boolean }>("POST", "/_admin/editor-session/end", {});
 export async function uploadImage(blob: Blob): Promise<MediaRow> {
   const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size });

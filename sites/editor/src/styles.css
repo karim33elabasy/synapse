@@ -28,6 +28,16 @@ html, body, #root { height: 100%; }
 .ed-fields .ed-scroll { flex: 1 1 auto; padding: 0; }
 .ed-pad { padding: 4px; }
 .ed-warn { color: #b45309; }
+.ed-btn.ed-ai-btn { margin-top: 8px; width: 100%; justify-content: center; border-color: #99f6e4; background: #f0fdfa; color: #115e59; font-weight: 600; }
+.ed-row-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ed-row-head .ed-btn.ed-ai-btn { margin-top: 0; width: auto; }
+.ed-dialog-card.wide { width: min(1100px, 100%); }
+.ed-ai-frame { width: 100%; height: min(60vh, 560px); border: 1px solid var(--ed-line); border-radius: 10px; background: #fff; }
+.ed-ai-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.ed-ai-compare figure { margin: 0; display: grid; gap: 4px; }
+.ed-ai-compare figcaption { font-size: 12.5px; font-weight: 700; color: var(--ed-muted); }
+.ed-ai-sec { width: 100%; height: 360px; border: 1px solid var(--ed-line); border-radius: 8px; background: #fff; }
+.ed-notes { margin: 0; padding-inline-start: 18px; font-size: 12.5px; color: #92400e; }
 .ed-tip { margin-top: 6px; padding: 6px 8px; border-radius: 6px; background: #ecfdf5; color: #065f46; }
 .ed-main { min-width: 0; min-height: 0; display: flex; }
 .ed-stage { flex: 1; display: flex; justify-content: center; overflow: auto; padding: 12px; }

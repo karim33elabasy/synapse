@@ -86,6 +86,8 @@ body or `?org_id=`). Uploads take the cookie only.
 | `PUT /_admin/media/upload?t=…` | raw image bytes (`x-csrf`) → `201 Media` |
 | `POST /_admin/editor-session/end` | → `{ok: true}`, cookie cleared |
 | `GET /_admin/consents` | → `{consents: [{id, kind, subject_label, scope: {what, how}, recorded_at, recorded_by, withdrawn_at}]}` (T040) |
+| `POST /_admin/ai` | cookie only: `{action: "draft_page", kind: "page"\|"landing", prompt ≤ 500}` → `{ok, title, draft, notes, quota}`; `{action: "rewrite_section", mode: "improve"\|"shorten"\|"translate", from?, to?, section}` → `{ok, section, notes, quota}` (forwarded to `sites-ai`; errors `invalid_input` 400, `quota_day` / `quota_month` 429, `try_again` 502, `ai_off` / `ai_busy` 503) |
+| `GET /_admin/ai/quota` | cookie only → `{quota: {day_used, day_max, month_used, month_max, left}}` |
 | `POST /_admin/consents` | `{kind: "before_after"\|"testimonial"\|"photo", subject_label (initials / first name ≤ 40, no digits), what ≤ 200, how: "paper"\|"whatsapp"\|"verbal"\|"form"}` → `201` the row |
 
 `Media = {file, url: "/media/<32 hex>.<ext>", type, bytes, width, height}`. Drafts are checked with `validateSite` before
@@ -130,3 +132,14 @@ page loads `assets/px.js` (our loader: `autoConfig` off, `PageView`, and the gen
 form's `event_id` and no parameters). Never on a preview, a 404 page or a page / subdomain holding a health word. The
 form sends `event_id` (UUID) to `/_api/form`. Publish and rollback write the full pointer from `site_resolve`; the
 renderer gets `pixel` and `variants` from `site_publish_extras`.
+
+## Edge Function `sites-ai` (US7; `verify_jwt` off, callers checked inside)
+
+`POST https://<project>.supabase.co/functions/v1/sites-ai`. The app: `Authorization: Bearer <member JWT>` and
+`org_id` in the body (SQL `site_ai_begin` / `site_ai_quota` check `sites.edit` / `sites.view`). The editor: through the
+Worker (`/_admin/ai`) with `x-sites-secret`, `x-editor-session`, `x-site-host` (SQL `site_editor_more`). Neither → `401`.
+Bodies as `/_admin/ai` above plus `{action: "quota"}`. The Gemini key is read from Vault (`ai_key`) by the function only;
+the model's answer is checked by `cleanAiDraft` / `cleanAiSection` (sites/src/ai.ts) and `validateSite`; nothing is
+saved or published by the function. Allowance: per clinic per day / month (`sites.ai_daily` 10, `sites.ai_monthly` 40),
+rows in `site_ai_usage`; each call also counts in `ai_usage` and is logged in `ai_calls` (purpose `site_draft` /
+`site_rewrite`).

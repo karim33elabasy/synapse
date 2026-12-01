@@ -161,8 +161,8 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 
 ## Phase 10: User Story 7 - AI writes the first draft (P2, spec phase 2)
 
-- [ ] T047 [US7] [opus] `/_admin/ai` → Edge function with the Gemini key from Vault, public clinic data only, output passed through `validateSite`, monthly allowance in `site_ai_usage`; any AI asset is stored in R2
-- [ ] T048 [US7] [sonnet] "Write a draft" in the app and the editor with the allowance shown and the polite refusal when it is used up
+- [X] T047 [US7] [opus] `/_admin/ai` → Edge function with the Gemini key from Vault, public clinic data only, output passed through `validateSite`, monthly allowance in `site_ai_usage`; any AI asset is stored in R2 — Edge Function `sites-ai` (draft_page, rewrite_section, quota; member JWT or the editor session through the Worker), answer checked by `sites/src/ai.ts` + `validateSite` bundled as `site_ai.js`; day / month allowance in `site_ai_usage` (`20270324010200_sites_more_ai.sql`); no AI images (none generated)
+- [ ] T048 [US7] [sonnet] "Write a draft" in the app and the editor with the allowance shown and the polite refusal when it is used up — editor done ("New page with AI", "Improve with AI": preview, accept / discard, allowance); the app's button is open
 
 ## Phase 11: User Story 11 - Templates from the team (spec phase 2 part)
 

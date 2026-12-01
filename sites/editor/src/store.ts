@@ -18,7 +18,7 @@ export interface State {
   errors: SchemaError[];
   conflict: boolean;
   previewOpen: boolean;
-  dialog: null | "pages" | "theme";
+  dialog: null | "pages" | "theme" | "ai_page" | "ai_section";
   notice: string | null;
   ended: boolean;
   /** Bumped to remount the canvas with fresh data (reload after a conflict). */

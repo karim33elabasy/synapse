@@ -179,3 +179,9 @@ Hints (`…010100_sites_more_hints`): `site_get(p_org).pages[]` adds `has_bookin
 section); `site_get` and `site_editor_load` add `online_booking: {doctors, instant, request}` (doctors shown online with
 periods whose effective online mode at their first branch is not `off`). The app shows "add the Online booking section"
 when `online_booking.doctors > 0` and no page has `has_booking`.
+
+AI (`…010200_sites_more_ai`): table `site_ai_usage` (sites.view reads); `site_ai_begin(p_org, p_action, p_kind)`
+(sites.edit; locks the site row, refuses `quota_day` / `quota_month` / `ai_off`, records a pending row) →
+`{usage_id, model, site, languages, data, quota}`; `site_ai_quota(p_org)` → `{day_used, day_max, month_used, month_max,
+left}`; `site_ai_finish(p_usage, p_outcome, p_tokens_in, p_tokens_out, p_note)` (service role). Rows ending in
+`error` / `throttled` / `overloaded` do not count. `site_editor_more` adds `ai_begin`, `ai_quota`.

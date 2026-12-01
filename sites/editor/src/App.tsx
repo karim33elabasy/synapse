@@ -10,6 +10,7 @@ import { inHost, onHost, toHost } from "./bridge.ts";
 import { buildConfig } from "./config.tsx";
 import { fromPuck, toPuck } from "./convert.ts";
 import type { PuckData } from "./convert.ts";
+import { AiPageDialog, AiSectionDialog } from "./ai.tsx";
 import { PagesDialog, reloadBundle, ThemeDialog } from "./dialogs.tsx";
 import { SECTION_LABELS, STRINGS } from "./i18n.ts";
 import { Preview } from "./preview.tsx";
@@ -223,7 +224,17 @@ function FieldsHead() {
       <div className="ed-panel-head"><h2>{t.pageSettings}</h2><p className="ed-hint">{t.pickSection}</p></div>
     );
   }
-  return <div className="ed-panel-head"><h2>{SECTION_LABELS[item.type as string]?.[ui] ?? String(item.type)}</h2></div>;
+  const people = item.type === "testimonials" || item.type === "before_after";
+  return (
+    <div className="ed-panel-head ed-row-head">
+      <h2>{SECTION_LABELS[item.type as string]?.[ui] ?? String(item.type)}</h2>
+      {!people && (
+        <button type="button" className="ed-btn ed-ai-btn" onClick={() => setState({ dialog: "ai_section" })}>
+          <Icon d={ICONS.spark} />{t.aiSection}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function Stage() {
@@ -237,13 +248,18 @@ function Stage() {
 
 function Shell() {
   const ui = useStore((s) => s.ui);
+  const dialog = useStore((s) => s.dialog);
   const t = STRINGS[ui];
   return (
     <div className="ed-shell" dir={ui === "ar" ? "rtl" : "ltr"} lang={ui}>
       <TopBar />
       <div className="ed-body">
         <aside className="ed-side" aria-label={t.sections}>
-          <div className="ed-panel-head"><h2>{t.sections}</h2><p className="ed-hint">{t.sectionsHint}</p><BookingHint /></div>
+          <div className="ed-panel-head"><h2>{t.sections}</h2><p className="ed-hint">{t.sectionsHint}</p><BookingHint />
+            <button type="button" className="ed-btn ed-ai-btn" onClick={() => setState({ dialog: "ai_page" })}>
+              <Icon d={ICONS.spark} />{t.aiPage}
+            </button>
+          </div>
           <div className="ed-scroll"><Puck.Components /></div>
           <div className="ed-panel-head"><h2>{t.outline}</h2></div>
           <div className="ed-scroll ed-outline"><OutlineBox /></div>
@@ -254,6 +270,7 @@ function Shell() {
           <div className="ed-scroll"><Puck.Fields /></div>
         </aside>
       </div>
+      {dialog === "ai_section" && <AiSectionDialog />}
     </div>
   );
 }
@@ -340,6 +357,7 @@ export function App() {
       </Puck>
       {dialog === "pages" && <PagesDialog />}
       {dialog === "theme" && <ThemeDialog />}
+      {dialog === "ai_page" && <AiPageDialog />}
       {previewOpen && <Preview />}
       {conflict && <Conflict />}
     </>

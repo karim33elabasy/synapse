@@ -9,6 +9,25 @@ import { DATA, PAGE_CODES, siteFor } from "../test/fixtures/elmagd.ts";
 import { EDITOR_CSS, EDITOR_HTML, EDITOR_JS } from "./dist/assets.ts";
 import { checkPage, EDITOR_CSP } from "../worker/editor_routes.ts";
 import { cleanImage, MEDIA_EXT } from "../worker/media.ts";
+import { cleanAiDraft, cleanAiSection } from "../src/ai.ts";
+
+// A stubbed model answer (no Gemini call in the fixture): passed through the same check as sites-ai.
+const AI_STUB = {
+  title: { ar: "عرض تبييض ديسمبر", en: "December whitening offer" },
+  sections: [
+    { type: "hero", content: { title: { ar: "ابتسامة أفتح قبل رأس السنة", en: "A brighter smile before New Year" },
+      subtitle: { ar: "جلسة تبييض في {clinic} بإشراف طبيب، وتعرف السعر قبل ما تبدأ. نتيجة مضمونة 100%.", en: "A whitening session at {clinic}, with the price before you start." },
+      button: "whatsapp", button_label: { ar: "كلمنا واتساب", en: "WhatsApp us" } } },
+    { type: "offer", content: { title: { ar: "خصم ديسمبر على التبييض", en: "December whitening discount" },
+      body: { ar: "العرض لحد آخر ديسمبر. احجز ميعادك وهنأكدلك على واتساب.", en: "Until the end of December. Book and we confirm on WhatsApp." }, until: "2026-12-31" } },
+    { type: "faq", content: { title: { ar: "أسئلة بتتسأل كتير", en: "Common questions" }, items: [
+      { question: { ar: "التبييض بيوجع؟", en: "Does whitening hurt?" }, answer: { ar: "ممكن حساسية بسيطة يوم أو اتنين، والطبيب هيشرحلك قبل الجلسة.", en: "Some sensitivity for a day or two; the doctor explains before the session." } },
+      { question: { ar: "الجلسة بتاخد قد إيه؟", en: "How long is a session?" }, answer: { ar: "حوالي ساعة.", en: "About an hour." } }] } },
+    { type: "booking", content: { title: { ar: "احجز جلستك", en: "Book your session" } } },
+    { type: "whatsapp", content: { label: { ar: "اسألنا على واتساب", en: "Ask us on WhatsApp" } } },
+    { type: "raw_html", content: { html: "<script>alert(1)</script>" } },
+  ],
+};
 
 const PORT = Number(process.env.PORT ?? 8787);
 const { site, pages } = siteFor(process.env.TEMPLATE ?? "dental");
@@ -18,6 +37,7 @@ const state = {
   pages: pages.map((p, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, slug: p.slug, kind: p.kind, title: p.title, position: i, draft: p.draft, rev: 1 })),
   media: [] as { file: string; url: string; type: string; bytes: number; width: number; height: number }[],
   consents: [] as Record<string, unknown>[],
+  quota: { day_used: 2, day_max: 10, month_used: 7, month_max: 40, left: 8 },
 };
 const files = new Map<string, { type: string; body: Uint8Array }>();
 
@@ -82,6 +102,23 @@ createServer(async (req, res) => {
     const row = { file, url: `/media/${file}`, type: img.type, bytes: img.bytes.length, width: img.width, height: img.height };
     state.media.unshift(row);
     return send(res, 201, row);
+  }
+  if (p === "/_admin/ai/quota") return send(res, 200, { quota: state.quota });
+  if (p === "/_admin/ai" && req.method === "POST") {
+    await new Promise((r) => setTimeout(r, 600));
+    state.quota.day_used++; state.quota.month_used++; state.quota.left--;
+    const langs = [state.site.default_lang, ...state.site.extra_langs];
+    if (b.action === "draft_page") {
+      const r = cleanAiDraft(structuredClone(AI_STUB), langs, b.kind);
+      return r.ok ? send(res, 200, { ok: true, ...r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
+    }
+    const texts = JSON.parse(JSON.stringify(b.section.content));
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(texts)) if (v && typeof v === "object" && !Array.isArray(v)) {
+      out[k] = Object.fromEntries(Object.entries(v as Record<string, string>).map(([l, x]) => [b.mode === "translate" ? b.to : l, b.mode === "shorten" ? x.split(/[.،,]/)[0] : x + " ✓"]));
+    }
+    const r = cleanAiSection({ content: out }, b.section, langs, b.mode, b.to);
+    return r.ok ? send(res, 200, { ok: true, section: r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
   }
   if (p === "/_admin/consents" && req.method === "GET") return send(res, 200, { consents: state.consents });
   if (p === "/_admin/consents" && req.method === "POST") {
