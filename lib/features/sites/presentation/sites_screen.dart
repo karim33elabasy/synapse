@@ -23,14 +23,20 @@ import 'package:synapse/core/widgets/app_kpi_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/sites_config.dart';
+import 'package:synapse/features/sites/presentation/manager/site_growth_cubit.dart';
 import 'package:synapse/features/sites/presentation/manager/sites_cubit.dart';
+import 'package:synapse/features/sites/presentation/widgets/site_ab_card.dart';
 import 'package:synapse/features/sites/presentation/widgets/site_problems.dart';
+import 'package:synapse/features/sites/presentation/widgets/site_qr_tab.dart';
+import 'package:synapse/features/sites/presentation/widgets/site_report_tab.dart';
+import 'package:synapse/features/sites/presentation/widgets/site_tracking_tab.dart';
 
 /// Settings › Websites (specs/024 US1, US4): no website yet → pick an address and a design; a website →
 /// its address, state, languages, Preview and Publish, versions and the last 30 days' numbers. Online only:
@@ -143,15 +149,95 @@ class _Body extends StatelessWidget {
                     SitesStrings.viewOnly.tr(),
                     style: context.type.caption.copyWith(color: c.textMuted),
                   ),
-                _AddressSection(s: s, site: site, online: online, o: o),
-                _LanguagesSection(s: s, site: site, o: o, online: online),
-                _NumbersSection(numbers: site.numbers, formState: site.formState),
-                _VersionsSection(s: s, site: site, o: o, online: online),
+                _SiteTabs(s: s, site: site, o: o, online: online),
               ],
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+enum _SiteTab { site, report, qr, tracking }
+
+/// The website's page is split in tabs (specs/024 US6): the address and versions, the results, the QR codes and the
+/// tracking. Reads of the growth tabs are made once by [SiteGrowthCubit]; a refusal of a write is shown above the tabs.
+class _SiteTabs extends StatefulWidget {
+  const _SiteTabs({required this.s, required this.site, required this.o, required this.online});
+
+  final SitesState s;
+  final Site site;
+  final SiteOverview o;
+  final bool online;
+
+  @override
+  State<_SiteTabs> createState() => _SiteTabsState();
+}
+
+class _SiteTabsState extends State<_SiteTabs> {
+  _SiteTab _tab = _SiteTab.site;
+
+  static String _label(_SiteTab t) => switch (t) {
+    _SiteTab.site => SitesStrings.tabSite,
+    _SiteTab.report => SitesStrings.tabReport,
+    _SiteTab.qr => SitesStrings.tabQr,
+    _SiteTab.tracking => SitesStrings.tabTracking,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final SitesState s = widget.s;
+    final Site site = widget.site;
+    final SiteOverview o = widget.o;
+    final bool online = widget.online;
+    final AppColors c = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s16,
+      children: <Widget>[
+        AppTabs<_SiteTab>(
+          key: const ValueKey<String>('sites_tabs'),
+          tabs: <AppTab<_SiteTab>>[
+            for (final _SiteTab t in _SiteTab.values)
+              AppTab<_SiteTab>(value: t, label: _label(t).tr()),
+          ],
+          value: _tab,
+          onChanged: (_SiteTab t) => setState(() => _tab = t),
+        ),
+        BlocConsumer<SiteGrowthCubit, SiteGrowthState>(
+          listenWhen: (SiteGrowthState a, SiteGrowthState b) =>
+              a.doneCount != b.doneCount && b.done != null,
+          listener: (BuildContext context, SiteGrowthState g) =>
+              AppToast.show(context, message: g.done!.tr(args: g.doneArgs)),
+          builder: (BuildContext context, SiteGrowthState g) {
+            final Failure? f = g.failure;
+            return f == null
+                ? const SizedBox.shrink()
+                : AppBanner(
+                    key: const ValueKey<String>('sites_growth_failure'),
+                    message: f.messageKey.tr(),
+                    icon: f is NeedsInternetFailure ? AppIcons.info : AppIcons.warning,
+                    fg: f is NeedsInternetFailure ? c.info : c.warning,
+                    bg: f is NeedsInternetFailure ? c.infoSoft : c.warningSoft,
+                  );
+          },
+        ),
+        ...switch (_tab) {
+          _SiteTab.site => <Widget>[
+            _AddressSection(s: s, site: site, online: online, o: o),
+            SiteAbCard(overview: o, online: online),
+            _LanguagesSection(s: s, site: site, o: o, online: online),
+            _NumbersSection(numbers: site.numbers, formState: site.formState),
+            _VersionsSection(s: s, site: site, o: o, online: online),
+          ],
+          _SiteTab.report => <Widget>[
+            SiteReportTab(siteUrl: site.url, onMakeQr: () => setState(() => _tab = _SiteTab.qr)),
+          ],
+          _SiteTab.qr => <Widget>[SiteQrTab(overview: o, online: online)],
+          _SiteTab.tracking => <Widget>[SiteTrackingTab(overview: o, online: online)],
+        },
+      ],
     );
   }
 }

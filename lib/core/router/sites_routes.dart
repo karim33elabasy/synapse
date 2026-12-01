@@ -11,6 +11,7 @@ import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 import 'package:synapse/features/sites/domain/editor_bridge.dart';
 import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
 import 'package:synapse/features/sites/presentation/editor_host.dart';
+import 'package:synapse/features/sites/presentation/manager/site_growth_cubit.dart';
 import 'package:synapse/features/sites/presentation/manager/sites_cubit.dart';
 import 'package:synapse/features/sites/presentation/sites_screen.dart';
 
@@ -41,27 +42,46 @@ List<RouteBase> sitesRoutes({
         }
         return page(
           s,
-          BlocProvider<SitesCubit>(
-            create: (BuildContext ctx) => SitesCubit(
-              member: lock ? member(c) : null,
-              loadUsecase: getIt(),
-              createUsecase: getIt(),
-              languagesUsecase: getIt(),
-              templateUsecase: getIt(),
-              previewUsecase: getIt(),
-              publishUsecase: getIt(),
-              rollbackUsecase: getIt(),
-              unpublishUsecase: getIt(),
-              editorUsecase: getIt(),
-              // The preview and the live website open inside the app (web view page with width
-              // presets); the page itself has "open in browser".
-              open: (Uri url, String titleKey) async =>
-                  ctx.mounted ? AppWebViewPage.open(ctx, url: url, title: titleKey.tr()) : true,
-              // The website editor (T039): full-screen in the app, the browser where there is no web view.
-              openEditor: (Uri url, String subdomain, EditorPublisher publish) async => ctx.mounted
-                  ? EditorHostPage.open(ctx, url: url, subdomain: subdomain, publish: publish)
-                  : EditorOpened.failed,
-            )..start(),
+          MultiBlocProvider(
+            providers: <BlocProvider<dynamic>>[
+              BlocProvider<SiteGrowthCubit>(
+                create: (BuildContext ctx) => SiteGrowthCubit(
+                  member: lock ? member(c) : null,
+                  reportUsecase: getIt(),
+                  qrListUsecase: getIt(),
+                  qrCreateUsecase: getIt(),
+                  qrRenameUsecase: getIt(),
+                  qrRetireUsecase: getIt(),
+                  variantCreateUsecase: getIt(),
+                  variantPickUsecase: getIt(),
+                  trackingUsecase: getIt(),
+                  pixelUsecase: getIt(),
+                )..start(),
+              ),
+              BlocProvider<SitesCubit>(
+                create: (BuildContext ctx) => SitesCubit(
+                  member: lock ? member(c) : null,
+                  loadUsecase: getIt(),
+                  createUsecase: getIt(),
+                  languagesUsecase: getIt(),
+                  templateUsecase: getIt(),
+                  previewUsecase: getIt(),
+                  publishUsecase: getIt(),
+                  rollbackUsecase: getIt(),
+                  unpublishUsecase: getIt(),
+                  editorUsecase: getIt(),
+                  // The preview and the live website open inside the app (web view page with width
+                  // presets); the page itself has "open in browser".
+                  open: (Uri url, String titleKey) async =>
+                      ctx.mounted ? AppWebViewPage.open(ctx, url: url, title: titleKey.tr()) : true,
+                  // The website editor (T039): full-screen in the app, the browser where there is no web view.
+                  openEditor: (Uri url, String subdomain, EditorPublisher publish) async =>
+                      ctx.mounted
+                      ? EditorHostPage.open(ctx, url: url, subdomain: subdomain, publish: publish)
+                      : EditorOpened.failed,
+                )..start(),
+              ),
+            ],
             child: const SitesScreen(),
           ),
         );
