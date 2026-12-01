@@ -41,6 +41,38 @@ is built for Meta's health restrictions; security is a first-class part of the s
 - **`docs/Master Plan.md` §13** (older design: block builder, offers and claim codes). Replaced by this spec; offer
   codes and redeeming at reception are not in this spec (see Out of Scope).
 
+## Clarifications
+
+### Session 2026-12-01
+
+Standing rule (owner): the product is not in production and all data is fake, so the right design is chosen even
+when it changes existing tables, the app schema or the sync config.
+
+- Q: Who picks and changes the subdomain? → A: any `sites.edit` holder picks it when the site is created; later
+  changes are platform-only (FR-021).
+- Q: Where does "not shown online" live? → A: a real synced flag on services and on doctors, from phase 1; no
+  per-site hidden list (FR-030).
+- Q: What is the "requested booking" task? → A: a new task kind `web_request`, shown on the desk to whoever holds
+  the booking permission (`appointments.manage`), with confirm / decline / call actions (FR-024).
+- Q: How do holds count? → A: by default a hold takes a real place for everyone; the maximum is counted per period
+  where the doctor works in periods, else per day; default expiry 24 hours. Hold on / off, how it counts
+  (`capacity` / `online_share` / `outside`), the maximum and the expiry are owner settings that inherit clinic →
+  branch → specialty → doctor like every booking policy (FR-029, FR-034a).
+- Q: Languages? → A: Arabic is the default of every site. A site has a default language plus optional extra
+  languages (English first, structure open for more): per-section translated content, a language switcher,
+  `hreflang`, fallback to the default language when a translation is missing, RTL / LTR per language. Empty
+  address, phone or logo blocks are hidden and never block publishing (FR-010a, FR-010b).
+- Q: Storage? → A: Cloudflare R2 only for everything in this spec (published files, images, uploads, form
+  attachments, AI assets); no Supabase Storage anywhere in 024. Moving the existing bill photos (bucket
+  `clinic-files`) to R2 is a separate later change (FR-020a).
+- Q: Limits and codes? → A: accepted: 5 per minute and 30 per day per IP, 3 per day per phone; one fixed WhatsApp
+  code per page in phase 1 and one per campaign in phase 2; a numeric `ad_id` address parameter is accepted
+  (SEC-010, FR-026, FR-024).
+- Q: Cloudflare? → A: the token has full edit rights when the build starts (Workers Routes, Turnstile, KV, SSL /
+  custom hostnames): the wildcard route `*.bondxtech.com/*` and Turnstile are in phase 1, with no interim.
+- Q: How is the build run? → A: orchestrated; tasks carry a model tier and phase 1 is grouped into work packages
+  (tasks.md).
+
 ## Baseline: what the app already has
 
 | Already in the app | Gap this spec closes |
@@ -335,8 +367,8 @@ Each is a story of its own when its phase is planned; listed here so the model i
 - **Publish fails half-way.** The live pointer moves only after every file of the new version is stored; a failed
   publish leaves the old version live.
 - **Visitor without JavaScript.** Content, hours, phone and WhatsApp links work; form and booking ask to enable it.
-- **Right-to-left and left-to-right.** Every section renders in Arabic and English; a site has a main language and an
-  optional second one.
+- **Right-to-left and left-to-right.** Every section renders in Arabic and English; a site has a default language and
+  optional extra languages (FR-010a).
 - **Period booking with estimated time.** The estimate uses the existing `estimate_times` logic and is shown as
   "about"; it is never promised as exact.
 - **Mixed policy doctor.** Online uses the fixed-time part only unless the owner chose «احجز دورك» for a period that
@@ -378,6 +410,14 @@ Each is a story of its own when its phase is planned; listed here so the model i
   needs the internet and the publish permission; rollback re-points the live site to an older version; at least the
   last 20 versions are kept.
 - **FR-010**: The Website screen MUST tell when live pages are behind the clinic's data or behind the draft.
+- **FR-010a**: Languages. A site has a default language (Arabic unless changed) and an ordered list of extra
+  languages (English first; the list of supported languages is data, open for more). Every text of a section is
+  stored per language. Each language is published under its own path (`/` for the default, `/<lang>/` for the
+  others) with its own direction (RTL / LTR), a language switcher on every page, and `hreflang` links between the
+  versions of a page. A text missing in a language falls back to the default language; clinic data falls back the
+  same way (a service with no English name shows its Arabic name).
+- **FR-010b**: A block whose clinic data is empty (address, phone, logo, map link, prices) is hidden. Missing clinic
+  data never blocks publishing.
 
 **Three ways to build**
 
@@ -410,8 +450,11 @@ Each is a story of its own when its phase is planned; listed here so the model i
   takedown purge or re-key the cache so the change is visible within 1 minute.
 - **FR-020**: Images are uploaded through a signed upload, re-encoded, resized to a fixed set of widths, stored in R2
   and served with long cache times.
+- **FR-020a**: Cloudflare R2 is the only file store of this spec: published files, images, uploads, form attachments
+  and AI assets. No Supabase Storage is used. The existing bill photos (Supabase bucket `clinic-files`) move to R2
+  as a separate later change, not part of phases 1–3.
 - **FR-021**: Subdomains: lower-case letters, digits and hyphens, 3–40 characters, unique, not on the reserved list,
-  chosen by the Synapse team in phase 1 (the owner may ask to change it).
+  chosen by any `sites.edit` holder when the site is created; a later change is platform-only (admin console).
 - **FR-022**: Custom domains (phase 4) use Cloudflare for SaaS custom hostnames; a domain is accepted only after
   ownership is proven, and is removed from the Worker's map when the site is deleted or the clinic leaves.
 
@@ -423,12 +466,15 @@ Each is a story of its own when its phase is planned; listed here so the model i
 - **FR-024**: An accepted submission MUST, in one server transaction: store the submission, find the contact by phone
   (016's matching) or create a lead, add a touch with channel `form` and the source (site, page, variant, utm_source /
   medium / campaign / content, `fbclid`, `gclid`, QR id, referrer host), raise the "form filled" event for the
-  engine, and create a "requested booking" task when the form asked for a booking.
+  engine, and create a task of the new kind `web_request` when the form asked for a booking. The task is shown on the desk
+  to whoever holds `appointments.manage`, with the actions confirm (opens booking for that person), decline (with a
+  reason) and call. A numeric `ad_id` address parameter, when present, is kept on the touch so the lead joins the
+  ad-to-cash report.
 - **FR-025**: First-touch rules of 016 / 018 MUST hold: a form touch becomes the first touch only when the person had
   none; later touches are kept as later touches.
 - **FR-026**: The WhatsApp button MUST open WhatsApp with a prefilled message that ends with a short tracking code;
-  when the first inbound message holds a valid code, the lead gets a touch for that page (and the visit's campaign
-  values, kept server-side under the code for 7 days). An unknown or old code is ignored, never an error.
+  when the first inbound message holds a valid code, the lead gets a touch for that page . Phase 1: one fixed code
+  per page. Phase 2: one code per campaign (the code names the page and the campaign). An unknown or old code is ignored, never an error.
 - **FR-027**: A QR code or short link per paper campaign: a name, a neutral code, a target page; scans and leads are
   counted per code.
 - **FR-028**: A lead from a form is a normal lead everywhere (Inbox, lists, tags, rules, reports). It becomes a
@@ -452,13 +498,16 @@ Each is a story of its own when its phase is planned; listed here so the model i
   | `online_who` | `all` / `new` / `existing` | `all` |
   | `online_show_prices` | true / false | false |
   | `online_request_hold` | true / false: a request holds a place as an appointment in the `requested` state | true |
-  | `online_hold_max` | most held places per doctor per day (or per period where the policy has periods); empty = no limit beyond capacity × share | empty |
-  | `online_hold_expire_min` | minutes after which an unconfirmed hold expires and frees the place | 1440 |
+  | `online_hold_counts` | `capacity` (a real place for everyone) / `online_share` (only reduces the online share; the desk may still fill the place) / `outside` (outside capacity) | `capacity` |
+  | `online_hold_max` | most held places per doctor, counted per period where the doctor works in periods, else per day; empty = no extra limit | empty |
+  | `online_hold_expire_min` | minutes after which an unconfirmed hold expires and frees the place | 1440 (24 hours) |
   | `online_no_show_limit` | no-shows in 90 days after which a phone gets request only; 0 = off | 2 |
   | `online_urgent` | true / false (with a daily limit and a catalog service for the fee) | false |
 
 - **FR-030**: Which doctors and services are offered online: a doctor is offered when their resolved `online_mode` is
-  not `off` and "shown online" is on; a service has its own "shown online" flag in the catalog.
+  not `off` and "shown online" is on; a service has its own "shown online" flag in the catalog. Both flags are
+  real synced columns from phase 1 (default on), edited in the doctor and service forms, and they also decide what
+  the site's doctors and services sections show.
 - **FR-031**: Five presets set several keys in one tap and stay editable after:
 
   | Preset | `online_mode` | `online_pick` | `online_confirm` | Fits doctor policy |
@@ -480,13 +529,15 @@ Each is a story of its own when its phase is planned; listed here so the model i
   `appointments` table, with source `website`, and MUST re-check everything at write time (never trust what the page
   showed). `request` mode is an owner setting (FR-034a).
 - **FR-034a**: **Requests hold a place by default.** With `online_request_hold` on (the default), a request creates
-  the lead and an appointment in a `requested` state that counts in capacity; reception confirms it (it becomes a
+  the lead and an appointment in a `requested` state that counts as `online_hold_counts` says (by default a real
+  place for everyone); reception confirms it (it becomes a
   normal booking) or declines it (the place is freed and the person stays a lead). The owner can turn holding off:
-  then a request is a lead + a reception task only, and holds nothing. `online_hold_max` limits the held places per
+  then a request is a lead + a `web_request` task only, and holds nothing. The four hold settings inherit clinic →
+  branch → specialty → doctor like every booking policy. `online_hold_max` limits the held places per
   doctor per day or period; a request above the limit is still accepted as a lead + task without a hold. A hold not
   confirmed within `online_hold_expire_min` expires by itself, frees the place, and leaves the lead and a task
   "request expired: call back". Every confirm, decline and expiry is audited. Phase 1 (before online booking
-  exists) records a request as a lead + task; holding arrives with phase 3.
+  exists) records a request as a lead + `web_request` task; holding arrives with phase 3.
 - **FR-035**: `online_confirm = wa_code`: the server sends a one-time code by WhatsApp to the typed phone; the
   booking is recorded only after the right code; codes are single use, 10 minutes, 3 tries, and limited per phone
   and per IP. The code is **off until the clinic turns it on** (no preset turns it on by itself).
@@ -593,7 +644,7 @@ Every requirement below must have at least one test or a recorded manual check b
 - **SEC-009**: Forms and booking require Cloudflare Turnstile (checked on the server), a honeypot field, and a
   time-to-submit check (too fast = refused silently).
 - **SEC-010**: Rate limits per IP, per phone and per site on every public write, with numbers kept as platform
-  settings; refused requests are counted, not stored in full.
+  settings (start: 5 per minute and 30 per day per IP, 3 per day per phone); refused requests are counted, not stored in full.
 - **SEC-011**: A monthly cap of submissions per clinic. At the cap the form closes (the page shows phone and
   WhatsApp instead) and only a platform admin reopens it; the Synapse team is alerted at 80% and at 100%.
 - **SEC-012**: A monthly cap of page views and of bandwidth per clinic; at 80% an alert; at 100% **the site stays
@@ -736,7 +787,7 @@ Every requirement below must have at least one test or a recorded manual check b
 
 | Phase | What is delivered | The owner can |
 |---|---|---|
-| 1 | Model, section library v1, renderer, 3 templates, Worker + R2, request form → lead, caps and security core, Website hub (list, preview, publish, rollback), admin console Sites | publish `elmagd.bondxtech.com` and get leads from it |
+| 1 | Model, languages, "shown online" flags, section library v1, renderer, 3 templates, Worker + R2 + wildcard route + Turnstile, request form → lead + `web_request` task, caps and security core, Website hub (list, preview, publish, rollback), admin console Sites | publish `elmagd.bondxtech.com` and get leads from it |
 | 2 | Drag-and-drop editor in the WebView, landing pages, QR, pixel + Conversions API, A / B, page report, AI drafts, save as template | build a campaign page and see what it earned |
 | 3 | Online booking settings and presets, slots, instant booking, WhatsApp code, no-show fallback, urgent visit | let patients book the way each doctor works |
 | 4 | Deposits, custom domains, Tech Provider, SEO articles, company site | — |

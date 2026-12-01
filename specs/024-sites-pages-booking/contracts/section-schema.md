@@ -11,7 +11,8 @@ Source of truth: `sites/src/schema.ts` (`validateSite`). The Worker refuses to r
 ```
 
 - At most 30 sections per page; ids unique, `^[a-z0-9]{1,12}$`.
-- Text is `{ar, en}`; each value a plain string within the field's limit. No HTML anywhere.
+- Text is a map by language code (`{"ar": "…", "en": "…"}`); keys must be the site's languages; each value a
+  plain string within the field's limit; a missing language falls back to the default one. No HTML anywhere.
 - Tokens allowed in text: `{clinic}`, `{phone}`, `{branch}`. Nothing else is expanded.
 - Links: `https:`, `tel:`, `mailto:`, `https://wa.me/…` only.
 - `settings.<breakpoint>`: `hidden` (bool), `space` (`s`/`m`/`l`), `text` (`s`/`m`/`l`), `cols` (1–4), `align`
@@ -39,10 +40,12 @@ Later: `testimonials`, `before_after`, `gallery` (phase 2, need images and conse
 
 `render(site, pages, data, opts) → { path, type, body }[]`
 
-- Output per language: `index.html`, `<slug>/index.html`, and `en/…` when a second language is set; shared
+- Output per language: the default at `/` (`index.html`, `<slug>/index.html`), every extra language under
+  `/<lang>/…`, each with `lang` and `dir`, a language switcher and `hreflang` (+ `x-default`) links; shared
   `assets/site.css`, `assets/form.js`. System font stack; no web font, no framework.
 - Every text goes through one escape function per context (HTML text, attribute, URL). JSON for the form script is
   a `data-*` attribute, never inline script.
+- A section whose clinic data is empty (address, phone, logo, map link) leaves that block out.
 - Same input → same bytes (no dates, no random values; codes and ids come from the input).
 - The Worker adds headers: CSP (`default-src 'none'; style-src 'self'; script-src 'self'
   https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; img-src 'self' data:;

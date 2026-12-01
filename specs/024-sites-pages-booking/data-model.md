@@ -11,9 +11,10 @@ All new tables: `org_id` + RLS, **not synced**, no member writes except through 
 | org_id | uuid → organizations | one live row per org (unique where `deleted_at is null`) |
 | subdomain | text | `^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$`, unique among all rows younger than 12 months after removal, not in `site_reserved_names` |
 | template_key | text → site_templates | |
-| lang / second_lang | text | `ar` / `en`; second may be null |
+| default_lang | text → site_languages | `ar` by default |
+| extra_langs | text[] | ordered, each in `site_languages`, none equal to the default; `en` first |
 | theme | jsonb | choices from the fixed set: `palette`, `font`, `corners`; brand colours from `organizations.brand` |
-| settings | jsonb | `show_prices` (false), `hidden_items[]`, `hidden_doctors[]`, `whatsapp` (E.164), `phone` |
+| settings | jsonb | `show_prices` (false), `whatsapp` (E.164), `phone` |
 | state | text | `draft` → `live` ⇄ `taken_down` (platform only) |
 | live_version | int null | number of the live `site_versions` row |
 | form_state | text | `open`, `closed_cap`, `closed_admin` |
@@ -24,7 +25,7 @@ All new tables: `org_id` + RLS, **not synced**, no member writes except through 
 ## site_pages
 
 `id`, `org_id`, `site_id`, `kind` (`home` / `page` / `landing`), `slug` (`''` for home; `^[a-z0-9-]{1,40}$`; no
-health words in slugs made by templates), `title` jsonb `{ar,en}`, `position`, `draft` jsonb (the section list,
+health words in slugs made by templates), `title` jsonb by language, `position`, `draft` jsonb (the section list,
 [contracts/section-schema.md](contracts/section-schema.md)), `draft_at`, `draft_by`. Unique (`site_id`, `slug`).
 
 ## site_versions (immutable)
@@ -59,6 +60,11 @@ pk (`site_id`, `page_slug`, `day`); `org_id`, `visits`, `form_opens`, `submissio
 `code` pk (`SP-XXXXXX`), `org_id`, `site_id`, `page_slug`, `created_at`. Phase 2 adds per-visit rows with `source`
 and `expires_at`.
 
+## site_languages (platform)
+
+`code` pk (`ar`, `en`; open for more), `dir` (`rtl` / `ltr`), `name` (own name, for the switcher), `position`,
+`is_active`.
+
 ## site_reserved_names (platform)
 
 `name` pk. Seed: `www`, `app`, `api`, `admin`, `mail`, `editor`, `cdn`, `login`, `status`, `sites`, `sites-api`,
@@ -90,14 +96,15 @@ decides the numbers.
 | `_engine_event_keys()` | `form_filled` | 1 |
 | `messages` | `after insert` trigger for page codes | 1 |
 | `contacts.source` | new value `form` (no constraint today) | 1 |
-| `booking_policy_settings` whitelist / resolver / setter | `online_*` keys incl. `online_request_hold`, `online_hold_max`, `online_hold_expire_min` | 3 |
+| `catalog_items`, `doctors` | `shown_online boolean not null default true` (synced: sync-config + local schema + forms); `doctors.name_i18n` | 1 |
+| `flow_tasks` | `kind` allows `web_request`; `data` jsonb (submission, page, doctor, service, day); outcome allows `declined`; read by `appointments.manage` holders (synced) | 1 |
+| `booking_policy_settings` whitelist / resolver / setter | `online_*` keys incl. `online_request_hold`, `online_hold_counts`, `online_hold_max`, `online_hold_expire_min` | 3 |
 | `appointments` | `source = website`; status `requested` (if missing); hold expiry job | 3 |
-| `catalog_items`, `doctors` | "shown online" flag (synced: sync-config + local schema) | 3 |
 | permissions | `booking.online_settings` | 3 |
 
 ## Phase 2–4 entities (outline)
 
-`site_images` (+ `site_consents`), `site_variants`, `site_qr_codes`, `site_ai_usage`, `site_editor_links` (one-time
+`site_images` (+ `site_consents`; files in R2 `media/<site>/…`, never Supabase Storage), `site_variants`, `site_qr_codes`, `site_ai_usage`, `site_editor_links` (one-time
 links), `site_pixels`; phase 3 `site_phone_codes` (hashes, 10 minutes); phase 4 `site_domains`.
 
 ## State

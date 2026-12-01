@@ -6,7 +6,9 @@
 |---|---|---|
 | `site_get(p_org)` → jsonb | `sites.view` | site, pages (title, slug, state), last 20 versions (number, who, when), form state, numbers of the last 30 days (visits, submissions, leads), `behind_data`, `behind_draft` |
 | `site_templates_list()` → rows | signed in | active templates (key, name, kind) |
-| `site_create(p_org, p_subdomain, p_template)` → uuid | `sites.edit` | makes the site and its pages from the template; refuses a reserved, taken or malformed name; audit |
+| `site_create(p_org, p_subdomain, p_template)` → uuid | `sites.edit` | makes the site and its pages from the template; the caller picks the subdomain here (later changes are platform-only); refuses a reserved, taken or malformed name; audit |
+| `site_set_languages(p_org, p_default, p_extra[])` | `sites.edit` | default and extra languages from `site_languages`; audit |
+| `web_request_done(p_task, p_outcome, p_note)` | `appointments.manage` | closes a `web_request` task: `booked` (confirmed), `declined` (reason needed), `reached`, `no_answer`, `wrong_number`; works offline through the normal task write as well |
 | `site_apply_template(p_org, p_template)` | `sites.edit` | replaces the drafts with the template's pages; audit |
 | `site_publish_begin(p_org, p_preview)` → jsonb | `sites.publish` (preview: `sites.view`) | drafts + `_site_data(org)` + next number + page codes; writes nothing |
 | `site_publish_commit(p_org, p_number, p_pages, p_data, p_files, p_bytes)` → jsonb | `sites.publish` | inserts the version (refuses a number that is not max + 1), sets `live_version`, `state = live`, `data_hash`; audit |
@@ -18,7 +20,7 @@ A refusal raises `not_allowed`, `needs_site`, `name_taken`, `name_reserved`, `na
 
 | Function | Does |
 |---|---|
-| `site_resolve(p_host)` → jsonb | `{slug, state, live_version, form}` or null. Host must be `<subdomain>.bondxtech.com` |
+| `site_resolve(p_host)` → jsonb | `{slug, state, live_version, form, langs}` or null. Host must be `<subdomain>.bondxtech.com` |
 | `site_form_submit(p_host, p_payload, p_ip_hash, p_ua)` → jsonb | see below |
 | `site_stats_add(p_rows)` | adds visit / form-open totals; rows name the host, never an org |
 
@@ -39,7 +41,7 @@ Payload (unknown keys dropped; any `org_id` / `site_id` ignored):
 | `fbclid`, `gclid` | ≤ 300; `ad_id` digits ≤ 30; `ref_host` ≤ 100 |
 
 Order: resolve host → site live and form open → validate → limits (IP per minute / day, phone per day, site per
-hour) → cap → contact (find or new lead) → touch → submission → event `form_filled` → task → stats. The submission
+hour) → cap → contact (find or new lead) → touch → submission → event `form_filled` → `web_request` task → stats. The submission
 that reaches the cap is accepted and closes the form (`closed_cap`, audit).
 
 Answers: `{"ok": true}` or `{"ok": false, "code": "closed" | "limited" | "invalid" | "not_found"}`. Refusals are
@@ -53,4 +55,4 @@ counted in `site_daily_stats.refused`, not stored.
 ## Phase 3 (outline)
 
 `site_slots(host, doctor, from, to)` (free / full only), `site_code_start(host, phone)`, `site_book(host, payload,
-code)`, `site_request_confirm(appointment)`, `site_request_decline(appointment, reason)`, `site_holds_expire()`.
+code)`, `site_request_confirm(appointment)`, `site_request_decline(appointment, reason)`, `site_holds_expire()`; holds follow `online_hold_counts`.

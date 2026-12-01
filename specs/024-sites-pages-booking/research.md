@@ -39,7 +39,7 @@ probes, 2026-12-01). Nothing was created.
   "Website", code prefix `WB-`, `contacts.source = 'form'`). Then one `ad_touches` row (`channel = 'form'`,
   `click_id` = `fbclid` or `gclid`, `ad_id` when the address carries a numeric `ad_id`, `headline` = page title,
   `source_type = 'page'`), first touch only when the person had none; one `events` row `form_filled`
-  (added to `_engine_event_keys()`); one `flow_tasks` row (`kind = 'call'`, "Website request: call back").
+  (added to `_engine_event_keys()`); one `flow_tasks` row of the new kind `web_request` (clarification 3) with the request in `data` (doctor, service, day, page), shown on the desk to `appointments.manage` holders with confirm / decline / call.
 - **Rationale**: `ad_touches.channel` already allows `form`; `flow_tasks` is the existing contact task; a new lead
   already raises `lead_created`, so the welcome flow works with no engine change.
 - **Open point**: the app must show `source = form` and the `form_filled` event without an "unknown" label
@@ -65,11 +65,10 @@ probes, 2026-12-01). Nothing was created.
 | Turnstile widgets | **no access** |
 | Workers KV | **no access** |
 
-- **Decision**: no KV (the pointer lives in R2). Wildcard `*.bondxtech.com/*` route + a proxied wildcard DNS record
-  need the token to gain **Zone › Workers Routes: Edit**; until then one Worker **custom domain** per site
-  (`elmagd.bondxtech.com`) or the `workers.dev` address (`/s/<slug>/…`, dev only). Turnstile needs **Account ›
-  Turnstile: Edit** (or the owner makes the widget and gives the two keys); until then the Worker runs with
-  honeypot, time check and limits, and refuses to call itself production-ready (a flag in `/_api/state`).
+- **Decision (after clarification 8)**: the token will hold full edit rights when the build starts. Phase 1 uses
+  the wildcard route `*.bondxtech.com/*` with a proxied wildcard DNS record, a Turnstile widget (required on every
+  form post), and a KV namespace for the hostname → live pointer. No custom-domain or `workers.dev` interim. The
+  apex and `www` (Pages project) stay untouched: the Worker answers 404 for them and for reserved names.
 - **Rate limit per IP**: the Workers rate-limit binding when the account accepts it; the SQL limits are the
   authority either way.
 
@@ -85,10 +84,24 @@ probes, 2026-12-01). Nothing was created.
 - **Decision**: SQL `_site_data(org)` builds the snapshot: clinic name, brand, branches (name, address, phone),
   active doctors (title, name, specialty), active services (name, `name_i18n`, specialty; price only when
   `sites.settings.show_prices`), and hours per branch and weekday derived from current `doctor_periods` (earliest
-  start, latest end). "Not shown online" lives in `sites.settings` (`hidden_items`, `hidden_doctors`) in phase 1;
-  the catalog flag of FR-030 arrives with phase 3 (it changes a synced table).
+  start, latest end). "Shown online" is a real synced column on `catalog_items` and `doctors` from phase 1
+  (clarification 2); the snapshot leaves out rows with the flag off. Names come per language with fallback to the
+  default language (`name_i18n`; doctors get `name_i18n` too).
 - **Elmagd today**: 1 branch (no address, no phone), 6 doctors, 20 services, no logo. The template must look right
   with missing address, phone and logo.
+
+## R8a. Languages (clarification 5)
+
+- **Decision**: `sites.default_lang` (`ar`) and `sites.extra_langs` (ordered, from the `site_languages` list:
+  `ar` RTL, `en` LTR; open for more rows). Section texts are maps by language code. The renderer emits one tree per
+  language, a switcher, `hreflang` + `x-default`, and falls back to the default language text by text. Empty
+  address, phone, logo and map blocks are left out; nothing about missing data blocks a publish.
+
+## R8b. Storage (clarification 6)
+
+- **Decision**: R2 only. Published files now; images, uploads, form attachments and AI assets under
+  `media/<site>/…` in phase 2 through Worker-signed uploads. No Supabase Storage in 024. Moving bill photos
+  (`clinic-files`) to R2 is a separate later task (T073).
 
 ## R9. Audit
 
@@ -96,7 +109,8 @@ probes, 2026-12-01). Nothing was created.
 
 ## R10. Request holds (phase 3)
 
-- **Decision**: keys `online_request_hold`, `online_hold_max`, `online_hold_expire_min` join the booking-policy
-  whitelist. A held request is an `appointments` row with status `requested` that counts in capacity; a scheduled
+- **Decision**: keys `online_request_hold` (true), `online_hold_counts` (`capacity` / `online_share` / `outside`,
+  default `capacity`), `online_hold_max` (per period where the doctor works in periods, else per day) and
+  `online_hold_expire_min` (1440) join the booking-policy whitelist and inherit clinic → branch → specialty → doctor. A held request is an `appointments` row with status `requested` that counts in capacity; a scheduled
   function expires it. Whether `requested` exists today as an appointment status is checked at the start of
   phase 3; if not, adding it changes a synced table and the desk queries (planned there).

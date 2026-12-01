@@ -26,8 +26,10 @@ PL/pgSQL (Postgres 15 on Supabase).
 PowerSync); Cloudflare Workers + R2 + Turnstile; esbuild to bundle the Worker (dev only, pinned). Phase 2 adds Puck
 (editor) and `flutter_inappwebview`. No runtime dependency in the renderer or the published page.
 
-**Storage**: Postgres (new `site_*` tables, org-scoped, RLS, **not synced**); Cloudflare R2 bucket
-`synapse-sites` (`sites/<slug>/<version>/…`, `sites/<slug>/_live.json`, `previews/<token>/…`).
+**Storage**: Postgres (new `site_*` tables, org-scoped, RLS, **not synced**; three synced changes, see Sync);
+Cloudflare R2 bucket `synapse-sites` is the **only** file store of this spec (`sites/<slug>/<version>/…`,
+`sites/<slug>/_live.json`, `previews/<token>/…`, later `media/<site>/…`). No Supabase Storage in 024; the
+existing bill photos (bucket `clinic-files`) move to R2 as a separate later change (tasks.md, T073).
 
 **Testing**: pgTAP for isolation and the public functions; `permission_matrix` (SQL + Dart); Deno tests for
 renderer escaping and schema; the abuse script of quickstart against the Worker. Few tests, on the risky parts
@@ -135,27 +137,32 @@ SYNAPSE desktop (hub)                                         Visitor's browser
 
 - **Renderer in the Worker** (changed from the earlier draft, see research R1): no R2 keys leave Cloudflare, and
   Supabase Edge Functions cannot serve HTML previews. Phase 2's editor imports the same module in the browser.
-- **Live pointer**: `sites/<slug>/_live.json` in R2 (`version`, `state`, `form`). The Worker reads it (short
-  in-memory cache), refreshes it from `site_resolve` in the background at most once a minute per site, so cap,
+- **Live pointer**: KV key `site:<slug>` (`version`, `state`, `form`, `langs`). The Worker reads it, and
+  refreshes it from `site_resolve` in the background at most once a minute per site, so cap,
   reopen and takedown reach the edge without a page view touching the database.
 - **Publish is two-step**: begin (permission check, drafts + data snapshot) → files stored → commit (new immutable
   version, pointer moved). A failed publish leaves the old version live.
-- **Sync**: no sites table is synced; `powersync/sync-config.yaml` does not change in phases 1–2. Leads, touches and
-  tasks made by a form ride the existing streams.
+- **Sync**: no sites table is synced. Phase 1 changes three synced tables, so `powersync/sync-config.yaml` and the
+  local schema change (the owner redeploys the sync config): `catalog_items.shown_online`, `doctors.shown_online`,
+  and `flow_tasks` (`kind = web_request`, `data`, outcome `declined`). Leads and touches ride the existing streams.
+- **Languages**: `sites.default_lang` + `sites.extra_langs[]`; every section text is a map by language; one output
+  tree per language (`/`, `/en/`), switcher, `hreflang`, fallback to the default language, direction per language.
+- **Cloudflare from phase 1**: wildcard route `*.bondxtech.com/*` + proxied wildcard DNS, Turnstile widget, KV
+  namespace `SITES_KV` for the hostname → live pointer (R2 keeps the files only). No interim addresses.
 
 ## Phases
 
 | Phase | Server | Edge / Cloudflare | App / console |
 |---|---|---|---|
-| 1 | `sites`, `site_pages`, `site_versions`, `site_templates`, `site_submissions`, `site_daily_stats`, `site_page_codes`, `site_reserved_names`, `site_audit`; member, public and platform functions; `sites.*` keys; pgTAP | `sites/` module (library v1, renderer, 3 templates), Worker + R2, `sites-public`, Turnstile, limits, caps, CSP; `elmagd.bondxtech.com` | Settings › «المواقع» (list, template, preview, publish, rollback, numbers); lead source shown; console Sites tab |
+| 1 | synced: `shown_online` on services and doctors, `flow_tasks` kind `web_request`; `sites`, `site_pages`, `site_versions`, `site_templates`, `site_submissions`, `site_daily_stats`, `site_page_codes`, `site_reserved_names`, `site_audit`; member, public and platform functions; `sites.*` keys; pgTAP | `sites/` module (library v1, renderer, 3 templates), Worker + R2, `sites-public`, Turnstile, limits, caps, CSP; `elmagd.bondxtech.com` | Settings › «المواقع» (list, template, languages, preview, publish, rollback, numbers); "shown online" switch in the doctor and service forms; `web_request` tasks on the desk (confirm / decline / call); lead source shown; console Sites tab |
 | 2 | Variants, QR codes, per-visit WhatsApp codes, images + consent, save-as-template, AI allowance, page report | Editor (Puck) + one-time link + signed uploads + AI; pixel + CAPI (`Contact`); A/B at the edge | WebView host and bridge; landing pages; page report; QR |
 | 3 | Online keys in the policy whitelist / resolver / setter (incl. request holds); `booking.online_settings`; `site_slots`, `site_code_start`, `site_book`; `appointments.source = website`, `requested` state, hold expiry; urgent | Booking widget; short cache for availability; code limits | Online booking settings + five presets; requests to confirm / decline on the desk; "Website" mark |
 | 4 | Deposits (after registration), custom hostnames, articles | Cloudflare for SaaS; payment webhooks | Company site |
 
 ## Risks to check early
 
-1. Cloudflare token lacks Workers Routes, Turnstile and KV (research R6): the wildcard route and the Turnstile
-   widget need the owner.
+1. The Cloudflare token must hold Workers Routes, Turnstile, KV and DNS edit when the build starts (the first
+   probe found the first three missing; the owner has agreed to grant them).
 2. Renderer giving byte-equal output in the Worker, Deno and (phase 2) the browser.
 3. WebView on Windows / Linux with the bridge: a one-day spike at the start of phase 2.
 4. Meta accepting `Contact` on a health-categorised dataset (first live account).
