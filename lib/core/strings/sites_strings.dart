@@ -70,4 +70,13 @@ abstract class SitesStrings {
   static const String numVisits = 'sites.num_visits';
   static const String numRequests = 'sites.num_requests';
   static const String numLeads = 'sites.num_leads';
+  static const String unpublish = 'sites.unpublish';
+  static const String unpublishTitle = 'sites.unpublish_title';
+  static const String unpublishBody = 'sites.unpublish_body';
+  static const String unpublished = 'sites.unpublished';
+  static const String numFormOpens = 'sites.num_form_opens';
+  static const String capTitle = 'sites.cap_title';
+  static const String capOf = 'sites.cap_of';
+  static const String capNone = 'sites.cap_none';
+  static const String capHelp = 'sites.cap_help';
 }

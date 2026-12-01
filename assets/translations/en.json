@@ -8754,6 +8754,15 @@
     "numbers_title": "Last 30 days",
     "num_visits": "Visits",
     "num_requests": "Requests",
-    "num_leads": "New leads"
+    "num_leads": "New leads",
+    "unpublish": "Unpublish",
+    "unpublish_title": "Take the website offline?",
+    "unpublish_body": "Within a minute visitors see a \"not available\" page and the form stops taking requests. Your versions stay: publish or go back to a version to bring the website back.",
+    "unpublished": "The website is offline",
+    "num_form_opens": "Form opens",
+    "cap_title": "Requests this month",
+    "cap_of": "{} of {}",
+    "cap_none": "No monthly limit",
+    "cap_help": "When the monthly limit is reached the form closes until next month and visitors are asked to call or write on WhatsApp. The Synapse team can raise the limit."
   }
 }

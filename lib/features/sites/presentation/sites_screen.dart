@@ -143,7 +143,7 @@ class _Body extends StatelessWidget {
                   ),
                 _AddressSection(s: s, site: site, online: online, o: o),
                 _LanguagesSection(s: s, site: site, o: o, online: online),
-                _NumbersSection(numbers: site.numbers),
+                _NumbersSection(numbers: site.numbers, formState: site.formState),
                 _VersionsSection(s: s, site: site, o: o, online: online),
               ],
             ],
@@ -154,7 +154,8 @@ class _Body extends StatelessWidget {
   }
 }
 
-/// A design as a card: its name and one line about it. [selected] gets the primary border.
+/// A design as a card: its name and one line about it (the server's line, else the app's own). [selected] gets
+/// the primary border.
 class _TemplateCard extends StatelessWidget {
   const _TemplateCard({required this.template, required this.selected, required this.onPressed});
 
@@ -162,7 +163,10 @@ class _TemplateCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onPressed;
 
-  static String describe(SiteTemplate t) => switch (t.key) {
+  static String describe(SiteTemplate t, String lang) =>
+      t.descriptionIn(lang) ?? _localLine(t).tr();
+
+  static String _localLine(SiteTemplate t) => switch (t.key) {
     'general' => SitesStrings.tplGeneral,
     'dental' => SitesStrings.tplDental,
     'landing_offer' => SitesStrings.tplLanding,
@@ -202,7 +206,10 @@ class _TemplateCard extends StatelessWidget {
                     template.nameIn(context.locale.languageCode),
                     style: t.bodyStrong.copyWith(color: c.textPrimary),
                   ),
-                  Text(describe(template).tr(), style: t.caption.copyWith(color: c.textSecondary)),
+                  Text(
+                    describe(template, context.locale.languageCode),
+                    style: t.caption.copyWith(color: c.textSecondary),
+                  ),
                 ],
               ),
             ),
@@ -399,6 +406,20 @@ class _AddressSection extends StatelessWidget {
     }
   }
 
+  Future<void> _unpublish(BuildContext context, SitesCubit cubit) async {
+    final bool ok = await showAppConfirm(
+      context,
+      title: SitesStrings.unpublishTitle.tr(),
+      body: SitesStrings.unpublishBody.tr(),
+      confirmLabel: SitesStrings.unpublish.tr(),
+      cancelLabel: CommonStrings.cancel.tr(),
+      danger: true,
+    );
+    if (ok) {
+      await cubit.unpublish();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final SitesCubit cubit = context.read<SitesCubit>();
@@ -519,6 +540,18 @@ class _AddressSection extends StatelessWidget {
                       : null,
                   disabledReason: online ? null : hint,
                 ),
+              if (o.canPublish && site.state == SiteState.live)
+                AppButton(
+                  key: const ValueKey<String>('sites_unpublish'),
+                  label: SitesStrings.unpublish.tr(),
+                  variant: AppButtonVariant.ghost,
+                  icon: AppIcons.eyeOff,
+                  isLoading: s.busy == SitesBusy.unpublish,
+                  onPressed: online && idle && o.asOf == null
+                      ? () => _unpublish(context, cubit)
+                      : null,
+                  disabledReason: online ? null : hint,
+                ),
             ],
           ),
         ],
@@ -576,30 +609,86 @@ class _LanguagesSection extends StatelessWidget {
 }
 
 class _NumbersSection extends StatelessWidget {
-  const _NumbersSection({required this.numbers});
+  const _NumbersSection({required this.numbers, required this.formState});
 
   final SiteNumbers numbers;
+  final SiteFormState formState;
 
   @override
   Widget build(BuildContext context) {
     final NumberFormat f = NumberFormat.decimalPattern(context.locale.languageCode);
+    final AppColors c = context.colors;
+    final int? cap = numbers.cap;
+    final double? share = numbers.capShare;
+    final Color tone = share == null || share < 0.8
+        ? c.primary
+        : share < 1
+        ? c.warning
+        : c.danger;
     return AppSection(
       key: const ValueKey<String>('sites_numbers'),
       title: SitesStrings.numbersTitle.tr(),
       icon: AppIcons.reports,
-      child: Wrap(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s12,
-        runSpacing: AppSizes.s12,
         children: <Widget>[
-          for (final (String, int) n in <(String, int)>[
-            (SitesStrings.numVisits, numbers.visits),
-            (SitesStrings.numRequests, numbers.requests),
-            (SitesStrings.numLeads, numbers.leads),
-          ])
-            SizedBox(
-              width: 200,
-              child: AppKpiTile(label: n.$1.tr(), value: f.format(n.$2)),
+          Wrap(
+            spacing: AppSizes.s12,
+            runSpacing: AppSizes.s12,
+            children: <Widget>[
+              for (final (String, int) n in <(String, int)>[
+                (SitesStrings.numVisits, numbers.visits),
+                (SitesStrings.numFormOpens, numbers.formOpens),
+                (SitesStrings.numRequests, numbers.requests),
+                (SitesStrings.numLeads, numbers.leads),
+              ])
+                SizedBox(
+                  width: 200,
+                  child: AppKpiTile(label: n.$1.tr(), value: f.format(n.$2)),
+                ),
+            ],
+          ),
+          SizedBox(
+            width: 412,
+            child: AppKpiTile(
+              key: const ValueKey<String>('sites_cap'),
+              label: SitesStrings.capTitle.tr(),
+              help: SitesStrings.capHelp.tr(),
+              value: cap == null
+                  ? f.format(numbers.monthRequests)
+                  : SitesStrings.capOf.tr(
+                      args: <String>[f.format(numbers.monthRequests), f.format(cap)],
+                    ),
+              footer: share == null
+                  ? Text(
+                      SitesStrings.capNone.tr(),
+                      style: context.type.caption.copyWith(color: c.textMuted),
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      spacing: AppSizes.s4,
+                      children: <Widget>[
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppSizes.rMd),
+                          child: LinearProgressIndicator(
+                            key: const ValueKey<String>('sites_cap_meter'),
+                            value: share,
+                            minHeight: 8,
+                            color: tone,
+                            backgroundColor: c.surfaceSunken,
+                            semanticsLabel: SitesStrings.capTitle.tr(),
+                          ),
+                        ),
+                        if (formState == SiteFormState.closedCap)
+                          Text(
+                            SitesStrings.formClosedCap.tr(),
+                            style: context.type.caption.copyWith(color: c.warning),
+                          ),
+                      ],
+                    ),
             ),
+          ),
         ],
       ),
     );

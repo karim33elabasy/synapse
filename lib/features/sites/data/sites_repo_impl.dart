@@ -109,6 +109,12 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
     () async => _published(await _admin(subdomain, 'rollback', number: number)),
   );
 
+  @override
+  Future<Either<Failure, Unit>> unpublish({required String subdomain}) => execute<Unit>(() async {
+    await _admin(subdomain, 'unpublish');
+    return unit;
+  });
+
   Future<Map<String, dynamic>> _admin(String subdomain, String action, {int? number}) =>
       remote.admin(
         memberId: identity.memberId,
@@ -163,6 +169,10 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
                 if (e.value is String) e.key: e.value as String,
             },
             kind: (t['kind'] as String?) ?? '',
+            descriptions: <String, String>{
+              for (final MapEntry<String, dynamic> e in _map(t['description']).entries)
+                if (e.value is String) e.key: e.value as String,
+            },
           ),
       ],
       canEdit: raw['can_edit'] == true,
@@ -202,8 +212,11 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
           : const <SiteVersion>[],
       numbers: SiteNumbers(
         visits: _int(n['visits']),
+        formOpens: _int(n['form_opens']),
         requests: _int(n['submissions']),
         leads: _int(n['leads']),
+        monthRequests: _int(n['month_submissions']),
+        cap: n['cap'] == null ? null : _int(n['cap']),
       ),
       behindData: raw['behind_data'] == true,
       behindDraft: raw['behind_draft'] == true,

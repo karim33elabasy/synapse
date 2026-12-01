@@ -13,7 +13,7 @@ import 'package:synapse/features/sites/domain/sites_config.dart';
 import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
 
 /// What the screen is busy with (one thing at a time).
-enum SitesBusy { load, create, languages, template, preview, publish, rollback }
+enum SitesBusy { load, create, languages, template, preview, publish, rollback, unpublish }
 
 class SitesState extends Equatable {
   const SitesState({
@@ -73,6 +73,7 @@ class SitesCubit extends Cubit<SitesState> {
     required this.previewUsecase,
     required this.publishUsecase,
     required this.rollbackUsecase,
+    required this.unpublishUsecase,
     required this.open,
   }) : super(const SitesState());
 
@@ -84,6 +85,7 @@ class SitesCubit extends Cubit<SitesState> {
   final PreviewSiteUsecase previewUsecase;
   final PublishSiteUsecase publishUsecase;
   final RollbackSiteUsecase rollbackUsecase;
+  final UnpublishSiteUsecase unpublishUsecase;
 
   /// Opens an address in the browser (`url_launcher`); false when it could not.
   final Future<bool> Function(Uri url) open;
@@ -230,6 +232,19 @@ class SitesCubit extends Cubit<SitesState> {
         params: RollbackSiteParams(subdomain: sub, number: number),
       ),
       (SitePublished p) => _done(SitesStrings.rolledBack, <String>['${p.number}']),
+    );
+  }
+
+  /// Takes the website offline (the screen asks first); the versions stay.
+  Future<void> unpublish() {
+    final String? sub = _subdomain;
+    if (sub == null) {
+      return Future<void>.value();
+    }
+    return _act<Unit>(
+      SitesBusy.unpublish,
+      () => unpublishUsecase(params: sub),
+      (_) => _done(SitesStrings.unpublished),
     );
   }
 

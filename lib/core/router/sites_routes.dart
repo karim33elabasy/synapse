@@ -56,6 +56,7 @@ List<RouteBase> sitesRoutes({
               previewUsecase: getIt(),
               publishUsecase: getIt(),
               rollbackUsecase: getIt(),
+              unpublishUsecase: getIt(),
               open: _openInBrowser,
             )..start(),
             child: const SitesScreen(),

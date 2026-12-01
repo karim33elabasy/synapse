@@ -28,4 +28,7 @@ abstract class SitesRepo {
 
   /// `POST /_admin/rollback`.
   Future<Either<Failure, SitePublished>> rollback({required String subdomain, required int number});
+
+  /// `POST /_admin/unpublish`: the website goes offline (back to draft); its versions stay.
+  Future<Either<Failure, Unit>> unpublish({required String subdomain});
 }

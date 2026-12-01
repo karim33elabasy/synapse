@@ -7248,3 +7248,12 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sites.num_visits` | الزيارات | Visits |
 | `sites.num_requests` | الطلبات | Requests |
 | `sites.num_leads` | ليد جديد | New leads |
+| `sites.unpublish` | وقف النشر | Unpublish |
+| `sites.unpublish_title` | توقف الموقع عن الظهور؟ | Take the website offline? |
+| `sites.unpublish_body` | خلال دقيقة الزوار هيشوفوا صفحة "غير متاح" والاستمارة هتبطّل تستقبل طلبات. النسخ بتفضل محفوظة: انشر أو ارجع لنسخة عشان الموقع يرجع. | Within a minute visitors see a "not available" page and the form stops taking requests. Your versions stay: publish or go back to a version to bring the website back. |
+| `sites.unpublished` | الموقع وقف عن الظهور | The website is offline |
+| `sites.num_form_opens` | فتح الاستمارة | Form opens |
+| `sites.cap_title` | طلبات الشهر ده | Requests this month |
+| `sites.cap_of` | {} من {} | {} of {} |
+| `sites.cap_none` | مفيش حد شهري | No monthly limit |
+| `sites.cap_help` | لما الطلبات توصل للحد الشهري الاستمارة بتتقفل لحد الشهر الجاي، والزوار بيتطلب منهم يتصلوا أو يكتبوا على واتساب. فريق Synapse يقدر يرفع الحد. | When the monthly limit is reached the form closes until next month and visitors are asked to call or write on WhatsApp. The Synapse team can raise the limit. |

@@ -10,7 +10,7 @@ import 'package:synapse/features/sites/domain/sites_config.dart';
 
 /// The online part of Settings › Websites, made with the working member's own session: the member
 /// functions of the database (`site_get`, `site_create`, ...) and the Worker's admin API
-/// (`POST https://<subdomain>.<root domain>/_admin/{preview|publish|rollback}` with the member's access
+/// (`POST https://<subdomain>.<root domain>/_admin/{preview|publish|rollback|unpublish}` with the member's access
 /// token). Every method throws; no connection or a long wait reads as [NeedsInternetException], a refusal as
 /// a [Failure] with its short code.
 abstract class SitesRemote {
@@ -43,7 +43,8 @@ abstract class SitesRemote {
     required String template,
   });
 
-  /// `POST /_admin/<action>`; [number] is the version of a rollback. Answers the Worker's JSON.
+  /// `POST /_admin/<action>` (`preview`, `publish`, `rollback`, `unpublish`); [number] is the version of a
+  /// rollback. Answers the Worker's JSON.
   Future<Map<String, dynamic>> admin({
     required String memberId,
     required String orgId,

@@ -93,6 +93,18 @@ class PublishSiteUsecase extends MainUsecase<SitePublished, String> {
       _guard(member, Permission.sitesPublish, () => repo.publish(subdomain: params));
 }
 
+/// Needs `sites.publish`; [params] is the site's subdomain.
+class UnpublishSiteUsecase extends MainUsecase<Unit, String> {
+  const UnpublishSiteUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required String params}) =>
+      _guard(member, Permission.sitesPublish, () => repo.unpublish(subdomain: params));
+}
+
 class RollbackSiteParams {
   const RollbackSiteParams({required this.subdomain, required this.number});
 

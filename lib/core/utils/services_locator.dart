@@ -686,6 +686,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => PreviewSiteUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => PublishSiteUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => RollbackSiteUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => UnpublishSiteUsecase(repo: getIt(), member: workingMember));
   // The Inbox (specs/016 US1): local reads, online sending, media on request.
   getIt.registerLazySingleton<InboxRepo>(
     () => InboxRepoImpl(
