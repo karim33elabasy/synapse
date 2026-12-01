@@ -145,4 +145,13 @@ abstract class SitesStrings {
   /// The key that says [code] in plain words, or null when this app does not know the code.
   static String? problemKey(String code) =>
       problemCodes.contains(code) ? 'sites.problem.$code' : null;
+  static const String editSite = 'sites.edit_site';
+  static const String editorTitle = 'sites.editor_title';
+  static const String errLimited = 'sites.err_limited';
+  static const String editorInBrowser = 'sites.editor_in_browser';
+  static const String editorNoView = 'sites.editor_no_view';
+  static const String editorLeaveTitle = 'sites.editor_leave_title';
+  static const String editorLeaveBody = 'sites.editor_leave_body';
+  static const String editorLeave = 'sites.editor_leave';
+  static const String editorStay = 'sites.editor_stay';
 }

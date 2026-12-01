@@ -513,6 +513,57 @@
    ]
   },
   {
+   "key": "att_doctor_arrival",
+   "trigger": "attention:doctor_arrival",
+   "subject": "item",
+   "title": "desk.do_now.doctor_arrival",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.doctor_arrival",
+     "hint": "guide.hints.att_doctor_arrival",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_web_request",
+   "trigger": "attention:web_request",
+   "subject": "item",
+   "title": "desk.web_request.line",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.web_request.line",
+     "hint": "guide.hints.att_web_request",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
+   "key": "att_confirm_today",
+   "trigger": "attention:confirm_today",
+   "subject": "item",
+   "title": "desk.do_now.confirm_today",
+   "urgency": 3,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.confirm_today",
+     "hint": "guide.hints.att_confirm_today",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
    "key": "att_complete_on_arrival",
    "trigger": "attention:complete_on_arrival",
    "subject": "item",

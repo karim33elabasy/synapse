@@ -2416,7 +2416,8 @@
       "desk": "At the desk",
       "phone": "By phone",
       "from": "Came through:",
-      "whatsapp": "WhatsApp"
+      "whatsapp": "WhatsApp",
+      "website": "From the website"
     },
     "patient": {
       "title": "Appointments",
@@ -5315,7 +5316,10 @@
       "att_update_number": "Messages do not reach this number. Ask for a new number and change it on the profile.",
       "att_send_by_hand": "Open WhatsApp on this PC, send the message, then say it was sent.",
       "att_flow_call": "Phone the person, then press \"Call done…\" and choose what came of it. The flow continues from your answer.",
-      "att_check_rating": "Open the conversation and read it: the AI was not sure how ready this person is."
+      "att_check_rating": "Open the conversation and read it: the AI was not sure how ready this person is.",
+      "att_doctor_arrival": "Say whether the doctor has come, so the day starts on time.",
+      "att_web_request": "Someone asked for a time on the website. Book them in, or decline.",
+      "att_confirm_today": "Today's booking is not confirmed yet; a call cuts no-shows."
     },
     "close": {
       "waiting_title": "{} patients are still waiting",
@@ -8987,7 +8991,16 @@
       "no_home": "The website needs exactly one home page.",
       "bad_slug": "The page address is not valid.",
       "duplicate_slug": "Two pages have the same address."
-    }
+    },
+    "edit_site": "Edit website",
+    "editor_title": "Website editor",
+    "err_limited": "Too many tries. Wait a few minutes, then try again.",
+    "editor_in_browser": "The editor opened in your browser. Publish from this app when you finish.",
+    "editor_no_view": "This PC can't show the editor here. Open it in your browser; publishing is done from this app.",
+    "editor_leave_title": "Leave without saving?",
+    "editor_leave_body": "The last change may not be saved.",
+    "editor_leave": "Leave",
+    "editor_stay": "Stay"
   },
   "web": {
     "reload": "Reload",

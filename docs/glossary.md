@@ -7501,3 +7501,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.timeline.t_requested` | طلب من الموقع | Website request |
 | `patients.timeline.t_request_declined` | الطلب اترفض | Request declined |
 | `patients.timeline.t_request_expired` | الطلب انتهى | Request expired |
+| `sites.edit_site` | تعديل الموقع | Edit website |
+| `sites.editor_title` | محرر الموقع | Website editor |
+| `sites.err_limited` | محاولات كتير. استنى كام دقيقة وجرب تاني. | Too many tries. Wait a few minutes, then try again. |
+| `sites.editor_in_browser` | المحرر اتفتح في المتصفح. النشر بيتم من البرنامج ده لما تخلص. | The editor opened in your browser. Publish from this app when you finish. |
+| `sites.editor_no_view` | الجهاز ده مش بيعرض المحرر هنا. افتحه في المتصفح، والنشر بيتم من البرنامج. | This PC can't show the editor here. Open it in your browser; publishing is done from this app. |
+| `sites.editor_leave_title` | تخرج من غير حفظ؟ | Leave without saving? |
+| `sites.editor_leave_body` | آخر تعديل ممكن ما يتحفظش. | The last change may not be saved. |
+| `sites.editor_leave` | اخرج | Leave |
+| `sites.editor_stay` | خليك | Stay |
+| `booking.source.website` | من الموقع | From the website |
+| `guide.hints.att_doctor_arrival` | قولي لو الدكتور وصل، عشان اليوم يبدأ في ميعاده. | Say whether the doctor has come, so the day starts on time. |
+| `guide.hints.att_web_request` | حد طلب ميعاد من الموقع. احجزيله أو اعتذري. | Someone asked for a time on the website. Book them in, or decline. |
+| `guide.hints.att_confirm_today` | حجز النهارده لسه ما اتأكدش، والمكالمة بتقلل الغياب. | Today's booking is not confirmed yet; a call cuts no-shows. |

@@ -179,4 +179,7 @@ abstract class GuideStrings {
   static const String hintAttSendByHand = 'guide.hints.att_send_by_hand';
   static const String hintAttFlowCall = 'guide.hints.att_flow_call';
   static const String hintAttCheckRating = 'guide.hints.att_check_rating';
+  static const String hintAttDoctorArrival = 'guide.hints.att_doctor_arrival';
+  static const String hintAttWebRequest = 'guide.hints.att_web_request';
+  static const String hintAttConfirmToday = 'guide.hints.att_confirm_today';
 }

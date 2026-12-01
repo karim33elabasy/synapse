@@ -338,4 +338,5 @@ abstract class BookingStrings {
   static const String storyRequestConfirmed = 'booking.story.request_confirmed';
   static const String storyRequestDeclined = 'booking.story.request_declined';
   static const String storyRequestExpired = 'booking.story.request_expired';
+  static const String sourceWebsite = 'booking.source.website';
 }
