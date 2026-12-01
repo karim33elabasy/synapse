@@ -109,7 +109,7 @@ streams:
       - SELECT id, org_id, flow_id, version_no, first_step_id, published_at, note, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM flow_versions WHERE org_id IN my_org
       - SELECT id, org_id, version_id, step_key, sort, kind, next_step_id, else_step_id, method, fallback1, fallback2, template_id, session_template_id, not_after_minutes, not_after_anchor, wait_kind, wait_minutes, wait_event, wait_max_minutes, wait_at_minute, condition, tag_id, tag_action, tag_days, stage, subject_item_id, task_title_en, task_title_ar, task_role_id, notify_role_id, notify_member_id, notify_text_en, notify_text_ar, split_percent, target_flow_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM flow_steps WHERE org_id IN my_org
       - SELECT id, org_id, key, name_en, name_ar, description_en, description_ar, department_id, sub_specialty, owner, priority, state, event_key, event_item_id, conditions, actions, backfill_days, activation_problem, fired_30d, last_fired_at, preset_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM rules WHERE org_id IN my_org
-      - SELECT id, org_id, run_id, send_id, rule_id, contact_id, kind, title_en, title_ar, note, role_id, due_at, status, outcome, outcome_note, done_by, done_at, flow_id, suggestion_key, data, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM flow_tasks WHERE org_id IN my_org AND is_recent
+      - SELECT id, org_id, run_id, send_id, rule_id, contact_id, kind, title_en, title_ar, note, role_id, due_at, status, outcome, outcome_note, done_by, done_at, flow_id, suggestion_key, data, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM flow_tasks WHERE org_id IN my_org AND is_recent AND kind != 'web_request'
       # Spec 018: the ad connection's state and the account names, currencies and zones for Settings > Ads. No money,
       # no token (the token is in Vault; ad_secrets, ad_pull_runs and ad_outcomes never leave the server).
       - SELECT id, org_id, mode, state, broken_reason, dataset_id, dataset_name, page_id, send_outcomes, send_outcomes_at, send_outcomes_by, test_mode, blocked_events, sample_variant, token_expires_at, spend_updated_at, last_pull_at, last_pull_state, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM ad_settings WHERE org_id IN my_org
@@ -134,6 +134,15 @@ streams:
       alerts_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'patients.alerts.view' = 1
     queries:
       - SELECT id, org_id, contact_id, kind, text, recorded_at, recheck_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contact_alerts WHERE org_id IN alerts_org
+
+  # Spec 024: requests made on the clinic's website (name, phone, wished day) only reach the devices of members who
+  # may book (appointments.manage, compared with = 1 like the inbox stream).
+  web_requests:
+    auto_subscribe: true
+    with:
+      booking_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'appointments.manage' = 1
+    queries:
+      - SELECT id, org_id, run_id, send_id, rule_id, contact_id, kind, title_en, title_ar, note, role_id, due_at, status, outcome, outcome_note, done_by, done_at, flow_id, suggestion_key, data, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM flow_tasks WHERE org_id IN booking_org AND is_recent AND kind = 'web_request'
 
   # Spec 016: the inbox, only for roles holding inbox.view. Conversations and messages of the last 30 days
   # (is_recent is cleared by growth_nightly); older messages are fetched online with messages_before().

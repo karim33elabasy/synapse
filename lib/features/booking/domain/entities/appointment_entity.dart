@@ -21,7 +21,10 @@ enum AppointmentSource {
   desk('desk'),
   phone('phone'),
   landingPage('landing_page'),
-  whatsapp('whatsapp');
+  whatsapp('whatsapp'),
+
+  /// A request or booking made on the clinic's website (specs/024).
+  website('website');
 
   const AppointmentSource(this.value);
   final String value;

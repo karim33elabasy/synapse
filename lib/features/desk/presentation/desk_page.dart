@@ -694,7 +694,7 @@ class _DeskPageState extends State<DeskPage> {
         ),
         doctorId: w.doctorId,
         day: future ? wished : null,
-        source: AppointmentSource.landingPage,
+        source: AppointmentSource.website,
         onBooked: (_) => unawaited(_cubit.recordOutcome(item, MessageOutcome.booked)),
       ),
     );
