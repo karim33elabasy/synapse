@@ -1,0 +1,14 @@
+{
+  "name": "synapse-sites",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Clinic sites: section library, renderer, form script and the Cloudflare Worker (spec 024)",
+  "type": "module",
+  "scripts": {
+    "build:client": "node src/client/build.mjs",
+    "test": "deno test test/"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

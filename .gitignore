@@ -68,3 +68,7 @@ android/key.properties
 android/upload-keystore.jks
 *.jks
 *.keystore
+
+# Sites module (spec 024)
+sites/node_modules
+sites/dist

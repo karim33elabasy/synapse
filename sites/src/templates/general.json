@@ -1,0 +1,246 @@
+{
+  "key": "general",
+  "name": {
+    "ar": "عيادة عامة",
+    "en": "General clinic"
+  },
+  "kind": "clinic",
+  "vertical": null,
+  "position": 1,
+  "theme": {
+    "palette": "teal",
+    "font": "sans",
+    "corners": "soft",
+    "style": "classic"
+  },
+  "pages": [
+    {
+      "slug": "",
+      "kind": "home",
+      "title": {
+        "ar": "الرئيسية",
+        "en": "Home"
+      },
+      "draft": {
+        "v": 1,
+        "sections": [
+          {
+            "id": "s1",
+            "type": "hero",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "رعاية طبية تثق بها في {clinic}",
+                "en": "Care you can trust at {clinic}"
+              },
+              "subtitle": {
+                "ar": "أطباء متخصصون ومواعيد واضحة. اطلب موعدك في دقيقة، وسنتصل بك لتأكيده.",
+                "en": "Specialist doctors and clear hours. Request a visit in a minute and we call you to confirm it."
+              },
+              "button": "form",
+              "button_label": {
+                "ar": "اطلب موعدًا",
+                "en": "Request a visit"
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "type": "text",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "عن العيادة",
+                "en": "About us"
+              },
+              "body": {
+                "ar": "في {clinic} نهتم بأن تفهم حالتك وخطة علاجك قبل أي خطوة. نستقبلك في موعدك، ونشرح لك بهدوء، ونتابع معك بعد الزيارة.",
+                "en": "At {clinic} we make sure you understand your condition and your plan before any step. We see you on time, explain calmly and follow up after your visit."
+              }
+            }
+          },
+          {
+            "id": "s3",
+            "type": "services",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "خدماتنا",
+                "en": "Our services"
+              },
+              "intro": {
+                "ar": "كل ما نقدمه في مكان واحد.",
+                "en": "Everything we offer, in one place."
+              },
+              "items": "all",
+              "group_by_specialty": true
+            }
+          },
+          {
+            "id": "s4",
+            "type": "doctors",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "أطباؤنا",
+                "en": "Our doctors"
+              },
+              "items": "all"
+            }
+          },
+          {
+            "id": "s5",
+            "type": "hours",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "المواعيد والفروع",
+                "en": "Hours and branches"
+              },
+              "show_map_link": true
+            }
+          },
+          {
+            "id": "s6",
+            "type": "faq",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "أسئلة شائعة",
+                "en": "Common questions"
+              },
+              "items": [
+                {
+                  "question": {
+                    "ar": "هل أحتاج إلى موعد مسبق؟",
+                    "en": "Do I need an appointment?"
+                  },
+                  "answer": {
+                    "ar": "نفضّل الموعد المسبق حتى لا تنتظر. أرسل الطلب من النموذج وسنتصل بك لتحديد الوقت.",
+                    "en": "We prefer appointments so you do not wait. Send the form and we will call you to set a time."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "كيف أعرف موعدي؟",
+                    "en": "How do I know my time?"
+                  },
+                  "answer": {
+                    "ar": "بعد إرسال الطلب تتصل بك العيادة أو تراسلك على واتساب لتأكيد اليوم والساعة.",
+                    "en": "After you send the request, the clinic calls you or writes on WhatsApp to confirm the day and time."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "هل يمكنني تغيير الموعد؟",
+                    "en": "Can I change my visit?"
+                  },
+                  "answer": {
+                    "ar": "نعم، اتصل بنا قبل الموعد بوقت كافٍ وسنرتب لك موعدًا آخر.",
+                    "en": "Yes. Call us early enough and we will find you another time."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "ماذا أحضر معي؟",
+                    "en": "What should I bring?"
+                  },
+                  "answer": {
+                    "ar": "بطاقة الهوية وأي تحاليل أو أشعة أو أدوية سابقة إن وجدت.",
+                    "en": "Your ID and any previous tests, scans or medicines, if you have them."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "s7",
+            "type": "form",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "اطلب موعدًا",
+                "en": "Request a visit"
+              },
+              "intro": {
+                "ar": "اكتب اسمك ورقمك، وسنتصل بك لتأكيد الموعد.",
+                "en": "Leave your name and number and we will call you to confirm."
+              },
+              "ask_doctor": true,
+              "ask_service": true,
+              "ask_day": true,
+              "button": {
+                "ar": "إرسال الطلب",
+                "en": "Send request"
+              },
+              "consent": "consent.v1"
+            }
+          },
+          {
+            "id": "s8",
+            "type": "contact",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "نحن في خدمتك",
+                "en": "We are here to help"
+              },
+              "call": true,
+              "directions": true
+            }
+          },
+          {
+            "id": "s9",
+            "type": "footer",
+            "version": 1,
+            "content": {
+              "text": {
+                "ar": "نستقبلكم بمواعيد مسبقة، ونرد على الطلبات في أوقات العمل.",
+                "en": "Visits by appointment. We answer requests during opening hours."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "slug": "privacy",
+      "kind": "page",
+      "title": {
+        "ar": "سياسة الخصوصية",
+        "en": "Privacy policy"
+      },
+      "draft": {
+        "v": 1,
+        "sections": [
+          {
+            "id": "p1",
+            "type": "text",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "سياسة الخصوصية",
+                "en": "Privacy policy"
+              },
+              "body": {
+                "ar": "تحترم {clinic} خصوصيتك. نجمع من هذا الموقع فقط ما تكتبه في نموذج الطلب: الاسم ورقم الهاتف، ومعهما الطبيب أو الخدمة أو اليوم والملاحظة إن اخترت كتابتها.\n\nنستخدم هذه البيانات للتواصل معك بخصوص طلبك فقط، ولا نبيعها ولا نشاركها مع أي جهة إعلانية. لا يطلب الموقع أي معلومات طبية.\n\nيحتفظ النظام بعنوان الاتصال الخاص بجهازك في صورة مشفّرة لمدة لا تزيد على ثلاثين يومًا لحماية النموذج من الإساءة، ثم يُحذف.\n\nلتعديل بياناتك أو حذفها اتصل بنا على {phone}.",
+                "en": "{clinic} respects your privacy. This site collects only what you type in the request form: your name and phone number, and the doctor, service, day or note if you choose to add them.\n\nWe use this data only to contact you about your request. We do not sell it or share it with advertisers. The site never asks for medical information.\n\nTo protect the form from abuse, a scrambled form of your connection address is kept for at most thirty days and then deleted.\n\nTo change or delete your data, call us on {phone}."
+              }
+            }
+          },
+          {
+            "id": "p2",
+            "type": "footer",
+            "version": 1,
+            "content": {
+              "text": {
+                "ar": "نستقبلكم بمواعيد مسبقة، ونرد على الطلبات في أوقات العمل.",
+                "en": "Visits by appointment. We answer requests during opening hours."
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

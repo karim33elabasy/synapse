@@ -1,0 +1,257 @@
+{
+  "key": "dental",
+  "name": {
+    "ar": "عيادة أسنان",
+    "en": "Dental clinic"
+  },
+  "kind": "clinic",
+  "vertical": "dental",
+  "position": 2,
+  "theme": {
+    "palette": "blue",
+    "font": "rounded",
+    "corners": "round",
+    "style": "bold"
+  },
+  "pages": [
+    {
+      "slug": "",
+      "kind": "home",
+      "title": {
+        "ar": "الرئيسية",
+        "en": "Home"
+      },
+      "draft": {
+        "v": 1,
+        "sections": [
+          {
+            "id": "s1",
+            "type": "hero",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "ابتسامتك تبدأ من هنا",
+                "en": "Your smile starts here"
+              },
+              "subtitle": {
+                "ar": "علاج أسنان بلا خوف في {clinic}: فحص دقيق، خطة واضحة، وسعر تعرفه قبل البدء.",
+                "en": "Calm dental care at {clinic}: a careful check-up, a clear plan and a price you know before we start."
+              },
+              "button": "form",
+              "button_label": {
+                "ar": "احجز فحصك",
+                "en": "Book a check-up"
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "type": "services",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "علاجات الأسنان",
+                "en": "Dental treatments"
+              },
+              "intro": {
+                "ar": "من التنظيف الدوري إلى الزراعة والتقويم.",
+                "en": "From regular cleaning to implants and braces."
+              },
+              "items": "all",
+              "group_by_specialty": false
+            }
+          },
+          {
+            "id": "s3",
+            "type": "text",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "زيارتك الأولى",
+                "en": "Your first visit"
+              },
+              "body": {
+                "ar": "نبدأ بفحص كامل وصورة للأسنان عند الحاجة.\n\nثم نشرح لك الخيارات والتكلفة والمدة، وتختار ما يناسبك دون ضغط.\n\nوبعد العلاج نتابع معك حتى تطمئن.",
+                "en": "We start with a full check-up and an X-ray when needed.\n\nThen we explain the options, the cost and the time, and you choose with no pressure.\n\nAfter treatment we follow up until you are comfortable."
+              }
+            },
+            "settings": {
+              "desktop": {
+                "align": "center"
+              }
+            }
+          },
+          {
+            "id": "s4",
+            "type": "doctors",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "فريق الأطباء",
+                "en": "Meet the dentists"
+              },
+              "items": "all"
+            }
+          },
+          {
+            "id": "s5",
+            "type": "faq",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "أسئلة عن علاج الأسنان",
+                "en": "Questions about dental care"
+              },
+              "items": [
+                {
+                  "question": {
+                    "ar": "هل العلاج مؤلم؟",
+                    "en": "Does treatment hurt?"
+                  },
+                  "answer": {
+                    "ar": "نستخدم التخدير الموضعي عند الحاجة، ونتوقف متى طلبت ذلك. معظم المرضى يشعرون براحة أكثر مما توقعوا.",
+                    "en": "We use local anaesthetic when needed and stop whenever you ask. Most patients find it easier than they expected."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "كم مرة أحتاج إلى تنظيف الأسنان؟",
+                    "en": "How often should I have a cleaning?"
+                  },
+                  "answer": {
+                    "ar": "مرة كل ستة أشهر لمعظم الناس، أو كما يرى طبيبك.",
+                    "en": "Every six months for most people, or as your dentist advises."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "هل أعرف التكلفة قبل البدء؟",
+                    "en": "Will I know the cost first?"
+                  },
+                  "answer": {
+                    "ar": "نعم، تعرف الخطة والتكلفة بعد الفحص وقبل أي علاج.",
+                    "en": "Yes. You get the plan and the cost after the check-up, before any treatment."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "هل تستقبلون الأطفال؟",
+                    "en": "Do you see children?"
+                  },
+                  "answer": {
+                    "ar": "نعم، ونهتم بأن تكون الزيارة الأولى للطفل هادئة ومريحة.",
+                    "en": "Yes, and we make a child's first visit calm and friendly."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "s6",
+            "type": "hours",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "المواعيد والفروع",
+                "en": "Hours and branches"
+              },
+              "show_map_link": true
+            }
+          },
+          {
+            "id": "s7",
+            "type": "form",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "احجز فحصك",
+                "en": "Book a check-up"
+              },
+              "intro": {
+                "ar": "اختر الخدمة واليوم المناسب، وسنتصل بك لتأكيد الموعد.",
+                "en": "Pick a service and a day, and we will call you to confirm."
+              },
+              "ask_doctor": true,
+              "ask_service": true,
+              "ask_day": true,
+              "button": {
+                "ar": "أرسل الطلب",
+                "en": "Send request"
+              },
+              "consent": "consent.v1"
+            }
+          },
+          {
+            "id": "s8",
+            "type": "whatsapp",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "سؤال سريع؟ راسلنا على واتساب",
+                "en": "A quick question? Message us on WhatsApp"
+              },
+              "label": {
+                "ar": "راسلنا الآن",
+                "en": "Message us"
+              },
+              "text": {
+                "ar": "مرحبًا، أريد الاستفسار عن موعد.",
+                "en": "Hello, I would like to ask about a visit."
+              }
+            }
+          },
+          {
+            "id": "s9",
+            "type": "footer",
+            "version": 1,
+            "content": {
+              "text": {
+                "ar": "عيادة أسنان بمواعيد مسبقة. التعقيم والراحة أولًا.",
+                "en": "Dental care by appointment. Sterile, calm and on time."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "slug": "privacy",
+      "kind": "page",
+      "title": {
+        "ar": "سياسة الخصوصية",
+        "en": "Privacy policy"
+      },
+      "draft": {
+        "v": 1,
+        "sections": [
+          {
+            "id": "p1",
+            "type": "text",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "سياسة الخصوصية",
+                "en": "Privacy policy"
+              },
+              "body": {
+                "ar": "تحترم {clinic} خصوصيتك. نجمع من هذا الموقع فقط ما تكتبه في نموذج الطلب: الاسم ورقم الهاتف، ومعهما الطبيب أو الخدمة أو اليوم والملاحظة إن اخترت كتابتها.\n\nنستخدم هذه البيانات للتواصل معك بخصوص طلبك فقط، ولا نبيعها ولا نشاركها مع أي جهة إعلانية. لا يطلب الموقع أي معلومات طبية.\n\nيحتفظ النظام بعنوان الاتصال الخاص بجهازك في صورة مشفّرة لمدة لا تزيد على ثلاثين يومًا لحماية النموذج من الإساءة، ثم يُحذف.\n\nلتعديل بياناتك أو حذفها اتصل بنا على {phone}.",
+                "en": "{clinic} respects your privacy. This site collects only what you type in the request form: your name and phone number, and the doctor, service, day or note if you choose to add them.\n\nWe use this data only to contact you about your request. We do not sell it or share it with advertisers. The site never asks for medical information.\n\nTo protect the form from abuse, a scrambled form of your connection address is kept for at most thirty days and then deleted.\n\nTo change or delete your data, call us on {phone}."
+              }
+            }
+          },
+          {
+            "id": "p2",
+            "type": "footer",
+            "version": 1,
+            "content": {
+              "text": {
+                "ar": "عيادة أسنان بمواعيد مسبقة. التعقيم والراحة أولًا.",
+                "en": "Dental care by appointment. Sterile, calm and on time."
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

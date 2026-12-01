@@ -1,0 +1,23 @@
+# Worker `synapse-sites` (spec 024, contracts/worker-http.md). No secrets in this file:
+# SITES_SECRET, TURNSTILE_SECRET and IP_SALT are set with `wrangler secret put` on the deploy machine.
+name = "synapse-sites"
+main = "index.ts"
+compatibility_date = "2026-11-01"
+
+routes = [
+  { pattern = "*.bondxtech.com/*", zone_name = "bondxtech.com" }
+]
+
+[[r2_buckets]]
+binding = "SITES"
+bucket_name = "synapse-sites"
+
+[[kv_namespaces]]
+binding = "SITES_KV"
+id = "" # filled in by WP3 (T002) after the namespace is created
+
+[vars]
+ROOT_DOMAIN = "bondxtech.com"
+SUPABASE_URL = ""        # filled in by WP3
+SUPABASE_ANON_KEY = ""   # publishable key, filled in by WP3
+TURNSTILE_SITE_KEY = ""  # public site key, filled in by WP3

@@ -1,0 +1,247 @@
+{
+  "key": "landing_offer",
+  "name": {
+    "ar": "صفحة عرض",
+    "en": "Offer landing page"
+  },
+  "kind": "landing",
+  "vertical": null,
+  "position": 3,
+  "theme": {
+    "palette": "coral",
+    "font": "serif",
+    "corners": "square",
+    "style": "landing"
+  },
+  "pages": [
+    {
+      "slug": "",
+      "kind": "landing",
+      "title": {
+        "ar": "عرض خاص",
+        "en": "Special offer"
+      },
+      "draft": {
+        "v": 1,
+        "sections": [
+          {
+            "id": "s1",
+            "type": "hero",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "زيارتك الأولى في {clinic} بسعر خاص",
+                "en": "Your first visit at {clinic}, at a special price"
+              },
+              "subtitle": {
+                "ar": "احجز الآن واحصل على كشف وخطة علاج واضحة. الأماكن محدودة كل يوم.",
+                "en": "Book now for a check-up and a clear treatment plan. Places are limited each day."
+              },
+              "button": "form",
+              "button_label": {
+                "ar": "احجز مكانك",
+                "en": "Claim your place"
+              }
+            }
+          },
+          {
+            "id": "s2",
+            "type": "offer",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "خصم ٢٠٪ على الكشف الأول",
+                "en": "20% off your first visit"
+              },
+              "body": {
+                "ar": "للمرضى الجدد عند الحجز من هذه الصفحة. نتصل بك لتأكيد الموعد خلال ساعات العمل.",
+                "en": "For new patients who book from this page. We call you to confirm during opening hours."
+              },
+              "note": {
+                "ar": "لا يُجمع مع عروض أخرى.",
+                "en": "Cannot be combined with other offers."
+              }
+            }
+          },
+          {
+            "id": "s3",
+            "type": "form",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "احجز مكانك الآن",
+                "en": "Claim your place now"
+              },
+              "intro": {
+                "ar": "اسمك ورقمك فقط، والباقي علينا.",
+                "en": "Just your name and number. We do the rest."
+              },
+              "ask_doctor": false,
+              "ask_service": true,
+              "ask_day": true,
+              "button": {
+                "ar": "احجز الآن",
+                "en": "Book now"
+              },
+              "consent": "consent.v1"
+            }
+          },
+          {
+            "id": "s4",
+            "type": "services",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "ما الذي نقدمه",
+                "en": "What we offer"
+              },
+              "items": "all",
+              "group_by_specialty": false
+            },
+            "settings": {
+              "mobile": {
+                "hidden": true
+              }
+            }
+          },
+          {
+            "id": "s5",
+            "type": "doctors",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "من سيستقبلك",
+                "en": "Who will see you"
+              },
+              "items": "all"
+            }
+          },
+          {
+            "id": "s6",
+            "type": "faq",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "قبل أن تحجز",
+                "en": "Before you book"
+              },
+              "items": [
+                {
+                  "question": {
+                    "ar": "من يستحق العرض؟",
+                    "en": "Who can use the offer?"
+                  },
+                  "answer": {
+                    "ar": "كل مريض جديد يحجز من هذه الصفحة.",
+                    "en": "Every new patient who books from this page."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "متى سأعرف موعدي؟",
+                    "en": "When will I know my time?"
+                  },
+                  "answer": {
+                    "ar": "نتصل بك خلال ساعات العمل لتأكيد اليوم والساعة.",
+                    "en": "We call you during opening hours to confirm the day and time."
+                  }
+                },
+                {
+                  "question": {
+                    "ar": "هل أدفع شيئًا الآن؟",
+                    "en": "Do I pay anything now?"
+                  },
+                  "answer": {
+                    "ar": "لا، الدفع في العيادة يوم الزيارة.",
+                    "en": "No. You pay at the clinic on the day of your visit."
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "s7",
+            "type": "whatsapp",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "تفضّل واتساب؟",
+                "en": "Prefer WhatsApp?"
+              },
+              "label": {
+                "ar": "احجز عبر واتساب",
+                "en": "Book on WhatsApp"
+              },
+              "text": {
+                "ar": "مرحبًا، أريد حجز العرض.",
+                "en": "Hello, I would like to book the offer."
+              }
+            }
+          },
+          {
+            "id": "s8",
+            "type": "hours",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "أين نحن",
+                "en": "Where to find us"
+              },
+              "show_map_link": true
+            }
+          },
+          {
+            "id": "s9",
+            "type": "footer",
+            "version": 1,
+            "content": {
+              "text": {
+                "ar": "العرض لفترة محدودة ويخضع لتقييم الطبيب.",
+                "en": "Limited-time offer, subject to the doctor's assessment."
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "slug": "privacy",
+      "kind": "page",
+      "title": {
+        "ar": "سياسة الخصوصية",
+        "en": "Privacy policy"
+      },
+      "draft": {
+        "v": 1,
+        "sections": [
+          {
+            "id": "p1",
+            "type": "text",
+            "version": 1,
+            "content": {
+              "title": {
+                "ar": "سياسة الخصوصية",
+                "en": "Privacy policy"
+              },
+              "body": {
+                "ar": "تحترم {clinic} خصوصيتك. نجمع من هذا الموقع فقط ما تكتبه في نموذج الطلب: الاسم ورقم الهاتف، ومعهما الطبيب أو الخدمة أو اليوم والملاحظة إن اخترت كتابتها.\n\nنستخدم هذه البيانات للتواصل معك بخصوص طلبك فقط، ولا نبيعها ولا نشاركها مع أي جهة إعلانية. لا يطلب الموقع أي معلومات طبية.\n\nيحتفظ النظام بعنوان الاتصال الخاص بجهازك في صورة مشفّرة لمدة لا تزيد على ثلاثين يومًا لحماية النموذج من الإساءة، ثم يُحذف.\n\nلتعديل بياناتك أو حذفها اتصل بنا على {phone}.",
+                "en": "{clinic} respects your privacy. This site collects only what you type in the request form: your name and phone number, and the doctor, service, day or note if you choose to add them.\n\nWe use this data only to contact you about your request. We do not sell it or share it with advertisers. The site never asks for medical information.\n\nTo protect the form from abuse, a scrambled form of your connection address is kept for at most thirty days and then deleted.\n\nTo change or delete your data, call us on {phone}."
+              }
+            }
+          },
+          {
+            "id": "p2",
+            "type": "footer",
+            "version": 1,
+            "content": {
+              "text": {
+                "ar": "العرض لفترة محدودة ويخضع لتقييم الطبيب.",
+                "en": "Limited-time offer, subject to the doctor's assessment."
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
