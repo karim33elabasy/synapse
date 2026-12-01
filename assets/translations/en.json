@@ -3961,6 +3961,10 @@
       "settings": {
         "title": "Change booking policies",
         "hint": "Set how booking works for the clinic, a branch, a department or a doctor."
+      },
+      "online_settings": {
+        "title": "Change online booking",
+        "hint": "Choose how patients book from the website: the way, places and requests."
       }
     },
     "room": {
@@ -4634,7 +4638,9 @@
       "book": "Book",
       "decline": "Decline",
       "decline_title": "Decline this request?",
-      "reason": "Reason (at least 3 letters)"
+      "reason": "Reason (at least 3 letters)",
+      "held": "Holds a place: {}",
+      "confirm": "Confirm"
     }
   },
   "room": {
@@ -4684,7 +4690,21 @@
       "estimate_times": "Tell an estimated time",
       "walk_in_cutoff_min": "Last walk-in before the doctor leaves (minutes)",
       "confirm_bookings": "Confirm bookings by phone",
-      "attendance_check": "Check the doctor arrived"
+      "attendance_check": "Check the doctor arrived",
+      "online_mode": "Booking from the website",
+      "online_pick": "What the patient picks",
+      "online_cap": "Online places per slot or period",
+      "online_share_pct": "Share open online (%)",
+      "online_confirm": "Confirmation",
+      "online_ahead_days": "How far ahead (days)",
+      "online_min_notice_min": "Minimum notice (minutes)",
+      "online_who": "Who can book",
+      "online_show_prices": "Show prices",
+      "online_request_hold": "A request holds a place",
+      "online_hold_counts": "A held place counts",
+      "online_hold_max": "Most held places",
+      "online_hold_expire_min": "A held place ends after (minutes)",
+      "online_no_show_limit": "No-shows before request only"
     },
     "policy": {
       "fixed_time": "Patients get a time",
@@ -4727,7 +4747,21 @@
       "estimate_times": "For a period or a number: when the booking is saved, the sheet shows the patient's estimated time, worked out from the period start and the slot length. Example: the 4th patient of a 7:00 evening with 15-minute slots hears «about 7:45».",
       "walk_in_cutoff_min": "Walk-ins stop this many minutes before the doctor's day ends, so the doctor is not kept late. Reception can still add one with «Add anyway» when the doctor agrees. 0 means walk-ins are taken until the end.",
       "confirm_bookings": "Whether reception phones this doctor's patients to confirm their bookings. «The day before»: from midday the Desk lists tomorrow's bookings still not confirmed. «Same morning»: the Desk lists today's bookings before the doctor's first period. «No»: nobody is asked to call.",
-      "attendance_check": "Each working day, an hour before the doctor's first period, the Desk shows a card «Did Dr X arrive?». Reception taps «Arrived», «Will be late…» or «Not coming». If the doctor has not arrived by the start, the card turns urgent."
+      "attendance_check": "Each working day, an hour before the doctor's first period, the Desk shows a card «Did Dr X arrive?». Reception taps «Arrived», «Will be late…» or «Not coming». If the doctor has not arrived by the start, the card turns urgent.",
+      "online_mode": "Off: the website takes no bookings. Request: reception confirms each one. At once: booked right away.",
+      "online_pick": "What the patient chooses on the website before sending.",
+      "online_cap": "Most online bookings in one slot or period. No limit: the share below decides.",
+      "online_share_pct": "The rest stays for phone and desk bookings.",
+      "online_confirm": "WhatsApp code: the patient types a code sent by WhatsApp before the booking counts. Off until you turn it on.",
+      "online_ahead_days": "The furthest day a patient can book online.",
+      "online_min_notice_min": "No online booking closer than this to the time.",
+      "online_who": "Anyone else sends a request instead.",
+      "online_show_prices": "Shows each service's price on the website.",
+      "online_request_hold": "The place stays taken until reception confirms or declines, or the time runs out.",
+      "online_hold_counts": "Real place: nobody else takes it. Online share: the desk may still fill it. Outside: it takes no place.",
+      "online_hold_max": "Per period where the doctor works in periods, else per day. More requests still arrive, without holding.",
+      "online_hold_expire_min": "If nobody confirms by then, the place is freed and reception gets a call-back task.",
+      "online_no_show_limit": "A phone with this many no-shows in 90 days can only send a request. 0 = off."
     },
     "order": {
       "line": "Doctor, then Department, then Branch, then Institution: the most specific level that sets a value wins.",
@@ -4758,12 +4792,39 @@
       "estimate_times": "Used when a period or a number is booked: the estimated time is shown.",
       "walk_in_cutoff_min": "Used when a walk-in is added near the end of the doctor's day.",
       "confirm_bookings": "Used in Reception's «Do now» list: the calls to confirm bookings.",
-      "attendance_check": "Used on the Desk: a card per doctor to confirm they arrived."
+      "attendance_check": "Used on the Desk: a card per doctor to confirm they arrived.",
+      "online": "Used by the booking on your website."
     },
     "confirm": {
       "day_before": "The day before",
       "same_day": "Same morning",
       "none": "No"
+    },
+    "online_mode": {
+      "off": "Off",
+      "request": "Request",
+      "instant": "At once"
+    },
+    "online_pick": {
+      "day": "A day",
+      "day_period": "Day and period",
+      "exact_time": "Exact time",
+      "queue_number": "Queue number"
+    },
+    "online_confirm": {
+      "reception": "By reception",
+      "instant": "At once",
+      "wa_code": "WhatsApp code"
+    },
+    "online_who": {
+      "all": "Everyone",
+      "new": "New patients",
+      "existing": "Our patients"
+    },
+    "online_hold_counts": {
+      "capacity": "As a real place",
+      "online_share": "From the online share",
+      "outside": "Outside the count"
     }
   },
   "conflict": {
@@ -8927,5 +8988,58 @@
     "load_failed_body": "Check the internet, then reload.",
     "runtime_missing": "Windows needs Microsoft Edge WebView2 to show pages inside the app. You can open the page in the browser instead.",
     "browser_failed": "Could not open the browser."
+  },
+  "online_booking": {
+    "title": "Online booking",
+    "intro": "How patients book from your website. Pick one way, then change any detail below.",
+    "read_only": "You can see these. Changing them needs «Change online booking».",
+    "now": "Now: {}",
+    "own_mix": "Your own mix",
+    "patient_sees": "Patient sees: {}",
+    "preset": {
+      "request": {
+        "name": "Ask, we call you",
+        "desc": "Picks a day and leaves a phone; reception confirms.",
+        "sees": "A day and a phone number"
+      },
+      "exact_time": {
+        "name": "Book your time",
+        "desc": "Picks a free time; booked at once.",
+        "sees": "Free times of each day"
+      },
+      "queue": {
+        "name": "Book your turn",
+        "desc": "Picks a day and a period; gets a number and a rough time.",
+        "sees": "Periods with free places"
+      },
+      "day": {
+        "name": "Book a day only",
+        "desc": "Picks a day; comes during working hours.",
+        "sees": "Days with free places"
+      },
+      "walk_in": {
+        "name": "Walk in, no booking",
+        "desc": "Nothing to book; just come.",
+        "sees": "Hours and the WhatsApp button"
+      }
+    },
+    "misfit": {
+      "title": "Does not fit this doctor",
+      "no_times": "This doctor books by period, without clock times.",
+      "needs_time": "This doctor books by clock time.",
+      "walk_in": "This doctor takes walk-ins only.",
+      "pick": "Ways that fit:",
+      "fallback": "The website uses «{}» for this doctor instead.",
+      "some": "Does not fit {} doctors",
+      "list": "These doctors book another way; the website uses what fits each one:"
+    },
+    "apply": "Apply",
+    "saved": "Online booking saved",
+    "group": {
+      "way": "How they book",
+      "places": "Places and days",
+      "holds": "Requests",
+      "other": "Other"
+    }
   }
 }

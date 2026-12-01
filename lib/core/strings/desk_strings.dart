@@ -169,4 +169,6 @@ abstract class DeskStrings {
   static const String deskWebRequestDecline = 'desk.web_request.decline';
   static const String deskWebRequestDeclineTitle = 'desk.web_request.decline_title';
   static const String deskWebRequestReason = 'desk.web_request.reason';
+  static const String deskWebRequestHeld = 'desk.web_request.held';
+  static const String deskWebRequestConfirm = 'desk.web_request.confirm';
 }

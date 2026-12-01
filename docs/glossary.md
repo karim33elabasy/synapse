@@ -7406,3 +7406,87 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sync.next.device` | الجهاز ده اتشال من العيادة. اطلبي من صاحب العيادة يسجّله تاني وبعدين اعملي الشغل تاني. | This PC was removed from the clinic. Ask the clinic owner to register it again, then redo the work. |
 | `sync.next.clock` | ظبّطي التاريخ والوقت على الجهاز ده وجرّبي تاني. | Set the right date and time on this PC, then try again. |
 | `sync.next.generic` | جرّبي تاني. لو لسه بيفشل، ابعتي الكود للدعم، أو شيلي ده لو التعديل مش لازم. | Try again. If it keeps failing, give the code to support, or dismiss this if the change is not needed. |
+| `online_booking.title` | الحجز أونلاين | Online booking |
+| `online_booking.intro` | المرضى بيحجزوا إزاي من موقعك. اختاري طريقة، وبعدين غيّري أي تفصيلة تحت. | How patients book from your website. Pick one way, then change any detail below. |
+| `online_booking.read_only` | تقدري تشوفيها بس. تغييرها محتاج صلاحية «تغيير الحجز أونلاين». | You can see these. Changing them needs «Change online booking». |
+| `online_booking.now` | دلوقتي: {} | Now: {} |
+| `online_booking.own_mix` | اختيارات خاصة | Your own mix |
+| `online_booking.patient_sees` | المريض بيشوف: {} | Patient sees: {} |
+| `online_booking.preset.request.name` | اطلب حجز وهنكلمك | Ask, we call you |
+| `online_booking.preset.request.desc` | بيختار يوم ويسيب رقمه، والاستقبال يأكد. | Picks a day and leaves a phone; reception confirms. |
+| `online_booking.preset.request.sees` | يوم ورقم موبايل | A day and a phone number |
+| `online_booking.preset.exact_time.name` | احجز ميعادك | Book your time |
+| `online_booking.preset.exact_time.desc` | بيختار ميعاد فاضي ويتحجز على طول. | Picks a free time; booked at once. |
+| `online_booking.preset.exact_time.sees` | المواعيد الفاضية في كل يوم | Free times of each day |
+| `online_booking.preset.queue.name` | احجز دورك | Book your turn |
+| `online_booking.preset.queue.desc` | بيختار يوم وفترة، وياخد رقم ووقت تقريبي. | Picks a day and a period; gets a number and a rough time. |
+| `online_booking.preset.queue.sees` | الفترات اللي فيها أماكن | Periods with free places |
+| `online_booking.preset.day.name` | احجز يوم بس | Book a day only |
+| `online_booking.preset.day.desc` | بيختار يوم، وييجي في مواعيد الشغل. | Picks a day; comes during working hours. |
+| `online_booking.preset.day.sees` | الأيام اللي فيها أماكن | Days with free places |
+| `online_booking.preset.walk_in.name` | بالدور من غير حجز | Walk in, no booking |
+| `online_booking.preset.walk_in.desc` | مفيش حجز، ييجي على طول. | Nothing to book; just come. |
+| `online_booking.preset.walk_in.sees` | المواعيد وزرار واتساب | Hours and the WhatsApp button |
+| `online_booking.misfit.title` | مش مناسبة للدكتور ده | Does not fit this doctor |
+| `online_booking.misfit.no_times` | الدكتور ده بيحجز بالفترة، من غير مواعيد بالساعة. | This doctor books by period, without clock times. |
+| `online_booking.misfit.needs_time` | الدكتور ده بيحجز بميعاد بالساعة. | This doctor books by clock time. |
+| `online_booking.misfit.walk_in` | الدكتور ده بالدور بس، من غير حجز. | This doctor takes walk-ins only. |
+| `online_booking.misfit.pick` | الطرق المناسبة: | Ways that fit: |
+| `online_booking.misfit.fallback` | الموقع هيستخدم «{}» للدكتور ده بدالها. | The website uses «{}» for this doctor instead. |
+| `online_booking.misfit.some` | مش مناسبة لـ {} دكاترة | Does not fit {} doctors |
+| `online_booking.misfit.list` | الدكاترة دول بيحجزوا بطريقة تانية، والموقع هيستخدم المناسب لكل واحد: | These doctors book another way; the website uses what fits each one: |
+| `online_booking.apply` | طبّقي | Apply |
+| `online_booking.saved` | اتحفظ الحجز أونلاين | Online booking saved |
+| `online_booking.group.way` | بيحجزوا إزاي | How they book |
+| `online_booking.group.places` | الأماكن والأيام | Places and days |
+| `online_booking.group.holds` | الطلبات | Requests |
+| `online_booking.group.other` | حاجات تانية | Other |
+| `booking_policy.key.online_mode` | الحجز من الموقع | Booking from the website |
+| `booking_policy.info.online_mode` | مقفول: الموقع مش بياخد حجز. طلب: الاستقبال بيأكد كل واحد. على طول: الحجز بيتعمل فورًا. | Off: the website takes no bookings. Request: reception confirms each one. At once: booked right away. |
+| `booking_policy.key.online_pick` | المريض بيختار إيه | What the patient picks |
+| `booking_policy.info.online_pick` | اللي المريض بيختاره على الموقع قبل ما يبعت. | What the patient chooses on the website before sending. |
+| `booking_policy.key.online_cap` | أماكن الأونلاين في الميعاد أو الفترة | Online places per slot or period |
+| `booking_policy.info.online_cap` | أقصى عدد حجوزات أونلاين في الميعاد أو الفترة. من غير حد: النسبة اللي تحت هي اللي بتحدد. | Most online bookings in one slot or period. No limit: the share below decides. |
+| `booking_policy.key.online_share_pct` | نسبة الأماكن للأونلاين (%) | Share open online (%) |
+| `booking_policy.info.online_share_pct` | الباقي بيفضل للحجز بالتليفون ومن الاستقبال. | The rest stays for phone and desk bookings. |
+| `booking_policy.key.online_confirm` | التأكيد | Confirmation |
+| `booking_policy.info.online_confirm` | كود واتساب: المريض بيكتب كود بيوصله على واتساب قبل ما الحجز يتسجل. مقفول لحد ما تفتحيه. | WhatsApp code: the patient types a code sent by WhatsApp before the booking counts. Off until you turn it on. |
+| `booking_policy.key.online_ahead_days` | أقصى مدة للحجز قدّام (أيام) | How far ahead (days) |
+| `booking_policy.info.online_ahead_days` | آخر يوم المريض يقدر يحجزه أونلاين. | The furthest day a patient can book online. |
+| `booking_policy.key.online_min_notice_min` | أقل وقت قبل الميعاد (دقايق) | Minimum notice (minutes) |
+| `booking_policy.info.online_min_notice_min` | مفيش حجز أونلاين أقرب من كده للميعاد. | No online booking closer than this to the time. |
+| `booking_policy.key.online_who` | مين يقدر يحجز | Who can book |
+| `booking_policy.info.online_who` | أي حد تاني بيبعت طلب بدل الحجز. | Anyone else sends a request instead. |
+| `booking_policy.key.online_show_prices` | إظهار الأسعار | Show prices |
+| `booking_policy.info.online_show_prices` | بيظهر سعر كل خدمة على الموقع. | Shows each service's price on the website. |
+| `booking_policy.key.online_request_hold` | الطلب يحجز مكان | A request holds a place |
+| `booking_policy.info.online_request_hold` | المكان بيفضل محجوز لحد ما الاستقبال يأكد أو يرفض، أو الوقت يخلص. | The place stays taken until reception confirms or declines, or the time runs out. |
+| `booking_policy.key.online_hold_counts` | المكان المحجوز بيتحسب | A held place counts |
+| `booking_policy.info.online_hold_counts` | مكان حقيقي: محدش ياخده. من نصيب الأونلاين: الاستقبال لسه يقدر يحجزه. برّه العدد: مش بياخد مكان. | Real place: nobody else takes it. Online share: the desk may still fill it. Outside: it takes no place. |
+| `booking_policy.key.online_hold_max` | أقصى أماكن محجوزة بطلبات | Most held places |
+| `booking_policy.info.online_hold_max` | في الفترة لو الدكتور شغال بفترات، وإلا في اليوم. الطلبات الزيادة بتوصل برضه من غير ما تحجز مكان. | Per period where the doctor works in periods, else per day. More requests still arrive, without holding. |
+| `booking_policy.key.online_hold_expire_min` | الحجز المؤقت بيخلص بعد (دقايق) | A held place ends after (minutes) |
+| `booking_policy.info.online_hold_expire_min` | لو محدش أكّد قبلها، المكان بيفضى والاستقبال بياخد مهمة يكلّم المريض. | If nobody confirms by then, the place is freed and reception gets a call-back task. |
+| `booking_policy.key.online_no_show_limit` | مرات الغياب قبل ما يبقى طلب بس | No-shows before request only |
+| `booking_policy.info.online_no_show_limit` | الرقم اللي غاب العدد ده في 90 يوم يقدر يبعت طلب بس. 0 = مقفول. | A phone with this many no-shows in 90 days can only send a request. 0 = off. |
+| `booking_policy.desc.online` | بيستخدمه الحجز على موقعك. | Used by the booking on your website. |
+| `booking_policy.online_mode.off` | مقفول | Off |
+| `booking_policy.online_mode.request` | طلب | Request |
+| `booking_policy.online_mode.instant` | على طول | At once |
+| `booking_policy.online_pick.day` | يوم | A day |
+| `booking_policy.online_pick.day_period` | يوم وفترة | Day and period |
+| `booking_policy.online_pick.exact_time` | ميعاد بالظبط | Exact time |
+| `booking_policy.online_pick.queue_number` | رقم في الدور | Queue number |
+| `booking_policy.online_confirm.reception` | من الاستقبال | By reception |
+| `booking_policy.online_confirm.instant` | على طول | At once |
+| `booking_policy.online_confirm.wa_code` | كود واتساب | WhatsApp code |
+| `booking_policy.online_who.all` | الكل | Everyone |
+| `booking_policy.online_who.new` | مرضى جداد | New patients |
+| `booking_policy.online_who.existing` | مرضانا | Our patients |
+| `booking_policy.online_hold_counts.capacity` | مكان حقيقي | As a real place |
+| `booking_policy.online_hold_counts.online_share` | من نصيب الأونلاين | From the online share |
+| `booking_policy.online_hold_counts.outside` | برّه العدد | Outside the count |
+| `permissions.booking.online_settings.title` | تغيير الحجز أونلاين | Change online booking |
+| `permissions.booking.online_settings.hint` | اختيار المرضى بيحجزوا إزاي من الموقع: الطريقة والأماكن والطلبات. | Choose how patients book from the website: the way, places and requests. |
+| `desk.web_request.held` | ماسك مكان: {} | Holds a place: {} |
+| `desk.web_request.confirm` | تأكيد | Confirm |

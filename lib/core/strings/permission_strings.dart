@@ -124,4 +124,8 @@ abstract class PermissionStrings {
   static const String permissionsSitesPublishTitle = 'permissions.sites.publish.title';
   static const String permissionsSitesPublishHint = 'permissions.sites.publish.hint';
   static const String permissionGroupsSites = 'permission_groups.sites';
+  static const String permissionsBookingOnlineSettingsTitle =
+      'permissions.booking.online_settings.title';
+  static const String permissionsBookingOnlineSettingsHint =
+      'permissions.booking.online_settings.hint';
 }
