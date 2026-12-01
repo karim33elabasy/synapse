@@ -89,6 +89,15 @@ const List<(String, List<PolicyKey>)> _groups = <(String, List<PolicyKey>)>[
     OnlineBookingStrings.obGroupOther,
     <PolicyKey>[PolicyKey.onlineShowPrices, PolicyKey.onlineNoShowLimit],
   ),
+  (
+    OnlineBookingStrings.obGroupUrgent,
+    <PolicyKey>[
+      PolicyKey.onlineUrgent,
+      PolicyKey.onlineUrgentItem,
+      PolicyKey.onlineUrgentCap,
+      PolicyKey.onlineUrgentHours,
+    ],
+  ),
 ];
 
 /// "Online booking" (specs/024 US8): the five presets as one-tap cards, then every online setting with where

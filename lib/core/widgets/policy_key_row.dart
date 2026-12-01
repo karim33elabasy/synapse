@@ -13,6 +13,7 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
+import 'package:synapse/core/widgets/online_urgent_editors.dart';
 
 /// The translation key naming a level.
 String policyLevelKey(PolicyLevel l) => switch (l) {
@@ -53,6 +54,10 @@ String policyKeyLabelKey(PolicyKey k) => switch (k) {
   PolicyKey.onlineHoldMax => BookingPolicyStrings.bpKeyOnlineHoldMax,
   PolicyKey.onlineHoldExpireMin => BookingPolicyStrings.bpKeyOnlineHoldExpire,
   PolicyKey.onlineNoShowLimit => BookingPolicyStrings.bpKeyOnlineNoShow,
+  PolicyKey.onlineUrgent => BookingPolicyStrings.bpKeyOnlineUrgent,
+  PolicyKey.onlineUrgentItem => BookingPolicyStrings.bpKeyOnlineUrgentItem,
+  PolicyKey.onlineUrgentCap => BookingPolicyStrings.bpKeyOnlineUrgentCap,
+  PolicyKey.onlineUrgentHours => BookingPolicyStrings.bpKeyOnlineUrgentHours,
 };
 
 /// The translation key of the explanation behind a policy key's info icon.
@@ -86,6 +91,10 @@ String policyKeyInfoKey(PolicyKey k) => switch (k) {
   PolicyKey.onlineHoldMax => BookingPolicyStrings.bpInfoOnlineHoldMax,
   PolicyKey.onlineHoldExpireMin => BookingPolicyStrings.bpInfoOnlineHoldExpire,
   PolicyKey.onlineNoShowLimit => BookingPolicyStrings.bpInfoOnlineNoShow,
+  PolicyKey.onlineUrgent => BookingPolicyStrings.bpInfoOnlineUrgent,
+  PolicyKey.onlineUrgentItem => BookingPolicyStrings.bpInfoOnlineUrgentItem,
+  PolicyKey.onlineUrgentCap => BookingPolicyStrings.bpInfoOnlineUrgentCap,
+  PolicyKey.onlineUrgentHours => BookingPolicyStrings.bpInfoOnlineUrgentHours,
 };
 
 /// The short line under each rule: where the app uses it.
@@ -286,6 +295,7 @@ class PolicyKeyRow extends StatelessWidget {
       case PolicyKey.attendanceCheck:
       case PolicyKey.onlineShowPrices:
       case PolicyKey.onlineRequestHold:
+      case PolicyKey.onlineUrgent:
         return Align(
           alignment: AlignmentDirectional.centerStart,
           child: Switch(
@@ -310,6 +320,18 @@ class PolicyKeyRow extends StatelessWidget {
         return _stepper(15, 10080, 60);
       case PolicyKey.onlineNoShowLimit:
         return _stepper(0, 20, 1);
+      case PolicyKey.onlineUrgentCap:
+        return _stepper(1, 50, 1);
+      case PolicyKey.onlineUrgentItem:
+        return UrgentItemEditor(value: value, busy: busy, onSet: onSet);
+      case PolicyKey.onlineUrgentHours:
+        return UrgentHoursEditor(
+          value: value,
+          busy: busy,
+          canClear: overridden && aboveHasNoLimit,
+          onSet: onSet,
+          onClear: onFollow,
+        );
       case PolicyKey.slotMinutes:
         return _stepper(5, 480, 5);
       case PolicyKey.overMax:

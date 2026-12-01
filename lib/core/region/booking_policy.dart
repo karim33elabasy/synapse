@@ -93,7 +93,21 @@ enum PolicyKey {
   onlineHoldExpireMin('online_hold_expire_min'),
 
   /// No-shows in 90 days after which a phone gets request only (0 = off).
-  onlineNoShowLimit('online_no_show_limit');
+  onlineNoShowLimit('online_no_show_limit'),
+
+  // The urgent visit today from the website (specs/024 US10): off by default.
+
+  /// Offer «كشف مستعجل النهارده» on the website.
+  onlineUrgent('online_urgent'),
+
+  /// The catalog service (its id) whose price is the urgent fee; null = not offered.
+  onlineUrgentItem('online_urgent_item'),
+
+  /// Most website urgent visits per doctor per day.
+  onlineUrgentCap('online_urgent_cap'),
+
+  /// `{from: "HH:MM", to: "HH:MM"}` the urgent visit is offered; null = the doctor's periods today.
+  onlineUrgentHours('online_urgent_hours');
 
   const PolicyKey(this.wire);
   final String wire;
@@ -186,6 +200,14 @@ enum PolicyKey {
         return 1440;
       case PolicyKey.onlineNoShowLimit:
         return 2;
+      case PolicyKey.onlineUrgent:
+        return false;
+      case PolicyKey.onlineUrgentItem:
+        return null;
+      case PolicyKey.onlineUrgentCap:
+        return 3;
+      case PolicyKey.onlineUrgentHours:
+        return null;
     }
   }
 
@@ -253,7 +275,35 @@ enum PolicyKey {
         return _intIn(value, 15, 10080);
       case PolicyKey.onlineNoShowLimit:
         return _intIn(value, 0, 20);
+      case PolicyKey.onlineUrgent:
+        return value is bool;
+      case PolicyKey.onlineUrgentItem:
+        return value == null || (value is String && _uuid.hasMatch(value));
+      case PolicyKey.onlineUrgentCap:
+        return _intIn(value, 1, 50);
+      case PolicyKey.onlineUrgentHours:
+        return value == null || urgentHoursOf(value) != null;
     }
+  }
+
+  static final RegExp _uuid = RegExp(
+    r'^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$',
+  );
+
+  static final RegExp _clock = RegExp(r'^([01][0-9]|2[0-3]):[0-5][0-9]$');
+
+  /// `{from, to}` of `online_urgent_hours` as ("HH:MM", "HH:MM") when it is valid (both clock times, from before
+  /// to, nothing else in the map); null otherwise.
+  static (String, String)? urgentHoursOf(Object? value) {
+    if (value is! Map || value.length != 2) {
+      return null;
+    }
+    final Object? from = value['from'];
+    final Object? to = value['to'];
+    if (from is! String || to is! String || !_clock.hasMatch(from) || !_clock.hasMatch(to)) {
+      return null;
+    }
+    return from.compareTo(to) < 0 ? (from, to) : null;
   }
 }
 

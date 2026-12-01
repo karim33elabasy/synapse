@@ -35,4 +35,5 @@ abstract class OnlineBookingStrings {
   static const String obGroupPlaces = 'online_booking.group.places';
   static const String obGroupHolds = 'online_booking.group.holds';
   static const String obGroupOther = 'online_booking.group.other';
+  static const String obGroupUrgent = 'online_booking.group.urgent';
 }

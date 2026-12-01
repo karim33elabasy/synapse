@@ -134,4 +134,18 @@ abstract class BookingPolicyStrings {
   static const String bpHoldCountsCapacity = 'booking_policy.online_hold_counts.capacity';
   static const String bpHoldCountsShare = 'booking_policy.online_hold_counts.online_share';
   static const String bpHoldCountsOutside = 'booking_policy.online_hold_counts.outside';
+  static const String bpKeyOnlineUrgent = 'booking_policy.key.online_urgent';
+  static const String bpInfoOnlineUrgent = 'booking_policy.info.online_urgent';
+  static const String bpKeyOnlineUrgentItem = 'booking_policy.key.online_urgent_item';
+  static const String bpInfoOnlineUrgentItem = 'booking_policy.info.online_urgent_item';
+  static const String bpKeyOnlineUrgentCap = 'booking_policy.key.online_urgent_cap';
+  static const String bpInfoOnlineUrgentCap = 'booking_policy.info.online_urgent_cap';
+  static const String bpKeyOnlineUrgentHours = 'booking_policy.key.online_urgent_hours';
+  static const String bpInfoOnlineUrgentHours = 'booking_policy.info.online_urgent_hours';
+  static const String bpUrgentItemPlaceholder = 'booking_policy.urgent.item_placeholder';
+  static const String bpUrgentItemNone = 'booking_policy.urgent.item_none';
+  static const String bpUrgentHoursAll = 'booking_policy.urgent.hours_all';
+  static const String bpUrgentFrom = 'booking_policy.urgent.from';
+  static const String bpUrgentTo = 'booking_policy.urgent.to';
+  static const String bpUrgentHoursBad = 'booking_policy.urgent.hours_bad';
 }

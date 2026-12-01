@@ -46,6 +46,39 @@ void main() {
     check(PolicyKey.waitLimitMin, <Object?>[5, 180], <Object?>[4, 181, '30']);
   });
 
+  test('the urgent visit keys validate as the server does', () {
+    const String id = '0a1b2c3d-0000-4000-8000-000000000001';
+    void check(PolicyKey k, List<Object?> good, List<Object?> bad) {
+      for (final Object? v in good) {
+        expect(k.validate(v), isTrue, reason: '${k.wire} $v');
+      }
+      for (final Object? v in bad) {
+        expect(k.validate(v), isFalse, reason: '${k.wire} $v');
+      }
+    }
+
+    check(PolicyKey.onlineUrgent, <Object?>[true, false], <Object?>[1, 'true', null]);
+    check(PolicyKey.onlineUrgentItem, <Object?>[null, id], <Object?>['x', 5, id.toUpperCase()]);
+    check(PolicyKey.onlineUrgentCap, <Object?>[1, 50], <Object?>[0, 51, '3', null]);
+    check(
+      PolicyKey.onlineUrgentHours,
+      <Object?>[
+        null,
+        <String, String>{'from': '09:00', 'to': '17:30'},
+      ],
+      <Object?>[
+        <String, String>{'from': '17:00', 'to': '09:00'},
+        <String, String>{'from': '9:00', 'to': '17:00'},
+        <String, String>{'from': '09:00'},
+        'all day',
+      ],
+    );
+    expect(
+      PolicyKey.online,
+      containsAll(<PolicyKey>[PolicyKey.onlineUrgent, PolicyKey.onlineUrgentHours]),
+    );
+  });
+
   test('every default is valid', () {
     for (final PolicyKey k in PolicyKey.values) {
       expect(k.validate(k.defaultValue), isTrue, reason: k.wire);
