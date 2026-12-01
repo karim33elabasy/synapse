@@ -201,8 +201,12 @@ export function checkBook(raw: string, minSeconds: number): FormCheck {
   return { kind: "send", payload, token };
 }
 
-/** `GET /_api/booking/slots` query → the canonical parameters (or null when malformed). */
-export function slotsQuery(q: URLSearchParams): { doctor_id: string; branch_id?: string; item_id?: string; from?: string; to?: string } | null {
+/**
+ * `GET /_api/booking/slots` query → the canonical parameters (or null when malformed). `from` / `to` must lie within
+ * yesterday … 120 days ahead (UTC; SQL clamps again to the clinic's own window), so random dates cannot multiply the
+ * edge-cache keys into database calls.
+ */
+export function slotsQuery(q: URLSearchParams, now = Date.now()): { doctor_id: string; branch_id?: string; item_id?: string; from?: string; to?: string } | null {
   const doctor = q.get("doctor") ?? "";
   if (!isUuid(doctor)) return null;
   const out: { doctor_id: string; branch_id?: string; item_id?: string; from?: string; to?: string } = { doctor_id: doctor.toLowerCase() };
@@ -217,6 +221,8 @@ export function slotsQuery(q: URLSearchParams): { doctor_id: string; branch_id?:
     const v = q.get(k);
     if (v) {
       if (!DAY.test(v)) return null;
+      const t = Date.parse(v + "T00:00:00Z");
+      if (!Number.isFinite(t) || t < now - 2 * 86_400_000 || t > now + 120 * 86_400_000) return null;
       out[k] = v;
     }
   }
@@ -230,6 +236,9 @@ export function crossSite(secFetchSite: string | null): boolean {
 
 // ------------------------------------------------------------------------------------------------ US6: QR and A / B
 const QR = /^\/q\/([a-z0-9]{6})(\.svg)?$/;
+
+/** An editor page slug carried by the one-time link (`?page=`): a non-home page's slug (home is the default). */
+export const EDITOR_PAGE = /^[a-z0-9-]{1,40}$/;
 
 /** `/q/<code>` (redirect) or `/q/<code>.svg` (the QR image); anything else under `/q/` is not one. */
 export function qrRoute(path: string): { code: string; svg: boolean } | null {

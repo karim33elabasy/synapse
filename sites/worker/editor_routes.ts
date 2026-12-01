@@ -1,7 +1,9 @@
 // The editor's routes on `<subdomain>.bondxtech.com` (spec 024 US5; contracts/worker-http.md "Editor").
 //
-//   POST /_admin/editor-session            member JWT {org_id} → {url: "https://<sub>.<root>/_editor/?s=<link>", expires_in}
-//   GET  /_editor/?s=<link>                one-time link → session cookie, 303 to /_editor/ (the link leaves the URL)
+//   POST /_admin/editor-session            member JWT {org_id, page?} → {url: "https://<sub>.<root>/_editor/?s=<link>[&page=<slug>]",
+//                                          expires_in}; `page` (a page slug of the site, checked) opens the editor on it
+//   GET  /_editor/?s=<link>[&page=<slug>]  one-time link → session cookie, 303 to /_editor/[?page=<slug>] (the link leaves
+//                                          the URL)
 //   GET  /_editor/  /_editor/assets/*      the editor (session required; no-store, noindex, strict CSP)
 //   POST /_admin/editor-session/end        ends the session (cookie)
 //   GET  /_admin/pages                     load: site, pages with drafts and revs, clinic data, media, limits
@@ -27,7 +29,7 @@
 
 import { DEFAULT_LANGUAGES, SECURITY_HEADERS, validateSite } from "../src/index.ts";
 import type { SchemaError } from "../src/index.ts";
-import { isUuid, readLimited } from "./guards.ts";
+import { EDITOR_PAGE, isUuid, readLimited } from "./guards.ts";
 import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_TYPES } from "./media.ts";
 import type { MediaType } from "./media.ts";
 import { checkUpload, clearCookie, csrfFor, csrfOk, readCookie, sameSite, sessionCookie, signUpload, TOKEN } from "./session.ts";
@@ -55,7 +57,7 @@ export const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'sel
   "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; " +
   "worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
-const PRIVATE = { "cache-control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
+const PRIVATE = { "cache-control": "no-store, no-transform", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 
 function hdrs(extra: Record<string, string>): Headers {
   const h = new Headers(SECURITY_HEADERS);
@@ -190,9 +192,13 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
     if (!r.session || !TOKEN.test(r.session)) {
       return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from Synapse.");
     }
+    // The page to open is kept through the redirect when it is a slug; the editor falls back to the home page when the
+    // site has no such page.
+    const pg = url.searchParams.get("page");
+    const to = pg !== null && EDITOR_PAGE.test(pg) ? `/_editor/?page=${pg}` : "/_editor/";
     return new Response(null, {
       status: 303,
-      headers: hdrs({ location: "/_editor/", "set-cookie": sessionCookie(r.session, r.max_age ?? 14400), ...PRIVATE }),
+      headers: hdrs({ location: to, "set-cookie": sessionCookie(r.session, r.max_age ?? 14400), ...PRIVATE }),
     });
   }
   const token = readCookie(req.headers.get("cookie"));
@@ -216,23 +222,40 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
 }
 
 // ------------------------------------------------------------------------------------------------ media (public)
-export async function serveMedia(req: Request, env: EditorEnv, label: string, path: string): Promise<Response | null> {
+declare const caches: { default: { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void> } };
+
+/**
+ * `/media/<file>`: the site's image. `state` is the live pointer's state read by the caller (a site taken down serves
+ * nothing). Files never change (random names), so the edge cache answers repeat loads without an R2 read.
+ */
+export async function serveMedia(req: Request, env: EditorEnv, label: string, path: string, state: string | null,
+  waitUntil: (p: Promise<unknown>) => void = () => {}): Promise<Response | null> {
   const m = /^\/media\/([^/]+)$/.exec(path);
   if (!m || !MEDIA_FILE.test(m[1]) || (req.method !== "GET" && req.method !== "HEAD")) return null;
-  const p = (await env.SITES_KV.get(`site:${label}`, { type: "json", cacheTtl: 60 })) as { state?: string } | null;
-  if (p?.state === "taken_down") return null;
+  if (state === "taken_down") return null;
+  const out = (body: ReadableStream | null, type: string, hit: boolean) =>
+    new Response(req.method === "HEAD" ? null : body, {
+      headers: hdrs({
+        "content-type": type,
+        "cache-control": "public, max-age=31536000, immutable",
+        "Content-Security-Policy": "default-src 'none'; sandbox",
+        "Content-Disposition": "inline",
+        "x-sites-cache": hit ? "hit" : "miss",
+      }),
+    });
+  const key = new Request(`https://${label}.${env.ROOT_DOMAIN}/__media/${m[1]}`);
+  const hit = await caches.default.match(key);
+  if (hit) {
+    const type = hit.headers.get("content-type") ?? "";
+    if ((MEDIA_TYPES as readonly string[]).includes(type)) return out(hit.body, type, true);
+  }
   const obj = await env.SITES.get(`media/${label}/${m[1]}`);
   if (!obj) return null;
   const type = obj.httpMetadata?.contentType ?? "application/octet-stream";
   if (!(MEDIA_TYPES as readonly string[]).includes(type)) return null;
-  return new Response(req.method === "HEAD" ? null : obj.body, {
-    headers: hdrs({
-      "content-type": type,
-      "cache-control": "public, max-age=31536000, immutable",
-      "Content-Security-Policy": "default-src 'none'; sandbox",
-      "Content-Disposition": "inline",
-    }),
-  });
+  const [a, b] = obj.body.tee();
+  waitUntil(caches.default.put(key, new Response(b, { headers: { "content-type": type, "cache-control": "public, max-age=86400" } })));
+  return out(a, type, false);
 }
 
 // ------------------------------------------------------------------------------------------------ admin API
@@ -461,15 +484,43 @@ async function editorSession(req: Request, env: EditorEnv): Promise<Response> {
     if (!jwt || jwt.length > 4096) throw new Refusal(401, "unauthorized");
     const b = await body(req, 2048);
     if (!isUuid(b.org_id)) throw new Refusal(400, "invalid_value");
+    // Optional page to open: a slug of one of the site's pages (home = absent or ""), checked with the member's own
+    // rights (RLS: sites.view) before the link is made, so a refused page never spends a link.
+    const page = b.page === undefined || b.page === null || b.page === "" ? null : b.page;
+    if (page !== null) {
+      if (typeof page !== "string" || !EDITOR_PAGE.test(page)) throw new Refusal(400, "invalid_value");
+      if (!(await pageExists(env, jwt, b.org_id, page))) throw new Refusal(404, "page_not_found");
+    }
     const r = await postgrest<{ token: string; subdomain: string; root_domain?: string; expires_in: number }>(
       env, "site_editor_link_create", { p_org: b.org_id }, jwt,
     );
     const root = r.root_domain || env.ROOT_DOMAIN;
-    return jsonRes(200, { url: `https://${r.subdomain}.${root}/_editor/?s=${r.token}`, expires_in: r.expires_in }, cors);
+    const url = `https://${r.subdomain}.${root}/_editor/?s=${r.token}` + (page !== null ? `&page=${page}` : "");
+    return jsonRes(200, { url, expires_in: r.expires_in }, cors);
   } catch (e) {
     if (e instanceof Refusal) return jsonRes(e.status, { code: e.code }, cors);
     return jsonRes(500, { code: "server_error" }, cors);
   }
+}
+
+
+/** Whether the clinic's site (not deleted) has a live page with this slug, read with the member's JWT (RLS). */
+async function pageExists(env: EditorEnv, jwt: string, org: string, slug: string): Promise<boolean> {
+  const q = new URLSearchParams({
+    select: "slug,sites!inner(id)",
+    org_id: `eq.${org}`,
+    slug: `eq.${slug}`,
+    deleted_at: "is.null",
+    "sites.deleted_at": "is.null",
+    limit: "1",
+  });
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/site_pages?${q}`, {
+    headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${jwt}`, accept: "application/json" },
+  });
+  if (r.status === 401) throw new Refusal(401, "unauthorized");
+  if (!r.ok) throw new Refusal(502, "server_error");
+  const rows = await r.json().catch(() => null);
+  return Array.isArray(rows) && rows.length > 0;
 }
 
 /** Entry for every editor path; null when the path is not one of them. */

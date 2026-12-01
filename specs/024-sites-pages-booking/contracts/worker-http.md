@@ -7,17 +7,18 @@ reserved names answer 404 without touching KV or R2.
 
 | Route | Answer |
 |---|---|
-| `GET /`, `GET /<page>/`, `GET /<lang>/…`, `GET /assets/*` | file of the live version from R2; edge cache keyed by version; `Cache-Control: public, max-age=60, s-maxage=86400` for HTML, one year for assets. Unknown path: the site's 404 page. No live version or `taken_down`: a neutral "not available" page (`noindex`) |
-| `GET /_preview/<token>/…` | preview files, `noindex`, `no-store`, 404 after 1 hour |
+| `GET /`, `GET /<page>/`, `GET /<lang>/…`, `GET /assets/*` | file of the live version from R2; edge cache keyed by version; `Cache-Control: public, max-age=60, s-maxage=86400, no-transform` for HTML (`no-transform`: Cloudflare injects nothing, e.g. no Web Analytics beacon, which the CSP would block), one hour for assets; `x-sites-cache: hit | miss` says whether the edge cache or R2 answered (T070). The live pointer is read from KV at most every 10 s per isolate. `GET /media/<file>`: edge-cached too, nothing for a `taken_down` site. Unknown path: the site's 404 page. No live version or `taken_down`: a neutral "not available" page (`noindex`) |
+| `GET /_preview/<token>/…` | preview files, `noindex`, `no-store`, 404 after 1 hour and for a `taken_down` site |
 | `GET /_api/state` | `{form: "open" | "closed", turnstile: "<site key>"}` from the KV pointer (no database) |
 | `POST /_api/form` | JSON ≤ 4 KB, same-origin (`Origin` = the site), `Content-Type: application/json`. Checks in order: size, origin, honeypot field empty, time since page load ≥ `min_seconds`, Turnstile token (always required), IP limit. Then `sites-public`. Answers `{ok}` or `{ok:false, code}`; 429 for `limited` |
 
 | `GET /_api/booking/options` | `site_booking_options` through `sites-public`; edge cache 60 s per site and version; a closed form or a site not live: `{ok: true, open: false, doctors: []}` |
-| `GET /_api/booking/slots?doctor=&branch=&service=&from=&to=` | `site_booking_slots`; ids and dates checked by pattern first (`400 invalid`); edge cache 15 s per site and query |
+| `GET /_api/booking/slots?doctor=&branch=&service=&from=&to=` | `site_booking_slots`; ids and dates checked by pattern first, `from` / `to` within yesterday … 120 days ahead (`400 invalid`); edge cache 15 s per site and query |
 | `POST /_api/booking/book` | JSON ≤ 4 KB, `Origin` = the site. Same order as the form: size, origin, site live and form open, honeypot (`website`) and `elapsed_ms` (else a silent neutral answer), Turnstile token (always), IP limit; then `site_book` (phone, site, monthly cap and the rest in SQL). Never cached. Answers the neutral result `{ok, kind, confirm, code_fallback?, doctor_id, branch_id, day, time? / period?, number?, est?}` or `{ok: false, code}` (`taken`, `invalid`, `closed`, `limited` 429, `origin` 403) |
 
 The two reads refuse a browser request marked `Sec-Fetch-Site: cross-site` (403) and allow 60 per minute per IP and
-data centre. Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
+data centre (rate-limit binding `READ_LIMIT`, shared by the data centre's isolates; `/q/<code>.svg` and `/_api/wa-code`
+use it too). Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
 
 ## Member (`Authorization: Bearer <member JWT>`; CORS for the app only)
 
@@ -50,13 +51,16 @@ functions. `booking_slots` takes `host, doctor_id, branch_id?, item_id?, from?, 
 
 ### Opening the editor (the app)
 
-`POST /_admin/editor-session` with `Authorization: Bearer <member JWT>` and JSON `{org_id}` → `200 {url, expires_in: 120}`
-where `url` is `https://<subdomain>.bondxtech.com/_editor/?s=<64 hex>`: a one-time link (SQL `site_editor_link_create`,
+`POST /_admin/editor-session` with `Authorization: Bearer <member JWT>` and JSON `{org_id, page?}` → `200 {url, expires_in: 120}`
+where `url` is `https://<subdomain>.bondxtech.com/_editor/?s=<64 hex>[&page=<slug>]`: a one-time link. `page` (optional; absent
+or `""` = home) is a slug `[a-z0-9-]{1,40}` of one of the site's pages, checked with the member's JWT before the link is
+made (`invalid_value` 400 for a bad slug, `page_not_found` 404 for an unknown one); the editor then opens on that page (SQL `site_editor_link_create`,
 `sites.edit`; only its SHA-256 is stored), single use, 2 minutes, bound to the member, the clinic and the site. Errors
 `{code}`: `unauthorized` 401, `not_allowed` 403, `needs_site` 404, `limited` 429 (20 links per member per 10 minutes),
 `invalid_value` 400. The JWT never appears in a URL.
 
-`GET /_editor/?s=<link>` (the WebView opens it) → SQL `site_editor_open` (link → session, 4 hours) → `303` to `/_editor/`
+`GET /_editor/?s=<link>[&page=<slug>]` (the WebView opens it) → SQL `site_editor_open` (link → session, 4 hours) → `303` to
+`/_editor/` (`/_editor/?page=<slug>` when `page` is a slug; the editor falls back to the first page when the site has no such page)
 with `Set-Cookie: __Host-synapse_editor=<64 hex>; Path=/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict` (host-only:
 that subdomain only). A used, expired or foreign link: `403` page. `GET /_editor/` and `/_editor/assets/editor.{js,css}`
 without a valid session: `401` page (the cookie is cleared). The editor page: `Cache-Control: no-store`,

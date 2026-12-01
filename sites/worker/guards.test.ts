@@ -64,9 +64,20 @@ test("booking: honeypot and too fast are silent, ids and key checked, unknown ke
   assert.equal(checkBook(JSON.stringify({ ...ok, idem: "short" }), 3).kind, "refuse");
   assert.equal(checkBook(JSON.stringify({ ...ok, doctor_id: "1 or 1=1" }), 3).kind, "refuse");
   assert.equal(checkBook(JSON.stringify({ ...ok, time: "10:31" }), 3).kind, "refuse");
-  assert.deepEqual(slotsQuery(new URLSearchParams("doctor=71DC6826-F45F-5E7F-944E-EFCC59F231D8&from=2026-12-01")),
+  const dec1 = Date.parse("2026-12-01T10:00:00Z");
+  assert.deepEqual(slotsQuery(new URLSearchParams("doctor=71DC6826-F45F-5E7F-944E-EFCC59F231D8&from=2026-12-01"), dec1),
     { doctor_id: "71dc6826-f45f-5e7f-944e-efcc59f231d8", from: "2026-12-01" });
+  // T070: dates far in the past or the future are refused (they would only multiply cache keys into SQL calls).
+  assert.equal(slotsQuery(new URLSearchParams("doctor=71dc6826-f45f-5e7f-944e-efcc59f231d8&from=2020-01-01"), dec1), null);
+  assert.equal(slotsQuery(new URLSearchParams("doctor=71dc6826-f45f-5e7f-944e-efcc59f231d8&to=2027-12-01"), dec1), null);
+  assert.ok(slotsQuery(new URLSearchParams("doctor=71dc6826-f45f-5e7f-944e-efcc59f231d8&to=2027-03-01"), dec1));
   assert.equal(slotsQuery(new URLSearchParams("doctor=x")), null);
   assert.equal(slotsQuery(new URLSearchParams("doctor=71dc6826-f45f-5e7f-944e-efcc59f231d8&from=tomorrow")), null);
   assert.ok(crossSite("cross-site") && !crossSite("same-origin") && !crossSite(null));
+});
+
+test("T070: the editor link's page slug is a plain slug only", async () => {
+  const { EDITOR_PAGE } = await import("./guards.ts");
+  for (const ok of ["privacy", "offer-2", "a"]) assert.ok(EDITOR_PAGE.test(ok), ok);
+  for (const bad of ["", "../x", "a/b", "A", "x?y", "//evil.example", "%2e%2e", "a".repeat(41)]) assert.ok(!EDITOR_PAGE.test(bad), bad);
 });

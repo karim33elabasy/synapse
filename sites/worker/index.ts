@@ -57,6 +57,8 @@ interface Env {
   SITES: R2Bucket;
   SITES_KV: KVNamespace;
   FORM_LIMIT?: RateLimit;
+  /** Per-IP limit of the cached reads (booking options / slots, QR, wa-code) across isolates of a data centre. */
+  READ_LIMIT?: RateLimit;
   ROOT_DOMAIN: string;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
@@ -82,12 +84,16 @@ interface Pointer {
   at: number;
 }
 
-const HTML_CACHE = "public, max-age=60, s-maxage=86400";
+// `no-transform`: Cloudflare adds nothing to our pages (the Web Analytics beacon, email obfuscation, Rocket Loader would
+// all inject scripts that the page's CSP blocks: one CSP violation per page load before this).
+const HTML_CACHE = "public, max-age=60, s-maxage=86400, no-transform";
 // Asset URLs are not fingerprinted by the renderer (`/assets/site.css`), so browsers keep them an hour, not a year.
 const ASSET_CACHE = "public, max-age=3600, s-maxage=86400";
 const EDGE_TTL = "public, max-age=86400";
 const PREVIEW_TTL_MS = 60 * 60 * 1000;
 const POINTER_CHECK_MS = 60 * 1000;
+/** A pointer read from KV is kept in the isolate this long: a burst of page loads costs one KV read. */
+const POINTER_MEMO_MS = 10 * 1000;
 
 // ------------------------------------------------------------------------------------------------ responses
 function headers(extra: Record<string, string> = {}): Headers {
@@ -117,7 +123,7 @@ function notAvailable(): Response {
     `<p lang="en" dir="ltr">This page is not available right now.</p></main></body></html>`;
   return new Response(body, {
     status: 404,
-    headers: headers({ "content-type": CONTENT_TYPES.html, "cache-control": "public, max-age=60", "X-Robots-Tag": "noindex" }),
+    headers: headers({ "content-type": CONTENT_TYPES.html, "cache-control": "public, max-age=60, no-transform", "X-Robots-Tag": "noindex" }),
   });
 }
 
@@ -136,13 +142,28 @@ async function sitesPublic(env: Env, body: unknown): Promise<{ status: number; d
 const lastCheck = new Map<string, number>();
 let missChecks = { minute: 0, n: 0 };
 
+const pointerMemo = new Map<string, { p: Pointer | null; until: number }>();
+
 async function readPointer(env: Env, label: string): Promise<Pointer | null> {
-  const p = (await env.SITES_KV.get(`site:${label}`, { type: "json", cacheTtl: 60 })) as Pointer | null;
-  return p && typeof p === "object" ? p : null;
+  const now = Date.now();
+  const m = pointerMemo.get(label);
+  if (m && m.until > now) return m.p;
+  const raw = (await env.SITES_KV.get(`site:${label}`, { type: "json", cacheTtl: 60 })) as Pointer | null;
+  const p = raw && typeof raw === "object" ? raw : null;
+  if (pointerMemo.size > 5000) pointerMemo.clear();
+  pointerMemo.set(label, { p, until: now + POINTER_MEMO_MS });
+  return p;
 }
 
 async function writePointer(env: Env, label: string, p: Omit<Pointer, "at">): Promise<void> {
-  await env.SITES_KV.put(`site:${label}`, JSON.stringify({ ...p, at: Date.now() }));
+  const next = { ...p, at: Date.now() };
+  await env.SITES_KV.put(`site:${label}`, JSON.stringify(next));
+  pointerMemo.set(label, { p: next, until: Date.now() + POINTER_MEMO_MS });
+}
+
+async function deletePointer(env: Env, label: string): Promise<void> {
+  await env.SITES_KV.delete(`site:${label}`);
+  pointerMemo.set(label, { p: null, until: Date.now() + POINTER_MEMO_MS });
 }
 
 /** Background refresh from `site_resolve`, at most once a minute per site (isolate memory + edge cache marker). */
@@ -164,7 +185,7 @@ function maybeRefresh(env: Env, ctx: Ctx, host: string, label: string, current: 
     const { status, data } = await sitesPublic(env, { action: "resolve", host });
     if (status !== 200) return;
     if (!data.site) {
-      if (current) await env.SITES_KV.delete(`site:${label}`);
+      if (current) await deletePointer(env, label);
       return;
     }
     const next = pointerOf(data.site);
@@ -240,16 +261,16 @@ async function fromStore(
   cacheKey: string,
   key: string,
   status: number,
-): Promise<{ body: ReadableStream | null; type: string; status: number } | null> {
+): Promise<{ body: ReadableStream | null; type: string; status: number; hit: boolean } | null> {
   const req = new Request(cacheKey);
   const hit = await caches.default.match(req);
-  if (hit) return { body: hit.body, type: hit.headers.get("content-type") ?? CONTENT_TYPES.txt, status };
+  if (hit) return { body: hit.body, type: hit.headers.get("content-type") ?? CONTENT_TYPES.txt, status, hit: true };
   const obj = await env.SITES.get(key);
   if (!obj) return null;
   const type = obj.httpMetadata?.contentType ?? CONTENT_TYPES.txt;
   const [a, b] = obj.body.tee();
   ctx.waitUntil(caches.default.put(req, new Response(b, { headers: { "content-type": type, "cache-control": EDGE_TTL } })));
-  return { body: a, type, status };
+  return { body: a, type, status, hit: false };
 }
 
 async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {
@@ -280,11 +301,16 @@ async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: 
     const slug = pageSlug(path, p.langs);
     if (slug !== null) count(env, ctx, host, slug, "visits"); // B's own slug when B was served: visits per variant
   }
-  const extra: Record<string, string> = { "content-type": out.type, "cache-control": isHtml ? HTML_CACHE : ASSET_CACHE };
+  // `x-sites-cache`: whether the edge cache answered (hit) or R2 did (miss); nothing else about the request.
+  const extra: Record<string, string> = {
+    "content-type": out.type,
+    "cache-control": isHtml ? HTML_CACHE : ASSET_CACHE,
+    "x-sites-cache": out.hit ? "hit" : "miss",
+  };
   // US6: Meta's hosts join the policy only on a site whose pixel is in force (and only for pages; px.js is ours).
   if (isHtml && p.px && META_PIXEL_ID.test(p.px)) extra["Content-Security-Policy"] = cspFor(CSP, true);
   if (split) {
-    extra["cache-control"] = "private, max-age=0";
+    extra["cache-control"] = "private, max-age=0, no-transform";
     extra["vary"] = "Cookie";
     if (split.setCookie) extra["set-cookie"] = split.setCookie;
   }
@@ -302,14 +328,23 @@ async function serveQr(req: Request, env: Env, ctx: Ctx, host: string, label: st
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
   if (!p || p.state !== "live" || p.v == null) return notFound();
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  const ipKey = (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32);
   if (q.svg) {
-    return new Response(req.method === "HEAD" ? null : qrSvg(`https://${host}/q/${q.code}`), {
+    // Drawn once per code and data centre (the image is the same for everyone); a flood of codes is limited per IP.
+    const key = new Request(`https://${host}/__qr/${q.code}.svg`);
+    let svg = await caches.default.match(key).then((r) => (r ? r.text() : null));
+    if (svg === null) {
+      if (await readsOver(env, "qr|" + ipKey, 30)) return json(429, { code: "limited" });
+      svg = qrSvg(`https://${host}/q/${q.code}`);
+      ctx.waitUntil(caches.default.put(key, new Response(svg, { headers: { "content-type": "image/svg+xml", "cache-control": EDGE_TTL } })));
+    }
+    return new Response(req.method === "HEAD" ? null : svg, {
       headers: headers({ "content-type": "image/svg+xml", "cache-control": "public, max-age=86400",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" }),
     });
   }
-  const ip = req.headers.get("cf-connecting-ip") ?? "";
-  if (readsOver("qr|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return json(429, { code: "limited" });
+  if (await readsOver(env, "qr|" + ipKey, 30)) return json(429, { code: "limited" });
   const bot = BOT.test(req.headers.get("user-agent") ?? "") || isPrefetch(req);
   const { status, data } = await sitesPublic(env, { action: "qr", host, code: q.code, count: !bot && req.method === "GET" });
   if (status !== 200) return json(502, { code: "error" });
@@ -322,6 +357,8 @@ async function serveQr(req: Request, env: Env, ctx: Ctx, host: string, label: st
 async function servePreview(env: Env, label: string, rest: string): Promise<Response> {
   const m = /^\/_preview\/([0-9a-f]{32})(\/.*)?$/.exec(rest);
   if (!m) return notFound();
+  // A site taken down by the platform shows nothing, previews included (SEC-029).
+  if ((await readPointer(env, label))?.state === "taken_down") return notFound();
   if (!m[2]) return new Response(null, { status: 301, headers: headers({ location: `/_preview/${m[1]}/` }) });
   const f = fileFor(m[2]);
   if (!f || f.redirect) return notFound();
@@ -415,7 +452,13 @@ const OPTIONS_TTL = 60;
 const SLOTS_TTL = 15;
 const readHits = new Map<string, number[]>();
 
-function readsOver(key: string, max = 60): boolean {
+/** Per-IP read limit: the data centre's rate limiter when bound (shared by its isolates), else this isolate's memory. */
+async function readsOver(env: Env, key: string, max = 60): Promise<boolean> {
+  if (env.READ_LIMIT) {
+    try {
+      if (!(await env.READ_LIMIT.limit({ key })).success) return true;
+    } catch { /* the in-memory count below still applies */ }
+  }
   const now = Date.now();
   const hits = (readHits.get(key) ?? []).filter((t) => t > now - 60_000);
   hits.push(now);
@@ -450,7 +493,7 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
   if (path === "/_api/booking/options" || path === "/_api/booking/slots") {
     if (req.method !== "GET") return notFound();
     if (!open) return json(200, { ok: true, open: false, doctors: [] });
-    if (readsOver(ipHash)) return json(429, { ok: false, code: "limited" });
+    if (await readsOver(env, ipHash)) return json(429, { ok: false, code: "limited" });
     if (path === "/_api/booking/options") {
       return cachedRead(ctx, `https://${host}/__booking/v${p!.v}/options`, OPTIONS_TTL, () =>
         sitesPublic(env, { action: "booking_options", host }));
@@ -506,7 +549,7 @@ async function apiWaCode(req: Request, env: Env, ctx: Ctx, host: string, label: 
   maybeRefresh(env, ctx, host, label, p);
   if (!p || p.state !== "live" || p.v == null) return json(200, { ok: false, code: "closed" });
   const ip = req.headers.get("cf-connecting-ip") ?? "";
-  if (readsOver("wa|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return json(429, { ok: false, code: "limited" });
+  if (await readsOver(env, "wa|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return json(429, { ok: false, code: "limited" });
   return cachedRead(ctx, `https://${host}/__wa/v${p.v}?k=${encodeURIComponent(page + "|" + c)}`, 86400, () =>
     sitesPublic(env, { action: "wa_code", host, page, campaign: c }));
 }
@@ -702,7 +745,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
       // SQL checks sites.publish and refuses a site taken down by the platform; the pointer goes at once here and
       // within a minute in other data centres (KV read cache).
       const r = await rpc<{ subdomain: string; state: string }>(env, jwt, "site_unpublish", { p_org: org });
-      await env.SITES_KV.delete(`site:${r.subdomain}`);
+      await deletePointer(env, r.subdomain);
       lastCheck.set(r.subdomain, Date.now());
       return json(200, { state: "draft", url: siteUrl(env, r.subdomain) }, cors);
     }
@@ -734,7 +777,10 @@ export default {
         if (r) return r;
       }
       if (path.startsWith("/_admin/")) return await admin(req, env, path);
-      if (path.startsWith("/media/")) return (await serveMedia(req, env, label, path)) ?? notFound();
+      if (path.startsWith("/media/")) {
+        const p = await readPointer(env, label);
+        return (await serveMedia(req, env, label, path, p?.state ?? null, (x) => ctx.waitUntil(x.catch(() => {})))) ?? notFound();
+      }
       if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
       if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
       if (path.startsWith("/_api/booking/")) return await apiBooking(req, env, ctx, host, label, path);

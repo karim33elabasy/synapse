@@ -25,6 +25,13 @@ name = "FORM_LIMIT"
 namespace_id = "2401"
 simple = { limit = 5, period = 60 }
 
+# Per-IP limit of the cached reads (booking options / slots, QR image, wa-code) shared by a data centre's isolates
+# (T070: the in-memory count alone was per isolate).
+[[ratelimits]]
+name = "READ_LIMIT"
+namespace_id = "2402"
+simple = { limit = 60, period = 60 }
+
 [observability]
 enabled = true
 
