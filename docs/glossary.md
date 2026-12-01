@@ -7630,3 +7630,31 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sites.px_risky_row` | {}: «{}» | {}: “{}” |
 | `sites.px_limits` | Meta بتحدّ البيانات الصحية. التطبيق مبيبعتش أبدًا اسم خدمة ولا تشخيص ولا أي حاجة عن مريض، بيبعت بس إن فيه زيارة أو طلب حصل. الأرقام اللي في التطبيق هي الأساس، مش أرقام Meta. | Meta limits health data. The app never sends a service name, a diagnosis or anything about a patient, only that a visit or a request happened. The numbers in this app are the ones to trust, not Meta’s. |
 | `sites.track_failed` | مقدرناش نحمّل حالة التتبّع. | The tracking state could not be loaded. |
+| `booking_policy.key.online_urgent` | كشف مستعجل النهارده | Urgent visit today |
+| `booking_policy.info.online_urgent` | عرض «كشف مستعجل النهارده» على الموقع بسعر أعلى. لازم خدمة من اللي تحت. | Offers «urgent visit today» on the website at a higher fee. It needs a service below. |
+| `booking_policy.key.online_urgent_item` | خدمة الكشف المستعجل | Urgent visit service |
+| `booking_policy.info.online_urgent_item` | الخدمة اللي سعرها هو سعر المستعجل. من غيرها المستعجل مش بيظهر. | The service whose price is the urgent fee. Without it, urgent is not offered. |
+| `booking_policy.key.online_urgent_cap` | عدد المستعجل في اليوم | Urgent visits per day |
+| `booking_policy.info.online_urgent_cap` | أقصى عدد مستعجل من الموقع للدكتور في اليوم (1–50). | Most urgent visits taken from the website per doctor in one day (1–50). |
+| `booking_policy.key.online_urgent_hours` | ساعات المستعجل | Urgent hours |
+| `booking_policy.info.online_urgent_hours` | الساعات اللي المستعجل بيظهر فيها. من غير تحديد: مواعيد الدكتور النهارده. | The hours the urgent visit is offered. Not set: the doctor's periods today. |
+| `booking_policy.urgent.item_placeholder` | اختيار الخدمة | Choose a service |
+| `booking_policy.urgent.item_none` | لسه مفيش خدمة: المستعجل مش بيظهر | No service yet: urgent is not offered |
+| `booking_policy.urgent.hours_all` | مواعيد الدكتور | Doctor's periods |
+| `booking_policy.urgent.from` | من | From |
+| `booking_policy.urgent.to` | لحد | To |
+| `booking_policy.urgent.hours_bad` | «من» لازم تبقى قبل «لحد». | «From» must be before «To». |
+| `online_booking.group.urgent` | الكشف المستعجل | Urgent visit |
+| `sites.hint_add_booking` | أونلاين متاح لـ {} دكتور، بس الموقع مفيهوش قسم الحجز: ضيفه من المحرّر وانشر | Online booking is on for {} doctors, but the website has no booking section. Add it in the editor, then publish. |
+| `sites.hint_booking_no_doctors` | الموقع فيه قسم حجز، بس مفيش دكتور متاح أونلاين: الحجز أونلاين بيتفعّل من الإعدادات › الحجز. | The website has a booking section, but no doctor is offered online. Turn online booking on in Settings › Booking. |
+| `sites.hint_open_booking` | إعدادات الحجز | Booking settings |
+| `sites.err_consent_missing` | الموقع متنشرش: فيه آراء أو صور قبل وبعد من غير موافقة مسجّلة. | The website was not published: some testimonials or before / after photos have no recorded consent. |
+| `sites.consent_title` | دول محتاجين موافقة مسجّلة | These need a recorded consent |
+| `sites.consent_fix` | سجّل الموافقة من المحرّر وانشر تاني. | Record the consent in the editor (Consents), then publish again. |
+| `sites.consent_page` | صفحة «{}» | Page «{}» |
+| `sites.consent_testimonial` | رأي عميل | Testimonial |
+| `sites.consent_before_after` | قبل وبعد | Before / after |
+| `sites.consent_item` | رقم {} | number {} |
+| `sites.consent_gap_missing` | مفيش موافقة مسجّلة | No consent recorded |
+| `sites.consent_gap_unknown` | الموافقة المسجّلة مش موجودة | The recorded consent was not found |
+| `sites.ai_quota_line` | مساعد الكتابة بالذكاء الاصطناعي: متبقي {} النهارده، واتستخدم {} من {} الشهر ده. | AI writing help: {} left today, {} of {} used this month. |

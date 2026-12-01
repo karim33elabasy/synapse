@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +27,7 @@ class SitesState extends Equatable {
     this.done,
     this.doneArgs = const <String>[],
     this.doneCount = 0,
+    this.aiQuota,
   });
 
   /// The first load has ended (with [overview] or with [failure]).
@@ -40,6 +43,9 @@ class SitesState extends Equatable {
   final List<String> doneArgs;
   final int doneCount;
 
+  /// What is left of the editor's AI writing help; null until read (or when it cannot be).
+  final SiteAiQuota? aiQuota;
+
   SitesState copyWith({
     bool? loaded,
     SiteOverview? overview,
@@ -48,6 +54,7 @@ class SitesState extends Equatable {
     String? done,
     List<String>? doneArgs,
     int? doneCount,
+    SiteAiQuota? aiQuota,
   }) => SitesState(
     loaded: loaded ?? this.loaded,
     overview: overview ?? this.overview,
@@ -56,10 +63,20 @@ class SitesState extends Equatable {
     done: done ?? this.done,
     doneArgs: doneArgs ?? this.doneArgs,
     doneCount: doneCount ?? this.doneCount,
+    aiQuota: aiQuota ?? this.aiQuota,
   );
 
   @override
-  List<Object?> get props => <Object?>[loaded, overview, busy, failure, done, doneArgs, doneCount];
+  List<Object?> get props => <Object?>[
+    loaded,
+    overview,
+    busy,
+    failure,
+    done,
+    doneArgs,
+    doneCount,
+    aiQuota,
+  ];
 }
 
 /// Settings › Websites (specs/024 T020, T032): the address and design, languages, Preview, Publish, versions
@@ -78,6 +95,7 @@ class SitesCubit extends Cubit<SitesState> {
     required this.editorUsecase,
     required this.open,
     required this.openEditor,
+    this.aiQuotaUsecase,
   }) : super(const SitesState());
 
   final CurrentMember? member;
@@ -90,6 +108,9 @@ class SitesCubit extends Cubit<SitesState> {
   final RollbackSiteUsecase rollbackUsecase;
   final UnpublishSiteUsecase unpublishUsecase;
   final OpenEditorSessionUsecase editorUsecase;
+
+  /// Reads the AI allowance for the line on the screen; null leaves the line out.
+  final LoadSiteAiQuotaUsecase? aiQuotaUsecase;
 
   /// Shows an address inside the app, in the web view page with its width presets (the system browser
   /// where the web view does not exist); [titleKey] is the translation key of its title; false when it could not be opened at all.
@@ -110,11 +131,24 @@ class SitesCubit extends Cubit<SitesState> {
   Future<void> start() async {
     _emit(state.copyWith(busy: () => SitesBusy.load, failure: () => null));
     final Either<Failure, SiteOverview> r = await loadUsecase(params: const NoParams());
-    r.fold(
-      (Failure f) => _emit(state.copyWith(loaded: true, busy: () => null, failure: () => f)),
-      (SiteOverview o) =>
-          _emit(state.copyWith(loaded: true, overview: o, busy: () => null, failure: () => null)),
-    );
+    r.fold((Failure f) => _emit(state.copyWith(loaded: true, busy: () => null, failure: () => f)), (
+      SiteOverview o,
+    ) {
+      _emit(state.copyWith(loaded: true, overview: o, busy: () => null, failure: () => null));
+      if (o.site != null) {
+        unawaited(_loadQuota());
+      }
+    });
+  }
+
+  /// The AI allowance, once the site is known; a refusal or no connection leaves the line out.
+  Future<void> _loadQuota() async {
+    final LoadSiteAiQuotaUsecase? use = aiQuotaUsecase;
+    if (use == null) {
+      return;
+    }
+    final Either<Failure, SiteAiQuota> r = await use(params: const NoParams());
+    r.fold((Failure _) {}, (SiteAiQuota q) => _emit(state.copyWith(aiQuota: q)));
   }
 
   Future<void> _act<T>(

@@ -4718,7 +4718,11 @@
       "online_hold_counts": "A held place counts",
       "online_hold_max": "Most held places",
       "online_hold_expire_min": "A held place ends after (minutes)",
-      "online_no_show_limit": "No-shows before request only"
+      "online_no_show_limit": "No-shows before request only",
+      "online_urgent": "Urgent visit today",
+      "online_urgent_item": "Urgent visit service",
+      "online_urgent_cap": "Urgent visits per day",
+      "online_urgent_hours": "Urgent hours"
     },
     "policy": {
       "fixed_time": "Patients get a time",
@@ -4775,7 +4779,11 @@
       "online_hold_counts": "Real place: nobody else takes it. Online share: the desk may still fill it. Outside: it takes no place.",
       "online_hold_max": "Per period where the doctor works in periods, else per day. More requests still arrive, without holding.",
       "online_hold_expire_min": "If nobody confirms by then, the place is freed and reception gets a call-back task.",
-      "online_no_show_limit": "A phone with this many no-shows in 90 days can only send a request. 0 = off."
+      "online_no_show_limit": "A phone with this many no-shows in 90 days can only send a request. 0 = off.",
+      "online_urgent": "Offers «urgent visit today» on the website at a higher fee. It needs a service below.",
+      "online_urgent_item": "The service whose price is the urgent fee. Without it, urgent is not offered.",
+      "online_urgent_cap": "Most urgent visits taken from the website per doctor in one day (1–50).",
+      "online_urgent_hours": "The hours the urgent visit is offered. Not set: the doctor's periods today."
     },
     "order": {
       "line": "Doctor, then Department, then Branch, then Institution: the most specific level that sets a value wins.",
@@ -4839,6 +4847,14 @@
       "capacity": "As a real place",
       "online_share": "From the online share",
       "outside": "Outside the count"
+    },
+    "urgent": {
+      "item_placeholder": "Choose a service",
+      "item_none": "No service yet: urgent is not offered",
+      "hours_all": "Doctor's periods",
+      "from": "From",
+      "to": "To",
+      "hours_bad": "«From» must be before «To»."
     }
   },
   "conflict": {
@@ -9116,7 +9132,20 @@
     "px_risky_body": "Meta may read these words as health information. Changing the word keeps the pixel safe.",
     "px_risky_row": "{}: “{}”",
     "px_limits": "Meta limits health data. The app never sends a service name, a diagnosis or anything about a patient, only that a visit or a request happened. The numbers in this app are the ones to trust, not Meta’s.",
-    "track_failed": "The tracking state could not be loaded."
+    "track_failed": "The tracking state could not be loaded.",
+    "hint_add_booking": "Online booking is on for {} doctors, but the website has no booking section. Add it in the editor, then publish.",
+    "hint_booking_no_doctors": "The website has a booking section, but no doctor is offered online. Turn online booking on in Settings › Booking.",
+    "hint_open_booking": "Booking settings",
+    "err_consent_missing": "The website was not published: some testimonials or before / after photos have no recorded consent.",
+    "consent_title": "These need a recorded consent",
+    "consent_fix": "Record the consent in the editor (Consents), then publish again.",
+    "consent_page": "Page «{}»",
+    "consent_testimonial": "Testimonial",
+    "consent_before_after": "Before / after",
+    "consent_item": "number {}",
+    "consent_gap_missing": "No consent recorded",
+    "consent_gap_unknown": "The recorded consent was not found",
+    "ai_quota_line": "AI writing help: {} left today, {} of {} used this month."
   },
   "web": {
     "reload": "Reload",
@@ -9181,7 +9210,8 @@
       "way": "How they book",
       "places": "Places and days",
       "holds": "Requests",
-      "other": "Other"
+      "other": "Other",
+      "urgent": "Urgent visit"
     }
   }
 }

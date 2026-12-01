@@ -270,4 +270,17 @@ abstract class SitesStrings {
   static const String pxRiskyRow = 'sites.px_risky_row';
   static const String pxLimits = 'sites.px_limits';
   static const String trackFailed = 'sites.track_failed';
+  static const String hintAddBooking = 'sites.hint_add_booking';
+  static const String hintBookingNoDoctors = 'sites.hint_booking_no_doctors';
+  static const String hintOpenBooking = 'sites.hint_open_booking';
+  static const String errConsentMissing = 'sites.err_consent_missing';
+  static const String consentTitle = 'sites.consent_title';
+  static const String consentFix = 'sites.consent_fix';
+  static const String consentPage = 'sites.consent_page';
+  static const String consentTestimonial = 'sites.consent_testimonial';
+  static const String consentBeforeAfter = 'sites.consent_before_after';
+  static const String consentItem = 'sites.consent_item';
+  static const String consentGapMissing = 'sites.consent_gap_missing';
+  static const String consentGapUnknown = 'sites.consent_gap_unknown';
+  static const String aiQuotaLine = 'sites.ai_quota_line';
 }

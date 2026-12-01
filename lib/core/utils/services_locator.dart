@@ -689,6 +689,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RollbackSiteUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => UnpublishSiteUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => OpenEditorSessionUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => LoadSiteAiQuotaUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => LoadSiteReportUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => LoadSiteQrUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => CreateSiteQrUsecase(repo: getIt(), member: workingMember));

@@ -62,4 +62,7 @@ abstract class SitesRepo {
 
   /// `site_pixel_set`: digits, or null to remove the number.
   Future<Either<Failure, SiteTracking>> pixelSet({required String? pixel});
+
+  /// `sites-ai` `quota`: what is left of the editor's AI writing help.
+  Future<Either<Failure, SiteAiQuota>> aiQuota();
 }

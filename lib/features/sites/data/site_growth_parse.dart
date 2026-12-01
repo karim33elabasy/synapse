@@ -35,6 +35,8 @@ abstract final class SiteGrowthParse {
           slug: p['slug'] as String,
           titles: titles(p['title']),
           kind: (p['kind'] as String?) ?? '',
+          hasBooking: p['has_booking'] == true,
+          hasForm: p['has_form'] == true,
         ),
   ];
 

@@ -143,6 +143,40 @@ class Site extends Equatable {
   ];
 }
 
+/// What is left of the editor's AI writing help (`sites-ai` `quota`): per day and per month for the clinic.
+class SiteAiQuota extends Equatable {
+  const SiteAiQuota({
+    required this.dayUsed,
+    required this.dayMax,
+    required this.monthUsed,
+    required this.monthMax,
+    required this.left,
+  });
+
+  final int dayUsed;
+  final int dayMax;
+  final int monthUsed;
+  final int monthMax;
+
+  /// How many more can be used today (the smaller of what is left of the day and of the month).
+  final int left;
+
+  @override
+  List<Object?> get props => <Object?>[dayUsed, dayMax, monthUsed, monthMax, left];
+}
+
+/// How many doctors the clinic offers online (`site_get().online_booking`): in all, and by the way they take it.
+class OnlineBookingCount extends Equatable {
+  const OnlineBookingCount({this.doctors = 0, this.instant = 0, this.request = 0});
+
+  final int doctors;
+  final int instant;
+  final int request;
+
+  @override
+  List<Object?> get props => <Object?>[doctors, instant, request];
+}
+
 /// What the Websites screen shows: [site] is null while the clinic has none. [asOf] is set when this is
 /// the last list loaded, shown because the PC could not reach the server now.
 class SiteOverview extends Equatable {
@@ -154,6 +188,7 @@ class SiteOverview extends Equatable {
     required this.canPublish,
     this.asOf,
     this.pages = const <SitePage>[],
+    this.onlineBooking = const OnlineBookingCount(),
   });
 
   final Site? site;
@@ -166,6 +201,12 @@ class SiteOverview extends Equatable {
   /// The pages of the website (a second version of a landing page is among them).
   final List<SitePage> pages;
 
+  /// The doctors offered online, from the server's count.
+  final OnlineBookingCount onlineBooking;
+
+  /// Some page of the website holds the Online booking section.
+  bool get hasBookingSection => pages.any((SitePage p) => p.hasBooking);
+
   SiteOverview asOfTime(DateTime t) => SiteOverview(
     site: site,
     languages: languages,
@@ -174,6 +215,7 @@ class SiteOverview extends Equatable {
     canPublish: canPublish,
     asOf: t,
     pages: pages,
+    onlineBooking: onlineBooking,
   );
 
   @override
@@ -185,6 +227,7 @@ class SiteOverview extends Equatable {
     canPublish,
     asOf,
     pages,
+    onlineBooking,
   ];
 }
 

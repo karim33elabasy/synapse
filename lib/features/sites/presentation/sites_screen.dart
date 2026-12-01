@@ -33,6 +33,7 @@ import 'package:synapse/features/sites/domain/sites_config.dart';
 import 'package:synapse/features/sites/presentation/manager/site_growth_cubit.dart';
 import 'package:synapse/features/sites/presentation/manager/sites_cubit.dart';
 import 'package:synapse/features/sites/presentation/widgets/site_ab_card.dart';
+import 'package:synapse/features/sites/presentation/widgets/site_hints.dart';
 import 'package:synapse/features/sites/presentation/widgets/site_problems.dart';
 import 'package:synapse/features/sites/presentation/widgets/site_qr_tab.dart';
 import 'package:synapse/features/sites/presentation/widgets/site_report_tab.dart';
@@ -226,10 +227,12 @@ class _SiteTabsState extends State<_SiteTabs> {
         ...switch (_tab) {
           _SiteTab.site => <Widget>[
             _AddressSection(s: s, site: site, online: online, o: o),
+            SiteBookingHint(overview: o),
             SiteAbCard(overview: o, online: online),
             _LanguagesSection(s: s, site: site, o: o, online: online),
             _NumbersSection(numbers: site.numbers, formState: site.formState),
             _VersionsSection(s: s, site: site, o: o, online: online),
+            SiteAiQuotaLine(quota: s.aiQuota),
           ],
           _SiteTab.report => <Widget>[
             SiteReportTab(siteUrl: site.url, onMakeQr: () => setState(() => _tab = _SiteTab.qr)),

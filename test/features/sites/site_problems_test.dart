@@ -36,6 +36,36 @@ void main() {
     expect(f.detail, 'Page 2 is too long.');
   });
 
+  test('a consent_missing answer keeps each item and reads where it is', () {
+    final String body = jsonEncode(<String, Object?>{
+      'code': 'consent_missing',
+      'items': <Object?>[
+        <String, Object?>{
+          'page': 'about',
+          'section': 2,
+          'type': 'testimonials',
+          'item': 0,
+          'code': 'consent_missing',
+        },
+        'junk',
+      ],
+      'detail': 'Consent is missing.',
+    });
+    Object? thrown;
+    try {
+      SupabaseSitesRemote.answerForTest(422, body);
+    } on Object catch (e) {
+      thrown = e;
+    }
+    final SitesFailure f = thrown! as SitesFailure;
+    expect(f.code, 'consent_missing');
+    expect(f.consent, hasLength(1));
+    expect(f.consent.first.page, 'about');
+    expect(f.consent.first.section, '2');
+    expect(f.consent.first.type, 'testimonials');
+    expect(f.consent.first.item, '0');
+  });
+
   testWidgets('the problems read as page, section, field and why', (WidgetTester tester) async {
     await pumpTranslatedComponent(
       tester,

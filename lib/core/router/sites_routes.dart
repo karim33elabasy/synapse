@@ -70,6 +70,7 @@ List<RouteBase> sitesRoutes({
                   rollbackUsecase: getIt(),
                   unpublishUsecase: getIt(),
                   editorUsecase: getIt(),
+                  aiQuotaUsecase: getIt(),
                   // The preview and the live website open inside the app (web view page with width
                   // presets); the page itself has "open in browser".
                   open: (Uri url, String titleKey) async =>

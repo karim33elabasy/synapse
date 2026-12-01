@@ -292,18 +292,28 @@ class SiteTracking extends Equatable {
 
 /// A page of the website as `site_get` lists it.
 class SitePage extends Equatable {
-  const SitePage({required this.slug, required this.titles, required this.kind});
+  const SitePage({
+    required this.slug,
+    required this.titles,
+    required this.kind,
+    this.hasBooking = false,
+    this.hasForm = false,
+  });
 
   final String slug;
   final Map<String, String> titles;
   final String kind;
+
+  /// The page's draft holds the Online booking section / the request form section.
+  final bool hasBooking;
+  final bool hasForm;
 
   String titleIn(String lang) => pageTitleIn(titles, lang, slug);
 
   bool get isLanding => kind == 'landing';
 
   @override
-  List<Object?> get props => <Object?>[slug, titles, kind];
+  List<Object?> get props => <Object?>[slug, titles, kind, hasBooking, hasForm];
 }
 
 /// The pages a QR code or a test can start from: not the second version of a landing page (`<page>-b`, `v-b`).

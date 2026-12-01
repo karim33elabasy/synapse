@@ -3,7 +3,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
-import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FunctionResponse, PostgrestException, SupabaseClient;
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
@@ -52,6 +53,9 @@ abstract class SitesRemote {
     required String fn,
     Map<String, dynamic> params = const <String, dynamic>{},
   });
+
+  /// `sites-ai` `{action: "quota"}`: the answer's `quota` map (`day_used`, `day_max`, `month_used`, `month_max`, `left`).
+  Future<Map<String, dynamic>> aiQuota({required String memberId, required String orgId});
 
   /// `POST /_admin/<action>` (`preview`, `publish`, `rollback`, `unpublish`, `editor-session`); [number] is the version of a
   /// rollback. Answers the Worker's JSON.
@@ -180,6 +184,20 @@ class SupabaseSitesRemote implements SitesRemote {
   }) => _rpc<Object?>(memberId, fn, <String, dynamic>{'p_org': orgId, ...params});
 
   @override
+  Future<Map<String, dynamic>> aiQuota({required String memberId, required String orgId}) async {
+    try {
+      final FunctionResponse res = await _client(memberId).functions
+          .invoke('sites-ai', body: <String, dynamic>{'org_id': orgId, 'action': 'quota'})
+          .timeout(rpcTimeout);
+      final Object? data = res.data;
+      final Object? quota = data is Map ? data['quota'] : null;
+      return quota is Map<String, dynamic> ? quota : <String, dynamic>{};
+    } on Object catch (e) {
+      _rethrow(e);
+    }
+  }
+
+  @override
   Future<Map<String, dynamic>> admin({
     required String memberId,
     required String orgId,
@@ -242,7 +260,31 @@ class SupabaseSitesRemote implements SitesRemote {
     if (code == 'not_allowed') {
       throw const NotAllowedFailure();
     }
-    throw SitesFailure.of(code, errors: _problems(map['errors']), detail: _detail(map['detail']));
+    throw SitesFailure.of(
+      code,
+      errors: _problems(map['errors']),
+      detail: _detail(map['detail']),
+      consent: _consent(map['items']),
+    );
+  }
+
+  /// `items: [{page, section, type, item, code}]` of a `consent_missing` answer: where each is, as the Worker says.
+  static List<ConsentGap> _consent(Object? raw) {
+    if (raw is! List) {
+      return const <ConsentGap>[];
+    }
+    String? text(Object? v) => v == null ? null : '$v';
+    return <ConsentGap>[
+      for (final Object? e in raw)
+        if (e is Map)
+          ConsentGap(
+            page: text(e['page']),
+            section: text(e['section']),
+            type: text(e['type']) ?? '',
+            item: text(e['item']),
+            code: text(e['code']) ?? 'consent_missing',
+          ),
+    ];
   }
 
   /// `errors: [{path, code}]`, as many as the Worker lists (the screen shows the first ones).

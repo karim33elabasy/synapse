@@ -51,6 +51,32 @@ String describeProblemCode(String code) {
   return key == null ? SitesStrings.problemUnknown.tr(args: <String>[code]) : key.tr();
 }
 
+/// "Page «about» · Section 3 · Testimonial number 2": where a testimonial or before / after pair lacks its consent.
+/// A position the Worker counts from 0 is shown from 1; a slug or a name is shown as it is.
+String describeConsentGap(ConsentGap g) {
+  String position(String v) {
+    final int? n = int.tryParse(v);
+    return n == null ? v : '${n + 1}';
+  }
+
+  final String? kind = switch (g.type) {
+    'testimonials' || 'testimonial' => SitesStrings.consentTestimonial,
+    'before_after' => SitesStrings.consentBeforeAfter,
+    _ => null,
+  };
+  final String? item = g.item;
+  return <String>[
+    if (g.page != null && g.page!.isNotEmpty) SitesStrings.consentPage.tr(args: <String>[g.page!]),
+    if (g.section != null && g.section!.isNotEmpty)
+      SitesStrings.problemSection.tr(args: <String>[position(g.section!)]),
+    <String>[
+      kind == null ? g.type : kind.tr(),
+      if (item != null && item.isNotEmpty)
+        SitesStrings.consentItem.tr(args: <String>[position(item)]),
+    ].join(' '),
+  ].join(' · ');
+}
+
 /// What the Worker said about a refusal, under the banner: its sentence, then each problem with
 /// where it is and why. Nothing when the refusal carries neither.
 class SiteProblems extends StatelessWidget {
@@ -66,10 +92,12 @@ class SiteProblems extends StatelessWidget {
     final AppColors c = context.colors;
     final List<SiteProblem> errors = failure.errors;
     final String? detail = failure.detail;
-    if (errors.isEmpty && detail == null) {
+    final List<ConsentGap> consent = failure.consent;
+    if (errors.isEmpty && detail == null && consent.isEmpty) {
       return const SizedBox.shrink();
     }
     final int extra = errors.length - shown;
+    final int consentExtra = consent.length - shown;
     return AppCard(
       key: const ValueKey<String>('sites_problems'),
       padding: const EdgeInsets.all(AppSizes.s16),
@@ -83,6 +111,40 @@ class SiteProblems extends StatelessWidget {
               key: const ValueKey<String>('sites_problem_detail'),
               style: context.type.body.copyWith(color: c.textPrimary),
             ),
+          if (consent.isNotEmpty) ...<Widget>[
+            Text(
+              SitesStrings.consentTitle.tr(),
+              style: context.type.label.copyWith(color: c.textSecondary),
+            ),
+            for (final ConsentGap g in consent.take(shown))
+              Column(
+                key: const ValueKey<String>('sites_consent_gap'),
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    describeConsentGap(g),
+                    style: context.type.body.copyWith(color: c.textPrimary),
+                  ),
+                  Text(
+                    (g.code == 'consent_unknown'
+                            ? SitesStrings.consentGapUnknown
+                            : SitesStrings.consentGapMissing)
+                        .tr(),
+                    style: context.type.caption.copyWith(color: c.textMuted),
+                  ),
+                ],
+              ),
+            if (consentExtra > 0)
+              Text(
+                SitesStrings.problemsMore.tr(args: <String>['$consentExtra']),
+                style: context.type.caption.copyWith(color: c.textMuted),
+              ),
+            Text(
+              SitesStrings.consentFix.tr(),
+              key: const ValueKey<String>('sites_consent_fix'),
+              style: context.type.bodyStrong.copyWith(color: c.textPrimary),
+            ),
+          ],
           if (errors.isNotEmpty)
             Text(
               SitesStrings.problemsTitle.tr(),

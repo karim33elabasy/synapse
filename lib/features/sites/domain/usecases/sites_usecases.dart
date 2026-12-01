@@ -285,3 +285,15 @@ class SetSitePixelUsecase extends MainUsecase<SiteTracking, String?> {
   Future<Either<Failure, SiteTracking>> call({required String? params}) =>
       _guard(member, Permission.sitesPublish, () => repo.pixelSet(pixel: params));
 }
+
+/// Needs `sites.view`: what is left of the editor's AI writing help.
+class LoadSiteAiQuotaUsecase extends MainUsecase<SiteAiQuota, NoParams> {
+  const LoadSiteAiQuotaUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, SiteAiQuota>> call({required NoParams params}) =>
+      _guard(member, Permission.sitesView, repo.aiQuota);
+}

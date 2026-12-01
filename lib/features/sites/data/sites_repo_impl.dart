@@ -198,6 +198,21 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
     ),
   );
 
+  @override
+  Future<Either<Failure, SiteAiQuota>> aiQuota() => execute<SiteAiQuota>(() async {
+    final Map<String, dynamic> q = await remote.aiQuota(
+      memberId: identity.memberId,
+      orgId: identity.orgId,
+    );
+    return SiteAiQuota(
+      dayUsed: _int(q['day_used']),
+      dayMax: _int(q['day_max']),
+      monthUsed: _int(q['month_used']),
+      monthMax: _int(q['month_max']),
+      left: _int(q['left']),
+    );
+  });
+
   Future<Map<String, dynamic>> _admin(String subdomain, String action, {int? number}) =>
       remote.admin(
         memberId: identity.memberId,
@@ -261,6 +276,11 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
       canEdit: raw['can_edit'] == true,
       canPublish: raw['can_publish'] == true,
       pages: SiteGrowthParse.pages(raw['pages']),
+      onlineBooking: OnlineBookingCount(
+        doctors: _int(_map(raw['online_booking'])['doctors']),
+        instant: _int(_map(raw['online_booking'])['instant']),
+        request: _int(_map(raw['online_booking'])['request']),
+      ),
     );
   }
 
