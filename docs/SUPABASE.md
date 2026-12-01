@@ -2948,3 +2948,8 @@ because the arrival invoice (money) hangs on the appointment (constitution III) 
 
 `powersync/sync-config.yaml`: plan columns, `queue_moves.action_id/undoes_action`, and the four new tables. A salary + target plan
 is stored as `preset = 'salary_percent'` with `target_minor > 0` (no CHECK change).
+
+### Spec 024 WP1: sites, pages, forms (2026-12-01)
+**Applied**: `20270305100000_sites_tables` (site_* tables, RLS `sites.view`, `shown_online`, `doctors.name_i18n`, `flow_tasks.data`, web_request read rule), `…100100_sites_permissions` (`sites.view/edit/publish`), `…100200_sites_functions`, `…100300_sites_form` (`site_form_submit`, page-code trigger, `web_request_done`), `…100400_sites_platform`, `…100600_sites_data_shape`. **Not applied — main session** (DROP CONSTRAINT / DELETE): `…100010_sites_task_kind`, `…100610_sites_page_kind`, `…100500_sites_life_rule` (pg_cron `sites-life-rule`).
+Edge Function `sites-public` (verify_jwt off; header `x-sites-secret`, checked against `site_secrets` key `worker` = SHA-256 hex: `insert into public.site_secrets (key, sha256) values ('worker', '<hex>') on conflict (key) do update set sha256 = excluded.sha256`).
+Synced changes for WP4: `catalog_items.shown_online`, `doctors.shown_online`/`name_i18n`, `flow_tasks.data` + kind `web_request` (merge_row columns done; owner redeploys the sync config).

@@ -50,13 +50,13 @@ translation files: WP4 adds its strings first, WP5 after it.
 
 ## Phase 2: Foundational (blocks every story)
 
-- [ ] T004 [sonnet] Add `sites.view`, `sites.edit`, `sites.publish` to `supabase/tests/fixtures/permissions.json` (group `sites`, sensitive, requires chain, owner true, every other preset false, `server_checked` true) and `sites` in `server_groups` (WP1)
-- [ ] T005 [opus] Migration `supabase/migrations/20270305100000_sites_tables.sql`: tables of data-model.md (incl. `site_languages`) with indexes on every foreign key, RLS (read by `has_permission(org_id, 'sites.view')`, no write policies), seeds of `site_languages`, `site_reserved_names`, `platform_settings.sites`; synced changes: `catalog_items.shown_online`, `doctors.shown_online`, `doctors.name_i18n`, `flow_tasks` kind `web_request` + `data` + outcome `declined` + read rule for `appointments.manage` (WP1)
-- [ ] T006 [sonnet] Migration `supabase/migrations/20270305100100_sites_permissions.sql` from `python3 tool/gen_permission_sql.py`; live owner and synapse_team roles receive the three keys (WP1)
+- [X] T004 [sonnet] Add `sites.view`, `sites.edit`, `sites.publish` to `supabase/tests/fixtures/permissions.json` (group `sites`, sensitive, requires chain, owner true, every other preset false, `server_checked` true) and `sites` in `server_groups` (WP1)
+- [X] T005 [opus] Migration `supabase/migrations/20270305100000_sites_tables.sql`: tables of data-model.md (incl. `site_languages`) with indexes on every foreign key, RLS (read by `has_permission(org_id, 'sites.view')`, no write policies), seeds of `site_languages`, `site_reserved_names`, `platform_settings.sites`; synced changes: `catalog_items.shown_online`, `doctors.shown_online`, `doctors.name_i18n`, `flow_tasks` kind `web_request` + `data` + outcome `declined` + read rule for `appointments.manage` (WP1)
+- [X] T006 [sonnet] Migration `supabase/migrations/20270305100100_sites_permissions.sql` from `python3 tool/gen_permission_sql.py`; live owner and synapse_team roles receive the three keys (WP1)
 - [ ] T007 [P] [sonnet] Dart: `Permission` values and `Permission.writes`, `PermissionCatalogue` group "Website" in `lib/core/auth/domain/entities/permission.dart` and `permission_catalogue.dart`; picker titles and hints through `tool/add_strings.py` (5 files) and `tool/make_male_arabic.py --adopt` (WP4)
 - [ ] T008 [haiku] Run `supabase/tests/permission_matrix.test.sql` and `test/core/auth/permission_matrix_test.dart`; report failures (WP4)
 - [X] T009 [P] [opus] Section schema, language maps and limits in `sites/src/schema.ts` (`validateSite`, contracts/section-schema.md) (WP2)
-- [ ] T010 [opus] Edge Function `supabase/functions/sites-public/index.ts` (secret hash check against `site_secrets`; actions `resolve`, `form`, `stats`), deployed with `verify_jwt` off (WP1)
+- [X] T010 [opus] Edge Function `supabase/functions/sites-public/index.ts` (secret hash check against `site_secrets`; actions `resolve`, `form`, `stats`), deployed with `verify_jwt` off (WP1)
 
 **Checkpoint**: tables, keys, synced columns and the server entry points exist.
 
@@ -72,7 +72,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 - [X] T012 [P] [US1] [opus] Theme and responsive CSS with logical properties for RTL / LTR (fluid, three breakpoints, fixed scales) in `sites/src/theme.ts` and `sites/src/css.ts` (WP2)
 - [X] T013 [US1] [opus] Sections `hero`, `text`, `services`, `doctors`, `hours`, `offer`, `faq`, `contact`, `footer` in `sites/src/sections/*.ts`; blocks with empty clinic data are left out (WP2)
 - [X] T014 [P] [US1] [sonnet] Three templates (`general`, `dental`, `landing_offer`, each with a default privacy page, texts in `ar` and `en`) in `sites/src/templates/*.json` (WP2)
-- [ ] T015 [US1] [opus] Migration `supabase/migrations/20270305100200_sites_functions.sql`: `_site_data` (only `shown_online` rows, names per language), `site_get`, `site_templates_list`, `site_create` (subdomain rules), `site_set_languages`, `site_apply_template`, `site_publish_begin`, `site_publish_commit`, `site_rollback`, `site_resolve`, `_site_audit`; seed of `site_templates` from T014 (WP1)
+- [X] T015 [US1] [opus] Migration `supabase/migrations/20270305100200_sites_functions.sql`: `_site_data` (only `shown_online` rows, names per language), `site_get`, `site_templates_list`, `site_create` (subdomain rules), `site_set_languages`, `site_apply_template`, `site_publish_begin`, `site_publish_commit`, `site_rollback`, `site_resolve`, `_site_audit`; seed of `site_templates` from T014 (WP1)
 - [ ] T016 [US1] [opus] Worker serving in `sites/worker/index.ts`: hostname → KV pointer → R2 file, edge cache keyed by version, headers and CSP, reserved names, 404 and "not available" pages, `/_preview/<token>/` (WP3)
 - [ ] T017 [US1] [opus] Worker `/_admin/preview`, `/_admin/publish`, `/_admin/rollback` in `sites/worker/index.ts` (member JWT forwarded to PostgREST; begin → files → commit → pointer) (WP3)
 - [X] T018 [P] [US1] [opus] Deno test `sites/test/render.test.ts`: script in every text field comes out as text; refused link schemes; language fallback; same input gives the same bytes (WP2)
@@ -92,7 +92,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 **Independent Test**: quickstart step 3.
 
 - [X] T022 [P] [US2] [opus] Sections `form` and `whatsapp` in `sites/src/sections/` and the form script `sites/src/client/form.ts` (fields, consent line, utm / click ids / `ad_id` from the address, honeypot, time stamp, Turnstile, closed state from `/_api/state`) (WP2)
-- [ ] T023 [US2] [opus] Migration `supabase/migrations/20270305100300_sites_form.sql`: `site_form_submit` (contracts/sql-functions.md), `_grow_new_lead` `form` case, `form_filled` in `_engine_event_keys()`, one fixed code per page in `site_page_codes` minted at publish, `messages` trigger for page codes, `web_request_done` (WP1)
+- [X] T023 [US2] [opus] Migration `supabase/migrations/20270305100300_sites_form.sql`: `site_form_submit` (contracts/sql-functions.md), `_grow_new_lead` `form` case, `form_filled` in `_engine_event_keys()`, one fixed code per page in `site_page_codes` minted at publish, `messages` trigger for page codes, `web_request_done` (WP1)
 - [ ] T024 [US2] [opus] Worker `POST /_api/form` and `GET /_api/state` in `sites/worker/index.ts` forwarding to `sites-public` (WP3)
 - [ ] T025 [US2] [sonnet] Desk: `web_request` tasks for `appointments.manage` holders with confirm (opens booking for the person), decline (reason) and call, offline through the normal task write (`lib/features/tasks/`, `lib/core/db/`, `powersync/sync-config.yaml`), strings in 5 locales (WP4)
 - [ ] T025a [US2] [sonnet] Lead card shows "From: {page}" and the campaign for a form touch, and `source = form` / `form_filled` have labels (`lib/features/inbox/`, `lib/features/patients/`), strings in 5 locales (WP4)
@@ -108,9 +108,9 @@ translation files: WP4 adds its strings first, WP5 after it.
 **Independent Test**: quickstart step 4.
 
 - [ ] T026 [US3] [opus] Worker guards in `sites/worker/index.ts`: body size before parsing, origin, honeypot, minimum time, Turnstile check (always), per-IP limit (WP3)
-- [ ] T027 [US3] [opus] SQL limits and cap inside `site_form_submit` (5 / minute and 30 / day per IP, 3 / day per phone, per site, monthly cap → `closed_cap` + audit) and `platform_sites`, `platform_site_set` (form state, cap, takedown, subdomain), `platform_site_reserved` in `supabase/migrations/20270305100400_sites_platform.sql` (WP1)
-- [ ] T028 [P] [US3] [opus] Life rule `supabase/migrations/20270305100500_sites_life_rule.sql` (clears `ip_hash` after 30 days, removes old `site_ip_hits`; holds a DELETE: applied by the owner) (WP1)
-- [ ] T029 [US3] [opus] pgTAP `supabase/tests/024_sites.test.sql`: two clinics for every table and function, org id in the body ignored, limits, cap closes the form, public functions not executable by `anon` / `authenticated`, `web_request` not visible without `appointments.manage` (WP1)
+- [X] T027 [US3] [opus] SQL limits and cap inside `site_form_submit` (5 / minute and 30 / day per IP, 3 / day per phone, per site, monthly cap → `closed_cap` + audit) and `platform_sites`, `platform_site_set` (form state, cap, takedown, subdomain), `platform_site_reserved` in `supabase/migrations/20270305100400_sites_platform.sql` (WP1)
+- [X] T028 [P] [US3] [opus] Life rule `supabase/migrations/20270305100500_sites_life_rule.sql` (clears `ip_hash` after 30 days, removes old `site_ip_hits`; holds a DELETE: applied by the owner) (WP1)
+- [X] T029 [US3] [opus] pgTAP `supabase/tests/024_sites.test.sql`: two clinics for every table and function, org id in the body ignored, limits, cap closes the form, public functions not executable by `anon` / `authenticated`, `web_request` not visible without `appointments.manage` (WP1)
 - [ ] T030 [US3] [opus] Pointer refresh and takedown in the Worker (KV pointer from `site_resolve` at most once a minute; taken-down page; forms stop) (WP3)
 
 **Checkpoint**: the abuse script creates zero leads and no page view reads the database.

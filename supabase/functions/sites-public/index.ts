@@ -1,0 +1,128 @@
+// sites-public (spec 024, T010; contracts/worker-http.md): the Cloudflare Worker's only door to the database.
+// Deployed with verify_jwt off: the caller is the Worker, not a person. It proves itself with the shared secret in
+// the header `x-sites-secret`; only its SHA-256 is stored (site_secrets 'worker'), checked by sites_secret_ok. A
+// wrong or missing secret answers 404, like an unknown path.
+//
+// POST { "action": "resolve", "host" }                         → site_resolve(host)        → { site } (null = none)
+// POST { "action": "form", "host", "payload", "ip_hash", "ua" } → site_form_submit(…)       → { ok } | { ok:false, code }
+// POST { "action": "stats", "rows": [{ host, page, day, visits, form_opens }] } → site_stats_add(rows) → { rows }
+//
+// The site and the clinic are always resolved by SQL from the host name (SEC-002): any org_id / site_id a caller
+// sends is never read here and is dropped by SQL. Bodies over 8 KB (64 KB for stats) are refused before parsing
+// (SEC-007); only the listed keys are forwarded; errors are codes only, never database messages.
+import { createClient } from "npm:@supabase/supabase-js@2";
+
+const MAX_BODY = 8 * 1024;
+const MAX_STATS_BODY = 64 * 1024;
+const HOST = /^[a-z0-9.-]{4,120}(:[0-9]{1,5})?$/i;
+const IP_HASH = /^[0-9a-f]{16,64}$/;
+const FORM_KEYS = [
+  "page", "name", "phone", "doctor_id", "item_id", "day", "note", "consent",
+  "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
+];
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+const notFound = () => json(404, { code: "not_found" });
+
+/** A good secret is remembered for a minute so a burst of requests costs one check. */
+let okUntil = 0;
+let okDigest = "";
+
+async function sha256(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+Deno.serve(async (req: Request) => {
+  try {
+    if (req.method !== "POST") return notFound();
+    const secret = req.headers.get("x-sites-secret") ?? "";
+    if (secret.length < 32 || secret.length > 200) return notFound();
+
+    const declared = Number(req.headers.get("content-length") ?? "0");
+    if (declared > MAX_STATS_BODY) return json(413, { code: "too_large" });
+    const raw = await req.text();
+    if (raw.length > MAX_STATS_BODY) return json(413, { code: "too_large" });
+
+    const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+    const digest = await sha256(secret);
+    if (!(digest === okDigest && Date.now() < okUntil)) {
+      const { data: ok, error } = await admin.rpc("sites_secret_ok", { p_secret: secret });
+      if (error || ok !== true) return notFound();
+      okDigest = digest;
+      okUntil = Date.now() + 60_000;
+    }
+
+    let body: Record<string, unknown>;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return json(400, { code: "invalid" });
+      body = parsed as Record<string, unknown>;
+    } catch {
+      return json(400, { code: "invalid" });
+    }
+    const action = body.action;
+    if (action !== "stats" && raw.length > MAX_BODY) return json(413, { code: "too_large" });
+
+    if (action === "resolve") {
+      const host = typeof body.host === "string" ? body.host : "";
+      if (!HOST.test(host)) return json(200, { site: null });
+      const { data, error } = await admin.rpc("site_resolve", { p_host: host });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { site: data ?? null });
+    }
+
+    if (action === "form") {
+      const host = typeof body.host === "string" ? body.host : "";
+      const ipHash = typeof body.ip_hash === "string" ? body.ip_hash : "";
+      const p = body.payload;
+      if (!HOST.test(host) || !IP_HASH.test(ipHash) || !p || typeof p !== "object" || Array.isArray(p)) {
+        return json(200, { ok: false, code: "invalid" });
+      }
+      // Only the contract's fields go on; strings and numbers only, each cut to a safe length (SQL checks again).
+      const payload: Record<string, string | number> = {};
+      for (const k of FORM_KEYS) {
+        const v = (p as Record<string, unknown>)[k];
+        if (typeof v === "string") payload[k] = v.slice(0, 600);
+        else if (typeof v === "number" && Number.isFinite(v)) payload[k] = v;
+      }
+      const ua = typeof body.ua === "string" ? body.ua.slice(0, 200) : null;
+      const { data, error } = await admin.rpc("site_form_submit", {
+        p_host: host,
+        p_payload: payload,
+        p_ip_hash: ipHash,
+        p_ua: ua,
+      });
+      if (error || !data || typeof data !== "object") return json(500, { ok: false, code: "server_error" });
+      const answer = data as { ok?: boolean; code?: string };
+      return json(answer.ok ? 200 : answer.code === "limited" ? 429 : 200, answer);
+    }
+
+    if (action === "stats") {
+      const rows = Array.isArray(body.rows) ? body.rows.slice(0, 500) : null;
+      if (!rows) return json(400, { code: "invalid" });
+      const clean = rows
+        .filter((r): r is Record<string, unknown> => !!r && typeof r === "object" && !Array.isArray(r))
+        .map((r) => ({
+          host: typeof r.host === "string" ? r.host.slice(0, 120) : "",
+          page: typeof r.page === "string" ? r.page.slice(0, 40) : "",
+          day: typeof r.day === "string" ? r.day.slice(0, 10) : "",
+          visits: Number.isInteger(r.visits) ? r.visits : 0,
+          form_opens: Number.isInteger(r.form_opens) ? r.form_opens : 0,
+        }));
+      const { data, error } = await admin.rpc("site_stats_add", { p_rows: clean });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { rows: data ?? 0 });
+    }
+
+    return notFound();
+  } catch {
+    return json(500, { code: "server_error" });
+  }
+});

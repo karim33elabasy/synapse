@@ -20,7 +20,8 @@
     "approvalsAudit": "approvals",
     "reports": "reports",
     "messages": "messages",
-    "automation": "automation"
+    "automation": "automation",
+    "sites": "sites"
   },
   "keys": {
     "patients.view": {
@@ -874,6 +875,61 @@
         "receptionist": false,
         "accountant": true,
         "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "sites.view": {
+      "group": "sites",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "sites.edit": {
+      "group": "sites",
+      "requires": [
+        "sites.view"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "sites.publish": {
+      "group": "sites",
+      "requires": [
+        "sites.edit"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
         "doctor": false,
         "room_assistant": false,
         "cashier": false
