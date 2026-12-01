@@ -58,12 +58,14 @@ export const FORM_MAX_BYTES = 4 * 1024;
 export const FORM_KEYS = [
   "page", "name", "phone", "doctor_id", "item_id", "day", "note", "consent",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
+  // US6: a UUID the pixel's generic event shares with the server event (SQL keeps a UUID only).
+  "event_id",
 ] as const;
 
 const LIMITS: Record<string, number> = {
   page: 40, name: 80, phone: 30, doctor_id: 36, item_id: 36, day: 10, note: 500, consent: 40,
   utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100, fbclid: 300, gclid: 300, ad_id: 30,
-  ref_host: 100,
+  ref_host: 100, event_id: 36,
 };
 
 export type FormCheck =
@@ -221,4 +223,58 @@ export function slotsQuery(q: URLSearchParams): { doctor_id: string; branch_id?:
 /** A cross-site page may not read the booking API (browsers send `Sec-Fetch-Site`; tools send nothing). */
 export function crossSite(secFetchSite: string | null): boolean {
   return secFetchSite !== null && secFetchSite !== "same-origin" && secFetchSite !== "none";
+}
+
+// ------------------------------------------------------------------------------------------------ US6: QR and A / B
+const QR = /^\/q\/([a-z0-9]{6})(\.svg)?$/;
+
+/** `/q/<code>` (redirect) or `/q/<code>.svg` (the QR image); anything else under `/q/` is not one. */
+export function qrRoute(path: string): { code: string; svg: boolean } | null {
+  const m = QR.exec(path);
+  return m ? { code: m[1], svg: !!m[2] } : null;
+}
+
+/** Where a scan goes: the page with the campaign attached (neutral code only; nothing about the clinic's services). */
+export function qrTarget(path: string, campaign: string | null): string {
+  const safe = /^\/(?:[a-z0-9-]{1,40}\/)?$/.test(path) ? path : "/";
+  return campaign && /^[a-z0-9]{6}$/.test(campaign)
+    ? `${safe}?utm_source=qr&utm_medium=print&utm_campaign=${campaign}`
+    : safe;
+}
+
+/** The A / B cookie's lifetime (30 days); first-party, no personal data: only `a` or `b`. */
+export const VARIANT_MAX_AGE = 30 * 24 * 3600;
+export const variantCookieName = (slug: string) => `sv_${slug || "home"}`;
+
+/** A cookie's value from a `Cookie` header. */
+export function cookieValue(header: string | null, name: string): string | null {
+  for (const part of (header ?? "").split(";")) {
+    const i = part.indexOf("=");
+    if (i > 0 && part.slice(0, i).trim() === name) return part.slice(i + 1).trim();
+  }
+  return null;
+}
+
+/**
+ * The A / B split of a page request (US6). `ab` maps page A's slug to variant B's (the live version's pairs). A visitor
+ * keeps the variant of their cookie; a new one gets 50/50 by `rand` (0 ≤ rand < 1) and a cookie. Variant B is served
+ * from B's file at A's address. Null when the path is not an HTML page of a page under test.
+ */
+export function splitPage(path: string, langs: string[], ab: Record<string, string> | undefined, cookie: string | null,
+  rand: number): { path: string; variant: "a" | "b"; setCookie: string | null } | null {
+  if (!ab || !path.endsWith("/")) return null;
+  const slug = pageSlug(path, langs);
+  if (slug === null || !(slug in ab)) return null;
+  const b = ab[slug];
+  if (typeof b !== "string" || !/^[a-z0-9-]{1,40}$/.test(b)) return null;
+  const name = variantCookieName(slug);
+  const had = cookieValue(cookie, name);
+  const variant: "a" | "b" = had === "a" || had === "b" ? had : rand < 0.5 ? "a" : "b";
+  const setCookie = had === variant
+    ? null
+    : `${name}=${variant}; Path=/; Max-Age=${VARIANT_MAX_AGE}; Secure; HttpOnly; SameSite=Lax`;
+  if (variant === "a") return { path, variant, setCookie };
+  const lang = langOf(path, langs);
+  const prefix = lang === langs[0] ? "/" : `/${lang}/`;
+  return { path: `${prefix}${b}/`, variant, setCookie };
 }

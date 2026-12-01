@@ -435,6 +435,15 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         </form>
         <div id="reservedList" class="row" style="gap:6px;flex-wrap:wrap"></div>
       </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Templates</strong>
+          <button class="btn" id="tplRefresh">Refresh</button><button class="btn primary" id="tplNew">+ New template</button></div>
+        <p class="hint" style="margin:0 0 10px">What clinics pick from when they make a site or a landing page. The sections are checked by the renderer's own rules and may hold placeholders such as {clinic}, never a clinic's data, a photo or a phone number. Retiring hides a template from clinics; sites made from it keep their pages. To start from a clinic's page, use "Page → template" in the clinic's row above.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Key</th><th>Name</th><th>Kind</th><th>Specialty</th><th class="num">Pages</th><th class="num">Sites</th><th>State</th><th></th></tr></thead>
+          <tbody id="tplRows"></tbody>
+        </table></div>
+      </div>
     </section>
 
     <section data-page="admins" class="hidden">
@@ -696,7 +705,7 @@ function go(view) {
   if (view === 'switches') loadSwitches();
   if (view === 'engine') loadEngine();
   if (view === 'adsevents') loadEventMap();
-  if (view === 'sites') loadSites();
+  if (view === 'sites') { loadSites(); loadTemplates(); }
   if (view === 'ailog') loadAiLog();
 }
 
@@ -1879,6 +1888,7 @@ function drawSites() {
         <button class="btn" data-site-address="${esc(x.id)}">Address</button>
         <button class="btn ${down ? 'primary' : 'danger'}" data-site-down="${esc(x.id)}">${down ? 'Restore' : 'Take down'}</button>
         <button class="btn ghost" data-site-log="${esc(x.id)}">History</button>
+        <button class="btn ghost" data-site-tpl="${esc(x.id)}">Page → template</button>
       </div></td></tr>`;
   }).join('') : '<tr><td colspan="8" class="muted">No clinic has a website yet. A clinic owner makes one in the app (Settings › Websites).</td></tr>';
   const find = (id) => rows.find((x) => x.id === id);
@@ -1887,6 +1897,7 @@ function drawSites() {
   $('siteRows').querySelectorAll('[data-site-address]').forEach((b) => b.addEventListener('click', () => siteAddressDialog(find(b.dataset.siteAddress))));
   $('siteRows').querySelectorAll('[data-site-down]').forEach((b) => b.addEventListener('click', () => siteDownDialog(find(b.dataset.siteDown))));
   $('siteRows').querySelectorAll('[data-site-log]').forEach((b) => b.addEventListener('click', () => siteLogDialog(find(b.dataset.siteLog))));
+  $('siteRows').querySelectorAll('[data-site-tpl]').forEach((b) => b.addEventListener('click', () => tplFromSiteDialog(find(b.dataset.siteTpl))));
   const reserved = d.reserved || [];
   $('reservedList').innerHTML = reserved.length ? reserved.map((n) =>
     `<span class="chip" dir="ltr">${esc(n)} <button type="button" class="btn ghost" style="padding:0 4px;min-height:0" data-unreserve="${esc(n)}" aria-label="Free ${esc(n)}">×</button></span>`).join('')
@@ -2002,6 +2013,113 @@ $('reservedForm').addEventListener('submit', async (e) => {
   } catch (x) { $('reservedErr').textContent = ERRORS[x.message] || ERRORS.server_error; }
   finally { $('reservedAdd').disabled = false; }
 });
+
+// ---------------------------------------------------------------------------------------- templates (specs/024 T049)
+// platform-admin templates_list / template_save / template_active / template_from_site over platform_templates,
+// platform_template_save (validateSite in the function, then SQL: shape, slugs, no image, no phone number),
+// platform_template_active, platform_template_from_site; every change is in Admin activity.
+
+let tplList = [];
+const TPL_ERRORS = { invalid_site: 'The sections are not valid', template_has_image: 'A template may not hold an image or a photo.',
+  template_has_phone: 'A template may not hold a phone number (use the clinic\'s data placeholders).', key_taken: 'That key is taken.' };
+
+async function tplAction(body) {
+  const { data, error } = await sb.functions.invoke('platform-admin', { body });
+  if (error) {
+    let j = {};
+    try { j = await error.context.json(); } catch (_) {}
+    const code = j.code || 'server_error';
+    throw new Error(code === 'invalid_site' ? `${TPL_ERRORS.invalid_site}: ${j.detail || ''}` : (TPL_ERRORS[code] || code));
+  }
+  return data;
+}
+
+$('tplRefresh').addEventListener('click', () => loadTemplates());
+$('tplNew').addEventListener('click', () => tplDialog(null));
+
+async function loadTemplates() {
+  $('tplRows').innerHTML = '<tr><td colspan="8" class="muted">Loading…</td></tr>';
+  try {
+    const { templates } = await tplAction({ action: 'templates_list' });
+    tplList = templates || [];
+    drawTemplates();
+  } catch (e) { $('tplRows').innerHTML = `<tr><td colspan="8" class="muted">${esc(ERRORS[e.message] || e.message)}</td></tr>`; }
+}
+
+function drawTemplates() {
+  $('tplRows').innerHTML = tplList.length ? tplList.map((t) => `<tr style="cursor:default">
+    <td dir="ltr">${esc(t.key)}</td><td>${esc((t.name || {}).ar || '')}<div class="muted">${esc((t.name || {}).en || '')}</div></td>
+    <td>${esc(t.kind === 'landing' ? 'Landing page' : 'Clinic site')}</td><td>${esc(t.vertical || 'Any')}</td>
+    <td class="num">${esc((t.pages || []).length)}</td><td class="num">${esc(t.sites_using || 0)}</td>
+    <td><span class="chip ${t.is_active ? 'active' : 'off'}">${t.is_active ? 'Offered' : 'Retired'}</span></td>
+    <td><div class="row" style="gap:6px;justify-content:flex-end">
+      <button class="btn" data-tpl-edit="${esc(t.key)}">Edit</button>
+      <button class="btn ${t.is_active ? 'danger' : 'primary'}" data-tpl-active="${esc(t.key)}">${t.is_active ? 'Retire' : 'Offer again'}</button>
+    </div></td></tr>`).join('') : '<tr><td colspan="8" class="muted">No templates.</td></tr>';
+  const find = (k) => tplList.find((t) => t.key === k);
+  $('tplRows').querySelectorAll('[data-tpl-edit]').forEach((b) => b.addEventListener('click', () => tplDialog(find(b.dataset.tplEdit))));
+  $('tplRows').querySelectorAll('[data-tpl-active]').forEach((b) => b.addEventListener('click', () => tplActiveDialog(find(b.dataset.tplActive))));
+}
+
+function tplActiveDialog(t) {
+  if (!t) return;
+  dialog(t.is_active ? `Retire “${t.key}”` : `Offer “${t.key}” again`,
+    t.is_active ? 'Clinics no longer see it when they make or switch a design. Sites made from it keep their pages.' : 'Clinics see it in the template list again.',
+    '', t.is_active ? 'Retire' : 'Offer again', async () => {
+      await tplAction({ action: 'template_active', key: t.key, on: !t.is_active });
+      toast(t.is_active ? 'Template retired.' : 'Template offered again.');
+      await loadTemplates();
+    });
+}
+
+/** Add or edit a template; `seed` prefills a new one (from a clinic page). */
+function tplDialog(t, seed) {
+  const row = t || seed || { kind: 'landing', vertical: null, position: 100, name: { ar: '', en: '' }, description: { ar: '', en: '' }, theme: {},
+    pages: [{ slug: '', kind: 'landing', title: { ar: '', en: '' }, draft: { v: 1, sections: [] } }] };
+  const form = dialog(t ? `Edit template “${t.key}”` : 'New template',
+    'Pages are the section JSON the editor saves (the first page is the root: slug "" and kind home or landing). Use placeholders such as {clinic}; no photos or phone numbers.', `
+    <label for="tpKey">Key (a–z, 0–9, _)</label><input id="tpKey" name="key" maxlength="40" dir="ltr" value="${esc(t ? t.key : '')}" ${t ? 'readonly' : 'required'} style="max-width:240px">
+    <div class="row" style="gap:8px"><div class="grow"><label for="tpNameAr">Name (Arabic)</label><input id="tpNameAr" name="name_ar" maxlength="60" required dir="rtl" value="${esc((row.name || {}).ar || '')}"></div>
+      <div class="grow"><label for="tpNameEn">Name (English)</label><input id="tpNameEn" name="name_en" maxlength="60" value="${esc((row.name || {}).en || '')}"></div></div>
+    <div class="row" style="gap:8px"><div class="grow"><label for="tpDescAr">Description (Arabic)</label><input id="tpDescAr" name="desc_ar" maxlength="200" dir="rtl" value="${esc((row.description || {}).ar || '')}"></div>
+      <div class="grow"><label for="tpDescEn">Description (English)</label><input id="tpDescEn" name="desc_en" maxlength="200" value="${esc((row.description || {}).en || '')}"></div></div>
+    <div class="row" style="gap:8px">
+      <div><label for="tpKind">Kind</label><select id="tpKind" name="kind"><option value="landing" ${row.kind === 'landing' ? 'selected' : ''}>Landing page</option><option value="clinic" ${row.kind === 'clinic' ? 'selected' : ''}>Clinic site</option></select></div>
+      <div><label for="tpVertical">Specialty (empty = any)</label><input id="tpVertical" name="vertical" maxlength="30" dir="ltr" placeholder="dental" value="${esc(row.vertical || '')}" style="max-width:160px"></div>
+      <div><label for="tpPos">Order</label><input id="tpPos" name="position" type="number" min="0" max="999" value="${esc(row.position ?? 100)}" style="max-width:100px"></div></div>
+    <label for="tpTheme">Theme (JSON)</label><textarea id="tpTheme" name="theme" rows="2" dir="ltr" spellcheck="false">${esc(JSON.stringify(row.theme || {}))}</textarea>
+    <label for="tpPages">Pages (JSON)</label><textarea id="tpPages" name="pages" rows="14" dir="ltr" spellcheck="false" style="font-family:ui-monospace,monospace;font-size:12px">${esc(JSON.stringify(row.pages || [], null, 1))}</textarea>`,
+    t ? 'Save template' : 'Add template', async (f) => {
+      const key = val(f, 'key');
+      if (!/^[a-z0-9_]{2,40}$/.test(key)) throw new Error('Key: 2–40 of a–z, 0–9 and _.');
+      if (!t && tplList.some((x) => x.key === key)) throw new Error('key_taken');
+      let pages, theme;
+      try { pages = JSON.parse(f.elements.pages.value); theme = JSON.parse(f.elements.theme.value || '{}'); } catch (_) { throw new Error('Pages or theme: not valid JSON.'); }
+      const vertical = val(f, 'vertical');
+      if (vertical && !/^[a-z_]{2,30}$/.test(vertical)) throw new Error('Specialty: 2–30 of a–z and _.');
+      const out = { kind: val(f, 'kind'), vertical: vertical || null, position: Number(val(f, 'position') || 100),
+        name: { ar: val(f, 'name_ar'), en: val(f, 'name_en') }, description: { ar: val(f, 'desc_ar'), en: val(f, 'desc_en') }, theme, pages };
+      await tplAction({ action: 'template_save', key, row: out });
+      toast(t ? 'Template saved.' : 'Template added. Clinics see it now.');
+      await loadTemplates();
+    });
+  return form;
+}
+
+function tplFromSiteDialog(x) {
+  if (!x) return;
+  dialog(`Page → template · ${x.org_name}`, 'Copies one page of this clinic\'s drafts without its data: photos and galleries are dropped, the clinic\'s name becomes {clinic} and phone numbers are removed. You review it before it is saved.', `
+    <label for="tfSlug">Page address (empty = the home page)</label>
+    <div class="row" style="gap:6px"><span class="muted" dir="ltr">/</span><input id="tfSlug" name="slug" maxlength="40" dir="ltr" placeholder="offer-dec" style="max-width:240px"></div>`,
+    'Copy the page', async (f) => {
+      const slug = val(f, 'slug').toLowerCase();
+      if (slug && !/^[a-z0-9-]{1,40}$/.test(slug)) throw new Error('invalid_input');
+      const { page } = await tplAction({ action: 'template_from_site', site_id: x.id, slug });
+      const root = { ...page, slug: '', kind: page.kind === 'landing' ? 'landing' : 'home' };
+      setTimeout(() => tplDialog(null, { kind: root.kind === 'landing' ? 'landing' : 'clinic', vertical: null, position: 100,
+        name: { ar: '', en: '' }, description: { ar: '', en: '' }, theme: {}, pages: [root] }), 0);
+    });
+}
 
 // ------------------------------------------------------------------------------------- switches
 // One row for every clinic (org_id null) and optional rows per clinic. In the app a clinic's row wins

@@ -137,6 +137,10 @@ export interface RenderOptions {
   reportUrl?: string;
   /** Minimum seconds before a form may be sent (platform setting). */
   minSeconds?: number;
+  /** US6: the clinic's Meta Pixel in force (`site_publish_extras`); ignored in a preview. */
+  pixel?: { meta: string; event?: string } | null;
+  /** US6 A / B: variant B slug → page A slug. */
+  variants?: Record<string, string>;
 }
 
 export interface OutputFile {

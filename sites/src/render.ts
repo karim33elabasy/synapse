@@ -14,6 +14,7 @@ import { BOOKING_JS } from "./client/booking_js.ts";
 import type { Ctx } from "./sections/common.ts";
 import { dataTxt, txt } from "./sections/common.ts";
 import { BOOK_TYPES, NAV_TYPES, RENDERERS } from "./sections/index.ts";
+import { cspFor, pixelAllowed, pixelLoader, pixelOf } from "./pixel.ts";
 
 export { clean, escAttr, escHtml, escParagraphs, jsonAttr, safeImage, safeUrl } from "./escape.ts";
 
@@ -114,6 +115,10 @@ interface Shared {
   origin: string;
   opts: RenderOptions;
   css: string;
+  /** The Meta Pixel in force for this render (never in a preview), US6. */
+  px: { id: string; event: string } | null;
+  /** Variant B slug → its page A slug (US6 A / B): B is not indexed and points its canonical at A. */
+  variants: Record<string, string>;
 }
 
 function anchors(page: Page): Map<string, string> {
@@ -226,14 +231,18 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
     `<link rel="alternate" hreflang="${escAttr(l.code)}" href="${escAttr(sh.origin + pagePath(page.slug, l.code, def))}">`
   ).join("") +
     `<link rel="alternate" hreflang="x-default" href="${escAttr(sh.origin + pagePath(page.slug, def, def))}">`;
-  const noindex = sh.opts.preview || notFound;
+  const variantOf = notFound ? undefined : sh.variants[page.slug];
+  const noindex = sh.opts.preview || notFound || variantOf !== undefined;
+  const withPx = !!sh.px && !notFound && pixelAllowed(site.subdomain, page.slug) &&
+    (variantOf === undefined || pixelAllowed(site.subdomain, variantOf));
+  const canonical = sh.origin + (variantOf !== undefined ? pagePath(variantOf, lang.code, def) : path);
   const head = `<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">` +
-    `<meta http-equiv="Content-Security-Policy" content="${escAttr(CSP_META)}">` +
+    `<meta http-equiv="Content-Security-Policy" content="${escAttr(cspFor(CSP_META, withPx))}">` +
     `<title>${escHtml(cut(title, 90))}</title>` +
     (desc ? `<meta name="description" content="${escAttr(desc)}">` : "") +
     (noindex ? `<meta name="robots" content="noindex, nofollow">` : "") +
     `<meta name="color-scheme" content="light dark"><meta name="theme-color" content="${escAttr(c.theme.palette.primary)}">` +
-    (notFound ? "" : `<link rel="canonical" href="${escAttr(sh.origin + path)}">`) + alternates +
+    (notFound ? "" : `<link rel="canonical" href="${escAttr(canonical)}">`) + (variantOf !== undefined ? "" : alternates) +
     `<meta property="og:type" content="website"><meta property="og:title" content="${escAttr(cut(title, 90))}">` +
     (desc ? `<meta property="og:description" content="${escAttr(desc)}">` : "") +
     `<link rel="icon" href="data:,"><link rel="stylesheet" href="${escAttr(root)}assets/site.css"></head>`;
@@ -282,6 +291,7 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
     `<a class="skip" href="#main">${escHtml(ui.skip)}</a>${header}<main id="main">${mainParts.join("")}</main>${footParts.join("")}${dock}` +
     (hasForm ? `<script src="${escAttr(root)}assets/form.js" defer></script>` : "") +
     (hasBooking ? `<script src="${escAttr(root)}assets/booking.js" defer></script>` : "") +
+    (withPx ? `<script src="${escAttr(root)}assets/px.js" defer></script>` : "") +
     `</body></html>\n`;
 }
 
@@ -308,6 +318,9 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
     });
   }
   files.push({ path: "assets/site.css", type: CONTENT_TYPES.css, body: sh.css });
+  if (sh.px && pages.some((p) => pixelAllowed(site.subdomain, p.slug))) {
+    files.push({ path: "assets/px.js", type: CONTENT_TYPES.js, body: pixelLoader(sh.px) });
+  }
   if (pages.some((p) => p.draft.sections.some((s) => s.type === "form" || s.type === "booking"))) {
     files.push({ path: "assets/form.js", type: CONTENT_TYPES.js, body: FORM_JS });
   }
@@ -343,6 +356,8 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
     origin,
     opts,
     css: buildCss(resolveTheme(site.theme, data)),
+    px: opts.preview ? null : pixelOf(opts.pixel),
+    variants: variantMap(opts.variants, pages),
   };
   return sh;
 }
@@ -396,8 +411,19 @@ export function previewPage(siteIn: Site, pagesIn: Page[], dataIn: SiteData, slu
   return { html: renderPage(sh, page, lang), css: sh.css };
 }
 
+/** B slug → A slug, kept only when both pages are in this render and B is not itself a page A. */
+function variantMap(v: Record<string, string> | undefined, pages: Page[]): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!v || typeof v !== "object") return out;
+  const slugs = new Set(pages.map((p) => p.slug));
+  for (const [b, a] of Object.entries(v)) {
+    if (typeof a === "string" && b !== a && slugs.has(b) && slugs.has(a) && !(a in v)) out[b] = a;
+  }
+  return out;
+}
+
 function sitemap(sh: Shared): string {
-  const urls = sh.pages.flatMap((p) =>
+  const urls = sh.pages.filter((p) => !(p.slug in sh.variants)).flatMap((p) =>
     sh.langs.map((l) =>
       `<url><loc>${escHtml(sh.origin + pagePath(p.slug, l.code, sh.def))}</loc>${
         sh.langs.map((a) =>

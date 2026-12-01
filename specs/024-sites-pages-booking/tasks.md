@@ -152,12 +152,12 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 
 ## Phase 9: User Story 6 - Landing pages measured to the cash drawer (P2, spec phase 2)
 
-- [ ] T041 [US6] [opus] Landing page kind (no menu, one goal), variants (≤ 3) and the split cookie at the edge in `sites/worker/index.ts`; `site_variants` migration
-- [ ] T042 [US6] [sonnet] QR / short codes: `site_qr_codes`, `/q/<code>` redirect and counting, QR image in the app (`lib/features/sites/presentation/`)
-- [ ] T043 [US6] [opus] One WhatsApp code per campaign (`site_page_codes` gains the campaign; `messages` trigger attributes page and campaign)
-- [ ] T044 [US6] [opus] Pixel id per site (digits, allow-list), `PageView` + the generic `Contact` event with a shared event id, server event through 018's sender honouring the sharing switches; CSP extended for the vendor
-- [ ] T045 [US6] [sonnet] Page report function and screen: visit → lead → booking → arrival → cash per page, variant, campaign and QR; money only with `reports.money_ads` (`lib/features/sites/presentation/page_report_screen.dart`)
-- [ ] T046 [P] [US6] [sonnet] Check: no outgoing Meta payload holds a word of the health-terms list (Deno test in `supabase/functions/_shared/`)
+- [X] T041 [US6] [opus] Landing page kind (no menu, one goal), variants (≤ 3) and the split cookie at the edge in `sites/worker/index.ts`; `site_variants` migration — built as one variant B per landing page (`site_pages.variant_of`, `site_variant_create` / `site_variant_pick`, loser archived), 50/50 sticky cookie `sv_<slug>` in the Worker (`20270323010000_site_reports_core.sql`)
+- [ ] T042 [US6] [sonnet] QR / short codes: `site_qr_codes`, `/q/<code>` redirect and counting, QR image in the app (`lib/features/sites/presentation/`) — server side done (`site_qr_*`, `site_qr_daily`, Worker `/q/<code>` and `/q/<code>.svg`); the app screen is open
+- [X] T043 [US6] [opus] One WhatsApp code per campaign (`site_page_codes` gains the campaign; `messages` trigger attributes page and campaign) — rows in `site_campaign_codes` (`site_page_codes` is unique per page), `site_wa_code`, Worker `/_api/wa-code`, the form script swaps the code (`20270323010400`)
+- [X] T044 [US6] [opus] Pixel id per site (digits, allow-list), `PageView` + the generic `Contact` event with a shared event id, server event through 018's sender honouring the sharing switches; CSP extended for the vendor — the server event's migration `20270323010300_site_reports_capi.sql` holds DROP CONSTRAINT (owner applies it, then redeploys `meta-ads`)
+- [ ] T045 [US6] [sonnet] Page report function and screen: visit → lead → booking → arrival → cash per page, variant, campaign and QR; money only with `reports.money_ads` (`lib/features/sites/presentation/page_report_screen.dart`) — function done (`site_report`, `ads_report_pages`, `20270323010100`; test `024_site_reports.test.sql`); the screen is open
+- [X] T046 [P] [US6] [sonnet] Check: no outgoing Meta payload holds a word of the health-terms list (Deno test in `supabase/functions/_shared/`) — `health_terms.ts`, `health_terms_test.ts`; `cleanEvent` drops such an event
 
 ## Phase 10: User Story 7 - AI writes the first draft (P2, spec phase 2)
 
@@ -166,7 +166,7 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 
 ## Phase 11: User Story 11 - Templates from the team (spec phase 2 part)
 
-- [ ] T049 [US11] [sonnet] "Save as template": strips clinic data, images of people and phone numbers; platform-admin approval in the console (`admin/`, `site_templates`)
+- [X] T049 [US11] [sonnet] "Save as template": strips clinic data, images of people and phone numbers; platform-admin approval in the console (`admin/`, `site_templates`) — console Sites › Templates (add, edit, retire, specialty; "Page → template"), `platform-admin` `templates_list` / `template_save` (validateSite) / `template_active` / `template_from_site` (`20270323010200`)
 
 **Checkpoint — spec phase 2 done.**
 

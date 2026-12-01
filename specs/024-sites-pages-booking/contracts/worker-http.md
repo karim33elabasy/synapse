@@ -106,3 +106,23 @@ app calls `POST /_admin/publish` with its JWT — the editor session cannot publ
 App → editor: `window.synapseEditorHost({type: "published", number, url})` or
 `window.synapseEditorHost({type: "publish_failed", code})` (evaluateJavascript). The host allows navigation only to
 `https://<subdomain>.bondxtech.com/_editor/…` and handles only these messages.
+
+## Landing pages measured to the cash drawer (phase 2, US6)
+
+| Route | Answer |
+|---|---|
+| `GET /q/<code>` (6 of `[a-z0-9]`) | `302` to the code's page `?utm_source=qr&utm_medium=print&utm_campaign=<code>` and one scan counted (`sites-public` `qr` → `site_qr_hit`; crawlers redirected, not counted; 30 / minute per IP); a retired code → `/`; unknown code, other shape or a site not live → `404` |
+| `GET /q/<code>.svg` | the QR image of `https://<host>/q/<code>`, drawn by the Worker (`src/qr.ts`, level M, no third party); `image/svg+xml`, a day's cache; site not live → `404` |
+| `GET /_api/wa-code?page=&c=` | `{ok, wa}`: the page's WhatsApp code for campaign `c` (T043), cached a day; the form script swaps it into `wa.me` links when the address has `utm_campaign` |
+
+A / B: a page A under test (KV pointer `ab`, from `site_resolve`) gets a first-party cookie `sv_<slug|home>=a|b`
+(30 days, `Secure; HttpOnly; SameSite=Lax`, no personal data); a new visitor is split 50/50; B's file is served at A's
+address, `Cache-Control: private, max-age=0`, `Vary: Cookie`. Visits are counted under the slug served (B's own slug).
+B's page is `noindex`, its canonical is A, it is not in the sitemap.
+
+Pixel: when the pointer's `px` is set (a valid id and the clinic's ads connection live and connected), HTML answers carry
+a CSP with `https://connect.facebook.net` (script, connect) and `https://www.facebook.com` (img, connect) only; the
+page loads `assets/px.js` (our loader: `autoConfig` off, `PageView`, and the generic event `sites.meta_event` with the
+form's `event_id` and no parameters). Never on a preview, a 404 page or a page / subdomain holding a health word. The
+form sends `event_id` (UUID) to `/_api/form`. Publish and rollback write the full pointer from `site_resolve`; the
+renderer gets `pixel` and `variants` from `site_publish_extras`.

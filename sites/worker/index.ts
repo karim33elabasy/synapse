@@ -6,7 +6,7 @@
 // touching KV or R2. A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
 // once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
 
-import { CONTENT_TYPES, errorDetail, InvalidSiteError, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import { CONTENT_TYPES, CSP, cspFor, errorDetail, InvalidSiteError, META_PIXEL_ID, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
   BOOK_MAX_BYTES,
@@ -19,11 +19,14 @@ import {
   isUuid,
   langOf,
   pageSlug,
+  qrRoute,
+  qrTarget,
   readLimited,
   sameOrigin,
   sha256Hex,
   siteLabel,
   slotsQuery,
+  splitPage,
 } from "./guards.ts";
 import { editorRoutes, serveMedia } from "./editor_routes.ts";
 
@@ -72,6 +75,10 @@ interface Pointer {
   state: "draft" | "live" | "taken_down";
   form: "open" | "closed";
   langs: string[];
+  /** US6: the Meta Pixel in force (its hosts join the page's CSP); absent = none. */
+  px?: string | null;
+  /** US6: page A slug → variant B slug of the live version (A / B split). */
+  ab?: Record<string, string>;
   at: number;
 }
 
@@ -156,21 +163,47 @@ function maybeRefresh(env: Env, ctx: Ctx, host: string, label: string, current: 
     await caches.default.put(marker, new Response("1", { headers: { "cache-control": "public, max-age=60" } }));
     const { status, data } = await sitesPublic(env, { action: "resolve", host });
     if (status !== 200) return;
-    const s = data.site as { state?: string; live_version?: number | null; form?: string; langs?: string[] } | null;
-    if (!s) {
+    if (!data.site) {
       if (current) await env.SITES_KV.delete(`site:${label}`);
       return;
     }
-    const next = {
-      v: typeof s.live_version === "number" ? s.live_version : null,
-      state: (s.state ?? "draft") as Pointer["state"],
-      form: (s.form === "open" ? "open" : "closed") as Pointer["form"],
-      langs: Array.isArray(s.langs) ? s.langs.filter((x) => typeof x === "string") : ["ar"],
-    };
+    const next = pointerOf(data.site);
     const same = current && current.v === next.v && current.state === next.state && current.form === next.form &&
-      current.langs.join() === next.langs.join();
+      current.langs.join() === next.langs.join() && (current.px ?? null) === next.px &&
+      JSON.stringify(current.ab ?? {}) === JSON.stringify(next.ab);
     if (!same) await writePointer(env, label, next);
   })().catch(() => {}));
+}
+
+/** `site_resolve`'s answer → the pointer (px only as digits, ab only as slugs). */
+function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab: Record<string, string> } {
+  const s = (site ?? {}) as { state?: string; live_version?: number | null; form?: string; langs?: string[]; px?: unknown; ab?: unknown };
+  const ab: Record<string, string> = {};
+  if (s.ab && typeof s.ab === "object" && !Array.isArray(s.ab)) {
+    for (const [a, b] of Object.entries(s.ab as Record<string, unknown>)) {
+      if (/^(|[a-z0-9-]{1,40})$/.test(a) && typeof b === "string" && /^[a-z0-9-]{1,40}$/.test(b)) ab[a] = b;
+    }
+  }
+  return {
+    v: typeof s.live_version === "number" ? s.live_version : null,
+    state: (s.state ?? "draft") as Pointer["state"],
+    form: (s.form === "open" ? "open" : "closed") as Pointer["form"],
+    langs: Array.isArray(s.langs) ? s.langs.filter((x) => typeof x === "string") : ["ar"],
+    px: typeof s.px === "string" && META_PIXEL_ID.test(s.px) ? s.px : null,
+    ab,
+  };
+}
+
+/** After a publish or rollback: the full pointer from `site_resolve` (pixel, A / B), else the one the commit gave. */
+async function pointerNow(env: Env, label: string, fallback: Omit<Pointer, "at">): Promise<void> {
+  try {
+    const { status, data } = await sitesPublic(env, { action: "resolve", host: `${label}.${env.ROOT_DOMAIN}` });
+    if (status === 200 && data.site) {
+      const next = pointerOf(data.site);
+      if (next.v === fallback.v) return await writePointer(env, label, next);
+    }
+  } catch { /* the background refresh completes it within a minute */ }
+  await writePointer(env, label, fallback);
 }
 
 // ------------------------------------------------------------------------------------------------ visits (T031)
@@ -227,9 +260,13 @@ async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: 
   // Edge cache keyed by version: a publish or rollback moves the pointer, so old entries are never read again.
   const cacheBase = `https://${host}/__v${p.v}/`;
   const head = req.method === "HEAD";
+  // US6 A / B: a visitor of a page under test keeps one variant (first-party cookie, `a` or `b`, nothing personal);
+  // B's file is served at A's address. Such answers are private to the visitor.
+  const split = splitPage(path, p.langs, p.ab, req.headers.get("cookie"), crypto.getRandomValues(new Uint32Array(1))[0] / 2 ** 32);
+  if (split) path = split.path;
   const f = fileFor(path);
   let out = f && !f.redirect ? await fromStore(env, ctx, cacheBase + f.file, base + f.file, 200) : null;
-  if (f?.redirect && (await env.SITES.head(base + f.file))) {
+  if (f?.redirect && !split && (await env.SITES.head(base + f.file))) {
     return new Response(null, { status: 301, headers: headers({ location: f.redirect, "cache-control": HTML_CACHE }) });
   }
   if (!out) {
@@ -241,12 +278,45 @@ async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: 
   const isHtml = out.type.startsWith("text/html");
   if (isHtml && out.status === 200 && req.method === "GET" && !isPrefetch(req) && !BOT.test(req.headers.get("user-agent") ?? "")) {
     const slug = pageSlug(path, p.langs);
-    if (slug !== null) count(env, ctx, host, slug, "visits");
+    if (slug !== null) count(env, ctx, host, slug, "visits"); // B's own slug when B was served: visits per variant
   }
-  return new Response(head ? null : out.body, {
-    status: out.status,
-    headers: headers({ "content-type": out.type, "cache-control": isHtml ? HTML_CACHE : ASSET_CACHE }),
-  });
+  const extra: Record<string, string> = { "content-type": out.type, "cache-control": isHtml ? HTML_CACHE : ASSET_CACHE };
+  // US6: Meta's hosts join the policy only on a site whose pixel is in force (and only for pages; px.js is ours).
+  if (isHtml && p.px && META_PIXEL_ID.test(p.px)) extra["Content-Security-Policy"] = cspFor(CSP, true);
+  if (split) {
+    extra["cache-control"] = "private, max-age=0";
+    extra["vary"] = "Cookie";
+    if (split.setCookie) extra["set-cookie"] = split.setCookie;
+  }
+  return new Response(head ? null : out.body, { status: out.status, headers: headers(extra) });
+}
+
+// ------------------------------------------------------------------------------------------------ QR codes (US6)
+/**
+ * `/q/<code>`: a paper campaign's short link → 302 to its page with `utm_source=qr&utm_campaign=<code>`, one scan
+ * counted (crawlers are redirected but not counted); `/q/<code>.svg`: the QR image of that link, drawn here. Unknown
+ * codes and sites that are not live: 404.
+ */
+async function serveQr(req: Request, env: Env, ctx: Ctx, host: string, label: string, q: { code: string; svg: boolean }): Promise<Response> {
+  if (req.method !== "GET" && req.method !== "HEAD") return notFound();
+  const p = await readPointer(env, label);
+  maybeRefresh(env, ctx, host, label, p);
+  if (!p || p.state !== "live" || p.v == null) return notFound();
+  if (q.svg) {
+    return new Response(req.method === "HEAD" ? null : qrSvg(`https://${host}/q/${q.code}`), {
+      headers: headers({ "content-type": "image/svg+xml", "cache-control": "public, max-age=86400",
+        "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" }),
+    });
+  }
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  if (readsOver("qr|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return json(429, { code: "limited" });
+  const bot = BOT.test(req.headers.get("user-agent") ?? "") || isPrefetch(req);
+  const { status, data } = await sitesPublic(env, { action: "qr", host, code: q.code, count: !bot && req.method === "GET" });
+  if (status !== 200) return json(502, { code: "error" });
+  const hit = data.hit as { path?: unknown; campaign?: unknown } | null;
+  if (!hit || typeof hit.path !== "string") return notFound();
+  const to = qrTarget(hit.path, typeof hit.campaign === "string" ? hit.campaign : null);
+  return new Response(null, { status: 302, headers: headers({ location: to, "cache-control": "no-store", "X-Robots-Tag": "noindex" }) });
 }
 
 async function servePreview(env: Env, label: string, rest: string): Promise<Response> {
@@ -421,6 +491,26 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
 }
 
 
+// ------------------------------------------------------------------------------------------------ WhatsApp code (US6, T043)
+/**
+ * `GET /_api/wa-code?page=<slug>&c=<campaign>` → `{ok, wa}`: the WhatsApp button's code of that page for the visitor's
+ * campaign (the form script swaps it in), cached a day at the edge per page and campaign.
+ */
+async function apiWaCode(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+  if (req.method !== "GET") return notFound();
+  if (crossSite(req.headers.get("sec-fetch-site"))) return json(403, { ok: false, code: "origin" });
+  const q = new URL(req.url).searchParams;
+  const page = q.get("page") ?? "", c = q.get("c") ?? "";
+  if (!/^(|[a-z0-9-]{1,40})$/.test(page) || !/^[A-Za-z0-9._-]{1,60}$/.test(c)) return json(400, { ok: false, code: "invalid" });
+  const p = await readPointer(env, label);
+  maybeRefresh(env, ctx, host, label, p);
+  if (!p || p.state !== "live" || p.v == null) return json(200, { ok: false, code: "closed" });
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  if (readsOver("wa|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return json(429, { ok: false, code: "limited" });
+  return cachedRead(ctx, `https://${host}/__wa/v${p.v}?k=${encodeURIComponent(page + "|" + c)}`, 86400, () =>
+    sitesPublic(env, { action: "wa_code", host, page, campaign: c }));
+}
+
 // ------------------------------------------------------------------------------------------------ admin (T017)
 const ADMIN_ERRORS: Record<string, number> = {
   not_allowed: 403,
@@ -466,9 +556,28 @@ interface Moved {
   langs: string[];
 }
 
-function renderBegin(env: Env, b: Begin, preview: boolean) {
+interface Extras {
+  pixel?: string | null;
+  event?: string;
+  variants?: Record<string, string>;
+}
+
+/** US6: the pixel in force and the variant map for the renderer (member JWT; older databases: none). */
+async function extrasFor(env: Env, jwt: string, org: string): Promise<Extras> {
+  try {
+    const x = await rpc<Extras>(env, jwt, "site_publish_extras", { p_org: org });
+    return x && typeof x === "object" ? x : {};
+  } catch (e) {
+    if (e instanceof AdminError && e.status !== 502) throw e;
+    return {};
+  }
+}
+
+function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}) {
   try {
     return render(b.site, b.pages, b.data, {
+      pixel: typeof x.pixel === "string" ? { meta: x.pixel, event: x.event } : null,
+      variants: x.variants && typeof x.variants === "object" ? x.variants : {},
       languages: b.languages,
       pageCodes: b.page_codes,
       rootDomain: b.site.root_domain || env.ROOT_DOMAIN,
@@ -533,7 +642,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
 
     if (path === "/_admin/preview") {
       const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: true });
-      const files = renderBegin(env, b, true);
+      const files = renderBegin(env, b, true, await extrasFor(env, jwt, org));
       const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
       await putAll(env, `previews/${token}/`, files, { slug: b.site.subdomain });
       return json(200, { url: `${siteUrl(env, b.site.subdomain)}_preview/${token}/`, expires_in: 3600 }, cors);
@@ -541,7 +650,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
 
     if (path === "/_admin/publish") {
       const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: false });
-      const files = renderBegin(env, b, false);
+      const files = renderBegin(env, b, false, await extrasFor(env, jwt, org));
       const prefix = `sites/${b.site.subdomain}/${b.number}/`;
       // Two publishes started together get the same number: the second one stops here instead of mixing files.
       const busy = await env.SITES.head(prefix + "index.html");
@@ -558,7 +667,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
         p_bytes: list.reduce((n, f) => n + f.bytes, 0),
         p_renderer: RENDERER_VERSION,
       });
-      await writePointer(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
+      await pointerNow(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
       lastCheck.set(moved.subdomain, Date.now());
       return json(200, { number: moved.number, url: siteUrl(env, moved.subdomain) }, cors);
     }
@@ -575,7 +684,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
     const n = body.number;
     if (typeof n !== "number" || !Number.isInteger(n) || n < 1) throw new AdminError(400, "invalid_value");
     const moved = await rpc<Moved>(env, jwt, "site_rollback", { p_org: org, p_number: n });
-    await writePointer(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
+    await pointerNow(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
     lastCheck.set(moved.subdomain, Date.now());
     return json(200, { number: moved.number, url: siteUrl(env, moved.subdomain) }, cors);
   } catch (e) {
@@ -603,7 +712,12 @@ export default {
       if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
       if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
       if (path.startsWith("/_api/booking/")) return await apiBooking(req, env, ctx, host, label, path);
+      if (path === "/_api/wa-code") return await apiWaCode(req, env, ctx, host, label);
       if (path.startsWith("/_preview/")) return req.method === "GET" ? await servePreview(env, label, path) : notFound();
+      if (path.startsWith("/q/")) {
+        const q = qrRoute(path);
+        return q ? await serveQr(req, env, ctx, host, label, q) : notFound();
+      }
       if (path.startsWith("/_")) return notFound();
       if (req.method !== "GET" && req.method !== "HEAD") return notFound();
       return await serveSite(req, env, ctx, host, label, path);

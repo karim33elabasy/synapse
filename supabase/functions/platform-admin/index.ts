@@ -20,9 +20,15 @@
 // Clinic websites console (specs/024 US11, T034): sites_list, site_set (take down / restore with a reason, reopen or
 // close the form, the monthly cap, a new subdomain), site_reserved; they run as the caller (platform_sites,
 // platform_site_set, platform_site_reserved check the platform admin and write site_audit and platform_audit).
+// Templates from the team (specs/024 US11, T049): templates_list, template_save (the pages pass the renderer's own
+// validateSite, bundled in site_schema.js by sites/build_schema.mjs, before SQL checks them again), template_active
+// (retire / restore), template_from_site (a clinic page stripped of clinic data, images and phone numbers, to review
+// and save); they run as the caller (platform_templates, platform_template_save, platform_template_active,
+// platform_template_from_site check the platform admin and write platform_audit).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
+import { DEFAULT_LANGUAGES, errorDetail, validateSite } from "./site_schema.js";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
@@ -247,6 +253,31 @@ Deno.serve(async (req: Request) => {
       case "site_reserved":
         if (typeof body.on !== "boolean") return fail(400, "invalid_input");
         return await rpc(caller, "platform_site_reserved", { p_name: text(body.name, 40) ?? "", p_on: body.on }, "ok");
+      // specs/024 US11 (T049): templates from the team.
+      case "templates_list":
+        return await rpc(caller, "platform_templates", {}, "templates");
+      case "template_save": {
+        const key = text(body.key, 40);
+        const row = body.row;
+        if (!key || !/^[a-z0-9_]{2,40}$/.test(key) || !row || typeof row !== "object" || Array.isArray(row)) {
+          return fail(400, "invalid_input");
+        }
+        const r = row as Record<string, unknown>;
+        const theme = r.theme && typeof r.theme === "object" && !Array.isArray(r.theme) ? r.theme : undefined;
+        const check = validateSite({ subdomain: "template-check", default_lang: "ar", extra_langs: ["en"], theme }, r.pages,
+          DEFAULT_LANGUAGES);
+        if (!check.ok) {
+          return json(422, { code: "invalid_site", errors: check.errors.slice(0, 50), detail: errorDetail(check.errors) });
+        }
+        return await rpc(caller, "platform_template_save", { p_key: key, p_row: r }, "template");
+      }
+      case "template_active":
+        if (typeof body.on !== "boolean") return fail(400, "invalid_input");
+        return await rpc(caller, "platform_template_active", { p_key: text(body.key, 40) ?? "", p_on: body.on }, "template");
+      case "template_from_site":
+        if (!isUuid(body.site_id)) return fail(400, "invalid_input");
+        return await rpc(caller, "platform_template_from_site",
+          { p_site: body.site_id, p_slug: typeof body.slug === "string" ? body.slug.slice(0, 40) : "" }, "page");
       default:
         return fail(400, "invalid_input");
     }
@@ -572,7 +603,7 @@ async function rpc(caller: Admin, fn: string, args: Record<string, unknown>, key
   if (error) {
     const code = /^[a-z_]+/.exec(error.message ?? "")?.[0] ?? "server_error";
     const known = ["not_allowed", "not_found", "invalid_value", "invalid_input", "key_taken", "reason_required",
-      "name_taken", "name_reserved", "name_invalid"];
+      "name_taken", "name_reserved", "name_invalid", "template_has_image", "template_has_phone"];
     return fail(code === "not_allowed" ? 403 : code === "not_found" ? 404 : 400,
       known.includes(code) ? code : "server_error");
   }

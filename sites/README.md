@@ -90,3 +90,20 @@ draft, publishing stays in the app.
   the owner adds the section in the editor (component "Online booking") or applies a template again, then publishes.
 - Tests: `npm test` (renderer), `npm run test:worker` (guards), `supabase/tests/024_site_book.test.sql` (pgTAP through
   `tool/pgtap_wrap.py`).
+
+## Landing pages measured to the cash drawer (spec 024 US6)
+
+- **QR / short links**: `/q/<code>` → the code's page with `utm_source=qr&utm_campaign=<code>` (scan counted in
+  `site_qr_daily`); `/q/<code>.svg` is drawn here (`src/qr.ts`, checked against an independent encoder in
+  `test/us6.test.ts`). Codes: SQL `site_qr_create` / `site_qr_rename` / `site_qr_retire` / `site_qr_list`.
+- **A / B**: a landing page's variant B (`site_variant_create`) is a page of its own (`<a>-b`); the Worker splits page A's
+  visitors 50/50 with the cookie `sv_<slug>` and serves B at A's address (`guards.ts` `splitPage`). The report judges by
+  bookings (`site_report` → `ab`); `site_variant_pick` archives the loser; publish afterwards.
+- **Pixel**: `sites.settings.meta_pixel` (`site_pixel_set`), in force only while the clinic's ads connection is live;
+  `src/pixel.ts` writes `assets/px.js` and the per-page CSP; the form shares `event_id` with the server event. The health
+  words are one list in `supabase/functions/_shared/health_terms.ts` (pages and subdomains holding one never load it).
+- **WhatsApp per campaign**: `GET /_api/wa-code` → the form script swaps the page's code for the campaign's.
+- **Templates for platform-admin**: `npm run build:schema` bundles `validateSite` into
+  `supabase/functions/platform-admin/site_schema.js` (ASCII only); redeploy `platform-admin` after a schema change.
+- Tests: `npm test` (`deno test --allow-read`) and `npm run test:worker` include `us6.test.ts`; SQL:
+  `supabase/tests/024_site_reports.test.sql`.

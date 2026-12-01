@@ -10,6 +10,10 @@
 // POST { "action": "booking_slots", "host", "doctor_id", "branch_id"?, "item_id"?, "from"?, "to"? }
 //                                                               → site_booking_slots(…)
 // POST { "action": "book", "host", "payload", "ip_hash", "ua" }  → site_book(…) → { ok, kind, day, time | period, … }
+// POST { "action": "qr", "host", "code", "count" }               → site_qr_hit(…) → { hit: {path, campaign} | null }
+//                                                                 (spec 024 US6: `/q/<code>`; count false for crawlers)
+// POST { "action": "wa_code", "host", "page", "campaign" }        → site_wa_code(…) → { ok, wa } (US6 T043: the
+//                                                                 WhatsApp code of a page for a campaign)
 //
 // The site and the clinic are always resolved by SQL from the host name (SEC-002): any org_id / site_id a caller
 // sends is never read here and is dropped by SQL. Bodies over 8 KB (64 KB for stats) are refused before parsing
@@ -23,7 +27,10 @@ const IP_HASH = /^[0-9a-f]{16,64}$/;
 const FORM_KEYS = [
   "page", "name", "phone", "doctor_id", "item_id", "day", "note", "consent",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
+  // US6: the browser's event id, shared with the pixel's generic event (Conversions API dedup; SQL keeps a UUID only).
+  "event_id",
 ];
+const QR_CODE = /^[a-z0-9]{6}$/;
 
 // Online booking (US9): the keys site_book reads; strings only, each with its own limit (SQL checks again).
 const BOOK_LIMITS: Record<string, number> = {
@@ -91,6 +98,28 @@ Deno.serve(async (req: Request) => {
       const { data, error } = await admin.rpc("site_resolve", { p_host: host });
       if (error) return json(500, { code: "server_error" });
       return json(200, { site: data ?? null });
+    }
+
+    if (action === "qr") {
+      const host = typeof body.host === "string" ? body.host : "";
+      const code = typeof body.code === "string" ? body.code : "";
+      if (!HOST.test(host) || !QR_CODE.test(code)) return json(200, { hit: null });
+      const { data, error } = await admin.rpc("site_qr_hit", { p_host: host, p_code: code, p_count: body.count !== false });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { hit: data ?? null });
+    }
+
+    if (action === "wa_code") {
+      const host = typeof body.host === "string" ? body.host : "";
+      const page = typeof body.page === "string" ? body.page : "";
+      const campaign = typeof body.campaign === "string" ? body.campaign : "";
+      if (!HOST.test(host) || !/^(|[a-z0-9-]{1,40})$/.test(page) || !/^[A-Za-z0-9._-]{1,60}$/.test(campaign)) {
+        return json(200, { ok: false, code: "invalid" });
+      }
+      const { data, error } = await admin.rpc("site_wa_code", { p_host: host, p_page: page, p_campaign: campaign });
+      if (error) return json(500, { code: "server_error" });
+      const code = (data as { code?: unknown } | null)?.code;
+      return json(200, { ok: true, wa: typeof code === "string" ? code : null });
     }
 
     if (action === "form") {

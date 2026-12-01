@@ -43,3 +43,6 @@ export { TEMPLATES } from "./templates/index.ts";
 export type { Template } from "./templates/index.ts";
 export { FORM_JS } from "./client/form_js.ts";
 export { BOOKING_JS } from "./client/booking_js.ts";
+export { qrMatrix, qrSvg } from "./qr.ts";
+export type { QrMatrix } from "./qr.ts";
+export { cspFor, META_PIXEL_ID, pixelAllowed, pixelLoader, pixelOf, PIXEL_HOSTS } from "./pixel.ts";

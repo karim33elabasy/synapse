@@ -42,6 +42,18 @@ function source(): Record<string, string> {
   return out;
 }
 
+/** A random UUID v4: the event id the pixel and our server share for one request (Meta counts it once, US6). */
+function eventId(): string {
+  const c = (window as unknown as { crypto?: Crypto }).crypto;
+  if (c && typeof c.randomUUID === "function") return c.randomUUID();
+  const b = new Uint8Array(16);
+  if (c) c.getRandomValues(b);
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
 function loadTurnstile(cb: (ts: Turnstile) => void): void {
   const w = window as unknown as { turnstile?: Turnstile };
   if (w.turnstile) return cb(w.turnstile);
@@ -143,6 +155,7 @@ function setup(form: HTMLFormElement): void {
       note: val("note").slice(0, 500),
       consent: cfg.consent,
       website: val("website"),
+      event_id: eventId(),
       ...source(),
     };
     for (const k of ["doctor_id", "item_id", "day"]) if (val(k)) fields[k] = val(k);
@@ -167,6 +180,9 @@ function setup(form: HTMLFormElement): void {
         if (res.ok) {
           form.reset();
           say(cfg.msg.sent, "ok");
+          // The site's pixel (assets/px.js), when there is one, sends the generic event with the same id.
+          const px = (window as unknown as { synapsePx?: (id: string) => void }).synapsePx;
+          if (typeof px === "function") px(String(body.event_id ?? ""));
         } else if (res.code === "closed") close();
         else say(res.code === "limited" ? cfg.msg.limited : cfg.msg.error, "err");
       })
@@ -180,3 +196,32 @@ function setup(form: HTMLFormElement): void {
 }
 
 document.querySelectorAll<HTMLFormElement>("form[data-syn-form]").forEach(setup);
+
+/**
+ * US6 (T043): a visitor who came with a campaign gets the WhatsApp code of this page for that campaign, so a chat
+ * that starts from the button joins the campaign. The page's own code stays when anything fails.
+ */
+(function waCampaign(): void {
+  const campaign = new URLSearchParams(location.search).get("utm_campaign") ?? "";
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('a[href^="https://wa.me/"]'));
+  const form = document.querySelector<HTMLElement>("[data-syn-form]");
+  if (!/^[A-Za-z0-9._-]{1,60}$/.test(campaign) || !links.length || !form) return;
+  let page = "";
+  try {
+    const c = JSON.parse(form.getAttribute("data-config") || "{}");
+    if (c.preview) return;
+    page = typeof c.page === "string" ? c.page : "";
+  } catch (_) {
+    return;
+  }
+  fetch(`/_api/wa-code?page=${encodeURIComponent(page)}&c=${encodeURIComponent(campaign)}`, {
+    credentials: "same-origin",
+    headers: { accept: "application/json" },
+  })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d: { wa?: string } | null) => {
+      const code = d && typeof d.wa === "string" && /^SP-[A-Z0-9]{6}$/.test(d.wa) ? d.wa : null;
+      if (code) for (const a of links) a.href = a.href.replace(/SP-[A-Z0-9]{6}/, code);
+    })
+    .catch(() => {});
+})();

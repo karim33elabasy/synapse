@@ -7,6 +7,8 @@
 // Rules: money is integer minor units, parsed from Meta's decimal strings without a float (constitution III, R2);
 // no token, phone, click id or Meta payload is ever logged or put in an error; errors are short codes.
 
+import { healthWordIn } from "./health_terms.ts";
+
 export const DEFAULT_GRAPH_VERSION = "v26.0";
 const GRAPH_HOST = "https://graph.facebook.com/";
 
@@ -568,10 +570,17 @@ export const SEND_BACKOFF_MS = [1_000, 4_000] as const;
 
 /** The only keys an event may carry (FR-030): nothing else ever leaves, whatever the database built. */
 const EVENT_KEYS = ["event_name", "event_time", "event_id", "action_source", "messaging_channel", "user_data",
-  "custom_data"] as const;
+  "custom_data", "event_source_url"] as const;
 const USER_KEYS = ["whatsapp_business_account_id", "ctwa_clid", "page_id", "ph"] as const;
 /** Offline events (specs/023: walk-ins, phone bookings): hashed phone, hashed person id, hashed country; nothing else. */
 const STORE_USER_KEYS = ["ph", "external_id", "country"] as const;
+/**
+ * Website events (specs/024 FR-043–FR-045: a clinic page's generic `Contact`): hashed phone, person id and country,
+ * and Meta's click cookie value `fbc`; the event carries the site's origin only (never a page path) and no custom_data.
+ */
+const WEB_USER_KEYS = ["ph", "external_id", "country", "fbc"] as const;
+const ORIGIN_URL = /^https:\/\/[a-z0-9.-]{3,120}\/$/;
+const FBC = /^fb\.1\.\d{10,13}\.[\x21-\x7e]{1,400}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -604,9 +613,17 @@ export async function cleanEvent(ev: Json): Promise<Record<string, unknown> | nu
   if (typeof ev.event_id !== "string" || !UUID.test(ev.event_id)) return null;
   if (typeof ev.event_time !== "number" || !Number.isSafeInteger(ev.event_time) || ev.event_time <= 0) return null;
   const store = ev.action_source === "physical_store";
+  const web = ev.action_source === "website";
   const out: Record<string, unknown> = {};
   for (const k of EVENT_KEYS) if (ev[k] !== undefined && ev[k] !== null) out[k] = ev[k];
-  if (store) {
+  if (!web) delete out.event_source_url;
+  if (web) {
+    // specs/024: only a page's generic event; the origin is checked, a health word anywhere drops the event.
+    if (typeof ev.event_source_url !== "string" || !ORIGIN_URL.test(ev.event_source_url)) return null;
+    out.action_source = "website";
+    delete out.messaging_channel;
+    delete out.custom_data;
+  } else if (store) {
     out.action_source = "physical_store";
     delete out.messaging_channel;
   } else {
@@ -615,10 +632,12 @@ export async function cleanEvent(ev: Json): Promise<Record<string, unknown> | nu
   }
   const user: Record<string, unknown> = {};
   const u = (ev.user_data ?? {}) as Json;
-  for (const k of store ? STORE_USER_KEYS : USER_KEYS) {
+  for (const k of web ? WEB_USER_KEYS : store ? STORE_USER_KEYS : USER_KEYS) {
     const val = u[k];
     if (val === undefined || val === null || val === "") continue;
-    if (k === "ph" || k === "external_id" || k === "country") {
+    if (k === "fbc") {
+      if (FBC.test(String(val))) user[k] = String(val);
+    } else if (k === "ph" || k === "external_id" || k === "country") {
       const list: string[] = [];
       for (const p of Array.isArray(val) ? val : [val]) {
         const s = String(p).trim().toLowerCase();
@@ -634,10 +653,12 @@ export async function cleanEvent(ev: Json): Promise<Record<string, unknown> | nu
   out.user_data = user;
   delete out.custom_data;
   const c = (ev.custom_data ?? null) as Json;
-  if (c && typeof c === "object" && /^[A-Z]{3}$/.test(String(c.currency)) && typeof c.value === "number" &&
+  if (!web && c && typeof c === "object" && /^[A-Z]{3}$/.test(String(c.currency)) && typeof c.value === "number" &&
     Number.isFinite(c.value) && c.value >= 0) {
     out.custom_data = { currency: String(c.currency), value: c.value };
   }
+  // SC-011: no health word in what Meta reads as text (the name, the URL, custom data); hashes and click ids are opaque.
+  if (healthWordIn([out.event_name, out.event_source_url ?? null, out.custom_data ?? null])) return null;
   return out;
 }
 
