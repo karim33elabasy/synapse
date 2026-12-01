@@ -55,7 +55,7 @@ SYNAPSE desktop (hub)                Editor (web, Puck)                 Visitor'
 | 1 | Sites, pages, versions, images, submissions, daily stats, caps; `site_resolve`, `site_form_submit`; permissions `sites.*`; audit; pgTAP isolation | Renderer + library v1 + 3 templates; `sites-publish`; `sites-public`; Worker + R2 + Turnstile + rate limits + caps + CSP; `elmagd.bondxtech.com` | Website hub (template, text edits in a simple form, preview, publish, rollback); lead source shown; console Sites tab |
 | 2 | Variants, QR codes, page codes for WhatsApp, templates, AI allowance, report function | Editor app (Puck) + `sites-admin` (one-time link, uploads, AI); pixel + CAPI with shared event id; A/B at the edge | WebView host and bridge; landing pages; page report; QR; "save as template" |
 | 3 | Online keys in the policy whitelist / resolver / setter; `booking.online_settings`; `site_slots`, `site_code_start`, `site_book`; `appointments.source = website`; no-show fallback; urgent | Booking widget; short cache for availability; code rate limits | Online booking settings + five presets at every level; "Website" mark on the desk; concurrency tests |
-| 4 | Deposits (after registration), custom hostnames, articles | Cloudflare for SaaS; payment webhooks | Company site; then stories L6–L10 one by one |
+| 4 | Deposits (after registration), custom hostnames, articles | Cloudflare for SaaS; payment webhooks | Company site |
 
 ## Constitution check
 

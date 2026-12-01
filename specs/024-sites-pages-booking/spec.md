@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-01
 
-**Status**: Draft (spec only: no code, no migrations, no tests yet)
+**Status**: Decided (open questions closed by the owner 2026-12-01); phase 1 in build
 
 **Input**: Owner's decisions (Karim, 2026-12-01, Egyptian Arabic, paraphrased): one builder with three uses (the
 company site, a site per clinic, landing pages for ads); a page is a list of sections from a fixed library, stored as
@@ -229,7 +229,7 @@ other booking policy ("From: clinic" / "Own value").
 
 | Preset | What the patient does | What happens |
 |---|---|---|
-| «اطلب حجز وهنكلمك» (default) | Picks a preferred day, leaves the phone | A request; reception confirms by phone or WhatsApp |
+| «اطلب حجز وهنكلمك» (default) | Picks a preferred day, leaves the phone | A request that holds a place (unless the owner turned holding off); reception confirms or declines |
 | «احجز ميعادك» | Picks an exact free time | An appointment is made at once |
 | «احجز دورك» | Picks a day and a period | Gets a number and an estimated time |
 | «احجز يوم بس» | Picks a day | Booked for that day; comes in the working hours |
@@ -264,7 +264,7 @@ The visitor picks a doctor or service, then a day / period / time as the setting
    appointment is recorded; **When** it is right, **Then** the appointment is recorded and the phone is marked
    "has WhatsApp".
 3. **Given** "who may book = existing patients", **When** an unknown phone tries, **Then** it is turned into a
-   request (a lead with a task), not refused with an error.
+   request (as in `request` mode), not refused with an error.
 4. **Given** a phone with 2 no-shows in the last 90 days (clinic setting), **When** it books, **Then** it gets
    "request only" whatever the preset.
 5. **Given** minimum notice 2 hours and booking ahead 14 days, **When** the visitor looks, **Then** nothing sooner
@@ -314,16 +314,6 @@ Each is a story of its own when its phase is planned; listed here so the model i
 - **L3 Company site.** `bondxtech.com` is built with the same builder as a site owned by the platform.
 - **L4 Tech Provider.** Meta Tech Provider status, so connecting pixel, WhatsApp and pages is one click.
 - **L5 SEO articles.** Article pages with AI drafts reviewed by the doctor.
-- **L6 Patient self-service link.** A personal link to see, cancel or reschedule one's own booking inside the
-  clinic's window, and a live queue position: "أنت رقم ٤، فاضل حوالي ٢٠ دقيقة".
-- **L7 Google.** Google Business Profile link, local SEO structured data on the site (`MedicalClinic`, `Physician`),
-  "Reserve with Google", and an automatic review request after a visit sent to **every** patient (never only the
-  happy ones: review gating is forbidden, plan §3).
-- **L8 Doctor mini-page.** A "link in bio" page per doctor, with a QR for the clinic door and the prescription paper.
-- **L9 Waiting-list auto-fill.** When a slot is cancelled, it is offered by WhatsApp to the next person on the
-  waiting list, first to accept takes it.
-- **L10 AI checks and variants.** Before publish, an AI check for ad-policy problems and medical claims ("guaranteed",
-  "100%", before/after promises) with plain fixes; and AI-written page variants in Egyptian Arabic for A/B tests.
 
 ### Edge Cases
 
@@ -461,7 +451,9 @@ Each is a story of its own when its phase is planned; listed here so the model i
   | `online_min_notice_min` | 0–10080 | 120 |
   | `online_who` | `all` / `new` / `existing` | `all` |
   | `online_show_prices` | true / false | false |
-  | `online_change_until_min` | minutes before the time until which the patient may cancel or reschedule; empty = not allowed | empty |
+  | `online_request_hold` | true / false: a request holds a place as an appointment in the `requested` state | true |
+  | `online_hold_max` | most held places per doctor per day (or per period where the policy has periods); empty = no limit beyond capacity × share | empty |
+  | `online_hold_expire_min` | minutes after which an unconfirmed hold expires and frees the place | 1440 |
   | `online_no_show_limit` | no-shows in 90 days after which a phone gets request only; 0 = off | 2 |
   | `online_urgent` | true / false (with a daily limit and a catalog service for the fee) | false |
 
@@ -486,18 +478,25 @@ Each is a story of its own when its phase is planned; listed here so the model i
   answer holds no patient data: only free / full.
 - **FR-034**: An online booking MUST be written by the same server rules as a desk booking into the same
   `appointments` table, with source `website`, and MUST re-check everything at write time (never trust what the page
-  showed). `request` mode writes a lead + task (phase 1 behaviour) or, when the owner chose so, an appointment in
-  the existing "requested" state.
+  showed). `request` mode is an owner setting (FR-034a).
+- **FR-034a**: **Requests hold a place by default.** With `online_request_hold` on (the default), a request creates
+  the lead and an appointment in a `requested` state that counts in capacity; reception confirms it (it becomes a
+  normal booking) or declines it (the place is freed and the person stays a lead). The owner can turn holding off:
+  then a request is a lead + a reception task only, and holds nothing. `online_hold_max` limits the held places per
+  doctor per day or period; a request above the limit is still accepted as a lead + task without a hold. A hold not
+  confirmed within `online_hold_expire_min` expires by itself, frees the place, and leaves the lead and a task
+  "request expired: call back". Every confirm, decline and expiry is audited. Phase 1 (before online booking
+  exists) records a request as a lead + task; holding arrives with phase 3.
 - **FR-035**: `online_confirm = wa_code`: the server sends a one-time code by WhatsApp to the typed phone; the
   booking is recorded only after the right code; codes are single use, 10 minutes, 3 tries, and limited per phone
-  and per IP.
+  and per IP. The code is **off until the clinic turns it on** (no preset turns it on by itself).
 - **FR-036**: `online_who`: `existing` = the phone matches a contact that is already a patient; `new` = it does not.
   A visitor outside the allowed group is turned into a request.
 - **FR-037**: A phone at or above `online_no_show_limit` gets request-only, with the same polite text as any request.
 - **FR-038**: After an online booking the visitor sees a confirmation (day, time or number and estimated time,
   doctor, branch with map link, what to bring) and the clinic's normal confirmation / reminder messages apply.
-- **FR-039**: Cancel / reschedule by the patient inside `online_change_until_min` arrives with story L6 (self-service
-  link); until then the confirmation says to call or write on WhatsApp.
+- **FR-039**: The patient cancels or reschedules by calling or writing on WhatsApp; the confirmation says so. A
+  self-service link is not part of this spec.
 - **FR-040**: Urgent visit (phase 3): on when `online_urgent` is true; today only; a daily limit; the fee comes from
   a catalog service; the appointment uses the existing urgent type and queue rule.
 - **FR-041**: Deposits (phase 4) are out of the first three phases; the booking model MUST leave room for "held until
@@ -513,7 +512,7 @@ Each is a story of its own when its phase is planned; listed here so the model i
 - **FR-044**: Tracking MUST be designed for Meta's health-and-wellness data-source restrictions: (a) no service,
   diagnosis, specialty, doctor or price words in page URLs, utm values made by SYNAPSE, event names or event
   parameters; (b) the page sends `PageView` and **one generic upper-funnel event** whose Meta name is a platform
-  setting, and the clinic's campaigns optimise on that event; (c) no `content_name`, `content_category`, `value` or
+  setting (`Contact` to start, verified on the first live account), and the clinic's campaigns optimise on that event; (c) no `content_name`, `content_category`, `value` or
   custom fields are sent from pages; (d) lower-funnel outcomes follow 018 / 023 as built, and a name Meta refuses is
   auto-blocked per clinic as in 018; (e) nothing we show the owner depends on what Meta accepted.
 - **FR-045**: The clinic's sharing switches (018 "Send outcomes", 023 "Share with Meta" per patient, "do not
@@ -541,13 +540,16 @@ Each is a story of its own when its phase is planned; listed here so the model i
   |---|---|---|---|---|
   | owner | yes | yes | yes | yes |
   | synapse_team | yes | yes | yes | yes |
-  | branch_manager | yes | no | no | no |
+  | branch_manager | no | no | no | no |
   | receptionist | no | no | no | no |
   | accountant | no | no | no | no |
   | doctor | no | no | no | no |
   | room_assistant | no | no | no | no |
   | cashier | no | no | no | no |
 
+  No role has a special rule. Access follows the permissions matrix only: the owner grants `sites.view`,
+  `sites.edit`, `sites.publish` and `booking.online_settings` to any role (preset copy or custom) in Settings ›
+  Roles. The table above is only the starting value of each preset.
 - **FR-050**: Leads and bookings that come from pages need no new key: they follow the existing lead, inbox and
   appointment permissions. Page money follows `reports.money_ads`. Caps, form reopening, takedown, subdomain changes
   and reserved names are platform-admin only (admin console).
@@ -594,8 +596,9 @@ Every requirement below must have at least one test or a recorded manual check b
   settings; refused requests are counted, not stored in full.
 - **SEC-011**: A monthly cap of submissions per clinic. At the cap the form closes (the page shows phone and
   WhatsApp instead) and only a platform admin reopens it; the Synapse team is alerted at 80% and at 100%.
-- **SEC-012**: A monthly cap of page views and of bandwidth per clinic; at 80% an alert; at 100% the site serves a
-  light cached notice page (or stays up, by platform setting) so a bot cannot exhaust the plan or raise a bill.
+- **SEC-012**: A monthly cap of page views and of bandwidth per clinic; at 80% an alert; at 100% **the site stays
+  up** (pages are static and cached) and only the form and booking close, reopened from the admin console, so a bot
+  cannot exhaust the plan or raise a bill. The cap numbers are platform settings, decided later with pricing.
 - **SEC-013**: Page loads are served from the edge cache and never query the database; availability answers are
   cached for a short time per doctor and day.
 - **SEC-014**: Bot and WAF rules are on for the zone; no directory listing of R2; the Worker serves only known paths
@@ -681,8 +684,8 @@ Every requirement below must have at least one test or a recorded manual check b
   for every table and public function.
 - **SC-006**: The abuse script (burst, many phones, oversize, wrong origin, script injection, direct R2 paths) is
   refused at every step and creates zero leads and zero database reads for cached pages.
-- **SC-007**: A clinic at its cap costs the platform nothing more: forms closed, page views served from cache or the
-  notice page.
+- **SC-007**: A clinic at its cap costs the platform nothing more: forms and booking closed, page views served from the
+  edge cache.
 - **SC-008**: Zero double bookings from online + desk in the concurrency test; online never exceeds capacity × share.
 - **SC-009**: An owner sets online booking for the clinic with one tap and for one different doctor in under 1
   minute.
@@ -727,7 +730,7 @@ Every requirement below must have at least one test or a recorded manual check b
 - Online payment before phase 4; patient accounts or a patient app; tele-consultation.
 - Google, TikTok and Snap pixels before the allow-list is extended (FR-047).
 - Selling domains; email hosting.
-- Stories L1–L10 beyond the room left for them in the model.
+- Stories L1–L5 beyond the room left for them in the model.
 
 ## Phases
 
@@ -736,17 +739,24 @@ Every requirement below must have at least one test or a recorded manual check b
 | 1 | Model, section library v1, renderer, 3 templates, Worker + R2, request form → lead, caps and security core, Website hub (list, preview, publish, rollback), admin console Sites | publish `elmagd.bondxtech.com` and get leads from it |
 | 2 | Drag-and-drop editor in the WebView, landing pages, QR, pixel + Conversions API, A / B, page report, AI drafts, save as template | build a campaign page and see what it earned |
 | 3 | Online booking settings and presets, slots, instant booking, WhatsApp code, no-show fallback, urgent visit | let patients book the way each doctor works |
-| 4 | Deposits, custom domains, Tech Provider, SEO articles, company site; then stories L6–L10 | — |
+| 4 | Deposits, custom domains, Tech Provider, SEO articles, company site | — |
 
-## Open questions (for Karim)
+## Decisions (Karim, 2026-12-01)
 
-1. **Meta's generic event.** Which upper-funnel event do campaigns optimise on by default (`Contact`, `ViewContent`
-   or a custom name)? Proposed: a platform setting, starting with `Contact`, checked on the first live account.
-2. **Appointment source name.** New `website` value (proposed) or reuse the reserved `landing_page`?
-3. **Caps.** The default monthly numbers per plan for submissions, page views and bandwidth, and whether a site at
-   its view cap goes to the notice page or stays up.
-4. **Branch manager.** Proposed: sees sites and numbers only; cannot edit, publish or change online booking. Agree?
-5. **WhatsApp code.** On by default for the instant presets (costs a message per booking and needs an approved
-   template) or off until the clinic asks?
-6. **Requests as appointments.** In `request` mode, does the request stay a lead + task (proposed, as in phase 1) or
-   become an appointment in the "requested" state that holds a place?
+No open questions remain.
+
+1. **Meta's generic event**: `Contact`, a platform setting, verified on the first live account (FR-044).
+2. **Appointment source**: a new value `website`; `landing_page` stays reserved and unused (FR-034).
+3. **Caps**: at the monthly view cap the site stays up; only the form and booking close, reopened from the admin
+   console. The numbers are decided later with pricing (SEC-011, SEC-012).
+4. **Roles**: no special rule for the branch manager or any role. Access follows the permissions matrix; the owner
+   grants the four keys to any role in Settings › Roles. Presets: owner and synapse_team have all four, every other
+   preset has none (FR-049).
+5. **WhatsApp code**: off until the clinic turns it on (FR-035).
+6. **Requests**: an owner setting. By default a request holds a place (an appointment in a `requested` state that
+   reception confirms or declines); the owner can turn holding off (lead + reception task only), set a maximum of
+   held places per doctor per day or period, and set the time after which an unconfirmed hold expires and frees the
+   place (FR-034a).
+7. **Dropped**: patient self-service link and live queue position, waiting-list auto-fill, Google Business /
+   Reserve with Google / review requests, the doctor link-in-bio page, the AI policy checker and AI variants. QR per
+   paper campaign (FR-027) and A / B (FR-046) stay, as in the original brief.
