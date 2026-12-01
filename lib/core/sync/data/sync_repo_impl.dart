@@ -11,6 +11,7 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
+import 'package:synapse/core/sync/data/sync_issue_mapper.dart';
 import 'package:synapse/core/sync/data/sync_issues_store.dart';
 import 'package:synapse/core/sync/data/upload_classifier.dart';
 import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
@@ -107,26 +108,7 @@ class SyncRepoImpl with RepoExecutor implements SyncRepo {
     });
   }
 
-  static SyncIssueEntity _issue(DbRow r) {
-    Map<String, dynamic> summary = <String, dynamic>{};
-    try {
-      summary = jsonDecode((r['summary'] as String?) ?? '{}') as Map<String, dynamic>;
-    } on Object {
-      // A summary that cannot be read just leaves the item without a name.
-    }
-    return SyncIssueEntity(
-      id: r['id']! as String,
-      kind: (r['kind'] as String?) ?? 'other',
-      reasonCode: (r['reason_code'] as String?) ?? SyncReasons.couldNotSend,
-      serverCode: r['server_code'] as String?,
-      madeAt: DateTime.tryParse((r['made_at'] as String?) ?? ''),
-      attempts: (r['attempts'] as int?) ?? 0,
-      patientCode: summary['code'] as String?,
-      patientName: summary['name'] as String?,
-      memberId: r['member_id'] as String?,
-      memberName: r['member_name'] as String?,
-    );
-  }
+  static SyncIssueEntity _issue(DbRow r) => SyncIssueMapper.map(r);
 
   @override
   Future<Either<Failure, Unit>> retryIssue({required String issueId}) {
@@ -196,6 +178,33 @@ class SyncRepoImpl with RepoExecutor implements SyncRepo {
       }
     }
     return sent;
+  }
+
+  @override
+  Future<Either<Failure, Unit>> dismissIssues({required DismissIssuesRequest request}) {
+    return execute<Unit>(() async {
+      final SessionRow? member = await sessions.read(request.memberId);
+      if (member == null || !member.toCurrent().can(Permission.syncDiscard)) {
+        throw const NotAllowedFailure();
+      }
+      if (request.issueIds.isEmpty) {
+        return unit;
+      }
+      final String at = clock.now().toUtc().toIso8601String();
+      await SyncIssuesStore(db: db).dismiss(request.issueIds, memberId: request.memberId, at: at);
+      // One audit line for the whole clearing: how many and which kind, never a name or a value.
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.auditLog, <String, Object?>{
+          AuditLogCols.actorMemberId: request.memberId,
+          AuditLogCols.entity: 'sync_issues',
+          AuditLogCols.action: 'sync_notices_dismissed',
+          AuditLogCols.reason: 'dismissed',
+          AuditLogCols.diff: jsonEncode(<String, Object?>{'count': request.issueIds.length}),
+          AuditLogCols.at: at,
+        });
+      });
+      return unit;
+    });
   }
 
   @override

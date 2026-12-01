@@ -16,14 +16,15 @@ import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/sync_issues/presentation/issue_text.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
-import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
 
-/// Opens one refused change beside the list: what it was, who made it, when, why it was
-/// refused, and the choices (try again; for an owner, set it aside with a reason).
+/// Opens one refused change (or one group of identical ones) beside the list: what kind of record,
+/// which one, what was done, who, when, why it was refused in plain words, the fields that were being
+/// saved, what to do next, and the choices (try again; for an owner, dismiss it or set it aside).
 Future<void> showIssueSheet(
   BuildContext context, {
-  required SyncIssueEntity issue,
+  required SyncIssueGroup group,
   required bool canDiscard,
   required IssueActionCubit Function() createCubit,
 }) {
@@ -38,17 +39,17 @@ Future<void> showIssueSheet(
               Navigator.of(sheet).pop();
               AppToast.show(
                 context,
-                message:
-                    (state.outcome == IssueOutcome.retried
-                            ? SyncStrings.retried
-                            : SyncStrings.discarded)
-                        .tr(),
+                message: (switch (state.outcome) {
+                  IssueOutcome.retried => SyncStrings.retried,
+                  IssueOutcome.discarded => SyncStrings.discarded,
+                  IssueOutcome.dismissed => SyncStrings.dismissed,
+                }).tr(),
                 tone: AppTone.success,
               );
             }
           },
           builder: (BuildContext context, IssueActionState state) => _IssueBody(
-            issue: issue,
+            group: group,
             canDiscard: canDiscard,
             state: state,
             onClose: () {
@@ -63,13 +64,13 @@ Future<void> showIssueSheet(
 
 class _IssueBody extends StatefulWidget {
   const _IssueBody({
-    required this.issue,
+    required this.group,
     required this.canDiscard,
     required this.state,
     required this.onClose,
   });
 
-  final SyncIssueEntity issue;
+  final SyncIssueGroup group;
   final bool canDiscard;
   final IssueActionState state;
   final VoidCallback onClose;
@@ -100,7 +101,7 @@ class _IssueBodyState extends State<_IssueBody> {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final SyncIssueEntity issue = widget.issue;
+    final SyncIssueEntity issue = widget.group.latest;
     final bool busy = widget.state is IssueActionBusy;
     final Failure? failure = widget.state is IssueActionIdle
         ? (widget.state as IssueActionIdle).failure
@@ -134,6 +135,14 @@ class _IssueBodyState extends State<_IssueBody> {
           ] else ...<Widget>[
             if (widget.canDiscard)
               AppButton(
+                key: const ValueKey<String>('issue_dismiss'),
+                label: SyncStrings.sheetDismiss.tr(),
+                icon: AppIcons.dismiss,
+                variant: AppButtonVariant.ghost,
+                onPressed: busy ? null : () => context.read<IssueActionCubit>().dismiss(),
+              ),
+            if (widget.canDiscard)
+              AppButton(
                 key: const ValueKey<String>('issue_discard'),
                 label: SyncStrings.discard.tr(),
                 variant: AppButtonVariant.ghost,
@@ -154,22 +163,53 @@ class _IssueBodyState extends State<_IssueBody> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          AppInfoRow(label: SyncStrings.sheetWhat.tr(), value: NeedsAttentionScreen.title(issue)),
+          AppInfoRow(
+            label: SyncStrings.sheetKind.tr(),
+            value: SyncStrings.tableKey(issue.table).tr(),
+          ),
+          AppInfoRow(label: SyncStrings.sheetAction.tr(), value: SyncStrings.opKey(issue.op).tr()),
+          if (widget.group.issues.length == 1 && IssueText.subject(context, issue).isNotEmpty)
+            AppInfoRow(
+              label: SyncStrings.sheetWhich.tr(),
+              value: IssueText.subject(context, issue),
+            ),
+          if (widget.group.count > 1)
+            AppInfoRow(
+              label: SyncStrings.sheetTimes.tr(),
+              value: SyncStrings.countTimes.tr(args: <String>['${widget.group.count}']),
+            ),
           AppInfoRow(
             label: SyncStrings.sheetWho.tr(),
-            value: (issue.memberName ?? '').isEmpty
-                ? SyncStrings.sheetSomeone.tr()
-                : memberNameLabel(issue.memberName!),
+            value: widget.group.memberNames.isEmpty
+                ? IssueText.who(issue)
+                : widget.group.memberNames.map(memberNameLabel).join(', '),
           ),
           AppInfoRow(
-            label: SyncStrings.sheetWhen.tr(),
-            value: NeedsAttentionScreen.when(context, issue.madeAt),
+            label: widget.group.count > 1
+                ? SyncStrings.sheetLatest.tr()
+                : SyncStrings.sheetWhen.tr(),
+            value: IssueText.when(context, widget.group.latestAt),
           ),
+          AppInfoRow(label: SyncStrings.sheetWhy.tr(), value: IssueText.reason(issue)),
           AppInfoRow(
-            label: SyncStrings.sheetWhy.tr(),
-            value: SyncStrings.reasonKey(issue.reasonCode).tr(),
+            label: SyncStrings.sheetCode.tr(),
+            value: IssueText.code(issue),
+            ltrValue: true,
           ),
-          if (issue.isNewPatient) ...<Widget>[
+          const SizedBox(height: AppSizes.s12),
+          Text(
+            SyncStrings.sheetNext.tr(),
+            style: context.type.label.copyWith(color: c.textSecondary),
+          ),
+          const SizedBox(height: AppSizes.s4),
+          Text(
+            IssueText.next(issue),
+            key: const ValueKey<String>('issue_next'),
+            style: context.type.body.copyWith(color: c.textPrimary),
+          ),
+          const SizedBox(height: AppSizes.s16),
+          _Records(group: widget.group),
+          if (issue.isNewPatient && widget.group.issues.length == 1) ...<Widget>[
             const SizedBox(height: AppSizes.s12),
             Text(
               SyncStrings.sheetNewPatientNote.tr(),
@@ -213,6 +253,75 @@ class _IssueBodyState extends State<_IssueBody> {
           ],
         ],
       ),
+    );
+  }
+}
+
+/// The fields that were being saved, record by record (the first few records of a group).
+class _Records extends StatelessWidget {
+  const _Records({required this.group});
+
+  final SyncIssueGroup group;
+
+  static const int shownRecords = 10;
+  static const int shownFields = 12;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final List<SyncIssueEntity> shown = group.issues.take(shownRecords).toList();
+    final bool many = group.issues.length > 1;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s12,
+      children: <Widget>[
+        Text(
+          many ? SyncStrings.sheetRecords.tr() : SyncStrings.sheetFields.tr(),
+          style: context.type.label.copyWith(color: c.textSecondary),
+        ),
+        for (final SyncIssueEntity i in shown)
+          Column(
+            key: ValueKey<String>('issue_record_${i.id}'),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              if (many) ...<Widget>[
+                Text(
+                  <String>[
+                    IssueText.subject(context, i),
+                    IssueText.when(context, i.latestAt),
+                  ].where((String t) => t.isNotEmpty).join(' · '),
+                  style: context.type.body.copyWith(color: c.textPrimary),
+                ),
+              ],
+              if (i.first == null || i.first!.fields.isEmpty)
+                Text(
+                  SyncStrings.sheetNoFields.tr(),
+                  style: context.type.caption.copyWith(color: c.textMuted),
+                )
+              else
+                for (final MapEntry<String, String> f in i.first!.fields.entries.take(shownFields))
+                  Text.rich(
+                    TextSpan(
+                      children: <InlineSpan>[
+                        TextSpan(
+                          text: '${f.key}: ',
+                          style: context.type.caption.copyWith(color: c.textMuted),
+                        ),
+                        TextSpan(
+                          text: f.value,
+                          style: context.type.caption.copyWith(color: c.textPrimary),
+                        ),
+                      ],
+                    ),
+                  ),
+            ],
+          ),
+        if (group.issues.length > shownRecords)
+          Text(
+            SyncStrings.recordsCount.tr(args: <String>['${group.issues.length}']),
+            style: context.type.caption.copyWith(color: c.textMuted),
+          ),
+      ],
     );
   }
 }

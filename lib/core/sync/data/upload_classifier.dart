@@ -186,8 +186,12 @@ abstract class UploadClassifier {
       return const UploadDecision.retry();
     }
     if (code == 'PGRST301' || code == 'PGRST303') {
-      // The access token expired; the next attempt refreshes it.
-      return const UploadDecision.retry();
+      // The access token expired; the next attempt refreshes it. A token that stays refused is a
+      // sign-in that no longer works: after the usual number of tries the change is parked instead
+      // of being sent forever (and holding up every change behind it).
+      return attempts >= maxAttempts
+          ? UploadDecision.park(SyncReasons.memberSessionEnded, serverCode: code)
+          : const UploadDecision.retry();
     }
     // Serialisation, deadlock, shutdown, cancelled statement, connection and resource
     // problems on the server are temporary.

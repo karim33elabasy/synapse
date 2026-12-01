@@ -1719,6 +1719,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchSyncIssuesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RetrySyncIssueUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => DiscardSyncIssueUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => DismissSyncIssuesUsecase(repo: getIt()));
   // Staff and clinic settings
   getIt.registerLazySingleton(() => WatchStaffUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CreateStaffMemberUsecase(repo: getIt()));

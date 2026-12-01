@@ -21,3 +21,15 @@ class DiscardIssueRequest extends Equatable {
   @override
   List<Object?> get props => <Object?>[memberId, params];
 }
+
+/// Clearing refused changes from the list: who does it and which items. Only the notices on this PC
+/// are cleared.
+class DismissIssuesRequest extends Equatable {
+  const DismissIssuesRequest({required this.memberId, required this.issueIds});
+
+  final String memberId;
+  final List<String> issueIds;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, issueIds];
+}

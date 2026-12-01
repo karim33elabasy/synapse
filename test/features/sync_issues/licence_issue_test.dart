@@ -28,6 +28,10 @@ import '../../helpers/pump_app.dart';
 
 class _Repo implements SyncRepo {
   @override
+  Future<Either<Failure, Unit>> dismissIssues({required DismissIssuesRequest request}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
   Stream<Either<Failure, List<SyncIssueEntity>>> watchIssues({bool openOnly = true}) =>
       Stream<Either<Failure, List<SyncIssueEntity>>>.value(
         const Right<Failure, List<SyncIssueEntity>>(<SyncIssueEntity>[_issue]),
@@ -113,10 +117,10 @@ void main() {
             value: issues,
             child: NeedsAttentionScreen(
               canDiscard: true,
-              createAction: (String id) => IssueActionCubit(
+              createAction: (List<String> ids) => IssueActionCubit(
                 retryUsecase: RetrySyncIssueUsecase(repo: repo),
                 discardUsecase: DiscardSyncIssueUsecase(repo: repo),
-                issueId: id,
+                issueIds: ids,
                 memberId: 'sara',
               ),
             ),
@@ -134,7 +138,7 @@ void main() {
     licence.add(Right<Failure, LicenceView>(_view(LicenceState.expired)));
     await tester.pump(const Duration(milliseconds: 300));
 
-    await tester.tap(find.textContaining('New patient'));
+    await tester.tap(find.textContaining('Patient · Added'));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.text('The licence had ended'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('issue_licence_hint')), findsOneWidget);

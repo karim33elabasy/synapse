@@ -43,3 +43,13 @@ class DiscardSyncIssueUsecase extends MainUsecase<Unit, DiscardIssueRequest> {
   Future<Either<Failure, Unit>> call({required DiscardIssueRequest params}) =>
       repo.discardIssue(request: params);
 }
+
+class DismissSyncIssuesUsecase extends MainUsecase<Unit, DismissIssuesRequest> {
+  const DismissSyncIssuesUsecase({required this.repo});
+
+  final SyncRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required DismissIssuesRequest params}) =>
+      repo.dismissIssues(request: params);
+}

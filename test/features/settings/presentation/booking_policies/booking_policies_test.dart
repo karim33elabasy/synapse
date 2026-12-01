@@ -13,6 +13,7 @@ import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/region/policy_resolver.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/params/discard_issue_params.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
@@ -62,6 +63,10 @@ class _FakeRepo implements PolicyRepository {
 }
 
 class _FakeSyncRepo implements SyncRepo {
+  @override
+  Future<Either<Failure, Unit>> dismissIssues({required DismissIssuesRequest request}) async =>
+      const Right<Failure, Unit>(unit);
+
   final StreamController<Either<Failure, SyncStatusEntity>> controller =
       StreamController<Either<Failure, SyncStatusEntity>>.broadcast();
 

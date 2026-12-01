@@ -30,7 +30,32 @@ class SyncIssuesStore {
     final String id = 'issue-${first.clientId}';
     final String kind = _kind(first);
     final String madeAt = _madeAt(first) ?? DateTime.now().toUtc().toIso8601String();
+    final String print = _fingerprint(entries, reasonCode, serverCode, memberId);
     return db.writeTransaction((DbTransaction tx) async {
+      // The same refused change parked again (the app made the same write again and the clinic
+      // refused it again) stays ONE item, counted: otherwise the page fills with copies.
+      final DbRow? same = await tx.getOptional(
+        'SELECT id, ${SyncIssuesCols.entries} AS entries, ${SyncIssuesCols.summary} AS summary '
+        'FROM ${Tables.syncIssues} WHERE ${SyncIssuesCols.status} = ? AND id <> ? '
+        "AND json_extract(${SyncIssuesCols.summary}, '\$.print') = ?",
+        <Object?>[statusOpen, id, print],
+      );
+      if (same != null) {
+        final Map<String, Object?> summary = _decode(same['summary']);
+        summary['repeats'] = ((summary['repeats'] as int?) ?? 1) + 1;
+        summary['last_at'] = madeAt;
+        await tx.executeLocal(
+          'UPDATE ${Tables.syncIssues} SET ${SyncIssuesCols.entries} = ?, ${SyncIssuesCols.summary} = ?, '
+          '${SyncIssuesCols.attempts} = ? WHERE id = ?',
+          <Object?>[
+            jsonEncode(_mergeEntries(same['entries'], entries)),
+            jsonEncode(summary),
+            attempts,
+            same['id'],
+          ],
+        );
+        return;
+      }
       await tx.executeLocal('DELETE FROM ${Tables.syncIssues} WHERE id = ?', <Object?>[id]);
       await tx.executeLocal(
         'INSERT INTO ${Tables.syncIssues} (id, ${SyncIssuesCols.kind}, ${SyncIssuesCols.reasonCode}, '
@@ -45,12 +70,61 @@ class SyncIssuesStore {
           jsonEncode(entries.map(_entryJson).toList()),
           memberId,
           madeAt,
-          jsonEncode(_summary(first)),
+          jsonEncode(<String, Object?>{..._summary(first), 'print': print}),
           statusOpen,
           attempts,
         ],
       );
     });
+  }
+
+  /// What makes two parked changes "the same": the records they write, who wrote them and why they
+  /// were refused. The values may differ (a newer write to the same record).
+  static String _fingerprint(
+    List<CrudEntry> entries,
+    String reasonCode,
+    String? serverCode,
+    String? memberId,
+  ) => jsonEncode(<Object?>[
+    for (final CrudEntry e in entries) <Object?>[e.table, e.op.toJson(), e.id],
+    reasonCode,
+    serverCode,
+    memberId,
+  ]);
+
+  static Map<String, Object?> _decode(Object? raw) {
+    try {
+      final Object? v = jsonDecode((raw as String?) ?? '{}');
+      return v is Map<String, dynamic> ? v.cast<String, Object?>() : <String, Object?>{};
+    } on Object {
+      return <String, Object?>{};
+    }
+  }
+
+  /// The newer write on top of the older one, record by record (a patch only holds what changed, so
+  /// the older columns stay unless the newer write sets them again).
+  static List<Object?> _mergeEntries(Object? oldRaw, List<CrudEntry> latest) {
+    List<dynamic> old = const <dynamic>[];
+    try {
+      old = jsonDecode((oldRaw as String?) ?? '[]') as List<dynamic>;
+    } on Object {
+      old = const <dynamic>[];
+    }
+    final List<Map<String, Object?>> now = latest.map(_entryJson).toList();
+    if (old.length != now.length) {
+      return now;
+    }
+    return <Object?>[
+      for (int i = 0; i < now.length; i++)
+        <String, Object?>{
+          ...now[i],
+          'data': <String, Object?>{
+            if ((old[i] as Map<String, dynamic>)['data'] is Map)
+              ...((old[i] as Map<String, dynamic>)['data'] as Map<String, dynamic>),
+            ...?(now[i]['data'] as Map<String, Object?>?),
+          },
+        },
+    ];
   }
 
   static Map<String, Object?> _entryJson(CrudEntry e) => <String, Object?>{
@@ -97,14 +171,24 @@ class SyncIssuesStore {
   static const String resolutionSent = 'sent';
   static const String resolutionDiscarded = 'discarded';
 
+  /// The patient a change points at (an appointment's, a payment's), when it names one: the row
+  /// itself for a patient change, else its `contact_id` / `patient_id`.
+  static const String _subject =
+      "(CASE WHEN json_extract(i.entries, '\$[0].table') = '${Tables.contacts}' "
+      "THEN json_extract(i.entries, '\$[0].id') "
+      "ELSE COALESCE(json_extract(i.entries, '\$[0].data.contact_id'), "
+      "json_extract(i.entries, '\$[0].data.patient_id')) END)";
+
   static const String _select =
       'SELECT i.id AS id, i.kind AS kind, i.reason_code AS reason_code, '
       'i.server_code AS server_code, i.entries AS entries, i.member_id AS member_id, '
       'i.made_at AS made_at, i.summary AS summary, i.status AS status, '
-      "i.attempts AS attempts, COALESCE((CASE WHEN COALESCE(m.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE m.display_name END), s.display_name) AS member_name "
+      "i.attempts AS attempts, COALESCE((CASE WHEN COALESCE(m.is_system, 0) = 1 THEN '${SystemMember.nameMarker}' ELSE m.display_name END), s.display_name) AS member_name, "
+      'ct.full_name AS contact_name, ct.code AS contact_code '
       'FROM ${Tables.syncIssues} i '
       'LEFT JOIN ${Tables.members} m ON m.id = i.member_id '
-      'LEFT JOIN ${Tables.memberSessions} s ON s.id = i.member_id ';
+      'LEFT JOIN ${Tables.memberSessions} s ON s.id = i.member_id '
+      'LEFT JOIN ${Tables.contacts} ct ON ct.id = $_subject ';
 
   /// The items, oldest first, joined with the display name of the member who made the change.
   Stream<List<DbRow>> watch({required bool openOnly}) {
@@ -153,6 +237,23 @@ class SyncIssuesStore {
         <Object?>[reasonCode, serverCode, attempts, id],
       ),
     );
+  }
+
+  static const String resolutionDismissed = 'dismissed';
+
+  /// Clears the notices [ids] from the list; the changes themselves were already refused. Only the
+  /// local notice goes: the row stays on this PC as `resolved` / `dismissed`.
+  Future<void> dismiss(List<String> ids, {required String memberId, required String at}) {
+    return db.writeTransaction((DbTransaction tx) async {
+      for (final String id in ids) {
+        await tx.executeLocal(
+          'UPDATE ${Tables.syncIssues} SET ${SyncIssuesCols.status} = ?, '
+          '${SyncIssuesCols.resolution} = ?, ${SyncIssuesCols.resolvedBy} = ?, '
+          '${SyncIssuesCols.resolvedAt} = ? WHERE id = ? AND ${SyncIssuesCols.status} = ?',
+          <Object?>[statusResolved, resolutionDismissed, memberId, at, id, statusOpen],
+        );
+      }
+    });
   }
 
   Future<void> markSent(String id, {required String at}) {

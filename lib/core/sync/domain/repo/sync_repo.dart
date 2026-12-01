@@ -18,4 +18,8 @@ abstract class SyncRepo {
   /// Sets the change aside for good. Needs `sync.discard` and a reason; recorded in the audit
   /// log.
   Future<Either<Failure, Unit>> discardIssue({required DiscardIssueRequest request});
+
+  /// Clears the notices of refused changes from the list. Needs `sync.discard`. Only the local
+  /// notice goes; the clinic's data is not touched.
+  Future<Either<Failure, Unit>> dismissIssues({required DismissIssuesRequest request});
 }

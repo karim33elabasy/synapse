@@ -19,6 +19,16 @@ class _Row {
 
 /// One row per line of the failure table in specs/002 research R6.
 void main() {
+  // A token that stays refused is a sign-in that no longer works: it is parked after the usual
+  // number of tries instead of being sent forever.
+  test('a token that stays refused is parked on the 20th attempt', () {
+    const PostgrestException e = PostgrestException(message: 'JWT expired', code: 'PGRST301');
+    expect(UploadClassifier.classify(e, attempts: 19).action, UploadAction.retry);
+    final UploadDecision d = UploadClassifier.classify(e, attempts: 20);
+    expect(d.action, UploadAction.park);
+    expect(d.reasonCode, SyncReasons.memberSessionEnded);
+  });
+
   final List<_Row> table = <_Row>[
     // retry
     _Row('timeout', TimeoutException('x'), UploadAction.retry),

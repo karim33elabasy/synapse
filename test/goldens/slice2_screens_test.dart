@@ -24,6 +24,10 @@ import '../helpers/pump_app.dart';
 
 class _IssuesRepo implements SyncRepo {
   @override
+  Future<Either<Failure, Unit>> dismissIssues({required DismissIssuesRequest request}) async =>
+      const Right<Failure, Unit>(unit);
+
+  @override
   Stream<Either<Failure, List<SyncIssueEntity>>> watchIssues({bool openOnly = true}) =>
       Stream<Either<Failure, List<SyncIssueEntity>>>.value(
         Right<Failure, List<SyncIssueEntity>>(<SyncIssueEntity>[
@@ -107,10 +111,10 @@ void main() {
           value: cubit,
           child: NeedsAttentionScreen(
             canDiscard: true,
-            createAction: (String id) => IssueActionCubit(
+            createAction: (List<String> ids) => IssueActionCubit(
               retryUsecase: RetrySyncIssueUsecase(repo: repo),
               discardUsecase: DiscardSyncIssueUsecase(repo: repo),
-              issueId: id,
+              issueIds: ids,
               memberId: 'sara',
             ),
           ),

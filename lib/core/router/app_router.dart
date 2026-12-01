@@ -26,6 +26,7 @@ import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_mapper.dart';
+import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/features/cash/data/datasources/local_cash_datasource.dart';
 import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
 import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
@@ -1610,19 +1611,24 @@ abstract class AppRouter {
               pageBuilder: (_, GoRouterState s) => _page(
                 s,
                 BlocProvider<SyncIssuesCubit>(
-                  create: (_) => SyncIssuesCubit(watchSyncIssuesUsecase: getIt())..watch(),
+                  create: (BuildContext c) => SyncIssuesCubit(
+                    watchSyncIssuesUsecase: getIt(),
+                    dismissUsecase: getIt<DismissSyncIssuesUsecase>(),
+                    // Without the lock layer (development, plain tests) nobody is signed in.
+                    memberId: lock ? _memberId(c) : '',
+                  )..watch(),
                   child: Builder(
                     builder: (BuildContext c) {
-                      // Without the lock layer (development, plain tests) nobody is signed in.
                       final SessionState? session = lock ? c.read<SessionBloc>().state : null;
                       final bool canDiscard =
                           session is SessionUnlocked && session.member.can(Permission.syncDiscard);
                       return NeedsAttentionScreen(
                         canDiscard: canDiscard,
-                        createAction: (String issueId) => IssueActionCubit(
+                        createAction: (List<String> issueIds) => IssueActionCubit(
                           retryUsecase: getIt(),
                           discardUsecase: getIt(),
-                          issueId: issueId,
+                          dismissUsecase: getIt<DismissSyncIssuesUsecase>(),
+                          issueIds: issueIds,
                           memberId: lock ? _memberId(c) : '',
                         ),
                       );

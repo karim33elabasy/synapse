@@ -6,6 +6,7 @@ import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
+import 'package:synapse/core/sync/domain/params/discard_issue_params.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
@@ -128,6 +129,10 @@ class FakeClinicRepo implements ClinicSettingsRepo {
 }
 
 class FakeSyncStatusRepo implements SyncRepo {
+  @override
+  Future<Either<Failure, Unit>> dismissIssues({required DismissIssuesRequest request}) async =>
+      const Right<Failure, Unit>(unit);
+
   FakeSyncStatusRepo(this.state);
 
   final SyncState state;
