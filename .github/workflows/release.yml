@@ -1,4 +1,4 @@
-# Builds every release package of SYNAPSE and (for a version tag) drafts a GitHub Release with them.
+# Builds every release package of SYNAPSE and, when asked, makes a GitHub Release with them.
 #
 #   Windows  x64 : installer (.exe), portable .zip, Microsoft Store package (.msix)
 #   Windows arm64: portable .zip
@@ -7,14 +7,12 @@
 #   Android      : one APK per processor (arm64-v8a, armeabi-v7a, x86_64), one universal APK, and the
 #                  Play Store bundle (.aab)
 #
-# Start it: push a tag such as v1.2.0 (drafts a Release), or Actions › Release › Run workflow and type
-# the version. Signing turns on by itself when its secrets exist (docs/release-builds.md); without them
+# Start it: Actions › Release › Run workflow (by hand only) and type the version. Signing turns on by itself when its secrets exist (docs/release-builds.md); without them
 # the builds are still made: Android with the debug key, macOS ad-hoc signed and not notarised.
 name: Release
 
+# Manual only: a release is made only when the owner asks for one (no tag trigger).
 on:
-  push:
-    tags: ['v*.*.*']
   workflow_dispatch:
     inputs:
       version:
