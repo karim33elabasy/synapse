@@ -1,9 +1,9 @@
 // Worker `synapse-sites` (spec 024; contracts/worker-http.md; T016, T017, T024, T026, T030, T031).
 //
 // Serves `<subdomain>.bondxtech.com` from R2 (`sites/<slug>/<n>/…`) through the KV live pointer `site:<slug>`, takes
-// the public form (`/_api/*`) and lets members preview / publish / roll back (`/_admin/*`, member JWT forwarded to
-// PostgREST so SQL checks the permission). The apex, `www` and reserved names answer 404 without touching KV or R2.
-// A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
+// the public form (`/_api/*`) and lets members preview / publish / roll back / unpublish (`/_admin/*`, member JWT
+// forwarded to PostgREST so SQL checks the permission). The apex, `www` and reserved names answer 404 without
+// touching KV or R2. A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
 // once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
 
 import { CONTENT_TYPES, InvalidSiteError, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
@@ -420,7 +420,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
       }),
     });
   }
-  if (req.method !== "POST" || !["/_admin/preview", "/_admin/publish", "/_admin/rollback"].includes(path)) return notFound();
+  if (req.method !== "POST" || !["/_admin/preview", "/_admin/publish", "/_admin/rollback", "/_admin/unpublish"].includes(path)) return notFound();
   // A browser page on another origin may not drive these routes (desktop app sends no Origin).
   if (origin && !cors["access-control-allow-origin"]) return json(403, { code: "origin" });
   try {
@@ -468,6 +468,15 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
       await writePointer(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
       lastCheck.set(moved.subdomain, Date.now());
       return json(200, { number: moved.number, url: siteUrl(env, moved.subdomain) }, cors);
+    }
+
+    if (path === "/_admin/unpublish") {
+      // SQL checks sites.publish and refuses a site taken down by the platform; the pointer goes at once here and
+      // within a minute in other data centres (KV read cache).
+      const r = await rpc<{ subdomain: string; state: string }>(env, jwt, "site_unpublish", { p_org: org });
+      await env.SITES_KV.delete(`site:${r.subdomain}`);
+      lastCheck.set(r.subdomain, Date.now());
+      return json(200, { state: "draft", url: siteUrl(env, r.subdomain) }, cors);
     }
 
     const n = body.number;

@@ -21,6 +21,7 @@ Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
 | `POST /_admin/preview` `{org_id}` | `site_publish_begin(preview)` → validate → render → `previews/<token>/…` → `{url}` |
 | `POST /_admin/publish` `{org_id}` | `site_publish_begin` → validate → render → write every file under `sites/<slug>/<n>/` → `site_publish_commit` → write the KV pointer → `{number, url}` |
 | `POST /_admin/rollback` `{org_id, number}` | `site_rollback` → write the KV pointer |
+| `POST /_admin/unpublish` `{org_id}` | `site_unpublish` → delete the KV pointer → `{state: "draft", url}` (the site shows the neutral "not available" page; other data centres within about a minute) |
 
 `org_id` here only tells SQL which of the member's clinics is meant; SQL checks the membership and the key.
 Errors: `not_allowed` (403), `invalid_site` with the schema errors (422), `version_conflict` (409).
