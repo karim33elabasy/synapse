@@ -30,6 +30,7 @@ import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/sites_config.dart';
 import 'package:synapse/features/sites/presentation/manager/sites_cubit.dart';
+import 'package:synapse/features/sites/presentation/widgets/site_problems.dart';
 
 /// Settings › Websites (specs/024 US1, US4): no website yet → pick an address and a design; a website →
 /// its address, state, languages, Preview and Publish, versions and the last 30 days' numbers. Online only:
@@ -121,6 +122,7 @@ class _Body extends StatelessWidget {
                   fg: failure is NeedsInternetFailure ? c.info : c.warning,
                   bg: failure is NeedsInternetFailure ? c.infoSoft : c.warningSoft,
                 ),
+              if (failure is SitesFailure) SiteProblems(failure: failure),
               if (!online)
                 Text(
                   SettingsStrings.needsInternetHint.tr(),

@@ -86,6 +86,12 @@ abstract class AppIcons {
   static const IconData download = LucideIcons300.download;
   static const IconData fileImport = LucideIcons300.fileUp;
   static const IconData retry = LucideIcons300.rotateCw;
+  static const IconData reload = LucideIcons300.rotateCw;
+  static const IconData openExternal = LucideIcons300.externalLink;
+  static const IconData deviceDesktop = LucideIcons300.monitor;
+  static const IconData deviceTablet = LucideIcons300.tablet;
+  static const IconData devicePhone = LucideIcons300.smartphone;
+  static const IconData dismiss = LucideIcons300.trash2;
   static const IconData camera = LucideIcons300.camera;
   static const IconData image = LucideIcons300.image;
   static const IconData testTools = LucideIcons300.flaskConical;

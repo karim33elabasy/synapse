@@ -87,8 +87,9 @@ class SitesCubit extends Cubit<SitesState> {
   final RollbackSiteUsecase rollbackUsecase;
   final UnpublishSiteUsecase unpublishUsecase;
 
-  /// Opens an address in the browser (`url_launcher`); false when it could not.
-  final Future<bool> Function(Uri url) open;
+  /// Shows an address inside the app, in the web view page with its width presets (the system browser
+  /// where the web view does not exist); [titleKey] is the translation key of its title; false when it could not be opened at all.
+  final Future<bool> Function(Uri url, String titleKey) open;
 
   bool get canEdit => member?.can(Permission.sitesEdit) ?? false;
   bool get canPublish => member?.can(Permission.sitesPublish) ?? false;
@@ -181,7 +182,7 @@ class SitesCubit extends Cubit<SitesState> {
 
   String? get _subdomain => state.overview?.site?.subdomain;
 
-  /// Asks the Worker for a preview and opens it in the browser.
+  /// Asks the Worker for a preview and shows it in the app.
   Future<void> preview() {
     final String? sub = _subdomain;
     if (sub == null) {
@@ -189,16 +190,8 @@ class SitesCubit extends Cubit<SitesState> {
     }
     return _act<String>(SitesBusy.preview, () => previewUsecase(params: sub), (String url) async {
       final Uri? uri = Uri.tryParse(url);
-      final bool opened = uri != null && await open(uri);
-      if (opened) {
-        _emit(
-          state.copyWith(
-            done: SitesStrings.previewOpened,
-            doneArgs: const <String>[],
-            doneCount: state.doneCount + 1,
-          ),
-        );
-      } else {
+      final bool opened = uri != null && await open(uri, SitesStrings.preview);
+      if (!opened) {
         _emit(
           state.copyWith(
             failure: () =>
@@ -248,13 +241,13 @@ class SitesCubit extends Cubit<SitesState> {
     );
   }
 
-  /// Opens the live website in the browser.
+  /// Shows the live website in the app.
   Future<void> openSite() async {
     final String? sub = _subdomain;
     if (sub == null) {
       return;
     }
-    final bool ok = await open(Uri.parse(SitesConfig.url(sub)));
+    final bool ok = await open(Uri.parse(SitesConfig.url(sub)), SitesStrings.openSite);
     if (!ok) {
       _emit(
         state.copyWith(

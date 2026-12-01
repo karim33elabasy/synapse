@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -193,6 +194,9 @@ class SupabaseSitesRemote implements SitesRemote {
     }
   }
 
+  @visibleForTesting
+  static Map<String, dynamic> answerForTest(int status, String text) => _answer(status, text);
+
   /// A 2xx body, or the Worker's refusal as a [Failure] (`{code}` with its status).
   static Map<String, dynamic> _answer(int status, String text) {
     Object? body;
@@ -220,6 +224,30 @@ class SupabaseSitesRemote implements SitesRemote {
     if (code == 'not_allowed') {
       throw const NotAllowedFailure();
     }
-    throw SitesFailure.of(code);
+    throw SitesFailure.of(code, errors: _problems(map['errors']), detail: _detail(map['detail']));
+  }
+
+  /// `errors: [{path, code}]`, as many as the Worker lists (the screen shows the first ones).
+  static List<SiteProblem> _problems(Object? raw) {
+    if (raw is! List) {
+      return const <SiteProblem>[];
+    }
+    return <SiteProblem>[
+      for (final Object? e in raw)
+        if (e is Map && e['path'] is String && e['code'] is String)
+          SiteProblem(path: e['path'] as String, code: e['code'] as String),
+    ];
+  }
+
+  /// The Worker's own sentence, cut to a sensible length.
+  static String? _detail(Object? raw) {
+    if (raw is! String) {
+      return null;
+    }
+    final String t = raw.trim();
+    if (t.isEmpty) {
+      return null;
+    }
+    return t.length > 300 ? '${t.substring(0, 300)}…' : t;
   }
 }

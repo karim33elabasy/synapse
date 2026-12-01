@@ -1,3 +1,4 @@
+import 'package:equatable/equatable.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
 
@@ -6,14 +7,38 @@ abstract final class SitesFields {
   static const String subdomain = 'subdomain';
 }
 
-/// A refusal of the website functions or of the Worker, in plain words; [code] is the short code.
-class SitesFailure extends Failure {
-  const SitesFailure({required this.code, required super.messageKey})
-    : super(errorMessage: 'sites');
+/// One thing the Worker found wrong in the website (`errors[]` of an `invalid_site` answer): where it
+/// is (`pages[1].draft.sections[0].content.title.ar`, `site.theme.font`) and why (`too_long`, `bad_value`).
+class SiteProblem extends Equatable {
+  const SiteProblem({required this.path, required this.code});
 
-  factory SitesFailure.of(String code) => SitesFailure(code: code, messageKey: keyOf(code));
+  final String path;
+  final String code;
+
+  @override
+  List<Object?> get props => <Object?>[path, code];
+}
+
+/// A refusal of the website functions or of the Worker, in plain words; [code] is the short code.
+/// The Worker may add [errors] (what is wrong and where) and a [detail] sentence; both are shown under
+/// the message.
+class SitesFailure extends Failure {
+  const SitesFailure({
+    required this.code,
+    required super.messageKey,
+    this.errors = const <SiteProblem>[],
+    this.detail,
+  }) : super(errorMessage: 'sites');
+
+  factory SitesFailure.of(
+    String code, {
+    List<SiteProblem> errors = const <SiteProblem>[],
+    String? detail,
+  }) => SitesFailure(code: code, messageKey: keyOf(code), errors: errors, detail: detail);
 
   final String code;
+  final List<SiteProblem> errors;
+  final String? detail;
 
   static String keyOf(String code) => switch (code) {
     'site_exists' => SitesStrings.errSiteExists,
@@ -45,5 +70,5 @@ class SitesFailure extends Failure {
   };
 
   @override
-  List<Object?> get props => <Object?>[code, messageKey];
+  List<Object?> get props => <Object?>[code, messageKey, errors, detail];
 }
