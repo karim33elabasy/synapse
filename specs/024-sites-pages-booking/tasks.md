@@ -40,7 +40,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 
 WP6 status (2026-12-01): T034 done (console Sites tab, `platform-admin` v9) with the review gaps (unpublish in SQL,
 Worker and app; cap meter and form opens; template descriptions, whose list change `20270305100810` waits for the main
-session). T021 waits for the owner to publish Elmagd from the app; T069 and T071 need that live site; T070 is not done.
+session). T021 waits for the owner to publish Elmagd from the app; T069 and T071 need that live site; T070 is done (`security-review.md`, open findings listed there).
 
 ---
 
@@ -189,7 +189,7 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 - [ ] T059 [US9] [opus] `site_code_start` and code check (`site_phone_codes`: single use, 10 minutes, 3 tries, per phone / IP / site / day), off until the clinic turns it on
 - [X] T060 [US9] [opus] Section `booking` and its widget script in `sites/src/`; Worker `/_api/slots`, `/_api/code`, `/_api/book` with short availability cache — routes are `/_api/booking/{options,slots,book}`; `/_api/code` belongs to T059 (not built); templates and the editor's component list carry the section
 - [X] T061 [US9] [sonnet] Desk: "Website" mark, held requests to confirm or decline, the same move / cancel actions (`lib/features/booking/`, `lib/features/desk/`), strings in 5 locales
-- [ ] T062 [P] [US9] [opus] pgTAP concurrency: two visitors and a desk booking on the last place; the three `online_hold_counts` modes; hold expiry frees the place
+- [X] T062 [P] [US9] [opus] pgTAP concurrency: two visitors and a desk booking on the last place; the three `online_hold_counts` modes; hold expiry frees the place — `supabase/tests/024_sites_security.test.sql` 1-19 (23/23; also `online_hold_max` and the urgent cap; one session only, so the lock is proven by ordering: pg_locks)
 
 ## Phase 14: User Story 10 - Urgent visit (P2, spec phase 3)
 
@@ -212,7 +212,7 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 ## Phase 16: Polish and later changes
 
 - [ ] T069 [P] [haiku] Page weight and speed check against SC-002 on `elmagd.bondxtech.com` (WP6)
-- [ ] T070 [opus] Security review of the Worker and the public functions against SEC-001 … SEC-030, each with a test or a recorded manual check (WP6)
+- [X] T070 [opus] Security review of the Worker and the public functions against SEC-001 … SEC-030, each with a test or a recorded manual check (WP6) — `security-review.md`; fixed: edge cache / KV memo / media cache, beacon (`no-transform`), read limiter, slot dates, preview takedown; open: F1 patient enumeration, F2 caps unset / view cap, F7, F14
 - [ ] T071 [haiku] Run `specs/024-sites-pages-booking/quickstart.md` and report each step (WP6)
 - [ ] T072 [P] [sonnet] Language list: add a third language row to `site_languages` as a dry run of "open for more" (no template text needed), and note the result in `research.md`
 - [ ] T073 [opus] Separate change, later phase: move the existing bill photos from the Supabase bucket `clinic-files` to R2 (upload path, read path, copy of old files, removal of the bucket); own short spec before build
