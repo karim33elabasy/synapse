@@ -7514,3 +7514,119 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `guide.hints.att_doctor_arrival` | قولي لو الدكتور وصل، عشان اليوم يبدأ في ميعاده. | Say whether the doctor has come, so the day starts on time. |
 | `guide.hints.att_web_request` | حد طلب ميعاد من الموقع. احجزيله أو اعتذري. | Someone asked for a time on the website. Book them in, or decline. |
 | `guide.hints.att_confirm_today` | حجز النهارده لسه ما اتأكدش، والمكالمة بتقلل الغياب. | Today's booking is not confirmed yet; a call cuts no-shows. |
+| `sites.tab_site` | الموقع | Website |
+| `sites.tab_report` | النتايج | Results |
+| `sites.tab_qr` | أكواد QR | QR codes |
+| `sites.tab_tracking` | التتبّع | Tracking |
+| `sites.rep_title` | الصفحة كسّبتك كام | What the page earned you |
+| `sites.rep_intro` | الناس اللي وصلت للموقع، وجِه منهم إيه. | People who reached the website, and what came of them. |
+| `sites.rep_failed` | مقدرناش نحمّل النتايج. | The results could not be loaded. |
+| `sites.range_this_month` | الشهر ده | This month |
+| `sites.range_last_month` | الشهر اللي فات | Last month |
+| `sites.range_90` | آخر 90 يوم | Last 90 days |
+| `sites.range_custom` | تواريخ تانية | Other dates |
+| `sites.range_from` | من | From |
+| `sites.range_to` | إلى | To |
+| `sites.range_show` | عرض | Show |
+| `sites.range_bad` | البداية لازم تكون قبل النهاية، وفي حدود 400 يوم. | The start must come before the end, within 400 days. |
+| `sites.tile_visits` | زيارات | Visits |
+| `sites.tile_requests` | طلبات | Requests |
+| `sites.tile_booked` | حجوزات | Booked |
+| `sites.tile_came` | حضروا | Came |
+| `sites.tile_cash` | دفعوا في 90 يوم | Paid within 90 days |
+| `sites.tile_help` | كل شخص بيتعدّ مرة واحدة، من أول طلب ليه في التواريخ دي. | Each person is counted once, from their first request in these dates. |
+| `sites.rep_funnel` | {} زاروا، {} طلبوا، {} حجزوا، {} حضروا | {} visited, {} asked, {} booked, {} came |
+| `sites.still_counting` | لسه بنعدّ: آخر كام يوم بيزيدوا لما الحجوزات والدفع بيوصلوا. | Still counting: the latest days grow as bookings and payments come in. |
+| `sites.no_money` | أعمدة الفلوس مخفية: دورك مبيشوفش تقارير الفلوس. | Money columns are hidden: your role does not see money reports. |
+| `sites.pages_title` | حسب الصفحة | By page |
+| `sites.sources_title` | حسب المصدر | By source |
+| `sites.col_page` | الصفحة | Page |
+| `sites.col_source` | المصدر | Source |
+| `sites.col_paid` | دفعوا | Paid |
+| `sites.col_spend` | المصروف | Spend |
+| `sites.col_return` | العائد | Return |
+| `sites.kind_qr` | QR | QR |
+| `sites.kind_ad` | إعلان | Ad |
+| `sites.kind_utm` | وسم لينك | Link tag |
+| `sites.kind_none` | مباشر | Direct |
+| `sites.direct_name` | زيارات مباشرة من غير مصدر | Direct visits, no source |
+| `sites.variant_a` | نسخة A | Version A |
+| `sites.variant_b` | نسخة B | Version B |
+| `sites.rep_empty_title` | لسه مفيش حاجة تتعدّ | Nothing to count yet |
+| `sites.rep_empty_body` | مشاركة لينك الموقع، أو عمل كود QR للاستقبال، أو تشغيل إعلان. وبعدها الزيارات بتظهر هنا. | Share the website link, make a QR code for the reception, or run an ad. Visits show up here. |
+| `sites.rep_empty_copy` | نسخ لينك الموقع | Copy the website link |
+| `sites.rep_empty_qr` | عمل كود QR | Make a QR code |
+| `sites.qr_title` | أكواد QR | QR codes |
+| `sites.qr_intro` | كود للبوستر أو الاستقبال. كل مسح بيتعدّ وبيفتح الصفحة المختارة. | A code for a poster or the reception. Each scan is counted and opens the page you pick. |
+| `sites.qr_failed` | مقدرناش نحمّل الأكواد. | The codes could not be loaded. |
+| `sites.qr_none_title` | لسه مفيش أكواد | No codes yet |
+| `sites.qr_none_body` | كود لكل مكان فيه بوستر بيبيّن أنهي واحد شغّال. | One code for each place with a poster shows which one works. |
+| `sites.qr_new` | كود جديد | New code |
+| `sites.qr_name` | الاسم | Name |
+| `sites.qr_name_hint` | بوستر الاستقبال | Reception poster |
+| `sites.qr_page` | بيفتح الصفحة دي | Opens this page |
+| `sites.qr_no_pages` | مفيش صفحات تتختار لسه. | No pages to pick yet. |
+| `sites.qr_create` | عمل الكود | Make code |
+| `sites.qr_created` | اتعمل الكود | Code made |
+| `sites.qr_scans` | {} مسح، {} في 30 يوم | {} scans, {} in 30 days |
+| `sites.qr_retired_chip` | موقوف | Retired |
+| `sites.qr_active_chip` | شغّال | Active |
+| `sites.qr_show` | عرض وطباعة | Show and print |
+| `sites.qr_copy` | نسخ اللينك | Copy link |
+| `sites.qr_copied` | اتنسخ اللينك | Link copied |
+| `sites.qr_rename` | تغيير الاسم | Rename |
+| `sites.qr_renamed` | اتغيّر الاسم | Name changed |
+| `sites.qr_retire` | إيقاف | Retire |
+| `sites.qr_restore` | تشغيل تاني | Restore |
+| `sites.qr_retire_title` | إيقاف الكود ده؟ | Retire this code? |
+| `sites.qr_retire_body` | النسخ المطبوعة هتفتح الصفحة الرئيسية ومش هتتعدّ. وممكن يتشغّل تاني في أي وقت. | Printed copies will open the home page and stop counting. It can be restored any time. |
+| `sites.qr_restore_title` | تشغيل الكود ده تاني؟ | Restore this code? |
+| `sites.qr_restore_body` | المسح هيفتح صفحته تاني وهيتعدّ. | Scans open its page again and are counted. |
+| `sites.qr_retired` | اتوقّف الكود | Code retired |
+| `sites.qr_restored` | اتشغّل الكود تاني | Code restored |
+| `sites.qr_view_title` | كود QR | QR code |
+| `sites.ab_title` | تجربة نسختين | Try two versions |
+| `sites.ab_intro` | نص الزوار بيشوفوا نسخة A ونصهم نسخة B. بعد زيارات كفاية بتعرف أنهي أكتر حجوزات. | Half of the visitors see version A, half see version B. After enough visits you see which one brings more bookings. |
+| `sites.ab_try` | تجربة نسخة تانية | Try a second version |
+| `sites.ab_tried` | اتعملت نسخة B باسم {}. اختيارها من المحرّر. | Version B was made as page {}. Pick it in the editor. |
+| `sites.ab_not_enough` | الزيارات لسه مش كفاية: لحد ما كل نسخة توصل {} زيارة. | Not enough visits yet: wait until each version has {} visits. |
+| `sites.ab_win_a` | نسخة A في المقدمة | Version A is ahead |
+| `sites.ab_win_b` | نسخة B في المقدمة | Version B is ahead |
+| `sites.ab_no_clear` | لسه مفيش فايز واضح | No clear winner yet |
+| `sites.ab_basis_bookings` | الحكم بالحجوزات | Judged by bookings |
+| `sites.ab_basis_leads` | الحكم بالطلبات | Judged by requests |
+| `sites.ab_row` | {} زيارة، {} طلب، {} حجز | {} visits, {} requests, {} bookings |
+| `sites.ab_keep_a` | نخلّي A | Keep A |
+| `sites.ab_keep_b` | نخلّي B | Keep B |
+| `sites.ab_keep_a_title` | نخلّي نسخة A؟ | Keep version A? |
+| `sites.ab_keep_b_title` | نخلّي نسخة B؟ | Keep version B? |
+| `sites.ab_keep_a_body` | نسخة B بتتحفظ في الأرشيف. ونسخة A بتفضل زي ما هي. | Version B is archived. Version A stays as it is. |
+| `sites.ab_keep_b_body` | نسخة A بتتحفظ في الأرشيف ونسخة B بتاخد مكانها. B بتظهر للزوار عند النشر الجاي. | Version A is archived and B takes its place. B goes live at the next publish. |
+| `sites.ab_picked_title` | ننشر دلوقتي؟ | Publish now? |
+| `sites.ab_picked_body` | الاختيار اتحفظ. الزوار بيشوفوه أول ما الموقع يتنشر. | The choice is saved. Visitors see it once the website is published. |
+| `sites.ab_later` | بعدين | Later |
+| `sites.ab_picked_toast` | اتحفظ. الزوار هيشوفوه بعد النشر. | Saved. Publish to put it live. |
+| `sites.err_variant_exists` | الصفحة دي ليها نسخة تانية بالفعل. | This page already has a second version. |
+| `sites.px_title` | بيكسل Meta | Meta Pixel |
+| `sites.px_intro` | بيخلّي Meta تشوف الزيارات والطلبات اللي جاية من إعلاناتك. | Lets Meta see visits and requests that come from your ads. |
+| `sites.px_label` | رقم البيكسل | Pixel number |
+| `sites.px_help` | أرقام بس، من 5 لـ 20 رقم. | Digits only, 5 to 20 of them. |
+| `sites.px_bad` | أرقام بس، من 5 لـ 20 رقم. | Digits only, from 5 to 20. |
+| `sites.px_save` | حفظ الرقم | Save number |
+| `sites.px_clear` | مسح الرقم | Remove number |
+| `sites.px_saved` | اتحفظ رقم البيكسل | Pixel number saved |
+| `sites.px_cleared` | اتمسح رقم البيكسل | Pixel number removed |
+| `sites.px_on` | شغّال: الزيارات والطلبات بتتبعت لـ Meta. | On: visits and requests are sent to Meta. |
+| `sites.px_off` | مقفول: {} | Off: {} |
+| `sites.px_off_no_pixel` | مفيش رقم محفوظ | no number saved |
+| `sites.px_off_not_connected` | حساب الإعلانات مش متوصّل | the ads account is not connected |
+| `sites.px_off_sample` | حساب الإعلانات بيعرض بيانات تجريبية | the ads account shows sample data |
+| `sites.px_off_ads_off` | الإعلانات مقفولة | ads are switched off |
+| `sites.px_off_broken` | في مشكلة في توصيل الإعلانات | the ads connection has a problem |
+| `sites.px_off_other` | لسه مش جاهز | not ready yet |
+| `sites.px_test` | وضع التجربة: مفيش حاجة بتتبعت فعلًا. | Test mode: nothing is sent for real. |
+| `sites.px_risky_title` | صفحات فيها كلمة صحية | Pages with a health word |
+| `sites.px_risky_body` | Meta ممكن تقرا الكلمات دي كمعلومة صحية. تغيير الكلمة بيحمي البيكسل. | Meta may read these words as health information. Changing the word keeps the pixel safe. |
+| `sites.px_risky_row` | {}: «{}» | {}: “{}” |
+| `sites.px_limits` | Meta بتحدّ البيانات الصحية. التطبيق مبيبعتش أبدًا اسم خدمة ولا تشخيص ولا أي حاجة عن مريض، بيبعت بس إن فيه زيارة أو طلب حصل. الأرقام اللي في التطبيق هي الأساس، مش أرقام Meta. | Meta limits health data. The app never sends a service name, a diagnosis or anything about a patient, only that a visit or a request happened. The numbers in this app are the ones to trust, not Meta’s. |
+| `sites.track_failed` | مقدرناش نحمّل حالة التتبّع. | The tracking state could not be loaded. |
