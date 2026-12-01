@@ -1,0 +1,462 @@
+// The editor's routes on `<subdomain>.bondxtech.com` (spec 024 US5; contracts/worker-http.md "Editor").
+//
+//   POST /_admin/editor-session            member JWT {org_id} → {url: "https://<sub>.<root>/_editor/?s=<link>", expires_in}
+//   GET  /_editor/?s=<link>                one-time link → session cookie, 303 to /_editor/ (the link leaves the URL)
+//   GET  /_editor/  /_editor/assets/*      the editor (session required; no-store, noindex, strict CSP)
+//   POST /_admin/editor-session/end        ends the session (cookie)
+//   GET  /_admin/pages                     load: site, pages with drafts and revs, clinic data, media, limits
+//   POST /_admin/pages                     add a page        {site_rev, kind, slug, title, draft?}
+//   PUT  /_admin/pages/<id>                save a draft      {rev, draft, title?, slug?}
+//   DELETE /_admin/pages/<id>?site_rev=N   retire a page
+//   PUT  /_admin/pages/order               {site_rev, ids}
+//   PUT  /_admin/theme                     {site_rev, theme}
+//   GET  /_admin/media                     the site's images
+//   POST /_admin/media/upload-url          {type, bytes} → {url, expires_in, max_bytes}   (cookie only)
+//   PUT  /_admin/media/upload?t=…          the image bytes → {file, url, width, height, bytes, type}   (cookie only)
+//   GET  /media/<32 hex>.<webp|jpg|png>    public file of the site (R2 `media/<subdomain>/<file>`)
+//
+// `/_admin/pages…`, `/_admin/theme` and `GET /_admin/media` take either the editor cookie (+ `x-csrf`, same origin) or
+// the member JWT (`Authorization: Bearer`, `org_id` in the body or the query, CORS for ADMIN_ORIGINS like the other
+// admin routes). With the cookie the Worker calls `site_editor_call` (session → member, site and host checked in SQL);
+// with the JWT it calls the member functions directly. SQL checks `sites.edit` either way.
+
+import { DEFAULT_LANGUAGES, SECURITY_HEADERS, validateSite } from "../src/index.ts";
+import type { SchemaError } from "../src/index.ts";
+import { isUuid, readLimited } from "./guards.ts";
+import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_TYPES } from "./media.ts";
+import type { MediaType } from "./media.ts";
+import { checkUpload, clearCookie, csrfFor, csrfOk, readCookie, sameSite, sessionCookie, signUpload, TOKEN } from "./session.ts";
+import { EDITOR_BUILD, EDITOR_CSS, EDITOR_HTML, EDITOR_JS } from "../editor/dist/assets.ts";
+
+interface R2Obj {
+  body: ReadableStream;
+  httpMetadata?: { contentType?: string };
+}
+export interface EditorEnv {
+  SITES: {
+    get(key: string): Promise<R2Obj | null>;
+    put(key: string, value: string | Uint8Array | ArrayBuffer, opts?: Record<string, unknown>): Promise<unknown>;
+  };
+  SITES_KV: { get(key: string, opts: { type: "json"; cacheTtl?: number }): Promise<unknown> };
+  ROOT_DOMAIN: string;
+  SUPABASE_URL: string;
+  SUPABASE_ANON_KEY: string;
+  SITES_SECRET: string;
+  ADMIN_ORIGINS?: string;
+}
+
+/** CSP of the editor page: own scripts and styles only (Puck sets inline style attributes), images from the site. */
+export const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; " +
+  "worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+
+const PRIVATE = { "cache-control": "no-store", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
+
+function hdrs(extra: Record<string, string>): Headers {
+  const h = new Headers(SECURITY_HEADERS);
+  h.set("Strict-Transport-Security", "max-age=31536000");
+  for (const [k, v] of Object.entries(extra)) h.set(k, v);
+  return h;
+}
+
+const jsonRes = (status: number, body: unknown, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: hdrs({ "content-type": "application/json", ...PRIVATE, ...extra }) });
+
+function page(status: number, ar: string, en: string, extra: Record<string, string> = {}): Response {
+  const body = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" ` +
+    `content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Synapse</title></head>` +
+    `<body><main><h1>${ar}</h1><p lang="en" dir="ltr">${en}</p></main></body></html>`;
+  return new Response(body, { status, headers: hdrs({ "content-type": "text/html; charset=utf-8", ...PRIVATE, ...extra }) });
+}
+
+const STATUS: Record<string, number> = {
+  unauthorized: 401,
+  not_allowed: 403,
+  needs_site: 404,
+  not_found: 404,
+  version_conflict: 409,
+  slug_taken: 409,
+  slug_invalid: 422,
+  slug_reserved: 422,
+  invalid_value: 422,
+  too_many: 422,
+  quota: 422,
+  limited: 429,
+};
+
+class Refusal extends Error {
+  status: number;
+  code: string;
+  extra: Record<string, unknown>;
+  constructor(status: number, code: string, extra: Record<string, unknown> = {}) {
+    super(code);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
+  }
+}
+
+async function postgrest<T>(env: EditorEnv, fn: string, args: Record<string, unknown>, jwt: string | null): Promise<T> {
+  const h: Record<string, string> = { apikey: env.SUPABASE_ANON_KEY, "content-type": "application/json" };
+  if (jwt) h.authorization = `Bearer ${jwt}`;
+  else h["x-sites-secret"] = env.SITES_SECRET; // the Worker functions check it (header, not body: kept out of logs)
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, { method: "POST", headers: h, body: JSON.stringify(args) });
+  const data = await r.json().catch(() => null);
+  if (r.ok) return data as T;
+  const msg = (data && typeof data === "object" ? (data as { message?: string }).message : "") ?? "";
+  if (jwt && (r.status === 401 || /jwt/i.test(msg))) throw new Refusal(401, "unauthorized");
+  if (msg === "link_expired") throw new Refusal(403, "link_expired");
+  if (msg in STATUS) throw new Refusal(STATUS[msg], msg);
+  console.error(JSON.stringify({ at: "editor_rpc", fn, status: r.status, msg: String(msg).slice(0, 200) }));
+  throw new Refusal(502, "server_error");
+}
+
+// ------------------------------------------------------------------------------------------------ session cache
+// A valid session is remembered for 30 s per isolate so the page and its two assets cost one database check.
+const seen = new Map<string, number>();
+async function sessionValid(env: EditorEnv, host: string, token: string): Promise<boolean> {
+  const t = seen.get(token);
+  if (t && t > Date.now()) return true;
+  try {
+    await postgrest(env, "site_editor_call", { p_session: token, p_host: host, p_action: "check", p_args: {} }, null);
+  } catch (e) {
+    if (e instanceof Refusal && (e.status === 401 || e.status === 403 || e.status === 404)) return false;
+    throw e;
+  }
+  if (seen.size > 2000) seen.clear();
+  seen.set(token, Date.now() + 30_000);
+  return true;
+}
+
+// ------------------------------------------------------------------------------------------------ validation
+/** validateSite on one page draft (the site's languages are not known here: ar and en, the stricter set). */
+export function checkPage(draft: unknown, title: unknown, slug: unknown): SchemaError[] {
+  const site = { subdomain: "check", default_lang: "ar", extra_langs: ["en"] };
+  const s = typeof slug === "string" ? slug : "page";
+  const pg = { slug: s, kind: s === "" ? "home" : "page", title: title ?? {}, draft };
+  const pages = s === "" ? [pg] : [{ slug: "", kind: "home", title: {}, draft: { v: 1, sections: [] } }, pg];
+  const at = `pages[${pages.length - 1}]`;
+  return validateSite(site, pages, DEFAULT_LANGUAGES).errors
+    .filter((e) => e.path.startsWith(at + "."))
+    .map((e) => ({ path: e.path.slice(at.length + 1), code: e.code }))
+    .slice(0, 50);
+}
+
+function invalid(errors: SchemaError[]): never {
+  throw new Refusal(422, "invalid_site", { errors, detail: errors.slice(0, 3).map((e) => `${e.path} ${e.code}`).join("; ") });
+}
+
+async function body(req: Request, max: number): Promise<Record<string, unknown>> {
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+    throw new Refusal(415, "invalid_value");
+  }
+  const raw = await readLimited(req, max);
+  if (raw === null) throw new Refusal(413, "too_large");
+  try {
+    const v = JSON.parse(raw);
+    if (v && typeof v === "object" && !Array.isArray(v)) return v as Record<string, unknown>;
+  } catch { /* fall through */ }
+  throw new Refusal(400, "invalid_value");
+}
+
+const int = (v: unknown) => (typeof v === "number" && Number.isInteger(v) && v > 0 && v < 2 ** 31 ? v : null);
+
+// ------------------------------------------------------------------------------------------------ the editor page
+function newHex(n: number): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function serveEditor(req: Request, env: EditorEnv, host: string, path: string): Promise<Response> {
+  if (req.method !== "GET" && req.method !== "HEAD") return page(405, "غير مسموح", "Not allowed.");
+  const url = new URL(req.url);
+  const link = url.searchParams.get("s");
+  if (path === "/_editor" || (path === "/_editor/" && link !== null)) {
+    if (link === null) return new Response(null, { status: 301, headers: hdrs({ location: "/_editor/", ...PRIVATE }) });
+    if (!TOKEN.test(link)) return page(403, "الرابط غير صالح", "This link is not valid. Open the editor again from Synapse.");
+    let r: { session?: string; max_age?: number; error?: string };
+    try {
+      r = await postgrest(env, "site_editor_open", { p_link: link, p_host: host }, null);
+    } catch (e) {
+      if (e instanceof Refusal && e.status < 500) {
+        return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from Synapse.");
+      }
+      throw e;
+    }
+    if (!r.session || !TOKEN.test(r.session)) {
+      return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from Synapse.");
+    }
+    return new Response(null, {
+      status: 303,
+      headers: hdrs({ location: "/_editor/", "set-cookie": sessionCookie(r.session, r.max_age ?? 14400), ...PRIVATE }),
+    });
+  }
+  const token = readCookie(req.headers.get("cookie"));
+  if (!token || !(await sessionValid(env, host, token))) {
+    return page(401, "افتح المحرر من سينابس", "Open the editor from Synapse (the editor session is missing or has ended).", {
+      "set-cookie": clearCookie(),
+    });
+  }
+  const assetHeaders = (type: string) =>
+    hdrs({ "content-type": type, "cache-control": "private, no-store", "X-Robots-Tag": "noindex", "x-editor-build": EDITOR_BUILD });
+  if (path === "/_editor/") {
+    const csrf = await csrfFor(env.SITES_SECRET, token);
+    const html = EDITOR_HTML.replace("__CSRF__", csrf);
+    return new Response(req.method === "HEAD" ? null : html, {
+      headers: hdrs({ "content-type": "text/html; charset=utf-8", ...PRIVATE, "Content-Security-Policy": EDITOR_CSP }),
+    });
+  }
+  if (path === `/_editor/assets/editor.js`) return new Response(EDITOR_JS, { headers: assetHeaders("text/javascript; charset=utf-8") });
+  if (path === `/_editor/assets/editor.css`) return new Response(EDITOR_CSS, { headers: assetHeaders("text/css; charset=utf-8") });
+  return page(404, "غير موجود", "Not found.");
+}
+
+// ------------------------------------------------------------------------------------------------ media (public)
+export async function serveMedia(req: Request, env: EditorEnv, label: string, path: string): Promise<Response | null> {
+  const m = /^\/media\/([^/]+)$/.exec(path);
+  if (!m || !MEDIA_FILE.test(m[1]) || (req.method !== "GET" && req.method !== "HEAD")) return null;
+  const p = (await env.SITES_KV.get(`site:${label}`, { type: "json", cacheTtl: 60 })) as { state?: string } | null;
+  if (p?.state === "taken_down") return null;
+  const obj = await env.SITES.get(`media/${label}/${m[1]}`);
+  if (!obj) return null;
+  const type = obj.httpMetadata?.contentType ?? "application/octet-stream";
+  if (!(MEDIA_TYPES as readonly string[]).includes(type)) return null;
+  return new Response(req.method === "HEAD" ? null : obj.body, {
+    headers: hdrs({
+      "content-type": type,
+      "cache-control": "public, max-age=31536000, immutable",
+      "Content-Security-Policy": "default-src 'none'; sandbox",
+      "Content-Disposition": "inline",
+    }),
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ admin API
+type Caller =
+  | { kind: "session"; token: string; cors: Record<string, string> }
+  | { kind: "jwt"; jwt: string; org: string | null; cors: Record<string, string> };
+
+const JWT_FN: Record<string, (org: string, a: Record<string, unknown>) => [string, Record<string, unknown>]> = {
+  load: (o) => ["site_editor_load", { p_org: o }],
+  page_save: (o, a) => ["site_page_save", { p_org: o, p_page: a.page, p_rev: a.rev, p_draft: a.draft, p_title: a.title ?? null, p_slug: a.slug ?? null }],
+  page_add: (o, a) => ["site_page_add", { p_org: o, p_site_rev: a.site_rev, p_kind: a.kind, p_slug: a.slug, p_title: a.title ?? {}, p_draft: a.draft ?? null }],
+  page_delete: (o, a) => ["site_page_delete", { p_org: o, p_page: a.page, p_site_rev: a.site_rev }],
+  pages_order: (o, a) => ["site_pages_order", { p_org: o, p_site_rev: a.site_rev, p_ids: a.ids }],
+  theme_save: (o, a) => ["site_theme_save", { p_org: o, p_site_rev: a.site_rev, p_theme: a.theme }],
+  media_list: (o) => ["site_media_list", { p_org: o }],
+};
+
+async function call<T>(env: EditorEnv, host: string, c: Caller, action: string, args: Record<string, unknown>): Promise<T> {
+  if (c.kind === "session") {
+    return postgrest<T>(env, "site_editor_call", { p_session: c.token, p_host: host, p_action: action, p_args: args }, null);
+  }
+  const f = JWT_FN[action];
+  if (!f) throw new Refusal(401, "unauthorized"); // uploads: editor session only
+  if (!c.org) throw new Refusal(400, "invalid_value");
+  const [fn, a] = f(c.org, args);
+  return postgrest<T>(env, fn, a, c.jwt);
+}
+
+async function caller(req: Request, env: EditorEnv, host: string, org: string | null): Promise<Caller> {
+  const auth = req.headers.get("authorization");
+  if (auth) {
+    const jwt = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(auth)?.[1];
+    if (!jwt || jwt.length > 4096) throw new Refusal(401, "unauthorized");
+    const origin = req.headers.get("origin");
+    const allowed = (env.ADMIN_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+    if (origin && !allowed.includes(origin)) throw new Refusal(403, "origin");
+    const cors: Record<string, string> = origin ? { "access-control-allow-origin": origin, vary: "Origin" } : {};
+    return { kind: "jwt", jwt, org, cors };
+  }
+  const token = readCookie(req.headers.get("cookie"));
+  if (!token) throw new Refusal(401, "unauthorized");
+  if (!sameSite(req, host)) throw new Refusal(403, "origin");
+  if (!(await csrfOk(env.SITES_SECRET, token, req.headers.get("x-csrf")))) throw new Refusal(403, "csrf");
+  return { kind: "session", token, cors: {} };
+}
+
+async function adminApi(req: Request, env: EditorEnv, host: string, label: string, path: string): Promise<Response> {
+  const url = new URL(req.url);
+  const m = req.method;
+  let cors: Record<string, string> = {};
+  try {
+    if (path === "/_admin/editor-session/end" && m === "POST") {
+      const token = readCookie(req.headers.get("cookie"));
+      if (token && sameSite(req, host) && (await csrfOk(env.SITES_SECRET, token, req.headers.get("x-csrf")))) {
+        seen.delete(token);
+        await postgrest(env, "site_editor_call", { p_session: token, p_host: host, p_action: "end", p_args: {} }, null).catch(() => null);
+      }
+      return jsonRes(200, { ok: true }, { "set-cookie": clearCookie() });
+    }
+
+    // Uploads: the bytes go to a signed, short-lived URL bound to this session; never with a JWT.
+    if (path === "/_admin/media/upload" && m === "PUT") {
+      const token = readCookie(req.headers.get("cookie"));
+      if (!token) throw new Refusal(401, "unauthorized");
+      if (!sameSite(req, host) || !(await csrfOk(env.SITES_SECRET, token, req.headers.get("x-csrf")))) throw new Refusal(403, "csrf");
+      const g = await checkUpload(env.SITES_SECRET, token, label, url.searchParams.get("t") ?? "");
+      if (!g) throw new Refusal(403, "upload_expired");
+      const declared = Number(req.headers.get("content-length") ?? "0");
+      if (declared > g.max || declared > MEDIA_MAX_BYTES) throw new Refusal(413, "too_large");
+      const buf = await readBytes(req, Math.min(g.max, MEDIA_MAX_BYTES));
+      if (!buf) throw new Refusal(413, "too_large");
+      const img = cleanImage(buf);
+      if (typeof img === "string") throw new Refusal(img === "too_large" ? 413 : 415, img);
+      if (img.type !== g.type || !g.file.endsWith("." + MEDIA_EXT[img.type])) throw new Refusal(415, "type_mismatch");
+      const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", img.bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
+      const c: Caller = { kind: "session", token, cors: {} };
+      await call(env, host, c, "media_quota", { bytes: img.bytes.length });
+      await env.SITES.put(`media/${label}/${g.file}`, img.bytes, {
+        httpMetadata: { contentType: img.type, cacheControl: "public, max-age=31536000, immutable" },
+        customMetadata: { slug: label, sha256: digest },
+      });
+      const r = await call(env, host, c, "media_add", {
+        file: g.file, type: img.type, bytes: img.bytes.length, width: img.width, height: img.height, sha256: digest,
+      });
+      return jsonRes(201, r);
+    }
+
+    const org = url.searchParams.get("org_id");
+    if (req.method === "OPTIONS") {
+      const origin = req.headers.get("origin");
+      const allowed = (env.ADMIN_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+      if (!origin || !allowed.includes(origin)) return new Response(null, { status: 404 });
+      return new Response(null, {
+        status: 204,
+        headers: hdrs({
+          "access-control-allow-origin": origin,
+          vary: "Origin",
+          "access-control-allow-methods": "GET, POST, PUT, DELETE",
+          "access-control-allow-headers": "authorization, content-type",
+          "access-control-max-age": "600",
+        }),
+      });
+    }
+    if (!req.headers.get("authorization") && !readCookie(req.headers.get("cookie"))) throw new Refusal(401, "unauthorized");
+    const readBody = m === "POST" || m === "PUT";
+    const b = readBody ? await body(req, 220_000) : {};
+    const orgId = typeof b.org_id === "string" ? b.org_id : org;
+    const c = await caller(req, env, host, orgId && isUuid(orgId) ? orgId : null);
+    cors = c.cors;
+    const pageId = /^\/_admin\/pages\/([0-9a-f-]{36})$/.exec(path)?.[1];
+
+    if (path === "/_admin/pages" && m === "GET") return jsonRes(200, await call(env, host, c, "load", {}), cors);
+    if (path === "/_admin/media" && m === "GET") return jsonRes(200, await call(env, host, c, "media_list", {}), cors);
+    if (path === "/_admin/pages" && m === "POST") {
+      const draft = b.draft ?? { v: 1, sections: [] };
+      const errs = checkPage(draft, b.title ?? {}, b.slug);
+      if (errs.length) invalid(errs);
+      if (!int(b.site_rev)) throw new Refusal(400, "invalid_value");
+      return jsonRes(201, await call(env, host, c, "page_add", { site_rev: b.site_rev, kind: b.kind, slug: b.slug, title: b.title ?? {}, draft }), cors);
+    }
+    if (path === "/_admin/pages/order" && m === "PUT") {
+      if (!int(b.site_rev) || !Array.isArray(b.ids) || b.ids.length > 40 || !b.ids.every(isUuid)) throw new Refusal(400, "invalid_value");
+      return jsonRes(200, await call(env, host, c, "pages_order", { site_rev: b.site_rev, ids: b.ids }), cors);
+    }
+    if (pageId && m === "PUT") {
+      if (!int(b.rev)) throw new Refusal(400, "invalid_value");
+      const errs = checkPage(b.draft, b.title ?? {}, typeof b.slug === "string" ? b.slug : undefined);
+      if (errs.length) invalid(errs);
+      return jsonRes(200, await call(env, host, c, "page_save", {
+        page: pageId, rev: b.rev, draft: b.draft, ...(b.title ? { title: b.title } : {}), ...(typeof b.slug === "string" ? { slug: b.slug } : {}),
+      }), cors);
+    }
+    if (pageId && m === "DELETE") {
+      const rev = Number(url.searchParams.get("site_rev"));
+      if (!int(rev)) throw new Refusal(400, "invalid_value");
+      return jsonRes(200, await call(env, host, c, "page_delete", { page: pageId, site_rev: rev }), cors);
+    }
+    if (path === "/_admin/theme" && m === "PUT") {
+      if (!int(b.site_rev)) throw new Refusal(400, "invalid_value");
+      const v = validateSite({ subdomain: "check", default_lang: "ar", extra_langs: [], theme: b.theme }, [
+        { slug: "", kind: "home", title: {}, draft: { v: 1, sections: [] } },
+      ]);
+      if (!v.ok || !b.theme || typeof b.theme !== "object") invalid(v.errors.length ? v.errors : [{ path: "site.theme", code: "not_object" }]);
+      return jsonRes(200, await call(env, host, c, "theme_save", { site_rev: b.site_rev, theme: b.theme }), cors);
+    }
+    if (path === "/_admin/media/upload-url" && m === "POST") {
+      if (c.kind !== "session") throw new Refusal(401, "unauthorized");
+      const type = b.type as MediaType;
+      const bytes = int(b.bytes);
+      if (!(MEDIA_TYPES as readonly string[]).includes(type) || !bytes) throw new Refusal(400, "invalid_value");
+      if (bytes > MEDIA_MAX_BYTES) throw new Refusal(413, "too_large");
+      await call(env, host, c, "media_quota", { bytes });
+      const file = `${newHex(16)}.${MEDIA_EXT[type]}`;
+      const exp = Date.now() + 5 * 60_000;
+      const t = await signUpload(env.SITES_SECRET, c.token, label, { file, type, max: bytes, exp });
+      return jsonRes(200, { url: `/_admin/media/upload?t=${t}`, file, expires_in: 300, max_bytes: bytes });
+    }
+    return jsonRes(404, { code: "not_found" }, cors);
+  } catch (e) {
+    if (e instanceof Refusal) return jsonRes(e.status, { code: e.code, ...e.extra }, cors);
+    console.error(JSON.stringify({ at: "editor_api", path, error: String((e as Error)?.message ?? e).slice(0, 300) }));
+    return jsonRes(500, { code: "server_error" }, cors);
+  }
+}
+
+async function readBytes(req: Request, max: number): Promise<Uint8Array | null> {
+  if (!req.body) return new Uint8Array(0);
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let n = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    n += value.byteLength;
+    if (n > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(n);
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
+// ------------------------------------------------------------------------------------------------ editor link
+async function editorSession(req: Request, env: EditorEnv): Promise<Response> {
+  const origin = req.headers.get("origin");
+  const allowed = (env.ADMIN_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const cors: Record<string, string> = origin && allowed.includes(origin) ? { "access-control-allow-origin": origin, vary: "Origin" } : {};
+  try {
+    if (req.method !== "POST") throw new Refusal(404, "not_found");
+    if (origin && !cors["access-control-allow-origin"]) throw new Refusal(403, "origin");
+    const auth = req.headers.get("authorization") ?? "";
+    const jwt = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(auth)?.[1];
+    if (!jwt || jwt.length > 4096) throw new Refusal(401, "unauthorized");
+    const b = await body(req, 2048);
+    if (!isUuid(b.org_id)) throw new Refusal(400, "invalid_value");
+    const r = await postgrest<{ token: string; subdomain: string; root_domain?: string; expires_in: number }>(
+      env, "site_editor_link_create", { p_org: b.org_id }, jwt,
+    );
+    const root = r.root_domain || env.ROOT_DOMAIN;
+    return jsonRes(200, { url: `https://${r.subdomain}.${root}/_editor/?s=${r.token}`, expires_in: r.expires_in }, cors);
+  } catch (e) {
+    if (e instanceof Refusal) return jsonRes(e.status, { code: e.code }, cors);
+    return jsonRes(500, { code: "server_error" }, cors);
+  }
+}
+
+/** Entry for every editor path; null when the path is not one of them. */
+export async function editorRoutes(req: Request, env: EditorEnv, host: string, label: string, path: string): Promise<Response | null> {
+  if (path === "/_editor" || path.startsWith("/_editor/")) {
+    try {
+      return await serveEditor(req, env, host, path);
+    } catch {
+      return page(500, "حدث خطأ", "Something went wrong. Try again.");
+    }
+  }
+  if (path === "/_admin/editor-session") {
+    if (req.method === "OPTIONS") return null; // handled by the shared admin preflight
+    return editorSession(req, env);
+  }
+  if (path === "/_admin/editor-session/end" || path === "/_admin/pages" || path.startsWith("/_admin/pages/") ||
+    path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/")) {
+    return adminApi(req, env, host, label, path);
+  }
+  return null;
+}

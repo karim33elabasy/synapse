@@ -1,12 +1,13 @@
 -- specs/024 server tests (T029, few by the constitution X): two clinics for the tables and functions, the org id in
 -- a public body is ignored, limits, the cap closes the form, public functions not executable by anon /
 -- authenticated, web_request tasks hidden without appointments.manage, the form makes one lead, touch, submission
--- and task; unpublish, the cap meter in site_get, reasons for platform takedowns (WP6, 100800). Against
+-- and task; unpublish, the cap meter in site_get, reasons for platform takedowns (WP6, 100800); (8) the editor's
+-- page functions, one-time link and session (20270310100000, US5). Against
 -- 20270305100000 … 100800; 20270305100010 and 100610 (DROP CONSTRAINT, main session) are
 -- applied inside this run when the database does not have them yet. Run with tool/pgtap_wrap.py through the Supabase
 -- MCP (the run ends with an exception: nothing is kept). Phone numbers are fake.
 begin;
-select plan(48);
+select plan(71);
 
 do $m0$
 begin
@@ -241,6 +242,89 @@ select is(public.platform_site_set(pg_temp.v('siteA'), '{"state":"live","reason"
 select is((select x ->> 'state' from jsonb_array_elements(public.platform_sites() -> 'sites') x
             where (x ->> 'id')::uuid = pg_temp.v('siteA') and x ? 'month_visits' and x ? 'month_form_opens'), 'draft',
   '7.9 … puts it back to draft; the console list has this month''s visits and form opens');
+reset role;
+reset request.jwt.claims;
+
+-- (8) US5 editor (20270310100000): page functions, versions, slugs, theme, one-time link and editor session.
+insert into fx select 'homeA', p.id from public.site_pages p
+ where p.site_id = pg_temp.v('siteA') and p.slug = '' and p.deleted_at is null;
+set local role authenticated;
+select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
+select is((select (j -> 'site' ->> 'draft_rev')::int > 0 and jsonb_array_length(j -> 'pages') > 0
+                  and (j -> 'pages' -> 0 ? 'rev') and j ? 'data' and j ? 'limits'
+             from (select public.site_editor_load(pg_temp.v('orgA')) j) x), true,
+  '8.1 site_editor_load: site with draft_rev, pages with rev, clinic data, limits');
+select is(public.site_page_save(pg_temp.v('orgA'), pg_temp.v('homeA'),
+            (select rev from public.site_pages where id = pg_temp.v('homeA')),
+            '{"v":1,"sections":[{"id":"h1","type":"hero","version":1,"content":{}},{"id":"t1","type":"text","version":1,"content":{}}]}')
+          ->> 'rev', '2', '8.2 the owner saves the home draft; rev goes up');
+select throws_ok($$select public.site_page_save(pg_temp.v('orgA'), pg_temp.v('homeA'), 1, '{"v":1,"sections":[]}')$$,
+  'P0001', 'version_conflict', '8.3 an older copy is refused (version_conflict), nothing overwritten');
+select throws_ok($$select public.site_page_save(pg_temp.v('orgA'), pg_temp.v('homeA'), 2,
+                     '{"v":1,"sections":[{"id":"x1","type":"script","version":1,"content":{}}]}')$$,
+  'P0001', 'invalid_value', '8.4 an unknown section type is refused by the server');
+select throws_ok($$select public.site_page_add(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+                     'page', 'media', '{}')$$, 'P0001', 'slug_reserved', '8.5 reserved slug (media)');
+select throws_ok($$select public.site_page_add(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+                     'page', 'en', '{}')$$, 'P0001', 'slug_reserved', '8.6 a language code is not a slug');
+select throws_ok($$select public.site_page_add(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+                     'page', 'Bad Slug', '{}')$$, 'P0001', 'slug_invalid', '8.7 malformed slug');
+select lives_ok($$insert into fx select 'offerA', (public.site_page_add(pg_temp.v('orgA'),
+                     (select draft_rev from public.sites where id = pg_temp.v('siteA')), 'landing', 'offer-may',
+                     '{"ar":"عرض"}') ->> 'id')::uuid$$, '8.8 the owner adds a landing page');
+select throws_ok($$select public.site_page_add(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+                     'page', 'offer-may', '{}')$$, 'P0001', 'slug_taken', '8.9 a slug already in use');
+select throws_ok($$select public.site_page_add(pg_temp.v('orgA'), 1, 'page', 'old-copy', '{}')$$, 'P0001',
+  'version_conflict', '8.10 page list changed meanwhile (site draft_rev)');
+select throws_ok($$select public.site_page_delete(pg_temp.v('orgA'), pg_temp.v('homeA'),
+                     (select draft_rev from public.sites where id = pg_temp.v('siteA')))$$, 'P0001', 'not_allowed',
+  '8.11 the home page cannot be deleted');
+select throws_ok($$select public.site_pages_order(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+                     array[pg_temp.v('homeA')])$$, 'P0001', 'invalid_value', '8.12 the order must list every page once');
+select throws_ok($$select public.site_theme_save(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+                     '{"palette":"#ff0000"}')$$, 'P0001', 'invalid_value', '8.13 only the fixed theme choices');
+select is(public.site_theme_save(pg_temp.v('orgA'), (select draft_rev from public.sites where id = pg_temp.v('siteA')),
+            '{"palette":"plum","font":"serif","corners":"round","style":"bold"}') -> 'theme' ->> 'palette', 'plum',
+  '8.14 theme saved');
+select pg_temp.as_user('a2400000-0000-4000-8000-00000000000b');
+select throws_ok($$select public.site_page_save(pg_temp.v('orgA'), pg_temp.v('homeA'), 2, '{"v":1,"sections":[]}')$$,
+  'P0001', 'not_allowed', '8.15 clinic B cannot save a page of clinic A');
+select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
+create temp table lk (token text);
+grant all on lk to public;
+insert into lk select public.site_editor_link_create(pg_temp.v('orgA')) ->> 'token';
+reset role;
+reset request.jwt.claims;
+-- The Worker's secret (test value, this transaction only) sent as a request header, as PostgREST passes it.
+update public.site_secrets set sha256 = encode(sha256(convert_to('e24-test-worker-secret-0123456789abcdef', 'UTF8')), 'hex')
+ where key = 'worker';
+insert into public.site_secrets (key, sha256)
+select 'worker', encode(sha256(convert_to('e24-test-worker-secret-0123456789abcdef', 'UTF8')), 'hex')
+ where not exists (select 1 from public.site_secrets where key = 'worker');
+set local role anon;
+select throws_ok($$select public.site_editor_open((select token from lk), 'e24-clinic-a.bondxtech.com')$$, 'P0001',
+  'not_found', '8.16 without the Worker''s secret header the link opens nothing');
+select set_config('request.headers', '{"x-sites-secret":"e24-test-worker-secret-0123456789abcdef"}', true);
+create temp table se (session text);
+grant all on se to public;
+insert into se select public.site_editor_open((select token from lk), 'e24-clinic-a.bondxtech.com') ->> 'session';
+select is((select session ~ '^[0-9a-f]{64}$' from se), true, '8.17 the link opens one editor session');
+select throws_ok($$select public.site_editor_open((select token from lk), 'e24-clinic-a.bondxtech.com')$$, 'P0001',
+  'link_expired', '8.18 the link works once');
+select is((select j -> 'site' ->> 'subdomain' from (select public.site_editor_call((select session from se),
+            'e24-clinic-a.bondxtech.com', 'load', '{}') j) x where jsonb_array_length(j -> 'pages') > 1),
+  'e24-clinic-a', '8.19 the session loads its own site''s pages');
+select throws_ok($$select public.site_editor_call((select session from se), 'e24-clinic-b.bondxtech.com', 'load', '{}')$$, 'P0001',
+  'unauthorized', '8.20 the session of clinic A is refused on clinic B''s host');
+reset role;
+select is((select count(*)::int from public.site_audit a where a.site_id = pg_temp.v('siteA') and a.action = 'settings_changed'
+            and a.detail ->> 'what' in ('page_saved', 'page_added', 'theme_saved', 'editor_opened')), 4,
+  '8.21 page save, page add, theme and editor opening are audited');
+select is((select count(*)::int from public.site_editor_links where site_id = pg_temp.v('siteA') and used_at is not null
+            and token_sha = encode(sha256(convert_to((select token from lk), 'UTF8')), 'hex')), 1, '8.22 only the hash of the link is stored, and it is used');
+set local role anon;
+select throws_ok($$select public.site_page_save(pg_temp.v('orgA'), pg_temp.v('homeA'), 3, '{"v":1,"sections":[]}')$$,
+  '42501', null, '8.23 anon cannot call the member functions');
 reset role;
 reset request.jwt.claims;
 

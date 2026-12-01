@@ -21,6 +21,7 @@ import {
   sha256Hex,
   siteLabel,
 } from "./guards.ts";
+import { editorRoutes, serveMedia } from "./editor_routes.ts";
 
 // Minimal binding types (no @cloudflare/workers-types dependency; wrangler bundles without type checking).
 interface R2Object {
@@ -32,7 +33,7 @@ interface R2Object {
 interface R2Bucket {
   get(key: string): Promise<R2Object | null>;
   head(key: string): Promise<Omit<R2Object, "body"> | null>;
-  put(key: string, value: string, opts?: Record<string, unknown>): Promise<unknown>;
+  put(key: string, value: string | Uint8Array | ArrayBuffer, opts?: Record<string, unknown>): Promise<unknown>;
 }
 interface KVNamespace {
   get(key: string, opts: { type: "json"; cacheTtl?: number }): Promise<unknown>;
@@ -505,7 +506,12 @@ export default {
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;
     try {
+      if (path.startsWith("/_editor") || path.startsWith("/_admin/")) {
+        const r = await editorRoutes(req, env, host, label, path);
+        if (r) return r;
+      }
       if (path.startsWith("/_admin/")) return await admin(req, env, path);
+      if (path.startsWith("/media/")) return (await serveMedia(req, env, label, path)) ?? notFound();
       if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
       if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
       if (path.startsWith("/_preview/")) return req.method === "GET" ? await servePreview(env, label, path) : notFound();
