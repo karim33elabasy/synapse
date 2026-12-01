@@ -3,6 +3,7 @@ import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/sites/domain/entities/site_growth.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/params/sites_params.dart';
 import 'package:synapse/features/sites/domain/repo/sites_repo.dart';
@@ -137,4 +138,150 @@ class RollbackSiteUsecase extends MainUsecase<SitePublished, RollbackSiteParams>
     Permission.sitesPublish,
     () => repo.rollback(subdomain: params.subdomain, number: params.number),
   );
+}
+
+/// Needs `sites.view`; [params] is the range of days.
+class SiteReportParams {
+  const SiteReportParams({required this.from, required this.to});
+
+  final DateTime from;
+  final DateTime to;
+}
+
+/// Needs `sites.view`. The server leaves the money out unless the member holds `reports.money_ads`.
+class LoadSiteReportUsecase extends MainUsecase<SiteReport, SiteReportParams> {
+  const LoadSiteReportUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, SiteReport>> call({required SiteReportParams params}) =>
+      _guard(member, Permission.sitesView, () => repo.report(from: params.from, to: params.to));
+}
+
+/// Needs `sites.view`.
+class LoadSiteQrUsecase extends MainUsecase<List<SiteQr>, NoParams> {
+  const LoadSiteQrUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, List<SiteQr>>> call({required NoParams params}) =>
+      _guard(member, Permission.sitesView, repo.qrList);
+}
+
+class SiteQrParams {
+  const SiteQrParams({this.id, this.name, this.pageSlug, this.retired});
+
+  final String? id;
+  final String? name;
+  final String? pageSlug;
+  final bool? retired;
+}
+
+/// Needs `sites.edit`.
+class CreateSiteQrUsecase extends MainUsecase<Unit, SiteQrParams> {
+  const CreateSiteQrUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SiteQrParams params}) => _guard(
+    member,
+    Permission.sitesEdit,
+    () => repo.qrCreate(name: params.name ?? '', pageSlug: params.pageSlug ?? ''),
+  );
+}
+
+/// Needs `sites.edit`.
+class RenameSiteQrUsecase extends MainUsecase<Unit, SiteQrParams> {
+  const RenameSiteQrUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SiteQrParams params}) => _guard(
+    member,
+    Permission.sitesEdit,
+    () => repo.qrRename(id: params.id ?? '', name: params.name ?? ''),
+  );
+}
+
+/// Needs `sites.edit`.
+class RetireSiteQrUsecase extends MainUsecase<Unit, SiteQrParams> {
+  const RetireSiteQrUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SiteQrParams params}) => _guard(
+    member,
+    Permission.sitesEdit,
+    () => repo.qrRetire(id: params.id ?? '', retired: params.retired ?? true),
+  );
+}
+
+/// Needs `sites.publish`; [params] is the landing page's slug. Answers version B's slug.
+class CreateSiteVariantUsecase extends MainUsecase<String, String> {
+  const CreateSiteVariantUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, String>> call({required String params}) =>
+      _guard(member, Permission.sitesPublish, () => repo.variantCreate(page: params));
+}
+
+class PickSiteVariantParams {
+  const PickSiteVariantParams({required this.page, required this.winner});
+
+  final String page;
+
+  /// 'a' or 'b'.
+  final String winner;
+}
+
+/// Needs `sites.publish`.
+class PickSiteVariantUsecase extends MainUsecase<Unit, PickSiteVariantParams> {
+  const PickSiteVariantUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Unit>> call({required PickSiteVariantParams params}) => _guard(
+    member,
+    Permission.sitesPublish,
+    () => repo.variantPick(page: params.page, winner: params.winner),
+  );
+}
+
+/// Needs `sites.view`.
+class LoadSiteTrackingUsecase extends MainUsecase<SiteTracking, NoParams> {
+  const LoadSiteTrackingUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, SiteTracking>> call({required NoParams params}) =>
+      _guard(member, Permission.sitesView, repo.tracking);
+}
+
+/// Needs `sites.publish`; [params] is the pixel number, or null to remove it.
+class SetSitePixelUsecase extends MainUsecase<SiteTracking, String?> {
+  const SetSitePixelUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, SiteTracking>> call({required String? params}) =>
+      _guard(member, Permission.sitesPublish, () => repo.pixelSet(pixel: params));
 }

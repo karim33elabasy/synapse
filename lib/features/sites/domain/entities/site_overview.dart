@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/sites/domain/entities/site_growth.dart';
 
 /// A language the website can be written in (`site_languages`).
 class SiteLanguage extends Equatable {
@@ -152,6 +153,7 @@ class SiteOverview extends Equatable {
     required this.canEdit,
     required this.canPublish,
     this.asOf,
+    this.pages = const <SitePage>[],
   });
 
   final Site? site;
@@ -161,6 +163,9 @@ class SiteOverview extends Equatable {
   final bool canPublish;
   final DateTime? asOf;
 
+  /// The pages of the website (a second version of a landing page is among them).
+  final List<SitePage> pages;
+
   SiteOverview asOfTime(DateTime t) => SiteOverview(
     site: site,
     languages: languages,
@@ -168,10 +173,19 @@ class SiteOverview extends Equatable {
     canEdit: canEdit,
     canPublish: canPublish,
     asOf: t,
+    pages: pages,
   );
 
   @override
-  List<Object?> get props => <Object?>[site, languages, templates, canEdit, canPublish, asOf];
+  List<Object?> get props => <Object?>[
+    site,
+    languages,
+    templates,
+    canEdit,
+    canPublish,
+    asOf,
+    pages,
+  ];
 }
 
 /// The answer of the Worker to publish and roll back.

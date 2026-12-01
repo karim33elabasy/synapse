@@ -689,6 +689,15 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RollbackSiteUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => UnpublishSiteUsecase(repo: getIt(), member: workingMember));
   getIt.registerLazySingleton(() => OpenEditorSessionUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => LoadSiteReportUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => LoadSiteQrUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => CreateSiteQrUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RenameSiteQrUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RetireSiteQrUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => CreateSiteVariantUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => PickSiteVariantUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => LoadSiteTrackingUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetSitePixelUsecase(repo: getIt(), member: workingMember));
   // The Inbox (specs/016 US1): local reads, online sending, media on request.
   getIt.registerLazySingleton<InboxRepo>(
     () => InboxRepoImpl(

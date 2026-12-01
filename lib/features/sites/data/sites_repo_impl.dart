@@ -2,8 +2,10 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/features/sites/data/site_growth_parse.dart';
 import 'package:synapse/features/sites/data/sites_remote.dart';
 import 'package:synapse/features/sites/domain/editor_bridge.dart';
+import 'package:synapse/features/sites/domain/entities/site_growth.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/params/sites_params.dart';
@@ -128,6 +130,74 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
     return url;
   });
 
+  Future<Object?> _call(String fn, [Map<String, dynamic> params = const <String, dynamic>{}]) =>
+      remote.call(memberId: identity.memberId, orgId: identity.orgId, fn: fn, params: params);
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
+  @override
+  Future<Either<Failure, SiteReport>> report({required DateTime from, required DateTime to}) =>
+      execute<SiteReport>(() async {
+        final Object? raw = await _call('site_report', <String, dynamic>{
+          'p_from': _day(from),
+          'p_to': _day(to),
+        });
+        return SiteGrowthParse.report(_map(raw));
+      });
+
+  @override
+  Future<Either<Failure, List<SiteQr>>> qrList() =>
+      execute<List<SiteQr>>(() async => SiteGrowthParse.qrList(await _call('site_qr_list')));
+
+  @override
+  Future<Either<Failure, Unit>> qrCreate({required String name, required String pageSlug}) =>
+      execute<Unit>(() async {
+        await _call('site_qr_create', <String, dynamic>{'p_name': name, 'p_page_slug': pageSlug});
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, Unit>> qrRename({required String id, required String name}) =>
+      execute<Unit>(() async {
+        await _call('site_qr_rename', <String, dynamic>{'p_id': id, 'p_name': name});
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, Unit>> qrRetire({required String id, required bool retired}) =>
+      execute<Unit>(() async {
+        await _call('site_qr_retire', <String, dynamic>{'p_id': id, 'p_retired': retired});
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, String>> variantCreate({required String page}) =>
+      execute<String>(() async {
+        final Map<String, dynamic> r = _map(
+          await _call('site_variant_create', <String, dynamic>{'p_page': page}),
+        );
+        return (r['slug'] as String?) ?? '$page-b';
+      });
+
+  @override
+  Future<Either<Failure, Unit>> variantPick({required String page, required String winner}) =>
+      execute<Unit>(() async {
+        await _call('site_variant_pick', <String, dynamic>{'p_page': page, 'p_winner': winner});
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, SiteTracking>> tracking() =>
+      execute<SiteTracking>(() async => SiteGrowthParse.tracking(await _call('site_tracking_get')));
+
+  @override
+  Future<Either<Failure, SiteTracking>> pixelSet({required String? pixel}) => execute<SiteTracking>(
+    () async => SiteGrowthParse.tracking(
+      await _call('site_pixel_set', <String, dynamic>{'p_pixel': pixel}),
+    ),
+  );
+
   Future<Map<String, dynamic>> _admin(String subdomain, String action, {int? number}) =>
       remote.admin(
         memberId: identity.memberId,
@@ -190,6 +260,7 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
       ],
       canEdit: raw['can_edit'] == true,
       canPublish: raw['can_publish'] == true,
+      pages: SiteGrowthParse.pages(raw['pages']),
     );
   }
 

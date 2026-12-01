@@ -44,6 +44,15 @@ abstract class SitesRemote {
     required String template,
   });
 
+  /// Any other member function of the website (`site_report`, `site_qr_*`, `site_variant_*`, `site_tracking_get`,
+  /// `site_pixel_set`): [params] are its named arguments (`p_org` is added). Answers the JSON as it is.
+  Future<Object?> call({
+    required String memberId,
+    required String orgId,
+    required String fn,
+    Map<String, dynamic> params = const <String, dynamic>{},
+  });
+
   /// `POST /_admin/<action>` (`preview`, `publish`, `rollback`, `unpublish`, `editor-session`); [number] is the version of a
   /// rollback. Answers the Worker's JSON.
   Future<Map<String, dynamic>> admin({
@@ -161,6 +170,14 @@ class SupabaseSitesRemote implements SitesRemote {
       'p_template': template,
     });
   }
+
+  @override
+  Future<Object?> call({
+    required String memberId,
+    required String orgId,
+    required String fn,
+    Map<String, dynamic> params = const <String, dynamic>{},
+  }) => _rpc<Object?>(memberId, fn, <String, dynamic>{'p_org': orgId, ...params});
 
   @override
   Future<Map<String, dynamic>> admin({

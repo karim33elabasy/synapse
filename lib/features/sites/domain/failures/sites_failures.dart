@@ -50,6 +50,7 @@ class SitesFailure extends Failure {
     'too_large' => SitesStrings.errTooLarge,
     'unauthorized' => SitesStrings.errSession,
     'limited' => SitesStrings.errLimited,
+    'variant_exists' => SitesStrings.errVariantExists,
     _ => SitesStrings.errServer,
   };
 
