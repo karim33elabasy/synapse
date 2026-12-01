@@ -395,9 +395,11 @@ abstract class AppRouter {
                     createAppointmentStoryCubit: getIt.isRegistered<WatchAppointmentStoryUsecase>()
                         ? () => AppointmentStoryCubit(watchAppointmentStoryUsecase: getIt())
                         : null,
+                    // Without the lock screen (tests) there is no session: no money, as every other key here.
                     canSeeMoney:
-                        _can(context, Permission.billingCollect) ||
-                        _can(context, Permission.reportsView),
+                        lock &&
+                        (_can(context, Permission.billingCollect) ||
+                            _can(context, Permission.reportsView)),
                     // «تسجيل زيارة فاتت» (phase 2): visits.record_past, at this PC's branch.
                     createPastVisitCubit:
                         lock &&
