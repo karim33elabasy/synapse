@@ -1,75 +1,169 @@
-# Plan 024: Clinic websites, landing pages, forms and online booking
+# Implementation Plan: Clinic websites, landing pages, forms and online booking
 
 **Branch**: `024-sites-pages-booking` (work on `claude/magical-bohr-1puzrr`) | **Date**: 2026-12-01 |
 **Spec**: [spec.md](spec.md)
 
-Short plan: architecture and phases. Data model, contracts and tasks are written per phase before that phase is built.
+**Input**: Feature specification from `/specs/024-sites-pages-booking/spec.md`
+
+## Summary
+
+One builder with three uses (clinic site, landing pages, later the company site). A page is JSON: an ordered list
+of sections from a fixed, versioned library. One TypeScript renderer turns it into small static HTML and CSS for both
+preview and publish. Files live in Cloudflare R2; one Worker serves `*.bondxtech.com`, takes the public form and
+calls narrow SQL functions through one Edge Function. Forms create leads through the 016 lead model. Online booking
+(phase 3) is new keys of the existing booking policy settings and writes into the same `appointments`.
+
+Design detail: [research.md](research.md), [data-model.md](data-model.md), [contracts/](contracts/),
+[quickstart.md](quickstart.md). Phase 1 is designed in full; phases 2–4 are designed to the level their tasks need
+and are refined before each phase starts.
+
+## Technical Context
+
+**Language/Version**: Dart 3 / Flutter (desktop app); TypeScript (renderer, Worker; Deno for the Edge Function);
+PL/pgSQL (Postgres 15 on Supabase).
+
+**Primary Dependencies**: existing app stack (flutter_bloc, get_it, go_router, easy_localization, supabase_flutter,
+PowerSync); Cloudflare Workers + R2 + Turnstile; esbuild to bundle the Worker (dev only, pinned). Phase 2 adds Puck
+(editor) and `flutter_inappwebview`. No runtime dependency in the renderer or the published page.
+
+**Storage**: Postgres (new `site_*` tables, org-scoped, RLS, **not synced**); Cloudflare R2 bucket
+`synapse-sites` (`sites/<slug>/<version>/…`, `sites/<slug>/_live.json`, `previews/<token>/…`).
+
+**Testing**: pgTAP for isolation and the public functions; `permission_matrix` (SQL + Dart); Deno tests for
+renderer escaping and schema; the abuse script of quickstart against the Worker. Few tests, on the risky parts
+(constitution X).
+
+**Target Platform**: Windows desktop app (hub screens, online-only); any browser for published pages.
+
+**Project Type**: desktop app + serverless (SQL functions, one Edge Function, one Worker) + a shared TS module.
+
+**Performance Goals**: page < 150 KB before images, main content < 2.5 s on a mid-range phone (SC-002); publish,
+rollback and takedown visible within 1 minute (SC-012); a page view never reaches the database (FR-019).
+
+**Constraints**: Cloudflare free / low tiers, no custom server (XI); no org id from the client (SEC-002); secrets
+only in Worker secrets / Vault (SEC-008); no free-form HTML/CSS/JS from users.
+
+**Scale/Scope**: tens of clinics, one site each, ≤ 20 pages, ≤ 30 sections per page; hundreds of submissions per
+clinic per month (caps are platform settings, numbers decided with pricing).
+
+## Constitution Check
+
+*GATE: passed before research; re-checked after design (no change).*
+
+- [x] I Vertical slices: every phase ends on a usable screen (phase 1: Settings › «المواقع» publishes a live site
+      and the lead appears in the Inbox). Tasks are grouped by user story.
+- [x] II Offline-first: uses the allowed exception. Publishing and public pages need the internet; the desk does
+      not depend on any of it. The Website screen shows the last loaded list offline and "Needs the internet".
+- [x] III Money: untouched before deposits (phase 4, through the existing payments model).
+- [x] IV Database is the authority: every write, public or member, is a SQL function; the Worker and the page never
+      decide caps, capacity or price; public functions resolve the org from the hostname.
+- [x] IV-P Permissions: `sites.view`, `sites.edit`, `sites.publish` (phase 1) and `booking.online_settings`
+      (phase 3) go into `supabase/tests/fixtures/permissions.json` with a decision for every preset role (owner yes,
+      all others no; `synapse_team` follows the owner as today); the server checks each key in the member functions
+      and policies; no `RoleKey.owner` shortcut; picker title and hint in en, ar, ar-EG, ar-EG-male, ar-SA; the
+      migration grants the keys to live owner and synapse_team roles.
+- [x] V Nothing is lost: versions are immutable rows; publish, rollback, cap, takedown and setting changes are
+      audited (`site_audit`).
+- [x] VII Arabic and English: sections render RTL and LTR; app strings in five locales.
+- [x] IX Generic core, presets as data: templates and (phase 3) booking presets are rows, not code.
+- [x] X Few tests on the risky parts (see Testing).
+- [x] XI Near-zero cost: Workers + R2 free tiers; one small Edge Function; no server.
+- [x] XII Default is to send; "do not message" and "stop" hold for form leads.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/024-sites-pages-booking/
+├── plan.md
+├── research.md
+├── data-model.md
+├── quickstart.md
+├── contracts/
+│   ├── section-schema.md      # page JSON and the section library v1
+│   ├── sql-functions.md       # member, public and platform functions
+│   └── worker-http.md         # Worker routes: pages, /_api/*, /_admin/*
+└── tasks.md
+```
+
+### Source Code (repository root)
+
+```text
+sites/                                   # shared TS module (no runtime deps)
+├── src/schema.ts                        # section types, limits, validateSite()
+├── src/render.ts                        # render(site, data, lang) → files; escaping
+├── src/sections/*.ts                    # one file per section type
+├── src/theme.ts, src/css.ts             # fixed theme choices → CSS
+├── src/client/form.ts                   # the small form script served from our origin
+├── src/templates/*.json                 # source of the seeded templates
+├── worker/index.ts                      # Cloudflare Worker (serve, /_api, /_admin)
+├── worker/wrangler.toml                 # bindings; no secrets
+└── test/*.test.ts                       # Deno: escaping, schema, same output
+
+supabase/migrations/2027030510xxxx_sites_*.sql
+supabase/functions/sites-public/index.ts # Worker → SQL public functions (service role, shared secret)
+supabase/tests/024_sites.test.sql
+supabase/tests/fixtures/permissions.json
+
+lib/features/sites/{data,domain,presentation}/   # Settings › «المواقع»
+lib/core/router/sites_routes.dart
+lib/core/strings/sites_strings.dart
+admin/                                    # console Sites tab (phase 1 tail)
+```
+
+**Structure Decision**: a new top-level `sites/` TS module holds the section library, the renderer and the Worker,
+so preview, publish and (phase 2) the editor import the same code. The app gets one new feature folder following
+`docs/ARCHITECTURE.md`. SQL stays in `supabase/migrations`.
 
 ## Architecture
 
 ```
-SYNAPSE desktop (hub)                Editor (web, Puck)                 Visitor's browser
-  Website list, versions,   one-time    drag and drop, 3 views,            static HTML/CSS from the edge
-  publish, rollback, stats ──link────►  same renderer for preview          form / booking widget (small JS)
-        │  member session                    │ editor session (one site)         │ same-origin POST + Turnstile
-        ▼                                    ▼                                   ▼
-  Supabase: SQL functions (rules) ◄── Edge Functions ◄──────── Cloudflare Worker `*.bondxtech.com`
-  tables with org_id + RLS            `sites-admin`             hostname → site → live version
-                                      `sites-publish`           serves R2 `sites/<site>/<version>/…`
-                                      `sites-public`            cache, caps, rate limits, A/B cookie
-                                      `sites-ai`                forwards public writes with a secret
-                                           │
-                                           ▼
-                                      Cloudflare R2 (pages, images)
+SYNAPSE desktop (hub)                                         Visitor's browser
+  Settings › Sites: template, preview,                          static HTML/CSS from the edge
+  publish, rollback, numbers                                    form script (same origin) + Turnstile
+        │ member JWT                                                  │
+        ▼                                                             ▼
+  Cloudflare Worker `synapse-sites`  ── serves `*.bondxtech.com` from R2 (edge cache, CSP)
+     /_admin/preview|publish|rollback   (forwards the member JWT to PostgREST; renders; writes R2 by binding)
+     /_api/form|state                   (Turnstile, honeypot, time, size, origin, IP limit)
+        │ member JWT → rpc site_publish_begin / site_publish_commit / site_rollback
+        │ shared secret → Edge `sites-public` (service role) → site_form_submit / site_resolve / site_stats_add
+        ▼
+  Supabase Postgres: site_* tables (org_id + RLS), SQL functions own every rule
 ```
 
-- **Section library and renderer**: one TypeScript package in the repo (`sites/`): JSON schemas per section type and
-  version, and `render(siteJson, dataSnapshot) → files`. It runs in the editor (preview) and in `sites-publish`
-  (publish), so both give the same output. No framework is shipped to the visitor; the form and booking widgets are
-  one small script from our origin.
-- **SQL owns the rules** (constitution IV). Member functions: save draft, publish (after server-side schema check),
-  rollback, set pixel, QR, caps (platform). Public functions, each narrow, `security definer`, not executable by
-  `anon` / `authenticated`: `site_resolve(host)`, `site_form_submit(host, payload)`, `site_slots(host, …)`,
-  `site_code_start(host, phone)`, `site_book(host, payload, code)`. Each takes the hostname and resolves the org
-  itself. Booking reuses the existing appointment rules and resolver; online keys are added to the existing
-  whitelist, value check and resolver defaults.
-- **Edge Functions**: `sites-admin` (one-time link, editor session, signed image uploads, AI call with the Vault
-  key), `sites-publish` (render, write R2, purge cache), `sites-public` (called only by the Worker with a shared
-  secret; calls the public SQL functions; sends Conversions API events through 018's sender).
-- **Worker**: resolves the hostname from a small edge map (KV or cached `site_resolve`), serves files from R2 with
-  cache headers and CSP, handles `/_api/*` (Turnstile check, honeypot, timing, rate limits, body size, origin) and
-  forwards to `sites-public`; counts visits at the edge and flushes daily totals in batches; enforces caps and the
-  takedown switch from the same edge map.
-- **App** (Flutter, feature `sites`): Website hub screens, WebView host (`flutter_inappwebview`; Linux window;
-  browser fallback) with the three-message bridge, online-booking settings and presets inside the existing booking
-  settings feature, "Website" marks on leads and appointments, the page report (money part behind
-  `reports.money_ads`). Strings in the five locales.
-- **Admin console**: Sites tab (state, caps, reopen form, takedown, subdomain, reserved names, audit).
-- **Sync**: sites tables are not synced (online-only screens with a cached last list). New booking-policy keys and
-  the `website` source ride the existing streams.
+- **Renderer in the Worker** (changed from the earlier draft, see research R1): no R2 keys leave Cloudflare, and
+  Supabase Edge Functions cannot serve HTML previews. Phase 2's editor imports the same module in the browser.
+- **Live pointer**: `sites/<slug>/_live.json` in R2 (`version`, `state`, `form`). The Worker reads it (short
+  in-memory cache), refreshes it from `site_resolve` in the background at most once a minute per site, so cap,
+  reopen and takedown reach the edge without a page view touching the database.
+- **Publish is two-step**: begin (permission check, drafts + data snapshot) → files stored → commit (new immutable
+  version, pointer moved). A failed publish leaves the old version live.
+- **Sync**: no sites table is synced; `powersync/sync-config.yaml` does not change in phases 1–2. Leads, touches and
+  tasks made by a form ride the existing streams.
 
 ## Phases
 
 | Phase | Server | Edge / Cloudflare | App / console |
 |---|---|---|---|
-| 1 | Sites, pages, versions, images, submissions, daily stats, caps; `site_resolve`, `site_form_submit`; permissions `sites.*`; audit; pgTAP isolation | Renderer + library v1 + 3 templates; `sites-publish`; `sites-public`; Worker + R2 + Turnstile + rate limits + caps + CSP; `elmagd.bondxtech.com` | Website hub (template, text edits in a simple form, preview, publish, rollback); lead source shown; console Sites tab |
-| 2 | Variants, QR codes, page codes for WhatsApp, templates, AI allowance, report function | Editor app (Puck) + `sites-admin` (one-time link, uploads, AI); pixel + CAPI with shared event id; A/B at the edge | WebView host and bridge; landing pages; page report; QR; "save as template" |
-| 3 | Online keys in the policy whitelist / resolver / setter; `booking.online_settings`; `site_slots`, `site_code_start`, `site_book`; `appointments.source = website`; no-show fallback; urgent | Booking widget; short cache for availability; code rate limits | Online booking settings + five presets at every level; "Website" mark on the desk; concurrency tests |
+| 1 | `sites`, `site_pages`, `site_versions`, `site_templates`, `site_submissions`, `site_daily_stats`, `site_page_codes`, `site_reserved_names`, `site_audit`; member, public and platform functions; `sites.*` keys; pgTAP | `sites/` module (library v1, renderer, 3 templates), Worker + R2, `sites-public`, Turnstile, limits, caps, CSP; `elmagd.bondxtech.com` | Settings › «المواقع» (list, template, preview, publish, rollback, numbers); lead source shown; console Sites tab |
+| 2 | Variants, QR codes, per-visit WhatsApp codes, images + consent, save-as-template, AI allowance, page report | Editor (Puck) + one-time link + signed uploads + AI; pixel + CAPI (`Contact`); A/B at the edge | WebView host and bridge; landing pages; page report; QR |
+| 3 | Online keys in the policy whitelist / resolver / setter (incl. request holds); `booking.online_settings`; `site_slots`, `site_code_start`, `site_book`; `appointments.source = website`, `requested` state, hold expiry; urgent | Booking widget; short cache for availability; code limits | Online booking settings + five presets; requests to confirm / decline on the desk; "Website" mark |
 | 4 | Deposits (after registration), custom hostnames, articles | Cloudflare for SaaS; payment webhooks | Company site |
-
-## Constitution check
-
-II: the desk does not depend on any of this; publishing and public pages are online by nature. III: no money is
-touched before deposits (phase 4, through the existing payments model). IV: every write, public or not, goes through
-SQL functions; the page never decides capacity or price. V: versions are immutable, publishes and settings are
-audited. VII: sections render RTL and LTR; app strings in five locales. IX: templates and presets are data. X: tests
-only on isolation, public functions, renderer escaping, Worker caps and booking concurrency. XI: Cloudflare free /
-low tiers, no custom server; one new web app (the editor) is the accepted cost of real drag and drop. XII: form
-leads follow "default is to send"; "do not message" and "stop" hold.
 
 ## Risks to check early
 
-1. WebView on Windows (WebView2 present?) and on Linux (separate window) with the bridge: a one-day spike in phase 2.
-2. Renderer in Deno and in the browser giving byte-equal output.
-3. Meta accepting the generic event on a health-categorised dataset (first live account).
-4. Free-tier limits of Workers / R2 against the caps chosen in open question 3.
+1. Cloudflare token lacks Workers Routes, Turnstile and KV (research R6): the wildcard route and the Turnstile
+   widget need the owner.
+2. Renderer giving byte-equal output in the Worker, Deno and (phase 2) the browser.
+3. WebView on Windows / Linux with the bridge: a one-day spike at the start of phase 2.
+4. Meta accepting `Contact` on a health-categorised dataset (first live account).
+5. `requested` appointments in every desk query that counts capacity (phase 3).
+
+## Complexity Tracking
+
+| Violation | Why Needed | Simpler Alternative Rejected Because |
+|-----------|------------|-------------------------------------|
+| New top-level TS module + a Worker (a second runtime beside Flutter and SQL) | static pages at the edge with caching and abuse limits, at near-zero cost | Supabase Edge Functions cannot serve HTML or cache at the edge; GitHub Pages has no forms or per-clinic limits |
+| `site_audit` table beside `audit_log` | `audit_log` is synced to every PC and its entity / action lists are check constraints | extending them needs a drop-and-add constraint migration and a sync change for rows the desk never shows |
