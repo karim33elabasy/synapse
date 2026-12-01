@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/region/online_preset_remote.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
@@ -36,6 +37,8 @@ class DoctorActions {
     this.setFollowUpUsecase,
     this.dayActions,
     this.canBookingSettings = false,
+    this.canOnlineSettings = false,
+    this.onlinePresets,
     this.canSeePay = false,
     this.policies,
     this.clinicFollowUp,
@@ -49,6 +52,12 @@ class DoctorActions {
 
   /// Changes the doctor's booking rules on «الحجز والمتابعة» (`booking.settings`); others read them.
   final bool canBookingSettings;
+
+  /// Changes the doctor's online booking (`booking.online_settings`); others read it.
+  final bool canOnlineSettings;
+
+  /// Applies an online-booking preset; null leaves the preset cards inert.
+  final OnlinePresetRemote? onlinePresets;
 
   /// Opens the doctor's pay plan («الحساب»).
   final bool canSeePay;

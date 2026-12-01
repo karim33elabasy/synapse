@@ -4,6 +4,12 @@ import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/region/online_preset_remote.dart';
+import 'package:synapse/core/region/policy_repository.dart';
+import 'package:synapse/core/strings/online_booking_strings.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
@@ -25,6 +31,7 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/presentation/widgets/follow_up_fields.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/params/manage_params.dart';
+import 'package:synapse/features/settings/presentation/booking_policies/online_booking_dialog.dart';
 
 /// Saves a specialty; the id on success.
 typedef SaveSpecialty = Future<Either<Failure, String>> Function(SaveDepartmentParams params);
@@ -253,6 +260,29 @@ class _SpecialtyFormState extends State<_SpecialtyForm> {
               },
             ),
           ],
+          // Specs/024 US8: the specialty's online booking (saved at once, online), for a saved specialty.
+          if (widget.existing != null && getIt.isRegistered<PolicyRepository>())
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: AppButton(
+                key: const ValueKey<String>('specialty_online_booking'),
+                label: OnlineBookingStrings.obTitle.tr(),
+                variant: AppButtonVariant.secondary,
+                icon: AppIcons.calendar,
+                onPressed: () => unawaited(
+                  showSpecialtyOnlineBooking(
+                    context,
+                    departmentId: widget.existing!.id,
+                    repo: getIt<PolicyRepository>(),
+                    db: getIt<AppDatabase>(),
+                    canEdit: widget.member?.can(Permission.bookingOnlineSettings) ?? false,
+                    presets: getIt.isRegistered<OnlinePresetRemote>()
+                        ? getIt<OnlinePresetRemote>()
+                        : null,
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       actions: <Widget>[

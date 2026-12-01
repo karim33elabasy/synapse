@@ -39,6 +39,20 @@ String policyKeyLabelKey(PolicyKey k) => switch (k) {
   PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpKeyCutoff,
   PolicyKey.confirmBookings => BookingPolicyStrings.bpKeyConfirm,
   PolicyKey.attendanceCheck => BookingPolicyStrings.bpKeyAttendance,
+  PolicyKey.onlineMode => BookingPolicyStrings.bpKeyOnlineMode,
+  PolicyKey.onlinePick => BookingPolicyStrings.bpKeyOnlinePick,
+  PolicyKey.onlineCap => BookingPolicyStrings.bpKeyOnlineCap,
+  PolicyKey.onlineSharePct => BookingPolicyStrings.bpKeyOnlineShare,
+  PolicyKey.onlineConfirm => BookingPolicyStrings.bpKeyOnlineConfirm,
+  PolicyKey.onlineAheadDays => BookingPolicyStrings.bpKeyOnlineAhead,
+  PolicyKey.onlineMinNoticeMin => BookingPolicyStrings.bpKeyOnlineNotice,
+  PolicyKey.onlineWho => BookingPolicyStrings.bpKeyOnlineWho,
+  PolicyKey.onlineShowPrices => BookingPolicyStrings.bpKeyOnlinePrices,
+  PolicyKey.onlineRequestHold => BookingPolicyStrings.bpKeyOnlineHold,
+  PolicyKey.onlineHoldCounts => BookingPolicyStrings.bpKeyOnlineHoldCounts,
+  PolicyKey.onlineHoldMax => BookingPolicyStrings.bpKeyOnlineHoldMax,
+  PolicyKey.onlineHoldExpireMin => BookingPolicyStrings.bpKeyOnlineHoldExpire,
+  PolicyKey.onlineNoShowLimit => BookingPolicyStrings.bpKeyOnlineNoShow,
 };
 
 /// The translation key of the explanation behind a policy key's info icon.
@@ -58,26 +72,43 @@ String policyKeyInfoKey(PolicyKey k) => switch (k) {
   PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpInfoCutoff,
   PolicyKey.confirmBookings => BookingPolicyStrings.bpInfoConfirm,
   PolicyKey.attendanceCheck => BookingPolicyStrings.bpInfoAttendance,
+  PolicyKey.onlineMode => BookingPolicyStrings.bpInfoOnlineMode,
+  PolicyKey.onlinePick => BookingPolicyStrings.bpInfoOnlinePick,
+  PolicyKey.onlineCap => BookingPolicyStrings.bpInfoOnlineCap,
+  PolicyKey.onlineSharePct => BookingPolicyStrings.bpInfoOnlineShare,
+  PolicyKey.onlineConfirm => BookingPolicyStrings.bpInfoOnlineConfirm,
+  PolicyKey.onlineAheadDays => BookingPolicyStrings.bpInfoOnlineAhead,
+  PolicyKey.onlineMinNoticeMin => BookingPolicyStrings.bpInfoOnlineNotice,
+  PolicyKey.onlineWho => BookingPolicyStrings.bpInfoOnlineWho,
+  PolicyKey.onlineShowPrices => BookingPolicyStrings.bpInfoOnlinePrices,
+  PolicyKey.onlineRequestHold => BookingPolicyStrings.bpInfoOnlineHold,
+  PolicyKey.onlineHoldCounts => BookingPolicyStrings.bpInfoOnlineHoldCounts,
+  PolicyKey.onlineHoldMax => BookingPolicyStrings.bpInfoOnlineHoldMax,
+  PolicyKey.onlineHoldExpireMin => BookingPolicyStrings.bpInfoOnlineHoldExpire,
+  PolicyKey.onlineNoShowLimit => BookingPolicyStrings.bpInfoOnlineNoShow,
 };
 
 /// The short line under each rule: where the app uses it.
-String policyKeyDescKey(PolicyKey k) => switch (k) {
-  PolicyKey.policy => BookingPolicyStrings.bpDescPolicy,
-  PolicyKey.slotMinutes => BookingPolicyStrings.bpDescSlot,
-  PolicyKey.periodMax => BookingPolicyStrings.bpDescPeriodMax,
-  PolicyKey.allowOver => BookingPolicyStrings.bpDescAllowOver,
-  PolicyKey.overMax => BookingPolicyStrings.bpDescOverMax,
-  PolicyKey.lateAfterMin => BookingPolicyStrings.bpDescLate,
-  PolicyKey.followUpDays => BookingPolicyStrings.bpDescFollowUp,
-  PolicyKey.queueRule => BookingPolicyStrings.bpDescQueueRule,
-  PolicyKey.walkInsBetween => BookingPolicyStrings.bpDescWalkIns,
-  PolicyKey.workMode => BookingPolicyStrings.bpDescWorkMode,
-  PolicyKey.waitLimitMin => BookingPolicyStrings.bpDescWaitLimit,
-  PolicyKey.estimateTimes => BookingPolicyStrings.bpDescEstimate,
-  PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpDescCutoff,
-  PolicyKey.confirmBookings => BookingPolicyStrings.bpDescConfirm,
-  PolicyKey.attendanceCheck => BookingPolicyStrings.bpDescAttendance,
-};
+String policyKeyDescKey(PolicyKey k) => k.isOnline
+    ? BookingPolicyStrings.bpDescOnline
+    : switch (k) {
+        PolicyKey.policy => BookingPolicyStrings.bpDescPolicy,
+        PolicyKey.slotMinutes => BookingPolicyStrings.bpDescSlot,
+        PolicyKey.periodMax => BookingPolicyStrings.bpDescPeriodMax,
+        PolicyKey.allowOver => BookingPolicyStrings.bpDescAllowOver,
+        PolicyKey.overMax => BookingPolicyStrings.bpDescOverMax,
+        PolicyKey.lateAfterMin => BookingPolicyStrings.bpDescLate,
+        PolicyKey.followUpDays => BookingPolicyStrings.bpDescFollowUp,
+        PolicyKey.queueRule => BookingPolicyStrings.bpDescQueueRule,
+        PolicyKey.walkInsBetween => BookingPolicyStrings.bpDescWalkIns,
+        PolicyKey.workMode => BookingPolicyStrings.bpDescWorkMode,
+        PolicyKey.waitLimitMin => BookingPolicyStrings.bpDescWaitLimit,
+        PolicyKey.estimateTimes => BookingPolicyStrings.bpDescEstimate,
+        PolicyKey.walkInCutoffMin => BookingPolicyStrings.bpDescCutoff,
+        PolicyKey.confirmBookings => BookingPolicyStrings.bpDescConfirm,
+        PolicyKey.attendanceCheck => BookingPolicyStrings.bpDescAttendance,
+        _ => BookingPolicyStrings.bpDescOnline,
+      };
 
 /// The wire-shaped value of [k] in [s].
 Object? policyValueOf(BookingSettings s, PolicyKey k) => switch (k) {
@@ -96,6 +127,38 @@ Object? policyValueOf(BookingSettings s, PolicyKey k) => switch (k) {
   PolicyKey.walkInCutoffMin => s.walkInCutoffMin,
   PolicyKey.confirmBookings => s.confirmBookings.wire,
   PolicyKey.attendanceCheck => s.attendanceCheck,
+  _ => s.onlineValue(k),
+};
+
+/// The words an online key's choices are shown with.
+Map<String, String> onlineChoiceKeys(PolicyKey k) => switch (k) {
+  PolicyKey.onlineMode => const <String, String>{
+    'off': BookingPolicyStrings.bpOnlineModeOff,
+    'request': BookingPolicyStrings.bpOnlineModeRequest,
+    'instant': BookingPolicyStrings.bpOnlineModeInstant,
+  },
+  PolicyKey.onlinePick => const <String, String>{
+    'day': BookingPolicyStrings.bpOnlinePickDay,
+    'day_period': BookingPolicyStrings.bpOnlinePickDayPeriod,
+    'exact_time': BookingPolicyStrings.bpOnlinePickExact,
+    'queue_number': BookingPolicyStrings.bpOnlinePickNumber,
+  },
+  PolicyKey.onlineConfirm => const <String, String>{
+    'reception': BookingPolicyStrings.bpOnlineConfirmReception,
+    'instant': BookingPolicyStrings.bpOnlineConfirmInstant,
+    'wa_code': BookingPolicyStrings.bpOnlineConfirmCode,
+  },
+  PolicyKey.onlineWho => const <String, String>{
+    'all': BookingPolicyStrings.bpOnlineWhoAll,
+    'new': BookingPolicyStrings.bpOnlineWhoNew,
+    'existing': BookingPolicyStrings.bpOnlineWhoExisting,
+  },
+  PolicyKey.onlineHoldCounts => const <String, String>{
+    'capacity': BookingPolicyStrings.bpHoldCountsCapacity,
+    'online_share': BookingPolicyStrings.bpHoldCountsShare,
+    'outside': BookingPolicyStrings.bpHoldCountsOutside,
+  },
+  _ => const <String, String>{},
 };
 
 /// One rule: its label and help, where its value comes from, its editor and "go back to following". Used by
@@ -211,10 +274,18 @@ class PolicyKeyRow extends StatelessWidget {
           'same_day': BookingPolicyStrings.bpConfirmSameDay,
           'none': BookingPolicyStrings.bpConfirmNone,
         });
+      case PolicyKey.onlineMode:
+      case PolicyKey.onlinePick:
+      case PolicyKey.onlineConfirm:
+      case PolicyKey.onlineWho:
+      case PolicyKey.onlineHoldCounts:
+        return _enum(onlineChoiceKeys(keyId));
       case PolicyKey.allowOver:
       case PolicyKey.walkInsBetween:
       case PolicyKey.estimateTimes:
       case PolicyKey.attendanceCheck:
+      case PolicyKey.onlineShowPrices:
+      case PolicyKey.onlineRequestHold:
         return Align(
           alignment: AlignmentDirectional.centerStart,
           child: Switch(
@@ -224,21 +295,21 @@ class PolicyKeyRow extends StatelessWidget {
           ),
         );
       case PolicyKey.periodMax:
-        // "No limit" is stored as "follow the level above" (the server takes no explicit empty
-        // value), so it can be chosen only when the level above has no limit itself.
-        return Row(
-          spacing: AppSizes.s8,
-          children: <Widget>[
-            Expanded(child: _stepper(1, 500, 1, fallback: 10)),
-            AppChip(
-              key: const ValueKey<String>('period_no_limit'),
-              label: BookingPolicyStrings.bpNoLimit.tr(),
-              selected: value == null,
-              onPressed: busy || !overridden || !aboveHasNoLimit ? null : onFollow,
-            ),
-            AppHint(BookingPolicyStrings.bpNoLimitHelp.tr()),
-          ],
-        );
+        return _orNoLimit(1, 500, 1, 10, 'period_no_limit');
+      case PolicyKey.onlineCap:
+        return _orNoLimit(1, 500, 1, 5, 'no_limit_${keyId.wire}');
+      case PolicyKey.onlineHoldMax:
+        return _orNoLimit(1, 500, 1, 3, 'no_limit_${keyId.wire}');
+      case PolicyKey.onlineSharePct:
+        return _stepper(0, 100, 5);
+      case PolicyKey.onlineAheadDays:
+        return _stepper(1, 90, 1);
+      case PolicyKey.onlineMinNoticeMin:
+        return _stepper(0, 10080, 30);
+      case PolicyKey.onlineHoldExpireMin:
+        return _stepper(15, 10080, 60);
+      case PolicyKey.onlineNoShowLimit:
+        return _stepper(0, 20, 1);
       case PolicyKey.slotMinutes:
         return _stepper(5, 480, 5);
       case PolicyKey.overMax:
@@ -252,6 +323,24 @@ class PolicyKeyRow extends StatelessWidget {
       case PolicyKey.walkInCutoffMin:
         return _stepper(0, 240, 5);
     }
+  }
+
+  /// A count, or "No limit". "No limit" is stored as "follow the level above" (the server takes no explicit
+  /// empty value), so it can be chosen only when the level above has no limit itself.
+  Widget _orNoLimit(int min, int max, int step, int fallback, String chipKey) {
+    return Row(
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Expanded(child: _stepper(min, max, step, fallback: fallback)),
+        AppChip(
+          key: ValueKey<String>(chipKey),
+          label: BookingPolicyStrings.bpNoLimit.tr(),
+          selected: value == null,
+          onPressed: busy || !overridden || !aboveHasNoLimit ? null : onFollow,
+        ),
+        AppHint(BookingPolicyStrings.bpNoLimitHelp.tr()),
+      ],
+    );
   }
 
   Widget _enum(Map<String, String> options) {

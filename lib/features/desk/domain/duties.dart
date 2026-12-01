@@ -378,6 +378,17 @@ DateTime? closingWindowEnd(ConversationDuty c, DateTime now) {
   return end != null && end.difference(now) <= kWindowClosingWithin ? end : null;
 }
 
+/// Minutes after midnight of "HH:mm"; null when empty or malformed.
+int? _clockMin(String? hhmm) {
+  final List<String> p = (hhmm ?? '').split(':');
+  if (p.length != 2) {
+    return null;
+  }
+  final int? h = int.tryParse(p[0]);
+  final int? m = int.tryParse(p[1]);
+  return h == null || m == null ? null : h * 60 + m;
+}
+
 /// The Desk's lines for the clinic's website requests (specs/024): one per open request, shown at once to who
 /// books (`appointments.manage`). The second line names what the person picked on the form.
 List<DoNowItem> webRequestItems(MessageDuties m) => <DoNowItem>[
@@ -385,11 +396,12 @@ List<DoNowItem> webRequestItems(MessageDuties m) => <DoNowItem>[
     DoNowItem(
       kind: DoNowKind.webRequest,
       subjectId: w.taskId,
-      action: DoNowAction.webRequestBook,
+      action: w.heldId == null ? DoNowAction.webRequestBook : DoNowAction.webRequestConfirm,
       since: w.createdAt,
       label: w.name,
       doctorId: w.doctorId,
-      date: w.day,
+      date: w.heldDate ?? w.day,
+      startsMin: _clockMin(w.heldStarts),
       detail: <String>[
         if ((w.phone ?? '').isNotEmpty) w.phone!,
         ?w.doctorName,

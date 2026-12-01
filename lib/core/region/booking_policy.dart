@@ -57,10 +57,52 @@ enum PolicyKey {
   confirmBookings('confirm_bookings'),
 
   /// A desk card each working day: reception confirms the doctor arrived.
-  attendanceCheck('attendance_check');
+  attendanceCheck('attendance_check'),
+
+  // Online booking (specs/024 US8, FR-029): same levels and resolver; changed with `booking.online_settings`.
+
+  /// `off`, `request` or `instant`.
+  onlineMode('online_mode'),
+
+  /// What the patient picks: `day`, `day_period`, `exact_time` or `queue_number`.
+  onlinePick('online_pick'),
+
+  /// Online places per slot or period; null = no count of its own (the share decides).
+  onlineCap('online_cap'),
+
+  /// Share of capacity open online (0–100); the rest stays for phone and desk.
+  onlineSharePct('online_share_pct'),
+
+  /// `instant`, `reception` or `wa_code` (WhatsApp code: off until the clinic turns it on).
+  onlineConfirm('online_confirm'),
+  onlineAheadDays('online_ahead_days'),
+  onlineMinNoticeMin('online_min_notice_min'),
+
+  /// Who may book online: `all`, `new` or `existing`; the others are turned into requests.
+  onlineWho('online_who'),
+  onlineShowPrices('online_show_prices'),
+
+  /// A request holds a place (an appointment in the `requested` state) until reception answers.
+  onlineRequestHold('online_request_hold'),
+
+  /// How a hold counts: `capacity`, `online_share` or `outside`.
+  onlineHoldCounts('online_hold_counts'),
+
+  /// Most held places per doctor, per period (or per day); null = no extra limit.
+  onlineHoldMax('online_hold_max'),
+  onlineHoldExpireMin('online_hold_expire_min'),
+
+  /// No-shows in 90 days after which a phone gets request only (0 = off).
+  onlineNoShowLimit('online_no_show_limit');
 
   const PolicyKey(this.wire);
   final String wire;
+
+  /// An online-booking key (Settings › Booking › Online booking; needs `booking.online_settings`).
+  bool get isOnline => wire.startsWith('online_');
+
+  /// The online keys, in the order the screen lists them.
+  static List<PolicyKey> get online => values.where((PolicyKey k) => k.isOnline).toList();
 
   static PolicyKey? fromWire(Object? v) {
     for (final PolicyKey k in values) {
@@ -116,8 +158,46 @@ enum PolicyKey {
         return 'day_before';
       case PolicyKey.attendanceCheck:
         return false;
+      case PolicyKey.onlineMode:
+        return 'request';
+      case PolicyKey.onlinePick:
+        return 'day';
+      case PolicyKey.onlineCap:
+        return null;
+      case PolicyKey.onlineSharePct:
+        return 50;
+      case PolicyKey.onlineConfirm:
+        return 'reception';
+      case PolicyKey.onlineAheadDays:
+        return 14;
+      case PolicyKey.onlineMinNoticeMin:
+        return 120;
+      case PolicyKey.onlineWho:
+        return 'all';
+      case PolicyKey.onlineShowPrices:
+        return false;
+      case PolicyKey.onlineRequestHold:
+        return true;
+      case PolicyKey.onlineHoldCounts:
+        return 'capacity';
+      case PolicyKey.onlineHoldMax:
+        return null;
+      case PolicyKey.onlineHoldExpireMin:
+        return 1440;
+      case PolicyKey.onlineNoShowLimit:
+        return 2;
     }
   }
+
+  /// The allowed words of an online key that takes one of a few words; empty for the others.
+  List<String> get choices => switch (this) {
+    PolicyKey.onlineMode => const <String>['off', 'request', 'instant'],
+    PolicyKey.onlinePick => const <String>['day', 'day_period', 'exact_time', 'queue_number'],
+    PolicyKey.onlineConfirm => const <String>['reception', 'instant', 'wa_code'],
+    PolicyKey.onlineWho => const <String>['all', 'new', 'existing'],
+    PolicyKey.onlineHoldCounts => const <String>['capacity', 'online_share', 'outside'],
+    _ => const <String>[],
+  };
 
   static bool _intIn(Object? v, int min, int max) => v is int && v >= min && v <= max;
 
@@ -151,6 +231,28 @@ enum PolicyKey {
         return value == 'reception_all' || value == 'doctor_records';
       case PolicyKey.waitLimitMin:
         return _intIn(value, 5, 180);
+      case PolicyKey.onlineMode:
+      case PolicyKey.onlinePick:
+      case PolicyKey.onlineConfirm:
+      case PolicyKey.onlineWho:
+      case PolicyKey.onlineHoldCounts:
+        return choices.contains(value);
+      case PolicyKey.onlineCap:
+      case PolicyKey.onlineHoldMax:
+        return value == null || _intIn(value, 1, 500);
+      case PolicyKey.onlineSharePct:
+        return _intIn(value, 0, 100);
+      case PolicyKey.onlineAheadDays:
+        return _intIn(value, 1, 90);
+      case PolicyKey.onlineMinNoticeMin:
+        return _intIn(value, 0, 10080);
+      case PolicyKey.onlineShowPrices:
+      case PolicyKey.onlineRequestHold:
+        return value is bool;
+      case PolicyKey.onlineHoldExpireMin:
+        return _intIn(value, 15, 10080);
+      case PolicyKey.onlineNoShowLimit:
+        return _intIn(value, 0, 20);
     }
   }
 }

@@ -562,7 +562,8 @@ class _DeskPageState extends State<DeskPage> {
           DoNowAction.openProfile ||
           DoNowAction.sendByHand ||
           DoNowAction.flowCallDone ||
-          DoNowAction.webRequestBook:
+          DoNowAction.webRequestBook ||
+          DoNowAction.webRequestConfirm:
         return;
     }
   }
@@ -613,6 +614,8 @@ class _DeskPageState extends State<DeskPage> {
         await _askOutcome(item, who: item.label);
       case DoNowAction.webRequestBook:
         _bookWebRequest(item);
+      case DoNowAction.webRequestConfirm:
+        await _confirmHeldRequest(item);
       case DoNowAction.confirmNumber:
         _told(await _cubit.answerNumber(item, yes: true), InboxStrings.boardAnswerSaved);
       case DoNowAction.openProfile:
@@ -698,6 +701,23 @@ class _DeskPageState extends State<DeskPage> {
         onBooked: (_) => unawaited(_cubit.recordOutcome(item, MessageOutcome.booked)),
       ),
     );
+  }
+
+  /// «طلب من الموقع» that holds a place · confirm: the request is closed as booked (offline too); the server
+  /// then turns the held place into a normal booking (specs/024 FR-034a).
+  Future<void> _confirmHeldRequest(DoNowItem item) async {
+    final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
+      item,
+      MessageOutcome.booked,
+    );
+    if (mounted) {
+      _told(
+        r.recorded
+            ? null
+            : r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'),
+        InboxStrings.boardOutcomeSaved,
+      );
+    }
   }
 
   /// «طلب من الموقع» · decline: a reason of at least three characters is kept on the request.

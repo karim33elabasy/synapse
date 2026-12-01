@@ -24,6 +24,9 @@ enum Permission {
   doctorsAbsence('doctors.absence'),
   appointmentsOverbook('appointments.overbook'),
   bookingSettings('booking.settings'),
+
+  /// Change how patients book online: the presets and the online settings (specs/024 US8).
+  bookingOnlineSettings('booking.online_settings'),
   roomUse('room.use'),
   queueManage('queue.manage'),
 
@@ -109,6 +112,7 @@ enum Permission {
     doctorsAbsence,
     appointmentsOverbook,
     bookingSettings,
+    bookingOnlineSettings,
     roomUse,
     queueManage,
     ttsWords,

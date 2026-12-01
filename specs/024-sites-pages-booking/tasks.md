@@ -174,11 +174,11 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 
 ## Phase 12: User Story 8 - The owner decides how patients book online (P1 of spec phase 3)
 
-- [ ] T050 [US8] [sonnet] `booking.online_settings` in `supabase/tests/fixtures/permissions.json`, migration from `tool/gen_permission_sql.py`, Dart enum and catalogue, 5-locale picker strings; run both matrix tests
-- [ ] T051 [US8] [opus] Migration: `online_*` keys (FR-029, incl. `online_request_hold`, `online_hold_counts`, `online_hold_max`, `online_hold_expire_min`) in the booking-policy whitelist, value check, resolver defaults and setter with clinic → branch → specialty → doctor inheritance; audit of every change
-- [ ] T052 [US8] [haiku] Check every desk and report query that reads `shown_online` or counts capacity, and list the ones the `requested` status must join (input to T055)
-- [ ] T053 [US8] [sonnet] Settings › Booking › Online booking: five presets, fit check against the doctor's policy, detailed keys incl. the four hold settings with "From: clinic / Own value" at every level, read-only without the key (`lib/features/settings/presentation/booking_policies/`)
-- [ ] T054 [P] [US8] [opus] pgTAP: resolver inheritance for the online keys; a member without the key cannot set them
+- [X] T050 [US8] [sonnet] `booking.online_settings` in `supabase/tests/fixtures/permissions.json`, migration from `tool/gen_permission_sql.py`, Dart enum and catalogue, 5-locale picker strings; run both matrix tests
+- [X] T051 [US8] [opus] Migration: `online_*` keys (FR-029, incl. `online_request_hold`, `online_hold_counts`, `online_hold_max`, `online_hold_expire_min`) in the booking-policy whitelist, value check, resolver defaults and setter with clinic → branch → specialty → doctor inheritance; audit of every change
+- [X] T052 [US8] [haiku] Check every desk and report query that reads `shown_online` or counts capacity, and list the ones the `requested` status must join (input to T055)
+- [X] T053 [US8] [sonnet] Settings › Booking › Online booking: five presets, fit check against the doctor's policy, detailed keys incl. the four hold settings with "From: clinic / Own value" at every level, read-only without the key (`lib/features/settings/presentation/booking_policies/`)
+- [X] T054 [P] [US8] [opus] pgTAP: resolver inheritance for the online keys; a member without the key cannot set them
 
 ## Phase 13: User Story 9 - A patient books online (P1 of spec phase 3)
 

@@ -10,6 +10,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/core/widgets/online_booking_block.dart';
 import 'package:synapse/core/widgets/policy_key_row.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
@@ -108,13 +109,28 @@ class DoctorBookingTab extends StatelessWidget {
                     sourceText: _source(s, inForce, k),
                     ownLevel: PolicyLevel.doctor,
                     overridden: cubit.overrides(k),
-                    aboveHasNoLimit: above.periodMax == null,
+                    aboveHasNoLimit: policyValueOf(above, k) == null,
                     busy: s.busy || !canEdit,
                     onSet: (Object v) => cubit.set(k, v),
                     onFollow: () => cubit.follow(k),
                   ),
                 ),
             ],
+            OnlineBookingBlock(
+              inForce: inForce,
+              above: above,
+              sourceText: (PolicyKey k) => _source(s, inForce, k),
+              overridden: cubit.overrides,
+              level: PolicyLevel.doctor,
+              canEdit: canEdit && actions.canOnlineSettings,
+              busy: s.busy,
+              onSet: (PolicyKey k, Object v) => cubit.set(k, v),
+              onFollow: cubit.follow,
+              onPreset: cubit.applyPreset,
+              doctors: <OnlineDoctorFit>[
+                OnlineDoctorFit(name: doctor.name, policy: inForce.policy),
+              ],
+            ),
             Text(DoctorsStrings.bookingSectionFollowUp.tr(), style: context.type.subtitle),
             DoctorFollowUpSection(doctor: doctor, actions: actions),
           ],

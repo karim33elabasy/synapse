@@ -104,6 +104,13 @@ abstract final class PermissionCatalogue {
       PermissionGroup.appointmentsQueue,
       requires: <String>['appointments.manage'],
     ),
+    // Specs/024 US8: the online booking presets and settings.
+    PermissionDef(
+      'booking.online_settings',
+      PermissionGroup.appointmentsQueue,
+      requires: <String>['booking.settings'],
+      isSensitive: true,
+    ),
     PermissionDef('room.use', PermissionGroup.visits, requires: <String>['visits.record']),
     PermissionDef('billing.collect', PermissionGroup.billing),
     PermissionDef(

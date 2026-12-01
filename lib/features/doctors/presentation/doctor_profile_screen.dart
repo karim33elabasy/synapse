@@ -144,6 +144,7 @@ class _DoctorProfileScreenState extends State<DoctorProfileScreen> {
                   doctor: doctor,
                   policies: widget.actions.policies!,
                   watchBranches: widget.actions.watchBranchesUsecase,
+                  presets: widget.actions.onlinePresets,
                 ),
                 child: DoctorBookingTab(doctor: doctor, actions: widget.actions),
               ),

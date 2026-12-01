@@ -35,6 +35,10 @@ abstract class AppointmentsCols {
   static const String extraBy = 'extra_by';
   static const String extraApprovedBy = 'extra_approved_by';
   static const String extraApprovalId = 'extra_approval_id';
+
+  /// A website request's held place (specs/024 FR-034a): how it counts and when it expires (server-set).
+  static const String holdCounts = 'hold_counts';
+  static const String holdExpiresAt = 'hold_expires_at';
 }
 
 abstract class QueueTicketsCols {

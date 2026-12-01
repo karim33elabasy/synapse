@@ -650,6 +650,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(AppointmentsCols.extraApprovedBy),
       Column.text(AppointmentsCols.extraApprovalId),
       Column.text(CoveredForCols.coveredForDoctorId),
+      Column.text(AppointmentsCols.holdCounts),
+      Column.text(AppointmentsCols.holdExpiresAt),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,

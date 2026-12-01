@@ -74,6 +74,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.sendByHand => InboxStrings.manualOpenWhatsapp,
   DoNowAction.doctorArrived => DeskStrings.deskActDoctorArrived,
   DoNowAction.webRequestBook => DeskStrings.deskWebRequestBook,
+  DoNowAction.webRequestConfirm => DeskStrings.deskWebRequestConfirm,
 };
 
 /// The second button of a message line (specs/016 ui-contract "Desk Do now"); null for the
@@ -380,8 +381,19 @@ class DoNowRow extends StatelessWidget {
       case DoNowKind.flowCall:
         return <String>[?i.detail, deskAge(now, i.since)].join(' · ');
       case DoNowKind.webRequest:
+        final bool held = i.action == DoNowAction.webRequestConfirm && i.date != null;
         return <String>[
-          if (i.date != null) _day(context, i.date!),
+          if (held)
+            DeskStrings.deskWebRequestHeld.tr(
+              args: <String>[
+                <String>[
+                  _day(context, i.date!),
+                  if (i.startsMin != null) deskClock(i.startsMin!),
+                ].join(' '),
+              ],
+            )
+          else if (i.date != null)
+            _day(context, i.date!),
           if ((i.detail ?? '').isNotEmpty) i.detail!,
           deskAge(now, i.since),
         ].join(' · ');

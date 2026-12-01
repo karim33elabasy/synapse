@@ -76,6 +76,7 @@ import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/online_preset_remote.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/region/policy_repository_impl.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
@@ -1098,6 +1099,9 @@ void registerDependencies({
       remote: SupabasePolicyRemote(pool: getIt<MemberSessionPool>()),
       identity: getIt(),
     ),
+  );
+  getIt.registerLazySingleton<OnlinePresetRemote>(
+    () => SupabaseOnlinePresetRemote(pool: getIt<MemberSessionPool>(), identity: getIt()),
   );
   // Booking (slice 004)
   getIt.registerLazySingleton(

@@ -45,6 +45,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/online_preset_remote.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/router/ad_cash_routes.dart';
 import 'package:synapse/core/router/ads_routes.dart';
@@ -1276,8 +1277,13 @@ abstract class AppRouter {
                             repo: getIt<PolicyRepository>(),
                             db: getIt(),
                             branchScope: _currentMember(c)?.limits.branches.ids,
+                            presets: getIt.isRegistered<OnlinePresetRemote>()
+                                ? getIt<OnlinePresetRemote>()
+                                : null,
                           ),
-                          child: const BookingPoliciesScreen(),
+                          child: BookingPoliciesScreen(
+                            canOnline: lock && _can(c, Permission.bookingOnlineSettings),
+                          ),
                         );
                       },
                     ),
@@ -2540,6 +2546,8 @@ abstract class AppRouter {
     watchSyncStatusUsecase: getIt(),
     setFollowUpUsecase: getIt(),
     canBookingSettings: lock && _can(c, Permission.bookingSettings),
+    canOnlineSettings: lock && _can(c, Permission.bookingOnlineSettings),
+    onlinePresets: getIt.isRegistered<OnlinePresetRemote>() ? getIt<OnlinePresetRemote>() : null,
     canSeePay: lock && (_can(c, Permission.doctorsManage) || _can(c, Permission.doctorsPay)),
     policies: getIt.isRegistered<PolicyRepository>() ? getIt<PolicyRepository>() : null,
     watchChargeRules: getIt(),

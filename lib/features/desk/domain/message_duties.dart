@@ -211,6 +211,9 @@ class WebRequestDuty extends Equatable {
     this.doctorName,
     this.serviceName,
     this.day,
+    this.heldId,
+    this.heldDate,
+    this.heldStarts,
   });
 
   final String taskId;
@@ -228,6 +231,14 @@ class WebRequestDuty extends Equatable {
   /// The wished day (yyyy-MM-dd), when the person gave one.
   final String? day;
 
+  /// The appointment the request holds (status `requested`), when it holds a place: confirm turns it into a
+  /// booking, decline frees it (the server does it when the task is closed).
+  final String? heldId;
+
+  /// The held day (yyyy-MM-dd) and clock time (HH:mm, null when the doctor gives no times).
+  final String? heldDate;
+  final String? heldStarts;
+
   @override
   List<Object?> get props => <Object?>[
     taskId,
@@ -240,6 +251,9 @@ class WebRequestDuty extends Equatable {
     doctorName,
     serviceName,
     day,
+    heldId,
+    heldDate,
+    heldStarts,
   ];
 }
 

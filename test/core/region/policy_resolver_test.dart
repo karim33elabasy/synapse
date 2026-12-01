@@ -22,6 +22,7 @@ Object? _field(BookingSettings s, PolicyKey k) => switch (k) {
   PolicyKey.walkInCutoffMin => s.walkInCutoffMin,
   PolicyKey.confirmBookings => s.confirmBookings.wire,
   PolicyKey.attendanceCheck => s.attendanceCheck,
+  _ => s.onlineValue(k),
 };
 
 PolicyRow _row(Map<String, dynamic> m) {

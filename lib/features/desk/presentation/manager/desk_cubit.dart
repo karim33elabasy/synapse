@@ -823,6 +823,7 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.sendByHand:
       case DoNowAction.flowCallDone:
       case DoNowAction.webRequestBook:
+      case DoNowAction.webRequestConfirm:
         return item;
     }
   }

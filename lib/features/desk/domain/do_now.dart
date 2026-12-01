@@ -136,6 +136,9 @@ enum DoNowAction {
 
   /// Book a website request: the Book sheet opens with what the person asked for (specs/024).
   webRequestBook,
+
+  /// Confirm a website request that already holds a place: it becomes a booking (specs/024 FR-034a).
+  webRequestConfirm,
 }
 
 class DoNowItem {

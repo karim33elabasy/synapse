@@ -8,6 +8,8 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/online_booking.dart';
+import 'package:synapse/core/region/online_preset_remote.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/region/policy_resolver.dart';
 
@@ -137,6 +139,11 @@ class BookingPoliciesState extends Equatable {
     }).toList();
   }
 
+  /// The doctors [n] reaches ([n] itself for a doctor), for the online presets' fit check.
+  List<PolicyNode> doctorsUnder(PolicyNode n) => n.level == PolicyLevel.doctor
+      ? <PolicyNode>[n]
+      : nodes.where((PolicyNode c) => c.level == PolicyLevel.doctor && _isBelow(n, c)).toList();
+
   String? rowIdFor(PolicyNode n, PolicyKey k) {
     for (final PolicyRow r in rows) {
       if (_at(r, n) && r.key == k) {
@@ -214,7 +221,7 @@ class BookingPoliciesState extends Equatable {
 
 /// Settings → Booking policies: the tree, the stored rows and the saves (online, `booking.settings`).
 class BookingPoliciesCubit extends Cubit<BookingPoliciesState> {
-  BookingPoliciesCubit({required this.repo, required this.db, this.branchScope})
+  BookingPoliciesCubit({required this.repo, required this.db, this.branchScope, this.presets})
     : super(const BookingPoliciesState()) {
     _rowsSub = repo.watchRows().listen((List<PolicyRow> r) {
       if (!isClosed) {
@@ -230,6 +237,9 @@ class BookingPoliciesCubit extends Cubit<BookingPoliciesState> {
 
   final PolicyRepository repo;
   final AppDatabase db;
+
+  /// Applies an online-booking preset in one call; null leaves the preset cards inert.
+  final OnlinePresetRemote? presets;
 
   /// Branch ids a branch manager may see; null = every branch.
   final List<String>? branchScope;
@@ -412,6 +422,30 @@ class BookingPoliciesCubit extends Cubit<BookingPoliciesState> {
     result.fold(
       (Failure f) => emit(state.copyWith(busy: false, failure: f)),
       (int _) => emit(state.copyWith(busy: false, saved: state.saved + 1, lastSpread: ids.length)),
+    );
+  }
+
+  /// One online-booking preset at the selected node (specs/024 US8).
+  Future<void> applyPreset(OnlinePreset preset) async {
+    final PolicyNode? n = state.selected;
+    final OnlinePresetRemote? remote = presets;
+    if (n == null || remote == null || state.busy) {
+      return;
+    }
+    emit(state.copyWith(busy: true, clearFailure: true));
+    final result = await remote.apply(
+      level: n.level,
+      branchId: n.level == PolicyLevel.branch ? n.id : null,
+      departmentId: n.level == PolicyLevel.department ? n.id : null,
+      doctorId: n.level == PolicyLevel.doctor ? n.id : null,
+      preset: preset,
+    );
+    if (isClosed) {
+      return;
+    }
+    result.fold(
+      (Failure f) => emit(state.copyWith(busy: false, failure: f)),
+      (int _) => emit(state.copyWith(busy: false, saved: state.saved + 1, lastSpread: 0)),
     );
   }
 

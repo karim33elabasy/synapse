@@ -326,6 +326,9 @@ class LocalDutiesDatasource {
       doctorName: text(r['doctor_name']),
       serviceName: text(r['item_name']),
       day: text(data['day']),
+      heldId: text(r['held_id']),
+      heldDate: text(r['held_date']),
+      heldStarts: text(r['held_starts']),
     );
   }
 

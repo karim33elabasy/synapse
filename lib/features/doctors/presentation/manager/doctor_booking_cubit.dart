@@ -6,6 +6,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
+import 'package:synapse/core/region/online_booking.dart';
+import 'package:synapse/core/region/online_preset_remote.dart';
 import 'package:synapse/core/region/policy_repository.dart';
 import 'package:synapse/core/region/policy_resolver.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -61,6 +63,7 @@ class DoctorBookingCubit extends Cubit<DoctorBookingState> {
     required this.doctor,
     required this.policies,
     required WatchBranchesUsecase watchBranches,
+    this.presets,
   }) : super(const DoctorBookingState()) {
     _rows = policies.watchRows().listen((List<PolicyRow> r) {
       if (!isClosed) {
@@ -87,6 +90,9 @@ class DoctorBookingCubit extends Cubit<DoctorBookingState> {
 
   final DoctorEntity doctor;
   final PolicyRepository policies;
+
+  /// Applies an online-booking preset in one call; null leaves the preset cards inert.
+  final OnlinePresetRemote? presets;
   StreamSubscription<dynamic>? _rows;
   StreamSubscription<dynamic>? _branches;
 
@@ -132,6 +138,28 @@ class DoctorBookingCubit extends Cubit<DoctorBookingState> {
       branchId: state.branchId,
       key: key,
       value: value,
+    );
+    if (isClosed) {
+      return;
+    }
+    r.fold(
+      (Failure f) => emit(state.copyWith(busy: false, failure: () => f)),
+      (_) => emit(state.copyWith(busy: false, saved: state.saved + 1)),
+    );
+  }
+
+  /// One online-booking preset for the doctor (at the chosen branch, or every branch).
+  Future<void> applyPreset(OnlinePreset preset) async {
+    final OnlinePresetRemote? remote = presets;
+    if (remote == null || state.busy) {
+      return;
+    }
+    emit(state.copyWith(busy: true, failure: () => null));
+    final Either<Failure, int> r = await remote.apply(
+      level: PolicyLevel.doctor,
+      doctorId: doctor.id,
+      branchId: state.branchId,
+      preset: preset,
     );
     if (isClosed) {
       return;

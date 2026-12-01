@@ -66,6 +66,7 @@ class BookingSettings {
     this.confirmBookings = ConfirmBookings.dayBefore,
     this.attendanceCheck = false,
     this.from = const <PolicyKey, String>{},
+    this.online = const <PolicyKey, Object?>{},
   });
 
   /// Reads a `settings.booking` object; missing or bad values
@@ -156,6 +157,12 @@ class BookingSettings {
   /// Where each key came from: `doctor|department|branch|institution|default`. Empty when not resolved.
   final Map<PolicyKey, String> from;
 
+  /// The online-booking values in force ([PolicyKey.isOnline] keys, wire-shaped), filled by the resolver.
+  final Map<PolicyKey, Object?> online;
+
+  /// The value of an online key in force (its built-in default when not resolved).
+  Object? onlineValue(PolicyKey k) => online.containsKey(k) ? online[k] : k.defaultValue;
+
   int get slotMinutes => defaultMinutes;
   int? get periodMax => maxPerPeriod;
 
@@ -218,7 +225,9 @@ class BookingSettings {
     ConfirmBookings? confirmBookings,
     bool? attendanceCheck,
     Map<PolicyKey, String>? from,
+    Map<PolicyKey, Object?>? online,
   }) => BookingSettings(
+    online: online ?? this.online,
     estimateTimes: estimateTimes ?? this.estimateTimes,
     walkInCutoffMin: walkInCutoffMin ?? this.walkInCutoffMin,
     confirmBookings: confirmBookings ?? this.confirmBookings,

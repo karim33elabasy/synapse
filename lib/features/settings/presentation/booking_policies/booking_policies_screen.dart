@@ -26,7 +26,10 @@ import 'package:synapse/features/settings/presentation/widgets/online_scope.dart
 
 /// Settings → Booking policies (`booking.settings`): the tree on one side, the selected node's keys on the other.
 class BookingPoliciesScreen extends StatelessWidget {
-  const BookingPoliciesScreen({super.key});
+  const BookingPoliciesScreen({this.canOnline = false, super.key});
+
+  /// The member holds `booking.online_settings`: the online booking block can be changed.
+  final bool canOnline;
 
   Future<void> _set(
     BuildContext context,
@@ -144,6 +147,8 @@ class BookingPoliciesScreen extends StatelessWidget {
                     onSpread: sel.level == PolicyLevel.branch && s.branches.length >= 2
                         ? (PolicyKey k, Object? v) => _spread(context, s, k, v)
                         : null,
+                    canOnline: canOnline,
+                    onPreset: context.read<BookingPoliciesCubit>().applyPreset,
                   ),
                 ),
               );

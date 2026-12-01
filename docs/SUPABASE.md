@@ -2976,3 +2976,6 @@ site with no live version to `draft`. **Not applied — main session** (DROP FUN
 its own lines). `024_sites.test.sql`: 48/48.
 Edge Function `platform-admin` v9 (verify_jwt off as before): `sites_list`, `site_set`, `site_reserved` for the
 console's Sites tab. Worker `synapse-sites`: `POST /_admin/unpublish` (calls `site_unpublish`, deletes the KV pointer).
+
+**024 US8 online booking (2027-03-20).** **Applied**: `20270320100000_online_booking_keys` (14 `online_*` policy keys in `_booking_policy_defaults()`, same resolver, `set_booking_policy` needs `booking.online_settings` for them; `apply_online_preset`, `online_preset_check`, `online_booking_settings(org, doctor, branch)`), `…100200_online_booking_permission` (`booking.online_settings`, owner only), `…100300_online_booking_holds` (`appointments.hold_counts/hold_expires_at` synced; `site_request_confirm/decline`; desk task trigger; pg_cron `site-holds-expire` every 5 min).
+**Not applied — main session** (DROP CONSTRAINT): `20270320100100_online_booking_constraints` (key CHECK with the online keys, status `requested`, audit actions `web_request_confirmed/declined/expired`); until then online values are refused by the key CHECK. `024_online_booking.test.sql`: 24/24 (applies it inside the rolled-back run).

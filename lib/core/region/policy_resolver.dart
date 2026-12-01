@@ -102,6 +102,7 @@ class PolicyResolver {
       walkInCutoffMin: _int(pick(PolicyKey.walkInCutoffMin), 0)!,
       confirmBookings: ConfirmBookings.fromWire(pick(PolicyKey.confirmBookings)),
       attendanceCheck: pick(PolicyKey.attendanceCheck) == true,
+      online: <PolicyKey, Object?>{for (final PolicyKey k in PolicyKey.online) k: pick(k)},
       from: from,
     );
   }

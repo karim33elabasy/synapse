@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
@@ -111,10 +112,14 @@ abstract final class MessageDutiesSql {
       'p.${ContactsCols.fullName} AS full_name, p.${ContactsCols.phoneE164} AS phone, '
       't.${FlowTasksCols.note} AS note, t.${FlowTasksCols.data} AS data, '
       't.${CommonCols.createdAt} AS created_at, '
-      'd.${DoctorsCols.name} AS doctor_name, i.${CatalogItemsCols.name} AS item_name '
+      'd.${DoctorsCols.name} AS doctor_name, i.${CatalogItemsCols.name} AS item_name, '
+      'h.$_id AS held_id, h.${AppointmentsCols.date} AS held_date, h.${AppointmentsCols.starts} AS held_starts '
       'FROM ${Tables.flowTasks} t '
       'JOIN ${Tables.contacts} p ON p.$_id = t.${FlowTasksCols.contactId} '
       "LEFT JOIN ${Tables.doctors} d ON d.$_id = json_extract(t.${FlowTasksCols.data}, '\$.doctor_id') "
+      // A request that holds a place (specs/024 FR-034a): its appointment, while still `requested`.
+      "LEFT JOIN ${Tables.appointments} h ON h.$_id = json_extract(t.${FlowTasksCols.data}, '\$.appointment_id') "
+      "AND h.${AppointmentsCols.status} = 'requested' AND h.$_del IS NULL "
       'LEFT JOIN ${Tables.catalogItems} i '
       "ON i.$_id = json_extract(t.${FlowTasksCols.data}, '\$.item_id') "
       "WHERE t.$_del IS NULL AND t.${FlowTasksCols.status} = 'open' "
