@@ -4,12 +4,8 @@
 # gallery and sample-data tools). Download them from the run's page under "Artifacts".
 name: Build
 
+# Manual only: nothing starts this by itself; the owner asks for a build (Actions › Build › Run workflow).
 on:
-  # main only: the same commit pushed to a work branch and to main would otherwise build twice.
-  # Other branches build through their pull request, or by hand (Run workflow).
-  push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
     inputs:
       android:
