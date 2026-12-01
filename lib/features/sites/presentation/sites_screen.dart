@@ -519,6 +519,16 @@ class _AddressSection extends StatelessWidget {
                 onPressed: online && idle ? cubit.preview : null,
                 disabledReason: online ? null : hint,
               ),
+              if (o.canEdit)
+                AppButton(
+                  key: const ValueKey<String>('sites_edit'),
+                  label: SitesStrings.editSite.tr(),
+                  icon: AppIcons.edit,
+                  isLoading: s.busy == SitesBusy.editor,
+                  onPressed: online && idle && o.asOf == null ? cubit.edit : null,
+                  disabledReason: online ? null : hint,
+                  variant: AppButtonVariant.secondary,
+                ),
               if (o.canPublish)
                 AppButton(
                   key: const ValueKey<String>('sites_publish'),

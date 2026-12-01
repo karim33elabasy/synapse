@@ -3,6 +3,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/sites/data/sites_remote.dart';
+import 'package:synapse/features/sites/domain/editor_bridge.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/params/sites_params.dart';
@@ -113,6 +114,18 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
   Future<Either<Failure, Unit>> unpublish({required String subdomain}) => execute<Unit>(() async {
     await _admin(subdomain, 'unpublish');
     return unit;
+  });
+
+  @override
+  Future<Either<Failure, Uri>> editorSession({required String subdomain}) => execute<Uri>(() async {
+    final Map<String, dynamic> r = await _admin(subdomain, 'editor-session');
+    final Object? raw = r['url'];
+    final Uri? url = raw is String ? Uri.tryParse(raw) : null;
+    // Only an address of this site's editor is ever opened.
+    if (url == null || !EditorBridge.allows(url, subdomain)) {
+      throw SitesFailure.of('server_error');
+    }
+    return url;
   });
 
   Future<Map<String, dynamic>> _admin(String subdomain, String action, {int? number}) =>

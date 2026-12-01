@@ -6,6 +6,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/features/sites/domain/editor_bridge.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/params/sites_params.dart';
@@ -13,7 +14,7 @@ import 'package:synapse/features/sites/domain/sites_config.dart';
 import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
 
 /// What the screen is busy with (one thing at a time).
-enum SitesBusy { load, create, languages, template, preview, publish, rollback, unpublish }
+enum SitesBusy { load, create, languages, template, preview, publish, rollback, unpublish, editor }
 
 class SitesState extends Equatable {
   const SitesState({
@@ -74,7 +75,9 @@ class SitesCubit extends Cubit<SitesState> {
     required this.publishUsecase,
     required this.rollbackUsecase,
     required this.unpublishUsecase,
+    required this.editorUsecase,
     required this.open,
+    required this.openEditor,
   }) : super(const SitesState());
 
   final CurrentMember? member;
@@ -86,10 +89,14 @@ class SitesCubit extends Cubit<SitesState> {
   final PublishSiteUsecase publishUsecase;
   final RollbackSiteUsecase rollbackUsecase;
   final UnpublishSiteUsecase unpublishUsecase;
+  final OpenEditorSessionUsecase editorUsecase;
 
   /// Shows an address inside the app, in the web view page with its width presets (the system browser
   /// where the web view does not exist); [titleKey] is the translation key of its title; false when it could not be opened at all.
   final Future<bool> Function(Uri url, String titleKey) open;
+
+  /// Shows the website editor inside the app until it is closed (the system browser where there is no web view).
+  final EditorOpener openEditor;
 
   bool get canEdit => member?.can(Permission.sitesEdit) ?? false;
   bool get canPublish => member?.can(Permission.sitesPublish) ?? false;
@@ -238,6 +245,49 @@ class SitesCubit extends Cubit<SitesState> {
       SitesBusy.unpublish,
       () => unpublishUsecase(params: sub),
       (_) => _done(SitesStrings.unpublished),
+    );
+  }
+
+  /// Opens the website editor (specs/024 US5): asks the Worker for a one-time link, then shows the editor until
+  /// it is closed; the screen reads the site again after. Where the app has no web view the link opens in the
+  /// browser and publishing stays here.
+  Future<void> edit() {
+    final String? sub = _subdomain;
+    if (sub == null) {
+      return Future<void>.value();
+    }
+    return _act<Uri>(SitesBusy.editor, () => editorUsecase(params: sub), (Uri url) async {
+      switch (await openEditor(url, sub, publishForEditor)) {
+        case EditorOpened.inApp:
+          await _refresh();
+        case EditorOpened.browser:
+          await _done(SitesStrings.editorInBrowser);
+        case EditorOpened.failed:
+          _emit(
+            state.copyWith(
+              failure: () =>
+                  const Failure(errorMessage: 'browser', messageKey: SitesStrings.browserFailed),
+            ),
+          );
+      }
+    });
+  }
+
+  /// "Publish" pressed inside the editor: the same publish as the screen's, answered to the editor.
+  Future<EditorPublishAnswer> publishForEditor() async {
+    final String? sub = _subdomain;
+    if (sub == null) {
+      return const EditorPublishAnswer.failed('needs_site');
+    }
+    final Either<Failure, SitePublished> r = await publishUsecase(params: sub);
+    return r.fold(
+      (Failure f) => EditorPublishAnswer.failed(switch (f) {
+        SitesFailure() => f.code,
+        NotAllowedFailure() => 'not_allowed',
+        NeedsInternetFailure() => 'offline',
+        _ => 'server_error',
+      }),
+      EditorPublishAnswer.done,
     );
   }
 

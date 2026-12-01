@@ -8,7 +8,9 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_web_view_page.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/sites/domain/editor_bridge.dart';
 import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
+import 'package:synapse/features/sites/presentation/editor_host.dart';
 import 'package:synapse/features/sites/presentation/manager/sites_cubit.dart';
 import 'package:synapse/features/sites/presentation/sites_screen.dart';
 
@@ -50,10 +52,15 @@ List<RouteBase> sitesRoutes({
               publishUsecase: getIt(),
               rollbackUsecase: getIt(),
               unpublishUsecase: getIt(),
+              editorUsecase: getIt(),
               // The preview and the live website open inside the app (web view page with width
               // presets); the page itself has "open in browser".
               open: (Uri url, String titleKey) async =>
                   ctx.mounted ? AppWebViewPage.open(ctx, url: url, title: titleKey.tr()) : true,
+              // The website editor (T039): full-screen in the app, the browser where there is no web view.
+              openEditor: (Uri url, String subdomain, EditorPublisher publish) async => ctx.mounted
+                  ? EditorHostPage.open(ctx, url: url, subdomain: subdomain, publish: publish)
+                  : EditorOpened.failed,
             )..start(),
             child: const SitesScreen(),
           ),

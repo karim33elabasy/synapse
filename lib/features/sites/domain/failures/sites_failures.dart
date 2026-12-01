@@ -49,6 +49,7 @@ class SitesFailure extends Failure {
     'invalid_site' => SitesStrings.errInvalidSite,
     'too_large' => SitesStrings.errTooLarge,
     'unauthorized' => SitesStrings.errSession,
+    'limited' => SitesStrings.errLimited,
     _ => SitesStrings.errServer,
   };
 

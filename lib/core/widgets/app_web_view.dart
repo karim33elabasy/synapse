@@ -74,6 +74,13 @@ class AppWebView extends StatefulWidget {
   /// WebView2 needs one environment per process, with a folder this PC may write to.
   static Future<WebViewEnvironment?>? _windowsEnv;
 
+  /// Whether this PC needs the WebView2 [environment] before a web view can start (Windows).
+  static bool get needsEnvironment => !kIsWeb && Platform.isWindows && debugSupported == null;
+
+  /// The WebView2 environment (Windows) that pages with their own web view share; null when the runtime is
+  /// missing.
+  static Future<WebViewEnvironment?> environment() => _environment();
+
   static Future<WebViewEnvironment?> _environment() {
     return _windowsEnv ??= () async {
       try {

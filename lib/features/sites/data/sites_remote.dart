@@ -44,7 +44,7 @@ abstract class SitesRemote {
     required String template,
   });
 
-  /// `POST /_admin/<action>` (`preview`, `publish`, `rollback`, `unpublish`); [number] is the version of a
+  /// `POST /_admin/<action>` (`preview`, `publish`, `rollback`, `unpublish`, `editor-session`); [number] is the version of a
   /// rollback. Answers the Worker's JSON.
   Future<Map<String, dynamic>> admin({
     required String memberId,
@@ -218,6 +218,7 @@ class SupabaseSitesRemote implements SitesRemote {
             404 => 'not_found',
             409 => 'version_conflict',
             413 => 'too_large',
+            429 => 'limited',
             422 => 'invalid_site',
             _ => 'server_error',
           };

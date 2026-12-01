@@ -1,0 +1,111 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
+import 'package:synapse/features/sites/domain/editor_bridge.dart';
+import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
+
+void main() {
+  group('messages from the editor', () {
+    test('the four known messages are read', () {
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'ready', 'site': 'elmagd'},
+        ]),
+        isA<EditorReady>().having((EditorReady m) => m.site, 'site', 'elmagd'),
+      );
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{
+            'v': 1,
+            'type': 'saved',
+            'page': 'p1',
+            'rev': 4,
+            'at': '2026-12-01T10:00:00Z',
+          },
+        ]),
+        isA<EditorSaved>().having((EditorSaved m) => m.rev, 'rev', 4),
+      );
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'publish'},
+        ]),
+        isA<EditorPublish>(),
+      );
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'close', 'saved': false},
+        ]),
+        isA<EditorClose>().having((EditorClose m) => m.saved, 'saved', false),
+      );
+    });
+
+    test('another version, another type or a stray value is ignored', () {
+      expect(EditorBridge.parse(<Object?>[]), isNull);
+      expect(EditorBridge.parse(<Object?>['publish']), isNull);
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 2, 'type': 'publish'},
+        ]),
+        isNull,
+      );
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'eval', 'code': 'x'},
+        ]),
+        isNull,
+      );
+    });
+  });
+
+  group('navigation lock', () {
+    bool ok(String url, {bool main = true}) =>
+        EditorBridge.allows(Uri.parse(url), 'elmagd', mainFrame: main);
+
+    test('only the editor of this site', () {
+      expect(ok('https://elmagd.bondxtech.com/_editor/?s=abc'), isTrue);
+      expect(ok('https://elmagd.bondxtech.com/_editor/'), isTrue);
+      expect(ok('https://elmagd.bondxtech.com/_editor/assets/editor.js'), isTrue);
+      expect(ok('https://elmagd.bondxtech.com/'), isFalse);
+      expect(ok('https://elmagd.bondxtech.com/_editor-evil/'), isFalse);
+      expect(ok('https://other.bondxtech.com/_editor/'), isFalse);
+      expect(ok('https://elmagd.bondxtech.com.evil.com/_editor/'), isFalse);
+      expect(ok('http://elmagd.bondxtech.com/_editor/'), isFalse);
+      expect(ok('https://elmagd.bondxtech.com:8443/_editor/'), isFalse);
+      expect(ok('https://example.com'), isFalse);
+    });
+
+    test('the preview frames may use blank, blob and data pages, the main window may not', () {
+      expect(ok('about:blank', main: false), isTrue);
+      expect(ok('blob:https://elmagd.bondxtech.com/1', main: false), isTrue);
+      expect(ok('about:blank'), isFalse);
+      expect(ok('javascript:alert(1)', main: false), isFalse);
+    });
+  });
+
+  test('the answers to the editor are one call with encoded values', () {
+    expect(
+      EditorBridge.published(number: 7, url: 'https://elmagd.bondxtech.com'),
+      contains('"type":"published","number":7,"url":"https://elmagd.bondxtech.com"'),
+    );
+    expect(EditorBridge.publishFailed('limited'), contains('"code":"limited"'));
+  });
+
+  test('the Worker\'s limited answer reads in plain words', () {
+    expect(SitesFailure.of('limited').messageKey, 'sites.err_limited');
+  });
+
+  test('a website request can be moved, and stays a request', () {
+    expect(
+      AppointmentStatusRules.can(AppointmentStatus.requested, AppointmentAction.reschedule),
+      isNull,
+    );
+    expect(
+      AppointmentStatusRules.can(AppointmentStatus.requested, AppointmentAction.arrive),
+      isNotNull,
+    );
+    expect(
+      AppointmentStatusRules.can(AppointmentStatus.requested, AppointmentAction.cancel),
+      isNotNull,
+    );
+  });
+}

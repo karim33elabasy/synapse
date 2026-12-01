@@ -93,6 +93,18 @@ class PublishSiteUsecase extends MainUsecase<SitePublished, String> {
       _guard(member, Permission.sitesPublish, () => repo.publish(subdomain: params));
 }
 
+/// Needs `sites.edit`; [params] is the site's subdomain. Answers the one-time address of the editor.
+class OpenEditorSessionUsecase extends MainUsecase<Uri, String> {
+  const OpenEditorSessionUsecase({required this.repo, required this.member});
+
+  final SitesRepo repo;
+  final CurrentMember? Function() member;
+
+  @override
+  Future<Either<Failure, Uri>> call({required String params}) =>
+      _guard(member, Permission.sitesEdit, () => repo.editorSession(subdomain: params));
+}
+
 /// Needs `sites.publish`; [params] is the site's subdomain.
 class UnpublishSiteUsecase extends MainUsecase<Unit, String> {
   const UnpublishSiteUsecase({required this.repo, required this.member});

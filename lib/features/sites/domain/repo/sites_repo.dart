@@ -31,4 +31,7 @@ abstract class SitesRepo {
 
   /// `POST /_admin/unpublish`: the website goes offline (back to draft); its versions stay.
   Future<Either<Failure, Unit>> unpublish({required String subdomain});
+
+  /// `POST /_admin/editor-session`: the one-time address (valid 2 minutes) that opens the website editor.
+  Future<Either<Failure, Uri>> editorSession({required String subdomain});
 }
