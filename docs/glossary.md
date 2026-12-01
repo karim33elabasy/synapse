@@ -7178,3 +7178,73 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `automation.help.event.form_filled.description` | حد ملا الفورم في موقع العيادة. | Someone filled in a form on the clinic's website. |
 | `automation.help.event.form_filled.example` | سارة طلبت حجز من الصفحة الرئيسية | Sara asked for a booking on the home page |
 | `automation.help.event.form_filled.when` | لرسالة ترحيب بعد الفورم على طول. | For a welcome message right after the form. |
+| `sites.title` | المواقع | Websites |
+| `sites.title_help` | العنوان والتصميم، وبعدين المعاينة والنشر. طلبات الموقع بتوصل للرسايل. | Pick an address and a design, preview it, then publish. Requests from the site reach the Inbox. |
+| `sites.home_desc` | موقع العيادة: العنوان والمعاينة والنشر | The clinic's website: address, preview and publishing |
+| `sites.load_failed` | مقدرناش نحمّل الموقع. | Could not load the website. |
+| `sites.retry` | إعادة المحاولة | Try again |
+| `sites.as_of` | آخر تحديث {} | As of {} |
+| `sites.offline_view` | مفيش نت. ده آخر حاجة اتحمّلت. | No internet. This is what was loaded last. |
+| `sites.view_only` | الموقع للعرض بس هنا. | The website is view-only here. |
+| `sites.no_site_view` | العيادة لسه معندهاش موقع. | The clinic has no website yet. |
+| `sites.create_title` | إنشاء موقع العيادة | Create the website |
+| `sites.create_intro` | العنوان والتصميم. تغيير العنوان بعد كده بيتم من فريق التطبيق بس. | Pick the address and the design. Only the Synapse team can change the address later. |
+| `sites.address_label` | العنوان | Address |
+| `sites.address_hint` | اسم-العيادة | clinic-name |
+| `sites.address_help` | حروف a–z وأرقام وشرطة، من 3 لـ 40 حرف. | Letters a–z, digits and hyphens, 3 to 40 characters. |
+| `sites.address_shows` | الموقع هيكون على {} | The website will be at {} |
+| `sites.template_title` | التصميم | Design |
+| `sites.template_help` | النصوص والدكاترة والخدمات بتتاخد من بيانات العيادة. | Texts, doctors and services come from the clinic's data. |
+| `sites.tpl_general` | الرئيسية والخدمات والدكاترة والمواعيد والتواصل واستمارة طلب. | Home, services, doctors, hours, contact and a request form. |
+| `sites.tpl_dental` | لعيادات الأسنان: العلاجات واستمارة طلب. | For dental clinics: treatments and a request form. |
+| `sites.tpl_landing` | صفحة واحدة لعرض واحد، فيها استمارة طلب. | One page for one offer, with a request form. |
+| `sites.tpl_other` | موقع جاهز. | A ready-made website. |
+| `sites.create_action` | إنشاء الموقع | Create website |
+| `sites.created` | اتعمل الموقع | Website created |
+| `sites.err_name_invalid` | من 3 لـ 40 حرف: a–z وأرقام وشرطة، من غير شرطة في الأول أو الآخر. | 3 to 40 characters: a–z, digits and hyphens, no hyphen at the start or end. |
+| `sites.err_name_taken` | العنوان ده مستخدم. المطلوب عنوان تاني. | This address is taken. Pick another. |
+| `sites.err_name_reserved` | الاسم ده محجوز. المطلوب اسم تاني. | This name is reserved. Pick another. |
+| `sites.err_site_exists` | للعيادة موقع بالفعل. | The clinic already has a website. |
+| `sites.err_invalid_value` | القيمة دي مش مقبولة. | This value is not accepted. |
+| `sites.err_needs_site` | العيادة لسه معندهاش موقع. | The clinic has no website yet. |
+| `sites.err_not_found` | مش موجود. | Not found. |
+| `sites.err_version_conflict` | الموقع اتغيّر في الوقت ده. إعادة التحميل ثم المحاولة. | The website changed meanwhile. Reload, then try again. |
+| `sites.err_invalid_site` | في مشكلة في الموقع ومينفعش يتنشر دلوقتي. | The website has a problem and cannot be published now. |
+| `sites.err_too_large` | الموقع كبير أوي على النشر. | The website is too big to publish. |
+| `sites.err_server` | مقدرناش نوصل لخدمة المواقع. إعادة المحاولة بعد شوية. | Could not reach the website service. Try again in a moment. |
+| `sites.err_session` | الجلسة خلصت. الدخول من جديد مطلوب. | The session ended. Sign in again. |
+| `sites.address_title` | عنوان الموقع | Website address |
+| `sites.copy_address` | نسخ العنوان | Copy address |
+| `sites.open_site` | فتح الموقع | Open website |
+| `sites.copied` | اتنسخ العنوان | Address copied |
+| `sites.state_draft` | مسودة | Draft |
+| `sites.state_live` | منشور | Live |
+| `sites.state_taken_down` | موقوف | Taken down |
+| `sites.form_closed_cap` | الاستمارة مقفولة: وصلت للحد الشهري | Form closed: monthly limit reached |
+| `sites.form_closed_admin` | الاستمارة مقفولة من فريق التطبيق | Form closed by the Synapse team |
+| `sites.not_published` | لسه مفيش حاجة منشورة. المعاينة ثم النشر. | Nothing is published yet. Preview, then publish. |
+| `sites.behind_draft` | في تغييرات لسه ما اتنشرتش. | Changes not published yet. |
+| `sites.behind_data` | بيانات العيادة اتغيّرت (دكاترة أو خدمات أو مواعيد). النشر بيحدّث الموقع. | The clinic's data changed (doctors, services, hours). Publish to update the website. |
+| `sites.lang_title` | اللغات | Languages |
+| `sites.lang_help` | الموقع بيفتح باللغة الأساسية. الضغط على لغة بيضيفها أو بيشيلها. | The website opens in the default language. Tap a language to add or remove it. |
+| `sites.lang_default` | {} (الأساسية) | {} (default) |
+| `sites.lang_saved` | اتحفظت اللغات. النشر بيظهرها. | Languages saved. Publish to show them. |
+| `sites.preview` | معاينة | Preview |
+| `sites.publish` | نشر | Publish |
+| `sites.preview_opened` | اتفتحت المعاينة في المتصفح | Preview opened in the browser |
+| `sites.browser_failed` | مقدرناش نفتح المتصفح. | Could not open the browser. |
+| `sites.published` | اتنشر كنسخة {} | Published as version {} |
+| `sites.versions_title` | النسخ | Versions |
+| `sites.version_row` | نسخة {} | Version {} |
+| `sites.version_live` | المنشورة دلوقتي | Live now |
+| `sites.version_by` | {} · بواسطة {} | {} · by {} |
+| `sites.rollback` | الرجوع للنسخة دي | Go back to this version |
+| `sites.rolled_back` | رجعنا لنسخة {} | Back to version {} |
+| `sites.no_versions` | لسه مفيش نسخ. | No versions yet. |
+| `sites.switch_template` | تغيير التصميم | Change design |
+| `sites.switch_body` | صفحات المسودة بتتبدّل بصفحات التصميم. النسخ المنشورة بتفضل زي ما هي. | The draft pages are replaced by the design's pages. Published versions stay as they are. |
+| `sites.switched` | اتغيّر التصميم. النشر بيظهره. | Design changed. Publish to show it. |
+| `sites.numbers_title` | آخر 30 يوم | Last 30 days |
+| `sites.num_visits` | الزيارات | Visits |
+| `sites.num_requests` | الطلبات | Requests |
+| `sites.num_leads` | ليد جديد | New leads |
