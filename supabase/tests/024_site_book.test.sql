@@ -3,8 +3,9 @@
 -- lock (the last place goes once), applies online_who and online_hold_max, books instantly or holds a request, and
 -- an idempotency key books a double submit once. Includes the migration so it runs before being applied.
 begin;
-select plan(24);
+select plan(28);
 --@include supabase/migrations/20270322010000_site_booking_core.sql org=null
+--@include supabase/migrations/20270322010300_site_booking_hold_rule.sql org=null
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 create function pg_temp.f(p text) returns uuid language sql as $$ select v from fx where k = p $$;
@@ -17,13 +18,15 @@ insert into fx select 'org', public.create_clinic('Clinic BK', '[{"name":"Main",
 reset request.jwt.claims;
 insert into fx select 'branch', id from public.branches where org_id = pg_temp.f('org');
 insert into fx values ('dept', gen_random_uuid()), ('docT', gen_random_uuid()), ('docP', gen_random_uuid()),
-  ('docR', gen_random_uuid()), ('docW', gen_random_uuid()), ('site', gen_random_uuid());
+  ('docR', gen_random_uuid()), ('docW', gen_random_uuid()), ('docH', gen_random_uuid()),
+  ('site', gen_random_uuid());
 insert into public.departments (id, org_id, name) values (pg_temp.f('dept'), pg_temp.f('org'), 'General BK');
 insert into public.doctors (id, org_id, name, department_id, shown_online) values
   (pg_temp.f('docT'), pg_temp.f('org'), 'Dr Time', pg_temp.f('dept'), true),
   (pg_temp.f('docP'), pg_temp.f('org'), 'Dr Queue', pg_temp.f('dept'), true),
   (pg_temp.f('docR'), pg_temp.f('org'), 'Dr Request', pg_temp.f('dept'), true),
-  (pg_temp.f('docW'), pg_temp.f('org'), 'Dr Who', pg_temp.f('dept'), true);
+  (pg_temp.f('docW'), pg_temp.f('org'), 'Dr Who', pg_temp.f('dept'), true),
+  (pg_temp.f('docH'), pg_temp.f('org'), 'Dr Hold', pg_temp.f('dept'), true);
 -- Every weekday: Dr Time 10:00-11:00 (two 30-minute places), the others 16:00-20:00.
 create function pg_temp.week(p_doc uuid, p_from text, p_to text) returns void language plpgsql as $$
 declare v_s uuid := gen_random_uuid(); i int;
@@ -38,6 +41,7 @@ select pg_temp.week(pg_temp.f('docT'), '10:00', '11:00');
 select pg_temp.week(pg_temp.f('docP'), '16:00', '20:00');
 select pg_temp.week(pg_temp.f('docR'), '16:00', '20:00');
 select pg_temp.week(pg_temp.f('docW'), '10:00', '12:00');
+select pg_temp.week(pg_temp.f('docH'), '16:00', '20:00');
 create function pg_temp.set(p_doc uuid, p_key text, p_v jsonb) returns void language sql as $$
   insert into public.booking_policy_settings (id, org_id, level, doctor_id, key, value)
   values (gen_random_uuid(), pg_temp.f('org'), 'doctor', p_doc, p_key, jsonb_build_object('v', p_v))
@@ -51,6 +55,10 @@ select pg_temp.set(pg_temp.f('docR'), 'policy', '"period"'), pg_temp.set(pg_temp
        pg_temp.set(pg_temp.f('docR'), 'online_hold_max', '1');
 select pg_temp.set(pg_temp.f('docW'), 'online_mode', '"instant"'), pg_temp.set(pg_temp.f('docW'), 'online_pick', '"exact_time"'),
        pg_temp.set(pg_temp.f('docW'), 'online_who', '"existing"'), pg_temp.set(pg_temp.f('docW'), 'online_share_pct', '100');
+-- Dr Hold: periods of 2 places, all of them open online.
+select pg_temp.set(pg_temp.f('docH'), 'policy', '"period"'), pg_temp.set(pg_temp.f('docH'), 'period_max', '2'),
+       pg_temp.set(pg_temp.f('docH'), 'online_mode', '"instant"'), pg_temp.set(pg_temp.f('docH'), 'online_pick', '"day_period"'),
+       pg_temp.set(pg_temp.f('docH'), 'online_share_pct', '100');
 
 insert into public.sites (id, org_id, subdomain, state, live_version) values
   (pg_temp.f('site'), pg_temp.f('org'), 'e24bk-test', 'live', 1);
@@ -73,12 +81,12 @@ create function pg_temp.n(p_doc text) returns bigint language sql as $$
 $$;
 
 -- 1-3 options
-select is(jsonb_array_length(public.site_booking_options('e24bk-test.bondxtech.com') -> 'doctors'), 4,
-  '1: the four doctors shown online are offered');
+select is(jsonb_array_length(public.site_booking_options('e24bk-test.bondxtech.com') -> 'doctors'), 5,
+  '1: the five doctors shown online are offered');
 select is((select x -> 'branches' -> 0 ->> 'pick' from jsonb_array_elements(public.site_booking_options('e24bk-test.bondxtech.com') -> 'doctors') x
             where x ->> 'id' = pg_temp.f('docT')::text), 'exact_time', '2: each doctor carries the effective pick');
 update public.doctors set shown_online = false where id = pg_temp.f('docW');
-select is(jsonb_array_length(public.site_booking_options('e24bk-test.bondxtech.com') -> 'doctors'), 3,
+select is(jsonb_array_length(public.site_booking_options('e24bk-test.bondxtech.com') -> 'doctors'), 4,
   '3: a doctor not shown online is not offered');
 update public.doctors set shown_online = true where id = pg_temp.f('docW');
 
@@ -132,6 +140,32 @@ select is(pg_temp.book('docW', '01000000210', 'idem-key-000000010', '{"time": "1
 -- 23 min notice: seven days of notice leave nothing three days ahead
 select pg_temp.set(pg_temp.f('docW'), 'online_min_notice_min', '10080');
 select is(jsonb_array_length(pg_temp.slots('docW') -> 'days'), 0, '23: nothing sooner than the minimum notice');
+
+-- 25-28 holds follow the requested rule (_appt_takes_place): one desk booking, then a website hold that counts as
+-- outside (nothing), online_share (only the online share) or capacity (a real place).
+insert into public.contacts (id, org_id, code, full_name, phone_e164) values
+  ('c0000000-0000-4000-8000-0000000000e1', pg_temp.f('org'), 'BK-1', 'Desk', '+201000000301'),
+  ('c0000000-0000-4000-8000-0000000000e2', pg_temp.f('org'), 'BK-2', 'Hold 1', '+201000000302'),
+  ('c0000000-0000-4000-8000-0000000000e3', pg_temp.f('org'), 'BK-3', 'Hold 2', '+201000000303');
+create function pg_temp.appt(p_id uuid, p_contact uuid, p_source text, p_status text, p_counts text) returns void
+language sql as $$
+  insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, status, booking_mode,
+                                   period_id, hold_counts, hold_expires_at)
+  select p_id, pg_temp.f('org'), pg_temp.f('branch'), pg_temp.f('docH'), p_contact, 'new', p_source, pg_temp.day(), p_status,
+         'period', p.id, p_counts, case when p_status = 'requested' then now() + interval '1 day' end
+    from public.doctor_periods p
+   where p.doctor_id = pg_temp.f('docH') and p.weekday = extract(isodow from pg_temp.day())::int
+$$;
+select pg_temp.appt('a0000000-0000-4000-8000-0000000000e1', 'c0000000-0000-4000-8000-0000000000e1', 'desk', 'booked', null);
+select pg_temp.appt('a0000000-0000-4000-8000-0000000000e2', 'c0000000-0000-4000-8000-0000000000e2', 'website', 'requested', 'outside');
+select is(jsonb_array_length(pg_temp.slots('docH') -> 'days'), 1, '25: an outside hold blocks nothing');
+update public.appointments set hold_counts = 'online_share' where id = 'a0000000-0000-4000-8000-0000000000e2';
+select is(jsonb_array_length(pg_temp.slots('docH') -> 'days'), 1, '26: an online_share hold takes no desk place');
+select pg_temp.appt('a0000000-0000-4000-8000-0000000000e3', 'c0000000-0000-4000-8000-0000000000e3', 'website', 'requested', 'online_share');
+select is(jsonb_array_length(pg_temp.slots('docH') -> 'days'), 0, '27: online_share holds use up the online share');
+update public.appointments set hold_counts = 'outside' where id = 'a0000000-0000-4000-8000-0000000000e3';
+update public.appointments set hold_counts = 'capacity' where id = 'a0000000-0000-4000-8000-0000000000e2';
+select is(jsonb_array_length(pg_temp.slots('docH') -> 'days'), 0, '28: a capacity hold takes a real place');
 
 -- 24 only the service role
 set local role anon;
