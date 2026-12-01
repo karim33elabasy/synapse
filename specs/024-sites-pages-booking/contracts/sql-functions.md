@@ -21,7 +21,7 @@ A refusal raises `not_allowed`, `needs_site`, `name_taken`, `name_reserved`, `na
 
 | Function | Does |
 |---|---|
-| `site_resolve(p_host)` → jsonb | `{slug, state, live_version, form, langs}` or null. Host must be `<subdomain>.bondxtech.com` |
+| `site_resolve(p_host)` → jsonb | `{slug, state, live_version, form, langs, vl, vo}` or null. Host must be `<subdomain>.bondxtech.com`. T070: `form` is `closed` when the month's views reach the view cap (`sites.view_cap`, else `platform_settings.sites.view_cap`, default 200,000); `vl` = views left (rounded down: by 1,000 above 10,000, by 100 above 1,000, else by 10; null = no cap), `vo` = over |
 | `site_form_submit(p_host, p_payload, p_ip_hash, p_ua)` → jsonb | see below |
 | `site_stats_add(p_rows)` | adds visit / form-open totals; rows name the host, never an org |
 
@@ -51,7 +51,7 @@ counted in `site_daily_stats.refused`, not stored.
 ## Platform functions (`is_platform_admin()`)
 
 `platform_sites()` → list for the console (with this month's visits, form opens and submissions against the cap);
-`platform_site_set(p_site, p_patch)` (`form_state`, `submission_cap`, `state`, `subdomain`, `reason`; a state change or
+`platform_site_set(p_site, p_patch)` (`form_state`, `submission_cap`, `view_cap` (T070), `state`, `subdomain`, `reason`; a state change or
 a new subdomain needs a reason of 3+ characters, `reason_required`; restoring a site with no live version puts it back
 to `draft`); `platform_site_reserved(p_name, p_on)`. Each writes `site_audit` and `platform_audit`. The console reaches
 them through the Edge Function `platform-admin` (`sites_list`, `site_set`, `site_reserved`).
@@ -65,7 +65,7 @@ the site named by the host, never a value from the client):
 |---|---|
 | `site_booking_options(p_host text)` → jsonb | `{ok, open, currency, doctors: [{id, name, title?, specialty?, branches: [{id, name, address?, mode, pick, confirm, ahead}], services: [{id, name, minutes, price?}]}]}`: active doctors shown online whose effective way (resolver + fit check, as `online_booking_settings`) is not `off` in a branch where they have periods; services shown online that the doctor offers (`doctor_services` include, or the whole specialty minus excludes); `price` only with `online_show_prices`. A closed form: `{ok: true, open: false, doctors: []}` |
 | `site_booking_slots(p_host, p_doctor uuid, p_branch uuid, p_item uuid, p_from date, p_to date)` → jsonb | `{ok, doctor_id, branch_id, mode, pick, days: [{date, periods?: [{id, starts, ends}], times?: ["HH:MM"]}]}`: only days with room. `day`: dates only; `day_period` / `queue_number`: the periods with room; `exact_time`: free start times on the grid (a period that books by place shows as a period). Range clipped to today … today + `online_ahead_days` and 31 days. Errors `{ok: false, code: not_found / closed / invalid / off}` |
-| `site_book(p_host, p_payload jsonb, p_ip_hash text, p_ua text)` → jsonb | `{ok: true, kind: booked / requested, confirm: instant / reception, code_fallback?, doctor_id, branch_id, day, time? / period? {starts, ends}, number?, est?}` or `{ok: false, code: invalid / limited / closed / taken / not_found}` |
+| `site_book(p_host, p_payload jsonb, p_ip_hash text, p_ua text)` → jsonb | `{ok: true, kind: booked / requested, confirm: instant / reception, code_fallback?, doctor_id, branch_id, day, time? / period? {starts, ends}, number?, est?}` or `{ok: false, code: invalid / limited / closed / taken / not_found}`. T070 F1: where the outcome depends on who the person is (`online_who` existing / new, or `online_no_show_limit` > 0, the default 2) every success is the same neutral answer `{ok, kind: requested, confirm: reception, neutral: true, ref, doctor_id, branch_id, day, time? / period?, urgent?, fee?}` (`ref`: 8 random hex characters, also in the task's `data.ref`; no number / est / code_fallback); the server still books the eligible person at once |
 
 What can be picked (one rule for slots and for the re-check in `site_book`, `_site_day_offer`): the doctor's schedule in
 force that day (a dated schedule covering it, else the regular week: visiting consultants offer only their dates);
@@ -195,3 +195,12 @@ hours, fewer than the cap of website urgent visits today); `_site_urgent_today` 
 appointment kind `urgent`, source `website`, today, that period, item = the urgent service (fee charged by the visit's
 normal rules), re-checked after the day lock; answer `{…, urgent: true, fee}`; task title "كشف مستعجل من الموقع",
 `data.urgent = true`; refusals as usual (`taken` when not offered).
+
+## Caps and alerts (T070 F2)
+
+Platform defaults in `platform_settings.sites`: `submission_cap` 1,000 and `view_cap` 200,000 per site per month, used
+where the site's own `submission_cap` / `view_cap` is null. `site_stats_add` checks the sites of each batch and writes one
+`platform_audit` row per site, kind (`views` / `submissions`), level and month: `site_cap_80`, `site_cap_100` (detail
+`{site_id, subdomain, kind, used, cap, month}`). `platform_sites` adds per site `view_cap`, `views_cap` (effective),
+`month_views`, `alerts` (this month's cap rows) and `default_view_cap`. Over the view cap the site stays up; the form and
+booking close (site_resolve `form`, and the Worker's own count); raising the cap reopens at the next refresh.

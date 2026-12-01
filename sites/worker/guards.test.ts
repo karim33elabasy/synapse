@@ -81,3 +81,12 @@ test("T070: the editor link's page slug is a plain slug only", async () => {
   for (const ok of ["privacy", "offer-2", "a"]) assert.ok(EDITOR_PAGE.test(ok), ok);
   for (const bad of ["", "../x", "a/b", "A", "x?y", "//evil.example", "%2e%2e", "a".repeat(41)]) assert.ok(!EDITOR_PAGE.test(bad), bad);
 });
+
+test("T070 F2: the view cap closes on the pointer flag or on this isolate's own count", async () => {
+  const { viewCapOver } = await import("./guards.ts");
+  assert.equal(viewCapOver(undefined, null, 10_000), false); // no cap
+  assert.equal(viewCapOver(true, 500, 0), true); // SQL says over
+  assert.equal(viewCapOver(false, 10, 9), false);
+  assert.equal(viewCapOver(false, 10, 10), true); // the local count used the views left
+  assert.equal(viewCapOver(false, 0, 0), true);
+});

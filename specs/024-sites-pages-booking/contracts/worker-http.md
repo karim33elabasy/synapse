@@ -14,10 +14,12 @@ reserved names answer 404 without touching KV or R2.
 
 | `GET /_api/booking/options` | `site_booking_options` through `sites-public`; edge cache 60 s per site and version; a closed form or a site not live: `{ok: true, open: false, doctors: []}` |
 | `GET /_api/booking/slots?doctor=&branch=&service=&from=&to=` | `site_booking_slots`; ids and dates checked by pattern first, `from` / `to` within yesterday … 120 days ahead (`400 invalid`); edge cache 15 s per site and query |
-| `POST /_api/booking/book` | JSON ≤ 4 KB, `Origin` = the site. Same order as the form: size, origin, site live and form open, honeypot (`website`) and `elapsed_ms` (else a silent neutral answer), Turnstile token (always), IP limit; then `site_book` (phone, site, monthly cap and the rest in SQL). Never cached. Answers the neutral result `{ok, kind, confirm, code_fallback?, doctor_id, branch_id, day, time? / period?, number?, est?}` or `{ok: false, code}` (`taken`, `invalid`, `closed`, `limited` 429, `origin` 403) |
+| `POST /_api/booking/book` | JSON ≤ 4 KB, `Origin` = the site. Same order as the form: size, origin, site live and form open, honeypot (`website`) and `elapsed_ms` (else a silent neutral answer), Turnstile token (always), IP limit; then `site_book` (phone, site, monthly cap and the rest in SQL). Never cached. Answers the neutral result `{ok, kind, confirm, code_fallback?, doctor_id, branch_id, day, time? / period?, number?, est?, neutral?, ref?}` (T070 F1: where the outcome depends on who the person is, the same `{kind: requested, confirm: reception, neutral: true, ref}` for everyone) or `{ok: false, code}` (`taken`, `invalid`, `closed`, `limited` 429, `origin` 403) |
 
 The two reads refuse a browser request marked `Sec-Fetch-Site: cross-site` (403) and allow 60 per minute per IP and
-data centre (rate-limit binding `READ_LIMIT`, shared by the data centre's isolates; `/q/<code>.svg` and `/_api/wa-code`
+data centre. T070 F2: over the monthly view cap (pointer `vo`, or `vl` used up by the isolate's own visit count) the
+form and booking answer `closed` (`/_api/state` → `form: closed`), pages are still served, and `/media/*` answers 404 to
+obvious bots (`BOT` user agents) (rate-limit binding `READ_LIMIT`, shared by the data centre's isolates; `/q/<code>.svg` and `/_api/wa-code`
 use it too). Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
 
 ## Member (`Authorization: Bearer <member JWT>`; CORS for the app only)

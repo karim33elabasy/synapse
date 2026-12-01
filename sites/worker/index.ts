@@ -27,6 +27,7 @@ import {
   siteLabel,
   slotsQuery,
   splitPage,
+  viewCapOver,
 } from "./guards.ts";
 import { editorRoutes, serveMedia } from "./editor_routes.ts";
 
@@ -81,6 +82,10 @@ interface Pointer {
   px?: string | null;
   /** US6: page A slug → variant B slug of the live version (A / B split). */
   ab?: Record<string, string>;
+  /** T070 F2: page views left this month under the view cap (rounded down by SQL); null / absent = no cap. */
+  vl?: number | null;
+  /** T070 F2: the month's views reached the cap (the site stays up; the form and booking close). */
+  vo?: boolean;
   at: number;
 }
 
@@ -191,14 +196,17 @@ function maybeRefresh(env: Env, ctx: Ctx, host: string, label: string, current: 
     const next = pointerOf(data.site);
     const same = current && current.v === next.v && current.state === next.state && current.form === next.form &&
       current.langs.join() === next.langs.join() && (current.px ?? null) === next.px &&
-      JSON.stringify(current.ab ?? {}) === JSON.stringify(next.ab);
+      JSON.stringify(current.ab ?? {}) === JSON.stringify(next.ab) && (current.vl ?? null) === next.vl &&
+      (current.vo ?? false) === next.vo;
     if (!same) await writePointer(env, label, next);
   })().catch(() => {}));
 }
 
 /** `site_resolve`'s answer → the pointer (px only as digits, ab only as slugs). */
-function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab: Record<string, string> } {
-  const s = (site ?? {}) as { state?: string; live_version?: number | null; form?: string; langs?: string[]; px?: unknown; ab?: unknown };
+function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab: Record<string, string>; vl: number | null; vo: boolean } {
+  const s = (site ?? {}) as {
+    state?: string; live_version?: number | null; form?: string; langs?: string[]; px?: unknown; ab?: unknown; vl?: unknown; vo?: unknown;
+  };
   const ab: Record<string, string> = {};
   if (s.ab && typeof s.ab === "object" && !Array.isArray(s.ab)) {
     for (const [a, b] of Object.entries(s.ab as Record<string, unknown>)) {
@@ -212,7 +220,31 @@ function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab
     langs: Array.isArray(s.langs) ? s.langs.filter((x) => typeof x === "string") : ["ar"],
     px: typeof s.px === "string" && META_PIXEL_ID.test(s.px) ? s.px : null,
     ab,
+    vl: typeof s.vl === "number" && Number.isFinite(s.vl) && s.vl >= 0 ? Math.floor(s.vl) : null,
+    vo: s.vo === true,
   };
+}
+
+// ------------------------------------------------------------------------------------------------ view cap (T070 F2)
+// Page views this isolate counted since the pointer's `vl` last changed. Over the cap the site stays up (static pages,
+// edge-cached); the form and booking close and `/media/*` is not served to obvious bots. SQL closes the form too at
+// the next pointer refresh (site_resolve), so the cap holds across isolates within about a minute.
+const localViews = new Map<string, { vl: number; n: number }>();
+
+function noteView(label: string, p: Pointer): void {
+  if (typeof p.vl !== "number") return;
+  const m = localViews.get(label);
+  if (!m || m.vl !== p.vl) {
+    if (localViews.size > 5000) localViews.clear();
+    localViews.set(label, { vl: p.vl, n: 1 });
+  } else m.n++;
+}
+
+/** Whether the site is over its monthly view cap (pointer flag, or this isolate's own count since the pointer). */
+function overViewCap(label: string, p: Pointer | null): boolean {
+  if (!p) return false;
+  const m = localViews.get(label);
+  return viewCapOver(p.vo, p.vl, m && m.vl === p.vl ? m.n : 0);
 }
 
 /** After a publish or rollback: the full pointer from `site_resolve` (pixel, A / B), else the one the commit gave. */
@@ -299,7 +331,10 @@ async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: 
   const isHtml = out.type.startsWith("text/html");
   if (isHtml && out.status === 200 && req.method === "GET" && !isPrefetch(req) && !BOT.test(req.headers.get("user-agent") ?? "")) {
     const slug = pageSlug(path, p.langs);
-    if (slug !== null) count(env, ctx, host, slug, "visits"); // B's own slug when B was served: visits per variant
+    if (slug !== null) {
+      count(env, ctx, host, slug, "visits"); // B's own slug when B was served: visits per variant
+      noteView(label, p);
+    }
   }
   // `x-sites-cache`: whether the edge cache answered (hit) or R2 did (miss); nothing else about the request.
   const extra: Record<string, string> = {
@@ -402,7 +437,7 @@ async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: s
   if (req.method !== "GET") return notFound();
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
-  const open = !!p && p.state === "live" && p.form === "open";
+  const open = !!p && p.state === "live" && p.form === "open" && !overViewCap(label, p);
   if (open && !BOT.test(req.headers.get("user-agent") ?? "")) {
     try {
       const ref = new URL(req.headers.get("referer") ?? "");
@@ -423,7 +458,7 @@ async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: st
   if (!sameOrigin(req.headers.get("origin"), host)) return json(403, { ok: false, code: "origin" }); // 2. origin
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
-  if (!p || p.state !== "live" || p.form !== "open") return json(200, { ok: false, code: "closed" });
+  if (!p || p.state !== "live" || p.form !== "open" || overViewCap(label, p)) return json(200, { ok: false, code: "closed" });
   const minSeconds = Number(env.MIN_SECONDS ?? "3") || 3;
   const c = checkForm(raw, minSeconds); // 3. honeypot, 4. time, schema
   if (c.kind === "silent") return json(200, { ok: true });
@@ -486,7 +521,7 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
   if (crossSite(req.headers.get("sec-fetch-site"))) return json(403, { ok: false, code: "origin" });
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
-  const open = !!p && p.state === "live" && p.form === "open";
+  const open = !!p && p.state === "live" && p.form === "open" && !overViewCap(label, p);
   const ip = req.headers.get("cf-connecting-ip") ?? "";
   const ipHash = (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32);
 
@@ -526,7 +561,9 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
     ua: (req.headers.get("user-agent") ?? "").slice(0, 200),
   });
   if (data.ok === true) {
-    const keep = ["ok", "kind", "confirm", "code_fallback", "doctor_id", "branch_id", "day", "time", "period", "number", "est", "urgent", "fee"];
+    // T070 F1: `neutral` + `ref` = the same answer for every visitor where the outcome depends on who they are.
+    const keep = ["ok", "kind", "confirm", "code_fallback", "doctor_id", "branch_id", "day", "time", "period", "number", "est", "urgent", "fee",
+      "neutral", "ref"];
     return json(200, Object.fromEntries(Object.entries(data).filter(([k]) => keep.includes(k))));
   }
   const code = typeof data.code === "string" ? data.code : "error";
@@ -779,6 +816,8 @@ export default {
       if (path.startsWith("/_admin/")) return await admin(req, env, path);
       if (path.startsWith("/media/")) {
         const p = await readPointer(env, label);
+        // Over the monthly view cap, images are not served to obvious bots (people still see the whole page).
+        if (overViewCap(label, p) && BOT.test(req.headers.get("user-agent") ?? "")) return notFound();
         return (await serveMedia(req, env, label, path, p?.state ?? null, (x) => ctx.waitUntil(x.catch(() => {})))) ?? notFound();
       }
       if (path === "/_api/state") return await apiState(req, env, ctx, host, label);

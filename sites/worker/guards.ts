@@ -290,3 +290,14 @@ export function splitPage(path: string, langs: string[], ab: Record<string, stri
   const prefix = lang === langs[0] ? "/" : `/${lang}/`;
   return { path: `${prefix}${b}/`, variant, setCookie };
 }
+
+// ------------------------------------------------------------------------------------------------ view cap (T070 F2)
+/**
+ * Over the monthly view cap: the pointer says so (`vo`), or the views left at the pointer's last refresh (`vl`, null =
+ * no cap) are used up by this isolate's own count since then (`localN`).
+ */
+export function viewCapOver(vo: boolean | undefined, vl: number | null | undefined, localN: number): boolean {
+  if (vo === true) return true;
+  if (typeof vl !== "number") return false;
+  return vl - localN <= 0;
+}

@@ -7,13 +7,21 @@
 --   17-19  urgent visit: the daily cap holds under the lock, the third visitor is refused
 --   20-23  T070 surface: no public grant on any site_* table or function except the three Worker doors, which refuse
 --          a caller without the Worker secret; site_book refuses an org_id smuggled in the payload
+--   24-29  T070 F1: where the outcome depends on who the person is (online_who, the no-show rule) a known patient and an
+--          unknown phone get byte-identical answers apart from the random `ref`; the server still books / requests
+--          correctly; with who = all and the no-show rule off the instant answer is unchanged
+--   30-35  T070 F2: default caps (1,000 submissions, 200,000 views), the view cap closes the form (site stays live),
+--          80 % / 100 % alerts once per month, raising the cap reopens
+-- Includes the two T070 migrations so the file runs before they are applied.
 -- Concurrency note: the tooling runs one session (MCP execute_sql; dblink cannot connect back without a password), so
 -- the lock is proven by ordering: the lock is in pg_locks after site_book returns (held to the end of the transaction),
 -- capacity is read only after it is taken (a second session asking for the same key would wait), and the sequential
 -- outcomes below are what the second session sees once the first commits.
 -- Run: python3 tool/pgtap_wrap.py supabase/tests/024_sites_security.test.sql (expected: an ERROR starting with "TAP").
 begin;
-select plan(23);
+select plan(35);
+--@include supabase/migrations/20270325010000_sites_sec_neutral_answer.sql org=null
+--@include supabase/migrations/20270325010100_sites_sec_caps.sql org=null
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 create function pg_temp.f(p text) returns uuid language sql as $$ select v from fx where k = p $$;
@@ -94,7 +102,7 @@ $$;
 
 -- 1-4 the last place ------------------------------------------------------------------------------------------------
 select pg_temp.period_doc('docL', 2, 'instant', 100);
-select pg_temp.set('docL', 'online_confirm', '"instant"');
+select pg_temp.set('docL', 'online_confirm', '"instant"'), pg_temp.set('docL', 'online_no_show_limit', '0');
 select is(pg_temp.book('docL', '01000000501', 'sec-key-0000000001', pg_temp.period('docL')) ->> 'kind', 'booked',
   '1: the first visitor books one of the two places');
 select ok(pg_temp.lock_held('docL'),
@@ -195,6 +203,78 @@ select is((select string_agg(distinct x.org_id::text || '/' || x.site_id::text, 
             where x.answers ->> 'phone' like '%1000000571'),
           pg_temp.f('org')::text || '/' || pg_temp.f('site')::text,
   '23: an org_id / site_id in the payload is ignored (the site comes from the host)');
+
+-- 24-29 F1: the neutral answer ----------------------------------------------------------------------------------------
+create temp table res (k text primary key, v jsonb);
+-- online_who = existing (no-show rule off): a patient is booked, a stranger becomes a request.
+select pg_temp.period_doc('docN', 4, 'instant', 100);
+select pg_temp.set('docN', 'online_confirm', '"instant"'), pg_temp.set('docN', 'online_who', '"existing"'),
+       pg_temp.set('docN', 'online_no_show_limit', '0');
+insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle) values
+  ('c0000000-0000-4000-8000-0000000006a1', pg_temp.f('org'), 'SC-601', 'Patient', '+201000000601', 'active');
+insert into res select 'patient', pg_temp.book('docN', '01000000601', 'sec-key-0000000601', pg_temp.period('docN'));
+insert into res select 'stranger', pg_temp.book('docN', '01000000602', 'sec-key-0000000602', pg_temp.period('docN'));
+select is(((select v from res where k = 'patient') - 'ref')::text, ((select v from res where k = 'stranger') - 'ref')::text,
+  '24: online_who: the patient''s and the stranger''s answers are byte-identical apart from ref');
+select ok((select v ->> 'ref' from res where k = 'patient') ~ '^[0-9A-F]{8}$'
+          and (select v ->> 'ref' from res where k = 'patient') <> (select v ->> 'ref' from res where k = 'stranger'),
+  '25: ref is a random 8-character reference, different per booking');
+select is((select v - 'ref' from res where k = 'patient') ?| array['number', 'est', 'code_fallback'], false,
+  '26: the neutral answer carries no queue number, estimate or code fallback');
+select is((select string_agg(x.full_name || ':' || coalesce(a.status, 'none'), ',' order by x.full_name)
+             from public.contacts x left join public.appointments a on a.contact_id = x.id and a.doctor_id = pg_temp.f('docN')
+            where x.org_id = pg_temp.f('org') and x.phone_e164 in ('+201000000601', '+201000000602')),
+  'Patient:booked,Visitor:requested',
+  '27: server side unchanged: the patient is booked at once, the stranger holds a request');
+-- The no-show rule (limit 2, the default) with online_who = all: two no-shows make a request, a clean phone books.
+select pg_temp.period_doc('docX', 4, 'instant', 100);
+select pg_temp.set('docX', 'online_confirm', '"instant"');
+insert into public.contacts (id, org_id, code, full_name, phone_e164) values
+  ('c0000000-0000-4000-8000-0000000006b1', pg_temp.f('org'), 'SC-611', 'No-show', '+201000000611');
+insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, status, booking_mode, period_id)
+select gen_random_uuid(), pg_temp.f('org'), pg_temp.f('branch'), pg_temp.f('docX'), 'c0000000-0000-4000-8000-0000000006b1',
+       'new', 'desk', (now() at time zone 'Africa/Cairo')::date - d, 'no_show', 'period',
+       (select p.id from public.doctor_periods p where p.doctor_id = pg_temp.f('docX')
+         and p.weekday = extract(isodow from (now() at time zone 'Africa/Cairo')::date - d)::int)
+  from (values (10), (20)) v(d);
+insert into res select 'noshow', pg_temp.book('docX', '01000000611', 'sec-key-0000000611', pg_temp.period('docX'));
+insert into res select 'clean', pg_temp.book('docX', '01000000612', 'sec-key-0000000612', pg_temp.period('docX'));
+select is(((select v from res where k = 'noshow') - 'ref')::text, ((select v from res where k = 'clean') - 'ref')::text,
+  '28: no-show rule: the answers of a person with no-shows and of a clean phone are identical apart from ref');
+-- who = all, no-show rule off: the instant answer stays.
+select pg_temp.period_doc('docI', 4, 'instant', 100);
+select pg_temp.set('docI', 'online_confirm', '"instant"'), pg_temp.set('docI', 'online_no_show_limit', '0');
+select is((select (r ->> 'kind') || '/' || (r ? 'neutral')::text || '/' || (r ->> 'confirm')
+             from (select pg_temp.book('docI', '01000000621', 'sec-key-0000000621', pg_temp.period('docI')) r) x),
+  'booked/false/instant', '29: who = all and the no-show rule off: the instant confirmation is unchanged');
+
+-- 30-35 F2: caps ----------------------------------------------------------------------------------------------------
+select is((public._site_settings() ->> 'submission_cap') || '/' || (public._site_settings() ->> 'view_cap') || '/'
+          || public._site_view_cap(pg_temp.f('site')), '1000/200000/200000',
+  '30: platform defaults 1,000 submissions and 200,000 views apply where the site has no cap of its own');
+update public.sites set view_cap = 10 where id = pg_temp.f('site');
+create function pg_temp.views(p_n int) returns int language sql as $$
+  select public.site_stats_add(jsonb_build_array(jsonb_build_object('host', 'e24sec-test.bondxtech.com', 'page', '',
+    'day', current_date::text, 'visits', p_n, 'form_opens', 0)))
+$$;
+select pg_temp.views(7);
+select is((select public.site_resolve('e24sec-test.bondxtech.com') ->> 'form') || '/' ||
+          (select count(*) from public.platform_audit where action like 'site_cap_%' and detail ->> 'site_id' = pg_temp.f('site')::text),
+  'open/0', '31: at 70 % the form is open and no alert');
+select pg_temp.views(1);
+select is((select string_agg(action || ':' || (detail ->> 'kind'), ',') from public.platform_audit
+            where action like 'site_cap_%' and detail ->> 'site_id' = pg_temp.f('site')::text), 'site_cap_80:views',
+  '32: at 80 % one alert for the views');
+select pg_temp.views(2), pg_temp.views(1);
+select is((select (r ->> 'state') || '/' || (r ->> 'form') || '/' || (r ->> 'vo') || '/' || (r ->> 'vl')
+            from (select public.site_resolve('e24sec-test.bondxtech.com') r) x),
+  'live/closed/true/0', '33: over the view cap the site stays live, the form and booking close');
+select is((select count(*) from public.platform_audit where action like 'site_cap_%'
+            and detail ->> 'site_id' = pg_temp.f('site')::text), 2::bigint,
+  '34: one 80 % and one 100 % alert per month, not one per batch');
+update public.sites set view_cap = 1000 where id = pg_temp.f('site');
+select is(public.site_resolve('e24sec-test.bondxtech.com') ->> 'form', 'open',
+  '35: raising the cap reopens the form (nothing stored to undo)');
 
 select * from finish();
 rollback;
