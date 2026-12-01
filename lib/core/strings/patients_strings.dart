@@ -412,4 +412,7 @@ abstract class PatientsStrings {
   static const String phoneCountrySearch = 'patients.phone_country.search';
   static const String phoneCountryDefault = 'patients.phone_country.default';
   static const String phoneCountryNone = 'patients.phone_country.none';
+  static const String tlRequested = 'patients.timeline.t_requested';
+  static const String tlRequestDeclined = 'patients.timeline.t_request_declined';
+  static const String tlRequestExpired = 'patients.timeline.t_request_expired';
 }

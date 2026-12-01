@@ -365,7 +365,10 @@
       "from_code": "from {}",
       "start": "Start of record",
       "error": "Could not load the history.",
-      "t_message_outcome": "Call after messages: {}"
+      "t_message_outcome": "Call after messages: {}",
+      "t_requested": "Website request",
+      "t_request_declined": "Request declined",
+      "t_request_expired": "Request expired"
     },
     "merge": {
       "title": "Merge patients",
@@ -2428,7 +2431,8 @@
       "in_room": "In the room",
       "done": "Done",
       "no_show": "Didn't come",
-      "cancelled": "Cancelled"
+      "cancelled": "Cancelled",
+      "requested": "Website request · waiting to confirm"
     },
     "reasons": {
       "move": {
@@ -2738,7 +2742,16 @@
       "money": "Money",
       "invoiced": "Invoiced {}",
       "paid": "Paid {}",
-      "owed": "Still owed {}"
+      "owed": "Still owed {}",
+      "requested": "Website request",
+      "request_confirmed": "Request confirmed",
+      "request_declined": "Request declined",
+      "request_expired": "Request expired"
+    },
+    "request": {
+      "not_held": "This request was already answered. Refresh and look again.",
+      "confirmed": "Request confirmed: it is a booking now",
+      "declined": "Request declined: the place is free"
     }
   },
   "queue": {

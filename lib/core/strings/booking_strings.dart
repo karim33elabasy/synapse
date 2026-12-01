@@ -330,4 +330,12 @@ abstract class BookingStrings {
   static const String storyInvoiced = 'booking.story.invoiced';
   static const String storyPaid = 'booking.story.paid';
   static const String storyOwed = 'booking.story.owed';
+  static const String statusRequested = 'booking.status.requested';
+  static const String requestNotHeld = 'booking.request.not_held';
+  static const String requestConfirmed = 'booking.request.confirmed';
+  static const String requestDeclined = 'booking.request.declined';
+  static const String storyRequested = 'booking.story.requested';
+  static const String storyRequestConfirmed = 'booking.story.request_confirmed';
+  static const String storyRequestDeclined = 'booking.story.request_declined';
+  static const String storyRequestExpired = 'booking.story.request_expired';
 }

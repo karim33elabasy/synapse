@@ -7490,3 +7490,14 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `permissions.booking.online_settings.hint` | اختيار المرضى بيحجزوا إزاي من الموقع: الطريقة والأماكن والطلبات. | Choose how patients book from the website: the way, places and requests. |
 | `desk.web_request.held` | ماسك مكان: {} | Holds a place: {} |
 | `desk.web_request.confirm` | تأكيد | Confirm |
+| `booking.status.requested` | طلب من الموقع · مستني تأكيد | Website request · waiting to confirm |
+| `booking.request.not_held` | الطلب ده اتردّ عليه خلاص. حدّث الصفحة وبص تاني. | This request was already answered. Refresh and look again. |
+| `booking.request.confirmed` | الطلب اتأكد وبقى حجز | Request confirmed: it is a booking now |
+| `booking.request.declined` | الطلب اترفض والمكان فضي | Request declined: the place is free |
+| `booking.story.requested` | طلب من الموقع | Website request |
+| `booking.story.request_confirmed` | الطلب اتأكد | Request confirmed |
+| `booking.story.request_declined` | الطلب اترفض | Request declined |
+| `booking.story.request_expired` | الطلب انتهى | Request expired |
+| `patients.timeline.t_requested` | طلب من الموقع | Website request |
+| `patients.timeline.t_request_declined` | الطلب اترفض | Request declined |
+| `patients.timeline.t_request_expired` | الطلب انتهى | Request expired |

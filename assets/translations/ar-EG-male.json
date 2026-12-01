@@ -365,7 +365,10 @@
       "from_code": "من {}",
       "start": "بداية الملف",
       "error": "مقدرناش نحمّل السجل.",
-      "t_message_outcome": "مكالمة بعد الرسايل: {}"
+      "t_message_outcome": "مكالمة بعد الرسايل: {}",
+      "t_requested": "طلب من الموقع",
+      "t_request_declined": "الطلب اترفض",
+      "t_request_expired": "الطلب انتهى"
     },
     "merge": {
       "title": "دمج المرضى",
@@ -2428,7 +2431,8 @@
       "in_room": "جوه عند الدكتور",
       "done": "خلص",
       "no_show": "مجاش",
-      "cancelled": "اتلغى"
+      "cancelled": "اتلغى",
+      "requested": "طلب من الموقع · مستني تأكيد"
     },
     "reasons": {
       "move": {
@@ -2738,7 +2742,16 @@
       "money": "الفلوس",
       "invoiced": "الفاتورة {}",
       "paid": "اتدفع {}",
-      "owed": "باقي عليه {}"
+      "owed": "باقي عليه {}",
+      "requested": "طلب من الموقع",
+      "request_confirmed": "الطلب اتأكد",
+      "request_declined": "الطلب اترفض",
+      "request_expired": "الطلب انتهى"
+    },
+    "request": {
+      "not_held": "الطلب ده اتردّ عليه خلاص. حدّث الصفحة وبص تاني.",
+      "confirmed": "الطلب اتأكد وبقى حجز",
+      "declined": "الطلب اترفض والمكان فضي"
     }
   },
   "queue": {
