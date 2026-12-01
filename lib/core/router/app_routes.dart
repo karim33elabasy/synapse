@@ -117,6 +117,9 @@ abstract class AppRoutes {
 
   /// Settings › Messages: the WhatsApp connection, the reply limits and my own notices (specs/016).
   static const String messagesSettings = '/settings/messages';
+
+  /// Settings › Websites: the clinic's website, its address, languages, Preview, Publish and versions (specs/024).
+  static const String sitesSettings = '/settings/sites';
   static const String tagsSettings = '/settings/tags';
   static const String temperatureSettings = '/settings/temperature';
 

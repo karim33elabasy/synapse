@@ -16,12 +16,13 @@ import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
+import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 
 /// Who may see an entry; the same permissions the Settings home checks.
-enum SettingsSearchAccess { everyone, clinic, staff, review, audit, booking, expenses, tags }
+enum SettingsSearchAccess { everyone, clinic, staff, review, audit, booking, expenses, tags, sites }
 
 /// The anchors (option ids) on the settings pages. A page wraps the option in
 /// `SettingsAnchor(id: SettingsAnchors.x, ...)`.
@@ -273,6 +274,13 @@ abstract class SettingsSearchIndex {
       labelKey: InboxStrings.settingsTitle,
       access: SettingsSearchAccess.clinic,
       keywords: <String>['رسائل', 'رسايل', 'واتساب', 'whatsapp', 'messages'],
+    ),
+    SettingsSearchEntry(
+      id: 'sites',
+      route: AppRoutes.sitesSettings,
+      labelKey: SitesStrings.title,
+      access: SettingsSearchAccess.sites,
+      keywords: <String>['موقع', 'مواقع', 'صفحة', 'نشر', 'website', 'site', 'publish', 'landing'],
     ),
     SettingsSearchEntry(
       id: 'review',

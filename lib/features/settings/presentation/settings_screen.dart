@@ -19,6 +19,7 @@ import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
+import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -41,6 +42,7 @@ class SettingsScreen extends StatelessWidget {
     this.canTags = false,
     this.canMessagingRules = false,
     this.canAds = false,
+    this.canSites = false,
     super.key,
   });
 
@@ -71,6 +73,9 @@ class SettingsScreen extends StatelessWidget {
 
   /// Settings › Ads: `settings.clinic` or `reports.money_ads` (specs/018).
   final bool canAds;
+
+  /// Settings › Websites: `sites.view` (specs/024).
+  final bool canSites;
 
   @override
   Widget build(BuildContext context) {
@@ -175,6 +180,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.chat, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.messagesSettings),
+                        ),
+                      if (canSites)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_sites'),
+                          title: SitesStrings.title.tr(),
+                          description: SitesStrings.homeDesc.tr(),
+                          leading: const Icon(AppIcons.language, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.sitesSettings),
                         ),
                       if (canMessagingRules)
                         AppListTile(

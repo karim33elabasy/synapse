@@ -1,0 +1,224 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException, SupabaseClient;
+import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
+import 'package:synapse/features/sites/domain/sites_config.dart';
+
+/// The online part of Settings › Websites, made with the working member's own session: the member
+/// functions of the database (`site_get`, `site_create`, ...) and the Worker's admin API
+/// (`POST https://<subdomain>.<root domain>/_admin/{preview|publish|rollback}` with the member's access
+/// token). Every method throws; no connection or a long wait reads as [NeedsInternetException], a refusal as
+/// a [Failure] with its short code.
+abstract class SitesRemote {
+  /// `site_get`.
+  Future<Map<String, dynamic>> get({required String memberId, required String orgId});
+
+  /// `site_templates_list`.
+  Future<List<Map<String, dynamic>>> templates({required String memberId});
+
+  /// `site_create`.
+  Future<void> create({
+    required String memberId,
+    required String orgId,
+    required String subdomain,
+    required String template,
+  });
+
+  /// `site_set_languages`.
+  Future<void> setLanguages({
+    required String memberId,
+    required String orgId,
+    required String defaultLang,
+    required List<String> extra,
+  });
+
+  /// `site_apply_template`.
+  Future<void> applyTemplate({
+    required String memberId,
+    required String orgId,
+    required String template,
+  });
+
+  /// `POST /_admin/<action>`; [number] is the version of a rollback. Answers the Worker's JSON.
+  Future<Map<String, dynamic>> admin({
+    required String memberId,
+    required String orgId,
+    required String subdomain,
+    required String action,
+    int? number,
+  });
+}
+
+class SupabaseSitesRemote implements SitesRemote {
+  const SupabaseSitesRemote({required this.pool});
+
+  /// Publishing renders every page and writes the files: it may take a while.
+  static const Duration timeout = Duration(seconds: 60);
+  static const Duration rpcTimeout = Duration(seconds: 20);
+
+  final MemberSessionPool pool;
+
+  SupabaseClient _client(String memberId) {
+    final SupabaseClient? c = pool.clientFor(memberId);
+    if (c == null) {
+      throw const NoActiveMemberException();
+    }
+    return c;
+  }
+
+  /// Network trouble of any kind is "needs the internet"; a refusal of a function keeps its short code.
+  static Never _rethrow(Object e) {
+    if (e is Failure) {
+      throw e;
+    }
+    if (e is PostgrestException) {
+      final String code = e.message.trim();
+      if (code == 'not_allowed') {
+        throw const NotAllowedFailure();
+      }
+      throw SitesFailure.addressOf(code) ?? SitesFailure.of(code);
+    }
+    final String type = e.runtimeType.toString();
+    if (e is SocketException ||
+        e is HttpException ||
+        e is TimeoutException ||
+        type == 'ClientException' ||
+        type == 'HandshakeException' ||
+        type == 'TlsException' ||
+        type == 'AuthRetryableFetchException') {
+      throw const NeedsInternetException();
+    }
+    throw e;
+  }
+
+  Future<T> _rpc<T>(String memberId, String fn, Map<String, dynamic> params) async {
+    try {
+      final Object? data = await _client(memberId).rpc(fn, params: params).timeout(rpcTimeout);
+      return data as T;
+    } on Object catch (e) {
+      _rethrow(e);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> get({required String memberId, required String orgId}) async {
+    final Object? data = await _rpc<Object?>(memberId, 'site_get', <String, dynamic>{
+      'p_org': orgId,
+    });
+    return data is Map<String, dynamic> ? data : <String, dynamic>{};
+  }
+
+  @override
+  Future<List<Map<String, dynamic>>> templates({required String memberId}) async {
+    final Object? data = await _rpc<Object?>(memberId, 'site_templates_list', <String, dynamic>{});
+    return data is List
+        ? data.whereType<Map<String, dynamic>>().toList()
+        : <Map<String, dynamic>>[];
+  }
+
+  @override
+  Future<void> create({
+    required String memberId,
+    required String orgId,
+    required String subdomain,
+    required String template,
+  }) async {
+    await _rpc<Object?>(memberId, 'site_create', <String, dynamic>{
+      'p_org': orgId,
+      'p_subdomain': subdomain,
+      'p_template': template,
+    });
+  }
+
+  @override
+  Future<void> setLanguages({
+    required String memberId,
+    required String orgId,
+    required String defaultLang,
+    required List<String> extra,
+  }) async {
+    await _rpc<Object?>(memberId, 'site_set_languages', <String, dynamic>{
+      'p_org': orgId,
+      'p_default': defaultLang,
+      'p_extra': extra,
+    });
+  }
+
+  @override
+  Future<void> applyTemplate({
+    required String memberId,
+    required String orgId,
+    required String template,
+  }) async {
+    await _rpc<Object?>(memberId, 'site_apply_template', <String, dynamic>{
+      'p_org': orgId,
+      'p_template': template,
+    });
+  }
+
+  @override
+  Future<Map<String, dynamic>> admin({
+    required String memberId,
+    required String orgId,
+    required String subdomain,
+    required String action,
+    int? number,
+  }) async {
+    final String? token = _client(memberId).auth.currentSession?.accessToken;
+    if (token == null) {
+      throw SitesFailure.of('unauthorized');
+    }
+    final HttpClient http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    try {
+      final HttpClientRequest req = await http
+          .postUrl(SitesConfig.admin(subdomain, action))
+          .timeout(timeout);
+      req.headers
+        ..set(HttpHeaders.authorizationHeader, 'Bearer $token')
+        ..set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8')
+        ..set(HttpHeaders.acceptHeader, 'application/json');
+      req.add(utf8.encode(jsonEncode(<String, Object?>{'org_id': orgId, 'number': ?number})));
+      final HttpClientResponse res = await req.close().timeout(timeout);
+      final String text = await res.transform(utf8.decoder).join().timeout(timeout);
+      return _answer(res.statusCode, text);
+    } on Object catch (e) {
+      _rethrow(e);
+    } finally {
+      http.close(force: true);
+    }
+  }
+
+  /// A 2xx body, or the Worker's refusal as a [Failure] (`{code}` with its status).
+  static Map<String, dynamic> _answer(int status, String text) {
+    Object? body;
+    try {
+      body = text.isEmpty ? null : jsonDecode(text);
+    } on FormatException {
+      body = null;
+    }
+    final Map<String, dynamic> map = body is Map<String, dynamic> ? body : <String, dynamic>{};
+    if (status >= 200 && status < 300) {
+      return map;
+    }
+    final Object? c = map['code'];
+    final String code = c is String
+        ? c
+        : switch (status) {
+            401 => 'unauthorized',
+            403 => 'not_allowed',
+            404 => 'not_found',
+            409 => 'version_conflict',
+            413 => 'too_large',
+            422 => 'invalid_site',
+            _ => 'server_error',
+          };
+    if (code == 'not_allowed') {
+      throw const NotAllowedFailure();
+    }
+    throw SitesFailure.of(code);
+  }
+}

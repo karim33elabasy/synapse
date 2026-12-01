@@ -56,6 +56,7 @@ import 'package:synapse/core/router/inbox_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/reports_routes.dart';
+import 'package:synapse/core/router/sites_routes.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -791,6 +792,7 @@ abstract class AppRouter {
             // Before `/reports/:id`, which would take `ad-to-cash` or `growth` as a report id.
             ...adToCashRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...growthRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
+            ...sitesRoutes(lock: lock, page: _page, can: _can, member: _currentMember),
             ...growthWeeklyRoutes(lock: lock, page: _page, can: _can),
             GoRoute(
               path: AppRoutes.reportPage,
@@ -967,6 +969,7 @@ abstract class AppRouter {
                           (!getIt.isRegistered<AppConfigWatcher>() ||
                               getIt<AppConfigWatcher>().value.isOn(AppConfig.engine)),
                       canAds: lock && canOpenAdsSettings((Permission p) => _can(c, p)),
+                      canSites: lock && SitesRoutes.listed((Permission p) => _can(c, p)),
                     );
                   },
                 ),

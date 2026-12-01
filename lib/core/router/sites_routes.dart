@@ -1,0 +1,67 @@
+import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
+import 'package:synapse/features/sites/presentation/manager/sites_cubit.dart';
+import 'package:synapse/features/sites/presentation/sites_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+/// Who sees Settings › Websites: `sites.view` (specs/024). Editing, publishing and rolling back need
+/// `sites.edit` and `sites.publish`; the use cases and the server check them again.
+abstract final class SitesRoutes {
+  static bool canOpen(bool Function(Permission p) can) => can(Permission.sitesView);
+
+  /// Whether the Settings home lists Websites.
+  static bool listed(bool Function(Permission p) can) =>
+      getIt.isRegistered<LoadSiteUsecase>() && canOpen(can);
+}
+
+Future<bool> _openInBrowser(Uri url) async {
+  try {
+    return await launchUrl(url, mode: LaunchMode.externalApplication);
+  } on Object {
+    return false;
+  }
+}
+
+/// `/settings/sites` (specs/024 T020). Part of the composition root: it reads `getIt`. Listed before the
+/// Settings routes' own children, like the other pages under `/settings`.
+List<RouteBase> sitesRoutes({
+  required bool lock,
+  required Page<void> Function(GoRouterState state, Widget child) page,
+  required bool Function(BuildContext context, Permission p) can,
+  required CurrentMember? Function(BuildContext context) member,
+}) {
+  return <RouteBase>[
+    GoRoute(
+      path: AppRoutes.sitesSettings,
+      pageBuilder: (BuildContext c, GoRouterState s) {
+        if (!getIt.isRegistered<LoadSiteUsecase>() || lock && !can(c, Permission.sitesView)) {
+          return page(s, const NotFoundScreen());
+        }
+        return page(
+          s,
+          BlocProvider<SitesCubit>(
+            create: (_) => SitesCubit(
+              member: lock ? member(c) : null,
+              loadUsecase: getIt(),
+              createUsecase: getIt(),
+              languagesUsecase: getIt(),
+              templateUsecase: getIt(),
+              previewUsecase: getIt(),
+              publishUsecase: getIt(),
+              rollbackUsecase: getIt(),
+              open: _openInBrowser,
+            )..start(),
+            child: const SitesScreen(),
+          ),
+        );
+      },
+    ),
+  ];
+}

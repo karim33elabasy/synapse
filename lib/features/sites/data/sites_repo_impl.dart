@@ -1,0 +1,212 @@
+import 'package:dartz/dartz.dart';
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/features/sites/data/sites_remote.dart';
+import 'package:synapse/features/sites/domain/entities/site_overview.dart';
+import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
+import 'package:synapse/features/sites/domain/params/sites_params.dart';
+import 'package:synapse/features/sites/domain/repo/sites_repo.dart';
+
+class SitesRepoImpl with RepoExecutor implements SitesRepo {
+  SitesRepoImpl({required this.remote, required this.identity, DateTime Function()? now})
+    : _now = now ?? DateTime.now;
+
+  final SitesRemote remote;
+  final CurrentIdentity identity;
+  final DateTime Function() _now;
+
+  /// The last list loaded on this PC (this run), shown with "as of" when the server cannot be reached.
+  SiteOverview? _last;
+  DateTime? _lastAt;
+
+  @override
+  Future<Either<Failure, SiteOverview>> load() async {
+    final Either<Failure, SiteOverview> r = await execute<SiteOverview>(() async {
+      final Map<String, dynamic> raw = await remote.get(
+        memberId: identity.memberId,
+        orgId: identity.orgId,
+      );
+      final List<Map<String, dynamic>> templates = await _templates();
+      final SiteOverview o = parseOverview(raw, templates);
+      _last = o;
+      _lastAt = _now();
+      return o;
+    });
+    final SiteOverview? last = _last;
+    final DateTime? at = _lastAt;
+    return r.fold(
+      (Failure f) => f is NeedsInternetFailure && last != null && at != null
+          ? Right<Failure, SiteOverview>(last.asOfTime(at))
+          : Left<Failure, SiteOverview>(f),
+      (SiteOverview o) => Right<Failure, SiteOverview>(o),
+    );
+  }
+
+  /// A design list that cannot be read leaves the picker empty; the rest of the screen still works.
+  Future<List<Map<String, dynamic>>> _templates() async {
+    try {
+      return await remote.templates(memberId: identity.memberId);
+    } on Object {
+      return <Map<String, dynamic>>[];
+    }
+  }
+
+  @override
+  Future<Either<Failure, Unit>> create({required CreateSiteParams params}) =>
+      execute<Unit>(() async {
+        await remote.create(
+          memberId: identity.memberId,
+          orgId: identity.orgId,
+          subdomain: params.subdomain,
+          template: params.template,
+        );
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, Unit>> setLanguages({required SetSiteLanguagesParams params}) =>
+      execute<Unit>(() async {
+        await remote.setLanguages(
+          memberId: identity.memberId,
+          orgId: identity.orgId,
+          defaultLang: params.defaultLang,
+          extra: params.extra,
+        );
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, Unit>> applyTemplate({required String template}) =>
+      execute<Unit>(() async {
+        await remote.applyTemplate(
+          memberId: identity.memberId,
+          orgId: identity.orgId,
+          template: template,
+        );
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, String>> preview({required String subdomain}) => execute<String>(() async {
+    final Map<String, dynamic> r = await _admin(subdomain, 'preview');
+    final Object? url = r['url'];
+    if (url is! String || url.isEmpty) {
+      throw SitesFailure.of('server_error');
+    }
+    return url;
+  });
+
+  @override
+  Future<Either<Failure, SitePublished>> publish({required String subdomain}) =>
+      execute<SitePublished>(() async => _published(await _admin(subdomain, 'publish')));
+
+  @override
+  Future<Either<Failure, SitePublished>> rollback({
+    required String subdomain,
+    required int number,
+  }) => execute<SitePublished>(
+    () async => _published(await _admin(subdomain, 'rollback', number: number)),
+  );
+
+  Future<Map<String, dynamic>> _admin(String subdomain, String action, {int? number}) =>
+      remote.admin(
+        memberId: identity.memberId,
+        orgId: identity.orgId,
+        subdomain: subdomain,
+        action: action,
+        number: number,
+      );
+
+  static SitePublished _published(Map<String, dynamic> r) {
+    final Object? n = r['number'];
+    if (n is! num) {
+      throw SitesFailure.of('server_error');
+    }
+    return SitePublished(number: n.toInt(), url: (r['url'] as String?) ?? '');
+  }
+
+  // --- reading `site_get` -----------------------------------------------------------------------
+
+  static int _int(Object? v) => v is num ? v.toInt() : int.tryParse('$v') ?? 0;
+
+  static DateTime? _time(Object? v) => v is String ? DateTime.tryParse(v)?.toLocal() : null;
+
+  static Map<String, dynamic> _map(Object? v) =>
+      v is Map<String, dynamic> ? v : <String, dynamic>{};
+
+  static List<String> _strings(Object? v) =>
+      v is List ? v.whereType<String>().toList() : <String>[];
+
+  /// `site_get`'s JSON and `site_templates_list`'s rows as an overview.
+  static SiteOverview parseOverview(Map<String, dynamic> raw, List<Map<String, dynamic>> rows) {
+    final Object? s = raw['site'];
+    final Object? langs = raw['languages'];
+    return SiteOverview(
+      site: s is Map<String, dynamic> ? _site(s, raw) : null,
+      languages: langs is List
+          ? <SiteLanguage>[
+              for (final Map<String, dynamic> l in langs.whereType<Map<String, dynamic>>())
+                SiteLanguage(
+                  code: '${l['code']}',
+                  dir: (l['dir'] as String?) ?? 'ltr',
+                  name: (l['name'] as String?) ?? '${l['code']}',
+                ),
+            ]
+          : const <SiteLanguage>[],
+      templates: <SiteTemplate>[
+        for (final Map<String, dynamic> t in rows)
+          SiteTemplate(
+            key: '${t['key']}',
+            names: <String, String>{
+              for (final MapEntry<String, dynamic> e in _map(t['name']).entries)
+                if (e.value is String) e.key: e.value as String,
+            },
+            kind: (t['kind'] as String?) ?? '',
+          ),
+      ],
+      canEdit: raw['can_edit'] == true,
+      canPublish: raw['can_publish'] == true,
+    );
+  }
+
+  static Site _site(Map<String, dynamic> s, Map<String, dynamic> raw) {
+    final Map<String, dynamic> n = _map(raw['numbers']);
+    final Object? versions = raw['versions'];
+    return Site(
+      subdomain: '${s['subdomain']}',
+      url: '${s['url']}',
+      templateKey: s['template_key'] as String?,
+      defaultLang: (s['default_lang'] as String?) ?? 'ar',
+      extraLangs: _strings(s['extra_langs']),
+      state: switch (s['state']) {
+        'live' => SiteState.live,
+        'taken_down' => SiteState.takenDown,
+        _ => SiteState.draft,
+      },
+      formState: switch (s['form_state']) {
+        'closed_cap' => SiteFormState.closedCap,
+        'closed_admin' => SiteFormState.closedAdmin,
+        _ => SiteFormState.open,
+      },
+      liveVersion: s['live_version'] == null ? null : _int(s['live_version']),
+      versions: versions is List
+          ? <SiteVersion>[
+              for (final Map<String, dynamic> v in versions.whereType<Map<String, dynamic>>())
+                SiteVersion(
+                  number: _int(v['number']),
+                  publishedAt: _time(v['published_at']),
+                  by: v['by'] as String?,
+                ),
+            ]
+          : const <SiteVersion>[],
+      numbers: SiteNumbers(
+        visits: _int(n['visits']),
+        requests: _int(n['submissions']),
+        leads: _int(n['leads']),
+      ),
+      behindData: raw['behind_data'] == true,
+      behindDraft: raw['behind_draft'] == true,
+    );
+  }
+}

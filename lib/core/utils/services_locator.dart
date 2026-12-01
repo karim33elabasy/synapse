@@ -364,6 +364,10 @@ import 'package:synapse/features/setup/domain/setup_repo.dart';
 import 'package:synapse/features/setup/domain/setup_usecases.dart';
 import 'package:synapse/features/setup/domain/staff_readiness.dart';
 import 'package:synapse/features/setup/domain/staff_readiness_usecases.dart';
+import 'package:synapse/features/sites/data/sites_remote.dart';
+import 'package:synapse/features/sites/data/sites_repo_impl.dart';
+import 'package:synapse/features/sites/domain/repo/sites_repo.dart';
+import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
 import 'package:synapse/features/tags/data/local_tags_datasource.dart';
 import 'package:synapse/features/tags/data/local_temperature_settings_datasource.dart';
 import 'package:synapse/features/tags/data/tags_repo_impl.dart';
@@ -668,6 +672,20 @@ void registerDependencies({
   getIt.registerLazySingleton(
     () => RefreshMessagesHealthUsecase(repo: getIt(), member: workingMember),
   );
+  // Settings › Websites (specs/024 T019): online only, with the working member's own session.
+  getIt.registerLazySingleton<SitesRepo>(
+    () => SitesRepoImpl(
+      remote: SupabaseSitesRemote(pool: getIt()),
+      identity: getIt(),
+    ),
+  );
+  getIt.registerLazySingleton(() => LoadSiteUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => CreateSiteUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => SetSiteLanguagesUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => ApplySiteTemplateUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => PreviewSiteUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => PublishSiteUsecase(repo: getIt(), member: workingMember));
+  getIt.registerLazySingleton(() => RollbackSiteUsecase(repo: getIt(), member: workingMember));
   // The Inbox (specs/016 US1): local reads, online sending, media on request.
   getIt.registerLazySingleton<InboxRepo>(
     () => InboxRepoImpl(

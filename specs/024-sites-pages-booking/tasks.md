@@ -76,8 +76,8 @@ translation files: WP4 adds its strings first, WP5 after it.
 - [X] T016 [US1] [opus] Worker serving in `sites/worker/index.ts`: hostname → KV pointer → R2 file, edge cache keyed by version, headers and CSP, reserved names, 404 and "not available" pages, `/_preview/<token>/` (WP3)
 - [X] T017 [US1] [opus] Worker `/_admin/preview`, `/_admin/publish`, `/_admin/rollback` in `sites/worker/index.ts` (member JWT forwarded to PostgREST; begin → files → commit → pointer) (WP3)
 - [X] T018 [P] [US1] [opus] Deno test `sites/test/render.test.ts`: script in every text field comes out as text; refused link schemes; language fallback; same input gives the same bytes (WP2)
-- [ ] T019 [US1] [sonnet] App data and domain: `lib/features/sites/data/sites_remote.dart`, `lib/features/sites/domain/` (entity, repo, usecases: load, create, set languages, preview, publish, rollback), registered in `lib/core/utils/services_locator.dart` (pattern: `lib/features/settings/data/messages_remote.dart`) (WP5)
-- [ ] T020 [US1] [sonnet] Screen `lib/features/sites/presentation/sites_screen.dart` and cubit: template picker, address field with the server's refusals, languages, Preview (opens the browser), Publish, versions with Roll back, "behind your clinic data", "Needs the internet"; route `lib/core/router/sites_routes.dart`; entry in `lib/features/settings/presentation/settings_screen.dart`; strings in `lib/core/strings/sites_strings.dart` (5 locales) (WP5)
+- [X] T019 [US1] [sonnet] App data and domain: `lib/features/sites/data/sites_remote.dart`, `lib/features/sites/domain/` (entity, repo, usecases: load, create, set languages, preview, publish, rollback), registered in `lib/core/utils/services_locator.dart` (pattern: `lib/features/settings/data/messages_remote.dart`) (WP5)
+- [X] T020 [US1] [sonnet] Screen `lib/features/sites/presentation/sites_screen.dart` and cubit: template picker, address field with the server's refusals, languages, Preview (opens the browser), Publish, versions with Roll back, "behind your clinic data", "Needs the internet"; route `lib/core/router/sites_routes.dart`; entry in `lib/features/settings/presentation/settings_screen.dart`; strings in `lib/core/strings/sites_strings.dart` (5 locales) (WP5)
 - [X] T020a [US1] [sonnet] "Shown online" switch in the service form (`lib/features/catalog/`) and the doctor form (`lib/features/doctors/`), local schema in `lib/core/db/`, `powersync/sync-config.yaml` columns, strings in 5 locales (WP4)
 - [ ] T021 [US1] [sonnet] Publish Elmagd to `elmagd.bondxtech.com` (Arabic + English) and verify with curl (quickstart step 1) (WP6)
 
@@ -124,7 +124,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 **Independent Test**: quickstart step 5.
 
 - [X] T031 [US4] [opus] Visit counting in the Worker with batched flush to `site_stats_add` (`sites/worker/index.ts`) (WP3)
-- [ ] T032 [US4] [sonnet] Numbers (visits, requests, leads of 30 days), state chips (draft, live, behind, form closed), copy address, `sites.view`-only mode, last loaded list offline with "as of {time}" in `lib/features/sites/presentation/` (WP5)
+- [X] T032 [US4] [sonnet] Numbers (visits, requests, leads of 30 days), state chips (draft, live, behind, form closed), copy address, `sites.view`-only mode, last loaded list offline with "as of {time}" in `lib/features/sites/presentation/` (WP5)
 - [X] T033 [US4] [sonnet] `docs/SUPABASE.md` change log, including the three synced changes and "redeploy the sync config" (WP4)
 
 ---
