@@ -185,3 +185,13 @@ AI (`…010200_sites_more_ai`): table `site_ai_usage` (sites.view reads); `site_
 `{usage_id, model, site, languages, data, quota}`; `site_ai_quota(p_org)` → `{day_used, day_max, month_used, month_max,
 left}`; `site_ai_finish(p_usage, p_outcome, p_tokens_in, p_tokens_out, p_note)` (service role). Rows ending in
 `error` / `throttled` / `overloaded` do not count. `site_editor_more` adds `ai_begin`, `ai_quota`.
+
+Urgent visit (US10, `…010300` not applied, `…010400`, `…010500`): keys `online_urgent` (false), `online_urgent_item`
+(catalog service uuid, null), `online_urgent_cap` (3, 1–50), `online_urgent_hours` (null or `{from, to}` HH:MM). Rule
+`_site_urgent_eval(org, doctor, branch, resolved_keys)` → `{item_id, period_id, s, e, fee, left, until}` | null (on, an
+active service with a price, today in clinic time, a period with ≥ 15 minutes left, not closed / absent, inside the
+hours, fewer than the cap of website urgent visits today); `_site_urgent_today` resolves the keys. `site_booking_options`
+`branches[].urgent` and `site_booking_slots.urgent` = `{fee, left, until}` | absent. `site_book` payload `urgent: "1"` →
+appointment kind `urgent`, source `website`, today, that period, item = the urgent service (fee charged by the visit's
+normal rules), re-checked after the day lock; answer `{…, urgent: true, fee}`; task title "كشف مستعجل من الموقع",
+`data.urgent = true`; refusals as usual (`taken` when not offered).

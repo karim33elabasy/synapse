@@ -170,6 +170,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
 .bk-sum div{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.5rem 0;border-bottom:1px dashed var(--line)}
 .bk-sum dt{font-weight:650;min-width:8rem}
 .bk-sum dd{margin:0}
+.bk-fee{margin:.75rem 0;padding:.6rem .8rem;border-radius:var(--r1);background:var(--soft);font-weight:650}
 .band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;padding:clamp(1.25rem,4vw,2rem);border-radius:var(--r2);background:var(--soft);border:1px solid var(--line)}
 .band h2{margin:0;font-size:clamp(1.3rem,1.1rem + 1vw,1.8rem)}
 .hero{padding-block:clamp(2.5rem,7vw,6rem)}

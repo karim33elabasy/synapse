@@ -107,3 +107,18 @@ draft, publishing stays in the app.
   `supabase/functions/platform-admin/site_schema.js` (ASCII only); redeploy `platform-admin` after a schema change.
 - Tests: `npm test` (`deno test --allow-read`) and `npm run test:worker` include `us6.test.ts`; SQL:
   `supabase/tests/024_site_reports.test.sql`.
+
+## Sites more (spec 024: T040, US7, US10)
+
+- **Testimonials / before-after** (`src/sections/testimonials.ts`, `before_after.ts`): a testimonial is shown only with
+  `consented: true`; a pair needs a recorded consent (`site_consents`, recorded from the field in the editor:
+  `GET|POST /_admin/consents`). Publishing is refused with `consent_missing` naming each item (`consentGaps` +
+  SQL `site_consent_check`, backstop in `site_publish_commit`).
+- **Editor chrome**: the editor composes Puck's parts (`Puck.Components`, `Puck.Outline`, `Puck.Preview`,
+  `Puck.Fields`) under its own top bar, so every label is in the editor's language and the panels follow `dir`.
+- **AI drafts**: `src/ai.ts` (fixed instructions, the answer check) is bundled with the schema into
+  `supabase/functions/sites-ai/site_ai.js` by `npm run build:schema`; redeploy `sites-ai` after changing either.
+  The editor calls `POST /_admin/ai` (cookie); the Worker forwards to `sites-ai` with its secret and the session.
+- **Urgent visit**: options / slots carry `urgent {fee, left, until}`; the widget sends `urgent: "1"`. Off until the
+  owner applies `20270324010300_sites_more_urgent_keys.sql` and sets the keys.
+- Tests: `npm test` (`test/more.test.ts`), SQL `supabase/tests/024_sites_more.test.sql`.

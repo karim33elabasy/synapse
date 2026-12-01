@@ -51,7 +51,8 @@ Worker paths are refused.
 
 `booking`: the page holds a hidden container (`data-syn-booking`, configuration in `data-config`) and a working request
 form (doctor, service, day) as the fallback. `assets/booking.js` shows the steps doctor → branch → service → day →
-period or time (per the doctor's effective pick) → name, phone with country code, consent and Turnstile → a
+period or time (per the doctor's effective pick; "urgent visit today" with its fee first when the clinic offers it,
+US10) → name, phone with country code, consent and Turnstile → a
 confirmation (day, time or period, number and estimated time, doctor, branch with a map link, "call or write on
 WhatsApp to cancel or change"). It builds its interface from text nodes only. When booking is closed, no doctor is
 offered, or the script does not run, the request form stays. Hero, menu and dock "book" buttons lead to it.

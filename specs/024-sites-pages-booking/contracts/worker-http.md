@@ -133,6 +133,11 @@ form's `event_id` and no parameters). Never on a preview, a 404 page or a page /
 form sends `event_id` (UUID) to `/_api/form`. Publish and rollback write the full pointer from `site_resolve`; the
 renderer gets `pixel` and `variants` from `site_publish_extras`.
 
+Urgent visit (US10): `GET /_api/booking/options` branches and `GET /_api/booking/slots` may carry
+`urgent: {fee, left, until}`; `POST /_api/booking/book` accepts `urgent: "1"` (only that value) and answers
+`{…, urgent: true, fee}` when booked. The widget lists "كشف مستعجل النهارده" first among the days with the fee and the
+hour it is offered until.
+
 ## Edge Function `sites-ai` (US7; `verify_jwt` off, callers checked inside)
 
 `POST https://<project>.supabase.co/functions/v1/sites-ai`. The app: `Authorization: Bearer <member JWT>` and

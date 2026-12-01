@@ -193,7 +193,7 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 
 ## Phase 14: User Story 10 - Urgent visit (P2, spec phase 3)
 
-- [ ] T063 [US10] [opus] `online_urgent` with its daily limit and catalog service; `site_book` urgent path on the existing urgent type and queue rule; fee shown before confirming
+- [X] T063 [US10] [opus] `online_urgent` with its daily limit and catalog service; `site_book` urgent path on the existing urgent type and queue rule; fee shown before confirming — keys `online_urgent`, `online_urgent_item`, `online_urgent_cap`, `online_urgent_hours` (defaults / values / rule `_site_urgent_eval` applied; the key CHECK in `20270324010300_sites_more_urgent_keys.sql` is not applied: owner); options / slots carry `urgent {fee, left, until}`; `site_book` `urgent: "1"` books kind `urgent` today with the urgent service; the booking widget offers it first with the fee. Open: the settings rows in the app and the desk's "مستعجل" mark / urgent ticket at arrival (Flutter)
 
 **Checkpoint — spec phase 3 done.**
 

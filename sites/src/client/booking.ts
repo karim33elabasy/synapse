@@ -31,15 +31,17 @@ interface Config {
   ui: Record<string, string>;
 }
 type I18n = Record<string, string>;
-interface Branch { id: string; name: I18n; address?: I18n; mode: string; pick: string; confirm: string; ahead: number }
+/** US10: an urgent visit offered today (fee from the clinic's catalog, places left, until when). */
+interface Urgent { fee: number; left: number; until: string }
+interface Branch { id: string; name: I18n; address?: I18n; mode: string; pick: string; confirm: string; ahead: number; urgent?: Urgent | null }
 interface Service { id: string; name: I18n; minutes?: number; price?: number }
 interface Doctor { id: string; name: I18n; title?: I18n; specialty?: I18n; branches: Branch[]; services: Service[] }
 interface Options { ok?: boolean; open?: boolean; currency?: string; doctors?: Doctor[] }
 interface Day { date: string; periods?: { id: string; starts: string; ends: string }[]; times?: string[] }
-interface Slots { ok?: boolean; code?: string; pick?: string; mode?: string; days?: Day[] }
+interface Slots { ok?: boolean; code?: string; pick?: string; mode?: string; days?: Day[]; urgent?: Urgent | null }
 interface Booked {
   ok?: boolean; code?: string; kind?: string; confirm?: string; code_fallback?: boolean; day?: string; time?: string;
-  period?: { starts: string; ends: string }; number?: number; est?: string;
+  period?: { starts: string; ends: string }; number?: number; est?: string; urgent?: boolean; fee?: number;
 }
 interface Turnstile { render(el: HTMLElement, opts: Record<string, unknown>): string; reset(id?: string): void }
 
@@ -149,7 +151,9 @@ function setup(app: HTMLElement): void {
   function start(doctors: Doctor[], currency: string): void {
     const state: {
       doctor?: Doctor; branch?: Branch; service?: string; day?: Day; period?: string; time?: string; idem: string;
+      urgent?: Urgent;
     } = { idem: key() };
+    const sym = cfg.currency[currency] ?? currency;
     let token = "";
     let widget: string | undefined;
     let ts: Turnstile | null = null;
@@ -234,7 +238,6 @@ function setup(app: HTMLElement): void {
       const d = state.doctor;
       if (!d) return;
       if (d.services.length) {
-        const sym = cfg.currency[currency] ?? currency;
         steps.append(group("service", u.service, [{ value: "", label: u.anyService }, ...d.services.map((v) => ({
           value: v.id,
           label: tr(v.name),
@@ -269,13 +272,23 @@ function setup(app: HTMLElement): void {
           if (sl && sl.code === "closed") return showFallback();
           return say(u.error, "err");
         }
-        if (!sl.days.length) return say(u.noDays, "err");
+        // US10: "urgent visit today" comes first when the clinic offers it (the server re-checks when booking).
+        const urgent = sl.urgent ?? null;
+        if (!sl.days.length && !urgent) return say(u.noDays, "err");
         const pick = sl.pick ?? b.pick;
-        steps.append(group("day", u.day, sl.days.map((x) => ({ value: x.date, label: dayLabel(x.date) })), (date) => {
-          state.day = sl.days!.find((x) => x.date === date);
+        const rows: { value: string; label: string; sub?: string }[] = sl.days.map((x) => ({ value: x.date, label: dayLabel(x.date) }));
+        if (urgent) rows.unshift({ value: "urgent", label: u.urgent, sub: `${urgent.fee} ${sym} · ${u.urgentUntil} ${hm(urgent.until)}` });
+        steps.append(group("day", u.day, rows, (date) => {
           state.period = undefined;
           state.time = undefined;
           cut("day");
+          if (date === "urgent" && urgent) {
+            state.urgent = urgent;
+            state.day = { date: iso(new Date()) };
+            return details("instant");
+          }
+          state.urgent = undefined;
+          state.day = sl.days!.find((x) => x.date === date);
           afterDay(pick, sl.mode ?? b.mode);
         }));
       });
@@ -356,11 +369,12 @@ function setup(app: HTMLElement): void {
         a.href = cfg.privacy;
         consent.append(" ", a);
       }
-      const btn = el("button", "btn btn-p btn-lg btn-block", mode === "instant" ? u.book : u.send);
+      const btn = el("button", "btn btn-p btn-lg btn-block", state.urgent ? u.bookUrgent : mode === "instant" ? u.book : u.send);
+      const fee = state.urgent ? el("p", "bk-fee", `${u.urgentFee}: ${state.urgent.fee} ${sym}. ${u.urgentNote}`) : null;
       btn.type = "submit";
       const form = el("form", "bk-form");
       form.noValidate = true;
-      form.append(grid, hp, tsBox, consent, btn);
+      form.append(grid, hp, tsBox, consent, ...(fee ? [fee] : []), btn);
       fs.append(form);
       steps.append(fs);
       name.focus();
@@ -417,6 +431,7 @@ function setup(app: HTMLElement): void {
           day: state.day.date,
           time: state.time,
           period_id: state.period,
+          urgent: state.urgent ? "1" : undefined,
           website: hpi.value,
           ...source(),
         };
@@ -459,7 +474,7 @@ function setup(app: HTMLElement): void {
       const b = state.branch;
       app.textContent = "";
       const box = el("div", "bk-done");
-      const h = el("h3", undefined, res.kind === "booked" ? u.booked : u.requested);
+      const h = el("h3", undefined, res.urgent && res.kind === "booked" ? u.urgentBooked : res.kind === "booked" ? u.booked : u.requested);
       h.tabIndex = -1;
       box.append(h);
       const dl = el("dl", "bk-sum");
@@ -476,6 +491,7 @@ function setup(app: HTMLElement): void {
       row(u.when, [when, at].filter(Boolean).join(" · "));
       if (res.number) row(u.number, String(res.number));
       if (res.est) row(u.est, hm(res.est));
+      if (res.urgent && typeof res.fee === "number") row(u.urgentFee, `${res.fee} ${sym}`);
       box.append(dl);
       if (b && tr(b.address)) {
         const a = el("a", undefined, u.map);

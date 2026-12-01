@@ -10,6 +10,7 @@
 // POST { "action": "booking_slots", "host", "doctor_id", "branch_id"?, "item_id"?, "from"?, "to"? }
 //                                                               → site_booking_slots(…)
 // POST { "action": "book", "host", "payload", "ip_hash", "ua" }  → site_book(…) → { ok, kind, day, time | period, … }
+//                                                                 (payload.urgent "1": the urgent visit today, US10)
 // POST { "action": "qr", "host", "code", "count" }               → site_qr_hit(…) → { hit: {path, campaign} | null }
 //                                                                 (spec 024 US6: `/q/<code>`; count false for crawlers)
 // POST { "action": "wa_code", "host", "page", "campaign" }        → site_wa_code(…) → { ok, wa } (US6 T043: the
@@ -37,6 +38,8 @@ const BOOK_LIMITS: Record<string, number> = {
   page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
   period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
   fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+  // US10: "1" = the urgent visit today (spec 024 T063); SQL decides whether it is offered.
+  urgent: 1,
 };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;

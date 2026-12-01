@@ -157,6 +157,8 @@ export const BOOK_LIMITS: Record<string, number> = {
   page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
   period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
   fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+  // US10: "1" asks for the urgent visit today (SQL decides whether it is offered and books it).
+  urgent: 1,
 };
 const IDEM = /^[A-Za-z0-9_-]{16,64}$/;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
@@ -193,7 +195,8 @@ export function checkBook(raw: string, minSeconds: number): FormCheck {
     (payload.branch_id !== undefined && !isUuid(payload.branch_id)) ||
     (payload.item_id !== undefined && !isUuid(payload.item_id)) ||
     (payload.period_id !== undefined && !isUuid(payload.period_id)) ||
-    (payload.time !== undefined && !HHMM.test(payload.time));
+    (payload.time !== undefined && !HHMM.test(payload.time)) ||
+    (payload.urgent !== undefined && payload.urgent !== "1");
   if (bad) return { kind: "refuse", status: 400, code: "invalid" };
   return { kind: "send", payload, token };
 }

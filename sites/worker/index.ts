@@ -483,7 +483,7 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
     ua: (req.headers.get("user-agent") ?? "").slice(0, 200),
   });
   if (data.ok === true) {
-    const keep = ["ok", "kind", "confirm", "code_fallback", "doctor_id", "branch_id", "day", "time", "period", "number", "est"];
+    const keep = ["ok", "kind", "confirm", "code_fallback", "doctor_id", "branch_id", "day", "time", "period", "number", "est", "urgent", "fee"];
     return json(200, Object.fromEntries(Object.entries(data).filter(([k]) => keep.includes(k))));
   }
   const code = typeof data.code === "string" ? data.code : "error";
