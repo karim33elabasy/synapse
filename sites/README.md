@@ -37,7 +37,7 @@ Secrets (once, or to rotate; generate on the machine, never write them to a file
 JWT>` and JSON `{org_id}` (`rollback` also `number`). Answers: preview `{url, expires_in}`, publish and rollback
 `{number, url}`, unpublish `{state: "draft", url}` (the KV pointer is deleted; the versions stay); errors `{code}`:
 `unauthorized` 401, `not_allowed` 403, `needs_site` / `not_found` 404,
-`version_conflict` 409, `invalid_site` 422 (+ `errors`), `invalid_value` 400/422. Browser origins must be listed in
+`version_conflict` 409, `invalid_site` 422 (+ `errors: [{path, code}]` and a short `detail`), `invalid_value` 400/422. Browser origins must be listed in
 `ADMIN_ORIGINS`; the desktop app sends no `Origin`.
 
 ## The platform's controls (admin console › Sites)

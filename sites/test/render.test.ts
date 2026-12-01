@@ -5,6 +5,8 @@ import { render, validateSite, PAGE_BUDGET_BYTES, TEMPLATES, CSP, safeUrl, escHt
 import type { Field } from "../src/schema.ts";
 import type { OutputFile, Page, Section } from "../src/index.ts";
 import { DATA, PAGE_CODES, siteFor } from "./fixtures/elmagd.ts";
+import { BEGIN_LANGUAGES, BEGIN_LANGUAGES_EN, BEGIN_SITE, BEGIN_SITE_EN, beginPages, REAL_DATA } from "./fixtures/elmagd_real.ts";
+import { errorDetail, normaliseData } from "../src/index.ts";
 
 const file = (files: OutputFile[], path: string) => {
   const f = files.find((x) => x.path === path);
@@ -65,7 +67,7 @@ Deno.test("schema: refuses unknown types, fields, languages, long text, bad ids 
   const s = bad[0].draft.sections;
   s.push({ id: "x1", type: "html", version: 1, content: { code: { ar: "<b>" } } });
   s.push({ id: "x2", type: "text", version: 1, content: { title: { ar: "a".repeat(81) }, style: "red" } });
-  s.push({ id: "x3", type: "text", version: 1, content: { title: { fr: "bonjour" } } });
+  s.push({ id: "x3", type: "text", version: 1, content: { title: { "fr<": "bonjour" } } });
   s.push({ id: "X 4", type: "text", version: 2, content: {} });
   s.push({ id: "x5", type: "text", version: 1, content: {}, settings: { mobile: { css: "color:red" }, watch: {} } as never });
   s.push({ id: "x5", type: "services", version: 1, content: { items: ["v1", "v1", "<x>"] } });
@@ -229,4 +231,84 @@ Deno.test("same input gives the same bytes; size budget per page", () => {
 Deno.test("render refuses an invalid site", () => {
   const { site, pages } = siteFor("general");
   assert.throws(() => render({ ...site, default_lang: "xx" }, pages, DATA), /invalid_site/);
+});
+
+// Regression (2026-12-01): the real Elmagd draft, exactly as `site_publish_begin` hands it to the Worker
+// (row columns on site and pages, only the site's languages, Arabic-only template texts in ar + en,
+// no phone, a branch without hours), was refused with 36 errors (`unknown_field`, `unknown_language`).
+Deno.test("real Elmagd snapshot from site_publish_begin renders in every template (ar, ar+en)", () => {
+  for (const key of Object.keys(TEMPLATES)) {
+    for (const [site, langs] of [[BEGIN_SITE, BEGIN_LANGUAGES], [BEGIN_SITE_EN, BEGIN_LANGUAGES_EN]] as const) {
+      const pages = beginPages(key) as unknown as Page[];
+      const r = validateSite(site, pages, langs);
+      assert.deepEqual(r.errors, [], `${key} ${site.extra_langs.join(",")}`);
+      const files = render(site as never, pages, REAL_DATA, { languages: langs, pageCodes: { "": "SP-ARXPMT" } });
+      const ar = file(files, "index.html");
+      assert.ok(ar.includes("Elmagd") && ar.includes("s-form"), key);
+      assert.ok(!ar.includes("tel:") && !ar.includes("wa.me"), `${key}: no phone, no WhatsApp`);
+      if (key !== "landing_offer") assert.ok(ar.includes("تاج زيركون") && ar.includes("ياسمين عبدالعزيز"), key);
+      assert.ok(!ar.includes('class="price"'));
+      if (site.extra_langs.length) assert.ok(file(files, "en/index.html").includes('lang="en"'));
+      else assert.ok(!files.some((f) => f.path.startsWith("en/")));
+    }
+  }
+});
+
+Deno.test("messy clinic data is cleaned, never refused", () => {
+  const messy = {
+    clinic: { name: null, brand: { primary: "red;}", accent: 5 } },
+    phone: "call me",
+    whatsapp: "01000",
+    currency: "egp",
+    branches: [
+      { id: "b1", name: { ar: "  " }, hours: [] },
+      { id: "b2", name: "فرع", address: { ar: "x".repeat(1000) }, phone: "+20 (2) 555", hours: [
+        { day: 9, open: "9", close: "x" }, { day: 1, open: "09:00:00", close: "17:00:00" }, null,
+      ] },
+      { id: null, name: { ar: "بلا رقم" } },
+    ],
+    doctors: [
+      { id: "d1", name: { ar: "" } },
+      { id: "d2", name: { ar: "د. " + "م".repeat(500), en: 7 }, title: { ar: "\u202Eأخصائي\n" }, specialty: null },
+      { id: "d2", name: { ar: "مكرر" } },
+      "x",
+    ],
+    services: Array.from({ length: 300 }, (_, i) => ({ id: "v" + i, name: { ar: "خدمة " + i }, price: [0, null, -5, "250", NaN, 1e12][i % 6] })),
+  } as unknown as typeof DATA;
+  const n = normaliseData(messy);
+  assert.deepEqual(n.clinic.name, {});
+  assert.equal(n.branches.length, 1);
+  assert.deepEqual(n.branches[0].hours, [{ day: 1, open: "09:00", close: "17:00" }]);
+  assert.equal(n.doctors.length, 1);
+  assert.equal([...n.doctors[0].name.ar].length, 160);
+  assert.ok(!/[\u202E\n]/.test(n.doctors[0].title!.ar));
+  assert.equal(n.services.length, 200);
+  assert.deepEqual(n.services.slice(0, 6).map((x) => x.price), [null, null, null, 250, null, null]);
+  assert.equal(n.currency, null);
+  for (const key of Object.keys(TEMPLATES)) {
+    for (const extra of [[], ["en"]]) {
+      const { site, pages } = siteFor(key, extra);
+      const files = render({ ...site, settings: { show_prices: true, phone: "bad", whatsapp: "+1" } }, pages, messy);
+      const ar = file(files, "index.html");
+      assert.ok(ar.includes("elmagd"), `${key}: subdomain stands in for a missing clinic name`);
+      assert.ok(!ar.includes("\u202E") && !ar.includes("wa.me"), key);
+      const prices = [...ar.matchAll(/class="price" dir="ltr">([^<]*)</g)].map((m) => m[1]);
+      if (key !== "landing_offer") assert.deepEqual([...new Set(prices)], ["250"], `${key}: only usable prices`);
+    }
+  }
+});
+
+Deno.test("owner content errors stay errors, with a short detail", () => {
+  const { site, pages } = siteFor("general", []);
+  const bad = structuredClone(pages);
+  (bad[0].draft.sections[2].content.title as Record<string, string>).ar = "a".repeat(81);
+  const r = validateSite(site, bad);
+  assert.deepEqual(r.errors, [{ path: "pages[0].draft.sections[2].content.title.ar", code: "too_long" }]);
+  assert.equal(errorDetail(r.errors), "pages[0].draft.sections[2].content.title.ar too_long");
+  assert.equal(errorDetail([...r.errors, ...r.errors, ...r.errors, ...r.errors]).endsWith("(+1 more)"), true);
+  // Too long English on an Arabic-only site is not rendered, so not refused; on an ar+en site it is.
+  const en = structuredClone(pages);
+  (en[0].draft.sections[2].content.title as Record<string, string>).en = "a".repeat(81);
+  assert.ok(validateSite(site, en).ok);
+  assert.equal(validateSite({ ...site, extra_langs: ["en"] }, en).ok, false);
 });

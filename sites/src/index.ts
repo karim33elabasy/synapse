@@ -18,12 +18,13 @@ export type {
   Theme,
   ValidationResult,
 } from "./types.ts";
-export { LIBRARY, MAX_PAGES, MAX_SECTIONS, SCHEMA_VERSION, validateSite } from "./schema.ts";
+export { errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, SCHEMA_VERSION, validateSite } from "./schema.ts";
 export {
   CONTENT_TYPES,
   CSP,
   CSP_META,
   InvalidSiteError,
+  normaliseData,
   PAGE_BUDGET_BYTES,
   pageFile,
   pagePath,

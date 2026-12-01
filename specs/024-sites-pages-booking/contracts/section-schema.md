@@ -11,8 +11,15 @@ Source of truth: `sites/src/schema.ts` (`validateSite`). The Worker refuses to r
 ```
 
 - At most 30 sections per page; ids unique, `^[a-z0-9]{1,12}$`.
-- Text is a map by language code (`{"ar": "…", "en": "…"}`); keys must be the site's languages; each value a
-  plain string within the field's limit; a missing language falls back to the default one. No HTML anywhere.
+- Text is a map by language code (`{"ar": "…", "en": "…"}`); texts in the site's languages must be plain strings
+  within the field's limit; a missing language falls back to the default one. A well-formed code the site does not
+  publish (a template carries ar and en for an Arabic-only site) is ignored, not refused; a malformed key is
+  `unknown_language`. No HTML anywhere.
+- Row columns of the site and page snapshots that the renderer does not read (`id`, `state`, `position`, …) are
+  ignored. `site.settings` is checked only for `show_prices` (bool); unusable phone or WhatsApp numbers are left out.
+- Clinic data (`_site_data`) is never validated: the renderer cleans it (control characters removed, texts cut at
+  160, rows without id or name dropped, at most 200 rows per list, bad hours dropped, prices ≤ 0 or not numbers
+  hidden, first usable phone wins, a missing clinic name becomes the subdomain). Only owner content can fail.
 - Tokens allowed in text: `{clinic}`, `{phone}`, `{branch}`. Nothing else is expanded.
 - Links: `https:`, `tel:`, `mailto:`, `https://wa.me/…` only.
 - `settings.<breakpoint>`: `hidden` (bool), `space` (`s`/`m`/`l`), `text` (`s`/`m`/`l`), `cols` (1–4), `align`

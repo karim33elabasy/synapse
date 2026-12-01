@@ -24,7 +24,8 @@ Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
 | `POST /_admin/unpublish` `{org_id}` | `site_unpublish` → delete the KV pointer → `{state: "draft", url}` (the site shows the neutral "not available" page; other data centres within about a minute) |
 
 `org_id` here only tells SQL which of the member's clinics is meant; SQL checks the membership and the key.
-Errors: `not_allowed` (403), `invalid_site` with the schema errors (422), `version_conflict` (409).
+Errors: `not_allowed` (403), `invalid_site` (422) as `{code, errors: [{path, code}] (≤ 50), detail}` where
+`detail` names the first three, e.g. `pages[0].draft.sections[2].content.title.ar too_long`, `version_conflict` (409).
 
 ## Bindings and secrets
 

@@ -6,7 +6,7 @@
 // touching KV or R2. A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
 // once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
 
-import { CONTENT_TYPES, InvalidSiteError, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import { CONTENT_TYPES, errorDetail, InvalidSiteError, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
   BOT,
@@ -387,7 +387,11 @@ function renderBegin(env: Env, b: Begin, preview: boolean) {
       minSeconds: Number(env.MIN_SECONDS ?? "3") || 3,
     });
   } catch (e) {
-    if (e instanceof InvalidSiteError) throw new AdminError(422, "invalid_site", { errors: e.errors.slice(0, 50) });
+    if (e instanceof InvalidSiteError) {
+      const detail = errorDetail(e.errors);
+      console.warn(JSON.stringify({ at: "render", code: "invalid_site", site: b.site.subdomain, count: e.errors.length, detail }));
+      throw new AdminError(422, "invalid_site", { errors: e.errors.slice(0, 50), detail });
+    }
     throw e;
   }
 }
@@ -487,6 +491,7 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
     return json(200, { number: moved.number, url: siteUrl(env, moved.subdomain) }, cors);
   } catch (e) {
     if (e instanceof AdminError) return json(e.status, { code: e.code, ...e.extra }, cors);
+    console.error(JSON.stringify({ at: "admin", path, error: String((e as Error)?.message ?? e).slice(0, 300) }));
     return json(500, { code: "server_error" }, cors);
   }
 }

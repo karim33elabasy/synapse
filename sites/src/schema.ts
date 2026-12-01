@@ -91,8 +91,10 @@ const SETTING_KEYS: Record<string, (v: unknown) => boolean> = {
   cols: (v) => v === 1 || v === 2 || v === 3 || v === 4,
   align: (v) => v === "start" || v === "center",
 };
-const SITE_KEYS = ["subdomain", "default_lang", "extra_langs", "theme", "settings"];
-const PAGE_KEYS = ["slug", "kind", "title", "draft"];
+/** What the renderer reads of the site row and of a page row. Other row columns (`id`, `state`,
+ * `position`, … as `site_publish_begin` sends them) are not content: they are ignored, never refused. */
+export const SITE_KEYS = ["subdomain", "default_lang", "extra_langs", "theme", "settings"] as const;
+export const PAGE_KEYS = ["slug", "kind", "title", "draft"] as const;
 const SECTION_KEYS = ["id", "type", "version", "content", "settings"];
 const THEME_KEYS: Record<string, readonly string[]> = {
   palette: Object.keys(PALETTES),
@@ -115,13 +117,16 @@ function cpLength(s: string): number {
   return n;
 }
 
-// Text maps may hold any language of `site_languages` (a template carries ar and en even
-// for an Arabic-only site); texts of languages the site does not publish are ignored.
+// Text maps may hold any language (a template carries ar and en even for an Arabic-only
+// site, and the Worker passes only the site's own languages): texts of a well-formed language
+// code the site does not publish are never rendered, so they are ignored, not refused.
+// Only a malformed key is an error.
 function checkI18n(v: unknown, f: { max: number; multiline?: boolean }, langs: string[], path: string, errs: SchemaError[]) {
   if (!isObj(v)) return errs.push({ path, code: "not_text_map" });
   for (const [lang, s] of Object.entries(v)) {
     const p = `${path}.${lang}`;
-    if (!langs.includes(lang)) errs.push({ path: p, code: "unknown_language" });
+    if (!LANG.test(lang)) errs.push({ path: p, code: "unknown_language" });
+    else if (!langs.includes(lang)) continue;
     else if (typeof s !== "string") errs.push({ path: p, code: "not_string" });
     else if (cpLength(s) > f.max) errs.push({ path: p, code: "too_long" });
     else if (CTRL_ANY.test(s) || (!f.multiline && /[\n\r\t]/.test(s))) errs.push({ path: p, code: "bad_character" });
@@ -221,7 +226,6 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
 
   if (!isObj(site)) errs.push({ path: "site", code: "not_object" });
   else {
-    unknownKeys(site, SITE_KEYS, "site", errs);
     if (typeof site.subdomain !== "string" || !SUBDOMAIN.test(site.subdomain)) {
       errs.push({ path: "site.subdomain", code: "bad_subdomain" });
     }
@@ -238,7 +242,7 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
         else langs.push(l);
       });
     }
-    if (site.theme !== undefined) {
+    if (site.theme != null) {
       if (!isObj(site.theme)) errs.push({ path: "site.theme", code: "not_object" });
       else {
         for (const [k, v] of Object.entries(site.theme)) {
@@ -248,25 +252,18 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
         }
       }
     }
-    if (site.settings !== undefined) {
+    // Settings are the site row's own switches; phone and WhatsApp numbers the renderer cannot use are
+    // left out of the page (escape.ts), so they never block a publish. Other keys are ignored.
+    if (site.settings != null) {
       if (!isObj(site.settings)) errs.push({ path: "site.settings", code: "not_object" });
-      else {
-        const st = site.settings;
-        unknownKeys(st, ["show_prices", "whatsapp", "phone"], "site.settings", errs);
-        if (st.show_prices !== undefined && typeof st.show_prices !== "boolean") {
-          errs.push({ path: "site.settings.show_prices", code: "not_bool" });
-        }
-        for (const k of ["whatsapp", "phone"]) {
-          const v = st[k];
-          if (v != null && (typeof v !== "string" || !/^\+[1-9][0-9]{6,14}$/.test(v))) {
-            errs.push({ path: `site.settings.${k}`, code: "bad_phone" });
-          }
-        }
+      else if (site.settings.show_prices != null && typeof site.settings.show_prices !== "boolean") {
+        errs.push({ path: "site.settings.show_prices", code: "not_bool" });
       }
     }
   }
   if (langs.length === 0) langs = known.slice(0, 1);
-  const textLangs = known;
+  // Texts are checked in the languages the site publishes (the ones that get rendered).
+  const textLangs = langs;
 
   if (!Array.isArray(pages)) errs.push({ path: "pages", code: "not_list" });
   else {
@@ -277,7 +274,6 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
     pages.forEach((pg, i) => {
       const p = `pages[${i}]`;
       if (!isObj(pg)) return errs.push({ path: p, code: "not_object" });
-      unknownKeys(pg, PAGE_KEYS, p, errs);
       const slug = pg.slug;
       if (slug === "") homes++;
       else if (typeof slug !== "string" || !SLUG.test(slug) || RESERVED_SLUGS.has(slug) || known.includes(slug)) {
@@ -288,7 +284,8 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
         slugs.add(slug);
       }
       if (pg.kind !== "home" && pg.kind !== "page" && pg.kind !== "landing") errs.push({ path: `${p}.kind`, code: "bad_value" });
-      checkI18n(pg.title, { max: 80 }, textLangs, `${p}.title`, errs);
+      // A page without a title falls back to the clinic name.
+      if (pg.title != null) checkI18n(pg.title, { max: 80 }, textLangs, `${p}.title`, errs);
       const d = pg.draft;
       if (!isObj(d)) return errs.push({ path: `${p}.draft`, code: "not_object" });
       unknownKeys(d, ["v", "sections"], `${p}.draft`, errs);
@@ -308,4 +305,10 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
     if (Array.isArray(pages) && pages.length > 0 && homes !== 1) errs.push({ path: "pages", code: "no_home" });
   }
   return { ok: errs.length === 0, errors: errs };
+}
+
+/** Short human summary of schema errors, e.g. `pages[0].draft.sections[2].content.title.ar too_long`. */
+export function errorDetail(errors: SchemaError[], max = 3): string {
+  const head = errors.slice(0, max).map((e) => `${e.path} ${e.code}`).join("; ");
+  return errors.length > max ? `${head} (+${errors.length - max} more)` : head;
 }

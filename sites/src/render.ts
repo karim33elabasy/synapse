@@ -2,9 +2,9 @@
 // tree per language (`/` for the default language, `/<lang>/` for the others).
 // Pure function: no dates, no random values, no I/O. Same input → same bytes.
 
-import type { Language, OutputFile, Page, RenderOptions, Section, SchemaError, Site, SiteData } from "./types.ts";
+import type { I18n, Language, OutputFile, Page, RenderOptions, Section, SchemaError, Site, SiteData } from "./types.ts";
 import { DEFAULT_LANGUAGES, pick, uiFor } from "./i18n.ts";
-import { e164, escAttr, escHtml, phoneText, safeImage, safeUrl, telUrl, waUrl } from "./escape.ts";
+import { clean, e164, escAttr, escHtml, phoneText, safeImage, safeUrl, telUrl, waUrl } from "./escape.ts";
 import { validateSite } from "./schema.ts";
 import { resolveTheme } from "./theme.ts";
 import { buildCss } from "./css.ts";
@@ -126,7 +126,8 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
   };
   const root = abs ? "/" : "../".repeat(path.split("/").filter(Boolean).length);
   const ui = uiFor(lang.code, def);
-  const phoneRaw = data.phone ?? site.settings?.phone ?? data.branches.find((b) => phoneText(b.phone))?.phone ?? null;
+  // The first usable number wins: an odd clinic phone falls through to the next source instead of hiding the button.
+  const phoneRaw = [data.phone, site.settings?.phone, ...data.branches.map((b) => b.phone)].find((p) => phoneText(p)) ?? null;
   const ids = anchors(page);
   const formSec = page.draft.sections.find((s) => s.type === "form");
   const home = sh.pages.find((p) => p.slug === "");
@@ -146,7 +147,7 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
     root,
     phone: phoneText(phoneRaw),
     tel: telUrl(phoneRaw),
-    whatsapp: e164(data.whatsapp ?? site.settings?.whatsapp ?? null),
+    whatsapp: e164(data.whatsapp) ?? e164(site.settings?.whatsapp ?? null),
     pageCode: sh.opts.pageCodes?.[page.slug] && /^SP-[A-Z0-9]{4,10}$/.test(sh.opts.pageCodes[page.slug])
       ? sh.opts.pageCodes[page.slug]
       : null,
@@ -269,10 +270,16 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
  * Renders every page in every language of the site.
  * Throws `InvalidSiteError` when the site or a page fails `validateSite`.
  */
-export function render(site: Site, pages: Page[], data: SiteData, opts: RenderOptions = {}): OutputFile[] {
+export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOptions = {}): OutputFile[] {
   const known = opts.languages ?? DEFAULT_LANGUAGES;
-  const v = validateSite(site, pages, known);
+  const v = validateSite(siteIn, pagesIn, known);
   if (!v.ok) throw new InvalidSiteError(v.errors);
+  // Only what the renderer reads: the rows of `site_publish_begin` carry more columns.
+  const site = pickSite(siteIn);
+  const pages = pagesIn.map(pickPage);
+  const data = normaliseData(dataIn);
+  // A clinic without a usable name still gets a header and a title: its subdomain.
+  if (!Object.keys(data.clinic.name).length) data.clinic.name = { [siteIn.default_lang]: siteIn.subdomain };
   const def = site.default_lang;
   const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!);
   const sub = site.subdomain;
@@ -280,7 +287,7 @@ export function render(site: Site, pages: Page[], data: SiteData, opts: RenderOp
   const sh: Shared = {
     site,
     pages,
-    data: normaliseData(data),
+    data,
     langs,
     def,
     origin,
@@ -325,16 +332,127 @@ function sitemap(sh: Shared): string {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">${urls}</urlset>\n`;
 }
 
-/** Defensive copy of the snapshot: arrays present, unknown shapes dropped. */
-function normaliseData(d: SiteData): SiteData {
-  const arr = <T>(v: T[] | undefined | null): T[] => (Array.isArray(v) ? v.filter((x) => x && typeof x === "object") : []);
-  const withId = <T extends { id: unknown }>(v: T[]) => v.filter((x) => typeof x.id === "string" || typeof x.id === "number")
-    .map((x) => ({ ...x, id: String(x.id) }));
+function pickSite(s: Site): Site {
+  const st = s.settings && typeof s.settings === "object" ? s.settings : {};
   return {
-    ...d,
-    clinic: d?.clinic && typeof d.clinic === "object" ? d.clinic : { name: {} },
-    branches: withId(arr(d?.branches)),
-    doctors: withId(arr(d?.doctors)),
-    services: withId(arr(d?.services)),
+    subdomain: s.subdomain,
+    default_lang: s.default_lang,
+    extra_langs: s.extra_langs,
+    theme: s.theme && typeof s.theme === "object" ? s.theme : undefined,
+    settings: {
+      show_prices: st.show_prices === true,
+      phone: typeof st.phone === "string" ? st.phone : null,
+      whatsapp: typeof st.whatsapp === "string" ? st.whatsapp : null,
+    },
+  };
+}
+
+function pickPage(p: Page): Page {
+  return { slug: p.slug, kind: p.kind, title: p.title && typeof p.title === "object" ? p.title : {}, draft: p.draft };
+}
+
+/** Longest clinic data text kept (names, titles, specialties, addresses); longer is cut with "…". */
+export const DATA_TEXT_MAX = 160;
+/** At most this many rows of each list are rendered (a `"all"` section shows the first ones). */
+export const DATA_MAX_ROWS = 200;
+const HHMM = /^([01]?\d|2[0-3]):([0-5]\d)(:[0-5]\d(\.\d+)?)?$/;
+
+/** A clinic data text map: string values only, control characters removed, one line, clamped. Empty → `{}`. */
+function dataText(v: unknown, max = DATA_TEXT_MAX): I18n {
+  const out: I18n = {};
+  if (typeof v === "string") v = { _: v };
+  if (!v || typeof v !== "object" || Array.isArray(v)) return out;
+  for (const [k, x] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof x !== "string" && typeof x !== "number") continue;
+    const t = clean(String(x)).replace(/\s+/g, " ").trim();
+    if (!t) continue;
+    const cps = [...t];
+    out[k] = cps.length <= max ? t : cps.slice(0, max - 1).join("").trimEnd() + "…";
+  }
+  // A bare string (no language) belongs to every language through the fallback.
+  if ("_" in out) {
+    const t = out._;
+    delete out._;
+    if (!Object.keys(out).length) out.ar = t;
+  }
+  return out;
+}
+
+const textOrNull = (v: unknown, max?: number): I18n | null => {
+  const t = dataText(v, max);
+  return Object.keys(t).length ? t : null;
+};
+
+function hhmm(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const m = HHMM.exec(v.trim());
+  return m ? `${m[1].padStart(2, "0")}:${m[2]}` : null;
+}
+
+/**
+ * Sanitised copy of the clinic data snapshot (FR-010b): real clinic data is messy (empty names, missing
+ * English, long texts, odd phones, no hours, prices 0 or null, many rows). Bad items are cut, cleaned or
+ * left out here so that clinic data never makes a render fail; only the owner's own content is validated.
+ */
+export function normaliseData(d: SiteData): SiteData {
+  const src = (d && typeof d === "object" ? d : {}) as Partial<SiteData>;
+  const rows = (v: unknown): Record<string, unknown>[] =>
+    (Array.isArray(v) ? v : []).filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x))
+      .filter((x) => (typeof x.id === "string" && x.id !== "") || (typeof x.id === "number" && Number.isFinite(x.id)));
+  const seen = new Set<string>();
+  const unique = <T extends { id: string }>(list: T[]) =>
+    list.filter((x) => (seen.has(x.id) ? false : (seen.add(x.id), true))).slice(0, DATA_MAX_ROWS);
+  const named = <T extends { name: I18n }>(list: T[]) => list.filter((x) => Object.keys(x.name).length > 0);
+  const str = (v: unknown) => (typeof v === "string" && v.trim() ? v.trim() : null);
+  const clinic = (src.clinic && typeof src.clinic === "object" ? src.clinic : {}) as Partial<SiteData["clinic"]>;
+  const brand = clinic.brand && typeof clinic.brand === "object" ? clinic.brand : null;
+
+  seen.clear();
+  const branches = unique(named(rows(src.branches).map((b) => ({
+    id: String(b.id),
+    name: dataText(b.name),
+    address: textOrNull(b.address, 300),
+    phone: str(b.phone),
+    map_url: str(b.map_url),
+    hours: (Array.isArray(b.hours) ? b.hours : []).flatMap((h) => {
+      if (!h || typeof h !== "object") return [];
+      const r = h as Record<string, unknown>;
+      const day = Number(r.day);
+      const open = hhmm(r.open), close = hhmm(r.close);
+      return Number.isInteger(day) && day >= 0 && day <= 6 && open && close ? [{ day, open, close }] : [];
+    }).slice(0, 50),
+  }))));
+  seen.clear();
+  const doctors = unique(named(rows(src.doctors).map((x) => ({
+    id: String(x.id),
+    name: dataText(x.name),
+    title: textOrNull(x.title, 40),
+    specialty: textOrNull(x.specialty),
+  }))));
+  seen.clear();
+  const services = unique(named(rows(src.services).map((x) => {
+    const price = typeof x.price === "string" && x.price.trim() !== "" ? Number(x.price) : x.price;
+    return {
+      id: String(x.id),
+      name: dataText(x.name),
+      specialty: textOrNull(x.specialty),
+      // 0, negative, absurd or not a number: no price shown.
+      price: typeof price === "number" && Number.isFinite(price) && price > 0 && price < 1e9 ? price : null,
+    };
+  })));
+  const cur = str(src.currency);
+  return {
+    clinic: {
+      name: dataText(clinic.name, 80),
+      logo_url: str(clinic.logo_url),
+      brand: brand ? { primary: str(brand.primary), accent: str(brand.accent) } : null,
+    },
+    phone: str(src.phone),
+    whatsapp: str(src.whatsapp),
+    show_prices: src.show_prices === true,
+    currency: cur && /^[A-Z]{3}$/.test(cur) ? cur : null,
+    branches,
+    doctors,
+    services,
   };
 }
