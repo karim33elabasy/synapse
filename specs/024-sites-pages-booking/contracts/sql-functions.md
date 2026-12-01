@@ -113,3 +113,55 @@ by `sites_secret_ok`; otherwise `not_found`): `site_editor_open(p_link, p_host)`
 `{error}`; `site_editor_call(p_session, p_host, p_action, p_args)` with actions `check`, `load`, `page_save`,
 `page_add`, `page_delete`, `pages_order`, `theme_save`, `media_list`, `media_quota`, `media_add`, `end` (session of
 another site's host → `unauthorized`).
+
+## Landing pages measured to the cash drawer (phase 2, US6; `20270323010000` … `010400`)
+
+Member functions (`authenticated`; the org comes from the caller's membership, `has_permission`):
+
+| Function | Key | Answer |
+|---|---|---|
+| `site_report(p_org uuid, p_from date, p_to date)` → jsonb | `sites.view` (money: `reports.money_ads`, else `null`) | see below; range ≤ 400 days (`invalid_value`) |
+| `site_qr_list(p_org)` → jsonb | `sites.view` | `[{id, code, name, page_slug, retired, created_at, url, svg_url, scans, scans_30d}]` |
+| `site_qr_create(p_org, p_name, p_page_slug)` → jsonb | `sites.edit` | `{id, code, name, page_slug}`; code = 6 of `[a-z2-9]` (neutral); a page of the site (not a variant); ≤ 200 active; audit `settings_changed/qr_created` |
+| `site_qr_rename(p_org, p_id, p_name)` / `site_qr_retire(p_org, p_id, p_retired)` | `sites.edit` | `{id, name}` / `{id, retired}` (a retired code opens the home page, uncounted) |
+| `site_variant_create(p_org, p_page)` → jsonb | `sites.publish` | `{id, slug, variant_of}`: copy of landing page A as B (`<a>-b`, `v-b` for a root landing); one per page (`variant_exists`) |
+| `site_variant_pick(p_org, p_page, p_winner 'a'\|'b')` → jsonb | `sites.publish` | `{page_id, winner, archived_id}`: `b` moves B's draft and title onto A; the loser stays on the B row, archived (`archived_at`, `deleted_at`); publish to put it live |
+| `site_pixel_set(p_org, p_pixel)` → jsonb | `sites.publish` | digits 5–20 or null; answers `site_tracking_get`; audit `pixel_set` |
+| `site_tracking_get(p_org)` → jsonb | `sites.view` | `{pixel_id, event, on, off_reason: no_pixel\|ads_not_connected\|ads_sample\|ads_off\|ads_broken\|null, test_mode, risky_pages: [{slug, word}]}` |
+| `site_publish_extras(p_org)` → jsonb | `sites.view` | for the Worker's render: `{pixel, event, variants: {b_slug: a_slug}}` |
+| `ads_report_pages(p_org, p_from, p_to)` → jsonb | `reports.money_ads` | `[{ad_id, pages: [{slug, leads}]}]`: the page step of 018's ad-to-cash path (people whose first touch is a form touch with that ad id) |
+
+`site_report` answer (counts are people, each at their first request on the site in the range; booked / came / cash
+from that moment with 018's rules: `_appt_is_booking`, a queue ticket, payments / deposits / refunds within 90 days):
+
+```
+{period: {from, to}, currency, money: bool, still_counting: bool,
+ totals: {visits, form_opens, requests, leads, new_leads, booked, came, paying, paid_90_minor|null, qr_scans},
+ pages: [{slug, base, variant: 'a'|'b'|null, kind, title, archived, removed, visits, form_opens, requests, leads,
+          new_leads, booked, came, paying, paid_90_minor|null}],
+ campaigns: [{kind: 'qr'|'ad'|'utm'|'none', key, name|null, scans|null, leads, new_leads, booked, came, paying,
+              paid_90_minor|null, spend_minor|null, spend_account_minor|null, account_currency|null, return_x|null}],
+ qr: [{id, code, name, page_slug, retired, scans, leads, booked, came, paying, paid_90_minor|null}],
+ ab: [{page_id, page_slug, variant_id, variant_slug, archived, min_visits, min_bookings,
+       verdict: 'not_enough_data'|'a'|'b'|'no_clear_winner', basis: 'bookings'|'leads'|null,
+       variants: [{variant, slug, visits, leads, booked, came, paid_90_minor|null}]}]}
+```
+
+Verdict: under `ab_min_visits` (100) per variant → `not_enough_data`; else by bookings when both together have
+`ab_min_bookings` (10), else by leads with `ab_min_leads` (20), else `not_enough_data`; a winner needs a 20 % better
+rate (platform settings `sites.ab_*`). No names, phones or person ids anywhere.
+
+Public functions (service role, through `sites-public`): `site_qr_hit(p_host, p_code, p_count)` → `{path, campaign}` or
+null; `site_wa_code(p_host, p_page, p_campaign)` → `{code}` (T043: the WhatsApp code of a page for a campaign, rows in
+`site_campaign_codes`; a health word in the campaign gives the page's own code); `site_resolve` also answers `px` (the
+pixel in force: a valid id and the clinic's ads `live` + `connected`) and `ab` (A slug → B slug of the live version);
+`site_form_submit` keeps `event_id` (UUID) in `source`.
+
+Platform (`is_platform_admin()`, through `platform-admin`): `platform_templates()`, `platform_template_save(p_key, p_row)`
+(pages checked by `validateSite` in the function, then shape, slugs, no health word in a slug, no image and no
+phone-like number), `platform_template_active(p_key, p_on)`, `platform_template_from_site(p_site, p_slug)` (a clinic page
+stripped: galleries dropped, images removed, the clinic's name → `{clinic}`, phone-like numbers removed). Audit:
+`platform_audit` `site_template_added/saved/retired/restored`.
+
+Server events (`20270323010300`, **not applied**: DROP CONSTRAINT): one `ad_outcomes` row per submission, kind `contact`,
+action_source `website`, event name `sites.meta_event`, event id = the browser's `event_id`; 018 / 023 guards at send.

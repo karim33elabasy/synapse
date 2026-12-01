@@ -2990,3 +2990,6 @@ places (`_booking_conflicts_found`, `_appointment_doctor_day_guard`, `_covered_f
 (`engine_condition`, `_engine_computed_tag`, `_temperature_join`); growth and ads (`_growth_suggestions`, `growth_checks`,
 `growth_weekly_prepare`, `_growth_flows`, `_growth_funnel`, `_growth_period_figures`, `ads_report`,
 `growth_attributed_payments`). `_ai_excluded` already lists only live bookings. `024_online_booking.test.sql`: 34/34.
+
+**024 US6 / US11 site reports (2027-03-23).** **Applied**: `20270323010000_site_reports_core` (`site_pages.variant_of/archived_at`, `site_qr_codes`, `site_qr_daily`, pixel in `sites.settings.meta_pixel`, `site_resolve` + `px`/`ab`, `site_form_submit` keeps `event_id`), `…010100_site_reports_report` (`site_report`, `ads_report_pages`), `…010200_site_reports_templates` (`platform_template*`), `…010400_site_reports_wa_campaign` (`site_campaign_codes`, `site_wa_code`, messages trigger with the campaign).
+**Not applied — owner** (DROP CONSTRAINT): `20270323010300_site_reports_capi` (`ad_outcomes` kind `contact` / action_source `website`, the `site_submissions` queue trigger, `_ads_event` website branch); then redeploy `meta-ads` (sender's website branch and health-word guard in `_shared/meta_ads.ts`, `_shared/health_terms.ts`). Until then pages send only the browser pixel. `024_site_reports.test.sql`: 30/30.
