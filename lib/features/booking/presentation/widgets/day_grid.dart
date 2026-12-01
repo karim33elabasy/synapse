@@ -13,6 +13,7 @@ import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
 import 'package:synapse/features/booking/presentation/widgets/away_label.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
+import 'package:synapse/features/booking/presentation/widgets/website_mark.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
@@ -410,6 +411,7 @@ class _DayGridState extends State<DayGrid> {
                   <String>[
                     // A website request (specs/024): named on the block, not only by its colour.
                     if (a.status.isRequest) BookingStrings.statusRequested.tr(),
+                    ?websiteMark(a),
                     ?a.serviceName,
                     if (clash) BookingStrings.clash.tr(),
                     if (late) BookingStrings.late.tr(),

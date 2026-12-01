@@ -42,6 +42,7 @@ import 'package:synapse/features/booking/presentation/widgets/day_grid.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/booking/presentation/widgets/request_answer_buttons.dart';
+import 'package:synapse/features/booking/presentation/widgets/website_mark.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
@@ -595,6 +596,8 @@ class _CalendarScreenState extends State<CalendarScreen> {
             if (a.serviceName != null)
               AppInfoRow(label: BookingStrings.fieldService.tr(), value: a.serviceName!),
             AppInfoRow(label: BookingStrings.fieldTime.tr(), value: '${a.date} · ${_time(a)}'),
+            if (websiteMark(a, evenIfRequest: true) case final String mark)
+              AppInfoRow(label: BookingStrings.sourceFrom.tr(), value: mark),
             if ((a.notes ?? '').isNotEmpty)
               AppInfoRow(label: BookingStrings.fieldNotes.tr(), value: a.notes!),
             AppStatusChip(
@@ -611,6 +614,17 @@ class _CalendarScreenState extends State<CalendarScreen> {
                       sheet.mounted) {
                     Navigator.of(sheet).pop();
                   }
+                },
+              ),
+            // A request moves like a booking and stays a request; it has no other action until it is answered.
+            if (widget.canManage && a.status.isRequest && a.startsMin != null)
+              AppButton(
+                key: const ValueKey<String>('details_move_request'),
+                label: BookingStrings.actionChangeTime.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: () async {
+                  Navigator.of(sheet).pop();
+                  await _reschedule(context, cubit, a);
                 },
               ),
             if (widget.canManage && waiting)

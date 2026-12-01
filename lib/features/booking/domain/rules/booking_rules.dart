@@ -22,7 +22,9 @@ abstract class AppointmentStatusRules {
       AppointmentAction.undoArrival => from == AppointmentStatus.arrived,
       AppointmentAction.noShow => waiting,
       AppointmentAction.cancel => waiting,
-      AppointmentAction.reschedule => waiting,
+      // A website request moves like a booking and stays a request (specs/024 FR-034a): only its answer
+      // (confirm / decline) changes the status; the server guards that, not the time.
+      AppointmentAction.reschedule => waiting || from == AppointmentStatus.requested,
     };
     return ok ? null : _refused;
   }

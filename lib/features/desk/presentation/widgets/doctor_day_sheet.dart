@@ -9,6 +9,7 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/presentation/widgets/website_mark.dart';
 import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/doctor_day.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
@@ -161,7 +162,7 @@ class DoctorDaySheet extends StatelessWidget {
         ),
       ),
       title: r.name,
-      subtitle: _sub(r, now),
+      subtitle: <String>[?_sub(r, now), ?(a == null ? null : websiteMark(a))].join(' · '),
       trailing: Wrap(
         spacing: AppSizes.s8,
         crossAxisAlignment: WrapCrossAlignment.center,
