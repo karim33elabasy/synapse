@@ -18,6 +18,10 @@ export type Field =
   | { k: "consent" }
   /** A media path of this site (`/media/<32 hex>.<webp|jpg|png>`), uploaded through the editor (R2 `media/<site>/…`). */
   | { k: "image" }
+  /** A first name or initials (testimonials): short, no digits, no "@" (never a phone, a file number or an email). */
+  | { k: "person"; max: number }
+  /** Id of a recorded consent of this site (`site_consents`, a UUID); checked against the records when publishing. */
+  | { k: "consent_ref" }
   | { k: "list"; max: number; of: Record<string, Field> };
 
 const text = (max: number, multiline = false): Field => ({ k: "text", max, multiline });
@@ -91,7 +95,30 @@ export const LIBRARY: Record<string, SectionSpec> = {
     version: 1,
     fields: { title: text(80), intro: text(200, true), items: items(60), button: text(30), consent: { k: "consent" } },
   },
+  // Phase 2 (T040): what patients said. Text and a first name or initials only; an item is published only when the
+  // owner ticked that the person agreed (`consented`); the publish check names any item without it.
+  testimonials: {
+    version: 1,
+    fields: {
+      title: text(80),
+      intro: text(200, true),
+      items: { k: "list", max: 12, of: { text: text(300, true), name: { k: "person", max: 20 }, consented: bool } },
+    },
+  },
+  // Phase 2 (T040): before / after pictures. Each pair needs a recorded consent (`site_consents`, kind before_after:
+  // who recorded it, when, what it covers); the page shows the two pictures and the caption only, never the consent.
+  before_after: {
+    version: 1,
+    fields: {
+      title: text(80),
+      intro: text(200, true),
+      pairs: { k: "list", max: 8, of: { before: image, after: image, caption: text(120), consent: { k: "consent_ref" } } },
+    },
+  },
 };
+
+/** Sections that show people and need consent per item before publishing (SEC-022). */
+export const CONSENT_TYPES = ["testimonials", "before_after"] as const;
 
 /** Path of an image uploaded to the site's media (`/media/<32 hex>.<ext>`). */
 export const MEDIA_PATH = /^\/media\/[0-9a-f]{32}\.(webp|jpg|png)$/;
@@ -104,6 +131,9 @@ const SLUG = /^[a-z0-9-]{1,40}$/;
 const SUBDOMAIN = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const LANG = /^[a-z]{2,3}(-[A-Z]{2})?$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+/** A person's label may not look like a phone, an id or an email. */
+const PERSON_BAD = /[0-9@٠-٩۰-۹]/;
 /** Slugs that would hide a Worker route or an asset folder. */
 const RESERVED_SLUGS = new Set(RESERVED_SLUGS_LIST);
 // Control characters refused in text (tab and newline allowed only in multiline fields).
@@ -176,6 +206,15 @@ function checkField(v: unknown, f: Field, langs: string[], path: string, errs: S
       return;
     case "consent":
       if (typeof v !== "string" || !Object.hasOwn(CONSENTS, v)) errs.push({ path, code: "unknown_consent" });
+      return;
+    case "consent_ref":
+      if (typeof v !== "string" || !UUID.test(v)) errs.push({ path, code: "bad_consent" });
+      return;
+    case "person":
+      if (typeof v !== "string") errs.push({ path, code: "not_string" });
+      else if (cpLength(v) > f.max) errs.push({ path, code: "too_long" });
+      else if (CTRL_ANY.test(v) || /[\n\r\t]/.test(v)) errs.push({ path, code: "bad_character" });
+      else if (PERSON_BAD.test(v)) errs.push({ path, code: "not_a_name" });
       return;
     case "items":
       if (v === "all") return;
@@ -333,6 +372,46 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
     if (Array.isArray(pages) && pages.length > 0 && homes !== 1) errs.push({ path: "pages", code: "no_home" });
   }
   return { ok: errs.length === 0, errors: errs };
+}
+
+/** One item the publish check refuses: page slug, section id and type, item number (1-based) and why. */
+export interface ConsentGap {
+  page: string;
+  section: string;
+  type: string;
+  item: number;
+  code: "consent_missing" | "consent_unknown";
+}
+
+/**
+ * Items of `testimonials` / `before_after` that may not be published: a testimonial without `consented: true`, a
+ * before / after pair whose `consent` is missing or not one of `consents` (ids of the site's recorded, not withdrawn
+ * consents of kind before_after). Same rule as SQL `_site_consent_gaps` (the publish backstop).
+ */
+export function consentGaps(pages: unknown, consents: readonly string[]): ConsentGap[] {
+  const out: ConsentGap[] = [];
+  if (!Array.isArray(pages)) return out;
+  const ok = new Set(consents);
+  for (const pg of pages) {
+    if (!isObj(pg) || !isObj(pg.draft) || !Array.isArray(pg.draft.sections)) continue;
+    const slug = typeof pg.slug === "string" ? pg.slug : "";
+    for (const s of pg.draft.sections) {
+      if (!isObj(s) || !isObj(s.content)) continue;
+      const id = typeof s.id === "string" ? s.id : "";
+      if (s.type === "testimonials" && Array.isArray(s.content.items)) {
+        s.content.items.forEach((it, i) => {
+          if (!isObj(it) || it.consented !== true) out.push({ page: slug, section: id, type: "testimonials", item: i + 1, code: "consent_missing" });
+        });
+      } else if (s.type === "before_after" && Array.isArray(s.content.pairs)) {
+        s.content.pairs.forEach((it, i) => {
+          const ref = isObj(it) ? it.consent : undefined;
+          if (typeof ref !== "string" || ref === "") out.push({ page: slug, section: id, type: "before_after", item: i + 1, code: "consent_missing" });
+          else if (!ok.has(ref)) out.push({ page: slug, section: id, type: "before_after", item: i + 1, code: "consent_unknown" });
+        });
+      }
+    }
+  }
+  return out;
 }
 
 /** Short human summary of schema errors, e.g. `pages[0].draft.sections[2].content.title.ar too_long`. */

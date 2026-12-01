@@ -14,6 +14,8 @@
 //   POST /_admin/media/upload-url          {type, bytes} → {url, expires_in, max_bytes}   (cookie only)
 //   PUT  /_admin/media/upload?t=…          the image bytes → {file, url, width, height, bytes, type}   (cookie only)
 //   GET  /media/<32 hex>.<webp|jpg|png>    public file of the site (R2 `media/<subdomain>/<file>`)
+//   GET  /_admin/consents                  the site's recorded consents (T040)
+//   POST /_admin/consents                  record one {kind, subject_label, what, how} → the row
 //
 // `/_admin/pages…`, `/_admin/theme` and `GET /_admin/media` take either the editor cookie (+ `x-csrf`, same origin) or
 // the member JWT (`Authorization: Bearer`, `org_id` in the body or the query, CORS for ADMIN_ORIGINS like the other
@@ -243,11 +245,17 @@ const JWT_FN: Record<string, (org: string, a: Record<string, unknown>) => [strin
   pages_order: (o, a) => ["site_pages_order", { p_org: o, p_site_rev: a.site_rev, p_ids: a.ids }],
   theme_save: (o, a) => ["site_theme_save", { p_org: o, p_site_rev: a.site_rev, p_theme: a.theme }],
   media_list: (o) => ["site_media_list", { p_org: o }],
+  consent_list: (o) => ["site_consent_list", { p_org: o }],
+  consent_add: (o, a) => ["site_consent_add", { p_org: o, p_kind: a.kind, p_label: a.subject_label, p_what: a.what, p_how: a.how }],
 };
+
+/** Actions served by SQL `site_editor_more` for an editor session (same session checks as site_editor_call). */
+const MORE_ACTIONS = new Set(["consent_list", "consent_add"]);
 
 async function call<T>(env: EditorEnv, host: string, c: Caller, action: string, args: Record<string, unknown>): Promise<T> {
   if (c.kind === "session") {
-    return postgrest<T>(env, "site_editor_call", { p_session: c.token, p_host: host, p_action: action, p_args: args }, null);
+    const fn = MORE_ACTIONS.has(action) ? "site_editor_more" : "site_editor_call";
+    return postgrest<T>(env, fn, { p_session: c.token, p_host: host, p_action: action, p_args: args }, null);
   }
   const f = JWT_FN[action];
   if (!f) throw new Refusal(401, "unauthorized"); // uploads: editor session only
@@ -341,6 +349,12 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
 
     if (path === "/_admin/pages" && m === "GET") return jsonRes(200, await call(env, host, c, "load", {}), cors);
     if (path === "/_admin/media" && m === "GET") return jsonRes(200, await call(env, host, c, "media_list", {}), cors);
+    if (path === "/_admin/consents" && m === "GET") return jsonRes(200, await call(env, host, c, "consent_list", {}), cors);
+    if (path === "/_admin/consents" && m === "POST") {
+      const str = (v: unknown, n: number) => typeof v === "string" && v.length > 0 && v.length <= n;
+      if (!str(b.kind, 20) || !str(b.subject_label, 40) || !str(b.what, 200) || !str(b.how, 20)) throw new Refusal(400, "invalid_value");
+      return jsonRes(201, await call(env, host, c, "consent_add", { kind: b.kind, subject_label: b.subject_label, what: b.what, how: b.how }), cors);
+    }
     if (path === "/_admin/pages" && m === "POST") {
       const draft = b.draft ?? { v: 1, sections: [] };
       const errs = checkPage(draft, b.title ?? {}, b.slug);
@@ -455,7 +469,7 @@ export async function editorRoutes(req: Request, env: EditorEnv, host: string, l
     return editorSession(req, env);
   }
   if (path === "/_admin/editor-session/end" || path === "/_admin/pages" || path.startsWith("/_admin/pages/") ||
-    path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/")) {
+    path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents") {
     return adminApi(req, env, host, label, path);
   }
   return null;

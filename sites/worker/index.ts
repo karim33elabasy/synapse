@@ -518,6 +518,7 @@ const ADMIN_ERRORS: Record<string, number> = {
   not_found: 404,
   version_conflict: 409,
   invalid_value: 422,
+  consent_missing: 422,
 };
 
 class AdminError extends Error {
@@ -571,6 +572,29 @@ async function extrasFor(env: Env, jwt: string, org: string): Promise<Extras> {
     if (e instanceof AdminError && e.status !== 502) throw e;
     return {};
   }
+}
+
+interface ConsentGapRow {
+  page: string;
+  section: string;
+  type: string;
+  item: number;
+  code: string;
+}
+
+/** Refuses a publish while a testimonial or a before / after pair has no consent (SQL `site_consent_check`). */
+async function consentCheck(env: Env, jwt: string, org: string): Promise<void> {
+  let r: { gaps?: ConsentGapRow[] };
+  try {
+    r = await rpc<{ gaps?: ConsentGapRow[] }>(env, jwt, "site_consent_check", { p_org: org });
+  } catch (e) {
+    if (e instanceof AdminError && e.status !== 502) throw e;
+    return; // older database: site_publish_commit has no gaps to check either
+  }
+  const gaps = Array.isArray(r?.gaps) ? r.gaps.slice(0, 50) : [];
+  if (!gaps.length) return;
+  const detail = gaps.slice(0, 3).map((g) => `${g.page || "home"}/${g.section} ${g.type} #${g.item} ${g.code}`).join("; ");
+  throw new AdminError(422, "consent_missing", { items: gaps, detail });
 }
 
 function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}) {
@@ -649,6 +673,8 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
     }
 
     if (path === "/_admin/publish") {
+      // T040: testimonials and before / after items need a consent (SEC-022); the answer names each item.
+      await consentCheck(env, jwt, org);
       const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: false });
       const files = renderBegin(env, b, false, await extrasFor(env, jwt, org));
       const prefix = `sites/${b.site.subdomain}/${b.number}/`;

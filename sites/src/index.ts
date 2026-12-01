@@ -18,8 +18,8 @@ export type {
   Theme,
   ValidationResult,
 } from "./types.ts";
-export { errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, MEDIA_PATH, RESERVED_SLUGS_LIST, SCHEMA_VERSION, validateSite } from "./schema.ts";
-export type { Field, SectionSpec } from "./schema.ts";
+export { consentGaps, CONSENT_TYPES, errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, MEDIA_PATH, RESERVED_SLUGS_LIST, SCHEMA_VERSION, validateSite } from "./schema.ts";
+export type { ConsentGap, Field, SectionSpec } from "./schema.ts";
 export {
   CONTENT_TYPES,
   CSP,

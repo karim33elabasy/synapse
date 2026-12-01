@@ -3,7 +3,7 @@
 
 import { useSyncExternalStore } from "react";
 import type { SchemaError } from "../../src/index.ts";
-import type { Bundle, MediaRow, PageRow } from "./api.ts";
+import type { Bundle, ConsentRow, MediaRow, PageRow } from "./api.ts";
 import type { UiLang } from "./i18n.ts";
 
 export type SaveState = "saved" | "saving" | "failed" | "invalid" | "dirty";
@@ -23,11 +23,13 @@ export interface State {
   ended: boolean;
   /** Bumped to remount the canvas with fresh data (reload after a conflict). */
   reloadKey: number;
+  /** The site's recorded consents (loaded when a before / after pair is edited). */
+  consents: ConsentRow[] | null;
 }
 
 let state: State = {
   bundle: null, pageId: null, lang: "ar", ui: "ar", save: "saved", errors: [], conflict: false, previewOpen: false,
-  dialog: null, notice: null, ended: false, reloadKey: 0,
+  dialog: null, notice: null, ended: false, reloadKey: 0, consents: null,
 };
 const subs = new Set<() => void>();
 

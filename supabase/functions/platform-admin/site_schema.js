@@ -115,6 +115,26 @@ var LIBRARY = {
   booking: {
     version: 1,
     fields: { title: text(80), intro: text(200, true), items: items(60), button: text(30), consent: { k: "consent" } }
+  },
+  // Phase 2 (T040): what patients said. Text and a first name or initials only; an item is published only when the
+  // owner ticked that the person agreed (`consented`); the publish check names any item without it.
+  testimonials: {
+    version: 1,
+    fields: {
+      title: text(80),
+      intro: text(200, true),
+      items: { k: "list", max: 12, of: { text: text(300, true), name: { k: "person", max: 20 }, consented: bool } }
+    }
+  },
+  // Phase 2 (T040): before / after pictures. Each pair needs a recorded consent (`site_consents`, kind before_after:
+  // who recorded it, when, what it covers); the page shows the two pictures and the caption only, never the consent.
+  before_after: {
+    version: 1,
+    fields: {
+      title: text(80),
+      intro: text(200, true),
+      pairs: { k: "list", max: 8, of: { before: image, after: image, caption: text(120), consent: { k: "consent_ref" } } }
+    }
   }
 };
 var MEDIA_PATH = /^\/media\/[0-9a-f]{32}\.(webp|jpg|png)$/;
@@ -125,6 +145,8 @@ var SLUG = /^[a-z0-9-]{1,40}$/;
 var SUBDOMAIN = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 var DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 var LANG = /^[a-z]{2,3}(-[A-Z]{2})?$/;
+var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+var PERSON_BAD = /[0-9@\u0660-\u0669\u06f0-\u06f9]/;
 var RESERVED_SLUGS = new Set(RESERVED_SLUGS_LIST);
 var CTRL_ANY = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u202a-\u202e\u2066-\u2069]/;
 var BREAKPOINTS = ["desktop", "tablet", "mobile"];
@@ -182,6 +204,15 @@ function checkField(v, f, langs, path, errs) {
       return;
     case "consent":
       if (typeof v !== "string" || !Object.hasOwn(CONSENTS, v)) errs.push({ path, code: "unknown_consent" });
+      return;
+    case "consent_ref":
+      if (typeof v !== "string" || !UUID.test(v)) errs.push({ path, code: "bad_consent" });
+      return;
+    case "person":
+      if (typeof v !== "string") errs.push({ path, code: "not_string" });
+      else if (cpLength(v) > f.max) errs.push({ path, code: "too_long" });
+      else if (CTRL_ANY.test(v) || /[\n\r\t]/.test(v)) errs.push({ path, code: "bad_character" });
+      else if (PERSON_BAD.test(v)) errs.push({ path, code: "not_a_name" });
       return;
     case "items":
       if (v === "all") return;

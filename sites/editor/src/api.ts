@@ -67,6 +67,19 @@ export const addPage = (b: { site_rev: number; kind: string; slug: string; title
 export const deletePage = (id: string, siteRev: number) => api<{ site_rev: number }>("DELETE", `/_admin/pages/${id}?site_rev=${siteRev}`);
 export const orderPages = (siteRev: number, ids: string[]) => api<{ site_rev: number }>("PUT", "/_admin/pages/order", { site_rev: siteRev, ids });
 export const saveTheme = (siteRev: number, theme: Theme) => api<{ site_rev: number; theme: Theme }>("PUT", "/_admin/theme", { site_rev: siteRev, theme });
+/** A recorded consent of the site (`site_consents`): who (first name / initials), what, how, when, by whom. */
+export interface ConsentRow {
+  id: string;
+  kind: "testimonial" | "before_after" | "photo";
+  subject_label: string;
+  scope: { what?: string; how?: string };
+  recorded_at: string;
+  recorded_by: string | null;
+  withdrawn_at: string | null;
+}
+export const listConsents = () => api<{ consents: ConsentRow[] }>("GET", "/_admin/consents");
+export const addConsent = (b: { kind: string; subject_label: string; what: string; how: string }) =>
+  api<ConsentRow>("POST", "/_admin/consents", b);
 export const endSession = () => api<{ ok: boolean }>("POST", "/_admin/editor-session/end", {});
 export async function uploadImage(blob: Blob): Promise<MediaRow> {
   const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size });

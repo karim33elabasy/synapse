@@ -148,7 +148,7 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 - [X] T037 [US5] [opus] Editor web app (Puck) in `sites/editor/` importing `sites/src` for preview; desktop / tablet / mobile views; per-language text editing; undo / redo; save draft
 - [X] T038 [US5] [opus] Worker `/_admin/editor-link`, editor session, signed image upload to R2 `media/<site>/…` with re-encode and fixed widths in `sites/worker/index.ts` (R2 only, no Supabase Storage) — done as `/_admin/editor-session` + `sites/worker/editor_routes.ts`; the server sniffs the type and strips metadata, the browser re-encodes to WebP ≤ 2000 px
 - [X] T039 [US5] [sonnet] WebView host and bridge (saved, upload image, close; origin check; navigation lock) in `lib/features/sites/presentation/editor_host.dart`
-- [ ] T040 [P] [US5] [opus] Sections `testimonials`, `before_after`, `gallery` with consent checks in `sites/src/sections/` (`gallery` and `hero.image` done; `site_consents` table exists; testimonials / before_after open)
+- [X] T040 [P] [US5] [opus] Sections `testimonials`, `before_after`, `gallery` with consent checks in `sites/src/sections/` — testimonials (text + first name / initials, `consented` per item) and before / after (pairs with a `site_consents` id); `consentGaps` + SQL `_site_consent_gaps` / `site_consent_check`; publish refused with `consent_missing` naming each item (`20270324010000_sites_more_consents.sql`); editor chrome in Arabic / English with RTL panels (Puck composition)
 
 ## Phase 9: User Story 6 - Landing pages measured to the cash drawer (P2, spec phase 2)
 

@@ -30,7 +30,9 @@ data centre. Everything else: 404. `robots.txt` and `sitemap.xml` are generated 
 
 `org_id` here only tells SQL which of the member's clinics is meant; SQL checks the membership and the key.
 Errors: `not_allowed` (403), `invalid_site` (422) as `{code, errors: [{path, code}] (≤ 50), detail}` where
-`detail` names the first three, e.g. `pages[0].draft.sections[2].content.title.ar too_long`, `version_conflict` (409).
+`detail` names the first three, e.g. `pages[0].draft.sections[2].content.title.ar too_long`, `version_conflict` (409),
+`consent_missing` (422, publish only) as `{code, items: [{page, section, type, item, code}], detail}` naming each
+testimonial without consent or before / after pair without a recorded consent (T040).
 
 ## Bindings and secrets
 
@@ -83,6 +85,8 @@ body or `?org_id=`). Uploads take the cookie only.
 | `POST /_admin/media/upload-url` | `{type: "image/webp"\|"image/jpeg"\|"image/png", bytes ≤ 5242880}` → `{url: "/_admin/media/upload?t=…", file, expires_in: 300, max_bytes}` |
 | `PUT /_admin/media/upload?t=…` | raw image bytes (`x-csrf`) → `201 Media` |
 | `POST /_admin/editor-session/end` | → `{ok: true}`, cookie cleared |
+| `GET /_admin/consents` | → `{consents: [{id, kind, subject_label, scope: {what, how}, recorded_at, recorded_by, withdrawn_at}]}` (T040) |
+| `POST /_admin/consents` | `{kind: "before_after"\|"testimonial"\|"photo", subject_label (initials / first name ≤ 40, no digits), what ≤ 200, how: "paper"\|"whatsapp"\|"verbal"\|"form"}` → `201` the row |
 
 `Media = {file, url: "/media/<32 hex>.<ext>", type, bytes, width, height}`. Drafts are checked with `validateSite` before
 SQL sees them (`422 {code: "invalid_site", errors: [{path: "sections[2].content.title.ar", code}], detail}`; paths are

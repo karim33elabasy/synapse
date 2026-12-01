@@ -2,13 +2,13 @@
 // pickers, date, image picker and the per-screen layout settings. Every field shows its validation errors.
 
 import { createUsePuck } from "@measured/puck";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { CONSENTS } from "../../src/index.ts";
 import type { I18n } from "../../src/index.ts";
-import { ApiError, uploadImage } from "./api.ts";
+import { addConsent, ApiError, listConsents, uploadImage } from "./api.ts";
 import { ENUM_LABELS, STRINGS } from "./i18n.ts";
 import { prepareImage } from "./media.ts";
-import { addMedia, useStore } from "./store.ts";
+import { addMedia, getState, setState, useStore } from "./store.ts";
 
 const usePuckSel = createUsePuck();
 
@@ -250,6 +250,106 @@ export function LayoutSettings({ id, value, onChange }: FieldProps<Layout | unde
       {sel("cols", [["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"]], true)}
       {sel("align", [["start", t.start], ["center", t.center]])}
       <Errors list={errors.map((e) => STRINGS[ui].errCodes[e.code] ?? e.code)} />
+    </div>
+  );
+}
+
+/** A first name or initials (testimonials): plain text, no digits. */
+export function PersonInput({ name, id, value, onChange, max }: FieldProps<string | undefined> & { max: number }) {
+  const errs = useFieldErrors(name);
+  const ui = useStore((s) => s.ui);
+  return (
+    <div className="ed-field">
+      <input id={id} type="text" className={"ed-input" + (errs.length ? " is-bad" : "")} value={value ?? ""} maxLength={max + 5}
+        onChange={(e) => onChange(e.target.value || undefined)} />
+      <p className="ed-hint">{STRINGS[ui].consentWhoHint}</p>
+      <Errors list={errs} />
+    </div>
+  );
+}
+
+/** Yes / no for "the person agreed"; "no" says the item is left out. */
+export function ConsentToggle(p: FieldProps<boolean | undefined>) {
+  const ui = useStore((s) => s.ui);
+  return (
+    <div className="ed-field">
+      <BoolToggle {...p} />
+      {p.value !== true ? <p className="ed-hint ed-warn">{STRINGS[ui].needsConsent}</p> : null}
+    </div>
+  );
+}
+
+let consentLoad: Promise<void> | null = null;
+function loadConsents(force = false): Promise<void> {
+  if (!force && (getState().consents || consentLoad)) return consentLoad ?? Promise.resolve();
+  consentLoad = listConsents().then((r) => setState({ consents: r.consents })).catch(() => setState({ consents: [] }))
+    .finally(() => { consentLoad = null; });
+  return consentLoad;
+}
+
+const HOWS = ["paper", "whatsapp", "verbal", "form"] as const;
+
+/** Picks a recorded consent (kind before_after) or records a new one: who (initials), what, how. */
+export function ConsentRefPicker({ name, id, value, onChange }: FieldProps<string | undefined>) {
+  const ui = useStore((s) => s.ui);
+  const consents = useStore((s) => s.consents);
+  const errs = useFieldErrors(name);
+  const t = STRINGS[ui];
+  const [adding, setAdding] = useState(false);
+  const [who, setWho] = useState("");
+  const [what, setWhat] = useState("");
+  const [how, setHow] = useState<string>("paper");
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => { void loadConsents(); }, []);
+  const rows = (consents ?? []).filter((c) => c.kind === "before_after" && !c.withdrawn_at);
+  const fmt = (d: string) => new Date(d).toLocaleDateString(ui === "ar" ? "ar-EG" : "en-GB");
+  const save = async () => {
+    setMsg(null);
+    if (!who.trim() || /[0-9@\u0660-\u0669]/.test(who) || [...who.trim()].length > 40 || !what.trim()) {
+      setMsg(t.errCodes.not_a_name);
+      return;
+    }
+    try {
+      const row = await addConsent({ kind: "before_after", subject_label: who.trim(), what: what.trim().slice(0, 200), how });
+      setState((s) => ({ consents: [row, ...(s.consents ?? [])] }));
+      onChange(row.id);
+      setAdding(false);
+      setWho(""); setWhat("");
+    } catch (e) {
+      setMsg(`${t.failed} (${e instanceof ApiError ? e.code : "error"})`);
+    }
+  };
+  return (
+    <div className="ed-field">
+      <select id={id} className={"ed-input" + (errs.length ? " is-bad" : "")} value={value ?? ""}
+        onChange={(e) => onChange(e.target.value || undefined)}>
+        <option value="">{t.consentNone}</option>
+        {rows.map((c) => (
+          <option key={c.id} value={c.id}>{c.subject_label} · {(c.scope.what ?? "").slice(0, 40)} · {fmt(c.recorded_at)}</option>
+        ))}
+        {value && !rows.some((c) => c.id === value) ? <option value={value}>{t.errCodes.consent_unknown}</option> : null}
+      </select>
+      {!adding ? (
+        <button type="button" className="ed-btn" onClick={() => setAdding(true)}>{t.consentAdd}</button>
+      ) : (
+        <div className="ed-media">
+          <label className="ed-field"><span>{t.consentWho}</span>
+            <input className="ed-input" value={who} maxLength={40} onChange={(e) => setWho(e.target.value)} /></label>
+          <p className="ed-hint">{t.consentWhoHint}</p>
+          <label className="ed-field"><span>{t.consentWhat}</span>
+            <input className="ed-input" value={what} maxLength={200} onChange={(e) => setWhat(e.target.value)} /></label>
+          <label className="ed-field"><span>{t.consentHow}</span>
+            <select className="ed-input" value={how} onChange={(e) => setHow(e.target.value)}>
+              {HOWS.map((h) => <option key={h} value={h}>{(t as unknown as Record<string, string>)["how_" + h]}</option>)}
+            </select></label>
+          {msg ? <div className="ed-err" role="alert">{msg}</div> : null}
+          <div className="ed-row">
+            <button type="button" className="ed-btn primary" onClick={save}>{t.consentSave}</button>
+            <button type="button" className="ed-btn ghost" onClick={() => setAdding(false)}>{t.cancel}</button>
+          </div>
+        </div>
+      )}
+      <Errors list={errs} />
     </div>
   );
 }

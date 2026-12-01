@@ -165,3 +165,12 @@ stripped: galleries dropped, images removed, the clinic's name → `{clinic}`, p
 
 Server events (`20270323010300`, **not applied**: DROP CONSTRAINT): one `ad_outcomes` row per submission, kind `contact`,
 action_source `website`, event name `sites.meta_event`, event id = the browser's `event_id`; 018 / 023 guards at send.
+
+## Sites more (`20270324010…`)
+
+Consent (T040, `…010000_sites_more_consents`): `site_consent_add(p_org, p_kind, p_label, p_what, p_how)` (sites.edit;
+label = initials / first name, no digits; how ∈ paper / whatsapp / verbal / form) → the row; `site_consent_list(p_org)`
+(sites.view) → `{consents}`; `site_consent_withdraw(p_org, p_id)` (sites.edit); `site_consent_check(p_org)` (sites.view)
+→ `{gaps: [{page, section, type, item, code: consent_missing|consent_unknown}]}` over the drafts; `site_publish_commit`
+refuses `consent_missing`. Editor session: `site_editor_more(p_session, p_host, p_action, p_args)` (anon + Worker secret;
+same checks as `site_editor_call`) for `consent_list`, `consent_add`.

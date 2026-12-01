@@ -51,6 +51,8 @@ export interface Ui {
   dockCall: string;
   dockBook: string;
   other: string;
+  before: string;
+  after: string;
   days: string[]; // Sunday first
   months: string[];
   am: string;
@@ -101,6 +103,8 @@ const AR: Ui = {
   dockCall: "اتصال",
   dockBook: "احجز",
   other: "خدمات أخرى",
+  before: "قبل",
+  after: "بعد",
   days: ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"],
   months: ["يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر", "نوفمبر", "ديسمبر"],
   am: "ص",
@@ -151,6 +155,8 @@ const EN: Ui = {
   dockCall: "Call",
   dockBook: "Book",
   other: "Other services",
+  before: "Before",
+  after: "After",
   days: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
   am: "AM",

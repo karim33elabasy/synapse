@@ -22,11 +22,22 @@ const AR = {
   publishFailed: "تعذّر النشر", loading: "جارٍ التحميل…", loadFailed: "تعذّر فتح المحرر",
   sessionEnded: "انتهت جلسة المحرر. افتحه من جديد من سينابس.", resize: "اسحب لتغيير العرض",
   kindPage: "صفحة", kindLanding: "صفحة هبوط", newSlugHint: "حروف إنجليزية صغيرة وأرقام وشرطة",
+  sections: "الأقسام", outline: "ترتيب الصفحة", outlineEmpty: "الصفحة فارغة: اسحب قسمًا من القائمة إلى الصفحة.",
+  pageSettings: "الصفحة", pickSection: "اختر قسمًا في الصفحة لتعديل نصوصه وصوره.", sectionsHint: "اسحب قسمًا إلى الصفحة",
+  undo: "تراجع", redo: "إعادة", duplicate: "تكرار", del2: "حذف القسم", screen: "مقاس الشاشة", uiLang: "لغة المحرر",
+  site: "الموقع", page: "الصفحة",
+  consentNone: "اختر موافقة مسجلة…", consentAdd: "تسجيل موافقة جديدة", consentWho: "الاسم الأول أو الحروف الأولى",
+  consentWhat: "ما الذي وافق عليه", consentHow: "كيف أُخذت الموافقة", consentSave: "حفظ الموافقة",
+  consentWhoHint: "بدون رقم تليفون أو رقم ملف أو اسم كامل", consentRecorded: "سُجلت في",
+  how_paper: "ورقة موقعة", how_whatsapp: "رسالة واتساب", how_verbal: "شفهيًا أمام الطبيب", how_form: "نموذج إلكتروني",
+  consentedLabel: "وافق صاحب الرأي على نشره", needsConsent: "لن يُنشر بدون موافقة",
   errCodes: {
     too_long: "النص أطول من المسموح", bad_character: "حرف غير مسموح", not_string: "قيمة غير صالحة",
     bad_value: "قيمة غير صالحة", bad_date: "تاريخ غير صالح", bad_image: "صورة غير صالحة", too_many: "عدد أكبر من المسموح",
     bad_slug: "رابط غير صالح", duplicate_slug: "الرابط مستخدم", slug_taken: "الرابط مستخدم", slug_reserved: "هذا الرابط محجوز",
     slug_invalid: "رابط غير صالح", unknown_field: "حقل غير معروف", duplicate_id: "قسم مكرر", unknown_consent: "نص موافقة غير معروف",
+    bad_consent: "اختر موافقة مسجلة", not_a_name: "اسم أول أو حروف فقط، بدون أرقام", consent_missing: "بدون موافقة",
+    consent_unknown: "الموافقة غير موجودة أو سُحبت",
   } as Record<string, string>,
 };
 
@@ -50,11 +61,22 @@ const EN: typeof AR = {
   publishFailed: "Could not publish", loading: "Loading…", loadFailed: "Could not open the editor",
   sessionEnded: "The editor session has ended. Open it again from Synapse.", resize: "Drag to change the width",
   kindPage: "Page", kindLanding: "Landing page", newSlugHint: "lower-case letters, digits and hyphens",
+  sections: "Sections", outline: "On this page", outlineEmpty: "The page is empty: drag a section from the list onto the page.",
+  pageSettings: "Page", pickSection: "Select a section on the page to edit its texts and pictures.", sectionsHint: "Drag a section onto the page",
+  undo: "Undo", redo: "Redo", duplicate: "Duplicate", del2: "Delete section", screen: "Screen size", uiLang: "Editor language",
+  site: "Site", page: "Page",
+  consentNone: "Choose a recorded consent…", consentAdd: "Record a new consent", consentWho: "First name or initials",
+  consentWhat: "What they agreed to", consentHow: "How consent was given", consentSave: "Save consent",
+  consentWhoHint: "No phone, file number or full name", consentRecorded: "Recorded on",
+  how_paper: "Signed paper", how_whatsapp: "WhatsApp message", how_verbal: "Verbally, before the doctor", how_form: "Online form",
+  consentedLabel: "The person agreed to publishing", needsConsent: "Not published without consent",
   errCodes: {
     too_long: "Text is too long", bad_character: "Character not allowed", not_string: "Invalid value",
     bad_value: "Invalid value", bad_date: "Invalid date", bad_image: "Invalid image", too_many: "Too many",
     bad_slug: "Invalid address", duplicate_slug: "Address in use", slug_taken: "Address in use", slug_reserved: "This address is reserved",
     slug_invalid: "Invalid address", unknown_field: "Unknown field", duplicate_id: "Duplicate section", unknown_consent: "Unknown consent text",
+    bad_consent: "Choose a recorded consent", not_a_name: "A first name or initials, no digits", consent_missing: "No consent",
+    consent_unknown: "Consent missing or withdrawn",
   },
 };
 
@@ -66,6 +88,7 @@ export const SECTION_LABELS: Record<string, { ar: string; en: string }> = {
   offer: { ar: "عرض", en: "Offer" }, faq: { ar: "أسئلة شائعة", en: "FAQ" }, form: { ar: "نموذج طلب", en: "Request form" },
   whatsapp: { ar: "واتساب", en: "WhatsApp" }, contact: { ar: "تواصل", en: "Contact" }, footer: { ar: "التذييل", en: "Footer" },
   gallery: { ar: "معرض صور", en: "Gallery" }, booking: { ar: "الحجز أونلاين", en: "Online booking" },
+  testimonials: { ar: "آراء المرضى", en: "Testimonials" }, before_after: { ar: "قبل وبعد", en: "Before and after" },
 };
 
 export const FIELD_LABELS: Record<string, { ar: string; en: string }> = {
@@ -79,6 +102,9 @@ export const FIELD_LABELS: Record<string, { ar: string; en: string }> = {
   call: { ar: "زر الاتصال", en: "Call button" }, directions: { ar: "زر الاتجاهات", en: "Directions button" },
   image: { ar: "صورة", en: "Image" }, images: { ar: "الصور", en: "Images" }, src: { ar: "الصورة", en: "Picture" },
   alt: { ar: "وصف الصورة", en: "Caption" }, layout: { ar: "التنسيق حسب الشاشة", en: "Layout per screen" },
+  name: { ar: "الاسم (الأول أو الحروف)", en: "Name (first name or initials)" }, consented: { ar: "الموافقة على النشر", en: "Consent to publish" },
+  pairs: { ar: "الصور (قبل / بعد)", en: "Pairs (before / after)" }, before: { ar: "قبل", en: "Before" }, after: { ar: "بعد", en: "After" },
+  caption: { ar: "وصف", en: "Caption" }, consent_ref: { ar: "الموافقة المسجلة", en: "Recorded consent" },
 };
 
 export const ENUM_LABELS: Record<string, { ar: string; en: string }> = {

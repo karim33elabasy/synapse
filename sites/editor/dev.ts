@@ -17,6 +17,7 @@ const state = {
     extra_langs: site.extra_langs, theme: site.theme ?? {}, settings: site.settings ?? {}, state: "live", live_version: 3, draft_rev: 1 },
   pages: pages.map((p, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, slug: p.slug, kind: p.kind, title: p.title, position: i, draft: p.draft, rev: 1 })),
   media: [] as { file: string; url: string; type: string; bytes: number; width: number; height: number }[],
+  consents: [] as Record<string, unknown>[],
 };
 const files = new Map<string, { type: string; body: Uint8Array }>();
 
@@ -80,6 +81,13 @@ createServer(async (req, res) => {
     files.set(`/media/${file}`, { type: img.type, body: img.bytes });
     const row = { file, url: `/media/${file}`, type: img.type, bytes: img.bytes.length, width: img.width, height: img.height };
     state.media.unshift(row);
+    return send(res, 201, row);
+  }
+  if (p === "/_admin/consents" && req.method === "GET") return send(res, 200, { consents: state.consents });
+  if (p === "/_admin/consents" && req.method === "POST") {
+    const row = { id: crypto.randomUUID(), kind: b.kind, subject_label: String(b.subject_label).slice(0, 40), scope: { what: b.what, how: b.how },
+      recorded_at: new Date().toISOString(), recorded_by: "dev", withdrawn_at: null };
+    state.consents.unshift(row);
     return send(res, 201, row);
   }
   if (p === "/_admin/editor-session/end") return send(res, 200, { ok: true });

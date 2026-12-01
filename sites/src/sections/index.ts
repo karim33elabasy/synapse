@@ -15,6 +15,8 @@ import { contact } from "./contact.ts";
 import { footer } from "./footer.ts";
 import { gallery } from "./gallery.ts";
 import { booking } from "./booking.ts";
+import { testimonials } from "./testimonials.ts";
+import { beforeAfter } from "./before_after.ts";
 
 export const RENDERERS: Record<string, SectionRenderer> = {
   hero,
@@ -30,6 +32,8 @@ export const RENDERERS: Record<string, SectionRenderer> = {
   footer,
   gallery,
   booking,
+  testimonials,
+  before_after: beforeAfter,
 };
 
 /** Section types that get a link in the site menu (label = the section title). */

@@ -56,7 +56,15 @@ confirmation (day, time or period, number and estimated time, doctor, branch wit
 WhatsApp to cancel or change"). It builds its interface from text nodes only. When booking is closed, no doctor is
 offered, or the script does not run, the request form stays. Hero, menu and dock "book" buttons lead to it.
 
-Later: `testimonials`, `before_after` (phase 2, need a recorded consent: `site_consents`).
+| `testimonials` (phase 2) | title, intro, `items` ≤ 12 of `text` (300), `name` (first name or initials: ≤ 20, no digits, no `@`), `consented` (bool) | — |
+| `before_after` (phase 2) | title, intro, `pairs` ≤ 8 of `before` / `after` (image), `caption` (120), `consent` (UUID of a `site_consents` row) | — |
+
+Consent (SEC-022, T040): the page shows a testimonial only with `consented: true` and a pair only with both pictures and
+a consent id; it never prints the consent id or anything about the person beyond the name field. Publishing is refused
+(`422 {code: "consent_missing", items: [{page, section, type, item, code}], detail}`) while any testimonial lacks
+`consented: true` (`consent_missing`) or any pair lacks a recorded, not withdrawn consent of kind `before_after` of this
+site (`consent_missing` / `consent_unknown`). Same rule in `consentGaps` (schema.ts), SQL `_site_consent_gaps` (the
+Worker asks `site_consent_check` first; `site_publish_commit` refuses `consent_missing` as the backstop).
 
 ## Renderer
 
