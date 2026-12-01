@@ -6,6 +6,7 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/phone_util.dart';
+import 'package:synapse/features/inbox/domain/entities/ad_touch_entity.dart';
 import 'package:synapse/features/patients/data/datasources/leads_sql.dart';
 import 'package:synapse/features/patients/domain/entities/came_from.dart';
 import 'package:synapse/features/patients/domain/entities/lead_match.dart';
@@ -122,25 +123,37 @@ class LocalLeadsDatasource {
     });
   }
 
-  Stream<CameFrom?> watchCameFrom(String contactId) =>
-      db.watch(LeadsSql.cameFrom, parameters: <Object?>[contactId]).map((List<DbRow> rows) {
-        if (rows.isEmpty) {
-          return null;
-        }
-        final DbRow r = rows.first;
-        if (r['ad_id'] is String) {
-          return CameFrom(
-            kind: CameFromKind.ad,
-            headline: r['headline'] as String?,
-            at: DateTime.tryParse((r['touched_at'] as String?) ?? ''),
-          );
-        }
-        // A first touch is only ever an ad; this member cannot read its details (no Inbox).
-        if (r['touch_id'] is String && r['headline'] == null && r['touched_at'] == null) {
-          return const CameFrom(kind: CameFromKind.ad);
-        }
-        return CameFrom(
-          kind: r['source'] == 'whatsapp' ? CameFromKind.directMessage : CameFromKind.walkIn,
-        );
-      });
+  Stream<CameFrom?> watchCameFrom(
+    String contactId,
+  ) => db.watch(LeadsSql.cameFrom, parameters: <Object?>[contactId]).map((List<DbRow> rows) {
+    if (rows.isEmpty) {
+      return null;
+    }
+    final DbRow r = rows.first;
+    // A touch of the website form (specs/024): the page and, when the link had one, the campaign.
+    if (r['channel'] == 'form') {
+      final String headline = ((r['headline'] as String?) ?? '').trim();
+      final bool pageOnly = headline.startsWith('page:');
+      return CameFrom(
+        kind: CameFromKind.form,
+        at: DateTime.tryParse((r['touched_at'] as String?) ?? ''),
+        page: AdTouchEntity.formPageOf(headline, (r['source_url'] as String?) ?? ''),
+        campaign: pageOnly || headline.isEmpty ? null : headline,
+      );
+    }
+    if (r['ad_id'] is String) {
+      return CameFrom(
+        kind: CameFromKind.ad,
+        headline: r['headline'] as String?,
+        at: DateTime.tryParse((r['touched_at'] as String?) ?? ''),
+      );
+    }
+    // A first touch is only ever an ad; this member cannot read its details (no Inbox).
+    if (r['touch_id'] is String && r['headline'] == null && r['touched_at'] == null) {
+      return const CameFrom(kind: CameFromKind.ad);
+    }
+    return CameFrom(
+      kind: r['source'] == 'whatsapp' ? CameFromKind.directMessage : CameFromKind.walkIn,
+    );
+  });
 }

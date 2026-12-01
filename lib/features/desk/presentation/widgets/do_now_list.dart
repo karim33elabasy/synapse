@@ -47,6 +47,7 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.updateNumber => InboxStrings.boardUpdateNumber,
   DoNowKind.sendByHand => InboxStrings.boardSendByHand,
   DoNowKind.flowCall => AutomationStrings.deskFlowCall,
+  DoNowKind.webRequest => DeskStrings.deskWebRequestLine,
   DoNowKind.checkRating => AutomationStrings.deskCheckRating,
 };
 
@@ -72,6 +73,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.openProfile => InboxStrings.personOpenProfile,
   DoNowAction.sendByHand => InboxStrings.manualOpenWhatsapp,
   DoNowAction.doctorArrived => DeskStrings.deskActDoctorArrived,
+  DoNowAction.webRequestBook => DeskStrings.deskWebRequestBook,
 };
 
 /// The second button of a message line (specs/016 ui-contract "Desk Do now"); null for the
@@ -81,6 +83,7 @@ String? doNowAltKey(DoNowKind k) => switch (k) {
   DoNowKind.confirmNumber => InboxStrings.boardNo,
   DoNowKind.updateNumber => InboxStrings.whatsappNone,
   DoNowKind.flowCall => InboxStrings.personOpenProfile,
+  DoNowKind.webRequest => DeskStrings.deskWebRequestDecline,
   DoNowKind.checkRating => AutomationStrings.ratingLooksRight,
   DoNowKind.doctorArrival => DeskStrings.deskActDoctorLate,
   _ => null,
@@ -99,6 +102,7 @@ class DoNowList extends StatefulWidget {
     this.doctorName,
     this.changeText,
     this.onAlt,
+    this.onCall,
     super.key,
   });
 
@@ -124,6 +128,9 @@ class DoNowList extends StatefulWidget {
   /// The second button of a message line ([doNowAltKey]); without it those lines have one.
   final ValueChanged<DoNowItem>? onAlt;
 
+  /// The third button of a website request: «تم الاتصال…» (specs/024).
+  final ValueChanged<DoNowItem>? onCall;
+
   @override
   State<DoNowList> createState() => _DoNowListState();
 }
@@ -142,6 +149,7 @@ class _DoNowListState extends State<DoNowList> {
     doctorName: widget.doctorName,
     changeText: widget.changeText,
     onAlt: widget.onAlt,
+    onCall: widget.onCall,
     later: later,
   );
 
@@ -232,6 +240,7 @@ class DoNowRow extends StatelessWidget {
     this.later = false,
     this.groupCount = 1,
     this.onAlt,
+    this.onCall,
     super.key,
   });
 
@@ -249,6 +258,9 @@ class DoNowRow extends StatelessWidget {
 
   /// The second button of a message line ([doNowAltKey]).
   final ValueChanged<DoNowItem>? onAlt;
+
+  /// The third button of a website request ([DoNowKind.webRequest]).
+  final ValueChanged<DoNowItem>? onCall;
 
   String? _money(DoNowItem i) => i.amount == null || fmt == null ? null : fmt!(i.amount!);
 
@@ -315,6 +327,8 @@ class DoNowRow extends StatelessWidget {
           DoNowKind.sendByHand ||
           DoNowKind.checkRating:
         return doNowTextKey(i.kind).tr(args: <String>[name]);
+      case DoNowKind.webRequest:
+        return doNowTextKey(i.kind).tr(args: <String>[name]);
       case DoNowKind.flowCall when i.suggestion != null:
         // "Call Ali — recall not booked (suggestion)" (specs/019 ui-contract "Desk").
         return GrowthStrings.taskTitle.tr(
@@ -365,6 +379,12 @@ class DoNowRow extends StatelessWidget {
         return parts.isEmpty ? null : parts.join(' · ');
       case DoNowKind.flowCall:
         return <String>[?i.detail, deskAge(now, i.since)].join(' · ');
+      case DoNowKind.webRequest:
+        return <String>[
+          if (i.date != null) _day(context, i.date!),
+          if ((i.detail ?? '').isNotEmpty) i.detail!,
+          deskAge(now, i.since),
+        ].join(' · ');
       case DoNowKind.finishRefund || DoNowKind.collectDifference:
         return <String>[
           DeskStrings.deskDoNowMoneyApproved.tr(),
@@ -457,6 +477,13 @@ class DoNowRow extends StatelessWidget {
                   variant: AppButtonVariant.ghost,
                   onPressed: () => onAlt!(i),
                 ),
+                if (i.kind == DoNowKind.webRequest && onCall != null)
+                  AppButton(
+                    key: ValueKey<String>('do_now_call_${i.id}'),
+                    label: InboxStrings.boardCallDone.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => onCall!(i),
+                  ),
                 act,
               ],
             )

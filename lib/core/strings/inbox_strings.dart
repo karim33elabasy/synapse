@@ -395,4 +395,7 @@ abstract class InboxStrings {
   static const String metaRefusedOther = 'inbox.settings.meta_refused_other';
   static const String metaNeedsAds = 'inbox.settings.meta_needs_ads';
   static const String metaDone = 'inbox.settings.meta_done';
+  static const String personCameForm = 'inbox.person.came_form';
+  static const String personCameFormCampaign = 'inbox.person.came_form_campaign';
+  static const String personCameFormHome = 'inbox.person.came_form_home';
 }

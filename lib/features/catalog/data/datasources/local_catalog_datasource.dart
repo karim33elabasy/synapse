@@ -436,6 +436,7 @@ class LocalCatalogDatasource {
         if (params.costKind != null) CatalogItemsCols.costKind: params.costKind,
         if (params.costKind != null)
           CatalogItemsCols.costValue: params.costKind == 'none' ? 0 : params.costValue,
+        if (params.shownOnline != null) CatalogItemsCols.shownOnline: params.shownOnline! ? 1 : 0,
       };
 
       if (id == null) {
@@ -466,7 +467,7 @@ class LocalCatalogDatasource {
       }
 
       final DbRow? before = await tx.getOptional(
-        'SELECT department_id, service_type, name, name_i18n, code, duration_min, slots FROM ${Tables.catalogItems} WHERE id = ?',
+        'SELECT department_id, service_type, name, name_i18n, code, duration_min, slots, shown_online FROM ${Tables.catalogItems} WHERE id = ?',
         <Object?>[id],
       );
       if (before == null) {
@@ -481,8 +482,11 @@ class LocalCatalogDatasource {
           'code',
           'duration_min',
           CatalogItemsCols.slots,
+          CatalogItemsCols.shownOnline,
         ])
-          if ('${before[k]}' != '${values[k]}') k,
+          if (values.containsKey(k) &&
+              '${before[k] ?? (k == CatalogItemsCols.shownOnline ? 1 : null)}' != '${values[k]}')
+            k,
       ];
       await tx.update(Tables.catalogItems, id, values);
       if (changed.isNotEmpty) {

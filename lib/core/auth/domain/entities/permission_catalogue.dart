@@ -11,6 +11,7 @@ enum PermissionGroup {
   reports,
   messages,
   automation,
+  sites,
 }
 
 /// One permission key with its group, the keys it needs and whether it is sensitive.
@@ -214,6 +215,20 @@ abstract final class PermissionCatalogue {
       'automation.manage',
       PermissionGroup.automation,
       requires: <String>['automation.view'],
+      isSensitive: true,
+    ),
+    // Specs/024: the clinic's website; each step needs the one before it.
+    PermissionDef('sites.view', PermissionGroup.sites, isSensitive: true),
+    PermissionDef(
+      'sites.edit',
+      PermissionGroup.sites,
+      requires: <String>['sites.view'],
+      isSensitive: true,
+    ),
+    PermissionDef(
+      'sites.publish',
+      PermissionGroup.sites,
+      requires: <String>['sites.edit'],
       isSensitive: true,
     ),
   ];

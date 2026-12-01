@@ -28,6 +28,9 @@ enum DoNowKind {
 
   /// specs/017: a call a flow asked for ("Call Ali about the crown (Crown after root canal)").
   flowCall('flow_call'),
+
+  /// specs/024: a booking request from the clinic's website («طلب من الموقع»).
+  webRequest('web_request'),
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
 
@@ -130,6 +133,9 @@ enum DoNowAction {
 
   /// "Call done…" on a flow's call: the outcome goes to the flow (specs/017 `flow_tasks.outcome`).
   flowCallDone,
+
+  /// Book a website request: the Book sheet opens with what the person asked for (specs/024).
+  webRequestBook,
 }
 
 class DoNowItem {

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:synapse/core/auth/current_identity.dart';
@@ -107,6 +108,7 @@ class LocalDutiesDatasource {
             manual: latest['manual']!,
             limit: latest['limit']!,
             flowCalls: latest['flowcalls']!,
+            webRequests: latest['webreq']!,
             ratingChecks: latest['ratings']!,
           ),
         ),
@@ -167,6 +169,8 @@ class LocalDutiesDatasource {
       // specs/017: the flows' calls and the ratings to check.
       listen('flowcalls', MessageDutiesSql.flowCalls, const <Object?>[]);
       listen('ratings', MessageDutiesSql.ratingChecks, const <Object?>[]);
+      // specs/024: booking requests from the website (rows only reach holders of appointments.manage).
+      listen('webreq', MessageDutiesSql.webRequests, const <Object?>[]);
     };
     out.onCancel = () async {
       for (final StreamSubscription<List<DbRow>> s in subs.values) {
@@ -191,6 +195,7 @@ class LocalDutiesDatasource {
     'manual',
     'limit',
     'flowcalls',
+    'webreq',
     'ratings',
   };
 
@@ -214,6 +219,7 @@ class LocalDutiesDatasource {
     required List<DbRow> manual,
     required List<DbRow> limit,
     List<DbRow> flowCalls = const <DbRow>[],
+    List<DbRow> webRequests = const <DbRow>[],
     List<DbRow> ratingChecks = const <DbRow>[],
   }) => MessageDuties(
     replyLimitMinutes: limit.isEmpty
@@ -281,6 +287,7 @@ class LocalDutiesDatasource {
           suggestionKey: r['suggestion_key'] as String?,
         ),
     ],
+    webRequests: <WebRequestDuty>[for (final DbRow r in webRequests) _webRequest(r)],
     ratingChecks: <RatingCheckDuty>[
       for (final DbRow r in ratingChecks)
         RatingCheckDuty(
@@ -292,6 +299,35 @@ class LocalDutiesDatasource {
         ),
     ],
   );
+
+  /// One open website request: what the person asked for is in the task's `data` (specs/024).
+  static WebRequestDuty _webRequest(DbRow r) {
+    Map<String, dynamic> data = const <String, dynamic>{};
+    final Object? raw = r['data'];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        final Object? decoded = jsonDecode(raw);
+        if (decoded is Map<String, dynamic>) {
+          data = decoded;
+        }
+      } on FormatException {
+        data = const <String, dynamic>{};
+      }
+    }
+    String? text(Object? v) => v is String && v.trim().isNotEmpty ? v.trim() : null;
+    return WebRequestDuty(
+      taskId: r['id']! as String,
+      contactId: r['contact_id']! as String,
+      name: (r['full_name'] as String?) ?? text(data['name']) ?? '',
+      phone: (r['phone'] as String?) ?? text(data['phone']),
+      createdAt: utc(r['created_at']) ?? DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),
+      note: text(r['note']),
+      doctorId: text(data['doctor_id']),
+      doctorName: text(r['doctor_name']),
+      serviceName: text(r['item_name']),
+      day: text(data['day']),
+    );
+  }
 
   /// Keeps one call attempt: who phoned, when, what came of it.
   Future<void> recordCall({

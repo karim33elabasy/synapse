@@ -109,6 +109,7 @@ class LocalDoctorsDatasource {
         'offers_all_of_specialty': p.offersAllOfSpecialty ? 1 : 0,
         'gender': p.gender?.value,
         'spoken_name': spoken.isEmpty ? null : spoken,
+        if (p.shownOnline != null) DoctorsCols.shownOnline: p.shownOnline! ? 1 : 0,
         'search_text': SearchNormalizer.normalize(<String>[name, title, phone ?? ''].join(' ')),
       };
 
@@ -125,7 +126,7 @@ class LocalDoctorsDatasource {
       }
 
       final DbRow? before = await tx.getOptional(
-        'SELECT name, title, department_id, phone_e164, notes, branch_ids, offers_all_of_specialty, gender, spoken_name '
+        'SELECT name, title, department_id, phone_e164, notes, branch_ids, offers_all_of_specialty, gender, spoken_name, shown_online '
         'FROM ${Tables.doctors} WHERE id = ?',
         <Object?>[id],
       );
@@ -134,7 +135,9 @@ class LocalDoctorsDatasource {
       }
       final List<String> changed = <String>[
         for (final String k in values.keys)
-          if (k != 'search_text' && before[k] != values[k]) k,
+          if (k != 'search_text' &&
+              (before[k] ?? (k == DoctorsCols.shownOnline ? 1 : null)) != values[k])
+            k,
       ];
       await tx.update(Tables.doctors, id, values);
       if (changed.isNotEmpty) {

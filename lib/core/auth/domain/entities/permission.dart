@@ -80,6 +80,11 @@ enum Permission {
   /// Automation (specs/017): see flows, rules and their numbers; edit, activate, submit templates, apply presets.
   automationView('automation.view'),
   automationManage('automation.manage'),
+
+  /// The clinic's website (specs/024): see the sites and pages, edit them, and publish them.
+  sitesView('sites.view'),
+  sitesEdit('sites.edit'),
+  sitesPublish('sites.publish'),
   adminApproveRequests('admin.approve_requests'),
   adminViewAuditLog('admin.view_audit_log');
 
@@ -122,6 +127,8 @@ enum Permission {
     inboxReply,
     tagsManage,
     automationManage,
+    sitesEdit,
+    sitesPublish,
     staffManage,
     tasksManage,
     adminApproveRequests,

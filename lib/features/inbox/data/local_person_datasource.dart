@@ -82,6 +82,12 @@ class LocalPersonDatasource {
               id: touchId,
               adId: p['ad_id'] as String?,
               headline: p['headline'] as String?,
+              formPage: p['channel'] == 'form'
+                  ? AdTouchEntity.formPageOf(
+                      (p['headline'] as String?) ?? '',
+                      (p['source_url'] as String?) ?? '',
+                    )
+                  : null,
               touchedAt:
                   InboxModels.date(p['touched_at']) ??
                   DateTime.fromMillisecondsSinceEpoch(0, isUtc: true),

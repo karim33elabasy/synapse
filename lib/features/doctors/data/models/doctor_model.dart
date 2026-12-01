@@ -23,6 +23,7 @@ abstract class DoctorModel {
     followUp: decodeFollowUp(r['follow_up'] as String?),
     gender: PatientGender.fromValue(r['gender'] as String?),
     spokenName: r['spoken_name'] as String?,
+    shownOnline: ((r['shown_online'] as num?)?.toInt() ?? 1) == 1,
   );
 
   /// The follow-up rule JSON; null when empty or not an object.

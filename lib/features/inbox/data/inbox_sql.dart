@@ -238,7 +238,8 @@ abstract final class InboxSql {
       'p.${ContactsCols.phoneE164} AS phone, p.${ContactsCols.lifecycle} AS lifecycle, '
       'p.${ContactsCols.temperature} AS temperature, p.${ContactsCols.doNotMessage} AS dnm, '
       't.$_id AS touch_id, t.${AdTouchesCols.adId} AS ad_id, t.${AdTouchesCols.headline} AS headline, '
-      't.${AdTouchesCols.touchedAt} AS touched_at '
+      't.${AdTouchesCols.touchedAt} AS touched_at, t.${AdTouchesCols.channel} AS channel, '
+      't.${AdTouchesCols.sourceUrl} AS source_url '
       'FROM ${Tables.contacts} p '
       'LEFT JOIN ${Tables.adTouches} t ON t.$_id = p.${ContactsCols.firstTouchId} '
       'WHERE p.$_id = ?';

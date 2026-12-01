@@ -55,6 +55,7 @@ Future<void> openBookSheet(
   DateTime? day,
   AppointmentKind? kind,
   AppointmentSource source = AppointmentSource.phone,
+  ValueChanged<String>? onBooked,
 }) async {
   final BookingFactory? f = _read<BookingFactory>(context);
   if (f == null || !f.canBook) {
@@ -71,6 +72,7 @@ Future<void> openBookSheet(
     kind: kind,
     onWalkIn: walkInOpener(context),
     source: source,
+    onBooked: onBooked,
   );
 }
 

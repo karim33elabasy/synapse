@@ -275,6 +275,14 @@ abstract final class EngineEvents {
       params: <CatalogueParam>[CatalogueParam.text],
     ),
     CatalogueEntry(
+      key: 'form_filled',
+      group: CatalogueGroup.leadsPatients,
+      name: AutomationHelpStrings.eventFormFilledName,
+      description: AutomationHelpStrings.eventFormFilledDescription,
+      example: AutomationHelpStrings.eventFormFilledExample,
+      when: AutomationHelpStrings.eventFormFilledWhen,
+    ),
+    CatalogueEntry(
       key: 'by_hand',
       group: CatalogueGroup.byHand,
       name: AutomationHelpStrings.eventByHandName,

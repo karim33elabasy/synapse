@@ -1,5 +1,7 @@
+import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
@@ -101,6 +103,23 @@ abstract final class MessageDutiesSql {
       "WHERE t.$_del IS NULL AND t.${FlowTasksCols.status} = 'open' "
       "AND t.${FlowTasksCols.kind} = 'call' AND p.$_del IS NULL "
       'ORDER BY datetime(t.${FlowTasksCols.dueAt})';
+
+  /// Open booking requests from the website (specs/024), oldest first. Only holders of `appointments.manage` ever
+  /// receive these rows from the server; the Desk shows them to the same people.
+  static const String webRequests =
+      'SELECT t.$_id AS id, t.${FlowTasksCols.contactId} AS contact_id, '
+      'p.${ContactsCols.fullName} AS full_name, p.${ContactsCols.phoneE164} AS phone, '
+      't.${FlowTasksCols.note} AS note, t.${FlowTasksCols.data} AS data, '
+      't.${CommonCols.createdAt} AS created_at, '
+      'd.${DoctorsCols.name} AS doctor_name, i.${CatalogItemsCols.name} AS item_name '
+      'FROM ${Tables.flowTasks} t '
+      'JOIN ${Tables.contacts} p ON p.$_id = t.${FlowTasksCols.contactId} '
+      "LEFT JOIN ${Tables.doctors} d ON d.$_id = json_extract(t.${FlowTasksCols.data}, '\$.doctor_id') "
+      'LEFT JOIN ${Tables.catalogItems} i '
+      "ON i.$_id = json_extract(t.${FlowTasksCols.data}, '\$.item_id') "
+      "WHERE t.$_del IS NULL AND t.${FlowTasksCols.status} = 'open' "
+      "AND t.${FlowTasksCols.kind} = 'web_request' AND p.$_del IS NULL "
+      'ORDER BY datetime(t.${CommonCols.createdAt})';
 
   /// Conversations the AI rated with low confidence that reception has not checked (specs/017).
   static const String ratingChecks =

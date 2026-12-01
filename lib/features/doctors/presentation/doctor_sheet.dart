@@ -130,6 +130,7 @@ class _DoctorFormState extends State<_DoctorForm> {
   }
 
   late bool _offersAll = widget.doctor?.offersAllOfSpecialty ?? true;
+  late bool _shownOnline = widget.doctor?.shownOnline ?? true;
   bool _saving = false;
   String? _error;
 
@@ -164,6 +165,7 @@ class _DoctorFormState extends State<_DoctorForm> {
         notes: _notes.text,
         gender: _gender,
         spokenName: _spoken.text,
+        shownOnline: _shownOnline,
         branchIds: widget.doctor?.branchIds,
         offersAllOfSpecialty: _offersAll,
         confirmedDuplicate: confirmed,
@@ -332,6 +334,14 @@ class _DoctorFormState extends State<_DoctorForm> {
             help: DoctorsStrings.infoOffersAll.tr(),
             description: DoctorsStrings.descOffersAll.tr(),
             onChanged: (bool v) => setState(() => _offersAll = v),
+          ),
+          AppCheckbox(
+            key: const ValueKey<String>('doctor_shown_online'),
+            value: _shownOnline,
+            label: DoctorsStrings.shownOnline.tr(),
+            help: DoctorsStrings.infoShownOnline.tr(),
+            description: DoctorsStrings.descShownOnline.tr(),
+            onChanged: (bool v) => setState(() => _shownOnline = v),
           ),
         ],
       ),

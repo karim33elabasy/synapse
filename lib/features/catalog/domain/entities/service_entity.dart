@@ -41,6 +41,7 @@ class ServiceEntity extends Equatable {
     this.departmentColorIndex = 0,
     this.costKind = 'none',
     this.costValue = 0,
+    this.shownOnline = true,
   });
 
   /// A service for tests and gallery samples.
@@ -86,6 +87,9 @@ class ServiceEntity extends Equatable {
   final String costKind;
   final int costValue;
 
+  /// Shown on the clinic's website (specs/024).
+  final bool shownOnline;
+
   bool get needsPrice => clinicPrice == null;
 
   /// A price of zero: the service is given free of charge.
@@ -110,5 +114,6 @@ class ServiceEntity extends Equatable {
     departmentColorIndex,
     costKind,
     costValue,
+    shownOnline,
   ];
 }

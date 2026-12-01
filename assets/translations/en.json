@@ -1443,7 +1443,8 @@
       "minutes": "Minutes",
       "code": "Code (optional)",
       "price": "Clinic price (optional)",
-      "color": "Colour"
+      "color": "Colour",
+      "shown_online": "Show on the website"
     },
     "save_service": "Save service",
     "save_specialty": "Save specialty",
@@ -1544,7 +1545,8 @@
       "exceptions_doctor": "A doctor's own price is used in every branch and wins over the branch and clinic prices.",
       "slots": "A booking of this service takes this many of the doctor's slots in a row. With 15-minute slots, 2 slots booked at 6:00 end at 6:30. «Automatic» works it out from the length (at most 4).",
       "specialty_consult_price": "What a patient pays for a new visit in this specialty. A doctor's or a branch's own price still wins where set. Left empty, nothing changes.",
-      "auto_charge": "When a visit opens (on arrival, or when it is recorded) this service is added to the bill by itself, priced like any service (doctor, branch or clinic price). Reception can still remove it before saving. Example: «Open a file» on the first visit only."
+      "auto_charge": "When a visit opens (on arrival, or when it is recorded) this service is added to the bill by itself, priced like any service (doctor, branch or clinic price). Reception can still remove it before saving. Example: «Open a file» on the first visit only.",
+      "shown_online": "When on, this service can appear on the clinic's website. When off it stays off the site; booking in the app is not affected."
     },
     "desc": {
       "name": "Shown when booking and when the visit is recorded.",
@@ -1565,7 +1567,8 @@
       "diag_name": "Offered as a quick choice when a visit is recorded.",
       "slots": "Used in booking: how long the appointment blocks the doctor.",
       "specialty_consult_price": "Used when a visit opens: the consultation's price.",
-      "auto_charge": "Used on arrival and in Record visit: the bill starts with it."
+      "auto_charge": "Used on arrival and in Record visit: the bill starts with it.",
+      "shown_online": "Used on the website: whether visitors see it."
     },
     "exceptions": {
       "title": "Prices of {}",
@@ -1716,7 +1719,8 @@
       "specialty_placeholder": "Choose a specialty",
       "phone": "Phone",
       "notes": "Notes",
-      "offers_all": "Offers every service of the specialty"
+      "offers_all": "Offers every service of the specialty",
+      "shown_online": "Show on the website"
     },
     "save": "Save",
     "duplicate": {
@@ -1849,7 +1853,8 @@
       "schedule_from": "A dated schedule replaces the regular week between two dates, for example Ramadan hours or a summer timetable. This is the first day it applies.",
       "schedule_to": "The last day of the dated schedule. From the next day the regular week is used again.",
       "schedule_label": "A name for this schedule so you recognise it later. Optional. Example: \"Ramadan\".",
-      "period_policy": "A period can book differently from the doctor's usual rule. Example: the morning by appointment and the evening first come, first served. «Like the doctor's rule» follows the doctor's booking tab."
+      "period_policy": "A period can book differently from the doctor's usual rule. Example: the morning by appointment and the evening first come, first served. «Like the doctor's rule» follows the doctor's booking tab.",
+      "shown_online": "When on, this doctor can appear on the clinic's website. When off the doctor stays off the site; booking in the app is not affected."
     },
     "desc": {
       "name": "Shown wherever a doctor is chosen: booking, the queue and Reception.",
@@ -1867,7 +1872,8 @@
       "schedule_from": "Used in booking: from this day the dated schedule replaces the regular week.",
       "schedule_to": "Used in booking: the last day; the regular week comes back after it.",
       "schedule_label": "Not used yet: saved with the schedule, but not shown anywhere.",
-      "period_policy": "Used in booking and walk-ins for this period only."
+      "period_policy": "Used in booking and walk-ins for this period only.",
+      "shown_online": "Used on the website: whether visitors see the doctor."
     },
     "day": {
       "state": {
@@ -3934,6 +3940,20 @@
         "title": "Teach the caller voice",
         "hint": "Fix how the voice says a name or word, for every PC in the clinic."
       }
+    },
+    "sites": {
+      "view": {
+        "title": "See the website",
+        "hint": "Open Website: see the sites, pages and their numbers. Nothing can be changed."
+      },
+      "edit": {
+        "title": "Edit the website",
+        "hint": "Change the website's pages, sections and settings. Publishing needs its own permission."
+      },
+      "publish": {
+        "title": "Publish the website",
+        "hint": "Put changes on the live website, or take it offline."
+      }
     }
   },
   "permission_groups": {
@@ -3947,7 +3967,8 @@
     "approvals_audit": "Approvals and audit",
     "reports": "Reports",
     "messages": "Messages",
-    "automation": "Automation"
+    "automation": "Automation",
+    "sites": "Website"
   },
   "roles": {
     "title": "Roles",
@@ -4493,7 +4514,14 @@
     },
     "day_strip_hint": "Each dot is an appointment today; grey ones are done, ringed ones are extras.",
     "nothing_to_undo": "Nothing to undo. Undo works for 5 seconds after a room change; after that, use ↶ on the patient.",
-    "undo_step_none": "No step to undo for {}. A wrong arrival is taken back with “Undo arrival” in Queue, with a reason."
+    "undo_step_none": "No step to undo for {}. A wrong arrival is taken back with “Undo arrival” in Queue, with a reason.",
+    "web_request": {
+      "line": "Website request: {}",
+      "book": "Book",
+      "decline": "Decline",
+      "decline_title": "Decline this request?",
+      "reason": "Reason (at least 3 letters)"
+    }
   },
   "room": {
     "title": "Room",
@@ -6294,7 +6322,10 @@
       "do_not_message_on": "Messages to this person are stopped",
       "link_waiting": "Will link when online",
       "came_ad_hidden": "From an ad",
-      "link_search_help": "Finds a patient by name or phone. Pick the patient who is this person."
+      "link_search_help": "Finds a patient by name or phone. Pick the patient who is this person.",
+      "came_form": "From: {}",
+      "came_form_campaign": "From: {} · Campaign: {}",
+      "came_form_home": "Home page"
     },
     "whatsapp": {
       "title": "WhatsApp on this number",
@@ -6884,6 +6915,12 @@
           "description": "A member put the person in by hand.",
           "example": "Entered from the profile",
           "when": "For one-off cases reception decides."
+        },
+        "form_filled": {
+          "name": "Form filled",
+          "description": "Someone filled in a form on the clinic's website.",
+          "example": "Sara asked for a booking on the home page",
+          "when": "For a welcome message right after the form."
         }
       },
       "condition": {

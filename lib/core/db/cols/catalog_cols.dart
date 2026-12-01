@@ -32,6 +32,9 @@ abstract class CatalogItemsCols {
 
   /// Minor units when fixed (per unit), basis points of the price when percent.
   static const String costValue = 'cost_value';
+
+  /// Shown on the clinic's website (specs/024); on by default.
+  static const String shownOnline = 'shown_online';
 }
 
 abstract class ItemPricesCols {

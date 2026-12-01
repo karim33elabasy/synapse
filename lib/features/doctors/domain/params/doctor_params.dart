@@ -15,6 +15,7 @@ class SaveDoctorParams extends Equatable {
     this.notes,
     this.gender,
     this.spokenName,
+    this.shownOnline,
     this.branchIds,
     this.confirmedDuplicate = false,
     this.member,
@@ -32,6 +33,9 @@ class SaveDoctorParams extends Equatable {
 
   /// Empty: the voice says the written name.
   final String? spokenName;
+
+  /// Shown on the clinic's website (specs/024); null leaves it as is.
+  final bool? shownOnline;
   final List<String>? branchIds;
   final bool offersAllOfSpecialty;
   final bool confirmedDuplicate;
@@ -47,6 +51,7 @@ class SaveDoctorParams extends Equatable {
     notes,
     branchIds,
     offersAllOfSpecialty,
+    shownOnline,
     confirmedDuplicate,
   ];
 }

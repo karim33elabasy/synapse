@@ -164,4 +164,9 @@ abstract class DeskStrings {
   static const String deskUndoStepWentIn = 'desk.undo_last.step.went_in';
   static const String deskUndoStepLeft = 'desk.undo_last.step.left';
   static const String deskUndoStepNotHere = 'desk.undo_last.step.not_here';
+  static const String deskWebRequestLine = 'desk.web_request.line';
+  static const String deskWebRequestBook = 'desk.web_request.book';
+  static const String deskWebRequestDecline = 'desk.web_request.decline';
+  static const String deskWebRequestDeclineTitle = 'desk.web_request.decline_title';
+  static const String deskWebRequestReason = 'desk.web_request.reason';
 }

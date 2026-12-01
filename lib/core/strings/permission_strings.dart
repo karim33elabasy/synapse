@@ -117,4 +117,11 @@ abstract class PermissionStrings {
   static const String permissionsDoctorsPayOrdersHint = 'permissions.doctors.pay_orders.hint';
   static const String permissionsCashCashInTitle = 'permissions.cash.cash_in.title';
   static const String permissionsCashCashInHint = 'permissions.cash.cash_in.hint';
+  static const String permissionsSitesViewTitle = 'permissions.sites.view.title';
+  static const String permissionsSitesViewHint = 'permissions.sites.view.hint';
+  static const String permissionsSitesEditTitle = 'permissions.sites.edit.title';
+  static const String permissionsSitesEditHint = 'permissions.sites.edit.hint';
+  static const String permissionsSitesPublishTitle = 'permissions.sites.publish.title';
+  static const String permissionsSitesPublishHint = 'permissions.sites.publish.hint';
+  static const String permissionGroupsSites = 'permission_groups.sites';
 }

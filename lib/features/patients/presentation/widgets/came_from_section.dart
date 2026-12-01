@@ -23,7 +23,19 @@ String cameFromLabel(CameFrom c, String lang) {
     CameFromKind.ad => InboxStrings.personCameAdHidden.tr(),
     CameFromKind.directMessage => InboxStrings.personCameDirect.tr(),
     CameFromKind.walkIn => InboxStrings.personCameWalkIn.tr(),
+    CameFromKind.form => cameFromFormLabel(c.page, c.campaign),
   };
+}
+
+/// «من: الصفحة الرئيسية · الحملة: …» for a person who filled in the clinic's website form (specs/024).
+String cameFromFormLabel(String? page, String? campaign) {
+  final String where = (page ?? '').isEmpty || page == 'home'
+      ? InboxStrings.personCameFormHome.tr()
+      : page!;
+  final String c = (campaign ?? '').trim();
+  return c.isEmpty
+      ? InboxStrings.personCameForm.tr(args: <String>[where])
+      : InboxStrings.personCameFormCampaign.tr(args: <String>[where, c]);
 }
 
 /// "Came from" on the profile (specs/016 T033): the first ad, or Direct message / Walk-in, kept for

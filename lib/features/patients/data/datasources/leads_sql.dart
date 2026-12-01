@@ -53,7 +53,8 @@ abstract final class LeadsSql {
   static const String cameFrom =
       'SELECT $_c.${ContactsCols.firstTouchId} AS touch_id, $_c.${ContactsCols.source} AS source, '
       't.${AdTouchesCols.adId} AS ad_id, t.${AdTouchesCols.headline} AS headline, '
-      't.${AdTouchesCols.touchedAt} AS touched_at '
+      't.${AdTouchesCols.touchedAt} AS touched_at, t.${AdTouchesCols.channel} AS channel, '
+      't.${AdTouchesCols.sourceUrl} AS source_url '
       'FROM ${Tables.contacts} $_c LEFT JOIN ${Tables.adTouches} t '
       'ON t.${CommonCols.id} = $_c.${ContactsCols.firstTouchId} '
       'WHERE $_c.${CommonCols.id} = ?';

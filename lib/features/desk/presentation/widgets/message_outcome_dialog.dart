@@ -17,6 +17,7 @@ String messageOutcomeKey(MessageOutcome o) => switch (o) {
   MessageOutcome.noAnswer => InboxStrings.boardOutcomeNoAnswer,
   MessageOutcome.notInterested => InboxStrings.boardOutcomeNotInterested,
   MessageOutcome.wrongNumber => InboxStrings.boardOutcomeWrongNumber,
+  MessageOutcome.declined => DeskStrings.deskWebRequestDecline,
 };
 
 /// "How did the call go?" (specs/016 ui-contract "Outcomes sheet"): one outcome as a chip and an
@@ -73,12 +74,13 @@ class _OutcomeDialogState extends State<_OutcomeDialog> {
             runSpacing: AppSizes.s8,
             children: <Widget>[
               for (final MessageOutcome o in MessageOutcome.values)
-                AppChip(
-                  key: ValueKey<String>('outcome_${o.value}'),
-                  label: messageOutcomeKey(o).tr(),
-                  selected: _picked == o,
-                  onPressed: () => setState(() => _picked = o),
-                ),
+                if (o != MessageOutcome.declined)
+                  AppChip(
+                    key: ValueKey<String>('outcome_${o.value}'),
+                    label: messageOutcomeKey(o).tr(),
+                    selected: _picked == o,
+                    onPressed: () => setState(() => _picked = o),
+                  ),
             ],
           ),
           AppTextField(

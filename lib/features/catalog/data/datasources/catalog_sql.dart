@@ -16,6 +16,7 @@ SELECT s.id AS id, s.department_id AS department_id, s.service_type AS service_t
   s.slots AS slots,
   s.default_price_minor AS default_price_minor, s.preset_key AS preset_key,
   s.is_active AS is_active, s.cost_kind AS cost_kind, s.cost_value AS cost_value,
+  s.shown_online AS shown_online,
   d.name AS department_name, d.color_index AS department_color,
   COALESCE((SELECT currency FROM organizations LIMIT 1), 'EGP') AS currency
 FROM catalog_items s

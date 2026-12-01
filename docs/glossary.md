@@ -7153,3 +7153,28 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.settings.meta_refused_other` | ميتا رفضت الربط. راجعي صلاحيات التطبيق على الصفحة. | Meta refused the connection. Check the app's permissions for the Page. |
 | `inbox.settings.meta_needs_ads` | اربطي ميتا من الإعدادات › الإعلانات الأول: مفتاح الصفحة بييجي من هناك. | Connect Meta in Settings › Ads first: the Page key comes from there. |
 | `inbox.settings.meta_done` | فيسبوك وإنستجرام اتربطوا | Facebook & Instagram connected |
+| `permissions.sites.view.title` | عرض الموقع | See the website |
+| `permissions.sites.view.hint` | فتح الموقع: عرض الصفحات وأرقامها. من غير ما يتغيّر حاجة. | Open Website: see the sites, pages and their numbers. Nothing can be changed. |
+| `permissions.sites.edit.title` | تعديل الموقع | Edit the website |
+| `permissions.sites.edit.hint` | تعديل صفحات الموقع وأقسامه وإعداداته. النشر ليه صلاحية لوحده. | Change the website's pages, sections and settings. Publishing needs its own permission. |
+| `permissions.sites.publish.title` | نشر الموقع | Publish the website |
+| `permissions.sites.publish.hint` | نشر التعديلات على الموقع المباشر، أو إيقافه. | Put changes on the live website, or take it offline. |
+| `permission_groups.sites` | الموقع | Website |
+| `catalog.fields.shown_online` | يظهر على الموقع | Show on the website |
+| `catalog.info.shown_online` | لما تكون شغالة، الخدمة دي ممكن تظهر على موقع العيادة. لو اتقفلت ما بتظهرش فيه، والحجز في البرنامج مش بيتأثر. | When on, this service can appear on the clinic's website. When off it stays off the site; booking in the app is not affected. |
+| `catalog.desc.shown_online` | بتتستخدم في الموقع: الزائر يشوفها ولا لأ. | Used on the website: whether visitors see it. |
+| `doctors.field.shown_online` | يظهر على الموقع | Show on the website |
+| `doctors.info.shown_online` | لما تكون شغالة، الدكتور ده ممكن يظهر على موقع العيادة. لو اتقفلت ما بيظهرش فيه، والحجز في البرنامج مش بيتأثر. | When on, this doctor can appear on the clinic's website. When off the doctor stays off the site; booking in the app is not affected. |
+| `doctors.desc.shown_online` | بتتستخدم في الموقع: الزائر يشوف الدكتور ولا لأ. | Used on the website: whether visitors see the doctor. |
+| `desk.web_request.line` | طلب من الموقع: {} | Website request: {} |
+| `desk.web_request.book` | حجز | Book |
+| `desk.web_request.decline` | رفض | Decline |
+| `desk.web_request.decline_title` | رفض الطلب ده؟ | Decline this request? |
+| `desk.web_request.reason` | السبب (3 حروف على الأقل) | Reason (at least 3 letters) |
+| `inbox.person.came_form` | من: {} | From: {} |
+| `inbox.person.came_form_campaign` | من: {} · الحملة: {} | From: {} · Campaign: {} |
+| `inbox.person.came_form_home` | الصفحة الرئيسية | Home page |
+| `automation.help.event.form_filled.name` | اتملى الفورم | Form filled |
+| `automation.help.event.form_filled.description` | حد ملا الفورم في موقع العيادة. | Someone filled in a form on the clinic's website. |
+| `automation.help.event.form_filled.example` | سارة طلبت حجز من الصفحة الرئيسية | Sara asked for a booking on the home page |
+| `automation.help.event.form_filled.when` | لرسالة ترحيب بعد الفورم على طول. | For a welcome message right after the form. |

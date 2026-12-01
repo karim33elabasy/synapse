@@ -197,6 +197,52 @@ class FlowCallDuty extends Equatable {
   ];
 }
 
+/// A booking request from the clinic's website (specs/024 `flow_tasks`, kind `web_request`), open. Only members who
+/// hold `appointments.manage` ever receive these rows.
+class WebRequestDuty extends Equatable {
+  const WebRequestDuty({
+    required this.taskId,
+    required this.contactId,
+    required this.name,
+    required this.createdAt,
+    this.phone,
+    this.note,
+    this.doctorId,
+    this.doctorName,
+    this.serviceName,
+    this.day,
+  });
+
+  final String taskId;
+  final String contactId;
+  final String name;
+  final DateTime createdAt;
+  final String? phone;
+  final String? note;
+
+  /// What the person picked on the form; each may be empty.
+  final String? doctorId;
+  final String? doctorName;
+  final String? serviceName;
+
+  /// The wished day (yyyy-MM-dd), when the person gave one.
+  final String? day;
+
+  @override
+  List<Object?> get props => <Object?>[
+    taskId,
+    contactId,
+    name,
+    createdAt,
+    phone,
+    note,
+    doctorId,
+    doctorName,
+    serviceName,
+    day,
+  ];
+}
+
 /// A conversation the AI rated with low confidence, not checked by reception yet (specs/017).
 class RatingCheckDuty extends Equatable {
   const RatingCheckDuty({required this.conversationId, required this.who, this.ratedAt});
@@ -220,6 +266,7 @@ class MessageDuties extends Equatable {
     this.unreachable = const <UnreachableDuty>[],
     this.manual = const <ManualDuty>[],
     this.flowCalls = const <FlowCallDuty>[],
+    this.webRequests = const <WebRequestDuty>[],
     this.ratingChecks = const <RatingCheckDuty>[],
     this.replyLimitMinutes = kDefaultReplyLimitMinutes,
   });
@@ -234,6 +281,9 @@ class MessageDuties extends Equatable {
   /// specs/017: calls the flows asked for, and ratings to check.
   final List<FlowCallDuty> flowCalls;
   final List<RatingCheckDuty> ratingChecks;
+
+  /// specs/024: booking requests from the website.
+  final List<WebRequestDuty> webRequests;
 
   /// `channel_connections.reply_limit_minutes`: a wait longer than this becomes a "Reply" line.
   final int replyLimitMinutes;
@@ -274,6 +324,15 @@ class MessageDuties extends Equatable {
     return null;
   }
 
+  WebRequestDuty? webRequest(String taskId) {
+    for (final WebRequestDuty w in webRequests) {
+      if (w.taskId == taskId) {
+        return w;
+      }
+    }
+    return null;
+  }
+
   @override
   List<Object?> get props => <Object?>[
     conversations,
@@ -281,6 +340,7 @@ class MessageDuties extends Equatable {
     unreachable,
     manual,
     flowCalls,
+    webRequests,
     ratingChecks,
     replyLimitMinutes,
   ];

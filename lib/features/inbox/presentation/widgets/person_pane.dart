@@ -25,6 +25,7 @@ import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/widgets/do_not_message_dialog.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
+import 'package:synapse/features/patients/presentation/widgets/came_from_section.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tag_chips.dart';
 import 'package:synapse/features/tags/presentation/widgets/tag_pickers.dart';
@@ -214,7 +215,9 @@ class PersonPane extends StatelessWidget {
               ),
               AppInfoRow(
                 label: InboxStrings.personCameFrom.tr(),
-                value: p.firstTouch?.fromAd ?? false
+                value: p.firstTouch?.fromForm ?? false
+                    ? cameFromFormLabel(p.firstTouch!.formPage, p.firstTouch!.formCampaign)
+                    : p.firstTouch?.fromAd ?? false
                     ? InboxStrings.personCameAd.tr(
                         args: <String>[
                           p.firstTouch?.headline ?? '',

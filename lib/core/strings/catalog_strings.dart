@@ -249,4 +249,7 @@ abstract class CatalogStrings {
   static const String autoEvery = 'catalog.auto.every';
   static const String autoNew = 'catalog.auto.new';
   static const String autoFirst = 'catalog.auto.first';
+  static const String shownOnline = 'catalog.fields.shown_online';
+  static const String infoShownOnline = 'catalog.info.shown_online';
+  static const String descShownOnline = 'catalog.desc.shown_online';
 }

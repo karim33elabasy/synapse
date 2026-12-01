@@ -307,6 +307,9 @@ DutyLists dutyItems(
   if (absences) {
     due.addAll(absenceSummaries(d, now: now));
   }
+  if (phones) {
+    due.addAll(webRequestItems(d.messages));
+  }
   if (inbox) {
     due.addAll(messageItems(d.messages, now: now, reply: reply, roleId: d.myRoleId));
   }
@@ -374,6 +377,27 @@ DateTime? closingWindowEnd(ConversationDuty c, DateTime now) {
   }
   return end != null && end.difference(now) <= kWindowClosingWithin ? end : null;
 }
+
+/// The Desk's lines for the clinic's website requests (specs/024): one per open request, shown at once to who
+/// books (`appointments.manage`). The second line names what the person picked on the form.
+List<DoNowItem> webRequestItems(MessageDuties m) => <DoNowItem>[
+  for (final WebRequestDuty w in m.webRequests)
+    DoNowItem(
+      kind: DoNowKind.webRequest,
+      subjectId: w.taskId,
+      action: DoNowAction.webRequestBook,
+      since: w.createdAt,
+      label: w.name,
+      doctorId: w.doctorId,
+      date: w.day,
+      detail: <String>[
+        if ((w.phone ?? '').isNotEmpty) w.phone!,
+        ?w.doctorName,
+        ?w.serviceName,
+        ?w.note,
+      ].join(' · '),
+    ),
+];
 
 /// The Desk's message lines (specs/016 US5), one per reason; each leaves when its reason ends:
 /// - **Reply**: the person has waited longer than the clinic's reply limit (gone once answered);

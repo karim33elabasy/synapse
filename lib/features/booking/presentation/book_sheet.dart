@@ -68,6 +68,7 @@ Future<void> showBookSheet(
   ApprovalAsker? approvals,
   WalkInOpener? onWalkIn,
   AppointmentSource? source,
+  ValueChanged<String>? onBooked,
 }) {
   return showAppSideSheet<void>(
     context,
@@ -80,6 +81,7 @@ Future<void> showBookSheet(
         onNewPatient: onNewPatient,
         approvals: approvals,
         onWalkIn: onWalkIn,
+        onBooked: onBooked,
       ),
     ),
   );
@@ -169,10 +171,14 @@ class BookSheet extends StatefulWidget {
     this.onNewPatient,
     this.approvals,
     this.onWalkIn,
+    this.onBooked,
     super.key,
   });
 
   final VoidCallback onClose;
+
+  /// Called with the new booking's id once it is saved (a website request is closed by it).
+  final ValueChanged<String>? onBooked;
   final ApprovalAsker? approvals;
 
   /// Opens today's walk-in flow; null when this route cannot add walk-ins.
@@ -312,6 +318,7 @@ class _BookSheetState extends State<BookSheet> {
         final BookCubit cubit = context.read<BookCubit>();
         if (state.savedId != null) {
           widget.onClose();
+          widget.onBooked?.call(state.savedId!);
           AppToast.show(context, tone: AppTone.success, message: _savedText(state, lang));
           return;
         }

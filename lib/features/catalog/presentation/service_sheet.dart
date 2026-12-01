@@ -15,6 +15,7 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
@@ -193,6 +194,7 @@ class _ServiceFormState extends State<_ServiceForm> {
   bool _more = false;
   Money? _price;
   late ItemCost _cost;
+  late bool _shownOnline = widget.existing?.shownOnline ?? true;
 
   String get _otherCode => widget.languageCode == 'ar' ? 'en' : 'ar';
 
@@ -264,6 +266,7 @@ class _ServiceFormState extends State<_ServiceForm> {
       member: widget.member,
       costKind: _cost.kind,
       costValue: _cost.value,
+      shownOnline: _shownOnline,
     );
   }
 
@@ -443,6 +446,14 @@ class _ServiceFormState extends State<_ServiceForm> {
                     ],
                   ),
                 ],
+              ),
+              AppCheckbox(
+                key: const ValueKey<String>('service_shown_online'),
+                value: _shownOnline,
+                label: CatalogStrings.shownOnline.tr(),
+                help: CatalogStrings.infoShownOnline.tr(),
+                description: CatalogStrings.descShownOnline.tr(),
+                onChanged: (bool v) => setState(() => _shownOnline = v),
               ),
               if (widget.existing == null && widget.currency != null && widget.savePrice != null)
                 AppMoneyField(

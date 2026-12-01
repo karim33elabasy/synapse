@@ -19,6 +19,12 @@ abstract class DoctorsCols {
 
   /// How the caller voice says the name; null = the name itself (review A item 10).
   static const String spokenName = 'spoken_name';
+
+  /// Shown on the clinic's website (specs/024); on by default.
+  static const String shownOnline = 'shown_online';
+
+  /// The name in other languages for the website, `{lang: text}` as JSON (specs/024).
+  static const String nameI18n = 'name_i18n';
 }
 
 /// The clinic's pronunciation dictionary (phase 3): a written word and how the caller voice says it.

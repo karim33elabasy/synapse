@@ -31,6 +31,7 @@ class NextStepsPanel extends StatefulWidget {
     this.doctorName,
     this.changeText,
     this.onAlt,
+    this.onCall,
     this.upcoming = const <DoNowItem>[],
     this.showHints = false,
     this.trailing,
@@ -49,6 +50,9 @@ class NextStepsPanel extends StatefulWidget {
 
   /// The second button of a message line (specs/016 US5).
   final ValueChanged<DoNowItem>? onAlt;
+
+  /// The third button of a website request line.
+  final ValueChanged<DoNowItem>? onCall;
 
   /// Later today (tasks and calls not due yet), shown folded under the list.
   final List<DoNowItem> upcoming;
@@ -78,6 +82,7 @@ class _NextStepsPanelState extends State<NextStepsPanel> {
         doctorName: widget.doctorName,
         changeText: widget.changeText,
         onAlt: widget.onAlt,
+        onCall: widget.onCall,
         groupCount: c.groupCount,
       );
     }
@@ -156,6 +161,7 @@ class _NextStepsPanelState extends State<NextStepsPanel> {
                       doctorName: widget.doctorName,
                       changeText: widget.changeText,
                       onAlt: widget.onAlt,
+                      onCall: widget.onCall,
                       later: true,
                     ),
                   if (!_allLater && later.length > kUpcomingMax)

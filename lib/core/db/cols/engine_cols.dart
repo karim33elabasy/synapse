@@ -167,6 +167,9 @@ abstract class FlowTasksCols {
   /// The Growth suggestion that made the task (specs/019 FR-037), or null for a flow's task. A PC may insert a call
   /// task with it (merge_row, reports.growth); the server keeps one open task per person and suggestion.
   static const String suggestionKey = 'suggestion_key';
+
+  /// What a `web_request` task carries (specs/024): `{submission_id, page, name, phone, doctor_id, item_id, day}`.
+  static const String data = 'data';
 }
 
 /// One person inside one flow version (downloaded for `automation.view`; written by the server only).

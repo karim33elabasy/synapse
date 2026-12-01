@@ -10,6 +10,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
@@ -32,6 +33,7 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
+import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
 import 'package:synapse/features/call_items/domain/call_item.dart';
 import 'package:synapse/features/call_items/presentation/call_item_text.dart';
@@ -41,6 +43,7 @@ import 'package:synapse/features/desk/domain/desk_snapshot.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
 import 'package:synapse/features/desk/domain/doctor_day.dart';
 import 'package:synapse/features/desk/domain/duties_repository.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/desk/domain/next_in.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
@@ -63,6 +66,7 @@ import 'package:synapse/features/guide/presentation/manager/next_steps_cubit.dar
 import 'package:synapse/features/guide/presentation/next_steps_host.dart';
 import 'package:synapse/features/inbox/presentation/widgets/manual_send_dialog.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
@@ -557,7 +561,8 @@ class _DeskPageState extends State<DeskPage> {
           DoNowAction.confirmNumber ||
           DoNowAction.openProfile ||
           DoNowAction.sendByHand ||
-          DoNowAction.flowCallDone:
+          DoNowAction.flowCallDone ||
+          DoNowAction.webRequestBook:
         return;
     }
   }
@@ -572,6 +577,7 @@ class _DeskPageState extends State<DeskPage> {
     DoNowKind.updateNumber ||
     DoNowKind.sendByHand ||
     DoNowKind.flowCall ||
+    DoNowKind.webRequest ||
     DoNowKind.checkRating => true,
     _ => false,
   };
@@ -604,35 +610,9 @@ class _DeskPageState extends State<DeskPage> {
   Future<void> _messageAct(DoNowItem item) async {
     switch (item.action) {
       case DoNowAction.callDone || DoNowAction.flowCallDone:
-        final ({MessageOutcome outcome, String? note})? picked = await showMessageOutcomeDialog(
-          context,
-          who: item.label,
-        );
-        if (picked == null || !mounted) {
-          return;
-        }
-        final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
-          item,
-          picked.outcome,
-          note: picked.note,
-        );
-        if (!mounted) {
-          return;
-        }
-        if (!r.recorded) {
-          _told(
-            r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'),
-            '',
-          );
-        } else if (r.effect is NeedsInternetFailure) {
-          AppToast.show(
-            context,
-            message: InboxStrings.boardOutcomeNeedsInternet.tr(),
-            tone: AppTone.info,
-          );
-        } else {
-          _told(r.effect, InboxStrings.boardOutcomeSaved);
-        }
+        await _askOutcome(item, who: item.label);
+      case DoNowAction.webRequestBook:
+        _bookWebRequest(item);
       case DoNowAction.confirmNumber:
         _told(await _cubit.answerNumber(item, yes: true), InboxStrings.boardAnswerSaved);
       case DoNowAction.openProfile:
@@ -656,6 +636,108 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
+  /// "How did the call go?" and keeps the answer (on the person's timeline, or on the flow's or website's task).
+  Future<void> _askOutcome(DoNowItem item, {String? who}) async {
+    final ({MessageOutcome outcome, String? note})? picked = await showMessageOutcomeDialog(
+      context,
+      who: who,
+    );
+    if (picked == null || !mounted) {
+      return;
+    }
+    final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
+      item,
+      picked.outcome,
+      note: picked.note,
+    );
+    if (!mounted) {
+      return;
+    }
+    if (!r.recorded) {
+      _told(r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'), '');
+    } else if (r.effect is NeedsInternetFailure) {
+      AppToast.show(
+        context,
+        message: InboxStrings.boardOutcomeNeedsInternet.tr(),
+        tone: AppTone.info,
+      );
+    } else {
+      _told(r.effect, InboxStrings.boardOutcomeSaved);
+    }
+  }
+
+  /// «طلب من الموقع» · confirm: the Book sheet opens for this person with the doctor and day they asked for; once
+  /// the booking is saved the request is closed as booked (specs/024).
+  void _bookWebRequest(DoNowItem item) {
+    final WebRequestDuty? w = _cubit.webRequestOf(item);
+    if (w == null) {
+      return;
+    }
+    final DateTime now = widget.clock.now();
+    final DateTime? wished = DateTime.tryParse(w.day ?? '');
+    final bool future =
+        wished != null &&
+        !DateTime(
+          wished.year,
+          wished.month,
+          wished.day,
+        ).isBefore(DateTime(now.year, now.month, now.day));
+    unawaited(
+      openBookSheet(
+        context,
+        patient: PatientSummaryEntity(
+          id: w.contactId,
+          code: '',
+          fullName: w.name,
+          phone: w.phone ?? '',
+          updatedAt: now,
+        ),
+        doctorId: w.doctorId,
+        day: future ? wished : null,
+        source: AppointmentSource.landingPage,
+        onBooked: (_) => unawaited(_cubit.recordOutcome(item, MessageOutcome.booked)),
+      ),
+    );
+  }
+
+  /// «طلب من الموقع» · decline: a reason of at least three characters is kept on the request.
+  Future<void> _declineWebRequest(DoNowItem item) async {
+    final String? reason = await showAppReasonDialog(
+      context,
+      title: DeskStrings.deskWebRequestDeclineTitle.tr(),
+      body: item.label,
+      presets: const <String>[],
+      confirmLabel: DeskStrings.deskWebRequestDecline.tr(),
+      cancelLabel: CommonStrings.cancel.tr(),
+      typedLabel: DeskStrings.deskWebRequestReason.tr(),
+    );
+    if (reason == null || reason.trim().length < 3 || !mounted) {
+      return;
+    }
+    final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
+      item,
+      MessageOutcome.declined,
+      note: reason,
+    );
+    if (mounted) {
+      _told(
+        r.recorded
+            ? null
+            : r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'),
+        InboxStrings.boardOutcomeSaved,
+      );
+    }
+  }
+
+  /// «طلب من الموقع» · call: the number is shown with the outcome sheet, then the answer is kept.
+  Future<void> _callWebRequest(DoNowItem item) {
+    final WebRequestDuty? w = _cubit.webRequestOf(item);
+    return _askOutcome(
+      item,
+      who: <String>[item.label ?? '', if ((w?.phone ?? '').isNotEmpty) w!.phone!].join(' · '),
+    );
+  }
+
   /// The second button of a message line: "Open" (a hot lead), "No" (not their number), "Has no
   /// WhatsApp" (update number).
   Future<void> _alt(DoNowItem item) async {
@@ -671,6 +753,8 @@ class _DeskPageState extends State<DeskPage> {
         if (contact != null) {
           context.go(AppRoutes.patient(contact));
         }
+      case DoNowKind.webRequest:
+        await _declineWebRequest(item);
       case DoNowKind.checkRating:
         _told(await _cubit.ratingLooksRight(item), AutomationStrings.ratingCheckedSaved);
       case DoNowKind.doctorArrival:
@@ -979,6 +1063,7 @@ class _DeskPageState extends State<DeskPage> {
             now: s.now,
             onAttention: _act,
             onAlt: (DoNowItem i) => unawaited(_alt(i)),
+            onCall: (DoNowItem i) => unawaited(_callWebRequest(i)),
             cash: _cash,
             branchId: widget.branchId,
             fmt: _fmt,
@@ -996,6 +1081,7 @@ class _DeskPageState extends State<DeskPage> {
           now: s.now,
           onAct: _act,
           onAlt: (DoNowItem i) => unawaited(_alt(i)),
+          onCall: (DoNowItem i) => unawaited(_callWebRequest(i)),
           fmt: _fmt,
           upcoming: state.upcoming,
           onProblem: (DoNowItem i) => unawaited(_markTask(i, TaskStatus.problem)),

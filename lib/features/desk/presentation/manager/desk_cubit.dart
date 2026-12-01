@@ -33,15 +33,15 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/params/inbox_params.dart';
 import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
-import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
-import 'package:synapse/features/queue/presentation/widgets/undo_words.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart'
     show QueueLine, planNext, ticketLabel;
 import 'package:synapse/features/queue/domain/rules/step_history.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/queue/presentation/widgets/undo_words.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 
@@ -822,6 +822,7 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.openProfile:
       case DoNowAction.sendByHand:
       case DoNowAction.flowCallDone:
+      case DoNowAction.webRequestBook:
         return item;
     }
   }
@@ -858,6 +859,9 @@ class DeskCubit extends Cubit<DeskState> {
   /// The person of a flow's call (specs/017), for **Open profile**.
   String? flowCallContact(DoNowItem item) => _messages.flowCall(item.subjectId)?.contactId;
 
+  /// The website request of a «طلب من الموقع» line (specs/024).
+  WebRequestDuty? webRequestOf(DoNowItem item) => _messages.webRequest(item.subjectId);
+
   /// The manual message of a "Send by hand" line.
   ManualDuty? manualOf(DoNowItem item) => _messages.manualMessage(item.subjectId);
 
@@ -876,8 +880,12 @@ class DeskCubit extends Cubit<DeskState> {
       return (recorded: false, effect: null);
     }
     // A flow's call (specs/017) is about its task: the person is the task's.
-    final bool flowCall = item.kind == DoNowKind.flowCall;
-    final String contactId = flowCall
+    // A website request (specs/024) is a task of the same table: its outcome goes on the task too.
+    final bool webRequest = item.kind == DoNowKind.webRequest;
+    final bool flowCall = item.kind == DoNowKind.flowCall || webRequest;
+    final String contactId = webRequest
+        ? (_messages.webRequest(item.subjectId)?.contactId ?? '')
+        : item.kind == DoNowKind.flowCall
         ? (_messages.flowCall(item.subjectId)?.contactId ?? '')
         : item.subjectId;
     final Either<Failure, Unit> kept = await a.recordOutcome(

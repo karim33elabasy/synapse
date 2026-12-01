@@ -19,10 +19,14 @@ class SaveServiceParams extends Equatable {
     this.costKind,
     this.costValue = 0,
     this.slots,
+    this.shownOnline,
   });
 
   final String? id;
   final String departmentId;
+
+  /// Shown on the clinic's website (specs/024); null leaves it as is.
+  final bool? shownOnline;
 
   /// Slots in a row one booking takes (1–4); null: worked out from the length.
   final int? slots;
@@ -55,6 +59,7 @@ class SaveServiceParams extends Equatable {
     confirmedDuplicate,
     costKind,
     costValue,
+    shownOnline,
   ];
 }
 

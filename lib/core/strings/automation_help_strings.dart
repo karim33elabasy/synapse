@@ -390,4 +390,8 @@ abstract class AutomationHelpStrings {
   static const String variablePleaseName = 'automation.help.variable.please.name';
   static const String variablePleaseDescription = 'automation.help.variable.please.description';
   static const String variablePleaseExample = 'automation.help.variable.please.example';
+  static const String eventFormFilledName = 'automation.help.event.form_filled.name';
+  static const String eventFormFilledDescription = 'automation.help.event.form_filled.description';
+  static const String eventFormFilledExample = 'automation.help.event.form_filled.example';
+  static const String eventFormFilledWhen = 'automation.help.event.form_filled.when';
 }

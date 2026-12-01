@@ -19,6 +19,7 @@ class DoctorEntity extends Equatable {
     this.followUp,
     this.gender,
     this.spokenName,
+    this.shownOnline = true,
   });
 
   /// A doctor for tests and gallery samples.
@@ -67,6 +68,9 @@ class DoctorEntity extends Equatable {
   /// How the caller voice says the name; null = the name itself (review A item 10).
   final String? spokenName;
 
+  /// Shown on the clinic's website (specs/024).
+  final bool shownOnline;
+
   String get displayName => (title == null || title!.isEmpty) ? name : '$title $name';
 
   bool worksIn(String branchId) => branchIds == null || branchIds!.contains(branchId);
@@ -87,5 +91,6 @@ class DoctorEntity extends Equatable {
     followUp,
     gender,
     spokenName,
+    shownOnline,
   ];
 }

@@ -17,7 +17,6 @@ import 'package:synapse/core/db/cols/device_settings_cols.dart';
 import 'package:synapse/core/db/cols/devices_cols.dart';
 import 'package:synapse/core/db/cols/doctor_day_status_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
-import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/cols/doctors_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
@@ -27,6 +26,7 @@ import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
+import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
@@ -346,6 +346,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(CatalogItemsCols.isActive),
     Column.text(CatalogItemsCols.costKind),
     Column.integer(CatalogItemsCols.costValue),
+    Column.integer(CatalogItemsCols.shownOnline),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
@@ -387,6 +388,8 @@ const Schema appSchema = Schema(<Table>[
     Column.text(DoctorsCols.followUp),
     Column.text(DoctorsCols.gender),
     Column.text(DoctorsCols.spokenName),
+    Column.integer(DoctorsCols.shownOnline),
+    Column.text(DoctorsCols.nameI18n),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,

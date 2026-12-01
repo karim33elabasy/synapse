@@ -85,7 +85,10 @@ enum MessageOutcome {
   reached('reached'),
   noAnswer('no_answer'),
   notInterested('not_interested'),
-  wrongNumber('wrong_number');
+  wrongNumber('wrong_number'),
+
+  /// A website request the clinic turned down (specs/024): needs a reason of at least 3 characters.
+  declined('declined');
 
   const MessageOutcome(this.value);
 
@@ -121,7 +124,10 @@ class RecordMessageOutcomeUsecase extends MainUsecase<Unit, MessageOutcomeParams
 
   @override
   Future<Either<Failure, Unit>> call({required MessageOutcomeParams params}) async {
-    if (params.contactId.isEmpty || (params.note ?? '').length > 500) {
+    final String note = (params.note ?? '').trim();
+    if (params.contactId.isEmpty ||
+        note.length > 500 ||
+        (params.outcome == MessageOutcome.declined && note.length < 3)) {
       return const Left<Failure, Unit>(
         ValidationFailure(field: 'outcome', messageKey: 'errors.invalid_value'),
       );

@@ -424,4 +424,7 @@ abstract class DoctorsStrings {
   static const String genderMale = 'doctors.form.gender_male';
   static const String genderFemale = 'doctors.form.gender_female';
   static const String genderHelp = 'doctors.form.gender_help';
+  static const String shownOnline = 'doctors.field.shown_online';
+  static const String infoShownOnline = 'doctors.info.shown_online';
+  static const String descShownOnline = 'doctors.desc.shown_online';
 }
