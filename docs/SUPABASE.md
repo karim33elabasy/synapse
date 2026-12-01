@@ -2979,3 +2979,14 @@ console's Sites tab. Worker `synapse-sites`: `POST /_admin/unpublish` (calls `si
 
 **024 US8 online booking (2027-03-20).** **Applied**: `20270320100000_online_booking_keys` (14 `online_*` policy keys in `_booking_policy_defaults()`, same resolver, `set_booking_policy` needs `booking.online_settings` for them; `apply_online_preset`, `online_preset_check`, `online_booking_settings(org, doctor, branch)`), `…100200_online_booking_permission` (`booking.online_settings`, owner only), `…100300_online_booking_holds` (`appointments.hold_counts/hold_expires_at` synced; `site_request_confirm/decline`; desk task trigger; pg_cron `site-holds-expire` every 5 min).
 **Not applied — main session** (DROP CONSTRAINT): `20270320100100_online_booking_constraints` (key CHECK with the online keys, status `requested`, audit actions `web_request_confirmed/declined/expired`); until then online values are refused by the key CHECK. `024_online_booking.test.sql`: 24/24 (applies it inside the rolled-back run).
+
+**024 `requested` status, one rule (2027-03-21).** **Applied**: `20270321010000_requested_status_rule` (non-destructive).
+New `_appt_takes_place(status, hold_counts)` and `_appt_is_booking(status, cancel_reason_code)`. Exact-anchor patches:
+places (`_booking_conflicts_found`, `_appointment_doctor_day_guard`, `_covered_for_guard`); not a visit until confirmed
+(`_ticket_arrival_guard`, `_appointment_arrival_guard`: `request_not_confirmed`; only `_site_hold_settle` leaves
+`requested`, flagged by `synapse.hold_settle`); confirm records `appointment_booked` and, through the new triggers
+`appointments_grow_lead_confirmed` / `appointments_ads_booked_confirmed`, makes the lead a patient and counts the ad booking
+(`_grow_lead_to_patient`, `_ads_appointments_booked`, `_ads_outcome_make` skip a request); engine / temperature
+(`engine_condition`, `_engine_computed_tag`, `_temperature_join`); growth and ads (`_growth_suggestions`, `growth_checks`,
+`growth_weekly_prepare`, `_growth_flows`, `_growth_funnel`, `_growth_period_figures`, `ads_report`,
+`growth_attributed_payments`). `_ai_excluded` already lists only live bookings. `024_online_booking.test.sql`: 34/34.

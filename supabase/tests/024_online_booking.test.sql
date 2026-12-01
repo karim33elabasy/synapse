@@ -3,7 +3,7 @@
 -- held requests (confirm, decline from the desk task, expiry as a state change). Applies the constraint part
 -- (20270320100100, main session) inside the rolled-back run.
 begin;
-select plan(24);
+select plan(34);
 --@include supabase/migrations/20270320100100_online_booking_constraints.sql org=null
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -125,9 +125,41 @@ select is(public.resolve_booking_policy(pg_temp.f('org'), pg_temp.f('branch'), p
 
 -- 18-24 holds
 reset role;
+update public.contacts set lifecycle = 'lead' where id = 'c0000000-0000-4000-8000-0000000000b2';
 insert into fx select 'h1', pg_temp.hold(1, now() - interval '1 minute');
 insert into fx select 'h2', pg_temp.hold(2, now() + interval '1 day');
 insert into fx select 'h3', pg_temp.hold(3, now() + interval '1 day');
+
+-- 25-32 the one rule for a request (20270321010000_requested_status_rule): a capacity hold takes a place, it is not
+-- a booking, it cannot arrive or turn into a booking but through confirm, and it makes nobody a patient or Ready.
+select ok(public._appt_takes_place('requested', 'capacity') and not public._appt_takes_place('requested', 'online_share')
+          and not public._appt_takes_place('requested', 'outside') and public._appt_takes_place('booked', null)
+          and not public._appt_takes_place('cancelled', null),
+  '25: a capacity hold takes a place; online-share and outside holds do not');
+select ok(not public._appt_is_booking('requested', null) and not public._appt_is_booking('cancelled', 'request_declined')
+          and not public._appt_is_booking('cancelled', 'request_expired') and public._appt_is_booking('cancelled', 'patient')
+          and public._appt_is_booking('booked', null),
+  '26: a waiting, declined or expired request is not a booking');
+select is((select lifecycle from public.contacts where id = 'c0000000-0000-4000-8000-0000000000b2'), 'lead',
+  '27: a request does not make a lead a patient');
+insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
+                                 booking_mode)
+values (gen_random_uuid(), pg_temp.f('org'), pg_temp.f('branch'), pg_temp.f('docT'), 'c0000000-0000-4000-8000-0000000000b1',
+        'new', 'desk', current_date + 7, '11:00', '11:30', 'booked', 'fixed_time');
+select is((select count(*)::int from public._booking_conflicts_found(pg_temp.f('org'), pg_temp.f('docT'), pg_temp.f('branch'),
+                                                                      current_date + 7) where kind = 'time_clash'),
+  1, '28: a capacity hold clashes with a booking at its time');
+update public.appointments set hold_counts = 'online_share' where id = pg_temp.f('h2');
+select is((select count(*)::int from public._booking_conflicts_found(pg_temp.f('org'), pg_temp.f('docT'), pg_temp.f('branch'),
+                                                                      current_date + 7) where kind = 'time_clash'),
+  0, '29: an online-share hold does not take the place');
+update public.appointments set hold_counts = 'capacity' where id = pg_temp.f('h2');
+select throws_ok($$update public.appointments set status = 'arrived' where id = pg_temp.f('h2')$$,
+  'P0001', 'request_not_confirmed', '30: a request cannot arrive until it is confirmed');
+select throws_ok($$update public.appointments set status = 'booked' where id = pg_temp.f('h2')$$,
+  'P0001', 'request_not_confirmed', '31: nor become a booking but through confirm');
+select is(public._temperature_join('c0000000-0000-4000-8000-0000000000b2', pg_temp.f('org'), 'cold'), 'cold',
+  '32: a request does not make the person Ready');
 select is(public.site_holds_expire(), 1, '18: one hold past its time expires');
 select is((select status || '/' || cancel_reason_code from public.appointments where id = pg_temp.f('h1')),
   'cancelled/request_expired', '19: expiry is a state change that frees the place');
@@ -145,6 +177,11 @@ reset role;
 select is((select a.status || '/' || t.outcome from public.appointments a
              join public.flow_tasks t on t.data ->> 'appointment_id' = a.id::text where a.id = pg_temp.f('h2')),
   'booked/booked', '22: confirm turns the hold into a booking and closes the request');
+select is((select lifecycle from public.contacts where id = 'c0000000-0000-4000-8000-0000000000b2'), 'active',
+  '33: confirming makes the lead a patient');
+select ok(exists (select 1 from public.events e where e.event_type_key = 'appointment_booked'
+                    and e.data ->> 'appointment_id' = pg_temp.f('h2')::text),
+  '34: confirming records the booking for the flows');
 
 -- The desk declines offline through the normal task write.
 update public.flow_tasks set status = 'done', outcome = 'declined', outcome_note = 'No slot that day',
