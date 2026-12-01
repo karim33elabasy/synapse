@@ -47,3 +47,26 @@ test("body over the limit is refused before parsing, even without content-length
   assert.equal(await readLimited(req, 4096), null);
   assert.equal(await readLimited(new Request("https://e/", { method: "POST", body: "{}" }), 4096), "{}");
 });
+
+test("booking: honeypot and too fast are silent, ids and key checked, unknown keys dropped", async () => {
+  const { checkBook, slotsQuery, crossSite } = await import("./guards.ts");
+  const ok = {
+    page: "", name: "Ali", phone: "+201001234567", consent: "consent.v1", idem: "k".repeat(20),
+    doctor_id: "71dc6826-f45f-5e7f-944e-efcc59f231d8", day: "2026-12-05", time: "10:30",
+    website: "", elapsed_ms: 5000, turnstile: "t".repeat(20),
+  };
+  const send = checkBook(JSON.stringify({ ...ok, org_id: "x" }), 3);
+  assert.equal(send.kind, "send");
+  if (send.kind === "send") assert.ok(!("org_id" in send.payload) && send.payload.page === "");
+  assert.equal(checkBook(JSON.stringify({ ...ok, website: "x" }), 3).kind, "silent");
+  assert.equal(checkBook(JSON.stringify({ ...ok, elapsed_ms: 10 }), 3).kind, "silent");
+  assert.equal(checkBook(JSON.stringify({ ...ok, turnstile: "" }), 3).kind, "refuse");
+  assert.equal(checkBook(JSON.stringify({ ...ok, idem: "short" }), 3).kind, "refuse");
+  assert.equal(checkBook(JSON.stringify({ ...ok, doctor_id: "1 or 1=1" }), 3).kind, "refuse");
+  assert.equal(checkBook(JSON.stringify({ ...ok, time: "10:31" }), 3).kind, "refuse");
+  assert.deepEqual(slotsQuery(new URLSearchParams("doctor=71DC6826-F45F-5E7F-944E-EFCC59F231D8&from=2026-12-01")),
+    { doctor_id: "71dc6826-f45f-5e7f-944e-efcc59f231d8", from: "2026-12-01" });
+  assert.equal(slotsQuery(new URLSearchParams("doctor=x")), null);
+  assert.equal(slotsQuery(new URLSearchParams("doctor=71dc6826-f45f-5e7f-944e-efcc59f231d8&from=tomorrow")), null);
+  assert.ok(crossSite("cross-site") && !crossSite("same-origin") && !crossSite(null));
+});

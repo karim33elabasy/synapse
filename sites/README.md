@@ -13,7 +13,7 @@ Cloudflare Worker `synapse-sites` (`worker/`) that serves `*.bondxtech.com` and,
 | R2 | bucket `synapse-sites` (`sites/<slug>/<n>/…`, `previews/<token>/…`, `media/<slug>/<file>` editor images; lifecycle: previews deleted after 1 day) |
 | KV | namespace `SITES_KV` (`site:<slug>` → live pointer `{v, state, form, langs, at}`) |
 | Turnstile | widget `synapse-sites` (site key in `wrangler.toml`) |
-| Rate limit | binding `FORM_LIMIT` (5 per minute per IP on `/_api/form`) |
+| Rate limit | binding `FORM_LIMIT` (5 per minute per IP on `/_api/form` and `/_api/booking/book`); booking reads 60 per minute per IP in the Worker |
 
 ## Deploy
 
@@ -73,3 +73,20 @@ draft, publishing stays in the app.
   the `x-sites-secret` header (no new secret).
 - Local run against a fixture (no database): `npm run build && npm run dev:editor`, then
   `http://localhost:8787/_editor/` (fake Elmagd-like clinic from `test/fixtures/elmagd.ts`).
+
+## Online booking (spec 024 US9)
+
+- Section `booking` (`src/sections/booking.ts`) + `assets/booking.js` (`src/client/booking.ts`, bundled into
+  `src/client/booking_js.ts` by `npm run build:client`). The page carries no availability: the script reads
+  `GET /_api/booking/options` (cached 60 s at the edge) and `GET /_api/booking/slots` (15 s), then
+  `POST /_api/booking/book` (same guards as the form: size, origin, honeypot, minimum time, Turnstile, IP limit; never
+  cached). The request form inside the section stays when booking is closed, no doctor is offered or the script fails.
+- `sites-public` actions `booking_options`, `booking_slots`, `book` → SQL `site_booking_options`, `site_booking_slots`,
+  `site_book` (`supabase/migrations/20270322010000_site_booking_core.sql`; contracts/sql-functions.md "Phase 3").
+  What a doctor offers follows the clinic's online settings (Settings › Booking): `request` → a held request
+  reception confirms; `instant` → a booking (`exact_time` times, `day_period` periods, `queue_number` number and
+  estimated time, `day` days). WhatsApp code (`wa_code`) is not sent yet: such bookings are confirmed by reception.
+- The three templates put a `booking` section where the request form was. A site already published keeps its pages:
+  the owner adds the section in the editor (component "Online booking") or applies a template again, then publishes.
+- Tests: `npm test` (renderer), `npm run test:worker` (guards), `supabase/tests/024_site_book.test.sql` (pgTAP through
+  `tool/pgtap_wrap.py`).

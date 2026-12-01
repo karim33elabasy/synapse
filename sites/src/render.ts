@@ -10,9 +10,10 @@ import { resolveTheme } from "./theme.ts";
 import { buildCss } from "./css.ts";
 import { icon } from "./icons.ts";
 import { FORM_JS } from "./client/form_js.ts";
+import { BOOKING_JS } from "./client/booking_js.ts";
 import type { Ctx } from "./sections/common.ts";
 import { dataTxt, txt } from "./sections/common.ts";
-import { NAV_TYPES, RENDERERS } from "./sections/index.ts";
+import { BOOK_TYPES, NAV_TYPES, RENDERERS } from "./sections/index.ts";
 
 export { clean, escAttr, escHtml, escParagraphs, jsonAttr, safeImage, safeUrl } from "./escape.ts";
 
@@ -140,9 +141,11 @@ function pageCtx(sh: Shared, page: Page, lang: Language, notFound: boolean) {
   // The first usable number wins: an odd clinic phone falls through to the next source instead of hiding the button.
   const phoneRaw = [data.phone, site.settings?.phone, ...data.branches.map((b) => b.phone)].find((p) => phoneText(p)) ?? null;
   const ids = anchors(page);
-  const formSec = page.draft.sections.find((s) => s.type === "form");
+  // A "book" button goes to the booking section when there is one (it holds a request form too), else the form.
+  const bookOn = (p: Page) => BOOK_TYPES.map((t) => p.draft.sections.find((s) => s.type === t)).find((s) => !!s);
+  const formSec = bookOn(page);
   const home = sh.pages.find((p) => p.slug === "");
-  const homeHasForm = !!home && home.draft.sections.some((s) => s.type === "form");
+  const homeSec = home ? bookOn(home) : undefined;
   const c: Ctx = {
     site,
     data,
@@ -168,7 +171,7 @@ function pageCtx(sh: Shared, page: Page, lang: Language, notFound: boolean) {
       : `mailto:abuse@bondxtech.com?subject=${encodeURIComponent("Report " + site.subdomain)}`,
     minSeconds: sh.opts.minSeconds ?? 3,
     formAnchor: formSec && !notFound ? ids.get(formSec.id)! : null,
-    formHref: (!formSec || notFound) && homeHasForm ? href("") + "#form" : null,
+    formHref: (!formSec || notFound) && home && homeSec ? href("") + "#" + anchors(home).get(homeSec.id)! : null,
   };
 
   return { c, ids, path, root, ui, href, home, data, site, def };
@@ -181,6 +184,7 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
   const footParts: string[] = [];
   const nav: { href: string; label: string }[] = [];
   let hasForm = false;
+  let hasBooking = false;
   if (notFound) {
     mainParts.push(
       `<section class="sec nf"><div class="wrap narrow"><h1>${escHtml(ui.notFound)}</h1><p>${escHtml(ui.notFoundText)}</p><p><a class="btn btn-p" href="${
@@ -198,10 +202,11 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
         footParts.push(out);
         continue;
       }
-      if (s.type === "form") hasForm = true;
+      if (s.type === "form" || s.type === "booking") hasForm = true;
+      if (s.type === "booking") hasBooking = true;
       mainParts.push(out);
       if (NAV_TYPES.includes(s.type) && anchor === s.type) {
-        const label = txt(c, s.content.title) || (s.type === "form" ? ui.book : "");
+        const label = txt(c, s.content.title) || (s.type === "form" || s.type === "booking" ? ui.book : "");
         if (label) nav.push({ href: "#" + anchor, label: cut(label, 28) });
       }
     }
@@ -276,6 +281,7 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
   return `<!doctype html><html lang="${escAttr(lang.code)}" dir="${lang.dir}">${head}<body class="${escAttr(bodyCls)}">` +
     `<a class="skip" href="#main">${escHtml(ui.skip)}</a>${header}<main id="main">${mainParts.join("")}</main>${footParts.join("")}${dock}` +
     (hasForm ? `<script src="${escAttr(root)}assets/form.js" defer></script>` : "") +
+    (hasBooking ? `<script src="${escAttr(root)}assets/booking.js" defer></script>` : "") +
     `</body></html>\n`;
 }
 
@@ -302,8 +308,11 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
     });
   }
   files.push({ path: "assets/site.css", type: CONTENT_TYPES.css, body: sh.css });
-  if (pages.some((p) => p.draft.sections.some((s) => s.type === "form"))) {
+  if (pages.some((p) => p.draft.sections.some((s) => s.type === "form" || s.type === "booking"))) {
     files.push({ path: "assets/form.js", type: CONTENT_TYPES.js, body: FORM_JS });
+  }
+  if (pages.some((p) => p.draft.sections.some((s) => s.type === "booking"))) {
+    files.push({ path: "assets/booking.js", type: CONTENT_TYPES.js, body: BOOKING_JS });
   }
   files.push({
     path: "robots.txt",

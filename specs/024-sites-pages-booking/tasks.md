@@ -183,11 +183,11 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 ## Phase 13: User Story 9 - A patient books online (P1 of spec phase 3)
 
 - [ ] T055 [US9] [opus] Migration: `appointments.source = website`, status `requested` (synced; sync config and local schema), counted as `online_hold_counts` says; desk queries from T052 updated
-- [ ] T056 [US9] [opus] `site_slots` (free / full only, online share and cap, notice and ahead limits, absence, dated periods, holds)
-- [ ] T057 [US9] [opus] `site_book`: re-check at write time, same rules as a desk booking, `online_who`, no-show fallback to request, request with or without a hold, `online_hold_max` per period or per day
-- [ ] T058 [US9] [opus] `site_request_confirm`, `site_request_decline`, `site_holds_expire` (scheduled, default 24 hours); `web_request` task "request expired: call back"; audit
+- [X] T056 [US9] [opus] `site_slots` (free / full only, online share and cap, notice and ahead limits, absence, dated periods, holds) — built as `site_booking_options` + `site_booking_slots` (`20270322010000_site_booking_core.sql`)
+- [X] T057 [US9] [opus] `site_book`: re-check at write time, same rules as a desk booking, `online_who`, no-show fallback to request, request with or without a hold, `online_hold_max` per period or per day — plus a per (doctor, branch, day) lock and an idempotency key; `wa_code` falls back to reception until T059 (`20270322010000_site_booking_core.sql`, test `supabase/tests/024_site_book.test.sql`)
+- [X] T058 [US9] [opus] `site_request_confirm`, `site_request_decline`, `site_holds_expire` (scheduled, default 24 hours); `web_request` task "request expired: call back"; audit (`20270320100300_online_booking_holds.sql`)
 - [ ] T059 [US9] [opus] `site_code_start` and code check (`site_phone_codes`: single use, 10 minutes, 3 tries, per phone / IP / site / day), off until the clinic turns it on
-- [ ] T060 [US9] [opus] Section `booking` and its widget script in `sites/src/`; Worker `/_api/slots`, `/_api/code`, `/_api/book` with short availability cache
+- [X] T060 [US9] [opus] Section `booking` and its widget script in `sites/src/`; Worker `/_api/slots`, `/_api/code`, `/_api/book` with short availability cache — routes are `/_api/booking/{options,slots,book}`; `/_api/code` belongs to T059 (not built); templates and the editor's component list carry the section
 - [ ] T061 [US9] [sonnet] Desk: "Website" mark, held requests to confirm or decline, the same move / cancel actions (`lib/features/booking/`, `lib/features/desk/`), strings in 5 locales
 - [ ] T062 [P] [US9] [opus] pgTAP concurrency: two visitors and a desk booking on the last place; the three `online_hold_counts` modes; hold expiry frees the place
 

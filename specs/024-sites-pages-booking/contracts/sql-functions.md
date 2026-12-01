@@ -56,10 +56,43 @@ a new subdomain needs a reason of 3+ characters, `reason_required`; restoring a 
 to `draft`); `platform_site_reserved(p_name, p_on)`. Each writes `site_audit` and `platform_audit`. The console reaches
 them through the Edge Function `platform-admin` (`sites_list`, `site_set`, `site_reserved`).
 
-## Phase 3 (outline)
+## Phase 3: online booking (US9; `20270322010000_site_booking_core.sql`)
 
-`site_slots(host, doctor, from, to)` (free / full only), `site_code_start(host, phone)`, `site_book(host, payload,
-code)`, `site_request_confirm(appointment)`, `site_request_decline(appointment, reason)`, `site_holds_expire()`; holds follow `online_hold_counts`.
+Public functions (service role only, reached through `sites-public` with the Worker secret; the clinic is the one of
+the site named by the host, never a value from the client):
+
+| Function | Answer |
+|---|---|
+| `site_booking_options(p_host text)` → jsonb | `{ok, open, currency, doctors: [{id, name, title?, specialty?, branches: [{id, name, address?, mode, pick, confirm, ahead}], services: [{id, name, minutes, price?}]}]}`: active doctors shown online whose effective way (resolver + fit check, as `online_booking_settings`) is not `off` in a branch where they have periods; services shown online that the doctor offers (`doctor_services` include, or the whole specialty minus excludes); `price` only with `online_show_prices`. A closed form: `{ok: true, open: false, doctors: []}` |
+| `site_booking_slots(p_host, p_doctor uuid, p_branch uuid, p_item uuid, p_from date, p_to date)` → jsonb | `{ok, doctor_id, branch_id, mode, pick, days: [{date, periods?: [{id, starts, ends}], times?: ["HH:MM"]}]}`: only days with room. `day`: dates only; `day_period` / `queue_number`: the periods with room; `exact_time`: free start times on the grid (a period that books by place shows as a period). Range clipped to today … today + `online_ahead_days` and 31 days. Errors `{ok: false, code: not_found / closed / invalid / off}` |
+| `site_book(p_host, p_payload jsonb, p_ip_hash text, p_ua text)` → jsonb | `{ok: true, kind: booked / requested, confirm: instant / reception, code_fallback?, doctor_id, branch_id, day, time? / period? {starts, ends}, number?, est?}` or `{ok: false, code: invalid / limited / closed / taken / not_found}` |
+
+What can be picked (one rule for slots and for the re-check in `site_book`, `_site_day_offer`): the doctor's schedule in
+force that day (a dated schedule covering it, else the regular week: visiting consultants offer only their dates);
+the day status (closed or absent all day: nothing; absent for a window or an open absence window: no time inside it;
+`limited`: nothing once the day's maximum is reached; late start / early end / `leaves_at` shorten the period); open
+absences (whole day, a period, a window); places per period = `period_max`, else the slot grid; online places =
+`online_share_pct` of them, at most `online_cap`; rows that take a place = live appointments except `requested` holds
+with `hold_counts` `online_share` / `outside`; online rows = `source = website` except `outside` holds; a time must
+fit the service's slots (1–4) and overlap no live appointment; nothing before now + `online_min_notice_min`. The
+answer never holds a count, a name or a phone.
+
+`site_book` payload: `page`, `idem` (16–64 of `[A-Za-z0-9_-]`, required), `name`, `phone`, `consent`, `doctor_id`,
+`branch_id?`, `item_id?`, `day`, `time?` (`exact_time`), `period_id?` (`day_period` / `queue_number`), `note?` (≤ 300),
+the source keys of the form. Order: host → idempotency lock (a key already answered returns the same answer) →
+validate → limits shared with the form (IP per minute / day, phone per day, site per hour) → doctor, branch, settings
+(`off` → `closed`) → ahead / pick checks → lock per (doctor, branch, day) → re-check the choice (`taken` when gone) →
+monthly cap shared with the form → the person by phone; `online_who` and the no-show rule (`online_no_show_limit` in
+90 days) turn a booking into a request with the same neutral answer → appointment: `booked` (instant), a `requested`
+hold with `hold_counts` and `hold_expires_at` (request, holds on, under `online_hold_max` per period or per day), or
+none (holds off, over the maximum, walk-in period, the person already booked with that doctor that day) → touch,
+submission (`answers.kind = booking`), `form_filled`, `web_request` task with `data.appointment_id` → key stored. A
+desk rule that refuses the insert (doctor away, day closed or full) answers `taken`. `online_confirm = wa_code`: until
+T059 sends codes, the booking is recorded and reception confirms it (`code_fallback: true`).
+
+`site_request_confirm(appointment)`, `site_request_decline(appointment, reason)`, `site_holds_expire()` (pg_cron every 5
+minutes): `20270320100300_online_booking_holds.sql`. Not built yet: `site_code_start(host, phone)` and the code check
+(T059). Idempotency keys older than 2 days: `site_booking_keys_clean()` nightly (`20270322010100`, main session).
 
 ## Editor (phase 2, US5; `20270310100000_sites_editor.sql`)
 

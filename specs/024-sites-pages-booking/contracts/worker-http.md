@@ -12,7 +12,12 @@ reserved names answer 404 without touching KV or R2.
 | `GET /_api/state` | `{form: "open" | "closed", turnstile: "<site key>"}` from the KV pointer (no database) |
 | `POST /_api/form` | JSON ≤ 4 KB, same-origin (`Origin` = the site), `Content-Type: application/json`. Checks in order: size, origin, honeypot field empty, time since page load ≥ `min_seconds`, Turnstile token (always required), IP limit. Then `sites-public`. Answers `{ok}` or `{ok:false, code}`; 429 for `limited` |
 
-Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
+| `GET /_api/booking/options` | `site_booking_options` through `sites-public`; edge cache 60 s per site and version; a closed form or a site not live: `{ok: true, open: false, doctors: []}` |
+| `GET /_api/booking/slots?doctor=&branch=&service=&from=&to=` | `site_booking_slots`; ids and dates checked by pattern first (`400 invalid`); edge cache 15 s per site and query |
+| `POST /_api/booking/book` | JSON ≤ 4 KB, `Origin` = the site. Same order as the form: size, origin, site live and form open, honeypot (`website`) and `elapsed_ms` (else a silent neutral answer), Turnstile token (always), IP limit; then `site_book` (phone, site, monthly cap and the rest in SQL). Never cached. Answers the neutral result `{ok, kind, confirm, code_fallback?, doctor_id, branch_id, day, time? / period?, number?, est?}` or `{ok: false, code}` (`taken`, `invalid`, `closed`, `limited` 429, `origin` 403) |
+
+The two reads refuse a browser request marked `Sec-Fetch-Site: cross-site` (403) and allow 60 per minute per IP and
+data centre. Everything else: 404. `robots.txt` and `sitemap.xml` are generated per version.
 
 ## Member (`Authorization: Bearer <member JWT>`; CORS for the app only)
 
@@ -34,7 +39,10 @@ Errors: `not_allowed` (403), `invalid_site` (422) as `{code, errors: [{path, cod
 
 ## Edge Function `sites-public` (`verify_jwt` off; header `x-sites-secret`)
 
-`POST {action: "resolve" | "form" | "stats", …}` → the three public SQL functions. A wrong secret: 404.
+`POST {action: "resolve" | "form" | "stats" | "booking_options" | "booking_slots" | "book", …}` → the public SQL
+functions. `booking_slots` takes `host, doctor_id, branch_id?, item_id?, from?, to?` (uuids and dates by pattern);
+`book` takes `host, payload, ip_hash, ua` and forwards only the payload keys of `site_book`, strings within their limits
+(anything else: `invalid`). A wrong secret: 404.
 
 ## Editor (phase 2, US5; `sites/worker/editor_routes.ts`)
 

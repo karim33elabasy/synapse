@@ -14,6 +14,11 @@ function options(c: Ctx, rows: { id: string; html: string }[]): string {
 }
 
 export function form(s: Section, c: Ctx, anchor: string): string | null {
+  return `<div class="wrap"><div class="form-card">${head(c, s, c.ui.book)}${requestForm(s, c, anchor)}</div></div>`;
+}
+
+/** The request form itself (fields, honeypot, consent, button, the "closed" block); also the booking fallback. */
+export function requestForm(s: Section, c: Ctx, anchor: string): string {
   const id = (k: string) => `${anchor}-${k}`;
   const field = (k: string, label: string, input: string, wide = false, optional = false) =>
     `<div class="fld${wide ? " wide" : ""}"><label for="${id(k)}">${escHtml(label)}${
@@ -64,7 +69,7 @@ export function form(s: Section, c: Ctx, anchor: string): string | null {
   };
   const closedBtns = [button(c, "call", "", "btn btn-p"), button(c, "whatsapp", "", "btn btn-wa")].filter(Boolean).join("");
 
-  return `<div class="wrap"><div class="form-card">${head(c, s, c.ui.book)}<form class="rq" data-syn-form data-config="${
+  return `<form class="rq" data-syn-form data-config="${
     jsonAttr(config)
   }" novalidate><div class="f-grid">${fields.join("")}</div><div class="hp" aria-hidden="true"><label for="${id("website")}">Website</label><input id="${
     id("website")
@@ -72,5 +77,5 @@ export function form(s: Section, c: Ctx, anchor: string): string | null {
     escHtml(consent)
   }${privacy}</p><button class="btn btn-p btn-lg btn-block" type="submit">${escHtml(label)}</button><p class="f-msg" role="status" aria-live="polite"></p></form><div class="f-closed" hidden><p>${
     escHtml(c.ui.closed)
-  }</p>${closedBtns ? `<div class="actions">${closedBtns}</div>` : ""}</div></div></div>`;
+  }</p>${closedBtns ? `<div class="actions">${closedBtns}</div>` : ""}</div>`;
 }

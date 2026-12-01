@@ -1,0 +1,136 @@
+// `booking` (spec 024 US9, FR-033 … FR-039): online booking. The page holds a working request form (the fallback:
+// booking off, the script blocked or failed, no doctor offered online) and an empty container that
+// `assets/booking.js` fills with the steps doctor → service → day / period / time → name and phone → confirmation,
+// from `/_api/booking/*`. Nothing about availability is in the page (it is computed on the server per request), and
+// the script builds its interface with text nodes only. Configuration is JSON in a data attribute (SEC-016, SEC-017).
+
+import type { Section } from "../types.ts";
+import type { Ctx } from "./common.ts";
+import { head } from "./common.ts";
+import { requestForm } from "./form.ts";
+import { CONSENTS, DEFAULT_CONSENT, pick } from "../i18n.ts";
+import { escHtml, jsonAttr, waUrl } from "../escape.ts";
+
+/** Interface strings of the booking steps (the language, else the site's default, else English). */
+export const BOOKING_UI: Record<string, Record<string, string>> = {
+  ar: {
+    title: "احجز موعدك",
+    loading: "جارٍ التحميل…",
+    doctor: "اختر الطبيب",
+    doctorIs: "الطبيب",
+    branch: "الفرع",
+    service: "الخدمة",
+    anyService: "كشف / غير متأكد",
+    day: "اختر اليوم",
+    period: "اختر الفترة",
+    time: "اختر الوقت",
+    noDays: "لا توجد أيام متاحة للحجز من الموقع الآن.",
+    request: "أرسل طلبًا بدلًا من ذلك",
+    details: "بياناتك",
+    name: "الاسم",
+    phone: "رقم الموبايل",
+    country: "كود الدولة",
+    book: "تأكيد الحجز",
+    send: "إرسال الطلب",
+    sending: "جارٍ الحجز…",
+    booked: "تم تأكيد حجزك",
+    requested: "وصل طلبك",
+    callBack: "ستتصل بك العيادة لتأكيد الموعد.",
+    receptionConfirms: "ستتصل بك العيادة لتأكيد الحجز.",
+    change: "للإلغاء أو تغيير الموعد اتصل بنا أو راسلنا على واتساب.",
+    when: "الموعد",
+    number: "رقم دورك",
+    est: "دورك تقريبًا الساعة",
+    taken: "هذا الموعد اتحجز حالًا. اختر موعدًا آخر.",
+    invalidName: "اكتب اسمك (حرفان على الأقل).",
+    invalidPhone: "اكتب رقم موبايل صحيحًا.",
+    pickFirst: "اختر اليوم والموعد أولًا.",
+    limited: "طلبات كثيرة. حاول بعد قليل.",
+    error: "تعذّر الحجز. حاول مرة أخرى أو اتصل بنا.",
+    closed: "الحجز من الموقع متوقف الآن. اتصل بنا أو راسلنا على واتساب.",
+    map: "الخريطة",
+    price: "السعر",
+    minutes: "دقيقة",
+    again: "حجز آخر",
+  },
+  en: {
+    title: "Book a visit",
+    loading: "Loading…",
+    doctor: "Choose a doctor",
+    doctorIs: "Doctor",
+    branch: "Branch",
+    service: "Service",
+    anyService: "Consultation / not sure",
+    day: "Choose a day",
+    period: "Choose a period",
+    time: "Choose a time",
+    noDays: "No days are open for online booking right now.",
+    request: "Send a request instead",
+    details: "Your details",
+    name: "Name",
+    phone: "Mobile number",
+    country: "Country code",
+    book: "Confirm booking",
+    send: "Send request",
+    sending: "Booking…",
+    booked: "Your visit is booked",
+    requested: "We have your request",
+    callBack: "The clinic will call you to confirm the time.",
+    receptionConfirms: "The clinic will call you to confirm.",
+    change: "To cancel or change, call us or write on WhatsApp.",
+    when: "When",
+    number: "Your number",
+    est: "Your turn at about",
+    taken: "That time was just taken. Please pick another.",
+    invalidName: "Enter your name (at least 2 letters).",
+    invalidPhone: "Enter a valid mobile number.",
+    pickFirst: "Pick a day and a time first.",
+    limited: "Too many requests. Try again in a moment.",
+    error: "Could not book. Try again or call us.",
+    closed: "Online booking is paused. Call us or write on WhatsApp.",
+    map: "Map",
+    price: "Price",
+    minutes: "min",
+    again: "Book another visit",
+  },
+};
+
+export function booking(s: Section, c: Ctx, anchor: string): string | null {
+  const ui = BOOKING_UI[c.lang] ?? BOOKING_UI[c.def] ?? BOOKING_UI.en;
+  const consentId = typeof s.content.consent === "string" && CONSENTS[s.content.consent] ? s.content.consent : DEFAULT_CONSENT;
+  const items = Array.isArray(s.content.items) ? s.content.items.filter((x): x is string => typeof x === "string") : "all";
+  const privacy = c.pages.some((p) => p.slug === "privacy") ? c.href("privacy") : null;
+  const config = {
+    page: c.page.slug,
+    consent: consentId,
+    consentText: pick(CONSENTS[consentId], c.lang, c.def).text,
+    privacy,
+    privacyLabel: c.ui.privacy,
+    lang: c.lang,
+    def: c.def,
+    min: c.minSeconds,
+    preview: c.preview,
+    items,
+    tel: c.tel,
+    phone: c.phone,
+    wa: c.whatsapp ? waUrl(c.whatsapp, c.pageCode ?? undefined) : null,
+    days: c.ui.days,
+    months: c.ui.months,
+    am: c.ui.am,
+    pm: c.ui.pm,
+    currency: c.ui.currency,
+    ui,
+  };
+  // The fallback asks the same questions as a request form with doctor, service and day.
+  const fallback: Section = {
+    id: s.id,
+    type: "form",
+    version: 1,
+    content: { ask_doctor: true, ask_service: true, ask_day: true, consent: consentId, button: s.content.button },
+  };
+  return `<div class="wrap"><div class="form-card bk">${head(c, s, ui.title)}<div class="bk-app" data-syn-booking data-config="${
+    jsonAttr(config)
+  }" hidden><p class="f-msg" role="status" aria-live="polite">${escHtml(ui.loading)}</p></div><div class="bk-fallback">${
+    requestForm(fallback, c, anchor)
+  }</div></div></div>`;
+}

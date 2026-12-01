@@ -146,3 +146,79 @@ export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID
 
 /** Crawlers and link previews are not visits (research R7). */
 export const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i;
+
+// ------------------------------------------------------------------------------------------------ online booking (US9)
+export const BOOK_MAX_BYTES = 4 * 1024;
+
+/** Keys of `POST /_api/booking/book` that go on to `sites-public` (site_book), with their limits. */
+export const BOOK_LIMITS: Record<string, number> = {
+  page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
+  period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
+  fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+};
+const IDEM = /^[A-Za-z0-9_-]{16,64}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const HHMM = /^([01]\d|2[0-3]):[0-5][05]$/;
+
+/**
+ * The checks of `POST /_api/booking/book` after size and origin, as for the form: honeypot empty and time since page
+ * load at least `minSeconds` (else a silent "ok"), a Turnstile token, every kept field a string within its limit, the
+ * ids and the day well formed, an idempotency key. Unknown keys (an org_id, a site_id …) are dropped.
+ */
+export function checkBook(raw: string, minSeconds: number): FormCheck {
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return { kind: "refuse", status: 400, code: "invalid" };
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { kind: "refuse", status: 400, code: "invalid" };
+  const b = body as Record<string, unknown>;
+  if (b.website !== undefined && b.website !== "") return { kind: "silent" };
+  const elapsed = typeof b.elapsed_ms === "number" ? b.elapsed_ms : Number.NaN;
+  if (!Number.isFinite(elapsed) || elapsed < minSeconds * 1000) return { kind: "silent" };
+  const token = typeof b.turnstile === "string" ? b.turnstile : "";
+  if (token.length < 10 || token.length > 2048) return { kind: "refuse", status: 403, code: "invalid" };
+  const payload: Record<string, string> = {};
+  for (const [k, max] of Object.entries(BOOK_LIMITS)) {
+    const v = b[k];
+    if (v === undefined || v === null || (v === "" && k !== "page")) continue;
+    if (typeof v !== "string" || v.length > max) return { kind: "refuse", status: 400, code: "invalid" };
+    payload[k] = v;
+  }
+  const bad = !payload.name || !payload.phone || payload.page === undefined || !IDEM.test(payload.idem ?? "") ||
+    !isUuid(payload.doctor_id) || !DAY.test(payload.day ?? "") ||
+    (payload.branch_id !== undefined && !isUuid(payload.branch_id)) ||
+    (payload.item_id !== undefined && !isUuid(payload.item_id)) ||
+    (payload.period_id !== undefined && !isUuid(payload.period_id)) ||
+    (payload.time !== undefined && !HHMM.test(payload.time));
+  if (bad) return { kind: "refuse", status: 400, code: "invalid" };
+  return { kind: "send", payload, token };
+}
+
+/** `GET /_api/booking/slots` query → the canonical parameters (or null when malformed). */
+export function slotsQuery(q: URLSearchParams): { doctor_id: string; branch_id?: string; item_id?: string; from?: string; to?: string } | null {
+  const doctor = q.get("doctor") ?? "";
+  if (!isUuid(doctor)) return null;
+  const out: { doctor_id: string; branch_id?: string; item_id?: string; from?: string; to?: string } = { doctor_id: doctor.toLowerCase() };
+  for (const [k, key] of [["branch", "branch_id"], ["service", "item_id"]] as const) {
+    const v = q.get(k);
+    if (v) {
+      if (!isUuid(v)) return null;
+      out[key] = v.toLowerCase();
+    }
+  }
+  for (const k of ["from", "to"] as const) {
+    const v = q.get(k);
+    if (v) {
+      if (!DAY.test(v)) return null;
+      out[k] = v;
+    }
+  }
+  return out;
+}
+
+/** A cross-site page may not read the booking API (browsers send `Sec-Fetch-Site`; tools send nothing). */
+export function crossSite(secFetchSite: string | null): boolean {
+  return secFetchSite !== null && secFetchSite !== "same-origin" && secFetchSite !== "none";
+}

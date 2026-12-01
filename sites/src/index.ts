@@ -42,3 +42,4 @@ export { CONSENTS, DEFAULT_CONSENT, DEFAULT_LANGUAGES } from "./i18n.ts";
 export { TEMPLATES } from "./templates/index.ts";
 export type { Template } from "./templates/index.ts";
 export { FORM_JS } from "./client/form_js.ts";
+export { BOOKING_JS } from "./client/booking_js.ts";

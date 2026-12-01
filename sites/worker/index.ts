@@ -9,8 +9,11 @@
 import { CONTENT_TYPES, errorDetail, InvalidSiteError, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
+  BOOK_MAX_BYTES,
   BOT,
+  checkBook,
   checkForm,
+  crossSite,
   FORM_MAX_BYTES,
   fileFor,
   isUuid,
@@ -20,6 +23,7 @@ import {
   sameOrigin,
   sha256Hex,
   siteLabel,
+  slotsQuery,
 } from "./guards.ts";
 import { editorRoutes, serveMedia } from "./editor_routes.ts";
 
@@ -333,6 +337,90 @@ async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: st
   return json(code === "limited" ? 429 : status >= 500 ? 502 : 200, { ok: false, code });
 }
 
+// ------------------------------------------------------------------------------------------------ booking (US9, T060)
+// Reads (options, slots) are answered from the edge cache for a few seconds: a burst of visitors costs one database
+// call per minute (options) or per 15 seconds (slots) and site; site_book re-checks everything, so a stale "free"
+// can only lead to a polite "just taken". The write is never cached.
+const OPTIONS_TTL = 60;
+const SLOTS_TTL = 15;
+const readHits = new Map<string, number[]>();
+
+function readsOver(key: string, max = 60): boolean {
+  const now = Date.now();
+  const hits = (readHits.get(key) ?? []).filter((t) => t > now - 60_000);
+  hits.push(now);
+  readHits.set(key, hits);
+  if (readHits.size > 10000) readHits.clear();
+  return hits.length > max;
+}
+
+async function cachedRead(ctx: Ctx, cacheKey: string, ttl: number, load: () => Promise<{ status: number; data: Record<string, unknown> }>): Promise<Response> {
+  const key = new Request(cacheKey);
+  const hit = await caches.default.match(key);
+  if (hit) return json(200, await hit.json());
+  const { status, data } = await load();
+  if (status !== 200) return json(502, { ok: false, code: "error" });
+  // Only answers that do not depend on the moment of a refusal are kept (an "ok" or a closed site).
+  if (data.ok === true || data.code === "closed") {
+    ctx.waitUntil(caches.default.put(key, new Response(JSON.stringify(data), {
+      headers: { "content-type": "application/json", "cache-control": `public, max-age=${ttl}` },
+    })));
+  }
+  return json(200, data);
+}
+
+async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {
+  if (crossSite(req.headers.get("sec-fetch-site"))) return json(403, { ok: false, code: "origin" });
+  const p = await readPointer(env, label);
+  maybeRefresh(env, ctx, host, label, p);
+  const open = !!p && p.state === "live" && p.form === "open";
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  const ipHash = (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32);
+
+  if (path === "/_api/booking/options" || path === "/_api/booking/slots") {
+    if (req.method !== "GET") return notFound();
+    if (!open) return json(200, { ok: true, open: false, doctors: [] });
+    if (readsOver(ipHash)) return json(429, { ok: false, code: "limited" });
+    if (path === "/_api/booking/options") {
+      return cachedRead(ctx, `https://${host}/__booking/v${p!.v}/options`, OPTIONS_TTL, () =>
+        sitesPublic(env, { action: "booking_options", host }));
+    }
+    const q = slotsQuery(new URL(req.url).searchParams);
+    if (!q) return json(400, { ok: false, code: "invalid" });
+    const k = [q.doctor_id, q.branch_id ?? "", q.item_id ?? "", q.from ?? "", q.to ?? ""].join("|");
+    return cachedRead(ctx, `https://${host}/__booking/slots?k=${encodeURIComponent(k)}`, SLOTS_TTL, () =>
+      sitesPublic(env, { action: "booking_slots", host, ...q }));
+  }
+
+  if (path !== "/_api/booking/book" || req.method !== "POST") return notFound();
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+    return json(415, { ok: false, code: "invalid" });
+  }
+  const raw = await readLimited(req, BOOK_MAX_BYTES);
+  if (raw === null) return json(413, { ok: false, code: "too_large" }); // 1. size, before parsing
+  if (!sameOrigin(req.headers.get("origin"), host)) return json(403, { ok: false, code: "origin" }); // 2. origin
+  if (!open) return json(200, { ok: false, code: "closed" });
+  const c = checkBook(raw, Number(env.MIN_SECONDS ?? "3") || 3); // 3. honeypot, 4. time, schema
+  if (c.kind === "silent") return json(200, { ok: true, kind: "requested", confirm: "reception" });
+  if (c.kind === "refuse") return json(c.status, { ok: false, code: c.code });
+  if (!(await turnstileOk(env, c.token, ip, host))) return json(403, { ok: false, code: "invalid" }); // 5. Turnstile
+  if (await ipLimited(env, ipHash)) return json(429, { ok: false, code: "limited" }); // 6. IP limit (phone, site, cap: SQL)
+  const { status, data } = await sitesPublic(env, {
+    action: "book",
+    host,
+    payload: c.payload,
+    ip_hash: ipHash,
+    ua: (req.headers.get("user-agent") ?? "").slice(0, 200),
+  });
+  if (data.ok === true) {
+    const keep = ["ok", "kind", "confirm", "code_fallback", "doctor_id", "branch_id", "day", "time", "period", "number", "est"];
+    return json(200, Object.fromEntries(Object.entries(data).filter(([k]) => keep.includes(k))));
+  }
+  const code = typeof data.code === "string" ? data.code : "error";
+  return json(code === "limited" ? 429 : status >= 500 ? 502 : 200, { ok: false, code });
+}
+
+
 // ------------------------------------------------------------------------------------------------ admin (T017)
 const ADMIN_ERRORS: Record<string, number> = {
   not_allowed: 403,
@@ -514,6 +602,7 @@ export default {
       if (path.startsWith("/media/")) return (await serveMedia(req, env, label, path)) ?? notFound();
       if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
       if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
+      if (path.startsWith("/_api/booking/")) return await apiBooking(req, env, ctx, host, label, path);
       if (path.startsWith("/_preview/")) return req.method === "GET" ? await servePreview(env, label, path) : notFound();
       if (path.startsWith("/_")) return notFound();
       if (req.method !== "GET" && req.method !== "HEAD") return notFound();

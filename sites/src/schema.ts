@@ -85,6 +85,12 @@ export const LIBRARY: Record<string, SectionSpec> = {
       images: { k: "list", max: 12, of: { src: image, alt: text(120) } },
     },
   },
+  // Phase 3 (US9, T060): online booking with the request form inside as its fallback. `items` limits the doctors
+  // offered ("all" or ids); what each doctor offers and when comes from the server, never from the page.
+  booking: {
+    version: 1,
+    fields: { title: text(80), intro: text(200, true), items: items(60), button: text(30), consent: { k: "consent" } },
+  },
 };
 
 /** Path of an image uploaded to the site's media (`/media/<32 hex>.<ext>`). */

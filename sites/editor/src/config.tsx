@@ -25,6 +25,7 @@ export const DEFAULTS: Record<string, Record<string, unknown>> = {
   contact: { call: true, directions: true },
   footer: { text: { ar: "{clinic}", en: "{clinic}" } },
   gallery: { title: { ar: "من العيادة", en: "At the clinic" }, images: [] },
+  booking: { title: { ar: "احجز موعدك", en: "Book a visit" }, items: "all", consent: DEFAULT_CONSENT },
 };
 
 const label = (k: string, ui: UiLang) => FIELD_LABELS[k]?.[ui] ?? k;
@@ -110,7 +111,7 @@ export function buildConfig(ui: UiLang) {
       render: ({ puck: _p, id: _id, ...props }: Record<string, unknown>) => <SectionView type={type} props={{ ...props, id: _id }} />,
     };
   }
-  const order = ["hero", "text", "services", "doctors", "hours", "offer", "faq", "gallery", "form", "whatsapp", "contact", "footer"];
+  const order = ["hero", "text", "services", "doctors", "hours", "offer", "faq", "gallery", "booking", "form", "whatsapp", "contact", "footer"];
   return {
     categories: { sections: { title: ui === "ar" ? "الأقسام" : "Sections", components: order.filter((t) => t in components) } },
     components,

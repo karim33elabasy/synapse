@@ -155,25 +155,23 @@
           },
           {
             "id": "s7",
-            "type": "form",
+            "type": "booking",
             "version": 1,
             "content": {
               "title": {
-                "ar": "اطلب موعدًا",
-                "en": "Request a visit"
+                "ar": "احجز موعدك",
+                "en": "Book a visit"
               },
               "intro": {
-                "ar": "اكتب اسمك ورقمك، وسنتصل بك لتأكيد الموعد.",
-                "en": "Leave your name and number and we will call you to confirm."
+                "ar": "اختر الطبيب واليوم، ثم اكتب اسمك ورقمك.",
+                "en": "Pick a doctor and a day, then leave your name and number."
               },
-              "ask_doctor": true,
-              "ask_service": true,
-              "ask_day": true,
               "button": {
                 "ar": "إرسال الطلب",
                 "en": "Send request"
               },
-              "consent": "consent.v1"
+              "consent": "consent.v1",
+              "items": "all"
             }
           },
           {

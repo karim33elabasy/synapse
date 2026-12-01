@@ -47,7 +47,16 @@ Image fields (`hero.image`, `gallery.images[].src`) take only a media path of th
 (uploaded through the editor, R2 `media/<subdomain>/…`); anything else is `bad_image`. Slugs `_editor` and the other
 Worker paths are refused.
 
-Later: `testimonials`, `before_after` (phase 2, need a recorded consent: `site_consents`), `booking` (phase 3).
+| `booking` (phase 3) | title (80), intro (200), `items`: `"all"` or doctor ids (≤ 60), button label of the fallback (30), consent text id | nothing in the page: doctors, services and free days come from `/_api/booking/*` when the page runs |
+
+`booking`: the page holds a hidden container (`data-syn-booking`, configuration in `data-config`) and a working request
+form (doctor, service, day) as the fallback. `assets/booking.js` shows the steps doctor → branch → service → day →
+period or time (per the doctor's effective pick) → name, phone with country code, consent and Turnstile → a
+confirmation (day, time or period, number and estimated time, doctor, branch with a map link, "call or write on
+WhatsApp to cancel or change"). It builds its interface from text nodes only. When booking is closed, no doctor is
+offered, or the script does not run, the request form stays. Hero, menu and dock "book" buttons lead to it.
+
+Later: `testimonials`, `before_after` (phase 2, need a recorded consent: `site_consents`).
 
 ## Renderer
 

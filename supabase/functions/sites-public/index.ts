@@ -6,6 +6,10 @@
 // POST { "action": "resolve", "host" }                         → site_resolve(host)        → { site } (null = none)
 // POST { "action": "form", "host", "payload", "ip_hash", "ua" } → site_form_submit(…)       → { ok } | { ok:false, code }
 // POST { "action": "stats", "rows": [{ host, page, day, visits, form_opens }] } → site_stats_add(rows) → { rows }
+// POST { "action": "booking_options", "host" }                  → site_booking_options(host) (spec 024 US9)
+// POST { "action": "booking_slots", "host", "doctor_id", "branch_id"?, "item_id"?, "from"?, "to"? }
+//                                                               → site_booking_slots(…)
+// POST { "action": "book", "host", "payload", "ip_hash", "ua" }  → site_book(…) → { ok, kind, day, time | period, … }
 //
 // The site and the clinic are always resolved by SQL from the host name (SEC-002): any org_id / site_id a caller
 // sends is never read here and is dropped by SQL. Bodies over 8 KB (64 KB for stats) are refused before parsing
@@ -20,6 +24,17 @@ const FORM_KEYS = [
   "page", "name", "phone", "doctor_id", "item_id", "day", "note", "consent",
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
 ];
+
+// Online booking (US9): the keys site_book reads; strings only, each with its own limit (SQL checks again).
+const BOOK_LIMITS: Record<string, number> = {
+  page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
+  period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
+  fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+};
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const optUuid = (v: unknown) => (typeof v === "string" && UUID.test(v) ? v : null);
+const optDay = (v: unknown) => (typeof v === "string" && DAY.test(v) ? v : null);
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -102,6 +117,55 @@ Deno.serve(async (req: Request) => {
       if (error || !data || typeof data !== "object") return json(500, { ok: false, code: "server_error" });
       const answer = data as { ok?: boolean; code?: string };
       return json(answer.ok ? 200 : answer.code === "limited" ? 429 : 200, answer);
+    }
+
+    if (action === "booking_options") {
+      const host = typeof body.host === "string" ? body.host : "";
+      if (!HOST.test(host)) return json(200, { ok: false, code: "not_found" });
+      const { data, error } = await admin.rpc("site_booking_options", { p_host: host });
+      if (error || !data) return json(500, { ok: false, code: "server_error" });
+      return json(200, data);
+    }
+
+    if (action === "booking_slots") {
+      const host = typeof body.host === "string" ? body.host : "";
+      const doctor = optUuid(body.doctor_id);
+      if (!HOST.test(host) || !doctor) return json(200, { ok: false, code: "invalid" });
+      if ((body.branch_id != null && !optUuid(body.branch_id)) || (body.item_id != null && !optUuid(body.item_id)) ||
+        (body.from != null && !optDay(body.from)) || (body.to != null && !optDay(body.to))) {
+        return json(200, { ok: false, code: "invalid" });
+      }
+      const { data, error } = await admin.rpc("site_booking_slots", {
+        p_host: host,
+        p_doctor: doctor,
+        p_branch: optUuid(body.branch_id),
+        p_item: optUuid(body.item_id),
+        p_from: optDay(body.from),
+        p_to: optDay(body.to),
+      });
+      if (error || !data) return json(500, { ok: false, code: "server_error" });
+      return json(200, data);
+    }
+
+    if (action === "book") {
+      const host = typeof body.host === "string" ? body.host : "";
+      const ipHash = typeof body.ip_hash === "string" ? body.ip_hash : "";
+      const p = body.payload;
+      if (!HOST.test(host) || !IP_HASH.test(ipHash) || !p || typeof p !== "object" || Array.isArray(p)) {
+        return json(200, { ok: false, code: "invalid" });
+      }
+      const payload: Record<string, string> = {};
+      for (const [k, max] of Object.entries(BOOK_LIMITS)) {
+        const v = (p as Record<string, unknown>)[k];
+        if (v === undefined || v === null) continue;
+        if (typeof v !== "string" || v.length > max) return json(200, { ok: false, code: "invalid" });
+        payload[k] = v;
+      }
+      const ua = typeof body.ua === "string" ? body.ua.slice(0, 200) : null;
+      const { data, error } = await admin.rpc("site_book", { p_host: host, p_payload: payload, p_ip_hash: ipHash, p_ua: ua });
+      if (error || !data || typeof data !== "object") return json(500, { ok: false, code: "server_error" });
+      const answer = data as { ok?: boolean; code?: string };
+      return json(answer.code === "limited" ? 429 : 200, answer);
     }
 
     if (action === "stats") {

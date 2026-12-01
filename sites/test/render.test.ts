@@ -111,7 +111,7 @@ Deno.test("escaping: script in every text field comes out as text", () => {
         assert.ok(!b.includes("‮"), `${key} ${f.path}: bidi override kept`);
         // The only scripts are our own file and nothing inline.
         const scripts = b.match(/<script\b[^>]*>/g) ?? [];
-        for (const sc of scripts) assert.match(sc, /^<script src="(\.\.\/)*assets\/form\.js" defer>$/);
+        for (const sc of scripts) assert.match(sc, /^<script src="(\.\.\/)*assets\/(form|booking)\.js" defer>$/);
         assert.ok(!/<style\b/.test(b) && !/\sstyle="/.test(b), `${key} ${f.path}: inline style`);
       }
       if (payload.startsWith("<script")) {
@@ -189,7 +189,7 @@ Deno.test("empty clinic data: blocks are left out and nothing blocks the render"
     }
     assert.ok(!out.includes("tel:") && !out.includes("wa.me"), `${key}: no phone or WhatsApp links`);
     assert.ok(!out.includes('class="hero-card"') || !out.includes("<b>0</b>"));
-    assert.ok(out.includes("s-hero") && out.includes("s-form"), `${key}: hero and form still there`);
+    assert.ok(out.includes("s-hero") && out.includes("s-booking") && out.includes('class="rq"'), `${key}: hero and form still there`);
   }
   // Prices are shown only when allowed.
   assert.ok(ar.includes("18,000 ج.م"));
@@ -244,7 +244,7 @@ Deno.test("real Elmagd snapshot from site_publish_begin renders in every templat
       assert.deepEqual(r.errors, [], `${key} ${site.extra_langs.join(",")}`);
       const files = render(site as never, pages, REAL_DATA, { languages: langs, pageCodes: { "": "SP-ARXPMT" } });
       const ar = file(files, "index.html");
-      assert.ok(ar.includes("Elmagd") && ar.includes("s-form"), key);
+      assert.ok(ar.includes("Elmagd") && ar.includes("s-booking") && ar.includes("data-syn-form"), key);
       assert.ok(!ar.includes("tel:") && !ar.includes("wa.me"), `${key}: no phone, no WhatsApp`);
       if (key !== "landing_offer") assert.ok(ar.includes("تاج زيركون") && ar.includes("ياسمين عبدالعزيز"), key);
       assert.ok(!ar.includes('class="price"'));
@@ -353,4 +353,50 @@ Deno.test("editor preview: section HTML is the published page's own markup", () 
   broken[0].draft.sections[0].content.title = { ar: "<script>x</script>" + "ب".repeat(200) };
   const b = previewSections(site, broken, DATA, "", "ar").sections[0].html!;
   assert.ok(!b.includes("<script>") && b.includes("&lt;script&gt;"));
+});
+
+Deno.test("booking: own script, config in a data attribute, the request form as fallback, book buttons lead to it", () => {
+  for (const key of Object.keys(TEMPLATES)) {
+    const { site, pages } = siteFor(key);
+    const files = render(site, pages, DATA, { pageCodes: PAGE_CODES, minSeconds: 3 });
+    const ar = file(files, "index.html");
+    assert.ok(file(files, "assets/booking.js").length > 1000, `${key}: booking script`);
+    assert.ok(file(files, "assets/form.js").length > 500, `${key}: form script for the fallback`);
+    assert.ok(ar.includes('<script src="assets/booking.js" defer></script>'), key);
+    // The steps start hidden; the request form is there and works without the booking script.
+    assert.match(ar, /<div class="bk-app" data-syn-booking data-config="\{[^"]*" hidden>/);
+    const fb = ar.slice(ar.indexOf('class="bk-fallback"'));
+    assert.ok(fb.includes('<form class="rq" data-syn-form') && fb.includes('name="doctor_id"') && fb.includes('name="website"'), key);
+    // Hero and dock "book" buttons go to the booking section.
+    assert.ok(ar.includes('href="#booking"'), `${key}: book links`);
+    // Nothing about availability or patients is in the page.
+    assert.ok(!/slots|appointment/i.test(ar.slice(ar.indexOf("data-syn-booking"), ar.indexOf('class="bk-fallback"'))), key);
+  }
+  // A page without a booking section ships no booking script.
+  const { site, pages } = siteFor("general");
+  const plain = structuredClone(pages);
+  plain[0].draft.sections = plain[0].draft.sections.filter((s) => s.type !== "booking");
+  const files = render(site, plain, DATA);
+  assert.ok(!files.some((f) => f.path === "assets/booking.js"));
+  assert.ok(!file(files, "index.html").includes("booking.js"));
+});
+
+Deno.test("booking: owner text and the doctor list stay escaped in the config attribute", () => {
+  const { site, pages } = siteFor("general");
+  const p = structuredClone(pages);
+  const sec = p[0].draft.sections.find((s) => s.type === "booking")!;
+  sec.content.title = { ar: `"><script>alert(1)</script>`, en: "x" };
+  sec.content.items = ["d1", `d"2`.replace('"', "_")];
+  const ar = file(render(site, p, DATA), "index.html");
+  const tag = ar.slice(ar.indexOf("<div class=\"bk-app\""), ar.indexOf(">", ar.indexOf("<div class=\"bk-app\"")) + 1);
+  assert.ok(!tag.includes("<script") && !/[<>]/.test(tag.slice(1, -1)), "attribute holds no raw < or >");
+  assert.ok(ar.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+  assert.ok(!ar.includes("<script>alert"));
+  // Unknown fields and a bad doctor id are refused like any other section.
+  const bad = structuredClone(pages);
+  bad[0].draft.sections.find((s) => s.type === "booking")!.content.items = ["<x>"];
+  assert.throws(() => render(site, bad, DATA), /invalid_site/);
+  const bad2 = structuredClone(pages);
+  (bad2[0].draft.sections.find((s) => s.type === "booking")!.content as Record<string, unknown>).pick = "exact_time";
+  assert.throws(() => render(site, bad2, DATA), /invalid_site/);
 });

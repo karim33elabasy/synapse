@@ -160,7 +160,7 @@
           },
           {
             "id": "s7",
-            "type": "form",
+            "type": "booking",
             "version": 1,
             "content": {
               "title": {
@@ -171,14 +171,12 @@
                 "ar": "اختر الخدمة واليوم المناسب، وسنتصل بك لتأكيد الموعد.",
                 "en": "Pick a service and a day, and we will call you to confirm."
               },
-              "ask_doctor": true,
-              "ask_service": true,
-              "ask_day": true,
               "button": {
                 "ar": "أرسل الطلب",
                 "en": "Send request"
               },
-              "consent": "consent.v1"
+              "consent": "consent.v1",
+              "items": "all"
             }
           },
           {

@@ -154,6 +154,22 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-s
 .f-closed{text-align:center}
 .f-closed p{font-weight:650;margin-bottom:1rem}
 .f-closed .actions{justify-content:center}
+.bk-steps{display:grid;gap:1.25rem}
+.bk-step{margin:0;padding:0;border:0;min-width:0}
+.bk-step legend{padding:0;margin-bottom:.6rem;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.chip{position:relative;display:inline-flex;flex-direction:column;justify-content:center;min-height:2.75rem;padding:.45rem .9rem;border:1.5px solid var(--line);border-radius:var(--r1);background:var(--bg);cursor:pointer;line-height:1.3}
+.chip input{position:absolute;inset:0;width:100%;height:100%;min-height:0;margin:0;opacity:0;cursor:pointer}
+.chip small{color:var(--muted);font-size:.82rem}
+.chip:has(input:checked){border-color:var(--p);background:var(--soft);box-shadow:inset 0 0 0 1px var(--p)}
+.chip:has(input:focus-visible){outline:3px solid var(--a);outline-offset:2px}
+.chip-t{font-weight:600}
+.bk-link{margin-top:1rem;padding:0;border:0;background:none;color:var(--p);font:inherit;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+.bk-done h3{font-size:1.4rem}
+.bk-sum{display:grid;gap:.4rem;margin:1rem 0}
+.bk-sum div{display:flex;flex-wrap:wrap;gap:.25rem 1rem;padding:.5rem 0;border-bottom:1px dashed var(--line)}
+.bk-sum dt{font-weight:650;min-width:8rem}
+.bk-sum dd{margin:0}
 .band{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:1rem 2rem;padding:clamp(1.25rem,4vw,2rem);border-radius:var(--r2);background:var(--soft);border:1px solid var(--line)}
 .band h2{margin:0;font-size:clamp(1.3rem,1.1rem + 1vw,1.8rem)}
 .hero{padding-block:clamp(2.5rem,7vw,6rem)}

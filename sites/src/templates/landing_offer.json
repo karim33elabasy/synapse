@@ -65,7 +65,7 @@
           },
           {
             "id": "s3",
-            "type": "form",
+            "type": "booking",
             "version": 1,
             "content": {
               "title": {
@@ -76,14 +76,12 @@
                 "ar": "اسمك ورقمك فقط، والباقي علينا.",
                 "en": "Just your name and number. We do the rest."
               },
-              "ask_doctor": false,
-              "ask_service": true,
-              "ask_day": true,
               "button": {
                 "ar": "احجز الآن",
                 "en": "Book now"
               },
-              "consent": "consent.v1"
+              "consent": "consent.v1",
+              "items": "all"
             }
           },
           {

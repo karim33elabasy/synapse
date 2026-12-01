@@ -65,7 +65,7 @@ export const SECTION_LABELS: Record<string, { ar: string; en: string }> = {
   doctors: { ar: "الأطباء", en: "Doctors" }, hours: { ar: "المواعيد والعنوان", en: "Hours and address" },
   offer: { ar: "عرض", en: "Offer" }, faq: { ar: "أسئلة شائعة", en: "FAQ" }, form: { ar: "نموذج طلب", en: "Request form" },
   whatsapp: { ar: "واتساب", en: "WhatsApp" }, contact: { ar: "تواصل", en: "Contact" }, footer: { ar: "التذييل", en: "Footer" },
-  gallery: { ar: "معرض صور", en: "Gallery" },
+  gallery: { ar: "معرض صور", en: "Gallery" }, booking: { ar: "الحجز أونلاين", en: "Online booking" },
 };
 
 export const FIELD_LABELS: Record<string, { ar: string; en: string }> = {
