@@ -2960,3 +2960,7 @@ Three synced changes reach the app; **redeploy the sync config** (`powersync/syn
 - `flow_tasks.data` (jsonb, read only: `submission_id`, `page`, `name`, `phone`, `doctor_id`, `item_id`, `day`) is in the `flow_tasks` query. A `web_request` task is closed from the Desk through the normal task write (status, outcome, outcome note, done by/at); `declined` needs a note of 3+ characters (`reason_required`), and `merge_row` needs `appointments.manage` for that kind.
 - Permissions `sites.view`, `sites.edit`, `sites.publish` in `Permission` and `PermissionCatalogue` (group "Website").
 Note: the `flow_tasks` sync query is org-wide, so a `web_request` row reaches every member's device even though the server hides it from members without `appointments.manage` on direct reads; the Desk shows it only to `appointments.manage` holders.
+
+### Spec 024 WP3: Worker `synapse-sites` (2026-12-01)
+Deployed on `*.bondxtech.com/*` (R2 `synapse-sites`, KV `SITES_KV`, Turnstile `synapse-sites`; see `sites/README.md`). `site_secrets` key `worker` holds the SHA-256 of the Worker's `SITES_SECRET` (set 2026-12-01; rotate both together).
+Elmagd site **not created/published yet** (needs a real owner session through the app or `/_admin/publish`). A temporary test member `sites-e2e@staff.synapse.invalid` (member `5eef3acd-…`) was made in Elmagd and immediately deactivated and banned, never used: remove it (delete rows) in the main session.

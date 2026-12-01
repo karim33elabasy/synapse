@@ -6,9 +6,12 @@
   "type": "module",
   "scripts": {
     "build:client": "node src/client/build.mjs",
-    "test": "deno test test/"
+    "test": "deno test test/",
+    "test:worker": "node --test worker/guards.test.ts",
+    "deploy": "cd worker && wrangler deploy"
   },
   "devDependencies": {
-    "esbuild": "0.25.12"
+    "esbuild": "0.25.12",
+    "wrangler": "4.165.0"
   }
 }

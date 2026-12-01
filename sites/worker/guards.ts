@@ -1,0 +1,148 @@
+// Pure helpers of the Worker (spec 024, contracts/worker-http.md): host names, paths, the public form guards.
+// No bindings, no I/O: tested by `guards.test.ts` with `node --test`.
+
+/** Names that never serve a site (SEC-026; the SQL list `site_reserved_names` is the authority for new names). */
+export const RESERVED = new Set([
+  "www", "app", "api", "admin", "mail", "editor", "cdn", "login", "status", "sites", "sites-api", "synapse", "bondx",
+  "bondxtech", "support", "help", "billing", "pay", "secure", "account", "docs", "blog", "dev", "test", "staging",
+  "smtp", "imap", "pop", "ftp", "ns1", "ns2", "mx", "webmail", "auth", "oauth", "sso", "signin", "signup",
+  "register", "dashboard", "console", "static", "assets", "media", "files", "img", "images", "preview", "beta",
+  "demo", "root", "system", "official", "payments", "wallet", "bank", "verify", "security", "team", "company",
+]);
+
+const LABEL = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
+
+/** `<label>.<root>` → label; the apex, deeper names, malformed and reserved labels → null. */
+export function siteLabel(host: string, root: string): string | null {
+  const h = host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "");
+  const suffix = "." + root.toLowerCase();
+  if (!h.endsWith(suffix)) return null;
+  const label = h.slice(0, -suffix.length);
+  if (!LABEL.test(label) || label.includes("--") || RESERVED.has(label)) return null;
+  return label;
+}
+
+/** A path inside a site: only safe characters, no `..`, no double slashes. */
+const SAFE_PATH = /^\/(?:[a-z0-9._-]+\/)*[a-z0-9._-]*$/;
+
+/**
+ * URL path → file of a version (`/` → `index.html`, `/en/` → `en/index.html`, `/assets/site.css` →
+ * `assets/site.css`). Null when the path cannot be a file. `redirect` is set for `/page` → `/page/`.
+ */
+export function fileFor(path: string): { file: string; redirect?: string } | null {
+  if (path.length > 200 || !SAFE_PATH.test(path) || path.includes("..") || path.includes("/.")) return null;
+  if (path.endsWith("/")) return { file: path.slice(1) + "index.html" };
+  const last = path.slice(path.lastIndexOf("/") + 1);
+  if (last.includes(".")) return { file: path.slice(1) };
+  return { file: path.slice(1) + "/index.html", redirect: path + "/" };
+}
+
+/** Language of a path (`/en/…` → `en` when the site shows it), else the default language. */
+export function langOf(path: string, langs: string[]): string {
+  const first = path.split("/")[1] ?? "";
+  return langs.slice(1).includes(first) ? first : langs[0] ?? "ar";
+}
+
+/** Page slug of an HTML path for the visit counts: `/` → `''`, `/en/privacy/` → `privacy`. */
+export function pageSlug(path: string, langs: string[]): string | null {
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length && langs.slice(1).includes(parts[0])) parts.shift();
+  if (parts.length > 1) return null;
+  const slug = parts[0] ?? "";
+  return /^(|[a-z0-9-]{1,40})$/.test(slug) ? slug : null;
+}
+
+export const FORM_MAX_BYTES = 4 * 1024;
+
+/** Keys of contracts/sql-functions.md that go on to `sites-public`; everything else is dropped (SEC-007). */
+export const FORM_KEYS = [
+  "page", "name", "phone", "doctor_id", "item_id", "day", "note", "consent",
+  "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
+] as const;
+
+const LIMITS: Record<string, number> = {
+  page: 40, name: 80, phone: 30, doctor_id: 36, item_id: 36, day: 10, note: 500, consent: 40,
+  utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100, fbclid: 300, gclid: 300, ad_id: 30,
+  ref_host: 100,
+};
+
+export type FormCheck =
+  | { kind: "send"; payload: Record<string, string>; token: string }
+  /** Looks like a bot: answer `{ok:true}` and store nothing (SEC-009). */
+  | { kind: "silent" }
+  | { kind: "refuse"; status: number; code: string };
+
+/**
+ * The checks of `POST /_api/form` after size and origin: a JSON object, honeypot empty, time since page load at least
+ * `minSeconds`, a Turnstile token present, every kept field a string within its limit.
+ */
+export function checkForm(raw: string, minSeconds: number): FormCheck {
+  let body: unknown;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    return { kind: "refuse", status: 400, code: "invalid" };
+  }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return { kind: "refuse", status: 400, code: "invalid" };
+  const b = body as Record<string, unknown>;
+  if (b.website !== undefined && b.website !== "") return { kind: "silent" };
+  const elapsed = typeof b.elapsed_ms === "number" ? b.elapsed_ms : Number.NaN;
+  if (!Number.isFinite(elapsed) || elapsed < minSeconds * 1000) return { kind: "silent" };
+  const token = typeof b.turnstile === "string" ? b.turnstile : "";
+  if (token.length < 10 || token.length > 2048) return { kind: "refuse", status: 403, code: "invalid" };
+  const payload: Record<string, string> = {};
+  for (const k of FORM_KEYS) {
+    const v = b[k];
+    if (v === undefined || v === null || v === "") continue;
+    if (typeof v !== "string" || v.length > LIMITS[k]) return { kind: "refuse", status: 400, code: "invalid" };
+    payload[k] = v;
+  }
+  if (b.page === "") payload.page = ""; // the home page
+  if (!payload.name || !payload.phone || payload.page === undefined) {
+    return { kind: "refuse", status: 400, code: "invalid" };
+  }
+  return { kind: "send", payload, token };
+}
+
+/** `Origin` must be the site itself (same-origin form). */
+export function sameOrigin(origin: string | null, host: string): boolean {
+  return origin === `https://${host.toLowerCase()}`;
+}
+
+/** Reads at most `max` bytes of a body; null when it is larger (checked before parsing, SEC-007). */
+export async function readLimited(req: Request, max: number): Promise<string | null> {
+  const declared = Number(req.headers.get("content-length") ?? "0");
+  if (declared > max) return null;
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
+export async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+
+/** Crawlers and link previews are not visits (research R7). */
+export const BOT = /bot|crawl|spider|slurp|preview|facebookexternalhit|whatsapp|telegram|headless|lighthouse/i;

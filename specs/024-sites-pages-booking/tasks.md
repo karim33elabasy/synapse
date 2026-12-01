@@ -43,8 +43,8 @@ translation files: WP4 adds its strings first, WP5 after it.
 ## Phase 1: Setup (shared infrastructure)
 
 - [X] T001 [opus] Create the `sites/` TS module skeleton (`sites/package.json` with pinned esbuild, `sites/tsconfig.json`, `sites/worker/wrangler.toml` without secrets); add `sites/node_modules` and `sites/dist` to `.gitignore` (WP3)
-- [ ] T002 [P] [opus] Cloudflare: R2 bucket `synapse-sites`, KV namespace `SITES_KV`, Turnstile widget for `bondxtech.com`, Worker `synapse-sites` with its bindings, secrets `SITES_SECRET`, `IP_SALT`, `TURNSTILE_SECRET` (made on the machine, never written to a file) (WP3)
-- [ ] T003 [opus] Cloudflare: proxied wildcard DNS record and route `*.bondxtech.com/*` to the Worker; check the apex and `www` (Pages) are untouched (WP3)
+- [X] T002 [P] [opus] Cloudflare: R2 bucket `synapse-sites`, KV namespace `SITES_KV`, Turnstile widget for `bondxtech.com`, Worker `synapse-sites` with its bindings, secrets `SITES_SECRET`, `IP_SALT`, `TURNSTILE_SECRET` (made on the machine, never written to a file) (WP3)
+- [X] T003 [opus] Cloudflare: proxied wildcard DNS record and route `*.bondxtech.com/*` to the Worker; check the apex and `www` (Pages) are untouched (WP3)
 
 ---
 
@@ -73,8 +73,8 @@ translation files: WP4 adds its strings first, WP5 after it.
 - [X] T013 [US1] [opus] Sections `hero`, `text`, `services`, `doctors`, `hours`, `offer`, `faq`, `contact`, `footer` in `sites/src/sections/*.ts`; blocks with empty clinic data are left out (WP2)
 - [X] T014 [P] [US1] [sonnet] Three templates (`general`, `dental`, `landing_offer`, each with a default privacy page, texts in `ar` and `en`) in `sites/src/templates/*.json` (WP2)
 - [X] T015 [US1] [opus] Migration `supabase/migrations/20270305100200_sites_functions.sql`: `_site_data` (only `shown_online` rows, names per language), `site_get`, `site_templates_list`, `site_create` (subdomain rules), `site_set_languages`, `site_apply_template`, `site_publish_begin`, `site_publish_commit`, `site_rollback`, `site_resolve`, `_site_audit`; seed of `site_templates` from T014 (WP1)
-- [ ] T016 [US1] [opus] Worker serving in `sites/worker/index.ts`: hostname → KV pointer → R2 file, edge cache keyed by version, headers and CSP, reserved names, 404 and "not available" pages, `/_preview/<token>/` (WP3)
-- [ ] T017 [US1] [opus] Worker `/_admin/preview`, `/_admin/publish`, `/_admin/rollback` in `sites/worker/index.ts` (member JWT forwarded to PostgREST; begin → files → commit → pointer) (WP3)
+- [X] T016 [US1] [opus] Worker serving in `sites/worker/index.ts`: hostname → KV pointer → R2 file, edge cache keyed by version, headers and CSP, reserved names, 404 and "not available" pages, `/_preview/<token>/` (WP3)
+- [X] T017 [US1] [opus] Worker `/_admin/preview`, `/_admin/publish`, `/_admin/rollback` in `sites/worker/index.ts` (member JWT forwarded to PostgREST; begin → files → commit → pointer) (WP3)
 - [X] T018 [P] [US1] [opus] Deno test `sites/test/render.test.ts`: script in every text field comes out as text; refused link schemes; language fallback; same input gives the same bytes (WP2)
 - [ ] T019 [US1] [sonnet] App data and domain: `lib/features/sites/data/sites_remote.dart`, `lib/features/sites/domain/` (entity, repo, usecases: load, create, set languages, preview, publish, rollback), registered in `lib/core/utils/services_locator.dart` (pattern: `lib/features/settings/data/messages_remote.dart`) (WP5)
 - [ ] T020 [US1] [sonnet] Screen `lib/features/sites/presentation/sites_screen.dart` and cubit: template picker, address field with the server's refusals, languages, Preview (opens the browser), Publish, versions with Roll back, "behind your clinic data", "Needs the internet"; route `lib/core/router/sites_routes.dart`; entry in `lib/features/settings/presentation/settings_screen.dart`; strings in `lib/core/strings/sites_strings.dart` (5 locales) (WP5)
@@ -93,7 +93,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 
 - [X] T022 [P] [US2] [opus] Sections `form` and `whatsapp` in `sites/src/sections/` and the form script `sites/src/client/form.ts` (fields, consent line, utm / click ids / `ad_id` from the address, honeypot, time stamp, Turnstile, closed state from `/_api/state`) (WP2)
 - [X] T023 [US2] [opus] Migration `supabase/migrations/20270305100300_sites_form.sql`: `site_form_submit` (contracts/sql-functions.md), `_grow_new_lead` `form` case, `form_filled` in `_engine_event_keys()`, one fixed code per page in `site_page_codes` minted at publish, `messages` trigger for page codes, `web_request_done` (WP1)
-- [ ] T024 [US2] [opus] Worker `POST /_api/form` and `GET /_api/state` in `sites/worker/index.ts` forwarding to `sites-public` (WP3)
+- [X] T024 [US2] [opus] Worker `POST /_api/form` and `GET /_api/state` in `sites/worker/index.ts` forwarding to `sites-public` (WP3)
 - [X] T025 [US2] [sonnet] Desk: `web_request` tasks for `appointments.manage` holders with confirm (opens booking for the person), decline (reason) and call, offline through the normal task write (`lib/features/tasks/`, `lib/core/db/`, `powersync/sync-config.yaml`), strings in 5 locales (WP4)
 - [X] T025a [US2] [sonnet] Lead card shows "From: {page}" and the campaign for a form touch, and `source = form` / `form_filled` have labels (`lib/features/inbox/`, `lib/features/patients/`), strings in 5 locales (WP4)
 
@@ -107,11 +107,11 @@ translation files: WP4 adds its strings first, WP5 after it.
 
 **Independent Test**: quickstart step 4.
 
-- [ ] T026 [US3] [opus] Worker guards in `sites/worker/index.ts`: body size before parsing, origin, honeypot, minimum time, Turnstile check (always), per-IP limit (WP3)
+- [X] T026 [US3] [opus] Worker guards in `sites/worker/index.ts`: body size before parsing, origin, honeypot, minimum time, Turnstile check (always), per-IP limit (WP3)
 - [X] T027 [US3] [opus] SQL limits and cap inside `site_form_submit` (5 / minute and 30 / day per IP, 3 / day per phone, per site, monthly cap → `closed_cap` + audit) and `platform_sites`, `platform_site_set` (form state, cap, takedown, subdomain), `platform_site_reserved` in `supabase/migrations/20270305100400_sites_platform.sql` (WP1)
 - [X] T028 [P] [US3] [opus] Life rule `supabase/migrations/20270305100500_sites_life_rule.sql` (clears `ip_hash` after 30 days, removes old `site_ip_hits`; holds a DELETE: applied by the owner) (WP1)
 - [X] T029 [US3] [opus] pgTAP `supabase/tests/024_sites.test.sql`: two clinics for every table and function, org id in the body ignored, limits, cap closes the form, public functions not executable by `anon` / `authenticated`, `web_request` not visible without `appointments.manage` (WP1)
-- [ ] T030 [US3] [opus] Pointer refresh and takedown in the Worker (KV pointer from `site_resolve` at most once a minute; taken-down page; forms stop) (WP3)
+- [X] T030 [US3] [opus] Pointer refresh and takedown in the Worker (KV pointer from `site_resolve` at most once a minute; taken-down page; forms stop) (WP3)
 
 **Checkpoint**: the abuse script creates zero leads and no page view reads the database.
 
@@ -123,7 +123,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 
 **Independent Test**: quickstart step 5.
 
-- [ ] T031 [US4] [opus] Visit counting in the Worker with batched flush to `site_stats_add` (`sites/worker/index.ts`) (WP3)
+- [X] T031 [US4] [opus] Visit counting in the Worker with batched flush to `site_stats_add` (`sites/worker/index.ts`) (WP3)
 - [ ] T032 [US4] [sonnet] Numbers (visits, requests, leads of 30 days), state chips (draft, live, behind, form closed), copy address, `sites.view`-only mode, last loaded list offline with "as of {time}" in `lib/features/sites/presentation/` (WP5)
 - [X] T033 [US4] [sonnet] `docs/SUPABASE.md` change log, including the three synced changes and "redeploy the sync config" (WP4)
 

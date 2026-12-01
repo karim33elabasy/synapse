@@ -1,0 +1,505 @@
+// Worker `synapse-sites` (spec 024; contracts/worker-http.md; T016, T017, T024, T026, T030, T031).
+//
+// Serves `<subdomain>.bondxtech.com` from R2 (`sites/<slug>/<n>/…`) through the KV live pointer `site:<slug>`, takes
+// the public form (`/_api/*`) and lets members preview / publish / roll back (`/_admin/*`, member JWT forwarded to
+// PostgREST so SQL checks the permission). The apex, `www` and reserved names answer 404 without touching KV or R2.
+// A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
+// once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
+
+import { CONTENT_TYPES, InvalidSiteError, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import type { Language, Page, Site, SiteData } from "../src/index.ts";
+import {
+  BOT,
+  checkForm,
+  FORM_MAX_BYTES,
+  fileFor,
+  isUuid,
+  langOf,
+  pageSlug,
+  readLimited,
+  sameOrigin,
+  sha256Hex,
+  siteLabel,
+} from "./guards.ts";
+
+// Minimal binding types (no @cloudflare/workers-types dependency; wrangler bundles without type checking).
+interface R2Object {
+  body: ReadableStream;
+  uploaded: Date;
+  httpMetadata?: { contentType?: string };
+  customMetadata?: Record<string, string>;
+}
+interface R2Bucket {
+  get(key: string): Promise<R2Object | null>;
+  head(key: string): Promise<Omit<R2Object, "body"> | null>;
+  put(key: string, value: string, opts?: Record<string, unknown>): Promise<unknown>;
+}
+interface KVNamespace {
+  get(key: string, opts: { type: "json"; cacheTtl?: number }): Promise<unknown>;
+  put(key: string, value: string): Promise<void>;
+  delete(key: string): Promise<void>;
+}
+interface RateLimit {
+  limit(o: { key: string }): Promise<{ success: boolean }>;
+}
+interface Ctx {
+  waitUntil(p: Promise<unknown>): void;
+}
+interface Env {
+  SITES: R2Bucket;
+  SITES_KV: KVNamespace;
+  FORM_LIMIT?: RateLimit;
+  ROOT_DOMAIN: string;
+  SUPABASE_URL: string;
+  SUPABASE_ANON_KEY: string;
+  TURNSTILE_SITE_KEY: string;
+  MIN_SECONDS?: string;
+  ADMIN_ORIGINS?: string;
+  SITES_SECRET: string;
+  TURNSTILE_SECRET: string;
+  IP_SALT: string;
+}
+declare const caches: { default: { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void> } };
+
+/** The live pointer kept in KV (`site:<slug>`). */
+interface Pointer {
+  v: number | null;
+  state: "draft" | "live" | "taken_down";
+  form: "open" | "closed";
+  langs: string[];
+  at: number;
+}
+
+const HTML_CACHE = "public, max-age=60, s-maxage=86400";
+// Asset URLs are not fingerprinted by the renderer (`/assets/site.css`), so browsers keep them an hour, not a year.
+const ASSET_CACHE = "public, max-age=3600, s-maxage=86400";
+const EDGE_TTL = "public, max-age=86400";
+const PREVIEW_TTL_MS = 60 * 60 * 1000;
+const POINTER_CHECK_MS = 60 * 1000;
+
+// ------------------------------------------------------------------------------------------------ responses
+function headers(extra: Record<string, string> = {}): Headers {
+  const h = new Headers(SECURITY_HEADERS);
+  h.set("Strict-Transport-Security", "max-age=31536000");
+  for (const [k, v] of Object.entries(extra)) h.set(k, v);
+  return h;
+}
+
+const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: headers({ "content-type": "application/json", "cache-control": "no-store", ...extra }),
+  });
+
+const notFound = () =>
+  new Response("Not found\n", {
+    status: 404,
+    headers: headers({ "content-type": CONTENT_TYPES.txt, "cache-control": "no-store" }),
+  });
+
+/** Neutral page for a site with no live version or one taken down (`noindex`). */
+function notAvailable(): Response {
+  const body = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">` +
+    `<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">` +
+    `<title>غير متاح</title></head><body><main><h1>الصفحة دي مش متاحة دلوقتي</h1>` +
+    `<p lang="en" dir="ltr">This page is not available right now.</p></main></body></html>`;
+  return new Response(body, {
+    status: 404,
+    headers: headers({ "content-type": CONTENT_TYPES.html, "cache-control": "public, max-age=60", "X-Robots-Tag": "noindex" }),
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ sites-public
+async function sitesPublic(env: Env, body: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
+  const r = await fetch(`${env.SUPABASE_URL}/functions/v1/sites-public`, {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-sites-secret": env.SITES_SECRET },
+    body: JSON.stringify(body),
+  });
+  const data = (await r.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: r.status, data };
+}
+
+// ------------------------------------------------------------------------------------------------ pointer (T030)
+const lastCheck = new Map<string, number>();
+let missChecks = { minute: 0, n: 0 };
+
+async function readPointer(env: Env, label: string): Promise<Pointer | null> {
+  const p = (await env.SITES_KV.get(`site:${label}`, { type: "json", cacheTtl: 60 })) as Pointer | null;
+  return p && typeof p === "object" ? p : null;
+}
+
+async function writePointer(env: Env, label: string, p: Omit<Pointer, "at">): Promise<void> {
+  await env.SITES_KV.put(`site:${label}`, JSON.stringify({ ...p, at: Date.now() }));
+}
+
+/** Background refresh from `site_resolve`, at most once a minute per site (isolate memory + edge cache marker). */
+function maybeRefresh(env: Env, ctx: Ctx, host: string, label: string, current: Pointer | null): void {
+  const now = Date.now();
+  if ((lastCheck.get(label) ?? 0) > now - POINTER_CHECK_MS) return;
+  lastCheck.set(label, now);
+  if (lastCheck.size > 5000) lastCheck.clear();
+  if (!current) {
+    // Unknown names: a flood of random labels must not become a flood of database calls.
+    const minute = Math.floor(now / 60000);
+    if (missChecks.minute !== minute) missChecks = { minute, n: 0 };
+    if (++missChecks.n > 30) return;
+  }
+  ctx.waitUntil((async () => {
+    const marker = new Request(`https://${host}/__pointer_check`);
+    if (await caches.default.match(marker)) return;
+    await caches.default.put(marker, new Response("1", { headers: { "cache-control": "public, max-age=60" } }));
+    const { status, data } = await sitesPublic(env, { action: "resolve", host });
+    if (status !== 200) return;
+    const s = data.site as { state?: string; live_version?: number | null; form?: string; langs?: string[] } | null;
+    if (!s) {
+      if (current) await env.SITES_KV.delete(`site:${label}`);
+      return;
+    }
+    const next = {
+      v: typeof s.live_version === "number" ? s.live_version : null,
+      state: (s.state ?? "draft") as Pointer["state"],
+      form: (s.form === "open" ? "open" : "closed") as Pointer["form"],
+      langs: Array.isArray(s.langs) ? s.langs.filter((x) => typeof x === "string") : ["ar"],
+    };
+    const same = current && current.v === next.v && current.state === next.state && current.form === next.form &&
+      current.langs.join() === next.langs.join();
+    if (!same) await writePointer(env, label, next);
+  })().catch(() => {}));
+}
+
+// ------------------------------------------------------------------------------------------------ visits (T031)
+const counts = new Map<string, { visits: number; form_opens: number }>();
+let pending = 0;
+let lastFlush = Date.now();
+
+function count(env: Env, ctx: Ctx, host: string, page: string, kind: "visits" | "form_opens"): void {
+  const day = new Date().toISOString().slice(0, 10);
+  const key = `${host}|${page}|${day}`;
+  const c = counts.get(key) ?? { visits: 0, form_opens: 0 };
+  c[kind]++;
+  counts.set(key, c);
+  pending++;
+  if (pending >= 50 || Date.now() - lastFlush >= 60_000) {
+    const rows = [...counts].map(([k, v]) => {
+      const [h, p, d] = k.split("|");
+      return { host: h, page: p, day: d, ...v };
+    });
+    counts.clear();
+    pending = 0;
+    lastFlush = Date.now();
+    ctx.waitUntil(sitesPublic(env, { action: "stats", rows: rows.slice(0, 500) }).catch(() => {}));
+  }
+}
+
+const isPrefetch = (req: Request) =>
+  /prefetch|prerender/i.test(req.headers.get("sec-purpose") ?? req.headers.get("purpose") ?? "");
+
+// ------------------------------------------------------------------------------------------------ serving (T016)
+async function fromStore(
+  env: Env,
+  ctx: Ctx,
+  cacheKey: string,
+  key: string,
+  status: number,
+): Promise<{ body: ReadableStream | null; type: string; status: number } | null> {
+  const req = new Request(cacheKey);
+  const hit = await caches.default.match(req);
+  if (hit) return { body: hit.body, type: hit.headers.get("content-type") ?? CONTENT_TYPES.txt, status };
+  const obj = await env.SITES.get(key);
+  if (!obj) return null;
+  const type = obj.httpMetadata?.contentType ?? CONTENT_TYPES.txt;
+  const [a, b] = obj.body.tee();
+  ctx.waitUntil(caches.default.put(req, new Response(b, { headers: { "content-type": type, "cache-control": EDGE_TTL } })));
+  return { body: a, type, status };
+}
+
+async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {
+  const p = await readPointer(env, label);
+  maybeRefresh(env, ctx, host, label, p);
+  if (!p || p.state !== "live" || p.v == null) return notAvailable();
+  const base = `sites/${label}/${p.v}/`;
+  // Edge cache keyed by version: a publish or rollback moves the pointer, so old entries are never read again.
+  const cacheBase = `https://${host}/__v${p.v}/`;
+  const head = req.method === "HEAD";
+  const f = fileFor(path);
+  let out = f && !f.redirect ? await fromStore(env, ctx, cacheBase + f.file, base + f.file, 200) : null;
+  if (f?.redirect && (await env.SITES.head(base + f.file))) {
+    return new Response(null, { status: 301, headers: headers({ location: f.redirect, "cache-control": HTML_CACHE }) });
+  }
+  if (!out) {
+    const lang = langOf(path, p.langs);
+    const nf = (lang === p.langs[0] ? "" : lang + "/") + "404.html";
+    out = await fromStore(env, ctx, cacheBase + nf, base + nf, 404);
+    if (!out) return notFound();
+  }
+  const isHtml = out.type.startsWith("text/html");
+  if (isHtml && out.status === 200 && req.method === "GET" && !isPrefetch(req) && !BOT.test(req.headers.get("user-agent") ?? "")) {
+    const slug = pageSlug(path, p.langs);
+    if (slug !== null) count(env, ctx, host, slug, "visits");
+  }
+  return new Response(head ? null : out.body, {
+    status: out.status,
+    headers: headers({ "content-type": out.type, "cache-control": isHtml ? HTML_CACHE : ASSET_CACHE }),
+  });
+}
+
+async function servePreview(env: Env, label: string, rest: string): Promise<Response> {
+  const m = /^\/_preview\/([0-9a-f]{32})(\/.*)?$/.exec(rest);
+  if (!m) return notFound();
+  if (!m[2]) return new Response(null, { status: 301, headers: headers({ location: `/_preview/${m[1]}/` }) });
+  const f = fileFor(m[2]);
+  if (!f || f.redirect) return notFound();
+  const obj = await env.SITES.get(`previews/${m[1]}/${f.file}`);
+  if (!obj || obj.customMetadata?.slug !== label || Date.now() - obj.uploaded.getTime() > PREVIEW_TTL_MS) {
+    return notFound();
+  }
+  return new Response(obj.body, {
+    headers: headers({
+      "content-type": obj.httpMetadata?.contentType ?? CONTENT_TYPES.txt,
+      "cache-control": "no-store",
+      "X-Robots-Tag": "noindex",
+    }),
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ public API (T024, T026)
+const memLimit = new Map<string, number[]>();
+
+async function ipLimited(env: Env, ipHash: string): Promise<boolean> {
+  if (env.FORM_LIMIT) return !(await env.FORM_LIMIT.limit({ key: ipHash })).success;
+  const now = Date.now();
+  const hits = (memLimit.get(ipHash) ?? []).filter((t) => t > now - 60_000);
+  hits.push(now);
+  memLimit.set(ipHash, hits);
+  if (memLimit.size > 10000) memLimit.clear();
+  return hits.length > 5;
+}
+
+async function turnstileOk(env: Env, token: string, ip: string, host: string): Promise<boolean> {
+  const form = new FormData();
+  form.append("secret", env.TURNSTILE_SECRET);
+  form.append("response", token);
+  if (ip) form.append("remoteip", ip);
+  const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+  const d = (await r.json().catch(() => ({}))) as { success?: boolean; hostname?: string };
+  return d.success === true && (d.hostname === undefined || d.hostname === host);
+}
+
+async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+  if (req.method !== "GET") return notFound();
+  const p = await readPointer(env, label);
+  maybeRefresh(env, ctx, host, label, p);
+  const open = !!p && p.state === "live" && p.form === "open";
+  if (open && !BOT.test(req.headers.get("user-agent") ?? "")) {
+    try {
+      const ref = new URL(req.headers.get("referer") ?? "");
+      const slug = ref.hostname === host ? pageSlug(ref.pathname, p!.langs) : null;
+      if (slug !== null) count(env, ctx, host, slug, "form_opens");
+    } catch { /* no referer */ }
+  }
+  return json(200, { form: open ? "open" : "closed", turnstile: env.TURNSTILE_SITE_KEY });
+}
+
+async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+  if (req.method !== "POST") return notFound();
+  if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
+    return json(415, { ok: false, code: "invalid" });
+  }
+  const raw = await readLimited(req, FORM_MAX_BYTES); // 1. size, before parsing
+  if (raw === null) return json(413, { ok: false, code: "too_large" });
+  if (!sameOrigin(req.headers.get("origin"), host)) return json(403, { ok: false, code: "origin" }); // 2. origin
+  const p = await readPointer(env, label);
+  maybeRefresh(env, ctx, host, label, p);
+  if (!p || p.state !== "live" || p.form !== "open") return json(200, { ok: false, code: "closed" });
+  const minSeconds = Number(env.MIN_SECONDS ?? "3") || 3;
+  const c = checkForm(raw, minSeconds); // 3. honeypot, 4. time, schema
+  if (c.kind === "silent") return json(200, { ok: true });
+  if (c.kind === "refuse") return json(c.status, { ok: false, code: c.code });
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  if (!(await turnstileOk(env, c.token, ip, host))) return json(403, { ok: false, code: "invalid" }); // 5. Turnstile
+  const ipHash = (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32);
+  if (await ipLimited(env, ipHash)) return json(429, { ok: false, code: "limited" }); // 6. IP limit
+  const { status, data } = await sitesPublic(env, {
+    action: "form",
+    host,
+    payload: c.payload,
+    ip_hash: ipHash,
+    ua: (req.headers.get("user-agent") ?? "").slice(0, 200),
+  });
+  if (data.ok === true) return json(200, { ok: true });
+  const code = typeof data.code === "string" ? data.code : "error";
+  return json(code === "limited" ? 429 : status >= 500 ? 502 : 200, { ok: false, code });
+}
+
+// ------------------------------------------------------------------------------------------------ admin (T017)
+const ADMIN_ERRORS: Record<string, number> = {
+  not_allowed: 403,
+  needs_site: 404,
+  not_found: 404,
+  version_conflict: 409,
+  invalid_value: 422,
+};
+
+class AdminError extends Error {
+  constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
+    super(code);
+  }
+}
+
+async function rpc<T>(env: Env, jwt: string, fn: string, args: Record<string, unknown>): Promise<T> {
+  const r = await fetch(`${env.SUPABASE_URL}/rest/v1/rpc/${fn}`, {
+    method: "POST",
+    headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${jwt}`, "content-type": "application/json" },
+    body: JSON.stringify(args),
+  });
+  const data = await r.json().catch(() => null);
+  if (r.ok) return data as T;
+  const msg = (data && typeof data === "object" ? (data as { message?: string }).message : "") ?? "";
+  if (r.status === 401 || /jwt/i.test(msg)) throw new AdminError(401, "unauthorized");
+  if (msg in ADMIN_ERRORS) throw new AdminError(ADMIN_ERRORS[msg], msg);
+  throw new AdminError(502, "server_error");
+}
+
+interface Begin {
+  site: Site & { root_domain?: string; state: string };
+  languages: Language[];
+  pages: Page[];
+  data: SiteData;
+  number: number;
+  page_codes: Record<string, string>;
+}
+interface Moved {
+  number: number;
+  subdomain: string;
+  state: Pointer["state"];
+  form: Pointer["form"];
+  langs: string[];
+}
+
+function renderBegin(env: Env, b: Begin, preview: boolean) {
+  try {
+    return render(b.site, b.pages, b.data, {
+      languages: b.languages,
+      pageCodes: b.page_codes,
+      rootDomain: b.site.root_domain || env.ROOT_DOMAIN,
+      preview,
+      minSeconds: Number(env.MIN_SECONDS ?? "3") || 3,
+    });
+  } catch (e) {
+    if (e instanceof InvalidSiteError) throw new AdminError(422, "invalid_site", { errors: e.errors.slice(0, 50) });
+    throw e;
+  }
+}
+
+async function putAll(env: Env, prefix: string, files: { path: string; type: string; body: string }[], meta?: Record<string, string>) {
+  for (let i = 0; i < files.length; i += 10) {
+    await Promise.all(files.slice(i, i + 10).map((f) =>
+      env.SITES.put(prefix + f.path, f.body, { httpMetadata: { contentType: f.type }, customMetadata: meta })
+    ));
+  }
+}
+
+const siteUrl = (env: Env, sub: string) => `https://${sub}.${env.ROOT_DOMAIN}/`;
+
+async function admin(req: Request, env: Env, path: string): Promise<Response> {
+  const origin = req.headers.get("origin");
+  const allowed = (env.ADMIN_ORIGINS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+  const cors: Record<string, string> = origin && allowed.includes(origin)
+    ? { "access-control-allow-origin": origin, vary: "Origin" }
+    : {};
+  if (req.method === "OPTIONS") {
+    if (!cors["access-control-allow-origin"]) return notFound();
+    return new Response(null, {
+      status: 204,
+      headers: headers({
+        ...cors,
+        "access-control-allow-methods": "POST",
+        "access-control-allow-headers": "authorization, content-type",
+        "access-control-max-age": "600",
+      }),
+    });
+  }
+  if (req.method !== "POST" || !["/_admin/preview", "/_admin/publish", "/_admin/rollback"].includes(path)) return notFound();
+  // A browser page on another origin may not drive these routes (desktop app sends no Origin).
+  if (origin && !cors["access-control-allow-origin"]) return json(403, { code: "origin" });
+  try {
+    const auth = req.headers.get("authorization") ?? "";
+    const jwt = /^Bearer ([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.exec(auth)?.[1];
+    if (!jwt || jwt.length > 4096) throw new AdminError(401, "unauthorized");
+    const raw = await readLimited(req, 2048);
+    if (raw === null) throw new AdminError(413, "too_large");
+    let body: Record<string, unknown>;
+    try {
+      body = JSON.parse(raw);
+    } catch {
+      throw new AdminError(400, "invalid_value");
+    }
+    if (!body || typeof body !== "object" || !isUuid(body.org_id)) throw new AdminError(400, "invalid_value");
+    const org = body.org_id;
+
+    if (path === "/_admin/preview") {
+      const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: true });
+      const files = renderBegin(env, b, true);
+      const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
+      await putAll(env, `previews/${token}/`, files, { slug: b.site.subdomain });
+      return json(200, { url: `${siteUrl(env, b.site.subdomain)}_preview/${token}/`, expires_in: 3600 }, cors);
+    }
+
+    if (path === "/_admin/publish") {
+      const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: false });
+      const files = renderBegin(env, b, false);
+      const prefix = `sites/${b.site.subdomain}/${b.number}/`;
+      // Two publishes started together get the same number: the second one stops here instead of mixing files.
+      const busy = await env.SITES.head(prefix + "index.html");
+      if (busy && Date.now() - busy.uploaded.getTime() < 120_000) throw new AdminError(409, "version_conflict");
+      await putAll(env, prefix, files);
+      const enc = new TextEncoder();
+      const list = files.map((f) => ({ path: f.path, bytes: enc.encode(f.body).byteLength }));
+      const moved = await rpc<Moved>(env, jwt, "site_publish_commit", {
+        p_org: org,
+        p_number: b.number,
+        p_pages: b.pages,
+        p_data: b.data,
+        p_files: list,
+        p_bytes: list.reduce((n, f) => n + f.bytes, 0),
+        p_renderer: RENDERER_VERSION,
+      });
+      await writePointer(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
+      lastCheck.set(moved.subdomain, Date.now());
+      return json(200, { number: moved.number, url: siteUrl(env, moved.subdomain) }, cors);
+    }
+
+    const n = body.number;
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 1) throw new AdminError(400, "invalid_value");
+    const moved = await rpc<Moved>(env, jwt, "site_rollback", { p_org: org, p_number: n });
+    await writePointer(env, moved.subdomain, { v: moved.number, state: moved.state, form: moved.form, langs: moved.langs });
+    lastCheck.set(moved.subdomain, Date.now());
+    return json(200, { number: moved.number, url: siteUrl(env, moved.subdomain) }, cors);
+  } catch (e) {
+    if (e instanceof AdminError) return json(e.status, { code: e.code, ...e.extra }, cors);
+    return json(500, { code: "server_error" }, cors);
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ entry
+export default {
+  async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
+    const url = new URL(req.url);
+    const host = url.hostname.toLowerCase();
+    const label = siteLabel(host, env.ROOT_DOMAIN);
+    if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
+    const path = url.pathname;
+    try {
+      if (path.startsWith("/_admin/")) return await admin(req, env, path);
+      if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
+      if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
+      if (path.startsWith("/_preview/")) return req.method === "GET" ? await servePreview(env, label, path) : notFound();
+      if (path.startsWith("/_")) return notFound();
+      if (req.method !== "GET" && req.method !== "HEAD") return notFound();
+      return await serveSite(req, env, ctx, host, label, path);
+    } catch {
+      return json(500, { code: "server_error" });
+    }
+  },
+};

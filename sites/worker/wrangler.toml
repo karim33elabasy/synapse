@@ -1,9 +1,12 @@
 # Worker `synapse-sites` (spec 024, contracts/worker-http.md). No secrets in this file:
-# SITES_SECRET, TURNSTILE_SECRET and IP_SALT are set with `wrangler secret put` on the deploy machine.
+# SITES_SECRET, TURNSTILE_SECRET and IP_SALT are set with `wrangler secret put` on the deploy machine (sites/README.md).
 name = "synapse-sites"
 main = "index.ts"
 compatibility_date = "2026-11-01"
+workers_dev = false
+preview_urls = false
 
+# Every site subdomain. `www` has its own route without a Worker (Pages project), the apex is not matched.
 routes = [
   { pattern = "*.bondxtech.com/*", zone_name = "bondxtech.com" }
 ]
@@ -14,10 +17,21 @@ bucket_name = "synapse-sites"
 
 [[kv_namespaces]]
 binding = "SITES_KV"
-id = "" # filled in by WP3 (T002) after the namespace is created
+id = "e18e42741a1942e888c501468bd48cf8"
+
+# Per-IP limit of /_api/form at the edge (SEC-010); the SQL limits are the authority.
+[[ratelimits]]
+name = "FORM_LIMIT"
+namespace_id = "2401"
+simple = { limit = 5, period = 60 }
+
+[observability]
+enabled = true
 
 [vars]
 ROOT_DOMAIN = "bondxtech.com"
-SUPABASE_URL = ""        # filled in by WP3
-SUPABASE_ANON_KEY = ""   # publishable key, filled in by WP3
-TURNSTILE_SITE_KEY = ""  # public site key, filled in by WP3
+SUPABASE_URL = "https://cusbnavrvygblecvqlcj.supabase.co"
+SUPABASE_ANON_KEY = "sb_publishable_EIR0Ifbi9qHL25GDS991fA_XZiUoBGE" # publishable key
+TURNSTILE_SITE_KEY = "0x4AAAAAAGbFWNCFNmWycpKV"                     # public site key of widget "synapse-sites"
+MIN_SECONDS = "3"
+ADMIN_ORIGINS = ""                                                   # comma-separated browser origins allowed on /_admin/*
