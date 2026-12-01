@@ -60,3 +60,23 @@ them through the Edge Function `platform-admin` (`sites_list`, `site_set`, `site
 
 `site_slots(host, doctor, from, to)` (free / full only), `site_code_start(host, phone)`, `site_book(host, payload,
 code)`, `site_request_confirm(appointment)`, `site_request_decline(appointment, reason)`, `site_holds_expire()`; holds follow `online_hold_counts`.
+
+## Editor (phase 2, US5; `20270310100000_sites_editor.sql`)
+
+Member functions (`authenticated`, `sites.edit`): `site_editor_load(p_org)`, `site_page_save(p_org, p_page, p_rev,
+p_draft, p_title, p_slug)`, `site_page_add(p_org, p_site_rev, p_kind, p_slug, p_title, p_draft)`,
+`site_page_delete(p_org, p_page, p_site_rev)` (soft: `deleted_at`), `site_pages_order(p_org, p_site_rev, p_ids)`,
+`site_theme_save(p_org, p_site_rev, p_theme)`, `site_media_list(p_org)`, `site_media_quota(p_org, p_bytes)`,
+`site_media_add(p_org, p_file, p_type, p_bytes, p_width, p_height, p_sha256)`, `site_editor_link_create(p_org)`.
+Optimistic checks: `site_pages.rev` per page, `sites.draft_rev` for the page list and the theme → `version_conflict`.
+Slugs: `^[a-z0-9-]{1,40}$`, no leading / trailing / double hyphen (`slug_invalid`), not a reserved word or a language
+code (`slug_reserved`), unique among live pages (`slug_taken`). Drafts: shape, known section types, ≤ 30 sections,
+≤ 200 000 bytes (`invalid_value`). Audit: `site_audit` action `settings_changed` with `detail.what` = `page_saved` (at
+most one per page and member per 10 minutes), `page_added`, `page_deleted`, `page_renamed`, `pages_ordered`,
+`theme_saved`, `editor_opened`, `image_added`.
+
+Worker functions (granted to `anon`, usable only with the Worker secret in the `x-sites-secret` request header, checked
+by `sites_secret_ok`; otherwise `not_found`): `site_editor_open(p_link, p_host)` → `{session, expires_at, max_age}` or
+`{error}`; `site_editor_call(p_session, p_host, p_action, p_args)` with actions `check`, `load`, `page_save`,
+`page_add`, `page_delete`, `pages_order`, `theme_save`, `media_list`, `media_quota`, `media_add`, `end` (session of
+another site's host → `unauthorized`).

@@ -41,7 +41,13 @@ Source of truth: `sites/src/schema.ts` (`validateSite`). The Worker refuses to r
 | `contact` | call button, directions button | phone, branch address |
 | `footer` | small text (160), privacy link, "Report this page" link | name |
 
-Later: `testimonials`, `before_after`, `gallery` (phase 2, need images and consent), `booking` (phase 3).
+| `gallery` (phase 2) | title, intro, `images` ≤ 12 of `src` (image) / `alt` (120) | — |
+
+Image fields (`hero.image`, `gallery.images[].src`) take only a media path of the site: `^/media/[0-9a-f]{32}\.(webp|jpg|png)$`
+(uploaded through the editor, R2 `media/<subdomain>/…`); anything else is `bad_image`. Slugs `_editor` and the other
+Worker paths are refused.
+
+Later: `testimonials`, `before_after` (phase 2, need a recorded consent: `site_consents`), `booking` (phase 3).
 
 ## Renderer
 

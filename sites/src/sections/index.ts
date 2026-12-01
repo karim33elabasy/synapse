@@ -13,6 +13,7 @@ import { form } from "./form.ts";
 import { whatsapp } from "./whatsapp.ts";
 import { contact } from "./contact.ts";
 import { footer } from "./footer.ts";
+import { gallery } from "./gallery.ts";
 
 export const RENDERERS: Record<string, SectionRenderer> = {
   hero,
@@ -26,6 +27,7 @@ export const RENDERERS: Record<string, SectionRenderer> = {
   whatsapp,
   contact,
   footer,
+  gallery,
 };
 
 /** Section types that get a link in the site menu (label = the section title). */

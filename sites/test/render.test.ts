@@ -312,3 +312,45 @@ Deno.test("owner content errors stay errors, with a short detail", () => {
   assert.ok(validateSite(site, en).ok);
   assert.equal(validateSite({ ...site, extra_langs: ["en"] }, en).ok, false);
 });
+
+// ------------------------------------------------------------------------------------------------ phase 2 (US5)
+import { previewSections, previewPage, MEDIA_PATH } from "../src/index.ts";
+
+Deno.test("editor schema: image fields take only the site's media paths; gallery and hero picture render", () => {
+  const { site, pages } = siteFor("general");
+  const img = "/media/0123456789abcdef0123456789abcdef.webp";
+  assert.ok(MEDIA_PATH.test(img));
+  const home = pages.find((p) => p.slug === "")!;
+  home.draft.sections.unshift({ id: "g1", type: "gallery", version: 1, content: {
+    title: { ar: "من العيادة" }, images: [{ src: img, alt: { ar: "الاستقبال" } }],
+  } });
+  const hero = home.draft.sections.find((s) => s.type === "hero")!;
+  hero.content.image = img;
+  assert.deepEqual(validateSite(site, pages).errors, []);
+  const html = file(render(site, pages, DATA), "index.html");
+  assert.ok(html.includes(`<img src="${img}" alt="الاستقبال"`));
+  assert.ok(html.includes('class="hero-media"'));
+  for (const bad of ["https://evil.example/x.webp", "javascript:alert(1)", "/media/../x.webp", "/media/abc.svg", "data:image/svg+xml,<svg/>"]) {
+    hero.content.image = bad;
+    assert.ok(validateSite(site, pages).errors.some((e) => e.code === "bad_image"), bad);
+  }
+});
+
+Deno.test("editor preview: section HTML is the published page's own markup", () => {
+  const { site, pages } = siteFor("dental");
+  const files = render(site, pages, DATA, { pageCodes: PAGE_CODES, preview: true });
+  const home = file(files, "index.html");
+  const pv = previewSections(site, pages, DATA, "", "ar", { pageCodes: PAGE_CODES });
+  assert.equal(pv.dir, "rtl");
+  assert.equal(pv.css, file(files, "assets/site.css"));
+  const shown = pv.sections.filter((s) => s.html);
+  assert.ok(shown.length >= 5);
+  for (const s of shown) assert.ok(home.includes(s.html!), s.id);
+  const en = previewPage(site, pages, DATA, "", "en", { pageCodes: PAGE_CODES });
+  assert.ok(en.html.includes('lang="en" dir="ltr"') && en.html.includes("noindex"));
+  // A draft being typed may be invalid for a moment: the preview still renders, escaped.
+  const broken = structuredClone(pages);
+  broken[0].draft.sections[0].content.title = { ar: "<script>x</script>" + "ب".repeat(200) };
+  const b = previewSections(site, broken, DATA, "", "ar").sections[0].html!;
+  assert.ok(!b.includes("<script>") && b.includes("&lt;script&gt;"));
+});

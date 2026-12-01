@@ -51,7 +51,11 @@ export function hero(s: Section, c: Ctx): string | null {
   if (d.services.length) stats.push(`<li><b>${d.services.length}</b><span>${escHtml(c.ui.servicesLabel)}</span></li>`);
   if (d.branches.length > 1) stats.push(`<li><b>${d.branches.length}</b><span>${escHtml(c.ui.branchesLabel)}</span></li>`);
   const landing = c.theme.style === "landing";
-  const card = !landing && (stats.length || logo)
+  // An uploaded picture (editor, phase 2) takes the place of the logo card.
+  const pic = safeImage(s.content.image);
+  const card = pic
+    ? `<div class="hero-media"><img src="${escAttr(pic)}" alt="" width="640" height="480" decoding="async"></div>`
+    : !landing && (stats.length || logo)
     ? `<div class="hero-card">${logo ? `<img class="hero-logo" src="${escAttr(logo)}" alt="" width="96" height="96">` : ""}${
       stats.length ? `<ul class="stats">${stats.join("")}</ul>` : ""
     }</div>`

@@ -165,6 +165,9 @@ html:lang(ar) .hero h1{line-height:1.35}
 .lead{max-width:40rem;font-size:clamp(1.05rem,1rem + .4vw,1.25rem);color:var(--muted)}
 .hero .actions{margin-top:1.75rem}
 .hero-card{padding:1.5rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 24px 48px -28px rgba(2,6,23,.35)}
+.hero-media img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r2)}
+.gal-it{margin:0}.gal-it img{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:var(--r2);background:var(--soft)}
+.gal-it figcaption{margin-top:.4rem;color:var(--muted);font-size:.92rem}
 .hero-logo{display:block;margin:0 auto 1rem;object-fit:contain}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(5.5rem,1fr));gap:.75rem;margin:0;padding:0;list-style:none;text-align:center}
 .stats li{padding:1rem .5rem;border-radius:var(--r1);background:var(--soft)}

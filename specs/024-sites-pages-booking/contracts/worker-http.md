@@ -35,3 +35,66 @@ Errors: `not_allowed` (403), `invalid_site` (422) as `{code, errors: [{path, cod
 ## Edge Function `sites-public` (`verify_jwt` off; header `x-sites-secret`)
 
 `POST {action: "resolve" | "form" | "stats", …}` → the three public SQL functions. A wrong secret: 404.
+
+## Editor (phase 2, US5; `sites/worker/editor_routes.ts`)
+
+### Opening the editor (the app)
+
+`POST /_admin/editor-session` with `Authorization: Bearer <member JWT>` and JSON `{org_id}` → `200 {url, expires_in: 120}`
+where `url` is `https://<subdomain>.bondxtech.com/_editor/?s=<64 hex>`: a one-time link (SQL `site_editor_link_create`,
+`sites.edit`; only its SHA-256 is stored), single use, 2 minutes, bound to the member, the clinic and the site. Errors
+`{code}`: `unauthorized` 401, `not_allowed` 403, `needs_site` 404, `limited` 429 (20 links per member per 10 minutes),
+`invalid_value` 400. The JWT never appears in a URL.
+
+`GET /_editor/?s=<link>` (the WebView opens it) → SQL `site_editor_open` (link → session, 4 hours) → `303` to `/_editor/`
+with `Set-Cookie: __Host-synapse_editor=<64 hex>; Path=/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict` (host-only:
+that subdomain only). A used, expired or foreign link: `403` page. `GET /_editor/` and `/_editor/assets/editor.{js,css}`
+without a valid session: `401` page (the cookie is cleared). The editor page: `Cache-Control: no-store`,
+`X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, CSP
+`default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:;
+connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; worker-src 'none'; manifest-src 'none';
+form-action 'none'; base-uri 'none'; frame-ancestors 'none'`; the CSRF token is in `<meta name="synapse-csrf">`.
+
+### Editor API
+
+With the cookie, every call also needs `x-csrf: <meta value>` (HMAC of the session under the Worker secret), `Origin`
+absent or the site and `Sec-Fetch-Site: same-origin`; the Worker calls `site_editor_call(session, host, action, args)`
+with its secret in the header `x-sites-secret` (SQL checks the session, its site = the host, the member is active and
+holds `sites.edit`, then acts as that member). The app may call the same routes with its JWT instead (`org_id` in the
+body or `?org_id=`). Uploads take the cookie only.
+
+| Route | Body → answer |
+|---|---|
+| `GET /_admin/pages` | → `{site: {id, subdomain, root_domain, default_lang, extra_langs, theme, settings, state, live_version, draft_rev}, languages: [{code, dir, name}], pages: [{id, slug, kind, title, position, draft, rev, draft_at}], data, page_codes, media: [Media], limits}` |
+| `PUT /_admin/pages/<id>` | `{rev, draft, title?, slug?}` → `{id, rev, slug, title, draft_at}` |
+| `POST /_admin/pages` | `{site_rev, kind: "page"\|"landing", slug, title, draft?}` → `201 {id, rev, slug, kind, title, position, draft, site_rev}` |
+| `DELETE /_admin/pages/<id>?site_rev=N` | → `{site_rev}` (home refused: `not_allowed`) |
+| `PUT /_admin/pages/order` | `{site_rev, ids: [every page id]}` → `{site_rev}` |
+| `PUT /_admin/theme` | `{site_rev, theme: {palette?, font?, corners?, style?}}` → `{site_rev, theme}` |
+| `GET /_admin/media` | → `[Media]` |
+| `POST /_admin/media/upload-url` | `{type: "image/webp"\|"image/jpeg"\|"image/png", bytes ≤ 5242880}` → `{url: "/_admin/media/upload?t=…", file, expires_in: 300, max_bytes}` |
+| `PUT /_admin/media/upload?t=…` | raw image bytes (`x-csrf`) → `201 Media` |
+| `POST /_admin/editor-session/end` | → `{ok: true}`, cookie cleared |
+
+`Media = {file, url: "/media/<32 hex>.<ext>", type, bytes, width, height}`. Drafts are checked with `validateSite` before
+SQL sees them (`422 {code: "invalid_site", errors: [{path: "sections[2].content.title.ar", code}], detail}`; paths are
+relative to the page). Errors `{code}`: `unauthorized` 401, `origin` / `csrf` / `not_allowed` / `upload_expired` 403,
+`not_found` / `needs_site` 404, `version_conflict` / `slug_taken` 409, `too_large` 413, `not_image` / `bad_image` /
+`animated` / `too_big_side` / `type_mismatch` 415, `slug_invalid` / `slug_reserved` / `too_many` / `quota` /
+`invalid_value` 422. `version_conflict` means the page (rev) or the page list / theme (`site_rev`) changed meanwhile:
+reload, or save the draft as a new page; nothing is overwritten.
+
+Uploads: the type comes from the bytes (JPEG, PNG, WebP only; no SVG / GIF / animation), at most 5 MB and 8000 px a
+side, metadata (EXIF, XMP, ICC, comments, text chunks) and trailing bytes removed, quota 300 files / 300 MB per site
+(`site_media_quota`). Stored in R2 `media/<subdomain>/<file>` (never Supabase Storage). `GET /media/<file>` serves it
+publicly (unguessable name; `immutable`; `Content-Security-Policy: default-src 'none'; sandbox`; 404 while the site is
+taken down).
+
+### Bridge (editor ⇄ app)
+
+Editor → app: `window.flutter_inappwebview.callHandler("synapseEditor", msg)`, `msg` one of
+`{v: 1, type: "ready", site}`, `{v: 1, type: "saved", page, rev, at}`, `{v: 1, type: "publish"}` (Publish pressed: the
+app calls `POST /_admin/publish` with its JWT — the editor session cannot publish), `{v: 1, type: "close", saved}`.
+App → editor: `window.synapseEditorHost({type: "published", number, url})` or
+`window.synapseEditorHost({type: "publish_failed", code})` (evaluateJavascript). The host allows navigation only to
+`https://<subdomain>.bondxtech.com/_editor/…` and handles only these messages.

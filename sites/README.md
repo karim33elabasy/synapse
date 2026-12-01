@@ -1,7 +1,7 @@
 # sites (spec 024)
 
-Section library, renderer and form script (`src/`), and the Cloudflare Worker `synapse-sites` (`worker/`) that serves
-`*.bondxtech.com`. Contracts: `specs/024-sites-pages-booking/contracts/`.
+Section library, renderer and form script (`src/`), the drag-and-drop editor (`editor/`, Puck + React) and the
+Cloudflare Worker `synapse-sites` (`worker/`) that serves `*.bondxtech.com` and, at `/_editor/`, the editor. Contracts: `specs/024-sites-pages-booking/contracts/`.
 
 ## Cloudflare resources
 
@@ -10,7 +10,7 @@ Section library, renderer and form script (`src/`), and the Cloudflare Worker `s
 | Worker | `synapse-sites`, route `*.bondxtech.com/*` (no `workers.dev`) |
 | Route without Worker | `www.bondxtech.com/*` (keeps `www` on the Pages project; the apex is not matched) |
 | DNS | proxied wildcard `AAAA * → 100::` |
-| R2 | bucket `synapse-sites` (`sites/<slug>/<n>/…`, `previews/<token>/…`, lifecycle: previews deleted after 1 day) |
+| R2 | bucket `synapse-sites` (`sites/<slug>/<n>/…`, `previews/<token>/…`, `media/<slug>/<file>` editor images; lifecycle: previews deleted after 1 day) |
 | KV | namespace `SITES_KV` (`site:<slug>` → live pointer `{v, state, form, langs, at}`) |
 | Turnstile | widget `synapse-sites` (site key in `wrangler.toml`) |
 | Rate limit | binding `FORM_LIMIT` (5 per minute per IP on `/_api/form`) |
@@ -19,9 +19,14 @@ Section library, renderer and form script (`src/`), and the Cloudflare Worker `s
 
 ```sh
 cd sites && npm ci
-npm run test:worker                       # guards (Node 22)
-CLOUDFLARE_API_TOKEN=… npm run deploy     # wrangler deploy from worker/
+npm run build                             # editor → editor/dist (assets.ts is imported by the Worker)
+npm test                                  # renderer (Deno: deno test --no-check test/)
+npm run test:worker                       # guards, uploads, editor session (Node 22)
+CLOUDFLARE_API_TOKEN=… npm run deploy     # build + wrangler deploy from worker/
 ```
+
+The Worker cannot be deployed without `editor/dist/assets.ts` (`npm run build`). Bundle: about 510 KB JS (166 KB gzip)
+and 50 KB CSS; Worker upload about 707 KB (216 KB gzip).
 
 Secrets (once, or to rotate; generate on the machine, never write them to a file):
 
@@ -46,3 +51,25 @@ Take down / restore (reason required), close or reopen the form, the monthly cap
 through `platform-admin` (`sites_list`, `site_set`, `site_reserved`) over `platform_site_set` /
 `platform_site_reserved`. The Worker learns a change from `site_resolve` within about a minute (no purge needed). A new
 subdomain serves nothing until the clinic publishes again: the live version's files sit under `sites/<old>/<n>/`.
+
+## Editor (spec 024 US5)
+
+`editor/` is a Puck (MIT, pinned `@measured/puck` 0.20.2, React 18.3.1) app built with esbuild into one JS and one CSS
+file and served by the Worker at `https://<subdomain>.bondxtech.com/_editor/` to a valid editor session only. One Puck
+component per section type of `LIBRARY`, fields generated from the schema (no HTML / CSS / JS fields); the canvas and
+the preview show the renderer's own HTML (`previewSections`, `previewPage`) with the site's stylesheet. Drafts are
+validated with `validateSite` in the browser (errors on the field) and again in the Worker and SQL; autosave keeps the
+draft, publishing stays in the app.
+
+- Open: the app calls `POST /_admin/editor-session` (member JWT, `{org_id}`) → one-time `url` (2 minutes) → the
+  WebView opens it → session cookie (`__Host-…`, HttpOnly, Secure, SameSite=Strict, 4 hours, that site and member) and
+  `x-csrf` on every call. Routes, shapes and the JS bridge: `specs/024-sites-pages-booking/contracts/worker-http.md`
+  ("Editor").
+- Images: picked in the editor, resized and re-encoded to WebP in the browser, sent to a signed upload URL (5 minutes,
+  bound to session, file, type and size); the Worker accepts JPEG / PNG / WebP by their bytes only, ≤ 5 MB, strips
+  metadata and trailing bytes, stores in R2 `media/<subdomain>/<file>` and serves `/media/<file>`. Quota 300 files /
+  300 MB per site (SQL).
+- The Worker reaches the editor's SQL functions through PostgREST with the publishable key and its `SITES_SECRET` in
+  the `x-sites-secret` header (no new secret).
+- Local run against a fixture (no database): `npm run build && npm run dev:editor`, then
+  `http://localhost:8787/_editor/` (fake Elmagd-like clinic from `test/fixtures/elmagd.ts`).

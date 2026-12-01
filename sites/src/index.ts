@@ -18,7 +18,8 @@ export type {
   Theme,
   ValidationResult,
 } from "./types.ts";
-export { errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, SCHEMA_VERSION, validateSite } from "./schema.ts";
+export { errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, MEDIA_PATH, RESERVED_SLUGS_LIST, SCHEMA_VERSION, validateSite } from "./schema.ts";
+export type { Field, SectionSpec } from "./schema.ts";
 export {
   CONTENT_TYPES,
   CSP,
@@ -28,11 +29,15 @@ export {
   PAGE_BUDGET_BYTES,
   pageFile,
   pagePath,
+  previewPage,
+  previewSections,
   render,
   RENDERER_VERSION,
   SECURITY_HEADERS,
 } from "./render.ts";
 export { escAttr, escHtml, jsonAttr, safeUrl } from "./escape.ts";
+export type { SectionPreview } from "./render.ts";
+export { PALETTES, FONTS, CORNERS, STYLES } from "./theme.ts";
 export { CONSENTS, DEFAULT_CONSENT, DEFAULT_LANGUAGES } from "./i18n.ts";
 export { TEMPLATES } from "./templates/index.ts";
 export type { Template } from "./templates/index.ts";

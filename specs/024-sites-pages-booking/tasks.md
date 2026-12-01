@@ -144,11 +144,11 @@ session). T021 waits for the owner to publish Elmagd from the app; T069 and T071
 ## Phase 8: User Story 5 - Real drag and drop (P2, spec phase 2)
 
 - [ ] T035 [US5] [opus] Spike: `flutter_inappwebview` on Windows and Linux with a three-message bridge; record the result in `specs/024-sites-pages-booking/research.md`
-- [ ] T036 [US5] [opus] Migration: `site_editor_links` (one-time, 2 minutes), `site_images`, `site_consents`, `site_save_page` with server-side size and shape checks
-- [ ] T037 [US5] [opus] Editor web app (Puck) in `sites/editor/` importing `sites/src` for preview; desktop / tablet / mobile views; per-language text editing; undo / redo; save draft
-- [ ] T038 [US5] [opus] Worker `/_admin/editor-link`, editor session, signed image upload to R2 `media/<site>/…` with re-encode and fixed widths in `sites/worker/index.ts` (R2 only, no Supabase Storage)
+- [X] T036 [US5] [opus] Migration: `site_editor_links` (one-time, 2 minutes), `site_images`, `site_consents`, `site_save_page` with server-side size and shape checks
+- [X] T037 [US5] [opus] Editor web app (Puck) in `sites/editor/` importing `sites/src` for preview; desktop / tablet / mobile views; per-language text editing; undo / redo; save draft
+- [X] T038 [US5] [opus] Worker `/_admin/editor-link`, editor session, signed image upload to R2 `media/<site>/…` with re-encode and fixed widths in `sites/worker/index.ts` (R2 only, no Supabase Storage) — done as `/_admin/editor-session` + `sites/worker/editor_routes.ts`; the server sniffs the type and strips metadata, the browser re-encodes to WebP ≤ 2000 px
 - [ ] T039 [US5] [sonnet] WebView host and bridge (saved, upload image, close; origin check; navigation lock) in `lib/features/sites/presentation/editor_host.dart`
-- [ ] T040 [P] [US5] [opus] Sections `testimonials`, `before_after`, `gallery` with consent checks in `sites/src/sections/`
+- [ ] T040 [P] [US5] [opus] Sections `testimonials`, `before_after`, `gallery` with consent checks in `sites/src/sections/` (`gallery` and `hero.image` done; `site_consents` table exists; testimonials / before_after open)
 
 ## Phase 9: User Story 6 - Landing pages measured to the cash drawer (P2, spec phase 2)
 

@@ -1,0 +1,74 @@
+// Calls to the Worker's editor routes (same origin; the session cookie is HttpOnly; `x-csrf` from the page's meta).
+
+import type { I18n, Language, PageDraft, SchemaError, SiteData, Theme } from "../../src/index.ts";
+
+export interface PageRow {
+  id: string;
+  slug: string;
+  kind: "home" | "page" | "landing";
+  title: I18n;
+  position: number;
+  draft: PageDraft;
+  rev: number;
+}
+export interface MediaRow {
+  file: string;
+  url: string;
+  type: string;
+  bytes: number;
+  width: number;
+  height: number;
+}
+export interface Bundle {
+  site: { id: string; subdomain: string; root_domain: string; default_lang: string; extra_langs: string[]; theme: Theme;
+    settings: Record<string, unknown>; state: string; live_version: number | null; draft_rev: number };
+  languages: Language[];
+  pages: PageRow[];
+  data: SiteData;
+  page_codes: Record<string, string>;
+  media: MediaRow[];
+  limits: Record<string, number>;
+}
+
+export class ApiError extends Error {
+  constructor(public status: number, public code: string, public errors: SchemaError[] = []) {
+    super(code);
+  }
+}
+
+const csrf = () => document.querySelector<HTMLMetaElement>('meta[name="synapse-csrf"]')?.content ?? "";
+
+export async function api<T>(method: string, path: string, body?: unknown, raw?: Blob): Promise<T> {
+  const headers: Record<string, string> = { "x-csrf": csrf() };
+  if (body !== undefined) headers["content-type"] = "application/json";
+  if (raw) headers["content-type"] = raw.type;
+  let r: Response;
+  try {
+    r = await fetch(path, {
+      method,
+      headers,
+      body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined),
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiError(0, "offline");
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new ApiError(r.status, (data as { code?: string }).code ?? "error", (data as { errors?: SchemaError[] }).errors ?? []);
+  return data as T;
+}
+
+export const load = () => api<Bundle>("GET", "/_admin/pages");
+export const savePage = (id: string, b: { rev: number; draft: PageDraft; title?: I18n; slug?: string }) =>
+  api<{ id: string; rev: number; slug: string; title: I18n; draft_at: string }>("PUT", `/_admin/pages/${id}`, b);
+export const addPage = (b: { site_rev: number; kind: string; slug: string; title: I18n; draft?: PageDraft }) =>
+  api<PageRow & { site_rev: number }>("POST", "/_admin/pages", b);
+export const deletePage = (id: string, siteRev: number) => api<{ site_rev: number }>("DELETE", `/_admin/pages/${id}?site_rev=${siteRev}`);
+export const orderPages = (siteRev: number, ids: string[]) => api<{ site_rev: number }>("PUT", "/_admin/pages/order", { site_rev: siteRev, ids });
+export const saveTheme = (siteRev: number, theme: Theme) => api<{ site_rev: number; theme: Theme }>("PUT", "/_admin/theme", { site_rev: siteRev, theme });
+export const endSession = () => api<{ ok: boolean }>("POST", "/_admin/editor-session/end", {});
+export async function uploadImage(blob: Blob): Promise<MediaRow> {
+  const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size });
+  return api<MediaRow>("PUT", g.url, undefined, blob);
+}

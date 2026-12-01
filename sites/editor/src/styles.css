@@ -1,0 +1,70 @@
+/* Editor chrome. Every rule is scoped to .ed-* so the copy Puck puts into the canvas frame cannot touch the site. */
+:root { --ed-fg: #0f172a; --ed-muted: #475569; --ed-line: #cbd5e1; --ed-bg: #fff; --ed-soft: #f1f5f9; --ed-p: #0f766e; --ed-err: #b91c1c; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; }
+.ed-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ed-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 4px 12px; border: 1px solid var(--ed-line);
+  border-radius: 8px; background: var(--ed-bg); color: var(--ed-fg); font: inherit; font-size: 14px; cursor: pointer; }
+.ed-btn:hover { background: var(--ed-soft); }
+.ed-btn:focus-visible, .ed-seg button:focus-visible, .ed-input:focus-visible { outline: 2px solid var(--ed-p); outline-offset: 1px; }
+.ed-btn.primary { background: var(--ed-p); border-color: var(--ed-p); color: #fff; }
+.ed-btn.ghost { border-color: transparent; background: transparent; }
+.ed-btn.danger { color: var(--ed-err); border-color: #fecaca; }
+.ed-btn[disabled] { opacity: .5; cursor: default; }
+.ed-seg { display: inline-flex; border: 1px solid var(--ed-line); border-radius: 8px; overflow: hidden; }
+.ed-seg button { border: 0; background: var(--ed-bg); padding: 4px 10px; min-height: 30px; font: inherit; font-size: 13px; cursor: pointer; color: var(--ed-fg); }
+.ed-seg button + button { border-inline-start: 1px solid var(--ed-line); }
+.ed-seg button.on { background: var(--ed-p); color: #fff; }
+.ed-input { box-sizing: border-box; width: 100%; min-height: 34px; padding: 6px 8px; border: 1px solid var(--ed-line); border-radius: 6px;
+  font: inherit; font-size: 14px; background: var(--ed-bg); color: var(--ed-fg); }
+textarea.ed-input { resize: vertical; line-height: 1.6; }
+.ed-input.is-bad { border-color: var(--ed-err); background: #fef2f2; }
+.ed-input::placeholder { color: #94a3b8; font-style: italic; }
+.ed-pagepick { width: auto; max-width: 180px; }
+.ed-field { display: grid; gap: 4px; }
+.ed-meta { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--ed-muted); }
+.ed-over { color: var(--ed-err); font-weight: 700; }
+.ed-err { color: var(--ed-err); font-size: 12.5px; font-weight: 600; }
+.ed-hint { font-size: 12.5px; color: var(--ed-muted); margin: 0; }
+.ed-row { display: flex; gap: 6px; align-items: center; }
+.ed-row.wrap { flex-wrap: wrap; }
+.ed-inline { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.ed-inline > span { white-space: nowrap; color: var(--ed-muted); }
+.ed-checks { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; border: 1px solid var(--ed-line); border-radius: 6px; }
+.ed-checks li { padding: 4px 8px; font-size: 13px; }
+.ed-checks li + li { border-top: 1px solid var(--ed-soft); }
+.ed-thumb { display: block; width: 100%; max-height: 140px; object-fit: cover; border-radius: 6px; border: 1px solid var(--ed-line); }
+.ed-media { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--ed-line); border-radius: 8px; background: var(--ed-soft); }
+.ed-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ed-grid button { padding: 0; border: 2px solid transparent; border-radius: 6px; background: none; cursor: pointer; }
+.ed-grid button.on { border-color: var(--ed-p); }
+.ed-grid img { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; }
+.ed-save { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; font: inherit; font-size: 13px; color: var(--ed-muted); padding: 4px 6px; }
+.ed-save .dot { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; }
+.ed-save.is-saving .dot, .ed-save.is-dirty .dot { background: #f59e0b; }
+.ed-save.is-failed, .ed-save.is-invalid { color: var(--ed-err); font-weight: 600; }
+.ed-save.is-failed { cursor: pointer; text-decoration: underline; }
+.ed-save.is-failed .dot, .ed-save.is-invalid .dot { background: var(--ed-err); }
+.ed-dialog { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .45); }
+.ed-dialog-card { width: min(720px, 100%); max-height: calc(100vh - 32px); overflow: auto; padding: 18px; border-radius: 14px; background: var(--ed-bg); color: var(--ed-fg);
+  box-shadow: 0 24px 64px -24px rgba(2, 6, 23, .5); display: grid; gap: 12px; }
+.ed-dialog-card.narrow { width: min(460px, 100%); }
+.ed-dialog-card h2 { margin: 0; font-size: 18px; }
+.ed-dialog-head { display: flex; justify-content: space-between; align-items: center; }
+.ed-pages { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ed-page { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--ed-line); border-radius: 10px; }
+.ed-page-head { display: flex; gap: 8px; align-items: center; }
+.ed-tag { font-size: 12px; padding: 1px 8px; border-radius: 999px; background: var(--ed-soft); color: var(--ed-muted); }
+.ed-add { display: grid; gap: 8px; padding: 10px; border-radius: 10px; background: var(--ed-soft); }
+.ed-theme { display: flex; flex-wrap: wrap; gap: 6px; border: 0; padding: 0; margin: 0; }
+.ed-theme legend { font-weight: 600; margin-bottom: 6px; }
+.ed-theme button { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; border: 1px solid var(--ed-line); border-radius: 8px; background: var(--ed-bg); font: inherit; font-size: 13px; cursor: pointer; }
+.ed-theme button.on { border-color: var(--ed-p); box-shadow: inset 0 0 0 1px var(--ed-p); }
+.ed-swatch { width: 14px; height: 14px; border-radius: 50%; }
+.ed-preview { position: fixed; inset: 0; z-index: 900; display: grid; grid-template-rows: auto 1fr; background: #e2e8f0; }
+.ed-preview-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 8px 12px; background: var(--ed-bg); border-bottom: 1px solid var(--ed-line); }
+.ed-preview-stage { overflow: auto; padding: 16px; display: flex; justify-content: center; }
+.ed-preview-box { resize: horizontal; overflow: hidden; min-width: 320px; max-width: 100%; height: calc(100vh - 90px); background: #fff;
+  border: 1px solid var(--ed-line); border-radius: 10px; box-shadow: 0 12px 32px -16px rgba(2, 6, 23, .35); }
+.ed-preview-box iframe { width: 100%; height: 100%; border: 0; display: block; }
+.ed-ended { display: grid; place-items: center; min-height: 100vh; padding: 16px; font-size: 16px; color: var(--ed-fg); text-align: center; }
+@media (max-width: 720px) { .ed-actions { gap: 4px; } .ed-pagepick { max-width: 120px; } }

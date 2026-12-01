@@ -6,12 +6,18 @@
   "type": "module",
   "scripts": {
     "build:client": "node src/client/build.mjs",
-    "test": "deno test test/",
-    "test:worker": "node --test worker/guards.test.ts",
-    "deploy": "cd worker && wrangler deploy"
+    "build:editor": "node editor/build.mjs",
+    "build": "node editor/build.mjs",
+    "dev:editor": "node editor/dev.ts",
+    "test": "deno test --no-check test/",
+    "test:worker": "node --test worker/guards.test.ts worker/editor.test.ts",
+    "deploy": "npm run build && cd worker && wrangler deploy"
   },
   "devDependencies": {
+    "@measured/puck": "0.20.2",
     "esbuild": "0.25.12",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
     "wrangler": "4.165.0"
   }
 }

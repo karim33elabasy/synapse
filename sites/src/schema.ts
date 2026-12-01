@@ -16,11 +16,14 @@ export type Field =
   | { k: "items"; max: number }
   | { k: "date" }
   | { k: "consent" }
+  /** A media path of this site (`/media/<32 hex>.<webp|jpg|png>`), uploaded through the editor (R2 `media/<site>/…`). */
+  | { k: "image" }
   | { k: "list"; max: number; of: Record<string, Field> };
 
 const text = (max: number, multiline = false): Field => ({ k: "text", max, multiline });
 const bool: Field = { k: "bool" };
 const items = (max: number): Field => ({ k: "items", max });
+const image: Field = { k: "image" };
 
 export interface SectionSpec {
   version: number;
@@ -36,6 +39,7 @@ export const LIBRARY: Record<string, SectionSpec> = {
       subtitle: text(200, true),
       button: { k: "enum", values: ["form", "whatsapp", "call"] },
       button_label: text(30),
+      image,
     },
   },
   text: { version: 1, fields: { title: text(80), body: text(1200, true) } },
@@ -71,7 +75,22 @@ export const LIBRARY: Record<string, SectionSpec> = {
   whatsapp: { version: 1, fields: { title: text(80), label: text(30), text: text(160) } },
   contact: { version: 1, fields: { title: text(80), call: bool, directions: bool } },
   footer: { version: 1, fields: { text: text(160, true) } },
+  // Phase 2 (T040): pictures of the place and the work. No faces of patients: testimonials and before / after
+  // (which need a recorded consent) are separate types, not this one.
+  gallery: {
+    version: 1,
+    fields: {
+      title: text(80),
+      intro: text(200, true),
+      images: { k: "list", max: 12, of: { src: image, alt: text(120) } },
+    },
+  },
 };
+
+/** Path of an image uploaded to the site's media (`/media/<32 hex>.<ext>`). */
+export const MEDIA_PATH = /^\/media\/[0-9a-f]{32}\.(webp|jpg|png)$/;
+/** Slugs a page may not take (Worker routes, asset folders); language codes are refused as well. */
+export const RESERVED_SLUGS_LIST = ["assets", "media", "q", "_api", "_admin", "_preview", "_editor", "404", "robots.txt", "sitemap.xml"];
 
 const SECTION_ID = /^[a-z0-9]{1,12}$/;
 const ITEM_ID = /^[A-Za-z0-9_-]{1,64}$/;
@@ -80,7 +99,7 @@ const SUBDOMAIN = /^[a-z0-9]([a-z0-9-]{1,38})[a-z0-9]$/;
 const DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 const LANG = /^[a-z]{2,3}(-[A-Z]{2})?$/;
 /** Slugs that would hide a Worker route or an asset folder. */
-const RESERVED_SLUGS = new Set(["assets", "media", "q", "_api", "_admin", "_preview", "404", "robots.txt", "sitemap.xml"]);
+const RESERVED_SLUGS = new Set(RESERVED_SLUGS_LIST);
 // Control characters refused in text (tab and newline allowed only in multiline fields).
 const CTRL_ANY = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‪-‮⁦-⁩]/;
 const BREAKPOINTS = ["desktop", "tablet", "mobile"];
@@ -145,6 +164,9 @@ function checkField(v: unknown, f: Field, langs: string[], path: string, errs: S
       return;
     case "date":
       if (typeof v !== "string" || !DATE.test(v)) errs.push({ path, code: "bad_date" });
+      return;
+    case "image":
+      if (typeof v !== "string" || !MEDIA_PATH.test(v)) errs.push({ path, code: "bad_image" });
       return;
     case "consent":
       if (typeof v !== "string" || !Object.hasOwn(CONSENTS, v)) errs.push({ path, code: "unknown_consent" });

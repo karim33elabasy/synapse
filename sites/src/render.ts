@@ -87,6 +87,17 @@ function settingClasses(s: Section): string {
   return out.join(" ");
 }
 
+/** One section with its wrapper (`<section>` or the footer), or null when its renderer leaves it out. */
+function sectionHtml(s: Section, c: Ctx, anchor: string): string | null {
+  const r = RENDERERS[s.type];
+  if (!r) return null;
+  const inner = r(s, c, anchor);
+  if (inner == null) return null;
+  if (s.type === "footer") return `<footer class="${escAttr(("foot " + settingClasses(s)).trim())}">${inner}</footer>`;
+  const cls = `sec s-${s.type}${s.type === "hero" ? " hero" : ""} ${settingClasses(s)}`.trim();
+  return `<section id="${escAttr(anchor)}" class="${escAttr(cls)}">${inner}</section>`;
+}
+
 function cut(s: string, n: number): string {
   const one = s.replace(/\s+/g, " ").trim();
   const cps = [...one];
@@ -116,7 +127,7 @@ function anchors(page: Page): Map<string, string> {
   return out;
 }
 
-function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): string {
+function pageCtx(sh: Shared, page: Page, lang: Language, notFound: boolean) {
   const { site, data, def } = sh;
   const path = notFound ? "/" : pagePath(page.slug, lang.code, def);
   const abs = notFound; // the 404 page is served at any path: absolute links
@@ -160,6 +171,11 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
     formHref: (!formSec || notFound) && homeHasForm ? href("") + "#form" : null,
   };
 
+  return { c, ids, path, root, ui, href, home, data, site, def };
+}
+
+function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): string {
+  const { c, ids, path, root, ui, href, home, data, site, def } = pageCtx(sh, page, lang, notFound);
   // Sections (a renderer returning null leaves its block out).
   const mainParts: string[] = [];
   const footParts: string[] = [];
@@ -175,18 +191,15 @@ function renderPage(sh: Shared, page: Page, lang: Language, notFound = false): s
     if (foot) footParts.push(`<footer class="foot">${RENDERERS.footer(foot, c, "footer")}</footer>`);
   } else {
     for (const s of page.draft.sections) {
-      const r = RENDERERS[s.type];
-      if (!r) continue;
       const anchor = ids.get(s.id)!;
-      const inner = r(s, c, anchor);
-      if (inner == null) continue;
-      const cls = `sec s-${s.type}${s.type === "hero" ? " hero" : ""} ${settingClasses(s)}`.trim();
+      const out = sectionHtml(s, c, anchor);
+      if (out == null) continue;
       if (s.type === "footer") {
-        footParts.push(`<footer class="${escAttr(("foot " + settingClasses(s)).trim())}">${inner}</footer>`);
+        footParts.push(out);
         continue;
       }
       if (s.type === "form") hasForm = true;
-      mainParts.push(`<section id="${escAttr(anchor)}" class="${escAttr(cls)}">${inner}</section>`);
+      mainParts.push(out);
       if (NAV_TYPES.includes(s.type) && anchor === s.type) {
         const label = txt(c, s.content.title) || (s.type === "form" ? ui.book : "");
         if (label) nav.push({ href: "#" + anchor, label: cut(label, 28) });
@@ -274,26 +287,8 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
   const known = opts.languages ?? DEFAULT_LANGUAGES;
   const v = validateSite(siteIn, pagesIn, known);
   if (!v.ok) throw new InvalidSiteError(v.errors);
-  // Only what the renderer reads: the rows of `site_publish_begin` carry more columns.
-  const site = pickSite(siteIn);
-  const pages = pagesIn.map(pickPage);
-  const data = normaliseData(dataIn);
-  // A clinic without a usable name still gets a header and a title: its subdomain.
-  if (!Object.keys(data.clinic.name).length) data.clinic.name = { [siteIn.default_lang]: siteIn.subdomain };
-  const def = site.default_lang;
-  const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!);
-  const sub = site.subdomain;
-  const origin = (opts.origin && safeUrl(opts.origin)?.replace(/\/+$/, "")) || `https://${sub}.${opts.rootDomain ?? "bondxtech.com"}`;
-  const sh: Shared = {
-    site,
-    pages,
-    data,
-    langs,
-    def,
-    origin,
-    opts,
-    css: buildCss(resolveTheme(site.theme, data)),
-  };
+  const sh = shared(siteIn, pagesIn, dataIn, opts, known);
+  const { site, pages, langs, def, origin } = sh;
   const files: OutputFile[] = [];
   for (const lang of langs) {
     for (const page of pages) {
@@ -317,6 +312,79 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
   });
   files.push({ path: "sitemap.xml", type: CONTENT_TYPES.xml, body: sitemap(sh) });
   return files;
+}
+
+function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOptions, known: Language[]): Shared {
+  // Only what the renderer reads: the rows of `site_publish_begin` carry more columns.
+  const site = pickSite(siteIn);
+  const pages = pagesIn.map(pickPage);
+  const data = normaliseData(dataIn);
+  // A clinic without a usable name still gets a header and a title: its subdomain.
+  if (!Object.keys(data.clinic.name).length) data.clinic.name = { [siteIn.default_lang]: siteIn.subdomain };
+  const def = site.default_lang;
+  const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!);
+  const sub = site.subdomain;
+  const origin = (opts.origin && safeUrl(opts.origin)?.replace(/\/+$/, "")) || `https://${sub}.${opts.rootDomain ?? "bondxtech.com"}`;
+  const sh: Shared = {
+    site,
+    pages,
+    data,
+    langs,
+    def,
+    origin,
+    opts,
+    css: buildCss(resolveTheme(site.theme, data)),
+  };
+  return sh;
+}
+
+// ---------------------------------------------------------------------------------------------------- editor preview
+/**
+ * Editor preview (phase 2): the same section HTML the published page holds, without validating first (a draft being
+ * typed may be invalid for a moment; every text is still escaped). A section that throws or renders nothing gives
+ * `html: null`. `bodyClass`, `lang` and `dir` are what the page's `<body>` / `<html>` carry; `css` is `assets/site.css`.
+ */
+export interface SectionPreview {
+  css: string;
+  bodyClass: string;
+  lang: string;
+  dir: "rtl" | "ltr";
+  sections: { id: string; html: string | null }[];
+}
+
+function langsFor(site: Site, known: Language[]): Language[] {
+  const codes = [site.default_lang, ...(Array.isArray(site.extra_langs) ? site.extra_langs : [])];
+  const out = codes.map((code) => known.find((l) => l.code === code)).filter((l): l is Language => !!l);
+  return out.length ? out : known.slice(0, 1);
+}
+
+export function previewSections(siteIn: Site, pagesIn: Page[], dataIn: SiteData, slug: string, langCode: string,
+  opts: RenderOptions = {}): SectionPreview {
+  const known = opts.languages ?? DEFAULT_LANGUAGES;
+  const siteFixed = { ...siteIn, extra_langs: langsFor(siteIn, known).slice(1).map((l) => l.code) };
+  const sh = shared(siteFixed, pagesIn, dataIn, { ...opts, preview: true }, langsFor(siteIn, known));
+  const page = sh.pages.find((p) => p.slug === slug) ?? sh.pages[0];
+  const lang = sh.langs.find((l) => l.code === langCode) ?? sh.langs[0];
+  const { c, ids } = pageCtx(sh, page, lang, false);
+  const sections = page.draft.sections.map((s) => {
+    try {
+      return { id: s.id, html: sectionHtml(s, c, ids.get(s.id)!) };
+    } catch {
+      return { id: s.id, html: null };
+    }
+  });
+  return { css: sh.css, bodyClass: `st-${c.theme.style} k-${page.kind}`, lang: lang.code, dir: lang.dir, sections };
+}
+
+/** One whole page as the visitor gets it (header, menu, dock), for the editor's preview frame. Not validated. */
+export function previewPage(siteIn: Site, pagesIn: Page[], dataIn: SiteData, slug: string, langCode: string,
+  opts: RenderOptions = {}): { html: string; css: string } {
+  const known = opts.languages ?? DEFAULT_LANGUAGES;
+  const siteFixed = { ...siteIn, extra_langs: langsFor(siteIn, known).slice(1).map((l) => l.code) };
+  const sh = shared(siteFixed, pagesIn, dataIn, { ...opts, preview: true }, langsFor(siteIn, known));
+  const page = sh.pages.find((p) => p.slug === slug) ?? sh.pages[0];
+  const lang = sh.langs.find((l) => l.code === langCode) ?? sh.langs[0];
+  return { html: renderPage(sh, page, lang), css: sh.css };
 }
 
 function sitemap(sh: Shared): string {
