@@ -58,7 +58,7 @@ class Clash {
 abstract class ClashFinder {
   static List<Clash> of(List<AppointmentEntity> day) {
     final List<AppointmentEntity> live = day
-        .where((AppointmentEntity a) => a.status.isLive && a.startsMin != null && a.endsMin != null)
+        .where((AppointmentEntity a) => a.takesPlace && a.startsMin != null && a.endsMin != null)
         .toList();
     final List<Clash> out = <Clash>[];
     for (int i = 0; i < live.length; i++) {

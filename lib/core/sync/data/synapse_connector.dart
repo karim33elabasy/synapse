@@ -3,12 +3,14 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/db/cols/ad_cols.dart';
+import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
 import 'package:synapse/core/db/cols/growth_report_cols.dart';
+import 'package:synapse/core/db/request_hold.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/sync/data/issue_replayer.dart';
 import 'package:synapse/core/sync/data/server_time_service.dart';
@@ -91,20 +93,45 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           if (e.opData?[ContactMergesCols.mergedId] case final String id) id,
         },
     };
-    final bool grows = entries.any(
+    // A website request answered on the Desk (specs/024 FR-034a): the task closed as booked or declined is
+    // sent; the server settles the hold itself, so the local echo (`RequestHold`) is not.
+    final bool settles = entries.any(
       (CrudEntry e) =>
-          e.op == UpdateType.put &&
-          (e.table == Tables.appointments || e.table == Tables.queueTickets),
+          e.table == Tables.flowTasks &&
+          e.op == UpdateType.patch &&
+          e.opData?[FlowTasksCols.status] == 'done' &&
+          (e.opData?[FlowTasksCols.outcome] == 'booked' ||
+              e.opData?[FlowTasksCols.outcome] == 'declined'),
     );
+    final bool grows =
+        settles ||
+        entries.any(
+          (CrudEntry e) =>
+              e.op == UpdateType.put &&
+              (e.table == Tables.appointments || e.table == Tables.queueTickets),
+        );
     if (folded.isEmpty && !grows) {
       return entries;
     }
     return <CrudEntry>[
       for (final CrudEntry e in entries)
         if (!(e.table == Tables.contacts && e.op == UpdateType.patch && folded.contains(e.id)) &&
-            !(grows && _isLeadGrowth(e)))
+            !(grows && _isLeadGrowth(e)) &&
+            !(settles && _isHoldEcho(e)))
           e,
     ];
+  }
+
+  /// The local echo of the server's hold settle: an appointment patch that only moves a request to booked or
+  /// cancelled (`RequestHold.echoKeys`).
+  static bool _isHoldEcho(CrudEntry e) {
+    if (e.table != Tables.appointments || e.op != UpdateType.patch) {
+      return false;
+    }
+    final Map<String, dynamic> d = e.opData ?? const <String, dynamic>{};
+    final Object? status = d[AppointmentsCols.status];
+    return (status == 'booked' || status == 'cancelled') &&
+        d.keys.every((String k) => RequestHold.echoKeys.contains(k) || _stampKeys.contains(k));
   }
 
   static const Set<String> _stampKeys = <String>{'updated_at', 'updated_by', 'device_id'};

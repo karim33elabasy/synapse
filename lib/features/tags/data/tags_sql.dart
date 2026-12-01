@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
@@ -172,7 +173,7 @@ abstract final class ComputedTagSql {
     "AND vs.$_del IS NULL AND sv.$_del IS NULL AND sv.${VisitItemsCols.kind} = 'service' "
     'AND datetime(vs.${VisitsCols.visitedAt}) >= datetime(?) '
     'AND NOT EXISTS (SELECT 1 FROM ${Tables.appointments} sa WHERE sa.${AppointmentsCols.contactId} = $c.$_id '
-    "AND sa.$_del IS NULL AND sa.${AppointmentsCols.status} NOT IN ('cancelled', 'no_show') "
+    'AND sa.$_del IS NULL AND sa.${AppointmentsCols.status} NOT IN (${ApptStates.notLive}) '
     'AND (sa.${AppointmentsCols.date} > date(vs.${VisitsCols.visitedAt}) '
     'OR datetime(sa.${CommonCols.createdAt}) > datetime(vs.${VisitsCols.visitedAt})))) '
     'AND NOT ${_inFlow(c, null)}',

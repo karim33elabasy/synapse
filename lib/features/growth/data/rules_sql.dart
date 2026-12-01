@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 
 /// The local queries of the ten suggestions (specs/019 T036, research R20): the facts each rule of
@@ -32,7 +33,8 @@ abstract final class SuggestionsSql {
   /// Rule 3: appointments due from `?1` to `?2` (clinic dates; cancellations left out) and their no-shows.
   static const String due =
       "SELECT COUNT(*) AS due, COALESCE(SUM(CASE WHEN status = 'no_show' THEN 1 ELSE 0 END), 0) AS ns "
-      "FROM ${Tables.appointments} WHERE deleted_at IS NULL AND status <> 'cancelled' AND date >= ?1 AND date <= ?2";
+      "FROM ${Tables.appointments} WHERE deleted_at IS NULL AND status NOT IN ('cancelled', '${ApptStates.requested}') "
+      'AND date >= ?1 AND date <= ?2';
 
   /// Rule 4: hot people Ready at least `?2` hours ago with no appointment made since, no outbound message and no
   /// call done in those hours, and no open call task of this suggestion.
@@ -41,7 +43,7 @@ abstract final class SuggestionsSql {
       "WHERE $_live AND c.temperature = 'hot' AND c.ready_at IS NOT NULL "
       'AND julianday(c.ready_at) <= julianday(?1) - ?2 / 24.0 '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = c.id AND a.deleted_at IS NULL '
-      'AND julianday(a.created_at) >= julianday(c.ready_at) AND julianday(a.created_at) < julianday(?1)) '
+      'AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(c.ready_at) AND julianday(a.created_at) < julianday(?1)) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.conversations} cv JOIN ${Tables.messages} m ON m.conversation_id = cv.id '
       "WHERE cv.contact_id = c.id AND m.direction = 'out' AND m.deleted_at IS NULL "
       'AND julianday(m.occurred_at) >= julianday(?1) - ?2 / 24.0 AND julianday(m.occurred_at) < julianday(?1)) '
@@ -60,7 +62,7 @@ abstract final class SuggestionsSql {
       "AND fr.status NOT IN ('goal', 'merged') AND julianday(fr.reached_at) <= julianday(?1) - ?2 "
       'AND julianday(fr.entered_at) >= julianday(?1) - ?3 AND $_live '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = fr.contact_id AND a.deleted_at IS NULL '
-      'AND julianday(a.created_at) >= julianday(fr.entered_at) AND julianday(a.created_at) < julianday(?1)) '
+      'AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(fr.entered_at) AND julianday(a.created_at) < julianday(?1)) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.flowTasks} k WHERE k.contact_id = fr.contact_id AND k.deleted_at IS NULL '
       "AND k.status = 'open' AND k.suggestion_key = 'recall_not_booked') "
       'GROUP BY fr.contact_id ORDER BY reached, fr.contact_id';
@@ -74,7 +76,7 @@ abstract final class SuggestionsSql {
       "LEFT JOIN ${Tables.catalogItems} ci ON o.subject_kind = 'item' AND ci.id = o.subject_id "
       "WHERE o.deleted_at IS NULL AND o.stage = 'plan' AND julianday(o.stage_at) <= julianday(?1) - ?2 AND $_live "
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = o.contact_id AND a.deleted_at IS NULL '
-      'AND julianday(a.created_at) >= julianday(o.stage_at) AND julianday(a.created_at) < julianday(?1)) '
+      'AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(o.stage_at) AND julianday(a.created_at) < julianday(?1)) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.flowTasks} k WHERE k.contact_id = o.contact_id AND k.deleted_at IS NULL '
       "AND k.status = 'open' AND k.suggestion_key = 'plan_not_done')";
 
@@ -92,9 +94,9 @@ abstract final class SuggestionsSql {
       'GROUP BY vi.item_id, vi.kind, v.contact_id) '
       'SELECT r.item_id AS item_id, r.cid AS cid, r.phone AS phone, r.n AS n, r.last_jd AS last_jd, '
       '(SELECT MAX(a.date) FROM ${Tables.appointments} a WHERE a.contact_id = r.cid AND a.deleted_at IS NULL '
-      "AND a.status NOT IN ('cancelled', 'no_show')) AS last_booked_day, "
+      'AND a.status NOT IN (${ApptStates.notLive})) AS last_booked_day, '
       'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = r.cid AND a.deleted_at IS NULL '
-      "AND a.status NOT IN ('cancelled', 'no_show') AND julianday(a.created_at) > r.last_jd) AS booked_after, "
+      'AND a.status NOT IN (${ApptStates.notLive}) AND julianday(a.created_at) > r.last_jd) AS booked_after, '
       'EXISTS (SELECT 1 FROM ${Tables.flowRuns} fr WHERE fr.contact_id = r.cid '
       "AND fr.status IN ('active', 'waiting') AND COALESCE(fr.is_test, 0) = 0) AS live_run, "
       '(SELECT ci.name FROM ${Tables.catalogItems} ci WHERE ci.id = r.item_id) AS name FROM rec r '
@@ -115,7 +117,8 @@ abstract final class SuggestionsSql {
       'FROM ${Tables.adTouches} t WHERE t.contact_id IS NOT NULL AND julianday(t.touched_at) < julianday(?1) '
       'GROUP BY t.contact_id) '
       'SELECT ft.ad AS ad, COUNT(*) AS n FROM ${Tables.appointments} ap JOIN ft ON ft.cid = ap.contact_id '
-      'WHERE ft.ad IS NOT NULL AND ap.deleted_at IS NULL AND julianday(ap.created_at) < julianday(?1) '
+      'WHERE ft.ad IS NOT NULL AND ap.deleted_at IS NULL AND ${ApptStates.isBookingAp} '
+      'AND julianday(ap.created_at) < julianday(?1) '
       'AND julianday(ap.created_at) >= julianday(?2) GROUP BY ft.ad';
 
   static const String adNames =

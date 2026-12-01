@@ -16,6 +16,12 @@ enum StoryStepKind {
   visitRecorded,
   cancelled,
   noShow,
+
+  /// A website request that held a place (specs/024 FR-034a), and how it was answered.
+  requested,
+  requestConfirmed,
+  requestDeclined,
+  requestExpired,
 }
 
 class StoryStep extends Equatable {

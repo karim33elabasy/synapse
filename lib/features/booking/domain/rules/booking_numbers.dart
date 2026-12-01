@@ -15,6 +15,7 @@ class ApptLite {
     this.isExtra = false,
     this.deletedAt,
     this.coveredForDoctorId,
+    this.holdCounts,
   });
 
   final String id;
@@ -38,10 +39,18 @@ class ApptLite {
   final bool isExtra;
   final DateTime? deletedAt;
 
+  /// How a website request's hold counts (`capacity` | `online_share` | `outside`); null reads as capacity.
+  final String? holdCounts;
+
   bool get isDeleted => deletedAt != null;
 
-  /// Cancelled and no-show bookings do not take a place in a period.
-  bool get isActive => !isDeleted && status != 'cancelled' && status != 'no_show';
+  /// Cancelled and no-show bookings do not take a place in a period; a website request does only when its
+  /// hold counts as a real place (specs/024 FR-034a).
+  bool get isActive =>
+      !isDeleted &&
+      status != 'cancelled' &&
+      status != 'no_show' &&
+      (status != 'requested' || holdCounts == null || holdCounts == 'capacity');
 }
 
 /// The next booking number for one (doctor, branch, date, period): 1 + the highest number used.

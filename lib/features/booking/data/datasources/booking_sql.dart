@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 
@@ -9,7 +10,7 @@ SELECT a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source
        a.ends, a.status, a.cancel_reason_code, a.cancel_reason_text, a.confirm_state, a.notes,
        a.device_id, a.booking_mode, a.period_id, a.booking_no, a.policy_snapshot, a.is_extra,
        a.extra_reason_code, a.extra_reason_text, a.extra_by, a.extra_approved_by, a.extra_approval_id,
-       a.covered_for_doctor_id, cf.name AS covered_for_name,
+       a.covered_for_doctor_id, cf.name AS covered_for_name, a.hold_counts, a.hold_expires_at,
        c.full_name AS patient_name, c.phone_e164 AS patient_phone,
        d.name AS doctor_name, i.name AS service_name
 FROM ${Tables.appointments} a
@@ -90,14 +91,14 @@ LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
   static const String followUpsBefore =
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
       "WHERE contact_id IN (${ContactRoot.ids}) AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
-      "AND status NOT IN ('cancelled', 'no_show') "
+      'AND status NOT IN (${ApptStates.notLive}) '
       'AND deleted_at IS NULL AND date >= ? AND date <= ? AND id <> ?';
 
   /// Follow-ups booked with the doctor since a day (they use up the free follow-ups of that visit).
   static const String followUpsSince =
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} '
       "WHERE contact_id IN (${ContactRoot.ids}) AND doctor_id = ? AND (kind = 'follow_up' OR follow_up_of IS NOT NULL) "
-      "AND status NOT IN ('cancelled', 'no_show') "
+      'AND status NOT IN (${ApptStates.notLive}) '
       'AND deleted_at IS NULL AND date >= ?';
 
   /// The follow-up levels for a doctor: the doctor's own rule, the specialty's and the clinic's.

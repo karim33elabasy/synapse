@@ -14,6 +14,8 @@ class AppointmentStoryDatasource {
   static const String _trigger =
       'SELECT (SELECT updated_at FROM ${Tables.appointments} WHERE id = ?1) AS a, '
       '(SELECT COUNT(*) FROM ${Tables.queueMoves} WHERE appointment_id = ?1) AS m, '
+      "(SELECT MAX(done_at) FROM ${Tables.flowTasks} WHERE kind = 'web_request' "
+      "AND json_extract(data, '\$.appointment_id') = ?1) AS w, "
       '(SELECT MAX(updated_at) FROM ${Tables.queueTickets} WHERE appointment_id = ?1) AS t, '
       '(SELECT COUNT(*) FROM ${Tables.visits} WHERE appointment_id = ?1) AS v, '
       '(SELECT COUNT(*) FROM ${Tables.payments} WHERE appointment_id = ?1 OR invoice_id IN '
@@ -28,6 +30,13 @@ class AppointmentStoryDatasource {
       'LEFT JOIN ${Tables.members} mb ON mb.id = a.created_by '
       'LEFT JOIN ${Tables.members} mc ON mc.id = a.confirm_by '
       'WHERE a.id = ?';
+
+  /// The `web_request` task of a website request (specs/024 FR-034a): who answered it and when.
+  static const String _request =
+      'SELECT t.outcome, t.outcome_note, t.done_at, m.display_name AS by_name FROM ${Tables.flowTasks} t '
+      'LEFT JOIN ${Tables.members} m ON m.id = t.done_by '
+      "WHERE t.kind = 'web_request' AND t.deleted_at IS NULL AND json_extract(t.data, '\$.appointment_id') = ? "
+      'ORDER BY t.done_at DESC LIMIT 1';
 
   static const String _moves =
       'SELECT q.id, q.action, q.at, q.reason_code, q.reason_text, q.undoes, m.display_name AS by_name '
@@ -87,15 +96,39 @@ class AppointmentStoryDatasource {
     final List<StoryStep> steps = <StoryStep>[];
     final String kind = (a['kind'] as String?) ?? 'new';
     final DateTime? created = _t(a['created_at']);
+    // A row that held a place for a website request carries `hold_counts` (specs/024 FR-034a).
+    final bool wasRequest = a['hold_counts'] != null;
     if (created != null && kind != 'walk_in') {
       steps.add(
         StoryStep(
-          kind: StoryStepKind.booked,
+          kind: wasRequest ? StoryStepKind.requested : StoryStepKind.booked,
           at: created,
-          by: a['booked_by'] as String?,
-          detail: a['source'] as String?,
+          by: wasRequest ? null : a['booked_by'] as String?,
+          detail: wasRequest ? null : a['source'] as String?,
         ),
       );
+    }
+    if (wasRequest) {
+      final String? reason = a['cancel_reason_code'] as String?;
+      final DbRow? t = await db.getOptional(_request, <Object?>[id]);
+      final DateTime? answered = _t(t?['done_at']);
+      if (reason == 'request_expired') {
+        final DateTime? at = _t(a['updated_at']);
+        if (at != null) {
+          steps.add(StoryStep(kind: StoryStepKind.requestExpired, at: at));
+        }
+      } else if (answered != null && (t?['outcome'] == 'booked' || t?['outcome'] == 'declined')) {
+        steps.add(
+          StoryStep(
+            kind: t!['outcome'] == 'booked'
+                ? StoryStepKind.requestConfirmed
+                : StoryStepKind.requestDeclined,
+            at: answered,
+            by: t['by_name'] as String?,
+            detail: t['outcome'] == 'declined' ? t['outcome_note'] as String? : null,
+          ),
+        );
+      }
     }
     final DateTime? confirmed = _t(a['confirm_at']);
     if (confirmed != null && a['confirm_state'] == 'confirmed') {
@@ -171,7 +204,12 @@ class AppointmentStoryDatasource {
         );
       }
     }
-    if (!steps.any((StoryStep s) => s.kind == StoryStepKind.cancelled) &&
+    if (!steps.any(
+          (StoryStep s) =>
+              s.kind == StoryStepKind.cancelled ||
+              s.kind == StoryStepKind.requestDeclined ||
+              s.kind == StoryStepKind.requestExpired,
+        ) &&
         a['status'] == 'cancelled') {
       final DateTime? at = _t(a['updated_at']);
       if (at != null) {

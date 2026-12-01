@@ -17,11 +17,7 @@ List<GuideLateDoctor> lateDoctorsOf(DeskSnapshot s, {required int lateAfterMin})
     int? first;
     for (final AppointmentEntity a in s.appts) {
       final int? start = a.startsMin;
-      if (a.doctorId == d.id &&
-          start != null &&
-          a.status != AppointmentStatus.cancelled &&
-          a.status != AppointmentStatus.noShow &&
-          (first == null || start < first)) {
+      if (a.doctorId == d.id && start != null && a.isBooking && (first == null || start < first)) {
         first = start;
       }
     }

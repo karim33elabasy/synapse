@@ -1123,6 +1123,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchDoctorPeriodsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RescheduleAppointmentUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => CancelAppointmentUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => AnswerRequestUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MarkNoShowUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => RecordConfirmCallUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchDayCalendarUsecase(repo: getIt()));

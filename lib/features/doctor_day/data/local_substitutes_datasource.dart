@@ -1,4 +1,5 @@
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/doctor_day/data/models/absence_model.dart';
@@ -38,7 +39,7 @@ class LocalSubstitutesDatasource {
       'FROM ${Tables.doctorDayStatus} WHERE date = ? AND deleted_at IS NULL';
   static const String _load =
       'SELECT doctor_id, starts, period_id FROM ${Tables.appointments} '
-      "WHERE date = ? AND branch_id = ? AND deleted_at IS NULL AND status NOT IN ('cancelled', 'no_show')";
+      'WHERE date = ? AND branch_id = ? AND deleted_at IS NULL AND ${ApptStates.takesPlaceBare}';
 
   /// Who can cover each of [rows] (by appointment id), best first.
   Future<Map<String, SubstituteRanking>> rank(AbsenceEntity absence, List<AffectedRow> rows) async {

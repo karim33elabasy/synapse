@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/ad_cols.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
@@ -67,7 +68,8 @@ abstract final class AdReportSql {
       "AND m.${PaymentsCols.kind} IN ('payment', 'deposit') "
       'AND julianday(m.${PaymentsCols.paidAt}) < julianday(p.anchor)))) AS was_known, '
       'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.${AppointmentsCols.contactId} = p.cid '
-      'AND a.$_del IS NULL AND julianday(a.${CommonCols.createdAt}) >= julianday(p.anchor)) AS booked, '
+      'AND a.$_del IS NULL AND ${ApptStates.isBookingA} '
+      'AND julianday(a.${CommonCols.createdAt}) >= julianday(p.anchor)) AS booked, '
       'EXISTS (SELECT 1 FROM ${Tables.queueTickets} q WHERE q.${QueueTicketsCols.contactId} = p.cid '
       'AND q.$_del IS NULL AND julianday(q.${CommonCols.createdAt}) >= julianday(p.anchor)) AS came, '
       '(SELECT COALESCE(SUM(x.${PaymentsCols.amountMinor}), 0) FROM ${Tables.payments} x '

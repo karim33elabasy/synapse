@@ -94,6 +94,12 @@ class BookingRepoImpl with RepoExecutor implements BookingRepo {
   });
 
   @override
+  Future<Either<Failure, Unit>> answerRequest(AnswerRequestParams params) => execute(() async {
+    await datasource.answerRequest(params);
+    return unit;
+  });
+
+  @override
   Future<Either<Failure, Unit>> markNoShow(List<AppointmentEntity> appointments) =>
       execute(() async {
         await datasource.markNoShow(appointments);

@@ -243,7 +243,7 @@ class BookState extends Equatable {
   List<AppointmentEntity> get doctorDayLive {
     final List<AppointmentEntity> list = <AppointmentEntity>[
       for (final AppointmentEntity a in doctorDay)
-        if (a.status.isLive) a,
+        if (a.takesPlace) a,
     ];
     int key(AppointmentEntity a) => a.startsMin ?? (1 << 20) + (a.bookingNo ?? 0);
     return list..sort((AppointmentEntity a, AppointmentEntity b) => key(a).compareTo(key(b)));
@@ -1084,7 +1084,7 @@ class BookCubit extends Cubit<BookState> {
                     (chosenDay == null
                         ? null
                         : chosenDay.appointments
-                                  .where((AppointmentEntity a) => a.status.isLive && !a.isWalkIn)
+                                  .where((AppointmentEntity a) => a.takesPlace && !a.isWalkIn)
                                   .length +
                               1),
                 savedId: o.id,
@@ -1112,11 +1112,35 @@ class BookCubit extends Cubit<BookState> {
 
 /// One patient's appointments, live (the patient profile section).
 class PatientAppointmentsCubit extends StreamCubit<List<AppointmentEntity>> {
-  PatientAppointmentsCubit({required this.watchPatientAppointmentsUsecase});
+  PatientAppointmentsCubit({
+    required this.watchPatientAppointmentsUsecase,
+    this.member,
+    this.answerRequestUsecase,
+  });
 
   final WatchPatientAppointmentsUsecase watchPatientAppointmentsUsecase;
+  final CurrentMember? member;
+
+  /// Confirm / Decline on a website request that holds a place (specs/024 FR-034a); null hides them.
+  final AnswerRequestUsecase? answerRequestUsecase;
 
   void watch(String contactId) => listenTo(watchPatientAppointmentsUsecase(params: contactId));
+
+  /// Confirm (it becomes a booking) or Decline (with [reason]) a website request. Null when done, else why not.
+  Future<Failure?> answerRequest(
+    AppointmentEntity a, {
+    required bool confirm,
+    String? reason,
+  }) async {
+    final AnswerRequestUsecase? u = answerRequestUsecase;
+    if (u == null) {
+      return const NotAllowedFailure();
+    }
+    final Either<Failure, Unit> r = await u(
+      params: AnswerRequestParams(member: member, appointment: a, confirm: confirm, reason: reason),
+    );
+    return r.fold((Failure f) => f, (_) => null);
+  }
 }
 
 /// One appointment's story for the details sheet (review A item 22).

@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/ad_cols.dart';
 import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
@@ -47,7 +48,8 @@ abstract final class EarnedSql {
       '(SELECT v.${VisitsCols.visitedAt} FROM ${Tables.invoices} i JOIN ${Tables.visits} v ON v.$_id = i.${InvoicesCols.visitId} '
       'WHERE i.$_id = b.${PaymentsCols.invoiceId}), '
       '(SELECT a.$_created FROM ${Tables.appointments} a WHERE a.${AppointmentsCols.contactId} = b.${PaymentsCols.contactId} '
-      'AND a.$_del IS NULL AND ${_jd('a.$_created')} <= ${_jd('b.${PaymentsCols.paidAt}')} '
+      'AND a.$_del IS NULL AND ${ApptStates.isBookingA} '
+      'AND ${_jd('a.$_created')} <= ${_jd('b.${PaymentsCols.paidAt}')} '
       'ORDER BY ${_jd('a.$_created')} DESC LIMIT 1), '
       'b.${PaymentsCols.paidAt}) AS anchor, '
       'c.${ContactsCols.phoneE164} AS phone, t.${AdTouchesCols.adId} AS ad_id, t.${AdTouchesCols.sourceType} AS source_type, '

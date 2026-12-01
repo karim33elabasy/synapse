@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 
 /// The reports' SQL over the local tables (specs/015 R8). A money row's day is its cash day's date,
@@ -95,7 +96,8 @@ abstract class ReportsSql {
 
   static const String appointments =
       'SELECT a.date, a.starts, a.status, a.doctor_id, a.branch_id FROM ${Tables.appointments} a '
-      'WHERE a.deleted_at IS NULL AND a.date BETWEEN ? AND ?';
+      // A website request (specs/024) is not a booking until confirmed; a declined or expired one never was.
+      'WHERE a.deleted_at IS NULL AND ${ApptStates.isBookingA} AND a.date BETWEEN ? AND ?';
 
   static const String serviceLines =
       'SELECT l.qty, l.total_minor, l.item_id, ci.department_id AS category_id, l.doctor_id '

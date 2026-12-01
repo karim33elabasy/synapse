@@ -56,7 +56,7 @@ abstract class FreeTimes {
       final int end = start + p.lengthMin;
       final List<(int, int)> taken = <(int, int)>[
         for (final AppointmentEntity a in booked)
-          if (a.status.isLive && a.startsMin != null && a.endsMin != null)
+          if (a.takesPlace && a.startsMin != null && a.endsMin != null)
             _unwrap(a.startsMin!, a.endsMin!, p),
       ];
       final int used = taken.where(((int, int) t) => t.$1 >= start && t.$1 < end).length;
@@ -116,7 +116,7 @@ abstract class FreeTimes {
     String? exceptId,
   }) {
     for (final AppointmentEntity a in booked) {
-      if (a.id == exceptId || !a.status.isLive || a.startsMin == null || a.endsMin == null) {
+      if (a.id == exceptId || !a.takesPlace || a.startsMin == null || a.endsMin == null) {
         continue;
       }
       final (int s, int e) = _unwrap(a.startsMin!, a.endsMin!, p);
@@ -132,7 +132,7 @@ abstract class FreeTimes {
     final int start = p.startsMin;
     final int end = start + p.lengthMin;
     return booked.where((AppointmentEntity a) {
-      if (!a.status.isLive || a.startsMin == null || a.endsMin == null) {
+      if (!a.takesPlace || a.startsMin == null || a.endsMin == null) {
         return false;
       }
       final (int s, _) = _unwrap(a.startsMin!, a.endsMin!, p);

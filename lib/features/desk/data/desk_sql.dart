@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
 
@@ -37,7 +38,9 @@ LEFT JOIN ${Tables.doctorPeriods} p ON p.id = a.period_id
 LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id
 LEFT JOIN ${Tables.doctors} d ON d.id = a.doctor_id
 LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
-WHERE a.branch_id = ? AND a.date IN (?, ?) AND a.status NOT IN ('cancelled') AND a.deleted_at IS NULL
+-- A website request (status `requested`) is not a booking: the Desk shows it as its request line (specs/024).
+WHERE a.branch_id = ? AND a.date IN (?, ?) AND a.status NOT IN ('cancelled', '${ApptStates.requested}')
+  AND a.deleted_at IS NULL
 ORDER BY a.date, COALESCE(a.starts, p.starts), a.booking_no
 ''';
 
@@ -84,7 +87,7 @@ ORDER BY t.done_at
   static const String needsCompletion =
       'SELECT id FROM ${Tables.contacts} WHERE needs_completion = 1 AND deleted_at IS NULL';
 
-  /// Bookings a reminder call may be due for, between two days (cancelled and no-shows left out).
+  /// Bookings a reminder call may be due for, between two days (cancelled, no-shows and website requests left out).
   static const String reminderAppointments =
       '''
 SELECT a.id, a.branch_id, a.doctor_id, a.contact_id, a.item_id, a.kind, a.source, a.date, a.starts,
@@ -97,7 +100,7 @@ LEFT JOIN ${Tables.doctorPeriods} p ON p.id = a.period_id
 LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id
 LEFT JOIN ${Tables.doctors} d ON d.id = a.doctor_id
 LEFT JOIN ${Tables.catalogItems} i ON i.id = a.item_id
-WHERE a.branch_id = ? AND a.date BETWEEN ? AND ? AND a.status NOT IN ('cancelled', 'no_show')
+WHERE a.branch_id = ? AND a.date BETWEEN ? AND ? AND a.status NOT IN (${ApptStates.notLive})
   AND a.deleted_at IS NULL
 ORDER BY a.date, COALESCE(a.starts, p.starts)
 ''';

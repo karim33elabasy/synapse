@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/lead_growth.dart';
@@ -376,7 +377,7 @@ class LocalQueueDatasource {
     }
     final DbRow? n = await tx.getOptional(
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} WHERE doctor_id = ? AND branch_id = ? '
-      "AND date = ? AND status NOT IN ('cancelled', 'no_show') AND deleted_at IS NULL",
+      'AND date = ? AND ${ApptStates.takesPlaceBare} AND deleted_at IS NULL',
       <Object?>[doctorId, branchId, date],
     );
     switch (DayStatusRules.refuseNew(
@@ -477,7 +478,7 @@ class LocalQueueDatasource {
     final int inPeriod = booked
         .where(
           (AppointmentEntity a) =>
-              a.periodId == periodId && a.startsMin == null && !a.isWalkIn && a.status.isLive,
+              a.periodId == periodId && a.startsMin == null && !a.isWalkIn && a.takesPlace,
         )
         .length;
     return fixed + inPeriod;

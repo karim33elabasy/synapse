@@ -540,6 +540,25 @@ Booking, walk-ins, arrival and Record visit share these pure domain rules; a scr
 | `VisitCharges` | `features/booking/domain/rules/visit_charges.dart` | Services charged automatically besides the opening one (`visit_charge_rules`: specialty rules, a doctor's own or "off"; every visit / new visits / first visit). Used by arrival (one multi-line invoice) and Record visit. Prices stay with the price resolver. |
 | `TimeInput.parseSmart` | `core/utils/time_input.dart` | «7», «7م», «730», «٧ونص»: a bare hour is placed in the field's window (the doctor's hours) or `TimeInput.clinicHours` (`ClinicHoursWatcher`). |
 
+**A website request is not a booking (specs/024 FR-034a).** An appointment in status `requested` holds a place until
+reception confirms it (→ `booked`), declines it, or it expires (→ `cancelled`, `request_declined` /
+`request_expired`). One rule, the same on the server and on this PC:
+
+- **Takes a place** only when `hold_counts` is `capacity` (the default): free times, capacity, conflicts, the day and
+  period maximum count it (`AppointmentEntity.takesPlace`, `ApptLite.isActive`, SQL `ApptStates.takesPlace*`; server
+  `_appt_takes_place`). `online_share` holds count only against the online share (server, online booking);
+  `outside` holds against nothing.
+- **Is never a booking** (`AppointmentEntity.isBooking`, `ApptStates.isBooking*` / `notLive`; server
+  `_appt_is_booking`): not called, queued, reminded or confirmed as a booking; not in attendance, no-shows,
+  follow-ups, growth, AI rules, ads results, doctor pay or reports; it cannot arrive and it does not make a lead a
+  patient. A declined or expired request was never a booking either. Positive status lists (`IN ('booked',
+  'confirmed', …)`) leave it out by themselves; every negative list (`NOT IN ('cancelled', …)`) must say which side
+  it is on.
+- **Shows** on the calendar, the day grid and the patient's appointments as «طلب من الموقع · مستني تأكيد» with
+  Confirm / Decline (`appointments.manage`), and in the appointment's story. Both answers close the request's
+  `web_request` task (offline); the server settles the hold from it (`_site_hold_settle`, the only way out of
+  `requested`) and this PC echoes the change at once (`RequestHold`, not uploaded).
+
 ---
 
 ## 12. Errors and logging

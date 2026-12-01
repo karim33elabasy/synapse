@@ -7,6 +7,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/event_keys.dart';
+import 'package:synapse/core/db/request_hold.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/core/region/clinic_rules_repo_impl.dart';
@@ -373,6 +374,17 @@ class LocalDutiesDatasource {
         FlowTasksCols.doneBy: identity.memberId,
         FlowTasksCols.doneAt: clock.now().toUtc().toIso8601String(),
       });
+      // A website request that holds a place (specs/024 FR-034a): confirmed it is a booking, declined the
+      // place is free, at once on this PC (the server settles the hold from the task).
+      if (outcome == 'booked' || outcome == 'declined') {
+        await RequestHold.settleOfTask(
+          tx,
+          taskId: flowTaskId,
+          booked: outcome == 'booked',
+          reason: n.isEmpty ? null : n,
+          now: clock.now().toUtc(),
+        );
+      }
       return;
     }
     await tx.insertEvent(

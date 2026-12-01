@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/doctors/data/models/schedule_model.dart';
@@ -24,7 +25,9 @@ class LocalTodayDatasource {
       "SELECT a.id, a.contact_id, a.doctor_id, a.kind, a.booking_mode, a.starts, a.status, c.full_name AS patient_name, "
       'c.alert_kinds AS alert_kinds, d.name AS doctor_name FROM appointments a LEFT JOIN contacts c ON c.id = a.contact_id '
       'LEFT JOIN doctors d ON d.id = a.doctor_id '
-      "WHERE a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL AND a.status <> 'cancelled' "
+      // A website request (specs/024) is not a booking of the day: it is answered on the Desk.
+      "WHERE a.branch_id = ? AND a.date = ? AND a.deleted_at IS NULL "
+      "AND a.status NOT IN ('cancelled', '${ApptStates.requested}') "
       'ORDER BY (a.starts IS NULL), a.starts, c.full_name';
 
   static const String _tickets =

@@ -408,6 +408,8 @@ class _DayGridState extends State<DayGrid> {
               if (h > 40)
                 Text(
                   <String>[
+                    // A website request (specs/024): named on the block, not only by its colour.
+                    if (a.status.isRequest) BookingStrings.statusRequested.tr(),
                     ?a.serviceName,
                     if (clash) BookingStrings.clash.tr(),
                     if (late) BookingStrings.late.tr(),

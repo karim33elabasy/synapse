@@ -210,7 +210,7 @@ class NextFreePlacesUsecase extends MainUsecase<List<FreePlace>, NextPlacesParam
           ).first;
           for (final PeriodDay pd in r.getOrElse(() => const <PeriodDay>[])) {
             final int taken = pd.appointments
-                .where((AppointmentEntity a) => a.status.isLive && !a.isWalkIn)
+                .where((AppointmentEntity a) => a.takesPlace && !a.isWalkIn)
                 .length;
             final int? max = bs.periodMax;
             if (max != null && taken >= max) {
@@ -460,7 +460,7 @@ class ApplyAbsenceUsecase extends MainUsecase<List<AppliedChange>, ApplyAbsenceP
           continue;
         }
         final int taken = pd.appointments
-            .where((AppointmentEntity x) => x.status.isLive && !x.isWalkIn)
+            .where((AppointmentEntity x) => x.takesPlace && !x.isWalkIn)
             .length;
         final int? max = bs.periodMax;
         if (max == null || taken < max) {

@@ -57,12 +57,16 @@ abstract class PatientTimelineSql {
     }
     if (groups.contains(TimelineGroup.appointments)) {
       add(
-        "SELECT created_at AS at, id, 'appointments' AS grp, 'booked' AS type, branch_id, "
+        // A website request that held a place (specs/024 FR-034a) shows as a request, not as a booking.
+        "SELECT created_at AS at, id, 'appointments' AS grp, "
+        "CASE WHEN hold_counts IS NOT NULL THEN 'requested' ELSE 'booked' END AS type, branch_id, "
         'created_by AS actor_id, json_object(\'date\', date, \'starts\', starts) AS args '
         'FROM ${Tables.appointments} WHERE deleted_at IS NULL AND contact_id IN ($_ids)',
       );
       add(
-        "SELECT updated_at AS at, id || ':s', 'appointments' AS grp, status AS type, branch_id, "
+        "SELECT updated_at AS at, id || ':s', 'appointments' AS grp, "
+        "CASE WHEN cancel_reason_code IN ('request_declined', 'request_expired') THEN cancel_reason_code "
+        "ELSE status END AS type, branch_id, "
         'updated_by AS actor_id, json_object(\'date\', date) AS args '
         "FROM ${Tables.appointments} WHERE deleted_at IS NULL AND status IN ('cancelled', 'no_show') "
         'AND contact_id IN ($_ids)',

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -15,6 +17,7 @@ import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/presentation/book_sheet.dart';
@@ -22,10 +25,12 @@ import 'package:synapse/features/booking/presentation/booking_factory.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/past_visit_sheet.dart';
 import 'package:synapse/features/booking/presentation/widgets/appointment_details_sheet.dart';
+import 'package:synapse/features/booking/presentation/widgets/request_answer_buttons.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 
 String appointmentStatusLabel(AppointmentStatus s) => switch (s) {
+  AppointmentStatus.requested => BookingStrings.statusRequested,
   AppointmentStatus.booked => BookingStrings.statusBooked,
   AppointmentStatus.confirmed => BookingStrings.statusConfirmed,
   AppointmentStatus.arrived => BookingStrings.statusArrived,
@@ -35,7 +40,9 @@ String appointmentStatusLabel(AppointmentStatus s) => switch (s) {
   AppointmentStatus.cancelled => BookingStrings.statusCancelled,
 }.tr();
 
+/// A website request (specs/024) has its own colour: it holds a place but is not a booking yet.
 AppTone appointmentStatusTone(AppointmentStatus s) => switch (s) {
+  AppointmentStatus.requested => AppTone.primary,
   AppointmentStatus.booked => AppTone.neutral,
   AppointmentStatus.confirmed => AppTone.info,
   AppointmentStatus.arrived || AppointmentStatus.inRoom => AppTone.warning,
@@ -155,11 +162,48 @@ class PatientAppointmentsSection extends StatelessWidget {
               ),
             ),
       title: when,
-      subtitle: Text(who, style: context.type.caption),
+      subtitle: a.status.isRequest && (f?.canBook ?? false)
+          ? Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                Text(who, style: context.type.caption),
+                // A website request (specs/024 FR-034a): confirm makes it a booking, decline frees the place.
+                RequestAnswerButtons(
+                  appointment: a,
+                  onAnswer: ({required bool confirm, String? reason}) =>
+                      _answer(context, a, confirm: confirm, reason: reason),
+                ),
+              ],
+            )
+          : Text(who, style: context.type.caption),
       trailing: AppStatusChip(
         label: appointmentStatusLabel(a.status),
         tone: appointmentStatusTone(a.status),
       ),
+    );
+  }
+
+  Future<void> _answer(
+    BuildContext context,
+    AppointmentEntity a, {
+    required bool confirm,
+    String? reason,
+  }) async {
+    final Failure? f = await context.read<PatientAppointmentsCubit>().answerRequest(
+      a,
+      confirm: confirm,
+      reason: reason,
+    );
+    if (!context.mounted) {
+      return;
+    }
+    AppToast.show(
+      context,
+      message: f == null
+          ? (confirm ? BookingStrings.requestConfirmed : BookingStrings.requestDeclined).tr()
+          : f.text(context.locale.languageCode),
+      tone: f == null ? AppTone.success : AppTone.danger,
     );
   }
 }

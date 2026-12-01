@@ -112,6 +112,22 @@ class CancelParams {
   final String? reasonText;
 }
 
+/// Reception's answer to a website request that holds a place (specs/024 FR-034a): confirm makes it a
+/// booking; decline (with a reason of 3+ characters) frees the place and the person stays a lead.
+class AnswerRequestParams {
+  const AnswerRequestParams({
+    required this.member,
+    required this.appointment,
+    required this.confirm,
+    this.reason,
+  });
+
+  final CurrentMember? member;
+  final AppointmentEntity appointment;
+  final bool confirm;
+  final String? reason;
+}
+
 enum ConfirmOutcome { confirmed, noAnswer, cancelled }
 
 class ConfirmCallParams {

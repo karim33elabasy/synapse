@@ -392,7 +392,13 @@ abstract class AppRouter {
                         : null,
                     createPatientAppointmentsCubit:
                         getIt.isRegistered<WatchPatientAppointmentsUsecase>()
-                        ? () => PatientAppointmentsCubit(watchPatientAppointmentsUsecase: getIt())
+                        ? () => PatientAppointmentsCubit(
+                            watchPatientAppointmentsUsecase: getIt(),
+                            member: lock ? _currentMember(context) : null,
+                            answerRequestUsecase: getIt.isRegistered<AnswerRequestUsecase>()
+                                ? getIt()
+                                : null,
+                          )
                         : null,
                     createAppointmentStoryCubit: getIt.isRegistered<WatchAppointmentStoryUsecase>()
                         ? () => AppointmentStoryCubit(watchAppointmentStoryUsecase: getIt())
@@ -2158,6 +2164,7 @@ abstract class AppRouter {
     markNoShowUsecase: getIt(),
     recordConfirmCallUsecase: getIt(),
     arriveUsecase: getIt(),
+    answerRequestUsecase: getIt.isRegistered<AnswerRequestUsecase>() ? getIt() : null,
   );
 
   static QueueCubit _queueCubit(BuildContext context, bool lock) => QueueCubit(

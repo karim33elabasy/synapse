@@ -64,6 +64,9 @@ abstract class BookingRepo {
 
   Future<Either<Failure, Unit>> cancel(CancelParams params);
 
+  /// Confirms or declines a website request that holds a place (specs/024 FR-034a), offline too.
+  Future<Either<Failure, Unit>> answerRequest(AnswerRequestParams params);
+
   Future<Either<Failure, Unit>> markNoShow(List<AppointmentEntity> appointments);
 
   Future<Either<Failure, Unit>> recordConfirmCall(ConfirmCallParams params);

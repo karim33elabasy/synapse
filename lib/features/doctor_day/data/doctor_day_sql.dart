@@ -1,11 +1,13 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 
 /// The Today board's counts (specs/011, first slice).
 abstract class DoctorDaySql {
-  /// Each doctor's patients of a day at a branch, not cancelled (`[branchId, date]`).
+  /// Each doctor's places taken on a day at a branch: live bookings and website requests that hold a real
+  /// place (`[branchId, date]`, specs/024 FR-034a).
   static const String booked =
       'SELECT doctor_id, COUNT(*) AS n FROM ${Tables.appointments} '
-      "WHERE branch_id = ? AND date = ? AND status NOT IN ('cancelled', 'no_show') "
+      'WHERE branch_id = ? AND date = ? AND ${ApptStates.takesPlaceBare} '
       'AND deleted_at IS NULL GROUP BY doctor_id';
 
   /// Each doctor's queue of a day at a branch: how many wait and who is in the room

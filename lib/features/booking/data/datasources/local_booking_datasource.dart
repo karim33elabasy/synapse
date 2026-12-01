@@ -2,10 +2,13 @@ import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/lead_growth.dart';
+import 'package:synapse/core/db/request_hold.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
@@ -78,7 +81,7 @@ class LocalBookingDatasource {
           for (final PeriodEntity p in h.openOn(
             date,
             branchId: branchId,
-            liveCount: appts.where((AppointmentEntity a) => a.status.isLive).length,
+            liveCount: appts.where((AppointmentEntity a) => a.takesPlace).length,
           ))
             PeriodDay(
               period: p,
@@ -266,7 +269,7 @@ class LocalBookingDatasource {
     }
     final DbRow? n = await tx.getOptional(
       'SELECT COUNT(*) AS n FROM ${Tables.appointments} WHERE doctor_id = ? AND branch_id = ? '
-      "AND date = ? AND status NOT IN ('cancelled', 'no_show') AND deleted_at IS NULL",
+      'AND date = ? AND ${ApptStates.takesPlaceBare} AND deleted_at IS NULL',
       <Object?>[p.doctorId, p.branchId, day],
     );
     PeriodEntity? period;
@@ -604,6 +607,34 @@ class LocalBookingDatasource {
       typeKey: 'appointment_cancelled',
       data: <String, Object?>{'appointment_id': a.id, 'reason_code': p.reasonCode},
     );
+  }
+
+  /// Confirm or Decline on a website request that holds a place (specs/024 FR-034a): its `web_request` task is
+  /// closed as booked or declined (the server settles the hold from it) and the hold changes here at once.
+  Future<void> answerRequest(AnswerRequestParams p) {
+    return db.writeTransaction((DbTransaction tx) async {
+      final DbRow? task = await tx.getOptional(RequestHold.openTask, <Object?>[p.appointment.id]);
+      if (task == null) {
+        throw const Failure(errorMessage: 'not_held', messageKey: BookingStrings.requestNotHeld);
+      }
+      final String taskId = task['id']! as String;
+      final String n = (p.reason ?? '').trim();
+      final DateTime now = clock.now().toUtc();
+      await tx.update(Tables.flowTasks, taskId, <String, Object?>{
+        FlowTasksCols.status: 'done',
+        FlowTasksCols.outcome: p.confirm ? 'booked' : 'declined',
+        FlowTasksCols.outcomeNote: n.isEmpty ? null : n,
+        FlowTasksCols.doneBy: identity.memberId,
+        FlowTasksCols.doneAt: now.toIso8601String(),
+      });
+      await RequestHold.settleOfTask(
+        tx,
+        taskId: taskId,
+        booked: p.confirm,
+        reason: n.isEmpty ? null : n,
+        now: now,
+      );
+    });
   }
 
   /// Marks late appointments as "didn't come".

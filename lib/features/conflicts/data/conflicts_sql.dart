@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 
 abstract class ConflictsSql {
@@ -8,7 +9,7 @@ abstract class ConflictsSql {
 
   /// Bookings of the branch from a day on, reduced to what detection needs.
   static const String apptsFrom =
-      "SELECT id, doctor_id, covered_for_doctor_id, branch_id, date, status, period_id, booking_mode, "
+      "SELECT id, doctor_id, covered_for_doctor_id, branch_id, date, status, hold_counts, period_id, booking_mode, "
       "booking_no, contact_id, starts, ends, is_extra FROM ${Tables.appointments} "
       "WHERE branch_id = ? AND date >= ? AND deleted_at IS NULL";
 
@@ -34,5 +35,5 @@ abstract class ConflictsSql {
   static const String periodCount =
       "SELECT COUNT(*) AS n FROM ${Tables.appointments} WHERE COALESCE(covered_for_doctor_id, doctor_id) = ? "
       "AND branch_id = ? AND date = ? "
-      "AND period_id = ? AND deleted_at IS NULL AND status NOT IN ('cancelled','no_show')";
+      'AND period_id = ? AND deleted_at IS NULL AND ${ApptStates.takesPlaceBare}';
 }

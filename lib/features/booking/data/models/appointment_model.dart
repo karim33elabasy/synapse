@@ -46,6 +46,8 @@ abstract class AppointmentModel {
           : null,
       coveredForDoctorId: r[CoveredForCols.coveredForDoctorId] as String?,
       coveredForName: r['covered_for_name'] as String?,
+      holdCounts: HoldCounts.fromValue(r[AppointmentsCols.holdCounts]),
+      holdExpiresAt: r[AppointmentsCols.holdExpiresAt] as String?,
     );
   }
 

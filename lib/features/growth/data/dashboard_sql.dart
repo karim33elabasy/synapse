@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 
 /// The local queries of the Growth dashboard (specs/019 T021, research R11, R24): per-person facts read from the
@@ -46,7 +47,7 @@ abstract final class DashboardSql {
       'OR EXISTS (SELECT 1 FROM ${Tables.queueTickets} q WHERE q.contact_id = a.contact_id AND q.deleted_at IS NULL '
       'AND julianday(q.arrived_at) < julianday(a.created_at))) AS existing '
       'FROM ${Tables.appointments} a LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id '
-      'WHERE a.deleted_at IS NULL AND julianday(a.created_at) >= julianday(?1) '
+      'WHERE a.deleted_at IS NULL AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(?1) '
       'AND julianday(a.created_at) < julianday(?2)${_br(branch, 'a.branch_id')}';
 
   /// Each person's first arrival of the period, with whether anything (a visit, an arrived ticket) came before.
@@ -68,7 +69,7 @@ abstract final class DashboardSql {
       "COALESCE(r.report_group, 'care') AS report_group, r.reached_at IS NOT NULL AS reached, "
       'COALESCE(r.is_test, 0) AS is_test, c.phone_e164 AS phone, '
       '(SELECT a.created_at FROM ${Tables.appointments} a WHERE a.contact_id = r.contact_id AND a.deleted_at IS NULL '
-      'AND julianday(a.created_at) >= julianday(r.entered_at) ORDER BY julianday(a.created_at) LIMIT 1) AS booked_at '
+      'AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(r.entered_at) ORDER BY julianday(a.created_at) LIMIT 1) AS booked_at '
       'FROM ${Tables.flowRuns} r JOIN ${Tables.contacts} c ON c.id = r.contact_id '
       "WHERE r.report_group IN ('bring_back', 'next_treatment') AND julianday(r.entered_at) < julianday(?2) "
       'AND r.reached_at IS NOT NULL AND COALESCE(r.is_test, 0) = 0 '

@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/growth/data/dashboard_sql.dart';
 
@@ -12,7 +13,7 @@ abstract final class FunnelSql {
       'SELECT ld.cid AS cid, ld.phone AS phone, ld.kind AS kind, ld.ad_id AS ad_id, ld.source_type AS source_type, '
       'ld.at AS at, ld.campaign AS campaign, c.talked_at IS NOT NULL AS talked, c.ready_at IS NOT NULL AS ready, '
       '(SELECT a.created_at FROM ${Tables.appointments} a WHERE a.contact_id = ld.cid AND a.deleted_at IS NULL '
-      'AND julianday(a.created_at) >= julianday(ld.at) ORDER BY julianday(a.created_at) LIMIT 1) AS booked_at, '
+      'AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(ld.at) ORDER BY julianday(a.created_at) LIMIT 1) AS booked_at, '
       'EXISTS (SELECT 1 FROM ${Tables.queueTickets} q WHERE q.contact_id = ld.cid AND q.deleted_at IS NULL '
       'AND julianday(q.arrived_at) >= julianday(ld.at)) AS arrived, '
       '(SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p WHERE p.contact_id = ld.cid '
@@ -22,7 +23,7 @@ abstract final class FunnelSql {
       'FROM ${Tables.opportunities} o WHERE o.contact_id = ld.cid AND o.deleted_at IS NULL '
       "AND o.stage || '' = 'lost' ORDER BY julianday(o.stage_at) DESC, o.id LIMIT 1) AS lost, "
       '(SELECT MAX(julianday(a.created_at)) FROM ${Tables.appointments} a WHERE a.contact_id = ld.cid '
-      'AND a.deleted_at IS NULL) AS last_booked_j, '
+      'AND a.deleted_at IS NULL AND ${ApptStates.isBookingA}) AS last_booked_j, '
       "(c.temperature = 'not_interested' OR EXISTS (SELECT 1 FROM ${Tables.channelIdentities} ci "
       'WHERE ci.contact_id = ld.cid AND ci.deleted_at IS NULL '
       "AND ci.permission_source IN ('stop', 'not_interested'))) AS stopped, "

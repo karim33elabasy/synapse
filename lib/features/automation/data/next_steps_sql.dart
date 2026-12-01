@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
@@ -27,7 +28,7 @@ abstract final class NextStepsSql {
       'SELECT r.item_id AS item_id, r.kind AS kind, SUM(r.n) AS recorded, COUNT(*) AS patients, '
       'SUM(CASE WHEN EXISTS (SELECT 1 FROM ${Tables.appointments} a '
       'WHERE a.${AppointmentsCols.contactId} = r.contact_id AND a.$_del IS NULL '
-      "AND a.${AppointmentsCols.status} NOT IN ('cancelled', 'no_show') "
+      'AND a.${AppointmentsCols.status} NOT IN (${ApptStates.notLive}) '
       'AND (a.${AppointmentsCols.date} > substr(r.last_at, 1, 10) '
       'OR julianday(a.${CommonCols.createdAt}) > julianday(r.last_at))) '
       'OR EXISTS (SELECT 1 FROM ${Tables.flowRuns} fr WHERE fr.${FlowRunsCols.contactId} = r.contact_id '

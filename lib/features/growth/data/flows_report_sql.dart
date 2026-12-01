@@ -1,3 +1,4 @@
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
@@ -42,7 +43,8 @@ abstract final class FlowsReportSql {
       'SELECT fr.${FlowRunsCols.flowId} AS flow_id, c.${ContactsCols.phoneE164} AS phone, '
       'COALESCE(fr.${FlowRunsCols.isTest}, 0) AS is_test, '
       'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.contact_id = fr.${FlowRunsCols.contactId} '
-      'AND a.$_del IS NULL AND ${_jd('a.${CommonCols.createdAt}')} >= ${_jd('fr.${FlowRunsCols.enteredAt}')} '
+      'AND a.$_del IS NULL AND ${ApptStates.isBookingA} '
+      'AND ${_jd('a.${CommonCols.createdAt}')} >= ${_jd('fr.${FlowRunsCols.enteredAt}')} '
       'AND ${_jd('a.${CommonCols.createdAt}')} < ${_jd('fr.${FlowRunsCols.enteredAt}')} + ?5) AS booked, '
       'EXISTS (SELECT 1 FROM ${Tables.queueTickets} q WHERE q.contact_id = fr.${FlowRunsCols.contactId} '
       'AND q.$_del IS NULL AND ${_jd('q.arrived_at')} >= ${_jd('fr.${FlowRunsCols.enteredAt}')} '

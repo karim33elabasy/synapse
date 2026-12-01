@@ -155,6 +155,7 @@ class CalendarCubit extends Cubit<CalendarState> {
     required this.markNoShowUsecase,
     required this.recordConfirmCallUsecase,
     required this.arriveUsecase,
+    this.answerRequestUsecase,
   }) : super(const CalendarState());
 
   final String branchId;
@@ -173,6 +174,9 @@ class CalendarCubit extends Cubit<CalendarState> {
   final MarkNoShowUsecase markNoShowUsecase;
   final RecordConfirmCallUsecase recordConfirmCallUsecase;
   final ArriveUsecase arriveUsecase;
+
+  /// Confirm / Decline on a website request that holds a place (specs/024 FR-034a); null hides them.
+  final AnswerRequestUsecase? answerRequestUsecase;
 
   final List<StreamSubscription<dynamic>> _subs = <StreamSubscription<dynamic>>[];
   StreamSubscription<dynamic>? _day;
@@ -388,6 +392,24 @@ class CalendarCubit extends Cubit<CalendarState> {
       ),
     ),
   );
+
+  /// Confirm (it becomes a booking) or Decline (with [reason]; the place is freed) a website request.
+  Future<bool> answerRequest(AppointmentEntity a, {required bool confirm, String? reason}) {
+    final AnswerRequestUsecase? u = answerRequestUsecase;
+    if (u == null) {
+      return Future<bool>.value(false);
+    }
+    return _run<Unit>(
+      () => u(
+        params: AnswerRequestParams(
+          member: member,
+          appointment: a,
+          confirm: confirm,
+          reason: reason,
+        ),
+      ),
+    );
+  }
 
   Future<bool> noShow(List<AppointmentEntity> list) =>
       _run<Unit>(() => markNoShowUsecase(params: (member: member, appointments: list)));

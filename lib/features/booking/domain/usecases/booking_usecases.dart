@@ -126,7 +126,7 @@ class WatchFreeTimesUsecase extends StreamUsecase<List<FreeTime>, FreeTimesParam
               periods: hours.openOn(
                 params.day,
                 branchId: params.branchId,
-                liveCount: day.where((AppointmentEntity a) => a.status.isLive).length,
+                liveCount: day.where((AppointmentEntity a) => a.takesPlace).length,
               ),
               booked: day,
               minutes: params.minutes > 0 ? params.minutes : bs.defaultMinutes,
@@ -296,6 +296,29 @@ class RescheduleAppointmentUsecase extends MainUsecase<Unit, RescheduleParams> {
       return const Left<Failure, Unit>(NotAllowedFailure());
     }
     return repo.reschedule(params);
+  }
+}
+
+/// Confirm or Decline on a website request that holds a place (specs/024 FR-034a, `appointments.manage`).
+class AnswerRequestUsecase extends MainUsecase<Unit, AnswerRequestParams> {
+  const AnswerRequestUsecase({required this.repo});
+
+  final BookingRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required AnswerRequestParams params}) async {
+    if (!_canBook(params.member)) {
+      return const Left<Failure, Unit>(NotAllowedFailure());
+    }
+    if (params.appointment.status != AppointmentStatus.requested) {
+      return const Left<Failure, Unit>(
+        Failure(errorMessage: 'not_held', messageKey: BookingStrings.requestNotHeld),
+      );
+    }
+    if (!params.confirm && (params.reason ?? '').trim().length < 3) {
+      return const Left<Failure, Unit>(ReasonRequiredFailure());
+    }
+    return repo.answerRequest(params);
   }
 }
 
@@ -551,7 +574,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
                   final List<PeriodEntity> periods = hours.openOn(
                     day,
                     branchId: params.branchId,
-                    liveCount: booked.where((AppointmentEntity a) => a.status.isLive).length,
+                    liveCount: booked.where((AppointmentEntity a) => a.takesPlace).length,
                   );
                   if (bs.policy == BookingPolicy.period ||
                       bs.policy == BookingPolicy.bookingOrder) {
@@ -615,7 +638,7 @@ class WatchDayChoicesUsecase extends StreamUsecase<List<DayChoice>, DayChoicesPa
       continue;
     }
     final int taken = booked
-        .where((AppointmentEntity a) => a.periodId == p.id && a.status.isLive)
+        .where((AppointmentEntity a) => a.periodId == p.id && a.takesPlace)
         .length;
     if (taken < max) {
       free += max - taken;

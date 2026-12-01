@@ -41,6 +41,7 @@ import 'package:synapse/features/booking/presentation/widgets/away_label.dart';
 import 'package:synapse/features/booking/presentation/widgets/day_grid.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/reason_picker.dart';
+import 'package:synapse/features/booking/presentation/widgets/request_answer_buttons.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
@@ -600,6 +601,18 @@ class _CalendarScreenState extends State<CalendarScreen> {
               label: appointmentStatusLabel(a.status),
               tone: appointmentStatusTone(a.status),
             ),
+            // A website request (specs/024 FR-034a): confirm makes it a booking, decline frees the place. It cannot
+            // arrive, move or be cancelled until it is confirmed.
+            if (widget.canManage && a.status.isRequest && cubit.answerRequestUsecase != null)
+              RequestAnswerButtons(
+                appointment: a,
+                onAnswer: ({required bool confirm, String? reason}) async {
+                  if (await cubit.answerRequest(a, confirm: confirm, reason: reason) &&
+                      sheet.mounted) {
+                    Navigator.of(sheet).pop();
+                  }
+                },
+              ),
             if (widget.canManage && waiting)
               Wrap(
                 spacing: AppSizes.s8,

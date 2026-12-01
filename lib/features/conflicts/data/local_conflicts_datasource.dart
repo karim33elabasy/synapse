@@ -284,6 +284,7 @@ class LocalConflictsDatasource {
     startAt: _at(r['date'] as String?, r['starts'] as String?),
     endAt: _at(r['date'] as String?, r['ends'] as String?),
     isExtra: r['is_extra'] == 1 || r['is_extra'] == true,
+    holdCounts: r['hold_counts'] as String?,
   );
 
   static PeriodLite _period(DbRow r) => PeriodLite(

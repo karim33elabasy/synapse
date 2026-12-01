@@ -36,6 +36,10 @@ enum AppointmentSource {
 }
 
 enum AppointmentStatus {
+  /// A website request that holds a place until reception confirms it (→ booked) or declines it, or it
+  /// expires (→ cancelled). It is not a booking: never called, queued, reminded or counted as a visit, and it
+  /// cannot arrive until confirmed (specs/024 FR-034a). Whether it takes a place is [AppointmentEntity.takesPlace].
+  requested('requested'),
   booked('booked'),
   confirmed('confirmed'),
   arrived('arrived'),
@@ -47,8 +51,11 @@ enum AppointmentStatus {
   const AppointmentStatus(this.value);
   final String value;
 
-  /// Still holds its time: booked, confirmed or already here.
+  /// Still holds its time: booked, confirmed or already here, or a website request still waiting.
   bool get isLive => this != noShow && this != cancelled;
+
+  /// A website request waiting for reception (specs/024 FR-034a).
+  bool get isRequest => this == requested;
 
   static AppointmentStatus fromValue(Object? v) => AppointmentStatus.values.firstWhere(
     (AppointmentStatus s) => s.value == v,
@@ -70,6 +77,25 @@ enum AppointmentBookingMode {
     (AppointmentBookingMode m) => m.value == v,
     orElse: () => fixedTime,
   );
+}
+
+/// How a website request's hold counts (specs/024 FR-034a, `appointments.hold_counts`).
+enum HoldCounts {
+  /// A real place for everyone: free times, capacity, conflicts and the period maximum.
+  capacity('capacity'),
+
+  /// Only against the online share.
+  onlineShare('online_share'),
+
+  /// Against nothing.
+  outside('outside');
+
+  const HoldCounts(this.value);
+  final String value;
+
+  /// Null and unknown values read as [capacity], the default.
+  static HoldCounts fromValue(Object? v) =>
+      HoldCounts.values.firstWhere((HoldCounts h) => h.value == v, orElse: () => capacity);
 }
 
 enum ConfirmState {
@@ -121,6 +147,8 @@ class AppointmentEntity extends Equatable {
     this.periodStartsMin,
     this.coveredForDoctorId,
     this.coveredForName,
+    this.holdCounts = HoldCounts.capacity,
+    this.holdExpiresAt,
   });
 
   final String id;
@@ -172,6 +200,20 @@ class AppointmentEntity extends Equatable {
   final String? coveredForDoctorId;
   final String? coveredForName;
 
+  /// How a website request's hold counts; [HoldCounts.capacity] for every other row.
+  final HoldCounts holdCounts;
+
+  /// When a website request's hold ends by itself (UTC ISO), null otherwise.
+  final String? holdExpiresAt;
+
+  /// Takes a place in free times, capacity, conflicts and the period maximum: a live booking, or a website
+  /// request whose hold counts as a real place (specs/024 FR-034a).
+  bool get takesPlace =>
+      status.isLive && (status != AppointmentStatus.requested || holdCounts == HoldCounts.capacity);
+
+  /// A confirmed visit-to-be or one already under way: everything but a waiting website request.
+  bool get isBooking => status.isLive && status != AppointmentStatus.requested;
+
   /// The doctor the booking belongs to: the covered doctor, else the one seeing it.
   String get ownerDoctorId => coveredForDoctorId ?? doctorId;
 
@@ -191,6 +233,7 @@ class AppointmentEntity extends Equatable {
     contactId: contactId,
     isExtra: isExtra,
     coveredForDoctorId: coveredForDoctorId,
+    holdCounts: holdCounts.value,
   );
 
   /// True when [startsMin, endsMin) overlaps [from, to).
@@ -232,6 +275,8 @@ class AppointmentEntity extends Equatable {
     periodStartsMin,
     coveredForDoctorId,
     coveredForName,
+    holdCounts,
+    holdExpiresAt,
   ];
 }
 

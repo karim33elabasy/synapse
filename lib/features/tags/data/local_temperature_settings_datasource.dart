@@ -1,6 +1,7 @@
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
@@ -190,7 +191,7 @@ class LocalTemperatureSettingsDatasource {
   static const String _booked =
       'EXISTS (SELECT 1 FROM ${Tables.appointments} a WHERE a.${AppointmentsCols.contactId} = c.${CommonCols.id} '
       'AND a.${CommonCols.deletedAt} IS NULL AND ((datetime(a.${CommonCols.createdAt}) > datetime(?) '
-      "AND a.${AppointmentsCols.status} NOT IN ('cancelled', 'no_show')) "
+      'AND a.${AppointmentsCols.status} NOT IN (${ApptStates.notLive})) '
       "OR (a.${AppointmentsCols.status} IN ('arrived', 'in_room', 'done') "
       'AND a.${AppointmentsCols.date} BETWEEN ? AND ?)))';
 

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/growth_report_cols.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -29,11 +30,12 @@ class LocalAlertsDatasource {
 
   static const String _due =
       'SELECT date AS d, status = \'no_show\' AS ns FROM ${Tables.appointments} '
-      "WHERE ${CommonCols.deletedAt} IS NULL AND status <> 'cancelled' AND date >= ?1 AND date <= ?2";
+      "WHERE ${CommonCols.deletedAt} IS NULL AND status NOT IN ('cancelled', '${ApptStates.requested}') "
+      'AND date >= ?1 AND date <= ?2';
 
   static const String _first =
       'SELECT MIN(date) AS d FROM ${Tables.appointments} '
-      "WHERE ${CommonCols.deletedAt} IS NULL AND status <> 'cancelled'";
+      "WHERE ${CommonCols.deletedAt} IS NULL AND status NOT IN ('cancelled', '${ApptStates.requested}')";
 
   static const String _changes =
       'SELECT (SELECT COUNT(*) FROM ${Tables.growthAlerts}) + (SELECT MAX(julianday(${CommonCols.updatedAt})) '

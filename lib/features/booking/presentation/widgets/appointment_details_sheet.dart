@@ -64,6 +64,10 @@ class _StoryBody extends StatelessWidget {
     StoryStepKind.visitRecorded => BookingStrings.storyVisitRecorded,
     StoryStepKind.cancelled => BookingStrings.storyCancelled,
     StoryStepKind.noShow => BookingStrings.storyNoShow,
+    StoryStepKind.requested => BookingStrings.storyRequested,
+    StoryStepKind.requestConfirmed => BookingStrings.storyRequestConfirmed,
+    StoryStepKind.requestDeclined => BookingStrings.storyRequestDeclined,
+    StoryStepKind.requestExpired => BookingStrings.storyRequestExpired,
   }.tr();
 
   static String? _source(String s) => switch (s) {
