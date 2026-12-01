@@ -106,6 +106,9 @@ class LocalQueueDatasource {
   }) async {
     final String date = _today;
     final String at = _stamp;
+    // An urgent visit booked on the website (specs/024 US10) arrives as an urgent ticket: the same mark
+    // «Urgent» sets by hand (first in the doctor's list), with its move and audit rows.
+    final bool urgent = a.kind == AppointmentKind.urgent;
     // One live ticket per booking (server key queue_tickets_appointment_live_key): a booking whose
     // arrival was undone gets its old ticket back (same number when it is the same day) instead of
     // a second one the server would refuse.
@@ -125,7 +128,7 @@ class LocalQueueDatasource {
       QueueTicketsCols.date: date,
       QueueTicketsCols.ticketNo: no,
       QueueTicketsCols.dueKey: dueKey,
-      QueueTicketsCols.urgent: 0,
+      QueueTicketsCols.urgent: urgent ? 1 : 0,
       QueueTicketsCols.bookedOnTime: onTime ? 1 : 0,
       QueueTicketsCols.pinned: 0,
       QueueTicketsCols.status: TicketStatus.waiting.value,
@@ -152,7 +155,7 @@ class LocalQueueDatasource {
     if (old == null) {
       await LeadGrowth.arrived(tx, a.contactId, clock.now());
     }
-    return TicketEntity(
+    final TicketEntity ticket = TicketEntity(
       id: id,
       appointmentId: a.id,
       branchId: a.branchId,
@@ -161,6 +164,7 @@ class LocalQueueDatasource {
       date: date,
       ticketNo: no,
       dueKey: dueKey,
+      urgent: urgent,
       status: TicketStatus.waiting,
       bookedOnTime: onTime,
       arrivedAt: DateTime.parse(at),
@@ -169,7 +173,18 @@ class LocalQueueDatasource {
       bookingNo: bookingNo,
       lateReason: lateReason,
     );
+    if (urgent) {
+      await _move(tx, ticket, QueueMoveAction.urgent, dueKey, dueKey, urgentOnArrivalCode, null);
+      await _audit(tx, 'queue_urgent', id, <String, Object?>{
+        'ticket_no': no,
+        'urgent': true,
+      }, urgentOnArrivalCode);
+    }
+    return ticket;
   }
+
+  /// The reason code of the urgent mark an urgent booking gets when it arrives (no one chose it by hand).
+  static const String urgentOnArrivalCode = 'urgent_booking';
 
   /// For a booking-order patient: the number held, and `arrived_late` when the queue has already
   /// passed it (the number is below the one in the room, or the last one done, and was not served).

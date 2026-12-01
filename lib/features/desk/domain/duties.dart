@@ -402,6 +402,7 @@ List<DoNowItem> webRequestItems(MessageDuties m) => <DoNowItem>[
       doctorId: w.doctorId,
       date: w.heldDate ?? w.day,
       startsMin: _clockMin(w.heldStarts),
+      urgent: w.urgent,
       detail: <String>[
         if ((w.phone ?? '').isNotEmpty) w.phone!,
         ?w.doctorName,

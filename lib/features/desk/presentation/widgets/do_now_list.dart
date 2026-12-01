@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
@@ -383,6 +384,7 @@ class DoNowRow extends StatelessWidget {
       case DoNowKind.webRequest:
         final bool held = i.action == DoNowAction.webRequestConfirm && i.date != null;
         return <String>[
+          if (i.urgent) BookingStrings.kindUrgent.tr(),
           if (held)
             DeskStrings.deskWebRequestHeld.tr(
               args: <String>[

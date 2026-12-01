@@ -214,6 +214,7 @@ class WebRequestDuty extends Equatable {
     this.heldId,
     this.heldDate,
     this.heldStarts,
+    this.urgent = false,
   });
 
   final String taskId;
@@ -239,6 +240,9 @@ class WebRequestDuty extends Equatable {
   final String? heldDate;
   final String? heldStarts;
 
+  /// The person asked for the urgent visit today (`data.urgent`, specs/024 US10).
+  final bool urgent;
+
   @override
   List<Object?> get props => <Object?>[
     taskId,
@@ -254,6 +258,7 @@ class WebRequestDuty extends Equatable {
     heldId,
     heldDate,
     heldStarts,
+    urgent,
   ];
 }
 

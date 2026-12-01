@@ -330,6 +330,7 @@ class LocalDutiesDatasource {
       heldId: text(r['held_id']),
       heldDate: text(r['held_date']),
       heldStarts: text(r['held_starts']),
+      urgent: data['urgent'] == true,
     );
   }
 

@@ -160,6 +160,7 @@ class DoNowItem {
     this.topic,
     this.flow,
     this.suggestion,
+    this.urgent = false,
   });
 
   final DoNowKind kind;
@@ -201,6 +202,9 @@ class DoNowItem {
 
   /// A call task made from a Growth suggestion: its rule key (specs/019 FR-037).
   final String? suggestion;
+
+  /// A website request for the urgent visit today (specs/024 US10): the line is marked «مستعجل».
+  final bool urgent;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';
