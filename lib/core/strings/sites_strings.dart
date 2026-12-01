@@ -79,4 +79,70 @@ abstract class SitesStrings {
   static const String capOf = 'sites.cap_of';
   static const String capNone = 'sites.cap_none';
   static const String capHelp = 'sites.cap_help';
+  static const String problemsTitle = 'sites.problems_title';
+  static const String problemsMore = 'sites.problems_more';
+  static const String problemPage = 'sites.problem_page';
+  static const String problemSection = 'sites.problem_section';
+  static const String problemLanguage = 'sites.problem_language';
+  static const String problemSite = 'sites.problem_site';
+  static const String problemTheme = 'sites.problem_theme';
+  static const String problemSettings = 'sites.problem_settings';
+  static const String problemPages = 'sites.problem_pages';
+  static const String problemUnknown = 'sites.problem_unknown';
+  static const String problemUnknownField = 'sites.problem.unknown_field';
+  static const String problemNotTextMap = 'sites.problem.not_text_map';
+  static const String problemUnknownLanguage = 'sites.problem.unknown_language';
+  static const String problemNotString = 'sites.problem.not_string';
+  static const String problemTooLong = 'sites.problem.too_long';
+  static const String problemBadCharacter = 'sites.problem.bad_character';
+  static const String problemNotBool = 'sites.problem.not_bool';
+  static const String problemBadValue = 'sites.problem.bad_value';
+  static const String problemBadDate = 'sites.problem.bad_date';
+  static const String problemUnknownConsent = 'sites.problem.unknown_consent';
+  static const String problemBadItems = 'sites.problem.bad_items';
+  static const String problemTooMany = 'sites.problem.too_many';
+  static const String problemBadId = 'sites.problem.bad_id';
+  static const String problemDuplicateId = 'sites.problem.duplicate_id';
+  static const String problemNotList = 'sites.problem.not_list';
+  static const String problemNotObject = 'sites.problem.not_object';
+  static const String problemUnknownType = 'sites.problem.unknown_type';
+  static const String problemUnknownVersion = 'sites.problem.unknown_version';
+  static const String problemBadSubdomain = 'sites.problem.bad_subdomain';
+  static const String problemDuplicateLanguage = 'sites.problem.duplicate_language';
+  static const String problemBadPhone = 'sites.problem.bad_phone';
+  static const String problemNoHome = 'sites.problem.no_home';
+  static const String problemBadSlug = 'sites.problem.bad_slug';
+  static const String problemDuplicateSlug = 'sites.problem.duplicate_slug';
+
+  /// The codes the Worker's schema check can give for one problem (`errors[].code`).
+  static const Set<String> problemCodes = <String>{
+    'unknown_field',
+    'not_text_map',
+    'unknown_language',
+    'not_string',
+    'too_long',
+    'bad_character',
+    'not_bool',
+    'bad_value',
+    'bad_date',
+    'unknown_consent',
+    'bad_items',
+    'too_many',
+    'bad_id',
+    'duplicate_id',
+    'not_list',
+    'not_object',
+    'unknown_type',
+    'unknown_version',
+    'bad_subdomain',
+    'duplicate_language',
+    'bad_phone',
+    'no_home',
+    'bad_slug',
+    'duplicate_slug',
+  };
+
+  /// The key that says [code] in plain words, or null when this app does not know the code.
+  static String? problemKey(String code) =>
+      problemCodes.contains(code) ? 'sites.problem.$code' : null;
 }

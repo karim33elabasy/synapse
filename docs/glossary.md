@@ -7257,3 +7257,152 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sites.cap_of` | {} من {} | {} of {} |
 | `sites.cap_none` | مفيش حد شهري | No monthly limit |
 | `sites.cap_help` | لما الطلبات توصل للحد الشهري الاستمارة بتتقفل لحد الشهر الجاي، والزوار بيتطلب منهم يتصلوا أو يكتبوا على واتساب. فريق Synapse يقدر يرفع الحد. | When the monthly limit is reached the form closes until next month and visitors are asked to call or write on WhatsApp. The Synapse team can raise the limit. |
+| `web.reload` | حمّل الصفحة تاني | Reload |
+| `web.open_in_browser` | افتح في المتصفح | Open in browser |
+| `web.width_label` | عرض الصفحة | Page width |
+| `web.width_desktop` | كمبيوتر | Desktop |
+| `web.width_tablet` | تابلت | Tablet |
+| `web.width_phone` | موبايل | Phone |
+| `web.unavailable_title` | الصفحة دي بتتفتح في المتصفح هنا | This page opens in your browser here |
+| `web.load_failed_title` | الصفحة ماتفتحتش | This page did not load |
+| `web.load_failed_body` | اتأكد من النت وبعدين حمّل الصفحة تاني. | Check the internet, then reload. |
+| `web.runtime_missing` | ويندوز محتاج Microsoft Edge WebView2 علشان يفتح الصفحات جوه البرنامج. تقدر تفتح الصفحة في المتصفح بدل كده. | Windows needs Microsoft Edge WebView2 to show pages inside the app. You can open the page in the browser instead. |
+| `web.browser_failed` | معرفناش نفتح المتصفح. | Could not open the browser. |
+| `sites.problems_title` | اللي لازم يتصلّح | What to fix |
+| `sites.problems_more` | …و{} كمان | …and {} more |
+| `sites.problem_page` | صفحة {} | Page {} |
+| `sites.problem_section` | قسم {} | Section {} |
+| `sites.problem_language` | لغة {} | Language {} |
+| `sites.problem_site` | الموقع | Website |
+| `sites.problem_theme` | التصميم | Design |
+| `sites.problem_settings` | الإعدادات | Settings |
+| `sites.problem_pages` | الصفحات | Pages |
+| `sites.problem_unknown` | مش مقبول ({}) | Not accepted ({}) |
+| `sites.problem.unknown_field` | الخانة دي مش مسموحة هنا. | This field is not allowed here. |
+| `sites.problem.not_text_map` | لازم النص يتكتب لكل لغة. | The text must be given for each language. |
+| `sites.problem.unknown_language` | اللغة دي مش متاحة. | This language is not available. |
+| `sites.problem.not_string` | ده لازم يبقى نص. | This must be text. |
+| `sites.problem.too_long` | النص طويل أوي. | The text is too long. |
+| `sites.problem.bad_character` | في النص حرف مش مسموح، زي سطر جديد في خانة سطر واحد. | The text has a character that is not allowed, such as a line break in a single line. |
+| `sites.problem.not_bool` | ده لازم يبقى شغّال أو مقفول. | This must be on or off. |
+| `sites.problem.bad_value` | القيمة دي مش من الاختيارات المسموحة. | This value is not one of the allowed choices. |
+| `sites.problem.bad_date` | التاريخ مش صح. | The date is not valid. |
+| `sites.problem.unknown_consent` | اختيار الموافقة ده مش موجود. | This consent option does not exist. |
+| `sites.problem.bad_items` | قايمة العناصر مش صح. | The list of items is not valid. |
+| `sites.problem.too_many` | العناصر كتير أوي. | There are too many items. |
+| `sites.problem.bad_id` | في عنصر رقمه مش صح. | An item has an id that is not valid. |
+| `sites.problem.duplicate_id` | نفس العنصر ظاهر مرتين. | The same item appears twice. |
+| `sites.problem.not_list` | ده لازم يبقى قايمة. | This must be a list. |
+| `sites.problem.not_object` | الجزء ده من الموقع شكله مش صح. | This part of the website is not in the right form. |
+| `sites.problem.unknown_type` | نوع القسم ده مش موجود. | This section type does not exist. |
+| `sites.problem.unknown_version` | الجزء ده اتعمل بنسخة مش مدعومة. | This part was made with a version that is not supported. |
+| `sites.problem.bad_subdomain` | عنوان الموقع مش صح. | The website address is not valid. |
+| `sites.problem.duplicate_language` | نفس اللغة مضافة مرتين. | The same language is added twice. |
+| `sites.problem.bad_phone` | رقم التليفون مش صح. | The phone number is not valid. |
+| `sites.problem.no_home` | الموقع محتاج صفحة رئيسية واحدة بالظبط. | The website needs exactly one home page. |
+| `sites.problem.bad_slug` | عنوان الصفحة مش صح. | The page address is not valid. |
+| `sites.problem.duplicate_slug` | صفحتين ليهم نفس العنوان. | Two pages have the same address. |
+| `sync.table.contacts` | مريض | Patient |
+| `sync.table.appointments` | حجز | Appointment |
+| `sync.table.queue_tickets` | دور في الطابور | Queue ticket |
+| `sync.table.queue_moves` | نقل في الطابور | Queue move |
+| `sync.table.payments` | دفعة | Payment |
+| `sync.table.invoices` | فاتورة | Invoice |
+| `sync.table.invoice_lines` | بند في فاتورة | Invoice line |
+| `sync.table.invoice_voids` | فاتورة ملغية | Cancelled invoice |
+| `sync.table.expenses` | مصروف | Expense |
+| `sync.table.visits` | زيارة | Visit |
+| `sync.table.visit_items` | بند في زيارة | Visit item |
+| `sync.table.staff_tasks` | مهمة | Task |
+| `sync.table.task_routines` | مهمة متكررة | Task routine |
+| `sync.table.reminder_calls` | مكالمة تذكير | Reminder call |
+| `sync.table.call_items` | بند مكالمة | Call item |
+| `sync.table.money_tasks` | مهمة فلوس | Money task |
+| `sync.table.doctors` | دكتور | Doctor |
+| `sync.table.doctor_absences` | غياب دكتور | Doctor's absence |
+| `sync.table.doctor_day_status` | يوم دكتور | Doctor's day |
+| `sync.table.doctor_schedules` | جدول دكتور | Doctor's schedule |
+| `sync.table.doctor_periods` | فترة دكتور | Doctor's session |
+| `sync.table.doctor_services` | خدمة دكتور | Doctor's service |
+| `sync.table.catalog_items` | خدمة أو صنف | Service or item |
+| `sync.table.item_prices` | سعر | Price |
+| `sync.table.price_changes` | تغيير سعر | Price change |
+| `sync.table.cash_accounts` | حساب كاش | Cash account |
+| `sync.table.cash_ins` | إيداع كاش | Cash in |
+| `sync.table.approvals` | طلب موافقة | Approval request |
+| `sync.table.events` | ملاحظة في سجل مريض | Note in a patient's history |
+| `sync.table.audit_log` | سجل إجراء | Record of an action |
+| `sync.table.contact_flags` | علامة على مريض | Patient mark |
+| `sync.table.patient_flags` | علامة على مريض | Patient mark |
+| `sync.table.contact_alerts` | تنبيه على مريض | Patient alert |
+| `sync.table.tags` | وسم | Tag |
+| `sync.table.contact_tags` | وسم على مريض | Tag on a patient |
+| `sync.table.conversations` | محادثة | Conversation |
+| `sync.table.messages` | رسالة | Message |
+| `sync.table.opportunities` | رحلة عميل محتمل | Lead journey |
+| `sync.table.channel_consents` | موافقة على الرسايل | Messaging consent |
+| `sync.table.consent_changes` | موافقة على الرسايل | Messaging consent |
+| `sync.table.contact_merges` | دمج مرضى | Patient merge |
+| `sync.table.payment_methods` | طريقة دفع | Payment method |
+| `sync.table.payers` | جهة دفع | Payer |
+| `sync.table.departments` | قسم | Department |
+| `sync.table.other` | سجل | Record |
+| `sync.op.put` | اتضاف | Added |
+| `sync.op.patch` | اتغيّر | Changed |
+| `sync.op.delete` | اتشال | Removed |
+| `sync.item_title` | {} · {} | {} · {} |
+| `sync.count_times` | ×{} | ×{} |
+| `sync.amount_of` | المبلغ {} | Amount {} |
+| `sync.on_date` | في {} | On {} |
+| `sync.last_at` | آخر مرة: {} | Last: {} |
+| `sync.by_who` | على إيد {} | By {} |
+| `sync.code_line` | الكود: {} | Code: {} |
+| `sync.records_count` | {} سجلات مختلفة | {} different records |
+| `sync.sheet.kind` | نوع السجل | What kind of record |
+| `sync.sheet.which` | أنهي واحد | Which one |
+| `sync.sheet.action` | اتعمل فيه إيه | What was done |
+| `sync.sheet.times` | اترفض | Refused |
+| `sync.sheet.latest` | آخر مرة | Latest |
+| `sync.sheet.code` | كود للدعم | Code for support |
+| `sync.sheet.next` | تعملي إيه دلوقتي | What to do now |
+| `sync.sheet.fields` | اللي كان بيتحفظ | What was being saved |
+| `sync.sheet.records` | السجلات اللي في المجموعة دي | The records in this group |
+| `sync.sheet.no_fields` | القيم ماتحفظتش للبند القديم ده. | The values were not kept for this older item. |
+| `sync.sheet.dismiss` | شيله من القايمة | Dismiss |
+| `sync.dismiss` | شيله | Dismiss |
+| `sync.toast.dismissed` | اتشال من القايمة. | Notice cleared from this list. |
+| `sync.dismiss_all` | امسح الكل | Clear all |
+| `sync.clear.title` | تمسح كل الإشعارات؟ | Clear all notices? |
+| `sync.clear.body` | ده هيشيل {} إشعار من القايمة دي، على الجهاز ده بس. مفيش حاجة هتتبعت للعيادة ومفيش حاجة هتتغير عندها. التعديلات دي مش هتتطبّق. | This clears {} notices from this list, on this PC only. Nothing is sent to the clinic and nothing at the clinic changes. These changes will not be applied. |
+| `sync.clear.confirm` | امسح الكل | Clear all |
+| `sync.toast.cleared_all` | كل الإشعارات اتمسحت. | All notices cleared. |
+| `sync.sheet.group_retried` | اتبعتوا تاني: {} من {} اتقبلوا. | Sent again: {} of {} were accepted. |
+| `sync.code.not_found` | السجل اللي التعديل ده عليه مش موجود عند العيادة. | The record this change is about is not at the clinic. |
+| `sync.code.invalid_input` | العيادة مقبلتش قيمة في التعديل ده. | The clinic did not accept a value in this change. |
+| `sync.code.bad_row` | التعديل مش بالشكل اللي العيادة مستنياه. | The change is not in the form the clinic expects. |
+| `sync.code.invalid_op` | نوع الإجراء ده مش مسموح على السجل ده. | This kind of action is not allowed on this record. |
+| `sync.code.actor_mismatch` | التعديل اتبعت باسم حد غير اللي عمله. | The change was sent under a different person than the one who made it. |
+| `sync.code.reason_required` | التعديل ده محتاج سبب والسبب ناقص. | A reason is needed for this change and it was missing. |
+| `sync.code.server_only` | السيرفر بتاع العيادة بس هو اللي يعمل التعديل ده. | Only the clinic's server can make this change. |
+| `sync.code.not_author` | اللي عمل ده بس هو اللي يقدر يغيّره. | Only the person who made this can change it. |
+| `sync.code.device_revoked` | الجهاز ده اتشال من العيادة، فتعديلاته مش بتتقبل. | This PC was removed from the clinic, so its changes are not accepted. |
+| `sync.code.stale_decision` | حد تاني قرر في ده قبل كده. | Someone else already decided this. |
+| `sync.code.already_decided` | حد تاني قرر في ده قبل كده. | Someone else already decided this. |
+| `sync.code.version_conflict` | السجل ده اتغيّر في مكان تاني في الوقت ده. | This record was changed somewhere else in the meantime. |
+| `sync.code.delete_not_allowed` | المزامنة مابتمسحش حاجة: المرضى والسجل بيفضلوا. | Nothing is deleted by sync: patients and history stay. |
+| `sync.code.insert_only` | النوع ده من السجلات بيتضاف بس ومابيتغيّرش. | This kind of record is only ever added, never changed. |
+| `sync.code.42501` | قواعد الصلاحيات في العيادة مش بتسمح للحساب ده يحفظ ده. | The clinic's permission rules do not let this account save this. |
+| `sync.code.23505` | السجل ده موجود عند العيادة قبل كده. | This record already exists at the clinic. |
+| `sync.code.23503` | بيشاور على سجل مش موجود عند العيادة. | It points to a record that is not at the clinic. |
+| `sync.code.23502` | في قيمة مطلوبة ناقصة. | A required value is missing. |
+| `sync.code.23514` | العيادة مقبلتش قيمة في التعديل ده. | The clinic did not accept a value in this change. |
+| `sync.code.clock_off` | الوقت على الجهاز ده غلط، فالعيادة مقبلتش وقت التعديل. | The time on this PC is off, so the clinic did not accept the time of this change. |
+| `sync.code.other` | العيادة رفضت ده من غير ما تقول ليه. | The clinic refused this without saying why. |
+| `sync.next.permission` | اطلبي من صاحب العيادة يدّي الدور ده الصلاحية وجرّبي تاني. لو التعديل مش لازم، شيليه. | Ask the clinic owner to give this role the permission, then try again. If the change is not needed, dismiss it. |
+| `sync.next.signin` | اطلبي من اللي عمل التعديل يسجّل دخول على الجهاز ده. التعديل هيتبعت لوحده. | Ask the person who made it to sign in on this PC. The change then goes by itself. |
+| `sync.next.account` | اطلبي من صاحب العيادة يفتح الحساب تاني، أو شيلي ده لو مش لازم. | Ask the clinic owner to turn the account on again, or dismiss this if it is not needed. |
+| `sync.next.elsewhere` | افتحي السجل وبصّي هو عامل إزاي دلوقتي. لو التعديل لسه لازم، اعمليه تاني وبعدين شيلي ده. | Open the record and look at how it is now. If the change is still needed, make it again, then dismiss this. |
+| `sync.next.value` | افتحي السجل وصحّحي القيمة واحفظي تاني. وبعدين شيلي ده. | Open the record, correct the value and save again. Then dismiss this. |
+| `sync.next.device` | الجهاز ده اتشال من العيادة. اطلبي من صاحب العيادة يسجّله تاني وبعدين اعملي الشغل تاني. | This PC was removed from the clinic. Ask the clinic owner to register it again, then redo the work. |
+| `sync.next.clock` | ظبّطي التاريخ والوقت على الجهاز ده وجرّبي تاني. | Set the right date and time on this PC, then try again. |
+| `sync.next.generic` | جرّبي تاني. لو لسه بيفشل، ابعتي الكود للدعم، أو شيلي ده لو التعديل مش لازم. | Try again. If it keeps failing, give the code to support, or dismiss this if the change is not needed. |
