@@ -485,6 +485,14 @@ alerts in the console the next morning, and in the platform audit.
   first live account.
 - **Meta's restrictions on health advertisers** may limit which outcomes a clinic's dataset accepts; the first live
   account is checked before relying on lower-funnel outcomes, and in-app reports do not depend on it.
+- **Note (2026-12-01): Meta's health-and-wellness data-source restrictions.** Meta can categorise a clinic's pixel or
+  dataset as health and wellness and then restrict what it may send and optimise on. The rules this spec and spec
+  024 (clinic sites and landing pages) follow: (1) **no service or diagnosis names** (or specialty, doctor or price
+  words) in page URLs, utm values, event names or event parameters; (2) campaigns **optimise on one generic
+  upper-funnel event** (its Meta name is a platform setting), never on a lower-funnel event that Meta may block for
+  the category; (3) **our own ad-to-cash numbers are the source of truth**: the report, ROAS and "earned you" figures
+  are computed from our rows and never depend on what Meta accepted or reports back. Lower-funnel outcomes are still
+  sent where Meta accepts them, and a refused name is auto-blocked per clinic (FR-028).
 - **Tests are few** (constitution X): one database test file for attribution joins, visibility and isolation; one test
   for the outcome builder (hashing, no forbidden fields, stable ids, consent skips, age limit); one sample-account
   end-to-end check of the report against the expected sheet; one offline test of the report.
@@ -506,8 +514,8 @@ alerts in the console the next morning, and in the platform audit.
 - Station 7 reports: the dashboard, "Synapse earned you this much", the funnel and loss reasons, flow and message
   performance over time, the five alerts and suggestions for the owner, and the weekly reports (this spec stores what
   they will read).
-- Station 8: Synapse forms, QR codes, Meta lead forms, Messenger and Instagram ads and inboxes (ad touches from them
-  will join this report without change once they exist).
+- Station 8: clinic sites, landing pages, Synapse forms, QR codes and online booking (`specs/024-sites-pages-booking/`),
+  and Meta lead forms (ad touches from them will join this report without change once they exist).
 - Splitting spend by branch, agency ad accounts shared by several clinics, and revenue per service.
 - Sending outcomes for people from non-Meta sources (unless FR-033 is answered otherwise).
 - Phone apps, push notices and the R2 archive (station 9).

@@ -88,7 +88,7 @@ Building and piloting costs about the price of a domain. With paying clinics the
 | Receipts and reports | PDF generated on the PC | $0 | $0 |
 | WhatsApp (Phase 2) | Meta Cloud API, connected directly | $0 | Each clinic pays Meta per message |
 | Email (Phase 2) | Resend or Brevo free tier | $0 | $0 until high volume |
-| Landing pages, download page | Cloudflare Pages | $0 | $0 |
+| Clinic sites and landing pages (spec 024), download page | Cloudflare Worker + R2 (Pages for the download page) | $0 | $0 |
 | Windows installer and updates | Installer package plus an in-app update check | $0 | A code-signing certificate is a yearly cost; without it Windows shows a warning on install |
 | Domain | .com or .app | About $10 to $20 a year | Same |
 | Error tracking | Sentry free tier | $0 | $0 |
@@ -1049,7 +1049,7 @@ The commands are `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify`
 | 025 | Dispatch, webhooks and tracking | Outbox dispatch, status webhooks, replies, tracked links | A message's status moves from sent to read to clicked |
 |  | **Release 2B · Pages and reports** |  |  |
 | 026 | Marketing reports and inbox | Reports in section 14, follow-up queue, replies inbox | The owner sees bookings per journey |
-| 027 | Landing pages and offers | Block builder, static renderer, booking and claim forms, codes, redeem | A patient claims an offer and reception redeems it |
+| 027 | Landing pages and offers (replaced by `specs/024-sites-pages-booking/`) | Clinic sites, landing pages, forms, online booking | A clinic publishes its site and gets leads and bookings from it |
 |  | **Later** |  |  |
 | 028+ | Inventory and labs, doctor workspace, visual canvas, mobile screens, patient app, tax e-receipt link | One spec each when scheduled |  |
 
@@ -1066,6 +1066,12 @@ Slices 002 (sync and identity), 005 (money) and 023 (engine) carry the most risk
 **Execution briefs for smaller models.** Each slice can get a brief written so a smaller, cheaper model can build it without making design decisions: the exact tables and columns, the files to create, the function signatures, the text keys in both languages, the components to use, the acceptance tests to pass, and what is out of scope. The larger model writes specs, plans and reviews; smaller models implement task by task.
 
 ## 13. Phase 2 · Landing pages and offers
+
+> **Replaced (2026-12-01) by `specs/024-sites-pages-booking/`** (clinic websites, landing pages, forms and online
+> booking: section JSON + one static renderer, Cloudflare Worker + R2, leads through the spec 016 model, online
+> booking through the existing booking policies). The text below is the older design and is kept for history only;
+> where it differs (the `landing_pages` / `offer_claims` tables, public Supabase functions called from the browser
+> with the public key, Supabase Storage for images, offer claim codes), spec 024 wins. Offer codes are not in 024.
 
 The admin builds a mobile page from blocks in a few minutes, links it from any journey step, and every view, claim and booking on it flows back as an event, so pages close the funnel instead of being a dead end.
 
