@@ -1,11 +1,12 @@
 -- specs/024 server tests (T029, few by the constitution X): two clinics for the tables and functions, the org id in
 -- a public body is ignored, limits, the cap closes the form, public functions not executable by anon /
 -- authenticated, web_request tasks hidden without appointments.manage, the form makes one lead, touch, submission
--- and task. Against 20270305100000 … 100600; 20270305100010 and 100610 (DROP CONSTRAINT, main session) are
+-- and task; unpublish, the cap meter in site_get, reasons for platform takedowns (WP6, 100800). Against
+-- 20270305100000 … 100800; 20270305100010 and 100610 (DROP CONSTRAINT, main session) are
 -- applied inside this run when the database does not have them yet. Run with tool/pgtap_wrap.py through the Supabase
 -- MCP (the run ends with an exception: nothing is kept). Phone numbers are fake.
 begin;
-select plan(39);
+select plan(48);
 
 do $m0$
 begin
@@ -202,6 +203,44 @@ set local role authenticated;
 select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
 select throws_ok($$select public.platform_site_set(pg_temp.v('siteA'), '{"form_state":"open"}')$$, 'P0001', 'not_allowed',
   '6.1 a clinic owner cannot reopen the form');
+reset role;
+reset request.jwt.claims;
+
+-- (7) WP6: unpublish, the cap meter, takedown needs a reason (20270305100800).
+insert into auth.users (id, email) values ('a2400000-0000-4000-8000-0000000000c0', 'e24.platform@staff.synapse.invalid');
+insert into public.platform_admins (user_id, display_name) values ('a2400000-0000-4000-8000-0000000000c0', 'E24 platform');
+set local role authenticated;
+select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
+select is((select (j -> 'numbers' ->> 'cap')::int = (j -> 'numbers' ->> 'month_submissions')::int
+                  and (j -> 'numbers' ? 'form_opens')
+             from (select public.site_get(pg_temp.v('orgA')) j) x), true,
+  '7.1 site_get: the cap, this month''s requests (at the cap) and form opens');
+select pg_temp.as_user('a2400000-0000-4000-8000-0000000000a1');
+select throws_ok($$select public.site_unpublish(pg_temp.v('orgA'))$$, 'P0001', 'not_allowed',
+  '7.2 a receptionist (no sites.publish) cannot unpublish');
+select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
+select is(public.site_unpublish(pg_temp.v('orgA')) ->> 'state', 'draft', '7.3 the owner unpublishes');
+reset role;
+reset request.jwt.claims;
+select is((select s.state || ' ' || coalesce(s.live_version::text, 'none') || ' '
+                  || (select count(*) from public.site_audit a where a.site_id = s.id and a.action = 'unpublished')
+             from public.sites s where s.id = pg_temp.v('siteA')), 'draft none 1',
+  '7.4 draft, no live version, audited');
+set local role authenticated;
+select pg_temp.as_user('a2400000-0000-4000-8000-0000000000c0');
+select throws_ok($$select public.platform_site_set(pg_temp.v('siteA'), '{"state":"taken_down"}')$$, 'P0001',
+  'reason_required', '7.5 a takedown needs a reason');
+select lives_ok($$select public.platform_site_set(pg_temp.v('siteA'), '{"state":"taken_down","reason":"Test takedown"}')$$,
+  '7.6 the platform takes the site down with a reason');
+select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
+select throws_ok($$select public.site_unpublish(pg_temp.v('orgA'))$$, 'P0001', 'not_allowed',
+  '7.7 the clinic cannot unpublish its way out of a takedown');
+select pg_temp.as_user('a2400000-0000-4000-8000-0000000000c0');
+select is(public.platform_site_set(pg_temp.v('siteA'), '{"state":"live","reason":"Test restore"}') ->> 'changed',
+  '["state"]', '7.8 restore of a site with no live version …');
+select is((select x ->> 'state' from jsonb_array_elements(public.platform_sites() -> 'sites') x
+            where (x ->> 'id')::uuid = pg_temp.v('siteA') and x ? 'month_visits' and x ? 'month_form_opens'), 'draft',
+  '7.9 … puts it back to draft; the console list has this month''s visits and form opens');
 reset role;
 reset request.jwt.claims;
 
