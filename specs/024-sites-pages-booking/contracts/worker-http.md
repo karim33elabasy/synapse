@@ -75,7 +75,7 @@ body or `?org_id=`). Uploads take the cookie only.
 
 | Route | Body → answer |
 |---|---|
-| `GET /_admin/pages` | → `{site: {id, subdomain, root_domain, default_lang, extra_langs, theme, settings, state, live_version, draft_rev}, languages: [{code, dir, name}], pages: [{id, slug, kind, title, position, draft, rev, draft_at}], data, page_codes, media: [Media], limits}` |
+| `GET /_admin/pages` | → `{site: {id, subdomain, root_domain, default_lang, extra_langs, theme, settings, state, live_version, draft_rev}, languages: [{code, dir, name}], pages: [{id, slug, kind, title, position, draft, rev, draft_at}], data, page_codes, media: [Media], limits, online_booking: {doctors, instant, request}}` |
 | `PUT /_admin/pages/<id>` | `{rev, draft, title?, slug?}` → `{id, rev, slug, title, draft_at}` |
 | `POST /_admin/pages` | `{site_rev, kind: "page"\|"landing", slug, title, draft?}` → `201 {id, rev, slug, kind, title, position, draft, site_rev}` |
 | `DELETE /_admin/pages/<id>?site_rev=N` | → `{site_rev}` (home refused: `not_allowed`) |

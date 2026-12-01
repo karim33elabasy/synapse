@@ -200,6 +200,14 @@ function SectionBar({ label }: { label?: string }) {
   );
 }
 
+/** "Add the Online booking section" when doctors are offered online and this page has none (site_editor_load). */
+function BookingHint() {
+  const ui = useStore((s) => s.ui);
+  const on = useStore((s) => (s.bundle?.online_booking?.doctors ?? 0) > 0);
+  const has = usePuckSel((s) => (s.appState.data.content ?? []).some((c) => c.type === "booking" || c.type === "form"));
+  return on && !has ? <p className="ed-hint ed-tip" role="note">{STRINGS[ui].bookingHint}</p> : null;
+}
+
 function OutlineBox() {
   const ui = useStore((s) => s.ui);
   const n = usePuckSel((s) => s.appState.data.content?.length ?? 0);
@@ -235,7 +243,7 @@ function Shell() {
       <TopBar />
       <div className="ed-body">
         <aside className="ed-side" aria-label={t.sections}>
-          <div className="ed-panel-head"><h2>{t.sections}</h2><p className="ed-hint">{t.sectionsHint}</p></div>
+          <div className="ed-panel-head"><h2>{t.sections}</h2><p className="ed-hint">{t.sectionsHint}</p><BookingHint /></div>
           <div className="ed-scroll"><Puck.Components /></div>
           <div className="ed-panel-head"><h2>{t.outline}</h2></div>
           <div className="ed-scroll ed-outline"><OutlineBox /></div>

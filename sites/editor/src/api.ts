@@ -28,6 +28,8 @@ export interface Bundle {
   page_codes: Record<string, string>;
   media: MediaRow[];
   limits: Record<string, number>;
+  /** Doctors offered online (effective mode not off); absent on older databases. */
+  online_booking?: { doctors: number; instant: number; request: number };
 }
 
 export class ApiError extends Error {

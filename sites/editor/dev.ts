@@ -39,7 +39,7 @@ createServer(async (req, res) => {
   if (p.startsWith("/media/") && files.has(p)) return send(res, 200, files.get(p)!.body, files.get(p)!.type);
   if (p.startsWith("/_admin/") && req.headers["x-csrf"] !== "dev") return send(res, 403, { code: "csrf" });
   if (p === "/_admin/pages" && req.method === "GET") {
-    return send(res, 200, { site: state.site, languages: DEFAULT_LANGUAGES, pages: state.pages, data: DATA, page_codes: PAGE_CODES, media: state.media, limits: {} });
+    return send(res, 200, { site: state.site, languages: DEFAULT_LANGUAGES, pages: state.pages, data: DATA, page_codes: PAGE_CODES, media: state.media, limits: {}, online_booking: { doctors: 4, instant: 1, request: 3 } });
   }
   const m = /^\/_admin\/pages\/([0-9a-f-]{36})$/.exec(p);
   if (m && req.method === "PUT") {

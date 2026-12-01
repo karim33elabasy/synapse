@@ -174,3 +174,8 @@ label = initials / first name, no digits; how ∈ paper / whatsapp / verbal / fo
 → `{gaps: [{page, section, type, item, code: consent_missing|consent_unknown}]}` over the drafts; `site_publish_commit`
 refuses `consent_missing`. Editor session: `site_editor_more(p_session, p_host, p_action, p_args)` (anon + Worker secret;
 same checks as `site_editor_call`) for `consent_list`, `consent_add`.
+
+Hints (`…010100_sites_more_hints`): `site_get(p_org).pages[]` adds `has_booking`, `has_form` (the draft holds that
+section); `site_get` and `site_editor_load` add `online_booking: {doctors, instant, request}` (doctors shown online with
+periods whose effective online mode at their first branch is not `off`). The app shows "add the Online booking section"
+when `online_booking.doctors > 0` and no page has `has_booking`.
