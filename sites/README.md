@@ -33,8 +33,16 @@ Secrets (once, or to rotate; generate on the machine, never write them to a file
 
 ## Routes for the app (`/_admin/*`)
 
-`POST https://<subdomain>.bondxtech.com/_admin/{preview|publish|rollback}` with `Authorization: Bearer <member JWT>`
-and JSON `{org_id}` (`rollback` also `number`). Answers: preview `{url, expires_in}`, publish and rollback
-`{number, url}`; errors `{code}`: `unauthorized` 401, `not_allowed` 403, `needs_site` / `not_found` 404,
+`POST https://<subdomain>.bondxtech.com/_admin/{preview|publish|rollback|unpublish}` with `Authorization: Bearer <member
+JWT>` and JSON `{org_id}` (`rollback` also `number`). Answers: preview `{url, expires_in}`, publish and rollback
+`{number, url}`, unpublish `{state: "draft", url}` (the KV pointer is deleted; the versions stay); errors `{code}`:
+`unauthorized` 401, `not_allowed` 403, `needs_site` / `not_found` 404,
 `version_conflict` 409, `invalid_site` 422 (+ `errors`), `invalid_value` 400/422. Browser origins must be listed in
 `ADMIN_ORIGINS`; the desktop app sends no `Origin`.
+
+## The platform's controls (admin console › Sites)
+
+Take down / restore (reason required), close or reopen the form, the monthly cap, a new subdomain and reserved names,
+through `platform-admin` (`sites_list`, `site_set`, `site_reserved`) over `platform_site_set` /
+`platform_site_reserved`. The Worker learns a change from `site_resolve` within about a minute (no purge needed). A new
+subdomain serves nothing until the clinic publishes again: the live version's files sit under `sites/<old>/<n>/`.

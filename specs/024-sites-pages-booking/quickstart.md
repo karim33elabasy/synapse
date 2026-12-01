@@ -11,6 +11,10 @@ demo clinic Elmagd (`ae093728-e282-4745-9171-852558bfc0b4`, fake data).
    English name shows its Arabic name; turn "shown online" off on one doctor → gone after the next publish; the
    branch has no address or phone → those blocks are absent and publish still works.
 2. **Rollback**: publish again, roll back to 1; the page shows version 1 within a minute; `site_audit` has both.
+2a. **Unpublish**: Settings › «المواقع» › Unpublish → confirm; within a minute the site shows the neutral "not
+   available" page (`curl -sI https://elmagd.bondxtech.com/` → `404`, `x-robots-tag: noindex`); roll back to a version
+   or publish to bring it back. `curl -s -o /dev/null -w '%{http_code}' -X POST https://elmagd.bondxtech.com/_admin/unpublish`
+   without a token → `401`.
 3. **Form → lead (US2)**: open `https://elmagd.bondxtech.com/?utm_campaign=test&fbclid=abc` on a phone, send the
    form. In SYNAPSE: a lead with "From: Home", a website-request task on the desk (confirm / decline / call); in SQL one `site_submissions`, one `ad_touches`
    (`channel = form`). Send again with a patient's phone: no new person, first touch unchanged.
@@ -20,8 +24,10 @@ demo clinic Elmagd (`ae093728-e282-4745-9171-852558bfc0b4`, fake data).
    - name `<script>alert(1)</script>` → shown as text in the app.
    - 5 KB body → refused before parsing; wrong `Origin` → refused; filled honeypot → `{ok:true}` and nothing stored.
    - `curl https://elmagd.bondxtech.com/sites/elmagd/1/index.html` and an old version path → 404.
-   - set `submission_cap` to the current count → next visitor sees "Call us or write on WhatsApp"; reopen with
-     `platform_site_set`.
+   - admin console › Sites: set the cap to this month's count → next visitor sees "Call us or write on WhatsApp" and
+     the app's cap meter is full; Reopen form (with a higher cap) → the form takes requests again within a minute.
+   - console › Sites › Take down (a reason is required) → every page shows "not available" within a minute and
+     Publish / Rollback / Unpublish are refused; Restore brings the live version back.
 5. **Permissions (US4)**: a receptionist does not see «المواقع»; a custom role with `sites.view` sees the list and
    numbers without Publish.
 6. **Checks**: `python3 tool/pgtap_wrap.py supabase/tests/024_sites.test.sql`,

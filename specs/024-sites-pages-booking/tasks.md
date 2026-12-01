@@ -38,6 +38,10 @@ Order: WP1 and WP2 start together (the contracts are fixed); WP3 needs WP2's `re
 run beside WP1 after T005 and T006; WP5 needs WP3's `/_admin` routes; WP6 is last. Only WP4 and WP5 touch
 translation files: WP4 adds its strings first, WP5 after it.
 
+WP6 status (2026-12-01): T034 done (console Sites tab, `platform-admin` v9) with the review gaps (unpublish in SQL,
+Worker and app; cap meter and form opens; template descriptions, whose list change `20270305100810` waits for the main
+session). T021 waits for the owner to publish Elmagd from the app; T069 and T071 need that live site; T070 is not done.
+
 ---
 
 ## Phase 1: Setup (shared infrastructure)
@@ -131,7 +135,7 @@ translation files: WP4 adds its strings first, WP5 after it.
 
 ## Phase 7: User Story 11 - The Synapse team sees every site (spec phase 1 part)
 
-- [ ] T034 [US11] [sonnet] Admin console Sites tab in `admin/` (per clinic: subdomain, live version, visits and submissions against caps, form state; actions: set cap, reopen form, takedown, change subdomain, reserved names, audit) over the platform functions of T027 (WP6)
+- [X] T034 [US11] [sonnet] Admin console Sites tab in `admin/` (per clinic: subdomain, live version, visits and submissions against caps, form state; actions: set cap, reopen form, takedown, change subdomain, reserved names, audit) over the platform functions of T027 (WP6)
 
 **Checkpoint — spec phase 1 done**: run quickstart.md end to end.
 

@@ -2964,3 +2964,15 @@ Note: the `flow_tasks` sync query is org-wide, so a `web_request` row reaches ev
 ### Spec 024 WP3: Worker `synapse-sites` (2026-12-01)
 Deployed on `*.bondxtech.com/*` (R2 `synapse-sites`, KV `SITES_KV`, Turnstile `synapse-sites`; see `sites/README.md`). `site_secrets` key `worker` holds the SHA-256 of the Worker's `SITES_SECRET` (set 2026-12-01; rotate both together).
 Elmagd site **not created/published yet** (needs a real owner session through the app or `/_admin/publish`). A temporary test member `sites-e2e@staff.synapse.invalid` (member `5eef3acd-…`) was made in Elmagd and immediately deactivated and banned, never used: remove it (delete rows) in the main session.
+
+### Spec 024 WP6: console and close (2026-12-01)
+**Applied**: `20270305100800_sites_close`: `site_templates.description` (one line per language, seeded for the three
+designs); `site_get` numbers add `form_opens` (30 days), `month_submissions` (this month in the clinic's time zone) and
+`cap` (own or default, null = none); `site_unpublish(p_org)` (`sites.publish`; live → draft, `live_version` cleared,
+audit `unpublished`; refused while taken down); `platform_sites` adds `month_visits`, `month_form_opens`;
+`platform_site_set` needs a reason (3+ characters, `reason_required`) for a state change or a new subdomain and restores a
+site with no live version to `draft`. **Not applied — main session** (DROP FUNCTION):
+`20270305100810_sites_templates_description` (`site_templates_list` also returns `description`; until then the app shows
+its own lines). `024_sites.test.sql`: 48/48.
+Edge Function `platform-admin` v9 (verify_jwt off as before): `sites_list`, `site_set`, `site_reserved` for the
+console's Sites tab. Worker `synapse-sites`: `POST /_admin/unpublish` (calls `site_unpublish`, deletes the KV pointer).
