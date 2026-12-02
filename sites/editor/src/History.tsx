@@ -10,6 +10,7 @@ import type { Node, PageDraft, PageDraftV2 } from "../../src/index.ts";
 import { ApiError, historyGet, historyList, historySave, versionPage } from "./api.ts";
 import type { HistoryList } from "./api.ts";
 import { inHost, onHost, toHost } from "./bridge.ts";
+import { ROLLBACK_TIMEOUT_MS, rollbackOutcome } from "./rollback.ts";
 import { previewDoc } from "./Dialogs.tsx";
 import { fill } from "./i18n.ts";
 import { useTC } from "./i18n_c.ts";
@@ -48,9 +49,18 @@ export default function HistoryDialog() {
   useEffect(() => {
     void flush().then(reload);
   }, [pageId]);
+  // One rollback request at a time: the app's answer (or its silence for ROLLBACK_TIMEOUT_MS) ends it.
+  const [pending, setPending] = useState<number | null>(null);
+  const timer = useRef<number>(0);
+  const settle = () => { window.clearTimeout(timer.current); setPending(null); };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   useEffect(() => onHost((m) => {
-    if (m.type === "rolled_back") { toast(`${tc.live}: ${m.number}`, "ok"); void reload(); }
-    if (m.type === "rollback_failed") toast(`${t.failed} (${m.code})`, "warn");
+    const out = rollbackOutcome(m);
+    if (!out) return;
+    settle();
+    if (out === "done" && m.type === "rolled_back") { toast(`${tc.live}: ${m.number}`, "ok"); void reload(); }
+    if (out === "failed" && m.type === "rollback_failed") toast(`${t.failed} (${m.code})`, "warn");
+    // "quiet": the owner cancelled in the app; nothing to say.
   }), []);
   useEffect(() => {
     if (!pick) return setLoaded(null);
@@ -95,7 +105,11 @@ export default function HistoryDialog() {
   };
   const rollback = (n: number) => {
     if (!inHost()) return toast(fill(tc.rollbackAsk, { n }) + " — " + t.publishHint, "info");
+    if (pending !== null) return;
     toHost({ type: "rollback", number: n });
+    setPending(n);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => { setPending(null); toast(tc.rollbackNoAnswer, "warn"); }, ROLLBACK_TIMEOUT_MS);
     toast(fill(tc.rollbackAsk, { n }), "info");
   };
   const when = (at: string) => new Date(at).toLocaleString(ui === "ar" ? "ar-EG" : "en-GB", { dateStyle: "medium", timeStyle: "short" });
@@ -160,7 +174,7 @@ export default function HistoryDialog() {
                 <div className="ed-row wrap">
                   {pick?.kind === "draft" || loaded.found ? <button type="button" className="ed-btn primary sm" onClick={restore}><Icon n="undo" size={14} />{tc.restore}</button> : null}
                   {pick?.kind === "version" && !list?.versions.find((v) => v.number === pick.number)?.live ? (
-                    <button type="button" className="ed-btn sm" onClick={() => rollback(pick.number)}><Icon n="history" size={14} />{tc.rollback}</button>
+                    <button type="button" className="ed-btn sm" disabled={pending !== null} aria-busy={pending !== null} onClick={() => rollback(pick.number)}><Icon n="history" size={14} />{pending !== null ? tc.rollbackWaiting : tc.rollback}</button>
                   ) : null}
                 </div>
               ) : null}
