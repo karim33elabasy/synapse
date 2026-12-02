@@ -14,6 +14,12 @@
 //     (spec 025 «ابنيلي سكشن»: `image` = a media path of the site the owner picked; counted as draft_page / section)
 //   {action: "rewrite_section", mode: improve|shorten|translate, from?, to?, section}
 //                                                                  → {ok, section, notes, quota}
+//   {action: "restyle_section", mode: style|mobile, prompt ≤ 500, section (a v2 section node)}
+//                                                                  → {ok, section, notes, quota}
+//     (spec 025 Phase C «غيّر ستايل السكشن ده» / «اعمل نسخة للموبايل أحسن»: styles only, by node id; texts, pictures,
+//     links and structure never change; `mobile` writes phone / tablet only; counted as rewrite_section restyle|mobile)
+//   draft_page (spec 025 Phase C «ابنيلي صفحة كاملة»): the model also gets the platform library's designs as structure
+//     examples (AI_EXAMPLES, texts blanked) and, with `image`, the picture's size and description (never its bytes).
 // Errors {code}: invalid_input 400, unauthorized 401, not_allowed 403, needs_site 404, quota_day / quota_month 429,
 // try_again 502 (the answer did not pass the check: nothing kept), ai_off / ai_busy / no_key 503, server_error 500.
 //
@@ -29,6 +35,10 @@ import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
   aiSectionUserV2,
   aiSystemV2,
+  aiRestyleUser,
+  aiSystemRestyle,
+  cleanAiRestyle,
+  AI_EXAMPLES,
   cleanAiPageV2,
   cleanAiSectionV2,
   MEDIA_PATH,
@@ -68,8 +78,9 @@ type Begin = {
   languages: { code: string }[];
   data: Record<string, unknown> | null;
   quota: Record<string, number>;
-  /** spec 025: the site's media paths (draft_section) and theme. */
+  /** spec 025: the site's media paths (draft_page / section) and, since Phase C, their size and description. */
   media?: string[] | null;
+  media_info?: Record<string, { w?: number; h?: number; alt?: string | null }> | null;
 };
 
 class Refusal extends Error {
@@ -138,6 +149,16 @@ function checkInput(b: Record<string, unknown>): { action: string; kind: string 
     if (b.image !== undefined && b.image !== null && (typeof b.image !== "string" || !MEDIA_PATH.test(b.image))) throw new Refusal(400, "invalid_input");
     // One section is counted on the clinic's AI allowance as a draft of kind `section`.
     return b.action === "draft_section" ? { action: "draft_page", kind: "section" } : { action: "draft_page", kind: String(b.kind) };
+  }
+  if (b.action === "restyle_section") {
+    const mode = String(b.mode);
+    const p = typeof b.prompt === "string" ? b.prompt.trim() : "";
+    if (!["style", "mobile"].includes(mode) || [...p].length > AI_PROMPT_MAX || (mode === "style" && p.length < 2)) throw new Refusal(400, "invalid_input");
+    const s = b.section as Record<string, unknown> | undefined;
+    if (!s || typeof s !== "object" || s.type !== "section") throw new Refusal(400, "invalid_input");
+    const v = validateSite({ subdomain: "check", default_lang: "ar", extra_langs: ["en"] }, [{ slug: "", kind: "home", title: {}, draft: { schema: 2, sections: [s] } }]);
+    if (!v.ok) throw new Refusal(400, "invalid_input");
+    return { action: "rewrite_section", kind: mode === "style" ? "restyle" : "mobile" };
   }
   if (b.action === "rewrite_section") {
     const mode = String(b.mode);
@@ -256,20 +277,26 @@ Deno.serve(async (req: Request) => {
     // spec 025: v2 trees for one section («ابنيلي سكشن») and for pages; the picture must be one of the site's own.
     const v2 = action === "draft_page";
     const image = typeof body.image === "string" ? body.image : null;
-    if (image && !(Array.isArray(begin.media) ? begin.media : []).includes(image) && kind === "section") {
+    const restyle = kind === "restyle" || kind === "mobile";
+    if (image && v2 && !(Array.isArray(begin.media) ? begin.media : []).includes(image)) {
       await finish("error", null, { reason: "image_not_on_site" });
       return fail(400, "invalid_input");
     }
     const siteData = (begin.data ?? { clinic: { name: {} }, branches: [], doctors: [], services: [] }) as never;
     const clinic = action === "draft_page" ? aiClinicBrief(siteData, langs) : null;
-    const userText = v2
-      ? aiSectionUserV2({ langs, prompt: String(body.prompt), data: siteData, image: kind === "section" ? image : null,
-        kind: kind === "section" ? undefined : kind as "home" | "page" | "landing", theme: (begin.site as { theme?: unknown }).theme })
+    const theme = (begin.site as { theme?: unknown }).theme;
+    const pageKind = kind === "section" ? undefined : kind as "home" | "page" | "landing";
+    const userText = restyle
+      ? aiRestyleUser({ section: body.section as never, mode: kind === "restyle" ? "style" : "mobile", prompt: String(body.prompt ?? ""), theme })
+      : v2
+      ? aiSectionUserV2({ langs, prompt: String(body.prompt), data: siteData, image, kind: pageKind, theme,
+        imageInfo: image ? (begin.media_info ?? {})[image] ?? null : null,
+        examples: pageKind ? (AI_EXAMPLES as Record<string, string>)[pageKind] ?? null : null })
       : aiRewriteUser({ langs, mode: kind as "improve" | "shorten" | "translate", from: body.from as string, to: body.to as string, section: section! });
     const request = {
-      systemInstruction: { parts: [{ text: v2 ? aiSystemV2(kind === "section" ? "draft_section" : "draft_page") : aiSystem("rewrite_section") }] },
+      systemInstruction: { parts: [{ text: restyle ? aiSystemRestyle(kind === "restyle" ? "style" : "mobile") : v2 ? aiSystemV2(kind === "section" ? "draft_section" : "draft_page") : aiSystem("rewrite_section") }] },
       contents: [{ role: "user", parts: [{ text: userText }] }],
-      generationConfig: { temperature: v2 ? 0.6 : 0.2, responseMimeType: "application/json", maxOutputTokens: kind === "section" ? 8000 : v2 ? 16000 : 6000 },
+      generationConfig: { temperature: v2 ? 0.6 : restyle ? 0.4 : 0.2, responseMimeType: "application/json", maxOutputTokens: kind === "section" ? 8000 : v2 ? 16000 : 6000 },
     };
     const g = await generate(key, model, request);
 
@@ -284,13 +311,18 @@ Deno.serve(async (req: Request) => {
       if (!parsed) {
         outcome = "bad_json";
         answer = fail(502, "try_again");
+      } else if (restyle) {
+        const r = cleanAiRestyle(parsed, body.section as never, kind === "restyle" ? "style" : "mobile", langs);
+        notes = r.notes;
+        outcome = r.ok ? "ok" : "refused";
+        answer = r.ok ? json(200, { ok: true, section: r.value, notes: r.notes.slice(0, 40) }) : fail(502, "try_again");
       } else if (action === "draft_page" && kind === "section") {
         const r = cleanAiSectionV2(parsed, langs, image as never);
         notes = r.notes;
         outcome = r.ok ? "ok" : "refused";
         answer = r.ok ? json(200, { ok: true, section: r.value, notes: r.notes.slice(0, 40) }) : fail(502, "try_again");
       } else if (action === "draft_page") {
-        const r = cleanAiPageV2(parsed, langs, kind as "home" | "page" | "landing");
+        const r = cleanAiPageV2(parsed, langs, kind as "home" | "page" | "landing", image as never);
         notes = r.notes;
         outcome = r.ok ? "ok" : "refused";
         answer = r.ok && r.value ? json(200, { ok: true, title: r.value.title, draft: r.value.draft, notes: r.notes.slice(0, 40) }) : fail(502, "try_again");

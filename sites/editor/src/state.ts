@@ -45,6 +45,8 @@ export interface State {
   /** What the media dialog picks for (a callback receives the chosen picture). */
   mediaPick: ((m: MediaRow) => void) | null;
   aiTarget: { index: number } | null;
+  /** Which form the AI dialog opens with (Phase C: one section or a whole page). */
+  aiMode?: "section" | "page";
   toast: Toast | null;
   ended: boolean;
   notice: string | null;

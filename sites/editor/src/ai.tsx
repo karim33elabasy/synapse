@@ -7,14 +7,15 @@ import { useEffect, useState } from "react";
 import { richEscape } from "../../src/index.ts";
 import type { I18n, Node, Section } from "../../src/index.ts";
 import { addNode } from "./actions.ts";
-import { aiQuota, aiRewrite, aiSection, ApiError } from "./api.ts";
+import { aiPageV2, aiQuota, aiRestyle, aiRewrite, aiSection, ApiError } from "./api.ts";
 import type { AiQuota } from "./api.ts";
 import { fill } from "./i18n.ts";
 import type { Strings } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { Thumb } from "./Left.tsx";
 import { edit, forestOf, getState, setState, T, toast, useStore, useT } from "./state.ts";
-import { find, mapNode, ROOT } from "./tree.ts";
+import { find, forestIds, insert, mapNode, reMint, ROOT } from "./tree.ts";
+import { TC, useTC } from "./i18n_c.ts";
 
 function errText(e: unknown, t: Strings): string {
   const code = e instanceof ApiError ? e.code : "try_again";
@@ -43,13 +44,46 @@ export default function AiDialog() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [out, setOut] = useState<Node[]>([]);
+  const [mode, setMode] = useState<"section" | "page">(getState().aiMode ?? "section");
+  const [pageKind, setPageKind] = useState<"page" | "landing">("landing");
+  const [page, setPage] = useState<{ title: I18n; sections: Node[] } | null>(null);
+  const tc = useTC();
   useEffect(() => {
     aiQuota().then((r) => setState({ quota: r.quota })).catch(() => null);
   }, []);
   const close = () => setState({ dialog: null, aiTarget: null });
   const full = `${prompt.trim()}\n${TONE_TEXT[tone]}`;
   const len = [...full].length;
+  const goPage = async () => {
+    setBusy(true);
+    setErr(null);
+    setPage(null);
+    try {
+      const r = await aiPageV2({ kind: pageKind, prompt: full, ...(image ? { image } : {}) });
+      setPage({ title: r.title, sections: r.draft.sections });
+      setState({ quota: r.quota });
+    } catch (e) {
+      setErr(e instanceof ApiError && e.code === "invalid_input" ? tc.aiNotDeployed : errText(e, t));
+      aiQuota().then((r) => setState({ quota: r.quota })).catch(() => null);
+    }
+    setBusy(false);
+  };
+  const acceptPage = () => {
+    if (!page) return;
+    let added = 0;
+    edit((f) => {
+      let cur = f;
+      for (const sec of page.sections) {
+        const r = insert(cur, reMint(sec, forestIds(cur)), { parent: ROOT, index: cur.sections.length });
+        if (r.select) { cur = r.forest; added++; }
+      }
+      return cur;
+    });
+    close();
+    toast(fill(tc.aiPageAdded, { n: added }), added ? "ok" : "warn");
+  };
   const go = async () => {
+    if (mode === "page") return goPage();
     setBusy(true);
     setErr(null);
     setOut([]);
@@ -87,16 +121,25 @@ export default function AiDialog() {
         <div className="ed-dialog-head"><h2><Icon n="spark" />{t.aiTitle}</h2>
           <button type="button" className="ed-iconbtn" aria-label={t.close} onClick={close}><Icon n="close" /></button></div>
         <QuotaLine q={q} />
+        <div className="ed-seg ed-ai-mode" role="radiogroup" aria-label={t.aiTitle}>
+          <button type="button" role="radio" aria-checked={mode === "section"} className={mode === "section" ? "on" : ""} onClick={() => setMode("section")}><Icon n="section" size={15} />{t.aiBuild}</button>
+          <button type="button" role="radio" aria-checked={mode === "page"} className={mode === "page" ? "on" : ""} onClick={() => setMode("page")}><Icon n="pages" size={15} />{tc.aiPage}</button>
+        </div>
+        {mode === "page" ? <p className="ed-hint small">{tc.aiPageHint}</p> : null}
         <div className="ed-ai-grid">
           <div className="ed-ai-form">
+            {mode === "page" ? (
+              <div className="ed-f"><span className="ed-f-l">{t.landing}</span>
+                <div className="ed-seg">{(["landing", "page"] as const).map((k) => <button type="button" key={k} className={pageKind === k ? "on" : ""} onClick={() => setPageKind(k)}>{k === "landing" ? t.landing : t.pages}</button>)}</div></div>
+            ) : null}
             <label className="ed-f"><span className="ed-f-l">{t.aiPrompt}</span>
               <textarea className="ed-input" rows={4} value={prompt} maxLength={460} placeholder={t.aiPromptPh} onChange={(e) => setPrompt(e.target.value)} autoFocus />
               <span className={"ed-count" + (len > 500 ? " over" : "")}>{len}/500</span></label>
             <div className="ed-f"><span className="ed-f-l">{t.aiTone}</span>
               <div className="ed-seg">{TONES.map((k) => <button type="button" key={k} className={tone === k ? "on" : ""} onClick={() => setTone(k)}>{(t as Record<string, unknown>)["tone_" + k] as string}</button>)}</div></div>
-            <div className="ed-f"><span className="ed-f-l">{t.aiVariants}</span>
+            {mode === "section" ? <div className="ed-f"><span className="ed-f-l">{t.aiVariants}</span>
               <div className="ed-seg">{[1, 2, 3].map((k) => <button type="button" key={k} className={count === k ? "on" : ""} onClick={() => setCount(k)}>{k}</button>)}</div>
-              <span className="ed-hint small">{t.aiCostNote}</span></div>
+              <span className="ed-hint small">{t.aiCostNote}</span></div> : null}
             <div className="ed-f"><span className="ed-f-l">{t.aiImage}</span>
               <div className="ed-ai-imgs">
                 <button type="button" className={!image ? "on" : ""} onClick={() => setImage("")}>{t.none}</button>
@@ -111,14 +154,21 @@ export default function AiDialog() {
           </div>
           <div className="ed-ai-out">
             {busy && !out.length ? <div className="ed-ai-wait"><span className="ed-spin" />{t.aiWorking}</div> : null}
-            {out.map((n, i) => (
+            {mode === "page" && page ? (
+              <div className="ed-ai-var">
+                <div className="ed-ai-var-head"><strong>{page.title[getState().lang] ?? Object.values(page.title)[0] ?? tc.aiPage} · {page.sections.length}</strong>
+                  <button type="button" className="ed-btn sm primary" onClick={acceptPage}><Icon n="check" size={14} />{t.aiAccept}</button></div>
+                {page.sections.map((n) => <Thumb key={n.id} node={n} height={150} />)}
+              </div>
+            ) : null}
+            {mode === "section" && out.map((n, i) => (
               <div key={i} className="ed-ai-var">
                 <div className="ed-ai-var-head"><strong>{fill(t.aiVariant, { n: i + 1 })}</strong>
                   <button type="button" className="ed-btn sm primary" onClick={() => accept(n)}><Icon n="check" size={14} />{t.aiAccept}</button></div>
                 <Thumb node={n} height={300} />
               </div>
             ))}
-            {!busy && out.length ? <button type="button" className="ed-btn sm" onClick={go}>{t.aiAgain}</button> : null}
+            {!busy && (out.length || page) ? <button type="button" className="ed-btn sm" onClick={go}>{t.aiAgain}</button> : null}
           </div>
         </div>
       </div>
@@ -182,4 +232,53 @@ export async function improve(id: string): Promise<void> {
   } catch (e) {
     toast(errText(e, t), "warn");
   }
+}
+
+// ------------------------------------------------------------------------------------------------ restyle (Phase C)
+/**
+ * «غيّر ستايل السكشن ده» (mode style, with the owner's words) and «اعمل نسخة للموبايل أحسن» (mode mobile: phone /
+ * tablet styles only). The server changes styles only; the editor swaps the section in one undoable edit.
+ */
+export async function restyle(id: string, mode: "style" | "mobile", prompt = ""): Promise<boolean> {
+  const t = T();
+  const tc = TC();
+  const r0 = find(forestOf(), id);
+  const sec = r0 ? (r0.node.type === "section" ? r0.node : r0.path[0]) : null;
+  if (!sec || sec.type !== "section") return false;
+  toast(t.aiWorking);
+  try {
+    const r = await aiRestyle({ mode, prompt, section: sec });
+    setState({ quota: r.quota });
+    // Same ids, same texts: only styles (and the section's tone / width) differ.
+    edit((f) => mapNode(f, sec.id, () => r.section), { select: [sec.id] });
+    toast(tc.aiApplied, "ok");
+    return true;
+  } catch (e) {
+    toast(e instanceof ApiError && e.code === "invalid_input" ? tc.aiNotDeployed : errText(e, t), "warn");
+    return false;
+  }
+}
+
+/** The small form of «غيّر ستايل السكشن ده» in the inspector of a section. */
+export function RestylePanel({ id }: { id: string }) {
+  const tc = useTC();
+  const t = useT();
+  const [words, setWords] = useState("");
+  const [busy, setBusy] = useState(false);
+  const run = async (mode: "style" | "mobile") => {
+    setBusy(true);
+    await restyle(id, mode, words.trim());
+    setBusy(false);
+  };
+  return (
+    <div className="ed-restyle">
+      <label className="ed-f"><span className="ed-f-l">{tc.aiStyleWords}</span>
+        <input className="ed-input" value={words} maxLength={200} placeholder={tc.aiRestyleHint} onChange={(e) => setWords(e.target.value)} /></label>
+      <div className="ed-row wrap">
+        <button type="button" className="ed-btn ai sm" disabled={busy || words.trim().length < 2} onClick={() => void run("style")}><Icon n="wand" size={14} />{tc.aiRestyle}</button>
+        <button type="button" className="ed-btn ai sm" disabled={busy} title={tc.aiMobileHint} onClick={() => void run("mobile")}><Icon n="phone" size={14} />{tc.aiMobile}</button>
+      </div>
+      {busy ? <p className="ed-hint small">{t.aiWorking}</p> : null}
+    </div>
+  );
 }

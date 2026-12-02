@@ -503,3 +503,5 @@ textarea.ed-input{resize:vertical;line-height:1.55}
 kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
 .ed-tile:focus-visible,.ed-chips button:focus-visible,.ed-tabs [role=tab]:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
 @media (max-width:760px){.ed-help-body{grid-template-columns:1fr}}
+.ed-ai-mode{margin:4px 0 8px}
+.ed-restyle{display:grid;gap:6px;margin-top:10px;padding:10px;border-radius:10px;background:#faf5ff;border:1px solid #ede9fe}

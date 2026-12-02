@@ -18,7 +18,7 @@ import { fileURLToPath } from "node:url";
 import { LIBRARY_ALL, PAGE_TEMPLATES, codeDoc, editorCanvas } from "../src/index.ts";
 import type { Node } from "../src/index.ts";
 import { existsSync } from "node:fs";
-import { cleanAiSectionV2 } from "../src/ai2.ts";
+import { cleanAiPageV2, cleanAiRestyle, cleanAiSectionV2 } from "../src/ai2.ts";
 import { checkPage, EDITOR_CSP } from "../worker/editor_routes.ts";
 import { cleanImage, MEDIA_EXT } from "../worker/media.ts";
 import { cleanAiDraft, cleanAiSection } from "../src/ai.ts";
@@ -336,6 +336,24 @@ createServer(async (req, res) => {
       const raw = structuredClone(AI_SECTION);
       if (b.image) raw.section.style = { ...(raw.section.style ?? {}), desktop: { ...(raw.section.style?.desktop ?? {}), bg: { img: b.image, overlay: "black", ov: 45 } } };
       const r = cleanAiSectionV2(raw, langs, b.image ?? null);
+      return r.ok ? send(res, 200, { ok: true, section: r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
+    }
+    if (b.action === "draft_page" && b.v2) {
+      // «ابنيلي صفحة كاملة» stub: a model-like answer built on library designs (ids, texts kept), then the same check.
+      const pick = (k: string) => { const x = structuredClone(LIBRARY_ALL.find((e) => e.key === k)!.section) as Record<string, unknown>; return x; };
+      const raw = { title: { ar: "عرض تبييض الأسنان", en: "Teeth whitening offer" }, sections: [pick("hero_center_form"), pick("offer_band_countdown"), pick("steps_process"), pick("faq_centered")] };
+      if (b.image) (raw.sections[0] as { style: { desktop: Record<string, unknown> } }).style.desktop.bg = { img: b.image, overlay: "black", ov: 45 };
+      const r = cleanAiPageV2(raw, langs, b.kind, b.image ?? null);
+      return r.ok ? send(res, 200, { ok: true, ...r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
+    }
+    if (b.action === "restyle_section") {
+      const ids: string[] = [];
+      const walk = (n: Node) => { ids.push(n.id); for (const c of n.children ?? []) walk(c); };
+      walk(b.section);
+      const raw = b.mode === "style"
+        ? { section: { tone: "dark" }, styles: { [ids[0]]: { desktop: { pt: 10, pb: 10, bg: { grad: { from: "primary", to: "accent", angle: 135 } }, align: "center" } } } }
+        : { phone: Object.fromEntries(ids.map((id, i) => [id, i === 0 ? { pt: 7, pb: 7, align: "center" } : {}])) };
+      const r = cleanAiRestyle(raw, b.section, b.mode, langs);
       return r.ok ? send(res, 200, { ok: true, section: r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
     }
     if (b.action === "draft_page") {

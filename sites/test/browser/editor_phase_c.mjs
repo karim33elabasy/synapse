@@ -273,6 +273,42 @@ if (step("polish")) {
   console.log("polish: ok");
 }
 
+// ------------------------------------------------------------------------------------------------ AI
+if (step("ai")) {
+  await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
+  await page.evaluate(() => window.__synapseEditor.setState({ left: "palette", selected: [] }));
+  const before = (await st()).sections;
+  await page.locator(".ed-quiet button", { hasText: "ابنيلي صفحة كاملة" }).click();
+  await page.waitForSelector(".ed-ai-form textarea");
+  await page.locator(".ed-ai-form textarea").fill("صفحة هبوط لعرض تبييض الأسنان لشهر ديسمبر: حجز سريع، خطوات، أسئلة");
+  await page.locator(".ed-ai-form .ed-btn.ai").click();
+  await page.waitForSelector(".ed-ai-var .ed-thumb", { timeout: 20000 });
+  await page.waitForTimeout(1200);
+  await snap("ai-full-page-stubbed");
+  await page.locator(".ed-ai-var .ed-btn.primary").click();
+  await page.waitForTimeout(500);
+  assert.equal((await st()).sections, before + 4, "four designed sections added from one brief");
+  // «غيّر ستايل السكشن ده» and «اعمل نسخة للموبايل أحسن» on the last section: styles only.
+  const last = await page.evaluate(() => { const s = window.__synapseEditor.state(); const l = s.working[s.pageId].sections; return l[l.length - 1]; });
+  await page.evaluate((id) => window.__synapseEditor.setState({ selected: [id] }), last.id);
+  await page.locator(".ed-tabs [role=tab]", { hasText: "المحتوى" }).click();
+  await page.locator(".ed-restyle input").fill("أفخم بخلفية متدرجة غامقة");
+  await page.locator(".ed-restyle .ed-btn", { hasText: "غيّر ستايل السكشن ده" }).click();
+  await page.waitForTimeout(1500);
+  const after = await page.evaluate((id) => window.__synapseEditor.state().working[window.__synapseEditor.state().pageId].sections.find((x) => x.id === id), last.id);
+  assert.equal(after.props.tone, "dark", "restyled");
+  const texts = (n) => JSON.stringify(n).match(/"(ar|en)":"[^"]*"/g).join("|");
+  assert.equal(texts(after), texts(last), "texts kept");
+  await page.locator(".ed-restyle .ed-btn", { hasText: "اعمل نسخة للموبايل أحسن" }).click();
+  await page.waitForTimeout(1500);
+  const mob = await page.evaluate((id) => window.__synapseEditor.state().working[window.__synapseEditor.state().pageId].sections.find((x) => x.id === id), last.id);
+  assert.deepEqual(mob.style.desktop, after.style.desktop, "desktop untouched by the phone version");
+  assert.equal(mob.style.phone.pt, 7);
+  await snap("ai-restyled-section");
+  await saved();
+  console.log("ai: ok");
+}
+
 {
   assert.deepEqual(errors, [], "no page errors");
   await browser.close();

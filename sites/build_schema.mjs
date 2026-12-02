@@ -46,6 +46,15 @@ async function bundle(contents, out, what, compact = false) {
 }
 
 const fns = join(here, "..", "supabase", "functions");
+
+/** The library designs as compact structure examples per page kind (src/ai2.ts aiDesignExamples), computed here so
+ * the library itself is not bundled into sites-ai. */
+async function aiExamples() {
+  const { LIBRARY_ALL } = await import("./src/library/index.ts");
+  const { aiDesignExamples, AI_PAGE_EXAMPLES } = await import("./src/ai2.ts");
+  return Object.fromEntries(Object.entries(AI_PAGE_EXAMPLES).map(([k, keys]) =>
+    [k, aiDesignExamples(keys.map((key) => LIBRARY_ALL.find((e) => e.key === key)?.section).filter(Boolean), 7000)]));
+}
 await bundle(
   'export { validateSite, errorDetail } from "./src/schema.ts"; export { DEFAULT_LANGUAGES } from "./src/i18n.ts";',
   join(fns, "platform-admin", "site_schema.js"),
@@ -56,7 +65,10 @@ await bundle(
   'export { validateSite, errorDetail, LIBRARY } from "./src/schema.ts"; export { DEFAULT_LANGUAGES } from "./src/i18n.ts"; ' +
     'export { AI_PROMPT_MAX, AI_TYPES, aiClinicBrief, aiDraftUser, aiRewriteUser, aiSystem, cleanAiDraft, cleanAiSection, parseAiJson } from "./src/ai.ts"; ' +
     // spec 025: «ابنيلي سكشن» and v2 pages (node trees, the same catalogue and validator).
-    'export { aiSectionUserV2, aiSystemV2, cleanAiPageV2, cleanAiSectionV2 } from "./src/ai2.ts"; export { MEDIA_PATH } from "./src/schema.ts";',
+    'export { aiSectionUserV2, aiSystemV2, cleanAiPageV2, cleanAiSectionV2 } from "./src/ai2.ts"; export { MEDIA_PATH } from "./src/schema.ts"; ' +
+    // spec 025 Phase C: restyle / phone version, and the library designs as structure examples (precomputed text).
+    'export { aiRestyleUser, aiSystemRestyle, cleanAiRestyle } from "./src/ai2.ts"; ' +
+    `export const AI_EXAMPLES = ${JSON.stringify(await aiExamples())};`,
   join(fns, "sites-ai", "site_ai.js"),
   "sites/src/schema.ts and sites/src/ai.ts",
   true,

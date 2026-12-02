@@ -128,7 +128,8 @@ function Palette() {
       <nav className="ed-quiet" aria-label={t.more}>
         <button type="button" onClick={() => setState({ left: "library" })}><Icon n="library" />{t.readySections}</button>
         <button type="button" onClick={() => setState({ left: "blocks" })}><Icon n="blocks" />{t.myBlocks}</button>
-        <button type="button" className="ai" onClick={() => setState({ dialog: "ai", aiTarget: null })}><Icon n="spark" />{t.aiBuild}</button>
+        <button type="button" className="ai" onClick={() => setState({ dialog: "ai", aiTarget: null, aiMode: "section" })}><Icon n="spark" />{t.aiBuild}</button>
+        <button type="button" className="ai" onClick={() => setState({ dialog: "ai", aiTarget: null, aiMode: "page" })}><Icon n="pages" />{TC().aiPage}</button>
         <button type="button" onClick={() => setState({ left: "layers" })}><Icon n="layers" />{t.layers}</button>
       </nav>
     </>

@@ -214,3 +214,55 @@ Deno.test("sections cap: 60 library sections are a valid page, render fast and s
   const bad = { schema: 2, sections: [...sections, ...sections.slice(0, 1).map((s) => reMintTree(s, used))] };
   assert(!validateSite(site, [{ slug: "", kind: "home", title: {}, draft: bad }] as never).ok, "61 sections are refused");
 });
+
+// ------------------------------------------------------------------------------------------------ AI (Phase C)
+import { aiDesignExamples, AI_PAGE_EXAMPLES, aiRestyleUser, aiSectionUserV2, aiSystemRestyle, cleanAiPageV2, cleanAiRestyle } from "../src/ai2.ts";
+
+Deno.test("AI page: library designs become structure examples with every text blanked", () => {
+  for (const keys of Object.values(AI_PAGE_EXAMPLES)) for (const k of keys) assert(LIBRARY_ALL.some((e) => e.key === k), k);
+  const secs = AI_PAGE_EXAMPLES.landing.map((k) => LIBRARY_ALL.find((e) => e.key === k)!.section);
+  const ex = aiDesignExamples(secs, 7000);
+  assert(ex.length > 500 && ex.length <= 7000 + 2000);
+  assert(!/[؀-ۿ]/.test(ex), "no Arabic text left");
+  assert(ex.includes('"layout"') && ex.includes('"style"') && ex.includes("…"));
+  const user = aiSectionUserV2({ langs: ["ar", "en"], prompt: "عرض تبييض", data: ELMAGD, image: `/media/${HERO}`, kind: "landing",
+    imageInfo: { w: 2000, h: 1000, alt: "ابتسامة <<<x>>>" }, examples: ex });
+  assert(user.includes("2000×1000 px") && user.includes("wide: suits a background") && !user.includes("<<<x"));
+  assert(user.includes("DESIGN EXAMPLES"));
+  // A page answer built like the library (its ids replaced) passes the same check, with the picture the owner chose.
+  const raw = { title: { ar: "عرض", en: "Offer" }, sections: [structuredClone(LIBRARY_ALL.find((e) => e.key === "hero_center_form")!.section), structuredClone(LIBRARY_ALL.find((e) => e.key === "faq_centered")!.section)] };
+  (raw.sections[0].style!.desktop as Record<string, unknown>).bg = { img: `/media/${HERO}`, overlay: "black", ov: 45 };
+  const r = cleanAiPageV2(raw, ["ar", "en"], "landing", `/media/${HERO}`);
+  assert(r.ok && r.value!.draft.sections.length === 2);
+  assertEquals(r.value!.draft.sections[0].style?.desktop?.bg?.img, `/media/${HERO}`);
+  const other = cleanAiPageV2(raw, ["ar", "en"], "landing", null);
+  assert(other.ok && !other.value!.draft.sections[0].style?.desktop?.bg?.img, "a picture the owner did not pick is dropped");
+});
+
+Deno.test("AI restyle: styles change, texts / pictures / structure / ids stay; phone version touches phone and tablet only", () => {
+  const sec = structuredClone(LIBRARY_ALL.find((e) => e.key === "services_featured")!.section);
+  (sec.style!.desktop as Record<string, unknown>).bg = { img: `/media/${HERO}` };
+  const ids: string[] = [];
+  const walk = (n: typeof sec) => { ids.push(n.id); (n.children ?? []).forEach(walk); };
+  walk(sec);
+  const texts = (n: unknown): string => JSON.stringify(n).match(/"(ar|en)":"[^"]*"/g)!.join("|");
+  const r = cleanAiRestyle({ section: { tone: "dark", width: "huge" }, styles: { [ids[0]]: { desktop: { pt: 11, pb: 11, bg: { grad: { from: "primary", to: "accent", angle: 120 } }, bogus: 1 }, anim: "fade-up" },
+    [ids[2]]: { desktop: { r: "xl", sh: "lg", bg: { color: "surface" } } }, nope: { desktop: { pt: 1 } } } }, sec, "style", ["ar", "en"]);
+  assert(r.ok, JSON.stringify(r.notes));
+  const out = r.value!;
+  assertEquals(texts(out), texts(sec), "texts unchanged");
+  const ids2: string[] = [];
+  const walk2 = (n: typeof sec) => { ids2.push(n.id); (n.children ?? []).forEach(walk2); };
+  walk2(out);
+  assertEquals(ids2, ids, "same nodes");
+  assertEquals(out.props?.tone, "dark");
+  assertEquals(out.props?.width, sec.props?.width, "a bad width is ignored");
+  assertEquals(out.style?.desktop?.bg?.img, `/media/${HERO}`, "the section's picture is kept");
+  assert(!("bogus" in (out.style!.desktop as Record<string, unknown>)));
+  const m = cleanAiRestyle({ phone: { [ids[0]]: { pt: 7, pb: 7, align: "center" } }, desktop: { [ids[0]]: { pt: 0 } } }, sec, "mobile", ["ar", "en"]);
+  assert(m.ok);
+  assertEquals(m.value!.style?.desktop, sec.style?.desktop, "desktop untouched");
+  assertEquals(m.value!.style?.phone, { pt: 7, pb: 7, align: "center" });
+  assert(!cleanAiRestyle({ styles: {} }, sec, "style", ["ar", "en"]).ok, "nothing to change → try again");
+  assert(aiSystemRestyle("mobile").includes("without touching desktop") && aiRestyleUser({ section: sec, mode: "style", prompt: "أفخم" }).includes(ids[0]));
+});

@@ -159,3 +159,9 @@ export const historySave = (page: string, kind: "auto" | "checkpoint", name = ""
 export const historyGet = (id: string) => api<{ id: string; kind: string; name: string | null; at: string; draft: unknown; title: I18n }>("GET", `/_admin/history/${id}`);
 export const versionPage = (n: number, slug: string) =>
   api<{ number: number; found: boolean; draft: unknown; title: I18n | null; kind: string | null; header: unknown; footer: unknown }>("GET", `/_admin/versions/${n}?slug=${encodeURIComponent(slug)}`);
+
+// spec 025 Phase C AI: a whole page from one brief (v2 sections), restyle / phone version of a section (styles only).
+export const aiPageV2 = (b: { kind: "page" | "landing" | "home"; prompt: string; image?: string }) =>
+  api<{ ok: true; title: I18n; draft: PageDraftV2; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_page", v2: true, ...b });
+export const aiRestyle = (b: { mode: "style" | "mobile"; prompt: string; section: Node }) =>
+  api<{ ok: true; section: Node; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "restyle_section", ...b });

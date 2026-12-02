@@ -19,6 +19,7 @@ import { Icon } from "./icons.tsx";
 import { currentPage, edit, forestOf, getState, homePage, select, setState, useStore, useT } from "./state.ts";
 import { effective, find, kindOf, mintId, forestIds, sourceOf } from "./tree.ts";
 import { canvasBp, nodeName, rovingKeys, typeLabel, INLINE_TYPES } from "./util.ts";
+const RestylePanel = lazy(() => import("./ai.tsx").then((m) => ({ default: m.RestylePanel })));
 
 type Tab = "content" | "style" | "advanced";
 
@@ -124,6 +125,7 @@ function Content({ n }: { n: Node }) {
       {INLINE_TYPES.has(n.type) || k === "section" ? (
         <button type="button" className="ed-btn ai block" onClick={() => import("./ai.tsx").then((m) => m.improve(n.id))}><Icon n="spark" />{t.improve}</button>
       ) : null}
+      {k === "section" ? <Suspense fallback={null}><RestylePanel id={n.id} /></Suspense> : null}
     </>
   );
 }
