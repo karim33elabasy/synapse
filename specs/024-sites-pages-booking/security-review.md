@@ -98,3 +98,17 @@ without a JWT → 401; `POST /_admin/editor-session` from another origin → 403
 label → not-available page; PostgREST `rpc/site_editor_open` → `not_found`, `rpc/site_book` → 42501, `sites` /
 `site_submissions` → 42501; `functions/v1/sites-public` without / with a wrong secret → 404; `sites-ai` without a caller
 → 401. After the deploy: three page loads → `x-sites-cache: hit`, no beacon in the HTML; `slots` with `from=2020-01-01` → 400.
+
+## 025 Custom code element (2026-12-02)
+
+- **Isolation**: code never enters the clinic page. It is a static file on `https://<sub>--code.<root>/` framed with
+  `sandbox="allow-scripts allow-forms allow-popups allow-popups-to-escape-sandbox"` (no `allow-same-origin`, no top
+  navigation) and served with a CSP `sandbox` header, so it runs in an opaque origin even if opened directly.
+  `sites/test/browser/code_sandbox.mjs` (Chromium): `parent.document`, `document.cookie`, `localStorage` and
+  `top.location` are all blocked; `self.origin` is `null`; the height message is clamped to 4000 px.
+- **Who**: permission `sites.custom_code` (owner only by default), checked on every save of a page that holds a code
+  element; platform kill switch `custom_code` (off → saves refused, renderer drops the element); audit row per change
+  (sizes, not code); AI cannot emit it; limits 60 KB / element, 5 / page.
+- **Remaining risk**: phishing or misleading content inside the frame (a fake login form, a fake payment box) and
+  requests from the frame to any host. Mitigations: takedown / unpublish, report link, noindex on the code origin,
+  audit trail, kill switch. Review the audit list (`site_custom_code`) before enabling for team templates.
