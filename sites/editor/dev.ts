@@ -45,13 +45,42 @@ const state = {
   site: { id: "fixture", subdomain: site.subdomain, root_domain: "bondxtech.com", default_lang: site.default_lang,
     extra_langs: site.extra_langs, theme: site.theme ?? {}, settings: site.settings ?? {}, state: "live", live_version: 3, draft_rev: 1 },
   pages: pages.map((p, i) => ({ id: `00000000-0000-4000-8000-00000000000${i}`, slug: p.slug, kind: p.kind, title: p.title, position: i, draft: p.draft, rev: 1 })),
-  media: [] as { file: string; url: string; type: string; bytes: number; width: number; height: number }[],
+  media: [] as Record<string, any>[],
+  folders: [] as string[],
+  /** Published versions (pages snapshots) that can still be rolled back to; version 3 = the pages at start. */
+  versions: [] as { number: number; pages: unknown; published_at: string; by: string }[],
+  history: [] as Record<string, any>[],
   consents: [] as Record<string, unknown>[],
   quota: { day_used: 2, day_max: 10, month_used: 7, month_max: 40, left: 8 },
   blocks: [] as Record<string, unknown>[],
   codes: new Map<string, string>(),
 };
 const files = new Map<string, { type: string; body: Uint8Array }>();
+state.versions.push({ number: 3, pages: structuredClone(state.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: p.draft }))), published_at: "2026-11-30T10:00:00Z", by: "Dr. Magd" });
+const MEDIA_RE = /\/media\/([0-9a-f]{32}\.(?:webp|jpg|png))/g;
+/** Same rules as SQL `_site_media_refs`: saved drafts, rollback versions, theme, saved blocks. */
+function refsOf(): Map<string, { src: string; ref: string; label: string }[]> {
+  const out = new Map<string, { src: string; ref: string; label: string }[]>();
+  const add = (text: string, src: string, ref: string, label: string) => {
+    for (const m of new Set([...text.matchAll(MEDIA_RE)].map((x) => x[1]))) {
+      const l = out.get(m) ?? [];
+      l.push({ src, ref, label });
+      out.set(m, l);
+    }
+  };
+  for (const p of state.pages) add(JSON.stringify(p.draft), "draft", p.id, p.slug || "/");
+  for (const v of state.versions.slice(-20)) add(JSON.stringify(v.pages), "version", String(v.number), String(v.number));
+  add(JSON.stringify(state.site.theme), "theme", "theme", "theme");
+  for (const b of state.blocks) add(JSON.stringify(b.node), "block", String(b.id), String(b.name));
+  return out;
+}
+const mediaBytes = () => state.media.reduce((a, m) => a + m.bytes + (m.variant_bytes ?? 0), 0);
+function folderList() {
+  const names = new Map<string, string>();
+  for (const f of state.folders) names.set(f.toLowerCase(), f);
+  for (const m of state.media) if (m.folder) names.set(String(m.folder).toLowerCase(), names.get(String(m.folder).toLowerCase()) ?? m.folder);
+  return [...names.values()].sort().map((name) => ({ name, count: state.media.filter((m) => String(m.folder ?? "").toLowerCase() === name.toLowerCase()).length }));
+}
 
 const send = (res: import("node:http").ServerResponse, status: number, body: unknown, type = "application/json", extra: Record<string, string> = {}) => {
   res.writeHead(status, { "content-type": type, "cache-control": "no-store", ...extra });
@@ -82,7 +111,9 @@ createServer(async (req, res) => {
   if (p.startsWith("/media/") && files.has(p)) return send(res, 200, files.get(p)!.body, files.get(p)!.type);
   if (p.startsWith("/_admin/") && req.headers["x-csrf"] !== "dev") return send(res, 403, { code: "csrf" });
   if (p === "/_admin/pages" && req.method === "GET") {
-    return send(res, 200, { site: state.site, languages: DEFAULT_LANGUAGES, pages: state.pages, data: DATA, page_codes: PAGE_CODES, media: state.media, limits: {}, online_booking: { doctors: 4, instant: 1, request: 3 } });
+    const refs = refsOf();
+    const media = state.media.map((m) => ({ ...m, refs: refs.get(m.file) ?? [], usage: (refs.get(m.file) ?? []).filter((r) => r.src === "draft").length }));
+    return send(res, 200, { site: state.site, languages: DEFAULT_LANGUAGES, pages: state.pages, data: DATA, page_codes: PAGE_CODES, media, limits: {}, online_booking: { doctors: 4, instant: 1, request: 3 } });
   }
   const m = /^\/_admin\/pages\/([0-9a-f-]{36})$/.exec(p);
   if (m && req.method === "PUT") {
@@ -114,8 +145,12 @@ createServer(async (req, res) => {
     return send(res, 200, { site_rev: ++state.site.draft_rev, theme: b.theme });
   }
   if (p === "/_admin/media/upload-url" && req.method === "POST") {
-    const used = state.media.reduce((a, m) => a + m.bytes, 0) + 2_780_000;
+    const used = mediaBytes() + 2_780_000;
     if (used + Number(b.bytes) > Number(process.env.STORAGE_LIMIT ?? 104857600)) return send(res, 422, { code: "quota" });
+    if (b.of) {
+      const file = `${String(b.of).slice(0, 32)}-${b.w}.webp`;
+      return send(res, 200, { url: `/_admin/media/upload?f=${file}&of=${b.of}`, file, expires_in: 300, max_bytes: b.bytes });
+    }
     const file = `${randomBytes(16).toString("hex")}.${MEDIA_EXT[b.type as keyof typeof MEDIA_EXT]}`;
     return send(res, 200, { url: `/_admin/media/upload?f=${file}`, file, expires_in: 300, max_bytes: b.bytes });
   }
@@ -124,7 +159,16 @@ createServer(async (req, res) => {
     if (typeof img === "string") return send(res, 415, { code: img });
     const file = url.searchParams.get("f")!;
     files.set(`/media/${file}`, { type: img.type, body: img.bytes });
-    const row = { file, url: `/media/${file}`, type: img.type, bytes: img.bytes.length, width: img.width, height: img.height };
+    const of = url.searchParams.get("of");
+    if (of) {
+      const m = state.media.find((x) => x.file === of);
+      if (!m) return send(res, 404, { code: "not_found" });
+      const w = Number(/-(\d+)\.webp$/.exec(file)![1]);
+      m.variants = [...(m.variants ?? []).filter((v: { w: number }) => v.w !== w), { w, file, bytes: img.bytes.length, width: img.width, height: img.height }].sort((a, c) => a.w - c.w);
+      m.variant_bytes = m.variants.reduce((a: number, v: { bytes: number }) => a + v.bytes, 0);
+      return send(res, 201, { file: of, variants: m.variants });
+    }
+    const row = { file, url: `/media/${file}`, type: img.type, bytes: img.bytes.length, width: img.width, height: img.height, variants: [], variant_bytes: 0, folder: "", at: new Date().toISOString(), by: "Dr. Magd" };
     state.media.unshift(row);
     return send(res, 201, row);
   }
@@ -132,7 +176,7 @@ createServer(async (req, res) => {
     return send(res, 200, LIBRARY_V2.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, position: i })));
   }
   if (p === "/_admin/storage") {
-    const media = state.media.reduce((a, m) => a + m.bytes, 0);
+    const media = mediaBytes();
     const total = media + 2_400_000 + 380_000;
     const limit = Number(process.env.STORAGE_LIMIT ?? 104857600);
     return send(res, 200, { site_media: media, bill_photos: 2_400_000, brand: 380_000, other: 0, total, limit, left: Math.max(0, limit - total), over: total >= limit });
@@ -152,8 +196,49 @@ createServer(async (req, res) => {
   if (mf && req.method === "PATCH") {
     const m = state.media.find((x) => x.file === mf) as Record<string, unknown> | undefined;
     if (!m) return send(res, 404, { code: "not_found" });
-    Object.assign(m, b.alt ? { alt: b.alt } : {}, typeof b.fx === "number" ? { fx: b.fx } : {}, typeof b.fy === "number" ? { fy: b.fy } : {});
+    Object.assign(m, b.alt ? { alt: b.alt } : {}, typeof b.fx === "number" ? { fx: b.fx } : {}, typeof b.fy === "number" ? { fy: b.fy } : {}, typeof b.folder === "string" ? { folder: b.folder } : {});
     return send(res, 200, m);
+  }
+  if (p === "/_admin/media/delete" && req.method === "POST") {
+    const refs = refsOf();
+    const deleted: { file: string; bytes: number }[] = [], refused: { file: string; refs: unknown[] }[] = [];
+    for (const f of b.files as string[]) {
+      const m = state.media.find((x) => x.file === f);
+      if (!m) continue;
+      if (refs.get(f)?.length) refused.push({ file: f, refs: refs.get(f)! });
+      else {
+        deleted.push({ file: f, bytes: m.bytes + (m.variant_bytes ?? 0) });
+        state.media = state.media.filter((x) => x.file !== f);
+        files.delete(`/media/${f}`);
+        for (const v of m.variants ?? []) files.delete(`/media/${v.file}`);
+      }
+    }
+    const media = mediaBytes(), limit = Number(process.env.STORAGE_LIMIT ?? 104857600), total = media + 2_780_000;
+    return send(res, 200, { deleted, refused, missing: [], storage: { site_media: media, bill_photos: 2_400_000, brand: 380_000, other: 0, total, limit, left: Math.max(0, limit - total), over: total >= limit } });
+  }
+  if (p === "/_admin/media/folders") {
+    if (req.method === "POST") {
+      if (b.op === "create" && !state.folders.some((f) => f.toLowerCase() === String(b.name).toLowerCase())) state.folders.push(b.name);
+      if (b.op === "rename") {
+        state.folders = state.folders.filter((f) => f.toLowerCase() !== String(b.name).toLowerCase()).concat(b.to);
+        for (const m of state.media) if (String(m.folder ?? "").toLowerCase() === String(b.name).toLowerCase()) m.folder = b.to;
+      }
+      if (b.op === "remove") {
+        state.folders = state.folders.filter((f) => f.toLowerCase() !== String(b.name).toLowerCase());
+        for (const m of state.media) if (String(m.folder ?? "").toLowerCase() === String(b.name).toLowerCase()) m.folder = "";
+      }
+    }
+    return send(res, 200, folderList());
+  }
+  if (p === "/_admin/media/move" && req.method === "POST") {
+    let n = 0;
+    for (const m of state.media) if ((b.files as string[]).includes(m.file)) { m.folder = b.folder; n++; }
+    return send(res, 200, { moved: n, folder: b.folder });
+  }
+  if (p === "/_admin/media/derive" && req.method === "POST") {
+    const m = state.media.find((x) => x.file === b.file);
+    if (m) m.derived_from = b.from;
+    return send(res, 200, { file: b.file, derived_from: b.from });
   }
   if (p === "/_admin/code-check") return process.env.CODE === "off" ? send(res, 403, { code: "custom_code_off" }) : send(res, 200, { ok: true });
   if (p === "/_admin/code-preview" && req.method === "POST") {

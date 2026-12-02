@@ -2,6 +2,10 @@
 
 const P: Record<string, string> = {
   // interface
+  folder: "M3 6h6l2 2h10v11H3z", crop: "M6 2v16h16M2 6h16v16", rotl: "M4 12a8 8 0 1 0 2.3-5.7L4 8.6M4 3v5.6h5.6",
+  rotr: "M20 12a8 8 0 1 1-2.3-5.7L20 8.6M20 3v5.6h-5.6", history: "M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2",
+  help: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.1 9a3 3 0 0 1 5.8 1c0 2-3 2.5-3 4M12 17h.01", flag: "M5 21V4h11l-2 4 2 4H5",
+  compare: "M3 4h8v16H3zM13 4h8v16h-8z", sort: "M7 4v16M3 8l4-4 4 4M17 20V4M13 16l4 4 4-4", phone2: "M8 2h8v20H8zM11 18h2",
   desktop: "M3 4h18v12H3zM8 20h8M12 16v4", tablet: "M6 2h12v20H6zM11 18h2", phone: "M8 2h8v20H8zM11 18h2",
   undo: "M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3", redo: "M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3",
   copy: "M8 8h12v12H8zM4 16V4h12", trash: "M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6",

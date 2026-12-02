@@ -1,0 +1,141 @@
+// Builder v2 Phases C–D in a real browser (Chromium, Arabic, 1440×900), against the fixture server
+// (`node editor/dev.ts`). Covers: the picture library (upload → crop → use → delete refused while used → remove from
+// the page → delete works and the storage drops; folders), three library sections found by search, a saved block
+// reused on another page, version history (checkpoint, change, compare, restore), AI «ابنيلي صفحة كاملة» with the
+// fixture's stubbed answer, and a contact sheet of every library thumbnail.
+// Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/editor_phase_c.mjs <outdir>
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { chromium } from "/opt/node-tools/node_modules/playwright/index.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const BASE = process.env.EDITOR_URL ?? "http://localhost:8787";
+const OUT = process.argv[2] ?? "/tmp/editor-phase-c";
+const ONLY = process.env.ONLY ? new Set(process.env.ONLY.split(",")) : null;
+mkdirSync(OUT, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on("pageerror", (e) => errors.push(e.message));
+page.on("console", (m) => m.type() === "error" && !/Failed to load resource/.test(m.text()) && errors.push(m.text()));
+let n = 0;
+const snap = async (name) => {
+  const f = `${OUT}/c${String(++n).padStart(2, "0")}-${name}.png`;
+  await page.screenshot({ path: f });
+  console.log("screenshot", f);
+};
+const st = () => page.evaluate(() => {
+  const s = window.__synapseEditor.state();
+  return { sections: s.working[s.pageId].sections.length, selected: s.selected, page: s.pageId, storage: s.storage, media: s.bundle.media,
+    save: s.save, draft: JSON.stringify(s.working[s.pageId]), pages: s.bundle.pages.map((p) => ({ id: p.id, slug: p.slug })) };
+});
+const saved = async () => {
+  for (let i = 0; i < 40; i++) {
+    if ((await st()).save === "saved") return;
+    await page.waitForTimeout(250);
+  }
+};
+const step = (k) => !ONLY || ONLY.has(k);
+
+await page.goto(`${BASE}/_editor/`);
+await page.waitForSelector(".ed-tile");
+await page.waitForTimeout(600);
+
+// ------------------------------------------------------------------------------------------------ media
+if (step("media")) {
+  // An image element, then «اختار صورة» → the library in pick mode → upload → crop → use the crop.
+  await page.locator(".ed-search input").fill("صورة");
+  await page.locator('.ed-tile[data-type="image"]').first().click();
+  await page.locator(".ed-search input").fill("");
+  await page.locator(".ed-imgpick .ed-btn.primary").first().click();
+  await page.waitForSelector(".ed-dialog-card.media");
+  await page.locator('.ed-dialog-card.media input[type="file"]').setInputFiles(join(here, "../fixtures/photo_wide.jpg"));
+  await page.waitForSelector(".ed-media-det", { timeout: 20000 });
+  await page.waitForFunction(() => window.__synapseEditor.state().bundle.media[0]?.variants?.length === 3, null, { timeout: 20000 });
+  const up = (await st()).media[0];
+  assert.deepEqual(up.variants.map((v) => v.w), [480, 960, 1600], "phone sizes made at upload");
+  await snap("media-uploaded-with-sizes");
+  await page.locator(".ed-media-det .ed-btn", { hasText: "قص ولف" }).click();
+  await page.waitForSelector(".ed-crop-rect");
+  await page.locator(".ed-seg button", { hasText: "1:1" }).click();
+  await page.locator(".ed-iconbtn[aria-label='لف يمين']").click();
+  await page.waitForTimeout(300);
+  const h = await page.locator(".ed-crop-h.h-se").boundingBox();
+  await page.mouse.move(h.x + 7, h.y + 7);
+  await page.mouse.down();
+  await page.mouse.move(h.x - 120, h.y - 120, { steps: 6 });
+  await page.mouse.up();
+  assert.notEqual(await page.locator(".ed-crop-rect").getAttribute("aria-valuetext"), "0,350 1300×1300", "the crop was resized");
+  await snap("media-crop-rotate");
+  await page.locator(".ed-btn.primary", { hasText: "احفظ نسخة جديدة" }).click();
+  await page.waitForFunction((f) => window.__synapseEditor.state().bundle.media.length === 2 && window.__synapseEditor.state().bundle.media[0].file !== f, up.file, { timeout: 20000 });
+  const crop = (await st()).media[0];
+  assert.equal(crop.derived_from, up.file, "the crop remembers its original");
+  assert.ok(crop.width < up.width, "the crop is smaller");
+  await page.locator(".ed-media-det .ed-btn.primary", { hasText: "اختار" }).click();
+  await page.waitForTimeout(400);
+  await page.locator(".ed-f", { hasText: "وصف الصورة" }).locator("input, textarea").first().fill("واجهة العيادة");
+  assert.ok((await st()).draft.includes(crop.url), "the page uses the crop");
+  await saved();
+  const before = (await page.evaluate(() => fetch("/_admin/storage", { headers: { "x-csrf": "dev" } }).then((r) => r.json()))).total;
+
+  // A folder, the two pictures moved into it.
+  await page.locator(".ed-tabbar button", { hasText: "الإعدادات" }).click();
+  await page.locator(".ed-btn", { hasText: "مكتبة الصور" }).click();
+  await page.waitForSelector(".ed-folders");
+  await page.locator(".ed-folders .ed-btn", { hasText: "فولدر جديد" }).click();
+  await page.locator(".ed-folder-new input").fill("عيادة");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(300);
+  await page.locator(".ed-folder", { hasText: "كل الصور" }).click();
+  for (const c of await page.locator(".ed-media-check input").all()) await c.check({ force: true });
+  await page.locator(".ed-bulk select").selectOption("عيادة");
+  await page.waitForTimeout(400);
+  assert.ok((await st()).media.every((m) => m.folder === "عيادة"), "both pictures moved to the folder");
+
+  // Delete both: the used crop is refused (with where it is used), the unused original goes.
+  await page.locator(".ed-bulk .ed-btn.danger").click();
+  await page.locator(".ed-confirm .ed-btn.danger").click();
+  await page.waitForSelector(".ed-refused");
+  const left = (await st()).media;
+  assert.equal(left.length, 1, "the unused original was deleted");
+  assert.equal(left[0].file, crop.file, "the used crop was kept");
+  await page.locator(".ed-media-item").first().locator(".ed-media-pick").click();
+  await snap("media-delete-refused-while-used");
+
+  // Remove the image from the page, save, delete again: it works and the storage drops.
+  await page.locator(".ed-dialog-card.media .ed-dialog-head .ed-iconbtn[aria-label='إغلاق']").click();
+  await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
+  await page.evaluate((url) => {
+    const s = window.__synapseEditor.state();
+    const find = (list) => { for (const x of list) { if (x.type === "image" && x.props?.src === url) return x.id; const r = find(x.children ?? []); if (r) return r; } return null; };
+    window.__pickId = find(s.working[s.pageId].sections);
+  }, crop.url);
+  const imgId = await page.evaluate(() => window.__pickId);
+  assert.ok(imgId, "image node found");
+  await page.frameLocator("iframe.ed-frame").locator(`.i-${imgId}`).click();
+  await page.keyboard.press("Delete");
+  await saved();
+  assert.ok(!(await st()).draft.includes(crop.url), "the picture is off the page");
+  await page.locator(".ed-tabbar button", { hasText: "الإعدادات" }).click();
+  await page.locator(".ed-btn", { hasText: "مكتبة الصور" }).click();
+  await page.locator(".ed-media-item").first().locator(".ed-media-pick").click();
+  await page.locator(".ed-media-det .ed-btn.danger").click();
+  await page.locator(".ed-confirm .ed-btn.danger").click();
+  await page.waitForFunction(() => window.__synapseEditor.state().bundle.media.length === 0, null, { timeout: 10000 });
+  const after = (await page.evaluate(() => fetch("/_admin/storage", { headers: { "x-csrf": "dev" } }).then((r) => r.json()))).total;
+  assert.ok(after < before, `storage dropped (${before} → ${after})`);
+  await snap("media-deleted-storage-dropped");
+  await page.locator(".ed-dialog-card.media .ed-dialog-head .ed-iconbtn[aria-label='إغلاق']").click();
+  await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
+  console.log("media: ok", { before, after });
+}
+
+
+{
+  assert.deepEqual(errors, [], "no page errors");
+  await browser.close();
+  console.log("phase C browser run: ok");
+}

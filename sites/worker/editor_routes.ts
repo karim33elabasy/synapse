@@ -31,7 +31,7 @@
 import { CODE_MAX_BYTES, codeBytes, codeDoc, codeOrigin, DEFAULT_LANGUAGES, SECURITY_HEADERS, validateSite } from "../src/index.ts";
 import type { SchemaError } from "../src/index.ts";
 import { EDITOR_PAGE, isUuid, readLimited } from "./guards.ts";
-import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_TYPES } from "./media.ts";
+import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_PUBLIC, MEDIA_TYPES, MEDIA_VARIANT } from "./media.ts";
 import type { MediaType } from "./media.ts";
 import { checkUpload, clearCookie, csrfFor, csrfOk, readCookie, sameSite, sessionCookie, signUpload, TOKEN } from "./session.ts";
 import { EDITOR_BUILD, EDITOR_FILES, EDITOR_HTML } from "../editor/dist/assets.ts";
@@ -237,7 +237,7 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
 }
 
 // ------------------------------------------------------------------------------------------------ media (public)
-declare const caches: { default: { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void> } };
+declare const caches: { default: { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void>; delete(r: Request): Promise<boolean> } };
 
 /**
  * `/media/<file>`: the site's image. `state` is the live pointer's state read by the caller (a site taken down serves
@@ -246,7 +246,7 @@ declare const caches: { default: { match(r: Request): Promise<Response | undefin
 export async function serveMedia(req: Request, env: EditorEnv, label: string, path: string, state: string | null,
   waitUntil: (p: Promise<unknown>) => void = () => {}): Promise<Response | null> {
   const m = /^\/media\/([^/]+)$/.exec(path);
-  if (!m || !MEDIA_FILE.test(m[1]) || (req.method !== "GET" && req.method !== "HEAD")) return null;
+  if (!m || !MEDIA_PUBLIC.test(m[1]) || (req.method !== "GET" && req.method !== "HEAD")) return null;
   if (state === "taken_down") return null;
   const out = (body: ReadableStream | null, type: string, hit: boolean) =>
     new Response(req.method === "HEAD" ? null : body, {
@@ -292,10 +292,13 @@ const JWT_FN: Record<string, (org: string, a: Record<string, unknown>) => [strin
 
 /** Actions served by SQL `site_editor_more` for an editor session (same session checks as site_editor_call). */
 const MORE_ACTIONS = new Set(["consent_list", "consent_add", "block_list", "block_save", "block_delete", "library_list", "media_update", "code_check", "storage_usage"]);
+/** Phase C actions served by SQL `site_editor_c` (media delete / folders / variants, history). */
+const C_ACTIONS = new Set(["media_delete", "media_folder", "media_move", "media_variant_add", "media_derive",
+  "history_list", "history_save", "history_get", "version_get", "block_rename", "block_copy"]);
 
 async function call<T>(env: EditorEnv, host: string, c: Caller, action: string, args: Record<string, unknown>): Promise<T> {
   if (c.kind === "session") {
-    const fn = MORE_ACTIONS.has(action) ? "site_editor_more" : "site_editor_call";
+    const fn = C_ACTIONS.has(action) ? "site_editor_c" : MORE_ACTIONS.has(action) ? "site_editor_more" : "site_editor_call";
     return postgrest<T>(env, fn, { p_session: c.token, p_host: host, p_action: action, p_args: args }, null);
   }
   const f = JWT_FN[action];
@@ -351,6 +354,19 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
       const img = cleanImage(buf);
       if (typeof img === "string") throw new Refusal(img === "too_large" ? 413 : 415, img);
       if (img.type !== g.type || !g.file.endsWith("." + MEDIA_EXT[img.type])) throw new Refusal(415, "type_mismatch");
+      const variant = MEDIA_VARIANT.exec(g.file);
+      if (variant) {
+        // A size variant of a picture already stored (`of` names it; same 32 hex): WebP, at most that width.
+        const of = url.searchParams.get("of") ?? "";
+        if (!MEDIA_FILE.test(of) || !of.startsWith(variant[1] + ".") || img.width > Number(variant[2])) throw new Refusal(400, "invalid_value");
+        const cv: Caller = { kind: "session", token, cors: {} };
+        const vr = await call(env, host, cv, "media_variant_add", { file: of, w: Number(variant[2]), bytes: img.bytes.length, width: img.width, height: img.height });
+        await env.SITES.put(`media/${label}/${g.file}`, img.bytes, {
+          httpMetadata: { contentType: img.type, cacheControl: "public, max-age=31536000, immutable" },
+          customMetadata: { slug: label, of },
+        });
+        return jsonRes(201, vr);
+      }
       const digest = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", img.bytes)), (x) => x.toString(16).padStart(2, "0")).join("");
       const c: Caller = { kind: "session", token, cors: {} };
       await call(env, host, c, "media_quota", { bytes: img.bytes.length });
@@ -448,6 +464,38 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
       }
       throw new Refusal(404, "not_found");
     }
+    // Phase C (editor session): delete unused pictures (bulk), folders, move, crop / rotate origin.
+    if (path.startsWith("/_admin/media/") && ["/_admin/media/delete", "/_admin/media/folders", "/_admin/media/move", "/_admin/media/derive"].includes(path) ||
+      (path.startsWith("/_admin/media/") && m === "DELETE")) {
+      if (c.kind !== "session") throw new Refusal(401, "unauthorized");
+      const one = /^\/_admin\/media\/([0-9a-f]{32}\.(?:webp|jpg|png))$/.exec(path)?.[1];
+      if ((path === "/_admin/media/delete" && m === "POST") || (one && m === "DELETE")) {
+        const files = one ? [one] : b.files;
+        if (!Array.isArray(files) || !files.length || files.length > 100 || !files.every((f) => typeof f === "string" && MEDIA_FILE.test(f))) {
+          throw new Refusal(400, "invalid_value");
+        }
+        const r = await call<{ deleted: { file: string; keys: string[] }[]; refused: unknown[]; missing: string[]; storage: unknown }>(env, host, c, "media_delete", { files });
+        // The rows are marked deleted (quota freed); the R2 objects of this site go now, the edge copies within a day.
+        const keys = r.deleted.flatMap((d) => d.keys).filter((k) => typeof k === "string" && k.startsWith(`media/${label}/`) && MEDIA_PUBLIC.test(k.slice(`media/${label}/`.length)));
+        for (let i = 0; i < keys.length; i += 100) await env.SITES.delete(keys.slice(i, i + 100));
+        await Promise.all(keys.map((k) => caches.default.delete(new Request(`https://${label}.${env.ROOT_DOMAIN}/__media/${k.slice(`media/${label}/`.length)}`)).catch(() => false)));
+        return jsonRes(one && r.refused.length ? 409 : 200, one && r.refused.length ? { code: "media_in_use", ...r } : r);
+      }
+      if (path === "/_admin/media/folders" && (m === "GET" || m === "POST")) {
+        const op = m === "GET" ? "list" : b.op;
+        if (!["list", "create", "rename", "remove"].includes(op as string)) throw new Refusal(400, "invalid_value");
+        return jsonRes(200, await call(env, host, c, "media_folder", { op, name: b.name ?? "", to: b.to ?? "" }));
+      }
+      if (path === "/_admin/media/move" && m === "POST") {
+        if (!Array.isArray(b.files) || !b.files.every((f) => typeof f === "string" && MEDIA_FILE.test(f)) || typeof b.folder !== "string") throw new Refusal(400, "invalid_value");
+        return jsonRes(200, await call(env, host, c, "media_move", { files: b.files, folder: b.folder }));
+      }
+      if (path === "/_admin/media/derive" && m === "POST") {
+        if (typeof b.file !== "string" || !MEDIA_FILE.test(b.file) || typeof b.from !== "string" || !MEDIA_FILE.test(b.from)) throw new Refusal(400, "invalid_value");
+        return jsonRes(200, await call(env, host, c, "media_derive", { file: b.file, from: b.from }));
+      }
+      throw new Refusal(404, "not_found");
+    }
     if (path === "/_admin/consents" && m === "POST") {
       const str = (v: unknown, n: number) => typeof v === "string" && v.length > 0 && v.length <= n;
       if (!str(b.kind, 20) || !str(b.subject_label, 40) || !str(b.what, 200) || !str(b.how, 20)) throw new Refusal(400, "invalid_value");
@@ -492,10 +540,16 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
       if (!(MEDIA_TYPES as readonly string[]).includes(type) || !bytes) throw new Refusal(400, "invalid_value");
       if (bytes > MEDIA_MAX_BYTES) throw new Refusal(413, "too_large");
       await call(env, host, c, "media_quota", { bytes });
-      const file = `${newHex(16)}.${MEDIA_EXT[type]}`;
+      // A size variant (T303): `{of, w}` → `<of's 32 hex>-<w>.webp`, recorded on the picture's row at upload.
+      let file = `${newHex(16)}.${MEDIA_EXT[type]}`;
+      if (b.of !== undefined || b.w !== undefined) {
+        if (typeof b.of !== "string" || !MEDIA_FILE.test(b.of) || ![480, 960, 1600].includes(b.w as number) || type !== "image/webp") throw new Refusal(400, "invalid_value");
+        file = `${b.of.slice(0, 32)}-${b.w}.webp`;
+      }
       const exp = Date.now() + 5 * 60_000;
       const t = await signUpload(env.SITES_SECRET, c.token, label, { file, type, max: bytes, exp });
-      return jsonRes(200, { url: `/_admin/media/upload?t=${t}`, file, expires_in: 300, max_bytes: bytes });
+      const of = typeof b.of === "string" ? `&of=${b.of}` : "";
+      return jsonRes(200, { url: `/_admin/media/upload?t=${t}${of}`, file, expires_in: 300, max_bytes: bytes });
     }
     return jsonRes(404, { code: "not_found" }, cors);
   } catch (e) {

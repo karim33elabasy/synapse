@@ -186,3 +186,8 @@ export function cleanImage(b: Uint8Array): CleanImage | MediaRefusal {
 
 /** A media file name: 32 hex characters and the extension of the cleaned type. */
 export const MEDIA_FILE = /^[0-9a-f]{32}\.(webp|jpg|png)$/;
+
+/** A size variant made by the editor at upload (spec 025 T303): `<picture>-<480|960|1600>.webp`. */
+export const MEDIA_VARIANT = /^([0-9a-f]{32})-(480|960|1600)\.webp$/;
+/** A file served at `/media/<file>`: a picture or one of its size variants. */
+export const MEDIA_PUBLIC = /^[0-9a-f]{32}(?:-(?:480|960|1600))?\.(?:webp|jpg|png)$/;

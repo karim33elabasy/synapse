@@ -1,7 +1,7 @@
 // Editor guards (spec 024 US5, T038). Run: `node --test sites/worker/editor.test.ts` (Node 22, type stripping).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanImage, MEDIA_MAX_BYTES, sniff } from "./media.ts";
+import { cleanImage, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_PUBLIC, MEDIA_VARIANT, sniff } from "./media.ts";
 import { checkUpload, csrfFor, csrfOk, readCookie, sameSite, sessionCookie, signUpload } from "./session.ts";
 
 const enc = (s: string) => new TextEncoder().encode(s);
@@ -126,4 +126,19 @@ test("session: signed upload URL is bound to session, site, file, type, size and
   assert.equal(await checkUpload(secret, s, "other", t), null);
   assert.equal(await checkUpload(secret, s, "elmagd", t.replace(".12345.", ".99999.")), null);
   assert.equal(await checkUpload(secret, s, "elmagd", t, g.exp + 1), null);
+});
+
+test("size variants (spec 025 T303): signed like a picture, named after it, served at /media/", async () => {
+  const secret = "s".repeat(64), s = "a".repeat(64);
+  const base = "0123456789abcdef0123456789abcdef";
+  const g = { file: `${base}-960.webp`, type: "image/webp", max: 200000, exp: Date.now() + 60_000 };
+  const t = await signUpload(secret, s, "elmagd", g);
+  assert.deepEqual(await checkUpload(secret, s, "elmagd", t), g);
+  assert.equal(await checkUpload(secret, s, "other", t), null);
+  assert.equal(MEDIA_VARIANT.exec(`${base}-960.webp`)?.[2], "960");
+  assert.equal(MEDIA_VARIANT.test(`${base}-961.webp`), false);
+  assert.equal(MEDIA_VARIANT.test(`${base}-960.jpg`), false);
+  assert.ok(MEDIA_PUBLIC.test(`${base}-1600.webp`) && MEDIA_PUBLIC.test(`${base}.jpg`));
+  assert.equal(MEDIA_PUBLIC.test(`${base}-960.webp/x`), false);
+  assert.equal(MEDIA_FILE.test(`${base}-960.webp`), false, "a variant is never a library item of its own");
 });

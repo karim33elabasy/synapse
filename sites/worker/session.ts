@@ -79,7 +79,7 @@ export async function signUpload(secret: string, session: string, label: string,
 }
 
 export async function checkUpload(secret: string, session: string, label: string, t: string, now = Date.now()): Promise<UploadGrant | null> {
-  const m = /^([0-9a-f]{32}\.(?:webp|jpg|png))\.(image_(?:webp|jpeg|png))\.(\d{1,8})\.(\d{10,13})\.([A-Za-z0-9_-]{43})$/.exec(t);
+  const m = /^([0-9a-f]{32}(?:-(?:480|960|1600))?\.(?:webp|jpg|png))\.(image_(?:webp|jpeg|png))\.(\d{1,8})\.(\d{10,13})\.([A-Za-z0-9_-]{43})$/.exec(t);
   if (!m) return null;
   const body = `${m[1]}.${m[2]}.${m[3]}.${m[4]}`;
   if (!same(await hmac(secret, "editor-upload", `${label}|${session}|${body}`), m[5])) return null;

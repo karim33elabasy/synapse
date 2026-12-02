@@ -2,12 +2,12 @@
 
 import { newNode, NODES } from "../../src/index.ts";
 import type { Bp, Node } from "../../src/index.ts";
-import { ApiError, saveBlock, uploadImage } from "./api.ts";
+import { ApiError, deriveMedia, saveBlock, uploadImage, uploadVariant } from "./api.ts";
 import type { MediaRow } from "./api.ts";
 import { fill } from "./i18n.ts";
-import { prepareImage } from "./media.ts";
+import { makeVariants, prepareImage } from "./media.ts";
 import {
-  addMedia, copyNodes, edit, forestOf, getState, pasteNodes, select, setState, T, toast,
+  addMedia, copyNodes, edit, forestOf, getState, pasteNodes, patchMedia, select, setState, T, toast,
 } from "./state.ts";
 import {
   defaultTarget, duplicate, effective, find, forestIds, insert, kindOf, mintId, move, neighbour, nudge, remove, reMint,
@@ -130,15 +130,48 @@ export function toggleHidden(ids = getState().selected): void {
 /** Uploads a picture: resized and re-encoded in the browser, then the signed upload. Quota errors are explained. */
 export async function uploadFile(file: File): Promise<MediaRow | null> {
   try {
-    const blob = await prepareImage(file);
-    const m = await uploadImage(blob);
-    addMedia({ ...m, usage: 0 });
-    return m;
+    return await uploadBlob(await prepareImage(file));
   } catch (e) {
-    const t = T();
-    const code = e instanceof ApiError ? e.code : (e as Error).message === "type" ? "not_image" : (e as Error).message === "size" ? "too_large" : "error";
-    toast(code === "quota" ? t.quotaErr : `${t.failed} (${t.errCodes[code] ?? code})`, "warn");
-    if (code === "quota") setState({ storage: null });
+    uploadError(e);
+    return null;
+  }
+}
+
+function uploadError(e: unknown): void {
+  const t = T();
+  const code = e instanceof ApiError ? e.code : (e as Error).message === "type" ? "not_image" : (e as Error).message === "size" ? "too_large" : "error";
+  toast(code === "quota" ? t.quotaErr : `${t.failed} (${t.errCodes[code] ?? code})`, "warn");
+  if (code === "quota") setState({ storage: null });
+}
+
+/**
+ * Stores a prepared picture, then its size variants (480 / 960 / 1600 px WebP, T303) on the same library item.
+ * A variant that fails (quota, network) is skipped: the page then uses the picture itself. `from` marks a crop.
+ */
+export async function uploadBlob(blob: Blob, from?: string): Promise<MediaRow> {
+  const m = await uploadImage(blob);
+  addMedia({ ...m, usage: 0, refs: [], variants: [], ...(from ? { derived_from: from } : {}) });
+  if (from) await deriveMedia(m.file, from).catch(() => null);
+  try {
+    let variants: MediaRow["variants"] = [];
+    for (const v of await makeVariants(blob, m.width)) {
+      const r = await uploadVariant(m.file, v.w, v.blob);
+      variants = r.variants ?? variants;
+    }
+    if (variants?.length) patchMedia(m.file, { variants, variant_bytes: variants.reduce((n, v) => n + v.bytes, 0) });
+  } catch (e) {
+    if (e instanceof ApiError && e.code === "quota") setState({ storage: null });
+  }
+  setState({ storage: null });
+  return m;
+}
+
+/** Saves a cropped / rotated copy as a new picture (the original stays until it is unused and deleted). */
+export async function uploadCrop(blob: Blob, from: string): Promise<MediaRow | null> {
+  try {
+    return await uploadBlob(blob, from);
+  } catch (e) {
+    uploadError(e);
     return null;
   }
 }

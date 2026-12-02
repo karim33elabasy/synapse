@@ -26,7 +26,14 @@ export interface MediaRow {
   /** Pages whose draft uses the file (server count at load). */
   usage?: number;
   at?: string;
+  /** Phase C: size variants (480 / 960 / 1600 px WebP), every use (drafts, rollback versions, theme, blocks). */
+  variants?: { w: number; file: string; bytes: number; width: number; height: number }[];
+  variant_bytes?: number;
+  refs?: MediaRef[];
+  derived_from?: string | null;
+  by?: string | null;
 }
+export interface MediaRef { src: "draft" | "version" | "theme" | "block"; ref: string; label: string }
 export interface Bundle {
   site: { id: string; subdomain: string; root_domain: string; default_lang: string; extra_langs: string[]; theme: Theme;
     settings: Record<string, unknown>; state: string; live_version: number | null; draft_rev: number };
@@ -121,4 +128,21 @@ export async function uploadImage(blob: Blob): Promise<MediaRow> {
   const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size });
   return api<MediaRow>("PUT", g.url, undefined, blob);
 }
+/** A size variant of a stored picture (WebP, `w` = 480 / 960 / 1600). */
+export async function uploadVariant(of: string, w: number, blob: Blob): Promise<{ file: string; variants: MediaRow["variants"] }> {
+  const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size, of, w });
+  return api("PUT", g.url, undefined, blob);
+}
+export interface MediaDeleteResult {
+  deleted: { file: string; bytes: number }[];
+  refused: { file: string; refs: MediaRef[] }[];
+  missing: string[];
+  storage: StorageUsage;
+}
+export const deleteMedia = (files: string[]) => api<MediaDeleteResult>("POST", "/_admin/media/delete", { files });
+export interface FolderRow { name: string; count: number }
+export const listFolders = () => api<FolderRow[]>("GET", "/_admin/media/folders");
+export const folderOp = (op: "create" | "rename" | "remove", name: string, to = "") => api<FolderRow[]>("POST", "/_admin/media/folders", { op, name, to });
+export const moveMedia = (files: string[], folder: string) => api<{ moved: number; folder: string }>("POST", "/_admin/media/move", { files, folder });
+export const deriveMedia = (file: string, from: string) => api<{ file: string; derived_from: string }>("POST", "/_admin/media/derive", { file, from });
 export const codeCheck = () => api<{ ok: boolean }>("GET", "/_admin/code-check");
