@@ -122,3 +122,17 @@ draft, publishing stays in the app.
 - **Urgent visit**: options / slots carry `urgent {fee, left, until}`; the widget sends `urgent: "1"`. Off until the
   owner applies `20270324010300_sites_more_urgent_keys.sql` and sets the keys.
 - Tests: `npm test` (`test/more.test.ts`), SQL `supabase/tests/024_sites_more.test.sql`.
+
+## Builder v2 (spec 025)
+
+- **One catalogue**: `src/catalog.ts` (node types, groups, icons, labels, props, defaults, styles, limits). Editor,
+  validator (`src/schema2.ts`), renderer (`src/render2.ts`, `style.ts`, `css2.ts`), AI (`src/ai2.ts`) and SQL read it.
+- **After changing the catalogue / library / templates**: `deno run -A build_sql.ts > sql/builder_v2_generated.sql`
+  (a test fails until it is in sync; ship it as a new migration) and `node build_schema.mjs` (Edge bundles
+  `supabase/functions/sites-ai/site_ai.js`, `platform-admin/site_schema.js`; redeploy both, verify_jwt off).
+- **Fonts**: `fonts/*.woff2` (OFL) are uploaded once to R2 `synapse-sites/fonts/` and served at `/_fonts/`.
+- **Custom code origin**: `<sub>--code.<root>` serves only `_code/` files of the live version (labels never contain
+  `--`). The wildcard route already covers it; no DNS change.
+- **Tests**: `deno test -A test/` (renderer, schema, upgrade, AI, SQL sync), `npm run test:worker` (incl.
+  `worker/v2.test.ts`), `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/code_sandbox.mjs` (sandbox in
+  Chromium), pgTAP `supabase/tests/025_builder_v2.test.sql`.
