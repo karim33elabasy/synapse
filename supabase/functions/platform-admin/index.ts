@@ -264,8 +264,9 @@ Deno.serve(async (req: Request) => {
         }
         const r = row as Record<string, unknown>;
         const theme = r.theme && typeof r.theme === "object" && !Array.isArray(r.theme) ? r.theme : undefined;
+        // specs/025: a template may hold custom code only when the platform admin allows it explicitly on this save.
         const check = validateSite({ subdomain: "template-check", default_lang: "ar", extra_langs: ["en"], theme }, r.pages,
-          DEFAULT_LANGUAGES);
+          DEFAULT_LANGUAGES, { customCode: body.allow_custom_code === true });
         if (!check.ok) {
           return json(422, { code: "invalid_site", errors: check.errors.slice(0, 50), detail: errorDetail(check.errors) });
         }

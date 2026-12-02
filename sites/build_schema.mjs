@@ -3,7 +3,8 @@
 // T049). Output: supabase/functions/platform-admin/site_schema.js (committed; deployed with the function).
 // Also bundles the AI answer check (src/ai.ts, which uses the same validateSite) for the Edge Function `sites-ai`
 // (spec 024 US7): supabase/functions/sites-ai/site_ai.js.
-// Run with `npm run build:schema` after changing src/schema.ts, src/ai.ts or their imports.
+// Run with `npm run build:schema` after changing src/schema.ts, src/schema2.ts, src/catalog.ts, src/ai.ts, src/ai2.ts or
+// their imports (spec 025: the v2 validator and the v2 AI check are part of both bundles).
 import { build } from "esbuild";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -37,7 +38,9 @@ await bundle(
 );
 await bundle(
   'export { validateSite, errorDetail, LIBRARY } from "./src/schema.ts"; export { DEFAULT_LANGUAGES } from "./src/i18n.ts"; ' +
-    'export { AI_PROMPT_MAX, AI_TYPES, aiClinicBrief, aiDraftUser, aiRewriteUser, aiSystem, cleanAiDraft, cleanAiSection, parseAiJson } from "./src/ai.ts";',
+    'export { AI_PROMPT_MAX, AI_TYPES, aiClinicBrief, aiDraftUser, aiRewriteUser, aiSystem, cleanAiDraft, cleanAiSection, parseAiJson } from "./src/ai.ts"; ' +
+    // spec 025: «ابنيلي سكشن» and v2 pages (node trees, the same catalogue and validator).
+    'export { aiSectionUserV2, aiSystemV2, cleanAiPageV2, cleanAiSectionV2 } from "./src/ai2.ts"; export { MEDIA_PATH } from "./src/schema.ts";',
   join(fns, "sites-ai", "site_ai.js"),
   "sites/src/schema.ts and sites/src/ai.ts",
   true,

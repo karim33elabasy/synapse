@@ -12,46 +12,7 @@ var CONSENTS = {
   }
 };
 
-// src/theme.ts
-var PALETTES = {
-  teal: { primary: "#0f766e", accent: "#0369a1", tint: "#f0fdfa", primaryDark: "#2dd4bf", accentDark: "#7dd3fc" },
-  blue: { primary: "#1d4ed8", accent: "#0891b2", tint: "#eff6ff", primaryDark: "#93c5fd", accentDark: "#67e8f9" },
-  coral: { primary: "#c2410c", accent: "#be123c", tint: "#fff7ed", primaryDark: "#fdba74", accentDark: "#fda4af" },
-  green: { primary: "#15803d", accent: "#4d7c0f", tint: "#f0fdf4", primaryDark: "#86efac", accentDark: "#bef264" },
-  plum: { primary: "#7e22ce", accent: "#be185d", tint: "#faf5ff", primaryDark: "#d8b4fe", accentDark: "#f9a8d4" },
-  slate: { primary: "#334155", accent: "#0f766e", tint: "#f8fafc", primaryDark: "#cbd5e1", accentDark: "#5eead4" }
-};
-var FONTS = {
-  sans: {
-    latin: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
-    arabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", "Arial", sans-serif',
-    heading: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    headingArabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif'
-  },
-  serif: {
-    latin: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
-    arabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif',
-    heading: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif',
-    headingArabic: '"Noto Naskh Arabic", "Traditional Arabic", "Times New Roman", "Geeza Pro", serif'
-  },
-  rounded: {
-    latin: 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
-    arabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif',
-    heading: 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
-    headingArabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif'
-  }
-};
-var CORNERS = {
-  square: ["2px", "4px", "4px"],
-  soft: ["6px", "12px", "10px"],
-  round: ["10px", "20px", "999px"]
-};
-var STYLES = ["classic", "bold", "landing"];
-
-// src/schema.ts
-var SCHEMA_VERSION = 1;
-var MAX_PAGES = 20;
-var MAX_SECTIONS = 30;
+// src/library1.ts
 var text = (max, multiline = false) => ({ k: "text", max, multiline });
 var bool = { k: "bool" };
 var items = (max) => ({ k: "items", max });
@@ -137,6 +98,1135 @@ var LIBRARY = {
     }
   }
 };
+
+// src/catalog.ts
+var L = (ar, en) => ({ ar, en });
+var t = (max, ar, en, multiline = false) => ({ k: "text", max, multiline, label: L(ar, en) });
+var rich = (max, ar, en) => ({ k: "rich", max, label: L(ar, en) });
+var b = (ar, en) => ({ k: "bool", label: L(ar, en) });
+var e = (values, ar, en) => ({ k: "enum", values, label: L(ar, en) });
+var n = (min, max, ar, en) => ({ k: "int", min, max, label: L(ar, en) });
+var img = (ar = "\u0635\u0648\u0631\u0629", en = "Image") => ({ k: "image", label: L(ar, en) });
+var link = (ar = "\u0627\u0644\u0631\u0627\u0628\u0637", en = "Link") => ({ k: "link", label: L(ar, en) });
+var ic = (ar = "\u0623\u064A\u0642\u0648\u0646\u0629", en = "Icon") => ({ k: "icon", label: L(ar, en) });
+var list = (max, of, ar, en) => ({ k: "list", max, of, label: L(ar, en) });
+var SPACE = [0, 4, 8, 12, 16, 24, 32, 40, 48, 64, 80, 96, 128];
+var FONT_SIZES = ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "5xl"];
+var FONT_WEIGHTS = [400, 500, 600, 700, 800];
+var RADII = ["none", "sm", "md", "lg", "xl", "full"];
+var SHADOWS = ["none", "sm", "md", "lg", "xl"];
+var ANIMATIONS = ["none", "fade", "fade-up", "fade-start", "zoom"];
+var CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-links", "underline-links", "uppercase"];
+var COLOR_TOKENS = ["primary", "accent", "text", "muted", "bg", "surface", "soft", "line", "on-primary", "success", "danger", "white", "black"];
+var SWATCH_REF = /^sw-[a-z0-9]{1,12}$/;
+var HEX = /^#[0-9a-fA-F]{6}$/;
+var LAYOUTS = {
+  "1": [1],
+  "1-1": [1, 1],
+  "1-1-1": [1, 1, 1],
+  "1-1-1-1": [1, 1, 1, 1],
+  "2-1": [2, 1],
+  "1-2": [1, 2],
+  "3-1": [3, 1],
+  "1-3": [1, 3],
+  "1-2-1": [1, 2, 1]
+};
+var STYLE_KEYS = {
+  pt: { k: "step", group: "spacing", label: L("\u0645\u0633\u0627\u0641\u0629 \u0623\u0639\u0644\u0649", "Padding top") },
+  pb: { k: "step", group: "spacing", label: L("\u0645\u0633\u0627\u0641\u0629 \u0623\u0633\u0641\u0644", "Padding bottom") },
+  ps: { k: "step", group: "spacing", label: L("\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0628\u062F\u0627\u064A\u0629", "Padding start") },
+  pe: { k: "step", group: "spacing", label: L("\u0645\u0633\u0627\u0641\u0629 \u0627\u0644\u0646\u0647\u0627\u064A\u0629", "Padding end") },
+  mt: { k: "step", group: "spacing", label: L("\u0647\u0627\u0645\u0634 \u0623\u0639\u0644\u0649", "Margin top") },
+  mb: { k: "step", group: "spacing", label: L("\u0647\u0627\u0645\u0634 \u0623\u0633\u0641\u0644", "Margin bottom") },
+  gap: { k: "step", group: "spacing", label: L("\u0627\u0644\u0645\u0633\u0627\u0641\u0629 \u0628\u064A\u0646 \u0627\u0644\u0639\u0646\u0627\u0635\u0631", "Gap") },
+  w: { k: "width", group: "size", label: L("\u0627\u0644\u0639\u0631\u0636", "Width") },
+  maxw: { k: "int", min: 160, max: 1600, group: "size", label: L("\u0623\u0642\u0635\u0649 \u0639\u0631\u0636", "Max width") },
+  minh: { k: "int", min: 0, max: 1200, group: "size", label: L("\u0623\u0642\u0644 \u0627\u0631\u062A\u0641\u0627\u0639", "Min height") },
+  minvh: { k: "int", min: 0, max: 100, group: "size", label: L("\u0623\u0642\u0644 \u0627\u0631\u062A\u0641\u0627\u0639 (% \u0645\u0646 \u0627\u0644\u0634\u0627\u0634\u0629)", "Min height (% screen)") },
+  align: { k: "enum", values: ["start", "center", "end"], group: "layout", label: L("\u0627\u0644\u0645\u062D\u0627\u0630\u0627\u0629", "Alignment") },
+  valign: { k: "enum", values: ["start", "center", "end", "stretch"], group: "layout", label: L("\u0627\u0644\u0645\u062D\u0627\u0630\u0627\u0629 \u0627\u0644\u0631\u0623\u0633\u064A\u0629", "Vertical alignment") },
+  stack: { k: "bool", group: "layout", label: L("\u0623\u0639\u0645\u062F\u0629 \u0641\u0648\u0642 \u0628\u0639\u0636", "Stack columns") },
+  reverse: { k: "bool", group: "layout", label: L("\u0639\u0643\u0633 \u0627\u0644\u062A\u0631\u062A\u064A\u0628", "Reverse order") },
+  order: { k: "int", min: 0, max: 12, group: "layout", label: L("\u0627\u0644\u062A\u0631\u062A\u064A\u0628", "Order") },
+  /** Columns of a widget's own grid (services, doctors, gallery\u2026) on this breakpoint only (not cascading). */
+  cols: { k: "int", min: 1, max: 4, group: "layout", label: L("\u0623\u0639\u0645\u062F\u0629 \u0627\u0644\u0642\u0627\u0626\u0645\u0629", "List columns") },
+  hide: { k: "bool", group: "layout", label: L("\u0625\u062E\u0641\u0627\u0621", "Hide") },
+  fs: { k: "enum", values: FONT_SIZES, group: "type", label: L("\u062D\u062C\u0645 \u0627\u0644\u062E\u0637", "Font size") },
+  fw: { k: "enum", values: FONT_WEIGHTS, group: "type", label: L("\u0633\u064F\u0645\u0643 \u0627\u0644\u062E\u0637", "Weight") },
+  lh: { k: "enum", values: ["tight", "normal", "loose"], group: "type", label: L("\u062A\u0628\u0627\u0639\u062F \u0627\u0644\u0623\u0633\u0637\u0631", "Line height") },
+  color: { k: "color", group: "type", label: L("\u0644\u0648\u0646 \u0627\u0644\u0646\u0635", "Text colour") },
+  bg: { k: "bg", group: "background", label: L("\u0627\u0644\u062E\u0644\u0641\u064A\u0629", "Background") },
+  bw: { k: "int", min: 0, max: 8, group: "border", label: L("\u0633\u064F\u0645\u0643 \u0627\u0644\u0625\u0637\u0627\u0631", "Border width") },
+  bc: { k: "color", group: "border", label: L("\u0644\u0648\u0646 \u0627\u0644\u0625\u0637\u0627\u0631", "Border colour") },
+  bs: { k: "enum", values: ["solid", "dashed"], group: "border", label: L("\u0646\u0648\u0639 \u0627\u0644\u0625\u0637\u0627\u0631", "Border style") },
+  r: { k: "enum", values: RADII, group: "border", label: L("\u0627\u0633\u062A\u062F\u0627\u0631\u0629 \u0627\u0644\u0623\u0631\u0643\u0627\u0646", "Corner radius") },
+  sh: { k: "enum", values: SHADOWS, group: "border", label: L("\u0627\u0644\u0638\u0644", "Shadow") }
+};
+var BG_KEYS = ["color", "grad", "img", "fx", "fy", "size", "fixed", "overlay", "ov"];
+var BG_SIZES = ["cover", "contain", "auto"];
+var STYLE_TOP = ["desktop", "tablet", "phone", "anim", "delay", "cls", "sticky"];
+var PAGE_KEYS2 = ["schema", "sections", "page", "header", "footer"];
+var PAGE_SETTINGS = {
+  seo_title: t(70, "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0635\u0641\u062D\u0629 \u0641\u064A \u062C\u0648\u062C\u0644", "SEO title"),
+  seo_desc: t(160, "\u0648\u0635\u0641 \u0627\u0644\u0635\u0641\u062D\u0629 \u0641\u064A \u062C\u0648\u062C\u0644", "SEO description", true),
+  og_image: img("\u0635\u0648\u0631\u0629 \u0627\u0644\u0645\u0634\u0627\u0631\u0643\u0629", "Social image"),
+  noindex: b("\u0625\u062E\u0641\u0627\u0621 \u0645\u0646 \u0645\u062D\u0631\u0643\u0627\u062A \u0627\u0644\u0628\u062D\u062B", "Hide from search engines"),
+  chrome: e(["full", "minimal", "none"], "\u0627\u0644\u0647\u064A\u062F\u0631 \u0648\u0627\u0644\u0641\u0648\u062A\u0631", "Header and footer"),
+  dock: b("\u0634\u0631\u064A\u0637 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0641\u064A \u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644", "Phone action bar")
+};
+var LIMITS = {
+  sections: 40,
+  rowsPerSection: 12,
+  itemsPerColumn: 30,
+  nodesPerPage: 800,
+  /** Bytes of one page draft (same as the SQL check of site_pages.draft). */
+  draftBytes: 2e5,
+  /** HTML + CSS + JS of one page before images (SC: < 200 KB). */
+  pageBytes: 200 * 1024
+};
+var GROUPS = [
+  { key: "basic", palette: "build", label: L("\u0623\u0633\u0627\u0633\u064A", "Basic") },
+  { key: "structure", palette: "build", label: L("\u0627\u0644\u0647\u064A\u0643\u0644", "Structure") },
+  { key: "media", palette: "build", label: L("\u0648\u0633\u0627\u0626\u0637", "Media") },
+  { key: "interactive", palette: "build", label: L("\u062A\u0641\u0627\u0639\u0644\u064A", "Interactive") },
+  { key: "advanced", palette: "build", label: L("\u0645\u062A\u0642\u062F\u0645", "Advanced") },
+  { key: "clinic", palette: "clinic", label: L("\u0628\u064A\u0627\u0646\u0627\u062A \u0627\u0644\u0639\u064A\u0627\u062F\u0629", "Clinic data") },
+  { key: "actions", palette: "clinic", label: L("\u062D\u062C\u0632 \u0648\u062A\u0648\u0627\u0635\u0644", "Actions") },
+  { key: "trust", palette: "clinic", label: L("\u062B\u0642\u0629 \u0648\u0622\u0631\u0627\u0621", "Trust") },
+  { key: "site", palette: "clinic", label: L("\u0627\u0644\u0645\u0648\u0642\u0639", "Site") }
+];
+var EMBEDS = {
+  youtube: { host: "https://www.youtube-nocookie.com", id: /^[A-Za-z0-9_-]{11}$/ },
+  vimeo: { host: "https://player.vimeo.com", id: /^[0-9]{6,12}$/ },
+  gmaps: { host: "https://www.google.com", id: /^.*$/ }
+};
+var sec = (type, label, icon, props, defaults, kind, palette) => ({ type, kind, palette, group: "structure", label, icon, props, defaults });
+function v1(type, label, icon, extra = {}, more = {}) {
+  const props = { ...LIBRARY[type].fields, ...more };
+  return { type, kind: "widget", palette: "clinic", group: "clinic", label, icon, props, defaults: {}, v1: type, ai: true, ...extra };
+}
+var BUTTON_VARIANTS = ["primary", "secondary", "outline", "ghost", "white", "whatsapp", "link"];
+var SOCIAL = ["facebook", "instagram", "tiktok", "youtube", "x", "linkedin", "snapchat", "whatsapp"];
+var ICON_NAMES = [
+  "phone",
+  "whatsapp",
+  "pin",
+  "clock",
+  "check",
+  "menu",
+  "globe",
+  "calendar",
+  "tooth",
+  "plus",
+  "star",
+  "user",
+  "arrow",
+  "heart",
+  "shield",
+  "smile",
+  "sparkle",
+  "award",
+  "stethoscope",
+  "baby",
+  "eye",
+  "bone",
+  "pill",
+  "syringe",
+  "chat",
+  "mail",
+  "play",
+  "quote",
+  "users",
+  "map",
+  "car",
+  "wallet",
+  "card",
+  "info",
+  "leaf",
+  "home",
+  "bolt",
+  "thumb",
+  "facebook",
+  "instagram",
+  "tiktok",
+  "youtube",
+  "x",
+  "linkedin",
+  "snapchat"
+];
+var buttonProps = {
+  label: t(40, "\u0627\u0644\u0646\u0635", "Label"),
+  link: link(),
+  variant: e(BUTTON_VARIANTS, "\u0627\u0644\u0634\u0643\u0644", "Style"),
+  size: e(["sm", "md", "lg"], "\u0627\u0644\u062D\u062C\u0645", "Size"),
+  icon: ic(),
+  full: b("\u0628\u0639\u0631\u0636 \u0627\u0644\u0639\u0645\u0648\u062F", "Full width")
+};
+var NODES = {
+  // ---------------------------------------------------------------- layout
+  section: sec("section", L("\u0633\u0643\u0634\u0646", "Section"), "plus", {
+    anchor: { k: "anchor", label: L("\u0645\u0639\u0631\u0651\u0641 \u0627\u0644\u0631\u0627\u0628\u0637 (#)", "Anchor id") },
+    menu: t(28, "\u0627\u0633\u0645\u0647 \u0641\u064A \u0627\u0644\u0642\u0627\u0626\u0645\u0629", "Menu label"),
+    width: e(["boxed", "wide", "full"], "\u0639\u0631\u0636 \u0627\u0644\u0645\u062D\u062A\u0648\u0649", "Content width"),
+    tone: e(["light", "dark"], "\u0644\u0648\u0646 \u0627\u0644\u0646\u0635", "Text tone")
+  }, { width: "boxed" }, "section", "build"),
+  row: sec("row", L("\u0635\u0641", "Row"), "menu", {
+    layout: e(Object.keys(LAYOUTS), "\u062A\u0648\u0632\u064A\u0639 \u0627\u0644\u0623\u0639\u0645\u062F\u0629", "Columns")
+  }, { layout: "1" }, "row", "build"),
+  column: sec("column", L("\u0639\u0645\u0648\u062F", "Column"), "menu", {}, {}, "column", "build"),
+  // ---------------------------------------------------------------- elements ("\u0623\u062f\u0648\u0627\u062a \u0627\u0644\u0628\u0646\u0627\u0621")
+  heading: {
+    type: "heading",
+    kind: "element",
+    palette: "build",
+    label: L("\u0639\u0646\u0648\u0627\u0646", "Heading"),
+    icon: "plus",
+    ai: true,
+    props: { text: t(160, "\u0627\u0644\u0646\u0635", "Text"), level: e(["h1", "h2", "h3", "h4"], "\u0627\u0644\u0645\u0633\u062A\u0648\u0649", "Level") },
+    defaults: { text: { ar: "\u0639\u0646\u0648\u0627\u0646 \u062C\u062F\u064A\u062F", en: "New heading" }, level: "h2" }
+  },
+  text: {
+    type: "text",
+    kind: "element",
+    palette: "build",
+    label: L("\u0646\u0635", "Text"),
+    icon: "menu",
+    ai: true,
+    props: { text: rich(2e3, "\u0627\u0644\u0646\u0635", "Text") },
+    defaults: { text: { ar: "\u0627\u0643\u062A\u0628 \u0647\u0646\u0627\u2026", en: "Write here\u2026" } }
+  },
+  image: {
+    type: "image",
+    kind: "element",
+    palette: "build",
+    label: L("\u0635\u0648\u0631\u0629", "Image"),
+    icon: "sparkle",
+    props: {
+      src: img(),
+      alt: t(160, "\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629", "Alt text"),
+      decorative: b("\u0632\u062E\u0631\u0641\u064A\u0629 (\u0628\u062F\u0648\u0646 \u0648\u0635\u0641)", "Decorative"),
+      w: n(1, 8e3, "\u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0623\u0635\u0644\u064A", "Width (px)"),
+      h: n(1, 8e3, "\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u0623\u0635\u0644\u064A", "Height (px)"),
+      ratio: e(["auto", "1:1", "4:3", "3:2", "16:9", "3:4", "4:5"], "\u0627\u0644\u0646\u0633\u0628\u0629", "Aspect ratio"),
+      fit: e(["cover", "contain"], "\u0627\u0644\u0645\u0644\u0627\u0621\u0645\u0629", "Fit"),
+      fx: n(0, 100, "\u0646\u0642\u0637\u0629 \u0627\u0644\u062A\u0631\u0643\u064A\u0632 \u0623\u0641\u0642\u064A\u064B\u0627", "Focal X"),
+      fy: n(0, 100, "\u0646\u0642\u0637\u0629 \u0627\u0644\u062A\u0631\u0643\u064A\u0632 \u0631\u0623\u0633\u064A\u064B\u0627", "Focal Y"),
+      link: link(),
+      caption: t(160, "\u062A\u0639\u0644\u064A\u0642", "Caption")
+    },
+    defaults: { ratio: "auto", fit: "cover" }
+  },
+  button: {
+    type: "button",
+    kind: "element",
+    palette: "build",
+    label: L("\u0632\u0631\u0627\u0631", "Button"),
+    icon: "arrow",
+    ai: true,
+    props: { ...buttonProps, fallback: b("\u0644\u0648 \u0645\u0634 \u0645\u062A\u0627\u062D \u062C\u0631\u0651\u0628 \u063A\u064A\u0631\u0647", "Fall back to another action") },
+    defaults: { label: { ar: "\u0627\u062D\u062C\u0632 \u0627\u0644\u0622\u0646", en: "Book now" }, link: "@book", variant: "primary", size: "md" }
+  },
+  buttons: {
+    type: "buttons",
+    kind: "element",
+    palette: "build",
+    label: L("\u0645\u062C\u0645\u0648\u0639\u0629 \u0623\u0632\u0631\u0627\u0631", "Buttons"),
+    icon: "arrow",
+    ai: true,
+    props: { items: list(4, buttonProps, "\u0627\u0644\u0623\u0632\u0631\u0627\u0631", "Buttons"), fallback: b("\u0644\u0648 \u0645\u0634 \u0645\u062A\u0627\u062D \u062C\u0631\u0651\u0628 \u063A\u064A\u0631\u0647", "Fall back to another action") },
+    defaults: { items: [{ label: { ar: "\u0627\u062D\u062C\u0632 \u0627\u0644\u0622\u0646", en: "Book now" }, link: "@book", variant: "primary" }] }
+  },
+  video: {
+    type: "video",
+    kind: "element",
+    palette: "build",
+    label: L("\u0641\u064A\u062F\u064A\u0648", "Video"),
+    icon: "play",
+    frames: ["youtube", "vimeo"],
+    script: ["ui"],
+    props: {
+      provider: e(["youtube", "vimeo"], "\u0627\u0644\u0645\u0635\u062F\u0631", "Provider"),
+      vid: { k: "vid", label: L("\u0631\u0642\u0645 \u0627\u0644\u0641\u064A\u062F\u064A\u0648", "Video id") },
+      title: t(120, "\u0639\u0646\u0648\u0627\u0646 \u0627\u0644\u0641\u064A\u062F\u064A\u0648", "Title"),
+      poster: img("\u0635\u0648\u0631\u0629 \u0627\u0644\u063A\u0644\u0627\u0641", "Poster"),
+      ratio: e(["16:9", "4:3", "1:1", "9:16"], "\u0627\u0644\u0646\u0633\u0628\u0629", "Aspect ratio")
+    },
+    defaults: { provider: "youtube", ratio: "16:9" }
+  },
+  icon: {
+    type: "icon",
+    kind: "element",
+    palette: "build",
+    label: L("\u0623\u064A\u0642\u0648\u0646\u0629", "Icon"),
+    icon: "star",
+    ai: true,
+    props: { name: ic("\u0627\u0644\u0623\u064A\u0642\u0648\u0646\u0629", "Icon"), size: n(16, 128, "\u0627\u0644\u062D\u062C\u0645", "Size"), shape: e(["none", "circle", "square"], "\u0627\u0644\u0625\u0637\u0627\u0631", "Shape"), label: t(60, "\u0648\u0635\u0641 \u0644\u0644\u0642\u0627\u0631\u0626", "Label (screen readers)") },
+    defaults: { name: "star", size: 40, shape: "circle" }
+  },
+  divider: {
+    type: "divider",
+    kind: "element",
+    palette: "build",
+    label: L("\u0641\u0627\u0635\u0644", "Divider"),
+    icon: "menu",
+    ai: true,
+    props: { thickness: n(1, 8, "\u0627\u0644\u0633\u064F\u0645\u0643", "Thickness"), line: e(["solid", "dashed", "dotted"], "\u0627\u0644\u0646\u0648\u0639", "Line"), width: n(10, 100, "\u0627\u0644\u0639\u0631\u0636 %", "Width %") },
+    defaults: { thickness: 1, line: "solid", width: 100 }
+  },
+  spacer: {
+    type: "spacer",
+    kind: "element",
+    palette: "build",
+    label: L("\u0645\u0633\u0627\u0641\u0629", "Spacer"),
+    icon: "plus",
+    ai: true,
+    props: { size: n(4, 400, "\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639", "Height") },
+    defaults: { size: 32 }
+  },
+  list: {
+    type: "list",
+    kind: "element",
+    palette: "build",
+    label: L("\u0642\u0627\u0626\u0645\u0629", "List"),
+    icon: "check",
+    ai: true,
+    props: { items: list(30, { text: t(200, "\u0627\u0644\u0628\u0646\u062F", "Item") }, "\u0627\u0644\u0628\u0646\u0648\u062F", "Items"), icon: ic(), ordered: b("\u0645\u0631\u0642\u0651\u0645\u0629", "Numbered") },
+    defaults: { icon: "check", items: [{ text: { ar: "\u0628\u0646\u062F", en: "Item" } }] }
+  },
+  quote: {
+    type: "quote",
+    kind: "element",
+    palette: "build",
+    label: L("\u0627\u0642\u062A\u0628\u0627\u0633", "Quote"),
+    icon: "quote",
+    ai: true,
+    props: { text: t(600, "\u0627\u0644\u0646\u0635", "Text", true), cite: t(80, "\u0627\u0644\u0642\u0627\u0626\u0644", "Cite") },
+    defaults: {}
+  },
+  counter: {
+    type: "counter",
+    kind: "element",
+    palette: "build",
+    label: L("\u0631\u0642\u0645 / \u0625\u062D\u0635\u0627\u0626\u064A\u0629", "Counter"),
+    icon: "award",
+    script: ["ui"],
+    ai: true,
+    props: { value: n(0, 1e9, "\u0627\u0644\u0631\u0642\u0645", "Value"), prefix: t(8, "\u0642\u0628\u0644 \u0627\u0644\u0631\u0642\u0645", "Prefix"), suffix: t(12, "\u0628\u0639\u062F \u0627\u0644\u0631\u0642\u0645", "Suffix"), label: t(80, "\u0627\u0644\u0648\u0635\u0641", "Label"), animate: b("\u0639\u062F\u0651 \u0645\u062A\u062D\u0631\u0643", "Count up") },
+    defaults: { value: 10, suffix: { ar: "+", en: "+" }, animate: true }
+  },
+  countdown: {
+    type: "countdown",
+    kind: "element",
+    palette: "build",
+    label: L("\u0639\u062F\u0651 \u062A\u0646\u0627\u0632\u0644\u064A", "Countdown"),
+    icon: "clock",
+    script: ["ui"],
+    ai: true,
+    props: { until: { k: "datetime", label: L("\u064A\u0646\u062A\u0647\u064A \u0641\u064A", "Ends at") }, label: t(80, "\u0627\u0644\u0648\u0635\u0641", "Label"), ended: t(120, "\u0628\u0639\u062F \u0627\u0644\u0627\u0646\u062A\u0647\u0627\u0621", "When ended") },
+    defaults: {}
+  },
+  map: {
+    type: "map",
+    kind: "element",
+    palette: "build",
+    label: L("\u062E\u0631\u064A\u0637\u0629", "Map"),
+    icon: "map",
+    frames: ["gmaps"],
+    script: ["ui"],
+    props: { query: t(200, "\u0627\u0644\u0639\u0646\u0648\u0627\u0646 \u0623\u0648 \u0627\u0644\u0645\u0643\u0627\u0646", "Address or place"), branch: { k: "ref", of: "branches", label: L("\u0641\u0631\u0639", "Branch") }, zoom: n(3, 20, "\u0627\u0644\u062A\u0642\u0631\u064A\u0628", "Zoom"), height: n(200, 800, "\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639", "Height") },
+    defaults: { zoom: 15, height: 360 }
+  },
+  social: {
+    type: "social",
+    kind: "element",
+    palette: "build",
+    label: L("\u0631\u0648\u0627\u0628\u0637 \u0627\u0644\u0633\u0648\u0634\u064A\u0627\u0644", "Social links"),
+    icon: "globe",
+    props: { items: list(8, { network: e(SOCIAL, "\u0627\u0644\u0634\u0628\u0643\u0629", "Network"), url: link("\u0627\u0644\u0631\u0627\u0628\u0637", "URL") }, "\u0627\u0644\u062D\u0633\u0627\u0628\u0627\u062A", "Accounts"), shape: e(["circle", "square", "plain"], "\u0627\u0644\u0634\u0643\u0644", "Shape") },
+    defaults: { items: [], shape: "circle" }
+  },
+  accordion: {
+    type: "accordion",
+    kind: "element",
+    palette: "build",
+    label: L("\u0623\u0643\u0648\u0631\u062F\u064A\u0648\u0646", "Accordion"),
+    icon: "plus",
+    ai: true,
+    props: { items: list(20, { title: t(160, "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", "Title"), body: rich(1500, "\u0627\u0644\u0645\u062D\u062A\u0648\u0649", "Content") }, "\u0627\u0644\u0628\u0646\u0648\u062F", "Items"), first_open: b("\u0623\u0648\u0644 \u0628\u0646\u062F \u0645\u0641\u062A\u0648\u062D", "First open") },
+    defaults: { items: [] }
+  },
+  tabs: {
+    type: "tabs",
+    kind: "element",
+    palette: "build",
+    label: L("\u062A\u0628\u0648\u064A\u0628\u0627\u062A", "Tabs"),
+    icon: "menu",
+    script: ["ui"],
+    ai: true,
+    props: { items: list(8, { label: t(40, "\u0627\u0633\u0645 \u0627\u0644\u062A\u0628\u0648\u064A\u0628", "Tab"), body: rich(2e3, "\u0627\u0644\u0645\u062D\u062A\u0648\u0649", "Content") }, "\u0627\u0644\u062A\u0628\u0648\u064A\u0628\u0627\u062A", "Tabs") },
+    defaults: { items: [] }
+  },
+  card: {
+    type: "card",
+    kind: "element",
+    palette: "build",
+    label: L("\u0643\u0627\u0631\u062A \u0635\u0648\u0631\u0629 \u0648\u0646\u0635", "Image + text card"),
+    icon: "card",
+    ai: true,
+    props: { image: img(), alt: t(160, "\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629", "Alt text"), icon: ic(), title: t(120, "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", "Title"), text: rich(600, "\u0627\u0644\u0646\u0635", "Text"), link: link(), cta: t(30, "\u0646\u0635 \u0627\u0644\u0631\u0627\u0628\u0637", "Link label") },
+    defaults: { title: { ar: "\u0639\u0646\u0648\u0627\u0646", en: "Title" } }
+  },
+  logos: {
+    type: "logos",
+    kind: "element",
+    palette: "build",
+    label: L("\u0634\u0631\u064A\u0637 \u0634\u0639\u0627\u0631\u0627\u062A", "Logo strip"),
+    icon: "award",
+    props: { items: list(16, { src: img("\u0627\u0644\u0634\u0639\u0627\u0631", "Logo"), alt: t(80, "\u0627\u0644\u0627\u0633\u0645", "Name"), link: link() }, "\u0627\u0644\u0634\u0639\u0627\u0631\u0627\u062A", "Logos"), gray: b("\u0631\u0645\u0627\u062F\u064A", "Greyscale") },
+    defaults: { items: [] }
+  },
+  badge: {
+    type: "badge",
+    kind: "element",
+    palette: "build",
+    label: L("\u0634\u0627\u0631\u0629", "Badge"),
+    icon: "star",
+    ai: true,
+    props: { text: t(60, "\u0627\u0644\u0646\u0635", "Text"), icon: ic(), tone: e(["primary", "accent", "soft", "dark", "light", "success"], "\u0627\u0644\u0644\u0648\u0646", "Tone") },
+    defaults: { text: { ar: "\u062C\u062F\u064A\u062F", en: "New" }, tone: "soft" }
+  },
+  menu: {
+    type: "menu",
+    kind: "element",
+    palette: "build",
+    label: L("\u0631\u0648\u0627\u0628\u0637 / \u0642\u0627\u0626\u0645\u0629", "Menu links"),
+    icon: "menu",
+    props: { items: list(10, { label: t(40, "\u0627\u0644\u0646\u0635", "Label"), link: link() }, "\u0627\u0644\u0631\u0648\u0627\u0628\u0637", "Links"), layout: e(["row", "column"], "\u0627\u0644\u0627\u062A\u062C\u0627\u0647", "Direction") },
+    defaults: { items: [], layout: "row" }
+  },
+  // ---------------------------------------------------------------- clinic widgets ("\u0648\u064a\u062f\u062c\u062a\u0633 \u0627\u0644\u0639\u064a\u0627\u062f\u0629")
+  services: v1("services", L("\u0627\u0644\u062E\u062F\u0645\u0627\u062A \u0648\u0627\u0644\u0623\u0633\u0639\u0627\u0631", "Services & prices"), "check", { reads: ["services"] }),
+  doctors: v1("doctors", L("\u0627\u0644\u0623\u0637\u0628\u0627\u0621", "Doctors"), "user", { reads: ["doctors"] }),
+  doctor: {
+    type: "doctor",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0643\u0627\u0631\u062A \u0637\u0628\u064A\u0628", "Doctor card"),
+    icon: "stethoscope",
+    reads: ["doctors"],
+    props: { doctor: { k: "ref", of: "doctors", label: L("\u0627\u0644\u0637\u0628\u064A\u0628", "Doctor") }, button: b("\u0632\u0631\u0627\u0631 \u062D\u062C\u0632", "Book button") },
+    defaults: { button: true }
+  },
+  specialties: {
+    type: "specialties",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0627\u0644\u062A\u062E\u0635\u0635\u0627\u062A", "Specialties"),
+    icon: "heart",
+    reads: ["services", "doctors"],
+    ai: true,
+    props: { title: t(80, "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", "Title"), intro: t(200, "\u0645\u0642\u062F\u0645\u0629", "Intro", true) },
+    defaults: {}
+  },
+  hours: v1("hours", L("\u0627\u0644\u0645\u0648\u0627\u0639\u064A\u062F \u0648\u0627\u0644\u0641\u0631\u0648\u0639", "Opening hours"), "clock", { reads: ["branches"] }),
+  branches: {
+    type: "branches",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0627\u0644\u0641\u0631\u0648\u0639 \u0648\u0627\u0644\u062E\u0631\u064A\u0637\u0629", "Branches + map"),
+    icon: "pin",
+    reads: ["branches"],
+    frames: ["gmaps"],
+    script: ["ui"],
+    ai: true,
+    props: { title: t(80, "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", "Title"), map: b("\u062E\u0631\u064A\u0637\u0629 \u0644\u0643\u0644 \u0641\u0631\u0639", "Map per branch") },
+    defaults: { map: true }
+  },
+  stats: {
+    type: "stats",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0623\u0631\u0642\u0627\u0645 \u0627\u0644\u0639\u064A\u0627\u062F\u0629", "Clinic numbers"),
+    icon: "award",
+    reads: ["doctors", "services", "branches"],
+    script: ["ui"],
+    ai: true,
+    props: { logo: b("\u0634\u0639\u0627\u0631 \u0627\u0644\u0639\u064A\u0627\u062F\u0629 \u0641\u0648\u0642 \u0627\u0644\u0623\u0631\u0642\u0627\u0645", "Clinic logo above"), card: b("\u062F\u0627\u062E\u0644 \u0643\u0627\u0631\u062A", "In a card"), items: list(6, { kind: e(["doctors", "services", "branches", "specialties", "custom"], "\u0627\u0644\u0631\u0642\u0645", "Number"), value: n(0, 1e9, "\u0642\u064A\u0645\u0629 (\u0644\u0644\u0645\u062E\u0635\u0635)", "Value (custom)"), label: t(60, "\u0627\u0644\u0648\u0635\u0641", "Label"), suffix: t(8, "\u0628\u0639\u062F \u0627\u0644\u0631\u0642\u0645", "Suffix") }, "\u0627\u0644\u0623\u0631\u0642\u0627\u0645", "Numbers"), animate: b("\u0639\u062F\u0651 \u0645\u062A\u062D\u0631\u0643", "Count up") },
+    defaults: { items: [{ kind: "doctors" }, { kind: "services" }], animate: true }
+  },
+  booking: v1("booking", L("\u0627\u0644\u062D\u062C\u0632 \u0623\u0648\u0646\u0644\u0627\u064A\u0646", "Online booking"), "calendar", { reads: ["doctors"], script: ["form", "booking"] }),
+  form: v1("form", L("\u0641\u0648\u0631\u0645 \u0637\u0644\u0628 \u0645\u0648\u0639\u062F", "Request form"), "mail", { reads: ["doctors", "services"], script: ["form"] }),
+  whatsapp: v1("whatsapp", L("\u0632\u0631\u0627\u0631 \u0648\u0627\u062A\u0633\u0627\u0628", "WhatsApp button"), "whatsapp"),
+  call: {
+    type: "call",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0632\u0631\u0627\u0631 \u0627\u062A\u0635\u0627\u0644", "Call button"),
+    icon: "phone",
+    ai: true,
+    props: { label: t(30, "\u0627\u0644\u0646\u0635", "Label"), variant: e(BUTTON_VARIANTS, "\u0627\u0644\u0634\u0643\u0644", "Style"), number: b("\u0627\u0638\u0647\u0627\u0631 \u0627\u0644\u0631\u0642\u0645", "Show the number") },
+    defaults: { number: true }
+  },
+  contact: v1("contact", L("\u0627\u062A\u0635\u0627\u0644 \u0648\u0627\u062A\u062C\u0627\u0647\u0627\u062A", "Call & directions"), "map"),
+  testimonials: v1("testimonials", L("\u0622\u0631\u0627\u0621 \u0627\u0644\u0645\u0631\u0636\u0649", "Testimonials"), "quote", { consent: true, ai: false }),
+  before_after: v1("before_after", L("\u0642\u0628\u0644 \u0648\u0628\u0639\u062F", "Before / after"), "sparkle", { consent: true, ai: false }),
+  faq: v1("faq", L("\u0623\u0633\u0626\u0644\u0629 \u0634\u0627\u0626\u0639\u0629", "FAQ"), "info"),
+  offer: v1("offer", L("\u0639\u0631\u0636", "Offer"), "star", { script: ["ui"] }, { countdown: b("\u0639\u062F\u0651 \u062A\u0646\u0627\u0632\u0644\u064A \u062D\u062A\u0649 \u0646\u0647\u0627\u064A\u0629 \u0627\u0644\u0639\u0631\u0636", "Countdown to the end") }),
+  gallery: v1("gallery", L("\u0645\u0639\u0631\u0636 \u0635\u0648\u0631", "Gallery"), "grid", { ai: false, kind: "element", palette: "build", group: "media" }),
+  slideshow: {
+    type: "slideshow",
+    kind: "element",
+    palette: "build",
+    group: "media",
+    label: L("\u0639\u0631\u0636 \u0634\u0631\u0627\u0626\u062D", "Slideshow"),
+    icon: "slides",
+    props: {
+      images: list(12, { src: img(), alt: t(120, "\u0648\u0635\u0641 \u0627\u0644\u0635\u0648\u0631\u0629", "Alt text"), caption: t(160, "\u062A\u0639\u0644\u064A\u0642", "Caption") }, "\u0627\u0644\u0635\u0648\u0631", "Pictures"),
+      ratio: e(["16:9", "4:3", "3:2", "1:1"], "\u0627\u0644\u0646\u0633\u0628\u0629", "Aspect ratio"),
+      dots: b("\u0646\u0642\u0627\u0637 \u0627\u0644\u062A\u0646\u0642\u0644", "Dots")
+    },
+    defaults: { images: [], ratio: "16:9", dots: true }
+  },
+  // Custom code (code.ts): HTML / CSS / JS that runs ONLY in a sandboxed frame on the separate code origin. Needs the
+  // permission `sites.custom_code` to save, the platform switch on (`sites.settings.custom_code` \u2260 off), never from AI.
+  code: {
+    type: "code",
+    kind: "element",
+    palette: "build",
+    group: "advanced",
+    label: L("\u0643\u0648\u062F \u0645\u062E\u0635\u0635", "Custom code"),
+    icon: "code",
+    frames: ["code"],
+    script: ["ui"],
+    ai: false,
+    props: {
+      title: t(120, "\u0639\u0646\u0648\u0627\u0646 \u0644\u0644\u0642\u0627\u0631\u0626", "Title (accessibility)"),
+      html: { k: "plain", max: 61440, label: L("HTML", "HTML") },
+      css: { k: "plain", max: 61440, label: L("CSS", "CSS") },
+      js: { k: "plain", max: 61440, label: L("JavaScript", "JavaScript") },
+      height: e(["auto", "fixed"], "\u0627\u0644\u0627\u0631\u062A\u0641\u0627\u0639", "Height"),
+      h_desktop: n(40, 4e3, "\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u0643\u0645\u0628\u064A\u0648\u062A\u0631", "Desktop height"),
+      h_tablet: n(40, 4e3, "\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u062A\u0627\u0628\u0644\u062A", "Tablet height"),
+      h_phone: n(40, 4e3, "\u0627\u0631\u062A\u0641\u0627\u0639 \u0627\u0644\u0645\u0648\u0628\u0627\u064A\u0644", "Phone height")
+    },
+    defaults: { title: { ar: "\u0645\u062D\u062A\u0648\u0649 \u0645\u062E\u0635\u0635", en: "Custom content" }, html: "<p>Hello</p>", height: "auto" }
+  },
+  logo: {
+    type: "logo",
+    kind: "element",
+    palette: "build",
+    group: "media",
+    label: L("\u0627\u0644\u0634\u0639\u0627\u0631", "Logo"),
+    icon: "logo",
+    reads: ["clinic"],
+    props: { name: b("\u0627\u0633\u0645 \u0627\u0644\u0639\u064A\u0627\u062F\u0629 \u0628\u062C\u0627\u0646\u0628\u0647", "Clinic name next to it"), size: n(24, 200, "\u0627\u0644\u062D\u062C\u0645", "Size"), link: b("\u064A\u0641\u062A\u062D \u0627\u0644\u0631\u0626\u064A\u0633\u064A\u0629", "Links to home") },
+    defaults: { name: true, size: 48, link: true }
+  },
+  insurance: {
+    type: "insurance",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0634\u0631\u0643\u0627\u062A \u0627\u0644\u062A\u0623\u0645\u064A\u0646", "Insurance / payers"),
+    icon: "shield",
+    props: { title: t(80, "\u0627\u0644\u0639\u0646\u0648\u0627\u0646", "Title"), items: list(30, { name: t(80, "\u0627\u0644\u0627\u0633\u0645", "Name"), logo: img("\u0627\u0644\u0634\u0639\u0627\u0631", "Logo") }, "\u0627\u0644\u0634\u0631\u0643\u0627\u062A", "Payers") },
+    defaults: { items: [] }
+  },
+  qr: {
+    type: "qr",
+    kind: "widget",
+    palette: "clinic",
+    label: L("QR / \u0631\u0627\u0628\u0637 \u0642\u0635\u064A\u0631", "QR / short link"),
+    icon: "card",
+    props: { code: { k: "code", label: L("\u0627\u0644\u0643\u0648\u062F", "Code") }, label: t(80, "\u0627\u0644\u0648\u0635\u0641", "Label"), size: n(96, 320, "\u0627\u0644\u062D\u062C\u0645", "Size") },
+    defaults: { size: 160 }
+  },
+  lang_switch: { type: "lang_switch", kind: "widget", palette: "clinic", label: L("\u062A\u0628\u062F\u064A\u0644 \u0627\u0644\u0644\u063A\u0629", "Language switch"), icon: "globe", props: {}, defaults: {} },
+  header: {
+    type: "header",
+    kind: "widget",
+    palette: "clinic",
+    label: L("\u0627\u0644\u0647\u064A\u062F\u0631", "Header block"),
+    icon: "home",
+    reads: ["clinic"],
+    props: {
+      logo: b("\u0627\u0644\u0634\u0639\u0627\u0631 \u0648\u0627\u0633\u0645 \u0627\u0644\u0639\u064A\u0627\u062F\u0629", "Logo and name"),
+      menu: e(["auto", "custom", "none"], "\u0627\u0644\u0642\u0627\u0626\u0645\u0629", "Menu"),
+      items: list(8, { label: t(40, "\u0627\u0644\u0646\u0635", "Label"), link: link() }, "\u0631\u0648\u0627\u0628\u0637 \u0627\u0644\u0642\u0627\u0626\u0645\u0629", "Menu links"),
+      cta: t(30, "\u0632\u0631\u0627\u0631 \u0627\u0644\u062D\u062C\u0632", "Button label"),
+      cta_link: link("\u0631\u0627\u0628\u0637 \u0627\u0644\u0632\u0631\u0627\u0631", "Button link"),
+      call: b("\u0632\u0631\u0627\u0631 \u0627\u062A\u0635\u0627\u0644", "Call button"),
+      langs: b("\u062A\u0628\u062F\u064A\u0644 \u0627\u0644\u0644\u063A\u0629", "Language switch")
+    },
+    defaults: { logo: true, menu: "auto", call: true, langs: true }
+  },
+  footer: v1("footer", L("\u0627\u0644\u0641\u0648\u062A\u0631", "Footer block"), "home", {}, {
+    links: list(8, { label: t(40, "\u0627\u0644\u0646\u0635", "Label"), link: link() }, "\u0631\u0648\u0627\u0628\u0637", "Links"),
+    social: list(8, { network: e(SOCIAL, "\u0627\u0644\u0634\u0628\u0643\u0629", "Network"), url: link("\u0627\u0644\u0631\u0627\u0628\u0637", "URL") }, "\u0627\u0644\u0633\u0648\u0634\u064A\u0627\u0644", "Social"),
+    hours: b("\u0627\u0644\u0645\u0648\u0627\u0639\u064A\u062F", "Opening hours")
+  })
+};
+var GROUP_OF = {
+  heading: "basic",
+  text: "basic",
+  image: "basic",
+  button: "basic",
+  buttons: "basic",
+  list: "basic",
+  quote: "basic",
+  badge: "basic",
+  icon: "basic",
+  divider: "structure",
+  spacer: "structure",
+  menu: "structure",
+  video: "media",
+  logos: "media",
+  map: "media",
+  accordion: "interactive",
+  tabs: "interactive",
+  countdown: "interactive",
+  counter: "interactive",
+  card: "interactive",
+  social: "interactive",
+  services: "clinic",
+  doctors: "clinic",
+  doctor: "clinic",
+  specialties: "clinic",
+  hours: "clinic",
+  branches: "clinic",
+  stats: "clinic",
+  insurance: "clinic",
+  booking: "actions",
+  form: "actions",
+  whatsapp: "actions",
+  call: "actions",
+  contact: "actions",
+  qr: "actions",
+  offer: "actions",
+  testimonials: "trust",
+  before_after: "trust",
+  faq: "trust",
+  header: "site",
+  footer: "site",
+  lang_switch: "site"
+};
+for (const d of Object.values(NODES)) if (GROUP_OF[d.type]) d.group = GROUP_OF[d.type];
+var ITEM_TYPES = Object.values(NODES).filter((d) => d.kind === "element" || d.kind === "widget").map((d) => d.type);
+var ELEMENT_TYPES = Object.values(NODES).filter((d) => d.kind === "element").map((d) => d.type);
+var WIDGET_TYPES = Object.values(NODES).filter((d) => d.kind === "widget").map((d) => d.type);
+var AI_NODE_TYPES = Object.values(NODES).filter((d) => d.ai).map((d) => d.type);
+var CONSENT_NODE_TYPES = Object.values(NODES).filter((d) => d.consent).map((d) => d.type);
+var WEB_FONTS = {
+  cairo: { family: "Cairo", label: "Cairo", files: fontFiles("cairo") },
+  tajawal: { family: "Tajawal", label: "Tajawal", files: fontFiles("tajawal") },
+  plex: { family: "IBM Plex Sans Arabic", label: "IBM Plex Sans Arabic", files: fontFiles("ibm-plex-sans-arabic") },
+  almarai: { family: "Almarai", label: "Almarai", files: fontFiles("almarai") }
+};
+function fontFiles(name) {
+  return [400, 700].flatMap((w) => ["arabic", "latin"].map((subset) => ({ w, subset, file: `${name}-${subset}-${w}-normal.woff2` })));
+}
+var FONT_KEYS = ["sans", "serif", "rounded", ...Object.keys(WEB_FONTS)];
+var BUTTON_STYLES = ["solid", "soft", "outline"];
+var THEME_COLOR_KEYS = ["primary", "accent", "text", "muted", "bg", "surface", "soft", "success", "danger"];
+var MAX_SWATCHES = 6;
+
+// src/theme.ts
+var PALETTES = {
+  teal: { primary: "#0f766e", accent: "#0369a1", tint: "#f0fdfa", primaryDark: "#2dd4bf", accentDark: "#7dd3fc" },
+  blue: { primary: "#1d4ed8", accent: "#0891b2", tint: "#eff6ff", primaryDark: "#93c5fd", accentDark: "#67e8f9" },
+  coral: { primary: "#c2410c", accent: "#be123c", tint: "#fff7ed", primaryDark: "#fdba74", accentDark: "#fda4af" },
+  green: { primary: "#15803d", accent: "#4d7c0f", tint: "#f0fdf4", primaryDark: "#86efac", accentDark: "#bef264" },
+  plum: { primary: "#7e22ce", accent: "#be185d", tint: "#faf5ff", primaryDark: "#d8b4fe", accentDark: "#f9a8d4" },
+  slate: { primary: "#334155", accent: "#0f766e", tint: "#f8fafc", primaryDark: "#cbd5e1", accentDark: "#5eead4" }
+};
+var FONTS = {
+  sans: {
+    latin: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif',
+    arabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", "Arial", sans-serif',
+    heading: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    headingArabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif'
+  },
+  serif: {
+    latin: 'system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif',
+    arabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif',
+    heading: 'Georgia, "Iowan Old Style", "Palatino Linotype", "Times New Roman", serif',
+    headingArabic: '"Noto Naskh Arabic", "Traditional Arabic", "Times New Roman", "Geeza Pro", serif'
+  },
+  rounded: {
+    latin: 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+    arabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif',
+    heading: 'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif',
+    headingArabic: 'system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", sans-serif'
+  }
+};
+var CORNERS = {
+  square: ["2px", "4px", "4px"],
+  soft: ["6px", "12px", "10px"],
+  round: ["10px", "20px", "999px"]
+};
+var STYLES = ["classic", "bold", "landing"];
+
+// src/escape.ts
+var CONTROL = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u202a-\u202e\u2066-\u2069]/g;
+var HAS_CONTROL = new RegExp(CONTROL.source);
+var HTML_MAP = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+  "`": "&#96;"
+};
+function clean(s) {
+  return String(s).replace(CONTROL, "");
+}
+function escHtml(s) {
+  return clean(s == null ? "" : String(s)).replace(/[&<>"'`]/g, (c) => HTML_MAP[c]);
+}
+var HOST = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+var URL_REST = /^[A-Za-z0-9\-._~%!$&'()*+,;=:@/?#]*$/;
+function safeUrl(input) {
+  if (typeof input !== "string") return null;
+  const s = input.trim();
+  if (s.length === 0 || s.length > 2e3 || HAS_CONTROL.test(s) || /\s/.test(s)) return null;
+  const lower = s.toLowerCase();
+  if (lower.startsWith("tel:")) {
+    const num = s.slice(4);
+    return /^\+?[0-9][0-9\-.()]{2,30}$/.test(num) ? "tel:" + num.replace(/[^0-9+]/g, "") : null;
+  }
+  if (lower.startsWith("mailto:")) {
+    const rest = s.slice(7);
+    const [addr, query] = rest.split("?", 2);
+    if (!/^[A-Za-z0-9._%+\-]{1,64}@[A-Za-z0-9.\-]{1,190}\.[A-Za-z]{2,24}$/.test(addr)) return null;
+    if (query !== void 0 && !/^[A-Za-z0-9\-._~%=&+]*$/.test(query)) return null;
+    return "mailto:" + addr + (query ? "?" + query : "");
+  }
+  if (lower.startsWith("https://")) {
+    const rest = s.slice(8);
+    const cut = rest.search(/[/?#]/);
+    const hostPort = (cut < 0 ? rest : rest.slice(0, cut)).toLowerCase();
+    const tail = cut < 0 ? "" : rest.slice(cut);
+    if (hostPort.includes("@")) return null;
+    const host = hostPort.replace(/:443$/, "");
+    if (!HOST.test(host)) return null;
+    if (!URL_REST.test(tail)) return null;
+    return "https://" + host + tail;
+  }
+  return null;
+}
+
+// src/rich.ts
+var ESCAPABLE = /\\([*_[\]{}()\\`#\-.!])/g;
+function findClose(s, from, tok) {
+  for (let i = from; i <= s.length - tok.length; i++) {
+    if (s[i] === "\\") {
+      i++;
+      continue;
+    }
+    if (s.startsWith(tok, i)) return i;
+  }
+  return -1;
+}
+function inline(s, c) {
+  if (c.depth > 6) return escHtml(s.replace(ESCAPABLE, "$1"));
+  c.depth++;
+  let out = "";
+  let i = 0;
+  let plain = "";
+  const flush = () => {
+    out += escHtml(plain);
+    plain = "";
+  };
+  while (i < s.length) {
+    const ch = s[i];
+    if (ch === "\\" && i + 1 < s.length && /[*_[\]{}()\\`#\-.!]/.test(s[i + 1])) {
+      plain += s[i + 1];
+      i += 2;
+      continue;
+    }
+    if (s.startsWith("**", i)) {
+      const end = findClose(s, i + 2, "**");
+      if (end > i + 2) {
+        flush();
+        out += `<strong>${inline(s.slice(i + 2, end), c)}</strong>`;
+        i = end + 2;
+        continue;
+      }
+    }
+    if (s.startsWith("__", i)) {
+      const end = findClose(s, i + 2, "__");
+      if (end > i + 2) {
+        flush();
+        out += `<u>${inline(s.slice(i + 2, end), c)}</u>`;
+        i = end + 2;
+        continue;
+      }
+    }
+    if (ch === "*" && s[i + 1] !== "*") {
+      const end = findClose(s, i + 1, "*");
+      if (end > i + 1 && s[end + 1] !== "*") {
+        flush();
+        out += `<em>${inline(s.slice(i + 1, end), c)}</em>`;
+        i = end + 1;
+        continue;
+      }
+    }
+    if (ch === "[") {
+      const close = findClose(s, i + 1, "](");
+      let end = -1;
+      if (close > 0) {
+        for (let k = close + 2, depth = 0; k < s.length; k++) {
+          if (s[k] === "\\") {
+            k++;
+            continue;
+          }
+          if (s[k] === "(") depth++;
+          else if (s[k] === ")") {
+            if (depth === 0) {
+              end = k;
+              break;
+            }
+            depth--;
+          }
+        }
+      }
+      if (close > i + 1 && end > close + 2) {
+        const label = s.slice(i + 1, close);
+        const target = s.slice(close + 2, end).trim();
+        const r = c.link(target);
+        flush();
+        if (r) {
+          out += `<a href="${escHtml(r.href)}"${r.ext ? ' rel="noopener" target="_blank"' : ""}>${inline(label, c)}</a>`;
+        } else {
+          c.bad.push(target);
+          out += inline(label, c);
+        }
+        i = end + 1;
+        continue;
+      }
+    }
+    if (ch === "{") {
+      const m = /^\{(primary|accent|muted|text|white):/.exec(s.slice(i, i + 12));
+      if (m) {
+        const end = findClose(s, i + m[0].length, "}");
+        if (end > i + m[0].length) {
+          flush();
+          out += `<span class="tc-${m[1]}">${inline(s.slice(i + m[0].length, end), c)}</span>`;
+          i = end + 1;
+          continue;
+        }
+      }
+    }
+    plain += ch;
+    i++;
+  }
+  flush();
+  c.depth--;
+  return out;
+}
+var BULLET = /^\s*(?:[-\u2022]\s+)(.*)$/;
+var NUMBER = /^\s*(?:\d{1,3}[.)]|[\u0660-\u0669]{1,3}[.)])\s+(.*)$/;
+function richParse(src, link2) {
+  const c = { link: link2, bad: [], depth: 0 };
+  const blocks = String(src).replace(/\r\n?/g, "\n").split(/\n{2,}/);
+  let html = "";
+  for (const raw of blocks) {
+    const lines = raw.split("\n").filter((l) => l.trim() !== "");
+    if (!lines.length) continue;
+    let i = 0;
+    let para = [];
+    const flushPara = () => {
+      if (para.length) html += `<p>${para.map((l) => inline(l.trim(), c)).join("<br>")}</p>`;
+      para = [];
+    };
+    while (i < lines.length) {
+      const bl = BULLET.exec(lines[i]);
+      const nm = NUMBER.exec(lines[i]);
+      if (bl || nm) {
+        flushPara();
+        const re = bl ? BULLET : NUMBER;
+        const items2 = [];
+        while (i < lines.length && re.test(lines[i])) items2.push(re.exec(lines[i++])[1]);
+        const tag = bl ? "ul" : "ol";
+        html += `<${tag}>${items2.map((x) => `<li>${inline(x.trim(), c)}</li>`).join("")}</${tag}>`;
+        continue;
+      }
+      para.push(lines[i]);
+      i++;
+    }
+    flushPara();
+  }
+  return { html, bad: c.bad };
+}
+
+// src/links.ts
+var LINK_MAX = 500;
+var ANCHOR = /^[a-z][a-z0-9-]{0,30}$/;
+var ACTIONS = ["@book", "@call", "@whatsapp", "@map"];
+var PAGE_LINK = /^\/(?:([a-z0-9-]{1,40})\/?)?(?:#([a-z][a-z0-9-]{0,30}))?$/;
+function parseLink(v) {
+  if (typeof v !== "string" || v.length === 0 || v.length > LINK_MAX) return null;
+  const s = v.trim();
+  if (ACTIONS.includes(s)) return { kind: "action", action: s };
+  if (s.startsWith("#")) return ANCHOR.test(s.slice(1)) ? { kind: "anchor", anchor: s.slice(1) } : null;
+  if (s.startsWith("/")) {
+    const m = PAGE_LINK.exec(s);
+    return m ? { kind: "page", slug: m[1] ?? "", anchor: m[2] ?? null } : null;
+  }
+  const u = safeUrl(s);
+  return u ? { kind: "url", url: u } : null;
+}
+var isLink = (v) => parseLink(v) !== null;
+
+// src/code.ts
+var CODE_MAX_BYTES = 60 * 1024;
+var CODE_MAX_PER_PAGE = 5;
+var str = (v) => typeof v === "string" ? v.replace(/\u0000/g, "") : "";
+function codeBytes(props) {
+  const enc = new TextEncoder();
+  return ["html", "css", "js"].reduce((n2, k) => n2 + enc.encode(str(props?.[k])).byteLength, 0);
+}
+
+// src/schema2.ts
+var NODE_ID = /^[a-z0-9]{1,12}$/;
+var NODE_KEYS = ["id", "type", "props", "style", "children"];
+var REF_ID = /^[A-Za-z0-9_-]{1,64}$/;
+var DATETIME = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d$/;
+var VID = /^[A-Za-z0-9_-]{6,20}$/;
+var CODE = /^[a-z0-9-]{3,24}$/;
+var isColor = (v) => typeof v === "string" && (COLOR_TOKENS.includes(v) || HEX.test(v) || SWATCH_REF.test(v));
+function checkField2(v, f, langs, path, errs) {
+  switch (f.k) {
+    case "rich": {
+      checkI18n(v, { max: f.max, multiline: true }, langs, path, errs);
+      if (isObj(v)) {
+        for (const [lang, s] of Object.entries(v)) {
+          if (typeof s !== "string" || !langs.includes(lang)) continue;
+          if (richParse(s, (l) => isLink(l) ? { href: "#", ext: false } : null).bad.length) errs.push({ path: `${path}.${lang}`, code: "bad_link" });
+        }
+      }
+      return;
+    }
+    case "int":
+      if (typeof v !== "number" || !Number.isInteger(v) || v < f.min || v > f.max) errs.push({ path, code: "bad_value" });
+      return;
+    case "ref":
+      if (typeof v !== "string" || !REF_ID.test(v)) errs.push({ path, code: "bad_id" });
+      return;
+    case "datetime":
+      if (typeof v !== "string" || !DATETIME.test(v)) errs.push({ path, code: "bad_date" });
+      return;
+    case "link":
+      if (!isLink(v)) errs.push({ path, code: "bad_link" });
+      return;
+    case "color":
+      if (!isColor(v)) errs.push({ path, code: "bad_color" });
+      return;
+    case "icon":
+      if (typeof v !== "string" || !ICON_NAMES.includes(v)) errs.push({ path, code: "bad_value" });
+      return;
+    case "vid":
+      if (typeof v !== "string" || !VID.test(v)) errs.push({ path, code: "bad_value" });
+      return;
+    case "code":
+      if (typeof v !== "string" || !CODE.test(v)) errs.push({ path, code: "bad_value" });
+      return;
+    case "anchor":
+      if (typeof v !== "string" || !ANCHOR.test(v)) errs.push({ path, code: "bad_anchor" });
+      return;
+    case "plain":
+      if (typeof v !== "string") errs.push({ path, code: "not_string" });
+      else if (v.includes("\0")) errs.push({ path, code: "bad_character" });
+      else if ([...v].length > f.max) errs.push({ path, code: "too_long" });
+      else if (f.pattern && !new RegExp(f.pattern).test(v)) errs.push({ path, code: "bad_value" });
+      return;
+    case "list":
+      if (!Array.isArray(v)) return void errs.push({ path, code: "not_list" });
+      if (v.length > f.max) errs.push({ path, code: "too_many" });
+      v.forEach((item, i) => {
+        const p = `${path}[${i}]`;
+        if (!isObj(item)) return errs.push({ path: p, code: "not_object" });
+        unknownKeys(item, Object.keys(f.of), p, errs);
+        for (const [k, sub] of Object.entries(f.of)) if (k in item) checkField2(item[k], sub, langs, `${p}.${k}`, errs);
+      });
+      return;
+    default:
+      return checkField(v, f, langs, path, errs);
+  }
+}
+function checkBg(v, path, errs) {
+  if (!isObj(v)) return void errs.push({ path, code: "not_object" });
+  unknownKeys(v, BG_KEYS, path, errs);
+  if (v.color !== void 0 && !isColor(v.color)) errs.push({ path: `${path}.color`, code: "bad_color" });
+  if (v.grad !== void 0) {
+    const g = v.grad;
+    if (!isObj(g)) errs.push({ path: `${path}.grad`, code: "not_object" });
+    else {
+      unknownKeys(g, ["from", "to", "angle"], `${path}.grad`, errs);
+      if (!isColor(g.from) || !isColor(g.to)) errs.push({ path: `${path}.grad`, code: "bad_color" });
+      if (typeof g.angle !== "number" || !Number.isInteger(g.angle) || g.angle < 0 || g.angle > 359) errs.push({ path: `${path}.grad.angle`, code: "bad_value" });
+    }
+  }
+  if (v.img !== void 0) checkField(v.img, { k: "image" }, [], `${path}.img`, errs);
+  for (const k of ["fx", "fy"]) {
+    if (v[k] !== void 0 && (typeof v[k] !== "number" || !Number.isInteger(v[k]) || v[k] < 0 || v[k] > 100)) {
+      errs.push({ path: `${path}.${k}`, code: "bad_value" });
+    }
+  }
+  if (v.size !== void 0 && !BG_SIZES.includes(v.size)) errs.push({ path: `${path}.size`, code: "bad_value" });
+  if (v.fixed !== void 0 && typeof v.fixed !== "boolean") errs.push({ path: `${path}.fixed`, code: "not_bool" });
+  if (v.overlay !== void 0 && !isColor(v.overlay)) errs.push({ path: `${path}.overlay`, code: "bad_color" });
+  if (v.ov !== void 0 && (typeof v.ov !== "number" || !Number.isInteger(v.ov) || v.ov < 0 || v.ov > 90)) errs.push({ path: `${path}.ov`, code: "bad_value" });
+}
+function checkStyle(v, path, errs, isSection) {
+  if (!isObj(v)) return void errs.push({ path, code: "not_object" });
+  unknownKeys(v, STYLE_TOP, path, errs);
+  for (const bp of ["desktop", "tablet", "phone"]) {
+    const s = v[bp];
+    if (s === void 0) continue;
+    const p = `${path}.${bp}`;
+    if (!isObj(s)) {
+      errs.push({ path: p, code: "not_object" });
+      continue;
+    }
+    for (const [k, x] of Object.entries(s)) {
+      const c = STYLE_KEYS[k];
+      const kp = `${p}.${k}`;
+      if (!c) {
+        errs.push({ path: kp, code: "unknown_field" });
+        continue;
+      }
+      const intIn = (min, max) => typeof x === "number" && Number.isInteger(x) && x >= min && x <= max;
+      switch (c.k) {
+        case "step":
+          if (!intIn(0, SPACE.length - 1)) errs.push({ path: kp, code: "bad_value" });
+          break;
+        case "int":
+          if (!intIn(c.min, c.max)) errs.push({ path: kp, code: "bad_value" });
+          break;
+        case "enum":
+          if (!c.values.includes(x)) errs.push({ path: kp, code: "bad_value" });
+          break;
+        case "bool":
+          if (typeof x !== "boolean") errs.push({ path: kp, code: "not_bool" });
+          break;
+        case "color":
+          if (!isColor(x)) errs.push({ path: kp, code: "bad_color" });
+          break;
+        case "width":
+          if (!(x === "auto" || x === "full" || intIn(10, 100))) errs.push({ path: kp, code: "bad_value" });
+          break;
+        case "bg":
+          checkBg(x, kp, errs);
+          break;
+      }
+    }
+  }
+  if (v.anim !== void 0 && !ANIMATIONS.includes(v.anim)) errs.push({ path: `${path}.anim`, code: "bad_value" });
+  if (v.delay !== void 0 && (typeof v.delay !== "number" || !Number.isInteger(v.delay) || v.delay < 0 || v.delay > 1200)) {
+    errs.push({ path: `${path}.delay`, code: "bad_value" });
+  }
+  if (v.cls !== void 0) {
+    if (!Array.isArray(v.cls) || v.cls.length > 4 || new Set(v.cls).size !== v.cls.length || v.cls.some((c) => !CLASSES.includes(c))) errs.push({ path: `${path}.cls`, code: "bad_value" });
+  }
+  if (v.sticky !== void 0 && (typeof v.sticky !== "boolean" || !isSection)) errs.push({ path: `${path}.sticky`, code: "bad_value" });
+}
+function checkProps(def, props, w, path) {
+  if (props === void 0) return;
+  if (!isObj(props)) return void w.errs.push({ path, code: "not_object" });
+  unknownKeys(props, Object.keys(def.props), path, w.errs);
+  for (const [k, f] of Object.entries(def.props)) if (k in props) checkField2(props[k], f, w.langs, `${path}.${k}`, w.errs);
+  if (def.type === "video" && typeof props.vid === "string") {
+    const prov = props.provider === "vimeo" ? "vimeo" : "youtube";
+    if (!EMBEDS[prov].id.test(props.vid)) w.errs.push({ path: `${path}.vid`, code: "bad_value" });
+  }
+  if (def.type === "image" && props.src !== void 0 && props.decorative !== true) {
+    const alt = props.alt;
+    const has = isObj(alt) && Object.entries(alt).some(([l, s]) => w.langs.includes(l) && typeof s === "string" && s.trim() !== "");
+    if (!has) w.errs.push({ path: `${path}.alt`, code: "alt_missing" });
+  }
+  if (def.type === "social" && Array.isArray(props.items)) {
+    props.items.forEach((it, i) => {
+      if (isObj(it) && it.url !== void 0 && parseLink(it.url)?.kind !== "url") w.errs.push({ path: `${path}.items[${i}].url`, code: "bad_link" });
+    });
+  }
+  if (def.type === "code") {
+    if (!w.code) w.errs.push({ path, code: "not_allowed" });
+    if (codeBytes(props) > CODE_MAX_BYTES) w.errs.push({ path, code: "too_large" });
+    if (++w.codes > CODE_MAX_PER_PAGE) w.errs.push({ path, code: "too_many" });
+  }
+  if (def.type === "section" && typeof props.anchor === "string") {
+    if (w.anchors.has(props.anchor)) w.errs.push({ path: `${path}.anchor`, code: "duplicate_anchor" });
+    w.anchors.add(props.anchor);
+  }
+}
+function checkNode(n2, expect, w, path) {
+  if (!isObj(n2)) return void w.errs.push({ path, code: "not_object" });
+  w.count++;
+  unknownKeys(n2, NODE_KEYS, path, w.errs);
+  if (typeof n2.id !== "string" || !NODE_ID.test(n2.id)) w.errs.push({ path: `${path}.id`, code: "bad_id" });
+  else if (w.ids.has(n2.id)) w.errs.push({ path: `${path}.id`, code: "duplicate_id" });
+  else w.ids.add(n2.id);
+  const def = typeof n2.type === "string" && Object.hasOwn(NODES, n2.type) ? NODES[n2.type] : null;
+  const kindOk = def && (expect === "item" ? def.kind === "element" || def.kind === "widget" : def.kind === expect);
+  if (!def || !kindOk) {
+    w.errs.push({ path: `${path}.type`, code: def ? "bad_nesting" : "unknown_type" });
+    return;
+  }
+  checkProps(def, n2.props, w, `${path}.props`);
+  if (n2.style !== void 0) checkStyle(n2.style, `${path}.style`, w.errs, def.kind === "section");
+  const kids = n2.children;
+  if (def.kind === "element" || def.kind === "widget") {
+    if (kids !== void 0) w.errs.push({ path: `${path}.children`, code: "unknown_field" });
+    return;
+  }
+  if (!Array.isArray(kids)) return void w.errs.push({ path: `${path}.children`, code: "not_list" });
+  if (def.kind === "section") {
+    if (kids.length === 0) w.errs.push({ path: `${path}.children`, code: "empty_section" });
+    if (kids.length > LIMITS.rowsPerSection) w.errs.push({ path: `${path}.children`, code: "too_many" });
+    kids.forEach((k, i) => checkNode(k, "row", w, `${path}.children[${i}]`));
+  } else if (def.kind === "row") {
+    const layout = isObj(n2.props) && typeof n2.props.layout === "string" ? n2.props.layout : "1";
+    const cols = LAYOUTS[layout];
+    if (cols && kids.length !== cols.length) w.errs.push({ path: `${path}.children`, code: "bad_layout" });
+    kids.slice(0, 4).forEach((k, i) => checkNode(k, "column", w, `${path}.children[${i}]`));
+  } else {
+    if (kids.length > LIMITS.itemsPerColumn) w.errs.push({ path: `${path}.children`, code: "too_many" });
+    kids.forEach((k, i) => checkNode(k, "item", w, `${path}.children[${i}]`));
+  }
+  if (w.count > LIMITS.nodesPerPage && !w.errs.some((e2) => e2.code === "too_many_nodes")) {
+    w.errs.push({ path, code: "too_many_nodes" });
+  }
+}
+function validateDraftV2(d, langs, path, errs, home, code = true) {
+  unknownKeys(d, PAGE_KEYS2, path, errs);
+  if (d.schema !== 2) errs.push({ path: `${path}.schema`, code: "unknown_version" });
+  const w = { code, codes: 0, langs, errs, ids: /* @__PURE__ */ new Set(), anchors: /* @__PURE__ */ new Set(), count: 0 };
+  if (d.page !== void 0) {
+    if (!isObj(d.page)) errs.push({ path: `${path}.page`, code: "not_object" });
+    else {
+      unknownKeys(d.page, Object.keys(PAGE_SETTINGS), `${path}.page`, errs);
+      for (const [k, f] of Object.entries(PAGE_SETTINGS)) if (k in d.page) checkField2(d.page[k], f, langs, `${path}.page.${k}`, errs);
+    }
+  }
+  for (const k of ["header", "footer"]) {
+    if (d[k] === void 0) continue;
+    if (!home) errs.push({ path: `${path}.${k}`, code: "not_allowed" });
+    else checkNode(d[k], "section", w, `${path}.${k}`);
+  }
+  if (!Array.isArray(d.sections)) return void errs.push({ path: `${path}.sections`, code: "not_list" });
+  if (d.sections.length > LIMITS.sections) errs.push({ path: `${path}.sections`, code: "too_many" });
+  d.sections.forEach((s, i) => checkNode(s, "section", w, `${path}.sections[${i}]`));
+  try {
+    if (new TextEncoder().encode(JSON.stringify(d)).byteLength > LIMITS.draftBytes) errs.push({ path, code: "too_large" });
+  } catch {
+    errs.push({ path, code: "not_object" });
+  }
+}
+
+// src/schema.ts
+var SCHEMA_VERSION = 1;
+var MAX_PAGES = 20;
+var MAX_SECTIONS = 30;
 var MEDIA_PATH = /^\/media\/[0-9a-f]{32}\.(webp|jpg|png)$/;
 var RESERVED_SLUGS_LIST = ["assets", "media", "q", "_api", "_admin", "_preview", "_editor", "404", "robots.txt", "sitemap.xml"];
 var SECTION_ID = /^[a-z0-9]{1,12}$/;
@@ -160,9 +1250,12 @@ var SETTING_KEYS = {
 var SECTION_KEYS = ["id", "type", "version", "content", "settings"];
 var THEME_KEYS = {
   palette: Object.keys(PALETTES),
-  font: Object.keys(FONTS),
+  // v2 (spec 025): the self-hosted fonts join the system stacks.
+  font: [.../* @__PURE__ */ new Set([...Object.keys(FONTS), ...FONT_KEYS])],
+  font_heading: FONT_KEYS,
   corners: Object.keys(CORNERS),
-  style: STYLES
+  style: STYLES,
+  buttons: BUTTON_STYLES
 };
 function isObj(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -171,9 +1264,9 @@ function unknownKeys(o, allowed, path, errs) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errs.push({ path: `${path}.${k}`, code: "unknown_field" });
 }
 function cpLength(s) {
-  let n = 0;
-  for (const _ of s) n++;
-  return n;
+  let n2 = 0;
+  for (const _ of s) n2++;
+  return n2;
 }
 function checkI18n(v, f, langs, path, errs) {
   if (!isObj(v)) return errs.push({ path, code: "not_text_map" });
@@ -261,14 +1354,14 @@ function checkSection(s, langs, path, errs) {
     else {
       unknownKeys(s.settings, BREAKPOINTS, `${path}.settings`, errs);
       for (const bp of BREAKPOINTS) {
-        const b = s.settings[bp];
-        if (b === void 0) continue;
+        const b2 = s.settings[bp];
+        if (b2 === void 0) continue;
         const p = `${path}.settings.${bp}`;
-        if (!isObj(b)) {
+        if (!isObj(b2)) {
           errs.push({ path: p, code: "not_object" });
           continue;
         }
-        for (const [k, v] of Object.entries(b)) {
+        for (const [k, v] of Object.entries(b2)) {
           const ok = SETTING_KEYS[k];
           if (!ok) errs.push({ path: `${p}.${k}`, code: "unknown_field" });
           else if (!ok(v)) errs.push({ path: `${p}.${k}`, code: "bad_value" });
@@ -278,7 +1371,7 @@ function checkSection(s, langs, path, errs) {
   }
   return id;
 }
-function validateSite(site, pages, languages = DEFAULT_LANGUAGES) {
+function validateSite(site, pages, languages = DEFAULT_LANGUAGES, opts = {}) {
   const errs = [];
   const known = languages.map((l) => l.code);
   let langs = [];
@@ -304,6 +1397,21 @@ function validateSite(site, pages, languages = DEFAULT_LANGUAGES) {
       if (!isObj(site.theme)) errs.push({ path: "site.theme", code: "not_object" });
       else {
         for (const [k, v] of Object.entries(site.theme)) {
+          if (k === "colors") {
+            if (!isObj(v)) errs.push({ path: "site.theme.colors", code: "not_object" });
+            else for (const [ck, cv] of Object.entries(v)) {
+              if (!THEME_COLOR_KEYS.includes(ck)) errs.push({ path: `site.theme.colors.${ck}`, code: "unknown_field" });
+              else if (typeof cv !== "string" || !HEX.test(cv)) errs.push({ path: `site.theme.colors.${ck}`, code: "bad_color" });
+            }
+            continue;
+          }
+          if (k === "swatches") {
+            if (!Array.isArray(v) || v.length > MAX_SWATCHES) errs.push({ path: "site.theme.swatches", code: "too_many" });
+            else v.forEach((x, i) => {
+              if (!isObj(x) || typeof x.name !== "string" || !/^[a-z0-9]{1,12}$/.test(x.name) || typeof x.hex !== "string" || !HEX.test(x.hex) || Object.keys(x).some((kk) => kk !== "name" && kk !== "hex")) errs.push({ path: `site.theme.swatches[${i}]`, code: "bad_value" });
+            });
+            continue;
+          }
           const allowed = THEME_KEYS[k];
           if (!allowed) errs.push({ path: `site.theme.${k}`, code: "unknown_field" });
           else if (typeof v !== "string" || !allowed.includes(v)) errs.push({ path: `site.theme.${k}`, code: "bad_value" });
@@ -341,6 +1449,7 @@ function validateSite(site, pages, languages = DEFAULT_LANGUAGES) {
       if (pg.title != null) checkI18n(pg.title, { max: 80 }, textLangs, `${p}.title`, errs);
       const d = pg.draft;
       if (!isObj(d)) return errs.push({ path: `${p}.draft`, code: "not_object" });
+      if ("schema" in d) return validateDraftV2(d, textLangs, `${p}.draft`, errs, slug === "", opts.customCode !== false);
       unknownKeys(d, ["v", "sections"], `${p}.draft`, errs);
       if (d.v !== SCHEMA_VERSION) errs.push({ path: `${p}.draft.v`, code: "unknown_version" });
       if (!Array.isArray(d.sections)) return errs.push({ path: `${p}.draft.sections`, code: "not_list" });
@@ -360,7 +1469,7 @@ function validateSite(site, pages, languages = DEFAULT_LANGUAGES) {
   return { ok: errs.length === 0, errors: errs };
 }
 function errorDetail(errors, max = 3) {
-  const head = errors.slice(0, max).map((e) => `${e.path} ${e.code}`).join("; ");
+  const head = errors.slice(0, max).map((e2) => `${e2.path} ${e2.code}`).join("; ");
   return errors.length > max ? `${head} (+${errors.length - max} more)` : head;
 }
 export {

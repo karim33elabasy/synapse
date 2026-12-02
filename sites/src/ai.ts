@@ -94,7 +94,7 @@ export function cleanText(v: unknown, max: number, multiline: boolean, path: str
   return s || null;
 }
 
-function cleanI18n(v: unknown, f: { max: number; multiline?: boolean }, langs: string[], path: string, notes: AiNote[]): I18n | null {
+export function cleanI18n(v: unknown, f: { max: number; multiline?: boolean }, langs: string[], path: string, notes: AiNote[]): I18n | null {
   if (typeof v === "string") v = { [langs[0]]: v };
   if (!isObj(v)) {
     if (v != null) notes.push({ path, code: "bad_value" });

@@ -8,7 +8,10 @@
 //     its site = the host, the member and `sites.edit`.
 // No caller → 401 {code: "unauthorized"}. Body ≤ 16 KB:
 //   {action: "quota"}                                              → {quota}
-//   {action: "draft_page", kind: home|page|landing, prompt ≤ 500}  → {ok, title, draft {v, sections}, notes, quota}
+//   {action: "draft_page", kind: home|page|landing, prompt ≤ 500, image?}
+//                                                                  → {ok, title, draft {schema: 2, sections}, notes, quota}
+//   {action: "draft_section", prompt ≤ 500, image?}                → {ok, section (a v2 section node), notes, quota}
+//     (spec 025 «ابنيلي سكشن»: `image` = a media path of the site the owner picked; counted as draft_page / section)
 //   {action: "rewrite_section", mode: improve|shorten|translate, from?, to?, section}
 //                                                                  → {ok, section, notes, quota}
 // Errors {code}: invalid_input 400, unauthorized 401, not_allowed 403, needs_site 404, quota_day / quota_month 429,
@@ -24,12 +27,15 @@
 // logged in ai_calls (purpose site_draft / site_rewrite) like ai-rate.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import {
+  aiSectionUserV2,
+  aiSystemV2,
+  cleanAiPageV2,
+  cleanAiSectionV2,
+  MEDIA_PATH,
   AI_PROMPT_MAX,
   aiClinicBrief,
-  aiDraftUser,
   aiRewriteUser,
   aiSystem,
-  cleanAiDraft,
   cleanAiSection,
   LIBRARY,
   parseAiJson,
@@ -62,6 +68,8 @@ type Begin = {
   languages: { code: string }[];
   data: Record<string, unknown> | null;
   quota: Record<string, number>;
+  /** spec 025: the site's media paths (draft_section) and theme. */
+  media?: string[] | null;
 };
 
 class Refusal extends Error {
@@ -122,12 +130,14 @@ async function doorFor(req: Request, body: Record<string, unknown>, url: string,
 /** Checks the request before anything is counted: an invalid request never uses the allowance. */
 function checkInput(b: Record<string, unknown>): { action: string; kind: string } {
   if (b.action === "quota") return { action: "quota", kind: "" };
-  if (b.action === "draft_page") {
+  if (b.action === "draft_page" || b.action === "draft_section") {
     const p = typeof b.prompt === "string" ? b.prompt.trim() : "";
-    if (!["home", "page", "landing"].includes(String(b.kind)) || p.length < 3 || [...p].length > AI_PROMPT_MAX) {
+    if ((b.action === "draft_page" && !["home", "page", "landing"].includes(String(b.kind))) || p.length < 3 || [...p].length > AI_PROMPT_MAX) {
       throw new Refusal(400, "invalid_input");
     }
-    return { action: "draft_page", kind: String(b.kind) };
+    if (b.image !== undefined && b.image !== null && (typeof b.image !== "string" || !MEDIA_PATH.test(b.image))) throw new Refusal(400, "invalid_input");
+    // One section is counted on the clinic's AI allowance as a draft of kind `section`.
+    return b.action === "draft_section" ? { action: "draft_page", kind: "section" } : { action: "draft_page", kind: String(b.kind) };
   }
   if (b.action === "rewrite_section") {
     const mode = String(b.mode);
@@ -243,14 +253,23 @@ Deno.serve(async (req: Request) => {
     }
 
     const section = body.section as { id: string; type: string; version: number; content: Record<string, unknown> } | undefined;
-    const clinic = action === "draft_page" ? aiClinicBrief((begin.data ?? { clinic: { name: {} }, branches: [], doctors: [], services: [] }) as never, langs) : null;
-    const userText = action === "draft_page"
-      ? aiDraftUser({ langs, kind: kind as "home" | "page" | "landing", prompt: String(body.prompt), clinic: clinic! })
+    // spec 025: v2 trees for one section («ابنيلي سكشن») and for pages; the picture must be one of the site's own.
+    const v2 = action === "draft_page";
+    const image = typeof body.image === "string" ? body.image : null;
+    if (image && !(Array.isArray(begin.media) ? begin.media : []).includes(image) && kind === "section") {
+      await finish("error", null, { reason: "image_not_on_site" });
+      return fail(400, "invalid_input");
+    }
+    const siteData = (begin.data ?? { clinic: { name: {} }, branches: [], doctors: [], services: [] }) as never;
+    const clinic = action === "draft_page" ? aiClinicBrief(siteData, langs) : null;
+    const userText = v2
+      ? aiSectionUserV2({ langs, prompt: String(body.prompt), data: siteData, image: kind === "section" ? image : null,
+        kind: kind === "section" ? undefined : kind as "home" | "page" | "landing", theme: (begin.site as { theme?: unknown }).theme })
       : aiRewriteUser({ langs, mode: kind as "improve" | "shorten" | "translate", from: body.from as string, to: body.to as string, section: section! });
     const request = {
-      systemInstruction: { parts: [{ text: aiSystem(action as "draft_page" | "rewrite_section") }] },
+      systemInstruction: { parts: [{ text: v2 ? aiSystemV2(kind === "section" ? "draft_section" : "draft_page") : aiSystem("rewrite_section") }] },
       contents: [{ role: "user", parts: [{ text: userText }] }],
-      generationConfig: { temperature: action === "draft_page" ? 0.5 : 0.2, responseMimeType: "application/json", maxOutputTokens: 6000 },
+      generationConfig: { temperature: v2 ? 0.6 : 0.2, responseMimeType: "application/json", maxOutputTokens: kind === "section" ? 8000 : v2 ? 16000 : 6000 },
     };
     const g = await generate(key, model, request);
 
@@ -265,8 +284,13 @@ Deno.serve(async (req: Request) => {
       if (!parsed) {
         outcome = "bad_json";
         answer = fail(502, "try_again");
+      } else if (action === "draft_page" && kind === "section") {
+        const r = cleanAiSectionV2(parsed, langs, image as never);
+        notes = r.notes;
+        outcome = r.ok ? "ok" : "refused";
+        answer = r.ok ? json(200, { ok: true, section: r.value, notes: r.notes.slice(0, 40) }) : fail(502, "try_again");
       } else if (action === "draft_page") {
-        const r = cleanAiDraft(parsed, langs, kind as "home" | "page" | "landing");
+        const r = cleanAiPageV2(parsed, langs, kind as "home" | "page" | "landing");
         notes = r.notes;
         outcome = r.ok ? "ok" : "refused";
         answer = r.ok && r.value ? json(200, { ok: true, title: r.value.title, draft: r.value.draft, notes: r.notes.slice(0, 40) }) : fail(502, "try_again");
@@ -288,13 +312,13 @@ Deno.serve(async (req: Request) => {
     }).then(() => undefined, () => undefined);
     await admin.rpc("ai_call_log", {
       p_call: {
-        purpose: action === "draft_page" ? "site_draft" : "site_rewrite",
+        purpose: action === "draft_page" ? (kind === "section" ? "site_section" : "site_draft") : "site_rewrite",
         subject_kind: "site",
         subject_ids: [begin.site.id],
         org_ids: org ? [org] : [],
         model,
         item_count: 1,
-        source: { action, kind, langs, prompt: action === "draft_page" ? String(body.prompt) : null, clinic, section_type: section?.type ?? null },
+        source: { action, kind, langs, prompt: action === "draft_page" ? String(body.prompt) : null, image, clinic, section_type: section?.type ?? null },
         request,
         response: g.raw,
         http_status: g.status || null,

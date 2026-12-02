@@ -416,3 +416,50 @@ Deno.test("SQL mirrors the catalogue: the seed migration is exactly build_sql.ts
   assert.ok(mig.trimEnd().endsWith(generatedSql().trimEnd()), "regenerate: deno run --allow-read build_sql.ts");
   for (const t of Object.keys(NODES)) assert.ok(mig.includes(`'${t}'`), t);
 });
+
+// ------------------------------------------------------------------------------------------------ AI (v2 trees)
+import { aiSystemV2, cleanAiPageV2, cleanAiSectionV2 } from "../src/ai2.ts";
+
+Deno.test("AI v2: a model's section becomes a valid tree; HTML, URLs, scripts, code, foreign images and bad styles are dropped", () => {
+  const img = "/media/0123456789abcdef0123456789abcdef.webp";
+  const raw = { section: {
+    type: "section", props: { anchor: "hero", tone: "dark" },
+    style: { desktop: { pt: 11, pb: 11, bg: { img, overlay: "black", ov: 45, position: "fixed" }, css: "x" }, anim: "fade-up" },
+    children: [{ type: "row", props: { layout: "1-1-1" }, children: [
+      { type: "column", children: [
+        { type: "heading", props: { text: { ar: "<script>alert(1)</script>ابتسامة 100% مضمونة. أجمل ابتسامة", en: "Best smile" }, level: "h1" } },
+        { type: "text", props: { text: { ar: "[اضغط](https://evil.example) أو [احجز](@book) **الآن**", en: "x" } } },
+        { type: "button", props: { label: { ar: "احجز" }, link: "javascript:alert(1)" } },
+        { type: "code", props: { html: "<script>steal()</script>" } },
+        { type: "image", props: { src: "/media/ffffffffffffffffffffffffffffffff.webp", alt: { ar: "x" } } },
+        { type: "badge", text: { ar: "جديد" }, tone: "soft" },
+      ] },
+      { type: "column", style: { desktop: { color: "url(javascript:1)", pt: 99, r: "lg" } }, children: [{ type: "stats", props: { items: [{ kind: "doctors" }] } }] },
+    ] }],
+  } };
+  const r = cleanAiSectionV2(raw, ["ar", "en"], img);
+  assert.equal(r.ok, true);
+  const s = (r as { value: Node }).value;
+  const json = JSON.stringify(s);
+  assert.ok(!json.includes("<script") && !json.includes("evil.example") && !json.includes("javascript") && !json.includes("steal"));
+  assert.ok(!json.includes("مضمونة"), "the medical promise sentence is removed");
+  assert.ok(!json.includes("ffffffff"), "only the owner's picture");
+  assert.ok(json.includes(img) && json.includes("[احجز](@book)"));
+  assert.ok(!json.includes('"code"') && !json.includes('"css"') && !json.includes('"position"'));
+  assert.equal(s.children![0].props!.layout, "1-1", "layout follows the columns kept");
+  assert.deepEqual(validateSite(SITE, pageOf([s])).errors, []);
+  assert.ok(r.notes.some((n) => n.code === "unknown_type") && r.notes.some((n) => n.code === "link_removed"));
+});
+
+Deno.test("AI v2: a page answer is cleaned to a valid draft; nothing usable → try_again; the prompt fixes the task", () => {
+  const ok = cleanAiPageV2({ title: { ar: "عرض" }, sections: [
+    { type: "section", children: [{ type: "row", props: { layout: "1" }, children: [{ type: "column", children: [{ type: "heading", props: { text: { ar: "عرض" } } }] }] }] },
+    { type: "section", children: [] }, { type: "script" },
+  ] }, ["ar"], "landing");
+  assert.equal(ok.ok, true);
+  assert.equal((ok as { value: { draft: PageDraftV2 } }).value.draft.sections.length, 1);
+  assert.equal(cleanAiPageV2({ sections: [{ type: "row" }] }, ["ar"], "landing").ok, false);
+  assert.equal(cleanAiSectionV2("<html>", ["ar"]).ok, false);
+  const sys = aiSystemV2("draft_section");
+  assert.ok(sys.includes("Egyptian Arabic") && sys.includes("Never write HTML") && !/\bcode\b \(/.test(sys));
+});
