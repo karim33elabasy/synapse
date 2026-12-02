@@ -64,8 +64,9 @@ made (`invalid_value` 400 for a bad slug, `page_not_found` 404 for an unknown on
 `GET /_editor/?s=<link>[&page=<slug>]` (the WebView opens it) → SQL `site_editor_open` (link → session, 4 hours) → `303` to
 `/_editor/` (`/_editor/?page=<slug>` when `page` is a slug; the editor falls back to the first page when the site has no such page)
 with `Set-Cookie: __Host-synapse_editor=<64 hex>; Path=/; Max-Age=14400; Secure; HttpOnly; SameSite=Strict` (host-only:
-that subdomain only). A used, expired or foreign link: `403` page. `GET /_editor/` and `/_editor/assets/editor.{js,css}`
-without a valid session: `401` page (the cookie is cleared). The editor page: `Cache-Control: no-store`,
+that subdomain only). A used, expired or foreign link: `403` page. `GET /_editor/` and `/_editor/assets/<file>` (the ES
+module entry `editor.js`, its lazily loaded chunks `c-<hash>.js` and `editor.css`; names fixed by the build, anything
+else 404) without a valid session: `401` page (the cookie is cleared). The editor page: `Cache-Control: no-store`,
 `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`, CSP
 `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:;
 connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; worker-src 'none'; manifest-src 'none';
@@ -94,6 +95,7 @@ body or `?org_id=`). Uploads take the cookie only.
 | `GET /_admin/consents` | → `{consents: [{id, kind, subject_label, scope: {what, how}, recorded_at, recorded_by, withdrawn_at}]}` (T040) |
 | `POST /_admin/ai` | cookie only: `{action: "draft_page", kind: "page"\|"landing", prompt ≤ 500}` → `{ok, title, draft, notes, quota}`; `{action: "rewrite_section", mode: "improve"\|"shorten"\|"translate", from?, to?, section}` → `{ok, section, notes, quota}` (forwarded to `sites-ai`; errors `invalid_input` 400, `quota_day` / `quota_month` 429, `try_again` 502, `ai_off` / `ai_busy` 503) |
 | `GET /_admin/ai/quota` | cookie only → `{quota: {day_used, day_max, month_used, month_max, left}}` |
+| `GET /_admin/code-check` | cookie only (spec 025) → `{ok: true}`, or `not_allowed` 403 (no `sites.custom_code`) / `custom_code_off` 403; the editor hides the custom code element and ready sections holding one when refused |
 | `POST /_admin/consents` | `{kind: "before_after"\|"testimonial"\|"photo", subject_label (initials / first name ≤ 40, no digits), what ≤ 200, how: "paper"\|"whatsapp"\|"verbal"\|"form"}` → `201` the row |
 
 `Media = {file, url: "/media/<32 hex>.<ext>", type, bytes, width, height}`. Drafts are checked with `validateSite` before

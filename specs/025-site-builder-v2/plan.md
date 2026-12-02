@@ -26,15 +26,19 @@ sites/src/catalog.ts ──► schema2.ts (validateDraftV2)  ──► Worker (s
   restrictive storage policy; platform switches.
 - **Edge**: `sites-ai` (draft_section, v2 draft_page), `platform-admin` (v2 templates, `allow_custom_code`). Both use
   esbuild bundles built by `sites/build_schema.mjs` (no editor labels, minified).
-- **Editor (Phase A compat)**: Puck stays; each section is one `v2section` component edited by `NodeEditor`; library
-  sections are draggable components; «ابنيلي سكشن» dialog; custom code boxes with preview through the code origin.
+- **Editor (Phase B)**: Puck removed. Own canvas: the renderer's editor mode (`editorCanvas`) in a same-origin frame at
+  the device width; tree operations (`editor/src/tree.ts`), pointer drag session (`dnd.ts`), canvas engine (`engine.ts`:
+  incremental section rendering, overlays, hit-testing, inline rich text), panels in React; ES module build with lazy
+  chunks (CodeMirror 6, AI, media, theme, pages, settings) served by the Worker from `EDITOR_FILES`. Why not Puck 0.21:
+  its canvas renders React components, while the page here is the renderer's HTML string with one generated stylesheet;
+  slots and inline text would have meant re-implementing every widget as a React component and keeping two renderers in
+  step. dnd-kit is not used either: it does not follow drags into an iframe; one pointer session over the frame does.
 
 ## Phases
 
 - **A Foundation** (done): catalogue, schema, upgrade, renderer, SQL, library, templates, AI v2, Worker, compat editor,
   tests, deploy.
-- **B Editor UI**: the visual builder of spec § 4 on top of the tree (own canvas instead of Puck's list; Puck may stay
-  for page-level ordering during migration).
+- **B Editor UI** (done 2026-12-02): the visual builder of spec § 4 on top of the tree (own canvas, Puck removed).
 - **C AI + library**: more library sections per vertical, AI page/section variants, pull colours from logo, saved
   blocks UI, template thumbnails.
 - **D Polish**: checks before publish, version history UI, media library (folders, replace everywhere, crop), image

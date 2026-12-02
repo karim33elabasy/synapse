@@ -29,37 +29,37 @@ UI wiring, strings, docs; **[haiku]** lookups and checks. `[x]` = done in Phase 
 - [ ] T018 [opus] Deploy Edge Functions `sites-ai` and `platform-admin` from the repo (verify_jwt off on both) — bundles built and committed, deploy pending
 - [ ] T019 [haiku] Run the full permission-matrix pgTAP after T018 and the Dart key (Flutter)
 
-## Phase B: Editor UI
+## Phase B: Editor UI (built 2026-12-02: own canvas on the renderer's output, React, no Puck)
 
-- [ ] T101 [opus] Own canvas: render the page tree with the published renderer, hit-testing by `.i-<id>`, selection model, undo/redo stack on the tree
-- [ ] T102 [sonnet] Dark left panel with the two-way switch, groups and tiles from `paletteOf()`
-- [ ] T103 [opus] Drag and drop: ghost, dashed drop targets, insertion line, nesting rules from the catalogue (`bad_nesting` never reachable)
-- [ ] T104 [sonnet] Top bar: tabs, device switch, autosave note, Publish
-- [ ] T105 [opus] Inline text editing (rich markup round trip, per language)
-- [ ] T106 [sonnet] Right panel: props from `NODES[type].props`, Style per breakpoint with override dots and reset
-- [ ] T107 [sonnet] Layers tree, right-click menu, copy/paste (between pages, ids re-minted), multi-select, shortcuts
-- [ ] T108 [sonnet] Row layout picker and per-breakpoint stack / reverse / order / hide
-- [ ] T109 [sonnet] Global header / footer editing on every page (stored on home)
-- [ ] T110 [sonnet] Page settings dialog (SEO, social image, slug, noindex)
-- [ ] T111 [sonnet] Strings in 5 locales for the editor
+- [x] T101 [opus] Own canvas: render the page tree with the published renderer, hit-testing by `.i-<id>`, selection model, undo/redo stack on the tree
+- [x] T102 [sonnet] Dark left panel with the two-way switch, groups and tiles from `paletteOf()`
+- [x] T103 [opus] Drag and drop: ghost, dashed drop targets, insertion line, nesting rules from the catalogue (`bad_nesting` never reachable)
+- [x] T104 [sonnet] Top bar: tabs, device switch, autosave note, Publish
+- [x] T105 [opus] Inline text editing (rich markup round trip, per language)
+- [x] T106 [sonnet] Right panel: props from `NODES[type].props`, Style per breakpoint with override dots and reset
+- [x] T107 [sonnet] Layers tree, right-click menu, copy/paste (between pages, ids re-minted), multi-select, shortcuts
+- [x] T108 [sonnet] Row layout picker and per-breakpoint stack / reverse / order / hide
+- [x] T109 [sonnet] Global header / footer editing on every page (stored on home)
+- [x] T110 [sonnet] Page settings dialog (SEO, social image, slug, noindex)
+- [ ] T111 [sonnet] Strings in 5 locales for the editor — Arabic and English done (2026-12-02); the other 3 locales pending
 
 ## Phase C: AI and library
 
-- [ ] T201 [sonnet] Saved blocks UI (`/_admin/blocks`)
-- [ ] T202 [sonnet] Library browser per vertical with thumbnails (`/_admin/library`)
+- [x] T201 [sonnet] Saved blocks UI (`/_admin/blocks`)
+- [x] T202 [sonnet] Library browser per vertical with thumbnails (`/_admin/library`)
 - [ ] T203 [opus] More library sections (≥ 30) and vertical sets (dental, derma, pediatrics, physio)
-- [ ] T204 [sonnet] Template picker with thumbnails
-- [ ] T205 [opus] Pull colours from logo (canvas sampling, contrast check, proposal)
-- [ ] T206 [opus] AI variants: "another version", rewrite one element, translate a section
+- [x] T204 [sonnet] Template picker with thumbnails
+- [x] T205 [opus] Pull colours from logo (canvas sampling, contrast check, proposal)
+- [x] T206 [opus] AI variants: "another version", rewrite one element, translate a section
 
 ## Phase D: Polish
 
-- [ ] T301 [opus] Checks before publish: alt, contrast, heading order, SEO, broken links, size budget
-- [ ] T302 [sonnet] Media library: folders, search, alt, replace everywhere, usage, crop / focal point, quota meter
+- [x] T301 [opus] Checks before publish: alt, contrast, heading order, SEO, broken links, size budget
+- [ ] T302 [sonnet] Media library: folders, search, alt, replace everywhere, usage, crop / focal point, quota meter — done except folders, free crop and delete (no delete route yet: needs `site_media_delete` + `DELETE /_admin/media/<file>`)
 - [ ] T303 [opus] Image variants / Cloudflare Image Resizing in `srcset`
 - [ ] T304 [sonnet] Version history UI (published versions, restore as draft)
 - [ ] T305 [sonnet] Console: credit footer, custom code switch, palette lock, storage limit per clinic
-- [ ] T306 [haiku] Perf report per page (bytes before images)
+- [ ] T306 [haiku] Perf report per page (bytes before images) — the editor's checks warn at 90 % of 200 KB; no report page yet
 
 ## Flutter follow-ups
 

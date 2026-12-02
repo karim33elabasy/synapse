@@ -1,6 +1,7 @@
 # Spec 025: Site builder v2 (clinic websites)
 
-**Status**: Phase A (foundation) built and live on the Worker and the database (2026-12-02). Phases B–D specified here.
+**Status**: Phase A (foundation) built and live on the Worker and the database (2026-12-02). Phase B (the visual editor) built
+and deployed with the Worker (2026-12-02; see § 4 and tasks.md). Phases C–D partly done (tasks.md).
 **Builds on**: spec 024 (sites, pages, booking, forms, AI, editor v1, Worker, R2, publish pipeline).
 **Owner decisions encoded**: tree model, two palettes, every v1 section survives as a widget, typed styles per
 breakpoint, AI builds trees only, custom code in a separate sandboxed origin, credit footer, brand palette, 100 MB quota.
@@ -162,6 +163,14 @@ Weebly-style (references in the 025 scratch folder `builder-refs/ref1…ref4`):
   (Ctrl+C/V/D/Z/Y, Delete, arrows), layers tree, undo / redo, template picker with thumbnails.
 - **Right panel**: the selected node's content, then Style per breakpoint (the device switch picks which breakpoint is
   edited; overridden values show a dot and a reset).
+
+Built (Phase B, 2026-12-02): the canvas is the renderer's own output in a same-origin frame at the device's width
+(`editorCanvas`, editor mode: `.i-<id>` on every node, placeholders for empty nodes), with a pointer-driven drag session
+(blue ghost, insertion line or dashed zone computed from the real layout, drop near a section's edge = new section) and
+the tree rules in `sites/editor/src/tree.ts`. In the Arabic interface the whole layout is mirrored (the dark panel on the
+right, the inspector on the left). The inspector column is always reserved (no layout jump): without a selection it shows
+the checks before publish. A page holds at most 40 sections (`LIMITS.sections`), so "a 60-section page" is out of range;
+40 sections render in about 10 ms, one changed section in about 2 ms.
 
 ## 5. Non-functional
 

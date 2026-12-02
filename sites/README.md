@@ -1,6 +1,6 @@
 # sites (spec 024)
 
-Section library, renderer and form script (`src/`), the drag-and-drop editor (`editor/`, Puck + React) and the
+Section library, renderer and form script (`src/`), the visual builder (`editor/`, React + its own canvas) and the
 Cloudflare Worker `synapse-sites` (`worker/`) that serves `*.bondxtech.com` and, at `/_editor/`, the editor. Contracts: `specs/024-sites-pages-booking/contracts/`.
 
 ## Cloudflare resources
@@ -25,8 +25,7 @@ npm run test:worker                       # guards, uploads, editor session (Nod
 CLOUDFLARE_API_TOKEN=… npm run deploy     # build + wrangler deploy from worker/
 ```
 
-The Worker cannot be deployed without `editor/dist/assets.ts` (`npm run build`). Bundle: about 510 KB JS (166 KB gzip)
-and 50 KB CSS; Worker upload about 707 KB (216 KB gzip).
+The Worker cannot be deployed without `editor/dist/assets.ts` (`npm run build`). Editor bundle: see "Editor" below.
 
 Secrets (once, or to rotate; generate on the machine, never write them to a file):
 
@@ -52,27 +51,53 @@ through `platform-admin` (`sites_list`, `site_set`, `site_reserved`) over `platf
 `platform_site_reserved`. The Worker learns a change from `site_resolve` within about a minute (no purge needed). A new
 subdomain serves nothing until the clinic publishes again: the live version's files sit under `sites/<old>/<n>/`.
 
-## Editor (spec 024 US5)
+## Editor (spec 024 US5, rebuilt for builder v2 in spec 025 Phase B)
 
-`editor/` is a Puck (MIT, pinned `@measured/puck` 0.20.2, React 18.3.1) app built with esbuild into one JS and one CSS
-file and served by the Worker at `https://<subdomain>.bondxtech.com/_editor/` to a valid editor session only. One Puck
-component per section type of `LIBRARY`, fields generated from the schema (no HTML / CSS / JS fields); the canvas and
-the preview show the renderer's own HTML (`previewSections`, `previewPage`) with the site's stylesheet. Drafts are
-validated with `validateSite` in the browser (errors on the field) and again in the Worker and SQL; autosave keeps the
-draft, publishing stays in the app.
+`editor/` is the visual builder served by the Worker at `https://<subdomain>.bondxtech.com/_editor/` to a valid editor
+session only: React 18.3.1 and our own canvas (no Puck since Phase B), built with esbuild into an ES module entry, lazily
+loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the Worker serves them from
+`editor/dist/assets.ts` → `EDITOR_FILES`).
 
+- **Canvas** (`engine.ts`, `Canvas.tsx`): the open page rendered by the published renderer in editor mode
+  (`editorCanvas` in `src/render.ts`: every node carries `.i-<id>`, empty nodes keep a placeholder, custom code is not
+  framed) inside a same-origin frame at the device's width (desktop 1024–1280, tablet 768, phone 390, or any width by
+  dragging the frame's edge; scaled to fit), so the page's own media queries apply. Only sections whose node changed are
+  rendered again (immutable tree). Outlines, the drop line / zone and error marks live in an overlay inside the frame;
+  the toolbar, the text toolbar, the right-click menu and the "add section" pill live in the editor page.
+- **Tree operations** (`tree.ts`, unit-tested in `test/editor.test.ts`): insert / move / remove / duplicate / layouts /
+  styles per breakpoint; a node dropped where it cannot live is wrapped (an element on the page gets a section, a row and
+  a column) or lifted, so `bad_nesting` / `bad_layout` / `empty_section` are unreachable; ids re-minted on paste,
+  duplicate, library sections, saved blocks and AI answers; section anchors kept unique.
+- **Panels**: dark left panel (`Left.tsx`: «أدوات البناء | ويدجتس العيادة» from `paletteOf`, search, ready sections with
+  live thumbnails, my blocks, «ابنيلي سكشن», a virtualised layers tree), the inspector (`Inspector.tsx`: Content / Style /
+  Advanced; every STYLE_KEY per breakpoint with override dots and reset; checks before publish when nothing is selected),
+  Pages (`PagesPanel.tsx`: pages, landing pages, templates, SEO with a Google snippet, global header / footer), Theme
+  (`ThemePanel.tsx`: brand palette, tonal scales, contrast with auto-fix, light / dark, colours from a logo, fonts,
+  corners, buttons; `palette_locked` respected), Settings (languages, storage meter), the picture library
+  (`MediaDialog.tsx`), AI (`ai.tsx`), custom code with CodeMirror 6 (`CodeEditor.tsx`, lazy).
+- **Saving** (`save.ts`): each changed page (the open page; the home page when the site header / footer changed) is
+  checked with `validateSite` (errors on the node and in the checks list; nothing is sent) and saved after a pause with
+  its rev (409 → reload or save my version as a new page). History (undo / redo) is a list of immutable snapshots.
 - Open: the app calls `POST /_admin/editor-session` (member JWT, `{org_id}`) → one-time `url` (2 minutes) → the
   WebView opens it → session cookie (`__Host-…`, HttpOnly, Secure, SameSite=Strict, 4 hours, that site and member) and
-  `x-csrf` on every call. Routes, shapes and the JS bridge: `specs/024-sites-pages-booking/contracts/worker-http.md`
-  ("Editor").
-- Images: picked in the editor, resized and re-encoded to WebP in the browser, sent to a signed upload URL (5 minutes,
-  bound to session, file, type and size); the Worker accepts JPEG / PNG / WebP by their bytes only, ≤ 5 MB, strips
-  metadata and trailing bytes, stores in R2 `media/<subdomain>/<file>` and serves `/media/<file>`. Quota 300 files /
-  300 MB per site (SQL).
+  `x-csrf` on every call. Routes, shapes and the JS bridge (ready / saved / publish / close, unchanged):
+  `specs/024-sites-pages-booking/contracts/worker-http.md` ("Editor").
+- Images: resized and re-encoded to WebP in the browser (`media.ts`), sent to a signed upload URL (5 minutes, bound to
+  session, file, type and size); the Worker accepts JPEG / PNG / WebP by their bytes only, ≤ 5 MB, strips metadata and
+  trailing bytes, stores in R2 `media/<subdomain>/<file>` and serves `/media/<file>`. Quota: the clinic's 100 MB
+  (`quota`).
 - The Worker reaches the editor's SQL functions through PostgREST with the publishable key and its `SITES_SECRET` in
   the `x-sites-secret` header (no new secret).
-- Local run against a fixture (no database): `npm run build && npm run dev:editor`, then
-  `http://localhost:8787/_editor/` (fake Elmagd-like clinic from `test/fixtures/elmagd.ts`).
+- Local run against a fixture (no database): `npm run build && node editor/dev.ts`, then
+  `http://localhost:8787/_editor/` (fake Elmagd-like clinic from `test/fixtures/elmagd.ts`; library, blocks, storage,
+  media details, code preview and «ابنيلي سكشن» answered from memory). The server reads `editor/dist/assets.ts` at start:
+  restart it after a build.
+- Browser runs (Playwright, Chromium): `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/editor_e2e.mjs <dir>`
+  (build a page by drag, inline text, rows, upload, background, palette, phone hide, widget, library, undo / redo,
+  autosave, reload, `validateSite`, render) and `test/browser/editor_tour.mjs <dir>` (AI, custom code, menus, pages,
+  settings, onboarding, templates, English, file drop, layers, preview); restart the fixture server before each.
+- Bundle (2026-12-02): loads at start about 525 KB (172 KB gzip) including 35 KB CSS; CodeMirror (468 KB, 163 KB gzip),
+  AI, media library, theme, pages and settings load when first used.
 
 ## Online booking (spec 024 US9)
 
@@ -114,8 +139,7 @@ draft, publishing stays in the app.
   `consented: true`; a pair needs a recorded consent (`site_consents`, recorded from the field in the editor:
   `GET|POST /_admin/consents`). Publishing is refused with `consent_missing` naming each item (`consentGaps` +
   SQL `site_consent_check`, backstop in `site_publish_commit`).
-- **Editor chrome**: the editor composes Puck's parts (`Puck.Components`, `Puck.Outline`, `Puck.Preview`,
-  `Puck.Fields`) under its own top bar, so every label is in the editor's language and the panels follow `dir`.
+- **Editor chrome**: every label is the editor's own (Arabic first, English), the panels follow `dir`.
 - **AI drafts**: `src/ai.ts` (fixed instructions, the answer check) is bundled with the schema into
   `supabase/functions/sites-ai/site_ai.js` by `npm run build:schema`; redeploy `sites-ai` after changing either.
   The editor calls `POST /_admin/ai` (cookie); the Worker forwards to `sites-ai` with its secret and the session.
