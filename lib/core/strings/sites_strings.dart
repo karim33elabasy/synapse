@@ -283,4 +283,7 @@ abstract class SitesStrings {
   static const String consentGapMissing = 'sites.consent_gap_missing';
   static const String consentGapUnknown = 'sites.consent_gap_unknown';
   static const String aiQuotaLine = 'sites.ai_quota_line';
+  static const String editorRollbackTitle = 'sites.editor_rollback_title';
+  static const String editorRollbackBody = 'sites.editor_rollback_body';
+  static const String editorRollbackConfirm = 'sites.editor_rollback_confirm';
 }

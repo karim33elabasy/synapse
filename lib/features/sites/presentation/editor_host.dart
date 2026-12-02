@@ -29,12 +29,14 @@ class EditorHostPage extends StatefulWidget {
     required this.url,
     required this.subdomain,
     required this.publish,
+    required this.rollback,
     super.key,
   });
 
   final Uri url;
   final String subdomain;
   final EditorPublisher publish;
+  final EditorRoller rollback;
 
   /// Shows the editor until it is closed; the system browser where the PC has no web view.
   static Future<EditorOpened> open(
@@ -42,6 +44,7 @@ class EditorHostPage extends StatefulWidget {
     required Uri url,
     required String subdomain,
     required EditorPublisher publish,
+    required EditorRoller rollback,
   }) async {
     if (!AppWebView.isSupported) {
       return await AppWebView.openExternal(url) ? EditorOpened.browser : EditorOpened.failed;
@@ -49,7 +52,8 @@ class EditorHostPage extends StatefulWidget {
     await Navigator.of(context, rootNavigator: true).push<void>(
       MaterialPageRoute<void>(
         fullscreenDialog: true,
-        builder: (_) => EditorHostPage(url: url, subdomain: subdomain, publish: publish),
+        builder: (_) =>
+            EditorHostPage(url: url, subdomain: subdomain, publish: publish, rollback: rollback),
       ),
     );
     return EditorOpened.inApp;
@@ -65,6 +69,7 @@ class _EditorHostPageState extends State<EditorHostPage> {
   double _progress = 0;
   bool _failed = false;
   bool _publishing = false;
+  bool _rollingBack = false;
 
   /// What the last message said about saving: true after "saved", the value of "close"; null before any.
   bool? _saved;
@@ -114,6 +119,8 @@ class _EditorHostPageState extends State<EditorHostPage> {
         await _leave();
       case EditorPublish():
         await _publish();
+      case EditorRollback(:final int number):
+        await _rollback(number);
     }
   }
 
@@ -133,6 +140,38 @@ class _EditorHostPageState extends State<EditorHostPage> {
       }
     } finally {
       _publishing = false;
+    }
+  }
+
+  /// "Roll back" in the version history: the member confirms that the live website goes back to version [number],
+  /// then it is done with their own session and the page is told how it went.
+  Future<void> _rollback(int number) async {
+    if (_rollingBack) {
+      return;
+    }
+    _rollingBack = true;
+    try {
+      final bool ok = await showAppConfirm(
+        context,
+        title: SitesStrings.editorRollbackTitle.tr(args: <String>['$number']),
+        body: SitesStrings.editorRollbackBody.tr(args: <String>['$number']),
+        confirmLabel: SitesStrings.editorRollbackConfirm.tr(),
+        cancelLabel: CommonStrings.cancel.tr(),
+        danger: true,
+      );
+      if (!ok || !mounted) {
+        return;
+      }
+      final EditorRollbackAnswer a = await widget.rollback(number);
+      final SitePublished? done = a.published;
+      final String js = done != null
+          ? EditorBridge.rolledBack(number: done.number, url: done.url)
+          : EditorBridge.rollbackFailed(a.code ?? 'server_error');
+      if (mounted) {
+        await _web?.evaluateJavascript(source: js);
+      }
+    } finally {
+      _rollingBack = false;
     }
   }
 

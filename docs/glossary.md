@@ -7673,3 +7673,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `settings.storage.failed` | مقدرناش نقرا المساحة دلوقتي. | Could not read the storage right now. |
 | `settings.storage.retry` | جرّبي تاني | Try again |
 | `expenses.photo.quota` | مساحة العيادة {} ميجا اتملت: امسحي صور قديمة أو كلّمي الدعم. المصروف نفسه اتحفظ. | The clinic's {} MB of space is full: delete old pictures or contact support. The expense itself is saved. |
+| `sites.editor_rollback_title` | ترجّع الموقع للنسخة {}؟ | Go back to version {}? |
+| `sites.editor_rollback_body` | الموقع المنشور هيرجع للنسخة {}. النسخ الأحدث هتفضل في السجل. | The live website goes back to version {}. The newer versions stay in the history. |
+| `sites.editor_rollback_confirm` | رجّع | Go back |

@@ -6,7 +6,7 @@ import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 
 void main() {
   group('messages from the editor', () {
-    test('the four known messages are read', () {
+    test('the five known messages are read', () {
       expect(
         EditorBridge.parse(<Object?>[
           <String, Object?>{'v': 1, 'type': 'ready', 'site': 'elmagd'},
@@ -36,6 +36,30 @@ void main() {
           <String, Object?>{'v': 1, 'type': 'close', 'saved': false},
         ]),
         isA<EditorClose>().having((EditorClose m) => m.saved, 'saved', false),
+      );
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'rollback', 'number': 3},
+        ]),
+        isA<EditorRollback>().having((EditorRollback m) => m.number, 'number', 3),
+      );
+    });
+
+    test('a rollback without a whole version number is ignored', () {
+      for (final Object? n in <Object?>[null, '3', 0, -1, 2.5, true]) {
+        expect(
+          EditorBridge.parse(<Object?>[
+            <String, Object?>{'v': 1, 'type': 'rollback', 'number': n},
+          ]),
+          isNull,
+          reason: '$n',
+        );
+      }
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'rollback'},
+        ]),
+        isNull,
       );
     });
 
@@ -88,6 +112,18 @@ void main() {
       contains('"type":"published","number":7,"url":"https://elmagd.bondxtech.com"'),
     );
     expect(EditorBridge.publishFailed('limited'), contains('"code":"limited"'));
+    expect(
+      EditorBridge.rolledBack(number: 4, url: 'https://elmagd.bondxtech.com'),
+      contains('"type":"rolled_back","number":4,"url":"https://elmagd.bondxtech.com"'),
+    );
+    expect(
+      EditorBridge.rolledBack(number: 4, url: 'https://elmagd.bondxtech.com'),
+      startsWith('if (typeof window.synapseEditorHost === "function")'),
+    );
+    expect(
+      EditorBridge.rollbackFailed('not_allowed'),
+      contains('"type":"rollback_failed","code":"not_allowed"'),
+    );
   });
 
   test('the Worker\'s limited answer reads in plain words', () {

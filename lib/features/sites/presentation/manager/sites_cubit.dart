@@ -293,7 +293,7 @@ class SitesCubit extends Cubit<SitesState> {
     return _act<Uri>(SitesBusy.editor, () => editorUsecase(params: (subdomain: sub, page: page)), (
       Uri url,
     ) async {
-      switch (await openEditor(url, sub, publishForEditor)) {
+      switch (await openEditor(url, sub, publishForEditor, rollbackForEditor)) {
         case EditorOpened.inApp:
           await _refresh();
         case EditorOpened.browser:
@@ -317,15 +317,34 @@ class SitesCubit extends Cubit<SitesState> {
     }
     final Either<Failure, SitePublished> r = await publishUsecase(params: sub);
     return r.fold(
-      (Failure f) => EditorPublishAnswer.failed(switch (f) {
-        SitesFailure() => f.code,
-        NotAllowedFailure() => 'not_allowed',
-        NeedsInternetFailure() => 'offline',
-        _ => 'server_error',
-      }),
+      (Failure f) => EditorPublishAnswer.failed(_editorCode(f)),
       EditorPublishAnswer.done,
     );
   }
+
+  /// "Roll back" pressed in the editor's version history (the editor page asked the member first): the same
+  /// rollback as the screen's, answered to the editor.
+  Future<EditorRollbackAnswer> rollbackForEditor(int number) async {
+    final String? sub = _subdomain;
+    if (sub == null) {
+      return const EditorRollbackAnswer.failed('needs_site');
+    }
+    final Either<Failure, SitePublished> r = await rollbackUsecase(
+      params: RollbackSiteParams(subdomain: sub, number: number),
+    );
+    return r.fold(
+      (Failure f) => EditorRollbackAnswer.failed(_editorCode(f)),
+      EditorRollbackAnswer.done,
+    );
+  }
+
+  /// The short code the editor is told for a failure.
+  static String _editorCode(Failure f) => switch (f) {
+    SitesFailure() => f.code,
+    NotAllowedFailure() => 'not_allowed',
+    NeedsInternetFailure() => 'offline',
+    _ => 'server_error',
+  };
 
   /// Shows the live website in the app.
   Future<void> openSite() async {

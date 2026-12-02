@@ -76,9 +76,20 @@ List<RouteBase> sitesRoutes({
                   open: (Uri url, String titleKey) async =>
                       ctx.mounted ? AppWebViewPage.open(ctx, url: url, title: titleKey.tr()) : true,
                   // The website editor (T039): full-screen in the app, the browser where there is no web view.
-                  openEditor: (Uri url, String subdomain, EditorPublisher publish) async =>
-                      ctx.mounted
-                      ? EditorHostPage.open(ctx, url: url, subdomain: subdomain, publish: publish)
+                  openEditor:
+                      (
+                        Uri url,
+                        String subdomain,
+                        EditorPublisher publish,
+                        EditorRoller rollback,
+                      ) async => ctx.mounted
+                      ? EditorHostPage.open(
+                          ctx,
+                          url: url,
+                          subdomain: subdomain,
+                          publish: publish,
+                          rollback: rollback,
+                        )
                       : EditorOpened.failed,
                 )..start(),
               ),

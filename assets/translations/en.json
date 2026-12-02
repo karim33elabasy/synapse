@@ -9164,7 +9164,10 @@
     "consent_item": "number {}",
     "consent_gap_missing": "No consent recorded",
     "consent_gap_unknown": "The recorded consent was not found",
-    "ai_quota_line": "AI writing help: {} left today, {} of {} used this month."
+    "ai_quota_line": "AI writing help: {} left today, {} of {} used this month.",
+    "editor_rollback_title": "Go back to version {}?",
+    "editor_rollback_body": "The live website goes back to version {}. The newer versions stay in the history.",
+    "editor_rollback_confirm": "Go back"
   },
   "web": {
     "reload": "Reload",

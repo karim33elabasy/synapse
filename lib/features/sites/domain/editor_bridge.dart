@@ -4,7 +4,7 @@ import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/sites_config.dart';
 
 /// What the website editor says to the app through `window.flutter_inappwebview.callHandler("synapseEditor", msg)`
-/// (specs/024 contracts/worker-http.md › Bridge). Only these four messages exist; anything else is ignored.
+/// (specs/024 contracts/worker-http.md › Bridge, spec 025 for rollback). Only these five messages exist; anything else is ignored.
 sealed class EditorMessage {
   const EditorMessage();
 }
@@ -30,6 +30,14 @@ class EditorPublish extends EditorMessage {
   const EditorPublish();
 }
 
+/// "Roll back" pressed in the version history: the live website goes back to version [number] (the app asks first and
+/// does it with the member's own session).
+class EditorRollback extends EditorMessage {
+  const EditorRollback({required this.number});
+
+  final int number;
+}
+
 /// The editor wants to close; [saved] says whether everything is saved.
 class EditorClose extends EditorMessage {
   const EditorClose({required this.saved});
@@ -52,10 +60,27 @@ class EditorPublishAnswer {
 /// Publishes the website for the editor (the member's own session, not the editor's).
 typedef EditorPublisher = Future<EditorPublishAnswer> Function();
 
+/// What a rollback from the editor came to: the version now [published], or the short [code] of why not.
+class EditorRollbackAnswer {
+  const EditorRollbackAnswer.done(SitePublished this.published) : code = null;
+  const EditorRollbackAnswer.failed(String this.code) : published = null;
+
+  final SitePublished? published;
+  final String? code;
+}
+
+/// Rolls the live website back to a version for the editor (the member's own session, needs `sites.publish`).
+typedef EditorRoller = Future<EditorRollbackAnswer> Function(int number);
+
 /// Shows the editor at [url] (a one-time address of [subdomain]'s site) until it is closed; [publish] answers
-/// the editor's "Publish".
+/// the editor's "Publish" and [rollback] its version history's "Roll back".
 typedef EditorOpener =
-    Future<EditorOpened> Function(Uri url, String subdomain, EditorPublisher publish);
+    Future<EditorOpened> Function(
+      Uri url,
+      String subdomain,
+      EditorPublisher publish,
+      EditorRoller rollback,
+    );
 
 /// The bridge's rules in plain Dart, so they can be tested without a web view.
 abstract final class EditorBridge {
@@ -83,6 +108,12 @@ abstract final class EditorBridge {
         at: m['at'] is String ? m['at'] as String : null,
       ),
       'publish' => const EditorPublish(),
+      'rollback' =>
+        m['number'] is num &&
+                (m['number'] as num) >= 1 &&
+                (m['number'] as num) == (m['number'] as num).truncate()
+            ? EditorRollback(number: (m['number'] as num).toInt())
+            : null,
       'close' => EditorClose(saved: m['saved'] == true),
       _ => null,
     };
@@ -113,6 +144,14 @@ abstract final class EditorBridge {
   /// The JavaScript that answers a refused publish: `window.synapseEditorHost({type: "publish_failed", code})`.
   static String publishFailed(String code) =>
       _call(<String, Object?>{'type': 'publish_failed', 'code': code});
+
+  /// The JavaScript that answers a rollback: `window.synapseEditorHost({type: "rolled_back", number, url})`.
+  static String rolledBack({required int number, required String url}) =>
+      _call(<String, Object?>{'type': 'rolled_back', 'number': number, 'url': url});
+
+  /// The JavaScript that answers a refused rollback: `window.synapseEditorHost({type: "rollback_failed", code})`.
+  static String rollbackFailed(String code) =>
+      _call(<String, Object?>{'type': 'rollback_failed', 'code': code});
 
   static String _call(Map<String, Object?> msg) =>
       'if (typeof window.synapseEditorHost === "function") { window.synapseEditorHost(${jsonEncode(msg)}); }';
