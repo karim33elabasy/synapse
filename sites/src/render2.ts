@@ -247,7 +247,8 @@ export function linkOf(r: R, raw: unknown): { href: string; ext: boolean } | nul
 
 function classes(r: R, n: Node, base: string): string {
   const out = [base];
-  if (r.styled.has(n.id)) out.push(`i-${n.id}`);
+  // The editor canvas (opts.editor) marks every node so it can be hit-tested and outlined by `.i-<id>`.
+  if (r.styled.has(n.id) || r.sh.opts.editor) out.push(`i-${n.id}`);
   const st = n.style;
   if (st?.anim && st.anim !== "none") out.push("an", `an-${st.anim}`);
   for (const k of st?.cls ?? []) out.push(k);
@@ -691,15 +692,23 @@ interface R2 extends R {
   notFound?: boolean;
 }
 
+/** Editor canvas only: an item that shows nothing on the page (no text yet, no picture, no clinic data, custom code)
+ * keeps a selectable placeholder; the editor labels it by `data-ed-ph` (its type). */
+function placeholder(r: R, n: Node): string | null {
+  return r.sh.opts.editor ? `<div class="${classes(r, n, "e ed-ph")}" data-ed-ph="${escAttr(n.type)}"></div>` : null;
+}
+
 function itemHtml(r: R, n: Node, eager: boolean): string | null {
+  // Custom code never runs in the editor canvas (its sandboxed preview lives in the inspector).
+  if (n.type === "code" && r.sh.opts.editor) return placeholder(r, n);
   const el = ELEMENTS[n.type];
-  if (el) return el(r, n, eager);
+  if (el) return el(r, n, eager) ?? placeholder(r, n);
   const w = WIDGETS[n.type];
   const d = NODES[n.type];
   let inner: string | null = null;
   if (w) inner = w(r, n, eager);
   else if (d?.v1 && RENDERERS[d.v1]) inner = RENDERERS[d.v1](v1Section(n, d.v1), r.c, n.id);
-  if (!inner) return null;
+  if (!inner) return placeholder(r, n);
   return `<div class="${classes(r, n, `w w-${n.type}${d?.v1 ? ` s-${d.v1}` : ""}`)}">${inner}</div>`;
 }
 
@@ -716,14 +725,14 @@ function rowHtml(r: R, n: Node, eager: boolean): string | null {
   const kept = cols.filter((x): x is string => x !== null);
   if (!kept.length) return null;
   let layout = typeof n.props?.layout === "string" && LAYOUTS[n.props.layout] ? n.props.layout : "1";
-  if (kept.length !== cols.length) layout = ["1", "1-1", "1-1-1", "1-1-1-1"][kept.length - 1];
+  if (kept.length !== cols.length && !r.sh.opts.editor) layout = ["1", "1-1", "1-1-1", "1-1-1-1"][kept.length - 1];
   return `<div class="${classes(r, n, `rw l-${layout}`)}">${kept.join("")}</div>`;
 }
 
 export function sectionHtml2(r: R, n: Node, tag = "section", extra = ""): string | null {
   const eager = r.first === n.id;
   const rows = (n.children ?? []).map((x) => rowHtml(r, x, eager)).filter((x): x is string => !!x);
-  if (!rows.length) return null;
+  if (!rows.length && !r.sh.opts.editor) return null;
   const p = n.props ?? {};
   const cls = ["sc", extra];
   if (p.width === "wide") cls.push("wide");
@@ -842,6 +851,41 @@ export function sectionPreview(sh: Shared2, page: PageV2, lang: Language, n: Nod
   if (sh.footer && n.id === sh.footer.id) return sectionHtml2(r, n, "div", "sc-ftr");
   r.codeSlug = undefined;
   return sectionHtml2(r, n);
+}
+
+/**
+ * The editor canvas (spec 025 Phase B): the page as the visitor gets it, in parts the editor can patch one section at a
+ * time: the site header and footer (global blocks of the home page, or the automatic header when the site has none),
+ * the page's sections and the platform credit (outside the tree; the editor shows it locked). `only`: render just these
+ * section ids (the others come back with `html: undefined`, the editor keeps its cached copy). Needs `opts.editor`.
+ */
+export function canvasParts(sh: Shared2, page: PageV2, lang: Language, only?: Set<string>): {
+  chrome: "full" | "minimal" | "none"; header: string | null; headerAuto: boolean; footer: string | null; credit: string;
+  sections: { id: string; html: string | null | undefined }[];
+} {
+  const { c } = makeCtx(sh, page, lang, false);
+  const r: R2 = { c, sh, page, styled: sh.styled.get(page.slug) ?? new Set(), first: page.draft.sections[0]?.id ?? null, anchors: new Map() };
+  const chrome = chromeOf(page);
+  r.codeSlug = "";
+  let header: string | null = null, headerAuto = false, footer: string | null = null;
+  if (chrome !== "none") {
+    if (sh.header) header = sectionHtml2(r, sh.header, "div", "sc-hdr");
+    else {
+      headerAuto = true;
+      header = `<div class="sc sc-hdr"><div class="in">${headerHtml(r, { logo: true, menu: "auto", call: true, langs: true })}</div></div>`;
+    }
+    if (sh.footer) footer = sectionHtml2(r, sh.footer, "div", "sc-ftr");
+  }
+  r.codeSlug = undefined;
+  const sections = page.draft.sections.map((s) => {
+    if (only && !only.has(s.id)) return { id: s.id, html: undefined };
+    try {
+      return { id: s.id, html: sectionHtml2(r, s) };
+    } catch {
+      return { id: s.id, html: null };
+    }
+  });
+  return { chrome, header, headerAuto, footer, credit: creditHtml(sh, lang), sections };
 }
 
 export { PLAIN as _plain, resolveTheme };

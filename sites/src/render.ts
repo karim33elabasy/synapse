@@ -15,7 +15,7 @@ import { UI_JS } from "./client/ui_js.ts";
 import { pixelAllowed, pixelLoader, pixelOf } from "./pixel.ts";
 import { upgradePages } from "./upgrade.ts";
 import type { PageV2, Shared2 } from "./render2.ts";
-import { compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
+import { canvasParts, compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
 import { codeFiles, codeOrigin } from "./code.ts";
 
 export { clean, escAttr, escHtml, escParagraphs, jsonAttr, safeImage, safeUrl } from "./escape.ts";
@@ -190,6 +190,23 @@ export function previewPage(siteIn: Site, pagesIn: Page[], dataIn: SiteData, slu
   const page = sh.pages.find((p) => p.slug === slug) ?? sh.pages[0];
   const lang = sh.langs.find((l) => l.code === langCode) ?? sh.langs[0];
   return { html: renderPageV2(sh, page, lang), css: sh.css + (sh.pageCss.get(page.slug) ?? "") };
+}
+
+/** The editor canvas (spec 025 Phase B): see `canvasParts`. Not validated (a draft being edited may be invalid for a
+ * moment; every text is still escaped). Pass the other pages with empty sections: only their slugs and titles matter. */
+export interface CanvasRender extends ReturnType<typeof canvasParts> {
+  css: string;
+  bodyClass: string;
+  lang: string;
+  dir: "rtl" | "ltr";
+}
+export function editorCanvas(siteIn: Site, pagesIn: Page[], dataIn: SiteData, slug: string, langCode: string,
+  opts: RenderOptions = {}, only?: Set<string>): CanvasRender {
+  const sh = previewShared(siteIn, pagesIn, dataIn, { ...opts, editor: true });
+  const page = sh.pages.find((p) => p.slug === slug) ?? sh.pages[0];
+  const lang = sh.langs.find((l) => l.code === langCode) ?? sh.langs[0];
+  const parts = canvasParts(sh, page, lang, only);
+  return { ...parts, css: sh.css + (sh.pageCss.get(page.slug) ?? ""), bodyClass: `v2 st-${sh.theme.style} k-${page.kind} bs-${sh.theme.buttons}`, lang: lang.code, dir: lang.dir };
 }
 
 /** B slug → A slug, kept only when both pages are in this render and B is not itself a page A. */

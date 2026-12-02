@@ -155,6 +155,9 @@ export interface RenderOptions {
   /** Spec 025 custom code: absolute URL prefix of this render's code files on the code origin, e.g.
    * `https://elmagd--code.bondxtech.com/7/` (publish) or `…/_preview/<token>/` (preview). */
   codeBase?: string;
+  /** Editor canvas (spec 025 Phase B): every node carries `.i-<id>`, empty nodes keep a placeholder, custom code is not
+   * framed. Never set for a publish or a preview link. */
+  editor?: boolean;
 }
 
 export interface OutputFile {

@@ -24,6 +24,7 @@ export {
   CONTENT_TYPES,
   CSP,
   CSP_META,
+  editorCanvas,
   InvalidSiteError,
   normaliseData,
   PAGE_BUDGET_BYTES,
@@ -36,13 +37,16 @@ export {
   SECURITY_HEADERS,
 } from "./render.ts";
 export { escAttr, escHtml, jsonAttr, safeUrl } from "./escape.ts";
-export type { SectionPreview } from "./render.ts";
+export type { CanvasRender, SectionPreview } from "./render.ts";
 export { PALETTES, FONTS, CORNERS, STYLES } from "./theme.ts";
 export { CONSENTS, DEFAULT_CONSENT, DEFAULT_LANGUAGES } from "./i18n.ts";
 export { TEMPLATES, TEMPLATES_V1 } from "./templates/index.ts";
+export { RICH_COLORS } from "./rich.ts";
+export { FS as FONT_SIZE_CSS } from "./style.ts";
+
 // Builder v2 (spec 025): the catalogue the editor builds its panels from, the upgrade, rich text, links, code.
 export * from "./catalog.ts";
-export { checkField2, checkStyle, NODE_ID, walkNodes } from "./schema2.ts";
+export { checkField2, checkStyle, isColor, NODE_ID, validateDraftV2, walkNodes } from "./schema2.ts";
 export { isV2, nid, upgradeDraft, upgradePages } from "./upgrade.ts";
 export { richHtml, richParse, richPlain, richEscape } from "./rich.ts";
 export { isLink, parseLink, ACTIONS, ANCHOR } from "./links.ts";
