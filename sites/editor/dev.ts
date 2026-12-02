@@ -1,12 +1,22 @@
 // Local fixture server for the editor (no database, no Cloudflare): `node editor/dev.ts` after `npm run build`, then
 // open http://localhost:8787/_editor/. Serves the built editor with the production CSP and answers the /_admin/*
-// routes from memory with the fake Elmagd-like clinic (test/fixtures/elmagd.ts). Used for the screenshots.
+// routes from memory with the fake Elmagd-like clinic (test/fixtures/elmagd.ts). Used for the screenshots and the
+// Playwright run of the builder (test/browser/editor_e2e.mjs). Spec 025 routes: library, blocks, storage, media
+// details, custom code check / preview (served here from memory), «ابنيلي سكشن» (a recorded live answer, cleaned by
+// the same check as sites-ai).
+const here = dirname(fileURLToPath(import.meta.url));
+const AI_SECTION = JSON.parse(readFileSync(join(here, "../test/fixtures/ai_live_section.json"), "utf8")).answer;
 
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_LANGUAGES } from "../src/index.ts";
 import { DATA, PAGE_CODES, siteFor } from "../test/fixtures/elmagd.ts";
-import { EDITOR_CSS, EDITOR_HTML, EDITOR_JS } from "./dist/assets.ts";
+import { EDITOR_FILES, EDITOR_HTML } from "./dist/assets.ts";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { LIBRARY_V2, codeDoc } from "../src/index.ts";
+import { cleanAiSectionV2 } from "../src/ai2.ts";
 import { checkPage, EDITOR_CSP } from "../worker/editor_routes.ts";
 import { cleanImage, MEDIA_EXT } from "../worker/media.ts";
 import { cleanAiDraft, cleanAiSection } from "../src/ai.ts";
@@ -38,6 +48,8 @@ const state = {
   media: [] as { file: string; url: string; type: string; bytes: number; width: number; height: number }[],
   consents: [] as Record<string, unknown>[],
   quota: { day_used: 2, day_max: 10, month_used: 7, month_max: 40, left: 8 },
+  blocks: [] as Record<string, unknown>[],
+  codes: new Map<string, string>(),
 };
 const files = new Map<string, { type: string; body: Uint8Array }>();
 
@@ -54,8 +66,19 @@ createServer(async (req, res) => {
   const raw = Buffer.concat(chunks);
   const b = raw.length && (req.headers["content-type"] ?? "").startsWith("application/json") ? JSON.parse(raw.toString()) : {};
   if (p === "/_editor/") return send(res, 200, EDITOR_HTML.replace("__CSRF__", "dev"), "text/html; charset=utf-8", { "content-security-policy": EDITOR_CSP });
-  if (p === "/_editor/assets/editor.js") return send(res, 200, EDITOR_JS, "text/javascript");
-  if (p === "/_editor/assets/editor.css") return send(res, 200, EDITOR_CSS, "text/css");
+  const asset = /^\/_editor\/assets\/([a-zA-Z0-9_-]+\.(?:js|css))$/.exec(p)?.[1];
+  if (asset && EDITOR_FILES[asset]) return send(res, 200, EDITOR_FILES[asset].body, EDITOR_FILES[asset].type);
+  const font = /^\/_fonts\/([a-z0-9-]+\.woff2)$/.exec(p)?.[1];
+  if (font) {
+    try {
+      return send(res, 200, readFileSync(join(here, "../fonts", font)), "font/woff2", { "cache-control": "max-age=3600" });
+    } catch {
+      return send(res, 404, { code: "not_found" });
+    }
+  }
+  if (p.startsWith("/_code/") && state.codes.has(p)) {
+    return send(res, 200, state.codes.get(p)!, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts allow-forms allow-popups" });
+  }
   if (p.startsWith("/media/") && files.has(p)) return send(res, 200, files.get(p)!.body, files.get(p)!.type);
   if (p.startsWith("/_admin/") && req.headers["x-csrf"] !== "dev") return send(res, 403, { code: "csrf" });
   if (p === "/_admin/pages" && req.method === "GET") {
@@ -91,6 +114,8 @@ createServer(async (req, res) => {
     return send(res, 200, { site_rev: ++state.site.draft_rev, theme: b.theme });
   }
   if (p === "/_admin/media/upload-url" && req.method === "POST") {
+    const used = state.media.reduce((a, m) => a + m.bytes, 0) + 2_780_000;
+    if (used + Number(b.bytes) > Number(process.env.STORAGE_LIMIT ?? 104857600)) return send(res, 422, { code: "quota" });
     const file = `${randomBytes(16).toString("hex")}.${MEDIA_EXT[b.type as keyof typeof MEDIA_EXT]}`;
     return send(res, 200, { url: `/_admin/media/upload?f=${file}`, file, expires_in: 300, max_bytes: b.bytes });
   }
@@ -103,20 +128,68 @@ createServer(async (req, res) => {
     state.media.unshift(row);
     return send(res, 201, row);
   }
+  if (p === "/_admin/library" && req.method === "GET") {
+    return send(res, 200, LIBRARY_V2.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, position: i })));
+  }
+  if (p === "/_admin/storage") {
+    const media = state.media.reduce((a, m) => a + m.bytes, 0);
+    const total = media + 2_400_000 + 380_000;
+    const limit = Number(process.env.STORAGE_LIMIT ?? 104857600);
+    return send(res, 200, { site_media: media, bill_photos: 2_400_000, brand: 380_000, other: 0, total, limit, left: Math.max(0, limit - total), over: total >= limit });
+  }
+  if (p === "/_admin/blocks" && req.method === "GET") return send(res, 200, state.blocks);
+  if (p === "/_admin/blocks" && req.method === "POST") {
+    const row = { id: crypto.randomUUID(), name: String(b.name).slice(0, 60), kind: b.kind, node: b.node, updated_at: new Date().toISOString() };
+    state.blocks.unshift(row);
+    return send(res, 200, row);
+  }
+  const blk = /^\/_admin\/blocks\/([0-9a-f-]{36})$/.exec(p)?.[1];
+  if (blk && req.method === "DELETE") {
+    state.blocks = state.blocks.filter((x) => x.id !== blk);
+    return send(res, 200, { ok: true });
+  }
+  const mf = /^\/_admin\/media\/([0-9a-f]{32}\.(?:webp|jpg|png))$/.exec(p)?.[1];
+  if (mf && req.method === "PATCH") {
+    const m = state.media.find((x) => x.file === mf) as Record<string, unknown> | undefined;
+    if (!m) return send(res, 404, { code: "not_found" });
+    Object.assign(m, b.alt ? { alt: b.alt } : {}, typeof b.fx === "number" ? { fx: b.fx } : {}, typeof b.fy === "number" ? { fy: b.fy } : {});
+    return send(res, 200, m);
+  }
+  if (p === "/_admin/code-check") return process.env.CODE === "off" ? send(res, 403, { code: "custom_code_off" }) : send(res, 200, { ok: true });
+  if (p === "/_admin/code-preview" && req.method === "POST") {
+    const path = `/_code/p-${randomBytes(4).toString("hex")}.html`;
+    state.codes.set(path, codeDoc({ html: b.html, css: b.css, js: b.js }));
+    return send(res, 200, { url: path, expires_in: 3600 });
+  }
   if (p === "/_admin/ai/quota") return send(res, 200, { quota: state.quota });
   if (p === "/_admin/ai" && req.method === "POST") {
     await new Promise((r) => setTimeout(r, 600));
     state.quota.day_used++; state.quota.month_used++; state.quota.left--;
     const langs = [state.site.default_lang, ...state.site.extra_langs];
+    if (b.action === "draft_section") {
+      const raw = structuredClone(AI_SECTION);
+      if (b.image) raw.section.style = { ...(raw.section.style ?? {}), desktop: { ...(raw.section.style?.desktop ?? {}), bg: { img: b.image, overlay: "black", ov: 45 } } };
+      const r = cleanAiSectionV2(raw, langs, b.image ?? null);
+      return r.ok ? send(res, 200, { ok: true, section: r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
+    }
     if (b.action === "draft_page") {
       const r = cleanAiDraft(structuredClone(AI_STUB), langs, b.kind);
       return r.ok ? send(res, 200, { ok: true, ...r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
     }
-    const texts = JSON.parse(JSON.stringify(b.section.content));
-    const out: Record<string, unknown> = {};
-    for (const [k, v] of Object.entries(texts)) if (v && typeof v === "object" && !Array.isArray(v)) {
-      out[k] = Object.fromEntries(Object.entries(v as Record<string, string>).map(([l, x]) => [b.mode === "translate" ? b.to : l, b.mode === "shorten" ? x.split(/[.،,]/)[0] : x + " ✓"]));
-    }
+    // Rewrite stub: every text of every language map, deep (lists too): improved gets a mark, translate fills `to`.
+    const rw = (v: unknown): unknown => {
+      if (Array.isArray(v)) return v.map(rw);
+      if (v && typeof v === "object") {
+        const o = v as Record<string, unknown>;
+        if (Object.values(o).every((x) => typeof x === "string") && Object.keys(o).every((k) => /^[a-z]{2}$/.test(k))) {
+          if (b.mode === "translate") return { [b.to]: `${o[b.from] ?? ""} (${b.to})` };
+          return Object.fromEntries(Object.entries(o).map(([l, x]) => [l, b.mode === "shorten" ? String(x).split(/[.،,]/)[0] : `${x} ✓`]));
+        }
+        return Object.fromEntries(Object.entries(o).map(([k, x]) => [k, rw(x)]));
+      }
+      return v;
+    };
+    const out = rw(b.section.content) as Record<string, unknown>;
     const r = cleanAiSection({ content: out }, b.section, langs, b.mode, b.to);
     return r.ok ? send(res, 200, { ok: true, section: r.value, notes: r.notes, quota: state.quota }) : send(res, 502, { code: "try_again", quota: state.quota });
   }

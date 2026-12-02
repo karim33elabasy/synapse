@@ -1,6 +1,6 @@
 // Calls to the Worker's editor routes (same origin; the session cookie is HttpOnly; `x-csrf` from the page's meta).
 
-import type { I18n, Language, PageDraft, SchemaError, SiteData, Theme } from "../../src/index.ts";
+import type { I18n, Language, Node, PageDraft, PageDraftV2, SchemaError, Section, SiteData, Theme } from "../../src/index.ts";
 
 export interface PageRow {
   id: string;
@@ -8,7 +8,7 @@ export interface PageRow {
   kind: "home" | "page" | "landing";
   title: I18n;
   position: number;
-  draft: PageDraft;
+  draft: PageDraft | PageDraftV2;
   rev: number;
 }
 export interface MediaRow {
@@ -18,6 +18,14 @@ export interface MediaRow {
   bytes: number;
   width: number;
   height: number;
+  /** spec 025 media metadata (absent on older databases). */
+  alt?: I18n;
+  fx?: number;
+  fy?: number;
+  folder?: string;
+  /** Pages whose draft uses the file (server count at load). */
+  usage?: number;
+  at?: string;
 }
 export interface Bundle {
   site: { id: string; subdomain: string; root_domain: string; default_lang: string; extra_langs: string[]; theme: Theme;
@@ -62,9 +70,9 @@ export async function api<T>(method: string, path: string, body?: unknown, raw?:
 }
 
 export const load = () => api<Bundle>("GET", "/_admin/pages");
-export const savePage = (id: string, b: { rev: number; draft: PageDraft; title?: I18n; slug?: string }) =>
+export const savePage = (id: string, b: { rev: number; draft: PageDraft | PageDraftV2; title?: I18n; slug?: string }) =>
   api<{ id: string; rev: number; slug: string; title: I18n; draft_at: string }>("PUT", `/_admin/pages/${id}`, b);
-export const addPage = (b: { site_rev: number; kind: string; slug: string; title: I18n; draft?: PageDraft }) =>
+export const addPage = (b: { site_rev: number; kind: string; slug: string; title: I18n; draft?: PageDraft | PageDraftV2 }) =>
   api<PageRow & { site_rev: number }>("POST", "/_admin/pages", b);
 export const deletePage = (id: string, siteRev: number) => api<{ site_rev: number }>("DELETE", `/_admin/pages/${id}?site_rev=${siteRev}`);
 export const orderPages = (siteRev: number, ids: string[]) => api<{ site_rev: number }>("PUT", "/_admin/pages/order", { site_rev: siteRev, ids });
@@ -88,13 +96,29 @@ export interface AiNote { path: string; code: string }
 export const aiQuota = () => api<{ quota: AiQuota }>("GET", "/_admin/ai/quota");
 export const aiDraft = (b: { kind: "page" | "landing"; prompt: string }) =>
   api<{ ok: true; title: I18n; draft: PageDraft; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_page", ...b });
-export const aiRewrite = (b: { mode: "improve" | "shorten" | "translate"; from?: string; to?: string; section: unknown }) =>
-  api<{ ok: true; section: import("../../src/index.ts").Section; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "rewrite_section", ...b });
+export const aiRewrite = (b: { mode: "improve" | "shorten" | "translate"; from?: string; to?: string; section: Section }) =>
+  api<{ ok: true; section: Section; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "rewrite_section", ...b });
 /** «ابنيلي سكشن» (spec 025): one v2 section from the owner's words and, optionally, one of the site's pictures. */
 export const aiSection = (b: { prompt: string; image?: string }) =>
-  api<{ ok: true; section: import("../../src/index.ts").Node; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_section", ...b });
+  api<{ ok: true; section: Node; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_section", ...b });
+// spec 025 editor routes: saved blocks, the platform's section library, media details, storage, custom code preview.
+export interface BlockRow { id: string; name: string; kind: "section" | "row"; node: Node; updated_at: string }
+export const listBlocks = () => api<BlockRow[]>("GET", "/_admin/blocks");
+export const saveBlock = (b: { id?: string; name: string; kind: "section" | "row"; node: Node }) =>
+  api<{ id: string; name: string; kind: string; updated_at: string }>("POST", "/_admin/blocks", b);
+export const deleteBlock = (id: string) => api<{ ok: boolean }>("DELETE", `/_admin/blocks/${id}`);
+export interface LibraryRow { key: string; name: I18n; category: string; vertical: string | null; section: Node }
+export const listLibrary = () => api<LibraryRow[]>("GET", "/_admin/library");
+export interface StorageUsage { site_media: number; bill_photos: number; brand: number; other: number; total: number; limit: number; left: number; over: boolean }
+export const storageUsage = () => api<StorageUsage>("GET", "/_admin/storage");
+export const updateMedia = (file: string, b: { alt?: I18n; fx?: number; fy?: number; folder?: string }) =>
+  api<Record<string, unknown>>("PATCH", `/_admin/media/${file}`, b);
+export const listMedia = () => api<MediaRow[]>("GET", "/_admin/media");
+export const codePreview = (b: { html?: string; css?: string; js?: string }) =>
+  api<{ url: string; expires_in: number }>("POST", "/_admin/code-preview", b);
 export const endSession = () => api<{ ok: boolean }>("POST", "/_admin/editor-session/end", {});
 export async function uploadImage(blob: Blob): Promise<MediaRow> {
   const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size });
   return api<MediaRow>("PUT", g.url, undefined, blob);
 }
+export const codeCheck = () => api<{ ok: boolean }>("GET", "/_admin/code-check");

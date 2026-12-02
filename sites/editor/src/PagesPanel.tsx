@@ -1,0 +1,306 @@
+// Pages tab (spec 025 T109/T110): pages and landing pages (add from a template or blank, rename, address, order,
+// duplicate, delete), each page's Google and sharing settings with a live Google-style snippet, and the site's global
+// header and footer (they live on the home page and show on every page).
+
+import { useState } from "react";
+import { newNode, PAGE_SETTINGS, TEMPLATES, validateSite } from "../../src/index.ts";
+import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
+import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
+import { I18nInput, ImagePick, Row, Seg, Toggle } from "./controls.tsx";
+import { valueLabel } from "./i18n.ts";
+import { Icon } from "./icons.tsx";
+import { flush } from "./save.ts";
+import { currentPage, editDraft, getState, homePage, select, setState, toast, useStore, useT } from "./state.ts";
+import { forestIds, mintId, reMint } from "./tree.ts";
+import { i18nText } from "./util.ts";
+
+/** The first refusal code of an API error (for the strings' error list). */
+const errText = (e: unknown) => (e instanceof ApiError ? e.errors[0]?.code ?? e.code : "error");
+
+/** A page draft from a template's first page (fresh ids; the site header / footer only on the home page). */
+export function templateDraft(key: string, home: boolean): PageDraftV2 {
+  const tpl = TEMPLATES[key];
+  const d = tpl.pages[0].draft as unknown as PageDraftV2;
+  const used = new Set<string>();
+  const out: PageDraftV2 = { schema: 2, sections: d.sections.map((s) => reMint(s, used)) };
+  if (home && d.header) out.header = reMint(d.header, used);
+  if (home && d.footer) out.footer = reMint(d.footer, used);
+  if (d.page) out.page = structuredClone(d.page);
+  return out;
+}
+
+export default function PagesPanel() {
+  const t = useT();
+  const b = useStore((s) => s.bundle)!;
+  const lang = useStore((s) => s.lang);
+  const pageId = useStore((s) => s.pageId);
+  const [adding, setAdding] = useState<null | "page" | "landing">(null);
+  const groups: [string, typeof b.pages][] = [[t.pages, b.pages.filter((p) => p.kind !== "landing")], [t.landing, b.pages.filter((p) => p.kind === "landing")]];
+  const move = async (id: string, d: -1 | 1) => {
+    const ids = b.pages.map((p) => p.id);
+    const i = ids.indexOf(id), j = i + d;
+    if (j < 0 || j >= ids.length || b.pages[j].slug === "" || b.pages[i].slug === "") return;
+    [ids[i], ids[j]] = [ids[j], ids[i]];
+    try {
+      const r = await orderPages(b.site.draft_rev, ids);
+      setState((s) => ({ bundle: { ...s.bundle!, site: { ...s.bundle!.site, draft_rev: r.site_rev }, pages: ids.map((x) => s.bundle!.pages.find((y) => y.id === x)!) } }));
+    } catch (e) {
+      toast(`${t.failed} (${errText(e)})`, "warn");
+    }
+  };
+  return (
+    <div className="ed-panel">
+      <div className="ed-left-head"><h2>{t.tabPages}</h2></div>
+      {groups.map(([title, list]) => (
+        <section key={title} className="ed-pages">
+          <h3>{title}</h3>
+          {list.map((p) => (
+            <PageItem key={p.id} id={p.id} open={p.id === pageId} onMove={(d) => move(p.id, d)} />
+          ))}
+        </section>
+      ))}
+      <div className="ed-row wrap ed-pad">
+        <button type="button" className="ed-btn primary" onClick={() => setAdding("page")}><Icon n="plus" size={15} />{t.addPage}</button>
+        <button type="button" className="ed-btn" onClick={() => setAdding("landing")}><Icon n="plus" size={15} />{t.addLanding}</button>
+      </div>
+      {adding ? <AddPage kind={adding} close={() => setAdding(null)} /> : null}
+      <GlobalChrome />
+      <PageSettingsBox key={pageId} />
+      {lang !== b.site.default_lang ? <p className="ed-hint ed-pad small">{t.language}: {b.languages.find((l) => l.code === lang)?.name}</p> : null}
+    </div>
+  );
+}
+
+function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d: -1 | 1) => void }) {
+  const t = useT();
+  const b = useStore((s) => s.bundle)!;
+  const lang = useStore((s) => s.lang);
+  const p = b.pages.find((x) => x.id === id)!;
+  const [edit, setEdit] = useState(false);
+  const [title, setTitle] = useState(p.title[lang] ?? "");
+  const [slug, setSlug] = useState(p.slug);
+  const [msg, setMsg] = useState<string | null>(null);
+  const name = p.slug === "" ? t.home : i18nText(p.title, lang, b.site.default_lang) || p.slug;
+  const save = async () => {
+    setMsg(null);
+    const nt: I18n = { ...p.title, [lang]: title.trim() };
+    if (!title.trim()) delete nt[lang];
+    const idx = b.pages.findIndex((x) => x.id === id);
+    const v = validateSite(b.site, b.pages.map((x) => ({ slug: x.id === id ? slug : x.slug, kind: x.kind, title: x.id === id ? nt : x.title, draft: { v: 1 as const, sections: [] } })), b.languages)
+      .errors.filter((e) => e.path.startsWith(`pages[${idx}].slug`) || e.path.startsWith(`pages[${idx}].title`));
+    if (v.length) return setMsg(t.errCodes[v[0].code] ?? v[0].code);
+    try {
+      await flush();
+      const st = getState();
+      const cur = st.bundle!.pages.find((x) => x.id === id)!;
+      const r = await savePage(id, { rev: cur.rev, draft: st.working[id] ?? cur.draft, title: nt, ...(p.slug !== "" ? { slug } : {}) });
+      setState((s) => ({
+        bundle: { ...s.bundle!, pages: s.bundle!.pages.map((x) => (x.id === id ? { ...x, rev: r.rev, title: r.title, slug: r.slug, draft: s.working[id] } : x)) },
+        saved: { ...s.saved, [id]: s.working[id] },
+      }));
+      setMsg(t.pageSaved);
+      setEdit(false);
+    } catch (e) {
+      setMsg(t.errCodes[errText(e)] ?? errText(e));
+    }
+  };
+  const duplicate = async () => {
+    try {
+      await flush();
+      const st = getState();
+      const d = st.working[id];
+      const copy: PageDraftV2 = { schema: 2, sections: d.sections.map((s) => reMint(s, new Set())) };
+      if (d.page) copy.page = structuredClone(d.page);
+      let n = 2;
+      const base = (p.slug || "home").slice(0, 34);
+      while (st.bundle!.pages.some((x) => x.slug === `${base}-${n}`)) n++;
+      const r = await addPage({ site_rev: st.bundle!.site.draft_rev, kind: p.kind === "landing" ? "landing" : "page", slug: `${base}-${n}`, title: p.title, draft: copy });
+      addLocal(r, copy);
+    } catch (e) {
+      toast(`${t.failed} (${errText(e)})`, "warn");
+    }
+  };
+  const remove = async () => {
+    if (!confirm(t.confirmDelete)) return;
+    try {
+      const st = getState();
+      const r = await deletePage(id, st.bundle!.site.draft_rev);
+      setState((s) => {
+        const pages = s.bundle!.pages.filter((x) => x.id !== id);
+        return { bundle: { ...s.bundle!, site: { ...s.bundle!.site, draft_rev: r.site_rev }, pages }, pageId: s.pageId === id ? pages[0].id : s.pageId, selected: [] };
+      });
+    } catch (e) {
+      toast(`${t.failed} (${errText(e)})`, "warn");
+    }
+  };
+  return (
+    <div className={"ed-page" + (open ? " on" : "")}>
+      <div className="ed-page-row">
+        <button type="button" className="ed-page-open" onClick={async () => { await flush(); setState({ pageId: id, selected: [], tab: "pages" }); }}>
+          <Icon n={p.slug === "" ? "home" : p.kind === "landing" ? "offer" : "pages"} size={16} />
+          <span>{name}</span><code dir="ltr">/{p.slug}</code>
+        </button>
+        <span className="ed-page-act">
+          {p.slug !== "" ? (
+            <>
+              <button type="button" className="ed-iconbtn" title={t.up} aria-label={t.up} onClick={() => onMove(-1)}><Icon n="up" size={14} /></button>
+              <button type="button" className="ed-iconbtn" title={t.down} aria-label={t.down} onClick={() => onMove(1)}><Icon n="down" size={14} /></button>
+            </>
+          ) : null}
+          <button type="button" className="ed-iconbtn" title={t.rename} aria-label={t.rename} onClick={() => setEdit(!edit)}><Icon n="rename" size={14} /></button>
+          <button type="button" className="ed-iconbtn" title={t.duplicatePage} aria-label={t.duplicatePage} onClick={duplicate}><Icon n="copy" size={14} /></button>
+          {p.slug !== "" ? <button type="button" className="ed-iconbtn danger" title={t.deletePage} aria-label={t.deletePage} onClick={remove}><Icon n="trash" size={14} /></button> : null}
+        </span>
+      </div>
+      {edit ? (
+        <div className="ed-box">
+          <Row label={t.title}><input className="ed-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Row>
+          {p.slug !== "" ? <Row label={t.slug} hint={t.slugHint}><input className="ed-input" dir="ltr" value={slug} maxLength={40} onChange={(e) => setSlug(e.target.value.toLowerCase())} /></Row> : null}
+          <div className="ed-row"><button type="button" className="ed-btn sm primary" onClick={save}>{t.save}</button>
+            <button type="button" className="ed-btn sm ghost" onClick={() => setEdit(false)}>{t.cancel}</button></div>
+        </div>
+      ) : null}
+      {msg ? <p className="ed-hint small ed-pad">{msg}</p> : null}
+    </div>
+  );
+}
+
+function addLocal(r: { id: string; slug: string; kind: string; title: I18n; position: number; rev: number; site_rev: number }, draft: PageDraftV2) {
+  setState((s) => ({
+    bundle: { ...s.bundle!, site: { ...s.bundle!.site, draft_rev: r.site_rev },
+      pages: [...s.bundle!.pages, { id: r.id, slug: r.slug, kind: r.kind as "page", title: r.title, position: r.position, draft, rev: r.rev }] },
+    working: { ...s.working, [r.id]: draft },
+    saved: { ...s.saved, [r.id]: draft },
+    pageId: r.id, selected: [],
+  }));
+}
+
+function AddPage({ kind, close }: { kind: "page" | "landing"; close: () => void }) {
+  const t = useT();
+  const ui = useStore((s) => s.ui);
+  const lang = useStore((s) => s.lang);
+  const [title, setTitle] = useState("");
+  const [slug, setSlug] = useState("");
+  const [tpl, setTpl] = useState<string>(kind === "landing" ? "landing_offer" : "");
+  const [msg, setMsg] = useState<string | null>(null);
+  const create = async () => {
+    setMsg(null);
+    const draft: PageDraftV2 = tpl ? templateDraft(tpl, false) : (() => {
+      const used = new Set<string>();
+      const sec = newNode("section", () => mintId(used));
+      const h = newNode("heading", () => mintId(used));
+      h.props = { ...h.props, text: { [lang]: title || t.newPageTitle }, level: "h1" };
+      sec.children![0].children![0].children = [h];
+      return { schema: 2, sections: [sec] } as PageDraftV2;
+    })();
+    try {
+      await flush();
+      const st = getState();
+      const r = await addPage({ site_rev: st.bundle!.site.draft_rev, kind, slug: slug.trim(), title: title ? { [lang]: title } : {}, draft });
+      addLocal(r, draft);
+      close();
+      setState({ tab: "build" });
+    } catch (e) {
+      setMsg(t.errCodes[errText(e)] ?? errText(e));
+    }
+  };
+  return (
+    <div className="ed-box ed-pad">
+      <h3>{kind === "landing" ? t.addLanding : t.addPage}</h3>
+      <Row label={t.title}><input className="ed-input" value={title} maxLength={80} onChange={(e) => {
+        setTitle(e.target.value);
+        if (!slug || /^[a-z0-9-]*$/.test(slug)) {
+          const auto = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
+          if (auto) setSlug(auto);
+        }
+      }} /></Row>
+      <Row label={t.slug} hint={t.slugHint}><input className="ed-input" dir="ltr" value={slug} maxLength={40} placeholder="offer-may" onChange={(e) => setSlug(e.target.value.toLowerCase())} /></Row>
+      <Row label={t.templateFrom}>
+        <div className="ed-chips wrap">
+          <button type="button" className={!tpl ? "on" : ""} onClick={() => setTpl("")}>{t.blank}</button>
+          {Object.entries(TEMPLATES).map(([k, x]) => <button type="button" key={k} className={tpl === k ? "on" : ""} onClick={() => setTpl(k)}>{x.name[ui] ?? k}</button>)}
+        </div>
+      </Row>
+      {msg ? <p className="ed-err small">{msg}</p> : null}
+      <div className="ed-row"><button type="button" className="ed-btn primary" disabled={!/^[a-z0-9-]{1,40}$/.test(slug)} onClick={create}>{t.createPage}</button>
+        <button type="button" className="ed-btn ghost" onClick={close}>{t.cancel}</button></div>
+    </div>
+  );
+}
+
+function GlobalChrome() {
+  const t = useT();
+  const s = useStore((x) => x);
+  const home = homePage(s);
+  if (!home) return null;
+  const d = s.working[home.id];
+  const chromeSection = (type: "header" | "footer"): Node => {
+    const used = forestIds({ sections: d.sections, header: d.header, footer: d.footer });
+    const sec = newNode("section", () => mintId(used));
+    sec.props = { ...sec.props, width: "wide" };
+    sec.children![0].children![0].children = [newNode(type, () => mintId(used))];
+    return sec;
+  };
+  const go = (id: string) => {
+    setState({ tab: "build" });
+    select(id);
+    import("./engine.ts").then(({ engine }) => setTimeout(() => engine.reveal(id, false), 50));
+  };
+  return (
+    <section className="ed-pages">
+      <h3>{t.globalChrome}</h3>
+      <div className="ed-row wrap ed-pad">
+        {d.header ? <button type="button" className="ed-btn sm" onClick={() => go(d.header!.id)}><Icon n="header" size={15} />{t.editHeader}</button>
+          : <button type="button" className="ed-btn sm" onClick={() => editDraft(home.id, (x) => ({ ...x, header: chromeSection("header") }))}><Icon n="plus" size={15} />{t.addHeader}</button>}
+        {d.footer ? <button type="button" className="ed-btn sm" onClick={() => go(d.footer!.id)}><Icon n="footer" size={15} />{t.editFooter}</button>
+          : <button type="button" className="ed-btn sm" onClick={() => editDraft(home.id, (x) => ({ ...x, footer: chromeSection("footer") }))}><Icon n="plus" size={15} />{t.addFooter}</button>}
+      </div>
+    </section>
+  );
+}
+
+function PageSettingsBox() {
+  const t = useT();
+  const s = useStore((x) => x);
+  const ui = s.ui;
+  const page = currentPage(s);
+  if (!page) return null;
+  const d = s.working[page.id];
+  const ps: PageSettings = d.page ?? {};
+  const set = (k: keyof PageSettings, v: unknown) => editDraft(page.id, (x) => {
+    const p = { ...(x.page ?? {}) } as Record<string, unknown>;
+    if (v === undefined || v === "") delete p[k];
+    else p[k] = v;
+    const out: PageDraftV2 = { ...x, page: p as PageSettings };
+    if (!Object.keys(p).length) delete out.page;
+    return out;
+  }, "page:" + k);
+  const def = s.bundle!.site.default_lang;
+  const clinic = i18nText(s.bundle!.data.clinic.name, s.lang, def);
+  const ptitle = i18nText(page.title, s.lang, def);
+  const title = i18nText(ps.seo_title, s.lang, def) || (page.slug === "" ? clinic : `${ptitle} | ${clinic}`);
+  const desc = i18nText(ps.seo_desc, s.lang, def);
+  const url = `${s.bundle!.site.subdomain}.${s.bundle!.site.root_domain}${page.slug ? " › " + page.slug : ""}`;
+  return (
+    <section className="ed-pages ed-pad">
+      <h3>{t.seo} · {page.slug === "" ? t.home : ptitle || page.slug}</h3>
+      <div className="ed-snippet" aria-label={t.snippet} dir={s.bundle!.languages.find((l) => l.code === s.lang)?.dir}>
+        <span className="url" dir="ltr">{url}</span>
+        <span className="title">{title.slice(0, 70)}</span>
+        <span className="desc">{desc ? desc.slice(0, 160) : <em>{t.chk_seo}</em>}</span>
+        {ps.noindex ? <span className="noidx"><Icon n="eyeOff" size={13} />{t.noindex}</span> : null}
+      </div>
+      <Row label={PAGE_SETTINGS.seo_title.label?.[ui] ?? ""}><I18nInput value={ps.seo_title} max={70} onChange={(v) => set("seo_title", v)} /></Row>
+      <Row label={PAGE_SETTINGS.seo_desc.label?.[ui] ?? ""}><I18nInput value={ps.seo_desc} max={160} multiline onChange={(v) => set("seo_desc", v)} /></Row>
+      <Row label={t.ogImage}><ImagePick value={ps.og_image} onChange={(v) => set("og_image", v)} /></Row>
+      <Toggle label={t.noindex} value={ps.noindex === true} onChange={(v) => set("noindex", v || undefined)} />
+      <Row label={t.chrome}>
+        <Seg label={t.chrome} value={ps.chrome ?? (page.kind === "landing" ? "minimal" : "full")} values={["full", "minimal", "none"] as const}
+          labels={(v) => (t as Record<string, unknown>)["chrome_" + v] as string} onChange={(v) => set("chrome", v)} />
+      </Row>
+      <Toggle label={t.dock} value={ps.dock !== false} onChange={(v) => set("dock", v ? undefined : false)} />
+      <p className="ed-hint small">{valueLabel(page.kind, ui)}</p>
+    </section>
+  );
+}
+
