@@ -410,10 +410,11 @@ Deno.test("AI never gets custom code; upgrade of a single draft keeps v2 drafts 
   assert.equal(upgradeDraft(v2 as never, { home: true }), v2);
 });
 
-Deno.test("SQL mirrors the catalogue: the seed migration is exactly build_sql.ts's output", async () => {
-  const { generatedSql } = await import("../build_sql.ts");
+Deno.test("SQL mirrors the catalogue: the seed migration holds build_sql.ts's node types and layouts", async () => {
+  // The library and templates of that seed were refreshed later (20270404010100, checked in phase_c.test.ts).
+  const { catalogSql } = await import("../build_sql.ts");
   const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270401010050_builder_v2_seed.sql", import.meta.url));
-  assert.ok(mig.trimEnd().endsWith(generatedSql().trimEnd()), "regenerate: deno run --allow-read build_sql.ts");
+  assert.ok(mig.includes(catalogSql()), "the catalogue changed: ship build_sql.ts catalogSql() in a new migration");
   for (const t of Object.keys(NODES)) assert.ok(mig.includes(`'${t}'`), t);
 });
 

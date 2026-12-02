@@ -177,6 +177,16 @@ h4.e-heading{font-size:1.1rem}
 .lift{transition:transform .2s,box-shadow .2s}.lift:hover{transform:translateY(-4px);box-shadow:0 22px 44px -20px rgba(15,23,42,.35)}
 .glass{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.3)}
 .pill{border-radius:999px}
+.dots,.grid,.glow,.split{position:relative;isolation:isolate}
+.dots::after,.grid::after,.glow::after,.split::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit}
+.dots::after{background-image:radial-gradient(color-mix(in srgb,var(--p) 22%,transparent) 1.3px,transparent 1.7px);background-size:22px 22px;-webkit-mask-image:linear-gradient(160deg,#000 20%,transparent 85%);mask-image:linear-gradient(160deg,#000 20%,transparent 85%)}
+.grid::after{background-image:linear-gradient(color-mix(in srgb,var(--p) 9%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--p) 9%,transparent) 1px,transparent 1px);background-size:48px 48px;-webkit-mask-image:radial-gradient(ellipse at 50% 0,#000 30%,transparent 80%);mask-image:radial-gradient(ellipse at 50% 0,#000 30%,transparent 80%)}
+.glow::after{background:radial-gradient(42rem 26rem at 88% 0,color-mix(in srgb,var(--p) 24%,transparent),transparent 70%),radial-gradient(34rem 24rem at 0 100%,color-mix(in srgb,var(--a) 20%,transparent),transparent 70%)}
+.split::after{inset-inline-start:auto;width:38%;background:var(--p)}
+@media (max-width:639.98px){.split::after{inset-inline-start:0;width:auto;top:auto;height:34%}}
+.raised{box-shadow:0 24px 48px -28px rgba(15,23,42,.38),0 2px 6px -2px rgba(15,23,42,.08)}
+.raised.e-card,.raised .e-card{border-color:transparent;box-shadow:0 24px 48px -28px rgba(15,23,42,.38),0 2px 6px -2px rgba(15,23,42,.08)}
+.flat.e-card,.flat .e-card{background:none;border:0;border-radius:0}.flat.e-card .cb,.flat .e-card .cb{padding:.25rem 0}
 .balance{text-wrap:balance}
 .carousel .grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(15rem,calc((100% - 3 * 1.25rem) / 4));overflow-x:auto;scroll-snap-type:x mandatory;padding-block-end:.75rem;scrollbar-width:thin}.carousel .grid>li{scroll-snap-align:start}
 @media (max-width:1023.98px){.carousel .grid{grid-auto-columns:minmax(15rem,46%)}}@media (max-width:639.98px){.carousel .grid{grid-auto-columns:82%}}

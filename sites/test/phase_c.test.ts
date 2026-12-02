@@ -153,10 +153,45 @@ Deno.test("page templates: nine valid pages, three offer landings, a thank-you p
   }
 });
 
-Deno.test("library SQL (20270403010100) is in sync with the designs", async () => {
-  const { generatedSqlC } = await import("../build_sql.ts");
-  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270403010100_builder_v2_c_library.sql", import.meta.url));
-  assert(mig.trimEnd().endsWith(generatedSqlC().trimEnd()), "regenerate: deno run --allow-read build_sql.ts c");
+Deno.test("library SQL (20270404010100 refresh) is in sync with the designs and templates", async () => {
+  const { generatedSqlRefresh } = await import("../build_sql.ts");
+  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270404010100_builder_v2_library_refresh.sql", import.meta.url));
+  assert(mig.trimEnd().endsWith(generatedSqlRefresh().trimEnd()), "regenerate: deno run --allow-read build_sql.ts refresh");
+  assert(!/\b(delete|drop|truncate)\b/i.test(mig.replace(/^--.*$/gm, "").replace(/\$j\$[^]*?\$j\$/g, "")), "non-destructive");
+});
+
+// ------------------------------------------------------------------------------------------------ library refresh
+import { FAMILIES, SAMPLES, samplePath, samplesIn } from "../src/index.ts";
+import { MEDIA_PATH, isImagePath } from "../src/schema.ts";
+
+Deno.test("library refresh: three style families, each at least a quarter of the designs; varied backgrounds", () => {
+  const n: Record<string, number> = {};
+  for (const e of LIBRARY_ALL) n[e.family] = (n[e.family] ?? 0) + 1;
+  assertEquals(Object.keys(n).sort(), Object.keys(FAMILIES).sort());
+  for (const k of Object.keys(FAMILIES)) assert(n[k] >= LIBRARY_ALL.length / 4, `${k}: ${n[k]}`);
+  // Background treatments in use: tint, pattern, glow, colour band, dark band, picture with overlay, gradient.
+  const all = JSON.stringify(LIBRARY_ALL.map((e) => e.section));
+  for (const s of ['"dots"', '"grid"', '"glow"', '"split"', '"color":"soft"', '"color":"text"', '"img":"/_lib/samples/', '"grad":']) assert(all.includes(s), s);
+  // Only palette tokens for colours (a neutral dark overlay hex is the one exception).
+  const hexes = [...all.matchAll(/"#[0-9a-fA-F]{6}"/g)].map((m) => m[0]);
+  assert(hexes.every((h) => h === '"#0b1f2a"'), hexes.join());
+});
+
+Deno.test("sample pictures: valid paths for the validator and the renderer, never a site's media, found on a page", () => {
+  for (const name of Object.keys(SAMPLES)) {
+    assert(isImagePath(samplePath(name)), name);
+    assert(!MEDIA_PATH.test(samplePath(name)));
+  }
+  assert(!isImagePath("/_lib/samples/unknown_name.webp"), "unknown samples are refused");
+  assert(!isImagePath("/_lib/samples/../x.webp"));
+  const hero = LIBRARY_ALL.find((e) => e.key === "hero_image_end")!;
+  assertEquals(samplesIn(hero.section), [samplePath("clinic_room")]);
+  const r = render({ subdomain: "elmagd", default_lang: "ar", extra_langs: [] } as never,
+    [{ slug: "", kind: "home", title: {}, draft: { schema: 2, sections: [hero.section] } }, { slug: "privacy", kind: "page", title: {}, draft: { schema: 2, sections: [] } }] as never,
+    { clinic: { name: { ar: "ع" }, logo_url: null, brand: null }, phone: null, whatsapp: null, show_prices: false, currency: "EGP", branches: [], doctors: [], services: [] } as never);
+  const html = String(r.find((f) => f.path === "index.html")!.body);
+  assert(html.includes(`src="${samplePath("clinic_room")}"`), "the sample is drawn");
+  assert(html.includes('width="1600" height="1000"'), "with its real size");
 });
 
 // ------------------------------------------------------------------------------------------------ inline parts
@@ -265,4 +300,15 @@ Deno.test("AI restyle: styles change, texts / pictures / structure / ids stay; p
   assertEquals(m.value!.style?.phone, { pt: 7, pb: 7, align: "center" });
   assert(!cleanAiRestyle({ styles: {} }, sec, "style", ["ar", "en"]).ok, "nothing to change → try again");
   assert(aiSystemRestyle("mobile").includes("without touching desktop") && aiRestyleUser({ section: sec, mode: "style", prompt: "أفخم" }).includes(ids[0]));
+});
+
+// ------------------------------------------------------------------------------------------------ rollback answers
+import { ROLLBACK_TIMEOUT_MS, rollbackOutcome } from "../editor/src/rollback.ts";
+
+Deno.test("rollback through the app: done, failed with a code, a cancel is quiet, other messages ignored, 60 s limit", () => {
+  assertEquals(rollbackOutcome({ type: "rolled_back" }), "done");
+  assertEquals(rollbackOutcome({ type: "rollback_failed", code: "not_allowed" }), "failed");
+  assertEquals(rollbackOutcome({ type: "rollback_failed", code: "cancelled" }), "quiet");
+  assertEquals(rollbackOutcome({ type: "published" }), null);
+  assertEquals(ROLLBACK_TIMEOUT_MS, 60_000);
 });
