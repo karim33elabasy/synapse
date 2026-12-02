@@ -8,6 +8,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/domain/params/discard_issue_params.dart';
 import 'package:synapse/core/sync/domain/repo/sync_repo.dart';
+import 'package:synapse/features/settings/domain/entities/storage_usage.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
@@ -111,6 +112,17 @@ class FakeClinicRepo implements ClinicSettingsRepo {
           ClinicEntity(id: 'o', name: 'Nile Dental', idleLockMinutes: 5),
         ),
       );
+
+  /// What `storageUsage` answers (a Left when null).
+  StorageUsage? usage;
+
+  @override
+  Future<Either<Failure, StorageUsage>> storageUsage() async {
+    final StorageUsage? u = usage;
+    return u == null
+        ? const Left<Failure, StorageUsage>(NeedsInternetFailure())
+        : Right<Failure, StorageUsage>(u);
+  }
 
   @override
   Future<Either<Failure, Unit>> setIdleLockMinutes({required SetIdleLockParams params}) async {

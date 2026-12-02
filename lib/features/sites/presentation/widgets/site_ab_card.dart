@@ -96,7 +96,7 @@ class _AbRow extends StatelessWidget {
     final String? slug = await growth.tryVariant(page.slug);
     if (slug != null) {
       await sites.start();
-      await sites.edit();
+      await sites.edit(page: slug);
     }
   }
 

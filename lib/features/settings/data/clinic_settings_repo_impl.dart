@@ -8,6 +8,7 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
+import 'package:synapse/features/settings/domain/entities/storage_usage.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 
@@ -50,6 +51,22 @@ class ClinicSettingsRepoImpl with RepoExecutor implements ClinicSettingsRepo {
         minutes: params.minutes!,
       );
       return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, StorageUsage>> storageUsage() {
+    return execute<StorageUsage>(() async {
+      final Object? answer = await remote.rpc(
+        memberId: identity.memberId,
+        function: 'org_storage_usage',
+        params: <String, dynamic>{'p_org': identity.orgId},
+      );
+      final StorageUsage? usage = StorageUsage.fromJson(answer);
+      if (usage == null) {
+        throw const ServerCodeException('server_error');
+      }
+      return usage;
     });
   }
 }

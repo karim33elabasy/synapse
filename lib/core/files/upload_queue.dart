@@ -286,7 +286,7 @@ class UploadQueue {
     } on StorageException catch (e) {
       // Already there (an earlier try went up but its answer was lost): done.
       if (e.statusCode != '409') {
-        await _failed(r, 'storage ${e.statusCode ?? ''}');
+        await _failed(r, await _errorOf(client, r, e));
         return false;
       }
     } on Object catch (e) {
@@ -295,6 +295,39 @@ class UploadQueue {
     }
     await _forget(id, file);
     return true;
+  }
+
+  /// The stored error of a refused upload: `quota:<MB>` when the clinic's storage is full (spec 025: the bucket's
+  /// policy refuses with a plain 403, so the server's own count `org_storage_usage` decides), else `storage <status>`.
+  Future<String> _errorOf(SupabaseClient client, DbRow r, StorageException e) async {
+    final String plain = 'storage ${e.statusCode ?? ''}';
+    if (e.statusCode != '403') {
+      return plain;
+    }
+    try {
+      final String org = ((r[UploadQueueCols.path] as String?) ?? '').split('/').first;
+      final Object? usage = await client
+          .rpc<Object?>('org_storage_usage', params: <String, dynamic>{'p_org': org})
+          .timeout(const Duration(seconds: 10));
+      if (usage is Map && usage['over'] == true) {
+        final num? limit = usage['limit'] as num?;
+        return limit == null ? quotaError : '$quotaError:${limit ~/ (1024 * 1024)}';
+      }
+    } on Object catch (_) {
+      AppLogger.warn('upload queue: storage count not read');
+    }
+    return plain;
+  }
+
+  /// [UploadQueueCols.lastError] of a file refused because the clinic's storage is full (`quota` or `quota:<MB>`).
+  static const String quotaError = 'quota';
+
+  /// The clinic's limit in MB when [error] is a full-storage refusal (100 when the count was not read), else null.
+  static int? quotaMegabytes(String? error) {
+    if (error == null || !error.startsWith(quotaError)) {
+      return null;
+    }
+    return int.tryParse(error.split(':').last) ?? 100;
   }
 
   Future<void> _failed(DbRow r, String error) async {

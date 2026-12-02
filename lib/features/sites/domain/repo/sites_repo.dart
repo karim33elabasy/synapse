@@ -33,8 +33,8 @@ abstract class SitesRepo {
   /// `POST /_admin/unpublish`: the website goes offline (back to draft); its versions stay.
   Future<Either<Failure, Unit>> unpublish({required String subdomain});
 
-  /// `POST /_admin/editor-session`: the one-time address (valid 2 minutes) that opens the website editor.
-  Future<Either<Failure, Uri>> editorSession({required String subdomain});
+  /// `POST /_admin/editor-session`: the one-time address (valid 2 minutes) that opens the website editor, on the page with slug [page] when given (home otherwise).
+  Future<Either<Failure, Uri>> editorSession({required String subdomain, String? page});
 
   /// `site_report` for [from] … [to] (days; at most 400).
   Future<Either<Failure, SiteReport>> report({required DateTime from, required DateTime to});

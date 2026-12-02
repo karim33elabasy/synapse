@@ -58,13 +58,14 @@ abstract class SitesRemote {
   Future<Map<String, dynamic>> aiQuota({required String memberId, required String orgId});
 
   /// `POST /_admin/<action>` (`preview`, `publish`, `rollback`, `unpublish`, `editor-session`); [number] is the version of a
-  /// rollback. Answers the Worker's JSON.
+  /// rollback and [page] the slug of the page `editor-session` opens on (absent: home). Answers the Worker's JSON.
   Future<Map<String, dynamic>> admin({
     required String memberId,
     required String orgId,
     required String subdomain,
     required String action,
     int? number,
+    String? page,
   });
 }
 
@@ -204,6 +205,7 @@ class SupabaseSitesRemote implements SitesRemote {
     required String subdomain,
     required String action,
     int? number,
+    String? page,
   }) async {
     final String? token = _client(memberId).auth.currentSession?.accessToken;
     if (token == null) {
@@ -218,7 +220,11 @@ class SupabaseSitesRemote implements SitesRemote {
         ..set(HttpHeaders.authorizationHeader, 'Bearer $token')
         ..set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8')
         ..set(HttpHeaders.acceptHeader, 'application/json');
-      req.add(utf8.encode(jsonEncode(<String, Object?>{'org_id': orgId, 'number': ?number})));
+      req.add(
+        utf8.encode(
+          jsonEncode(<String, Object?>{'org_id': orgId, 'number': ?number, 'page': ?page}),
+        ),
+      );
       final HttpClientResponse res = await req.close().timeout(timeout);
       final String text = await res.transform(utf8.decoder).join().timeout(timeout);
       return _answer(res.statusCode, text);

@@ -7,6 +7,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/failures/billing_failures.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
+import 'package:synapse/features/settings/domain/entities/storage_usage.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/clinic_settings_repo.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
@@ -87,6 +88,16 @@ class WatchClinicUsecase extends StreamUsecase<ClinicEntity?, NoParams> {
 
   @override
   Stream<Either<Failure, ClinicEntity?>> call({required NoParams params}) => repo.watchClinic();
+}
+
+/// Settings > Clinic: how full the clinic's storage is. Online only.
+class GetStorageUsageUsecase extends MainUsecase<StorageUsage, NoParams> {
+  const GetStorageUsageUsecase({required this.repo});
+
+  final ClinicSettingsRepo repo;
+
+  @override
+  Future<Either<Failure, StorageUsage>> call({required NoParams params}) => repo.storageUsage();
 }
 
 class SetIdleLockMinutesUsecase extends MainUsecase<Unit, SetIdleLockParams> {

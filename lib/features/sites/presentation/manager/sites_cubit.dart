@@ -284,13 +284,15 @@ class SitesCubit extends Cubit<SitesState> {
 
   /// Opens the website editor (specs/024 US5): asks the Worker for a one-time link, then shows the editor until
   /// it is closed; the screen reads the site again after. Where the app has no web view the link opens in the
-  /// browser and publishing stays here.
-  Future<void> edit() {
+  /// browser and publishing stays here. [page] is the slug of the page it opens on (home when null).
+  Future<void> edit({String? page}) {
     final String? sub = _subdomain;
     if (sub == null) {
       return Future<void>.value();
     }
-    return _act<Uri>(SitesBusy.editor, () => editorUsecase(params: sub), (Uri url) async {
+    return _act<Uri>(SitesBusy.editor, () => editorUsecase(params: (subdomain: sub, page: page)), (
+      Uri url,
+    ) async {
       switch (await openEditor(url, sub, publishForEditor)) {
         case EditorOpened.inApp:
           await _refresh();

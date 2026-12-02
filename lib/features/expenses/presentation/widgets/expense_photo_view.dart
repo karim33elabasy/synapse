@@ -129,9 +129,13 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
     }
     // The upload status is always visible (review C item 18): waiting or failed on this PC, or up.
     final ({int attempts, String? error})? st = _state;
+    // A full clinic storage is told plainly (spec 025); the expense itself is already saved.
+    final int? fullMb = UploadQueue.quotaMegabytes(st?.error);
     final String status = st == null
         ? ExpenseStrings.photoStateUploaded.tr()
-        : (st.error != null && st.error!.isNotEmpty
+        : (fullMb != null
+              ? ExpenseStrings.photoQuota.tr(args: <String>['$fullMb'])
+              : st.error != null && st.error!.isNotEmpty
               ? ExpenseStrings.photoStateFailed.tr(args: <String>[st.error!])
               : ExpenseStrings.photoStateWaiting.tr(args: <String>['${st.attempts + 1}']));
     return Column(

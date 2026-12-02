@@ -77,7 +77,7 @@ class SitesFailure extends Failure {
     'site_exists' => SitesStrings.errSiteExists,
     'invalid_value' => SitesStrings.errInvalidValue,
     'needs_site' => SitesStrings.errNeedsSite,
-    'not_found' => SitesStrings.errNotFound,
+    'not_found' || 'page_not_found' => SitesStrings.errNotFound,
     'version_conflict' => SitesStrings.errVersionConflict,
     'invalid_site' => SitesStrings.errInvalidSite,
     'too_large' => SitesStrings.errTooLarge,

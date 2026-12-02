@@ -26,6 +26,7 @@ import 'package:synapse/features/settings/presentation/search/settings_anchor.da
 import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
+import 'package:synapse/features/settings/presentation/widgets/storage_meter_card.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
 
 /// Settings > Clinic: "Lock this PC after N minutes". Online only.
@@ -59,11 +60,21 @@ class ClinicSettingsScreen extends StatelessWidget {
                 clinic: state.data!,
               );
               if (!ClinicRulesSections.available(context)) {
-                return Align(
-                  alignment: AlignmentDirectional.topStart,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
-                    child: SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
+                return SingleChildScrollView(
+                  padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
+                  child: Align(
+                    alignment: AlignmentDirectional.topStart,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        spacing: AppSizes.s16,
+                        children: <Widget>[
+                          SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
+                          const StorageMeterCard(),
+                        ],
+                      ),
+                    ),
                   ),
                 );
               }
@@ -79,6 +90,7 @@ class ClinicSettingsScreen extends StatelessWidget {
                       children: <Widget>[
                         SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
                         const ClinicRulesSections(),
+                        const StorageMeterCard(),
                       ],
                     ),
                   ),

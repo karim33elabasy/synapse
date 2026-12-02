@@ -119,16 +119,17 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
   });
 
   @override
-  Future<Either<Failure, Uri>> editorSession({required String subdomain}) => execute<Uri>(() async {
-    final Map<String, dynamic> r = await _admin(subdomain, 'editor-session');
-    final Object? raw = r['url'];
-    final Uri? url = raw is String ? Uri.tryParse(raw) : null;
-    // Only an address of this site's editor is ever opened.
-    if (url == null || !EditorBridge.allows(url, subdomain)) {
-      throw SitesFailure.of('server_error');
-    }
-    return url;
-  });
+  Future<Either<Failure, Uri>> editorSession({required String subdomain, String? page}) =>
+      execute<Uri>(() async {
+        final Map<String, dynamic> r = await _admin(subdomain, 'editor-session', page: page);
+        final Object? raw = r['url'];
+        final Uri? url = raw is String ? Uri.tryParse(raw) : null;
+        // Only an address of this site's editor is ever opened.
+        if (url == null || !EditorBridge.allows(url, subdomain)) {
+          throw SitesFailure.of('server_error');
+        }
+        return url;
+      });
 
   Future<Object?> _call(String fn, [Map<String, dynamic> params = const <String, dynamic>{}]) =>
       remote.call(memberId: identity.memberId, orgId: identity.orgId, fn: fn, params: params);
@@ -213,14 +214,19 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
     );
   });
 
-  Future<Map<String, dynamic>> _admin(String subdomain, String action, {int? number}) =>
-      remote.admin(
-        memberId: identity.memberId,
-        orgId: identity.orgId,
-        subdomain: subdomain,
-        action: action,
-        number: number,
-      );
+  Future<Map<String, dynamic>> _admin(
+    String subdomain,
+    String action, {
+    int? number,
+    String? page,
+  }) => remote.admin(
+    memberId: identity.memberId,
+    orgId: identity.orgId,
+    subdomain: subdomain,
+    action: action,
+    number: number,
+    page: page,
+  );
 
   static SitePublished _published(Map<String, dynamic> r) {
     final Object? n = r['number'];

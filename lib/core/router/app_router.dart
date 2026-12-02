@@ -1149,6 +1149,10 @@ abstract class AppRouter {
                             BlocProvider<IdleSaveCubit>(
                               create: (_) => IdleSaveCubit(setIdleLockMinutesUsecase: getIt()),
                             ),
+                            BlocProvider<StorageUsageCubit>(
+                              create: (_) =>
+                                  StorageUsageCubit(getStorageUsageUsecase: getIt())..load(),
+                            ),
                             if (getIt.isRegistered<SaveClinicRulesUsecase>())
                               BlocProvider<ClinicRulesCubit>(
                                 create: (_) => ClinicRulesCubit(

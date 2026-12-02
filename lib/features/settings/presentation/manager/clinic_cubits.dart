@@ -5,6 +5,7 @@ import 'package:synapse/core/auth/domain/entities/clinic_entity.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/features/settings/domain/entities/storage_usage.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/usecases/settings_usecases.dart';
 
@@ -54,5 +55,50 @@ class IdleSaveCubit extends Cubit<IdleSaveState> {
       return;
     }
     emit(r.fold((Failure f) => IdleSaveIdle(failure: f), (_) => const IdleSaveDone()));
+  }
+}
+
+sealed class StorageUsageState extends Equatable {
+  const StorageUsageState();
+
+  @override
+  List<Object?> get props => const <Object?>[];
+}
+
+class StorageUsageLoading extends StorageUsageState {
+  const StorageUsageLoading();
+}
+
+class StorageUsageLoaded extends StorageUsageState {
+  const StorageUsageLoaded(this.usage);
+
+  final StorageUsage usage;
+
+  @override
+  List<Object?> get props => <Object?>[usage];
+}
+
+class StorageUsageFailed extends StorageUsageState {
+  const StorageUsageFailed(this.failure);
+
+  final Failure failure;
+
+  @override
+  List<Object?> get props => <Object?>[failure];
+}
+
+/// Settings > Clinic: reads how full the clinic's storage is (online only; offline it says so, it never guesses).
+class StorageUsageCubit extends Cubit<StorageUsageState> {
+  StorageUsageCubit({required this.getStorageUsageUsecase}) : super(const StorageUsageLoading());
+
+  final GetStorageUsageUsecase getStorageUsageUsecase;
+
+  Future<void> load() async {
+    emit(const StorageUsageLoading());
+    final Either<Failure, StorageUsage> r = await getStorageUsageUsecase(params: const NoParams());
+    if (isClosed) {
+      return;
+    }
+    emit(r.fold(StorageUsageFailed.new, StorageUsageLoaded.new));
   }
 }
