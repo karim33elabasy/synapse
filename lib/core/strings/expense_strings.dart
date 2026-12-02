@@ -275,5 +275,6 @@ abstract class ExpenseStrings {
   static const String photoStateWaiting = 'expenses.photo.state_waiting';
   static const String photoStateFailed = 'expenses.photo.state_failed';
   static const String photoStateUploaded = 'expenses.photo.state_uploaded';
+  static const String photoQuota = 'expenses.photo.quota';
   static const String photoUploadedOffline = 'expenses.photo.uploaded_offline';
 }

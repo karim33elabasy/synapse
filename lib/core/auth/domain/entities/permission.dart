@@ -88,6 +88,7 @@ enum Permission {
   sitesView('sites.view'),
   sitesEdit('sites.edit'),
   sitesPublish('sites.publish'),
+  sitesCustomCode('sites.custom_code'),
   adminApproveRequests('admin.approve_requests'),
   adminViewAuditLog('admin.view_audit_log');
 
@@ -133,6 +134,7 @@ enum Permission {
     automationManage,
     sitesEdit,
     sitesPublish,
+    sitesCustomCode,
     staffManage,
     tasksManage,
     adminApproveRequests,

@@ -7658,3 +7658,18 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sites.consent_gap_missing` | مفيش موافقة مسجّلة | No consent recorded |
 | `sites.consent_gap_unknown` | الموافقة المسجّلة مش موجودة | The recorded consent was not found |
 | `sites.ai_quota_line` | مساعد الكتابة بالذكاء الاصطناعي: متبقي {} النهارده، واتستخدم {} من {} الشهر ده. | AI writing help: {} left today, {} of {} used this month. |
+| `permissions.sites.custom_code.title` | كود مخصص في الموقع | Custom code on the website |
+| `permissions.sites.custom_code.hint` | إضافة كتل HTML وCSS وJavaScript في الموقع. للناس اللي بتثقي فيهم بس. | Add HTML, CSS or JavaScript blocks to the website. Give it only to people you trust. |
+| `settings.storage.title` | مساحة التخزين | Storage |
+| `settings.storage.help` | صور الموقع وصور الفواتير وملفات الهوية كلها بتاخد من مساحة واحدة للعيادة. | Website pictures, bill photos and brand files all use one space for the clinic. |
+| `settings.storage.of` | {} من {} | {} of {} |
+| `settings.storage.mb` | {} ميجا | {} MB |
+| `settings.storage.site_media` | صور الموقع | Website pictures |
+| `settings.storage.bill_photos` | صور الفواتير | Bill photos |
+| `settings.storage.brand` | ملفات الهوية (اللوجو) | Brand files |
+| `settings.storage.other` | ملفات تانية | Other files |
+| `settings.storage.warn` | المساحة قربت تخلص ({}٪). امسحي الصور القديمة اللي مش محتاجاها. | Storage is almost full ({}%). Delete old pictures you no longer need. |
+| `settings.storage.full` | المساحة اتملت. مش هينفع ترفعي صور جديدة لحد ما تمسحي صور قديمة أو تكلمي الدعم. | Storage is full. New pictures cannot go up until you delete old ones or contact support. |
+| `settings.storage.failed` | مقدرناش نقرا المساحة دلوقتي. | Could not read the storage right now. |
+| `settings.storage.retry` | جرّبي تاني | Try again |
+| `expenses.photo.quota` | مساحة العيادة {} ميجا اتملت: امسحي صور قديمة أو كلّمي الدعم. المصروف نفسه اتحفظ. | The clinic's {} MB of space is full: delete old pictures or contact support. The expense itself is saved. |

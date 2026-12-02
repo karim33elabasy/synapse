@@ -182,4 +182,16 @@ abstract class SettingsStrings {
   static const String patientMsgHint = 'settings.patient_msg.hint';
   static const String patientMsgBad = 'settings.patient_msg.bad';
   static const String patientMsgSave = 'settings.patient_msg.save';
+  static const String storageTitle = 'settings.storage.title';
+  static const String storageHelp = 'settings.storage.help';
+  static const String storageOf = 'settings.storage.of';
+  static const String storageMb = 'settings.storage.mb';
+  static const String storageSiteMedia = 'settings.storage.site_media';
+  static const String storageBillPhotos = 'settings.storage.bill_photos';
+  static const String storageBrand = 'settings.storage.brand';
+  static const String storageOther = 'settings.storage.other';
+  static const String storageWarn = 'settings.storage.warn';
+  static const String storageFull = 'settings.storage.full';
+  static const String storageFailed = 'settings.storage.failed';
+  static const String storageRetry = 'settings.storage.retry';
 }

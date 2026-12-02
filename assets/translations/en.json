@@ -1237,6 +1237,20 @@
       "hint": "With the country code, for example +201001234567. Empty: no WhatsApp button.",
       "bad": "Write the number with the country code, for example +201001234567.",
       "save": "Save number"
+    },
+    "storage": {
+      "title": "Storage",
+      "help": "Website pictures, bill photos and brand files all use one space for the clinic.",
+      "of": "{} of {}",
+      "mb": "{} MB",
+      "site_media": "Website pictures",
+      "bill_photos": "Bill photos",
+      "brand": "Brand files",
+      "other": "Other files",
+      "warn": "Storage is almost full ({}%). Delete old pictures you no longer need.",
+      "full": "Storage is full. New pictures cannot go up until you delete old ones or contact support.",
+      "failed": "Could not read the storage right now.",
+      "retry": "Try again"
     }
   },
   "sync": {
@@ -4085,6 +4099,10 @@
       "publish": {
         "title": "Publish the website",
         "hint": "Put changes on the live website, or take it offline."
+      },
+      "custom_code": {
+        "title": "Custom code on the website",
+        "hint": "Add HTML, CSS or JavaScript blocks to the website. Give it only to people you trust."
       }
     }
   },
@@ -5533,7 +5551,8 @@
       "state_waiting": "Waiting to upload (try {})",
       "state_failed": "Upload failed: {}. It is tried again.",
       "state_uploaded": "Uploaded",
-      "uploaded_offline": "Saved in clinic storage; opens when online."
+      "uploaded_offline": "Saved in clinic storage; opens when online.",
+      "quota": "The clinic's {} MB of space is full: delete old pictures or contact support. The expense itself is saved."
     },
     "list": {
       "help": "Money paid out of the clinic: rent, salaries, supplies. Pick dates and filters to find an expense; open one to see every detail or reverse it.",

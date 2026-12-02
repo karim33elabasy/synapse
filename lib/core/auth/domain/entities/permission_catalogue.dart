@@ -238,6 +238,12 @@ abstract final class PermissionCatalogue {
       requires: <String>['sites.edit'],
       isSensitive: true,
     ),
+    PermissionDef(
+      'sites.custom_code',
+      PermissionGroup.sites,
+      requires: <String>['sites.edit'],
+      isSensitive: true,
+    ),
   ];
 
   /// Keys no custom role may hold.

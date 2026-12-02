@@ -123,6 +123,8 @@ abstract class PermissionStrings {
   static const String permissionsSitesEditHint = 'permissions.sites.edit.hint';
   static const String permissionsSitesPublishTitle = 'permissions.sites.publish.title';
   static const String permissionsSitesPublishHint = 'permissions.sites.publish.hint';
+  static const String permissionsSitesCustomCodeTitle = 'permissions.sites.custom_code.title';
+  static const String permissionsSitesCustomCodeHint = 'permissions.sites.custom_code.hint';
   static const String permissionGroupsSites = 'permission_groups.sites';
   static const String permissionsBookingOnlineSettingsTitle =
       'permissions.booking.online_settings.title';
