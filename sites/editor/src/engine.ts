@@ -17,6 +17,7 @@ import { currentPage, forestOf, getState, homePage, select, setState, T } from "
 import type { Forest, Kind, Target } from "./tree.ts";
 import { effective, find, flatten, kindOf, ROOT } from "./tree.ts";
 import { canvasBp, i18nText, INLINE_TYPES, typeLabel } from "./util.ts";
+import { mediaSizes } from "./medialib.ts";
 
 const CANVAS_CSS = `
 html,body{min-height:100%}
@@ -161,7 +162,7 @@ class Engine implements DropProvider {
     const only = new Set(cur.sections.filter((x) => !this.cache.has(x)).map((x) => x.id));
     let out;
     try {
-      out = editorCanvas(b.site, pages, b.data, page.slug, s.lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain }, only);
+      out = editorCanvas(b.site, pages, b.data, page.slug, s.lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media) }, only);
     } catch (e) {
       console.error("canvas render", e);
       return;

@@ -10,6 +10,7 @@ import { Icon } from "./icons.tsx";
 import { currentPage, editDraft, forestOf, getState, loadBundle, setState, useStore, useT } from "./state.ts";
 import { setTheme } from "./save.ts";
 import { find } from "./tree.ts";
+import { mediaSizes } from "./medialib.ts";
 
 export function Preview() {
   const t = useT();
@@ -24,7 +25,7 @@ export function Preview() {
     if (!page) return "";
     const pages = b.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: working[p.id] ?? p.draft }));
     try {
-      const r = previewPage(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain });
+      const r = previewPage(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media) });
       return r.html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
         .replace(/<link rel="stylesheet"[^>]*>/g, "").replace("</head>", `<style>${r.css.replace(/<\/style/gi, "")}.an{opacity:1!important;transform:none!important}</style></head>`)
         .replace(/<script[^>]*><\/script>/g, "")

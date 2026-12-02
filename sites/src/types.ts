@@ -158,7 +158,12 @@ export interface RenderOptions {
   /** Editor canvas (spec 025 Phase B): every node carries `.i-<id>`, empty nodes keep a placeholder, custom code is not
    * framed. Never set for a publish or a preview link. */
   editor?: boolean;
+  /** Spec 025 T303: picture sizes (`site_publish_extras.media`): file → its width, height and variant widths. */
+  media?: MediaSizes;
 }
+
+/** `<file>` → `{w, h, v: [480, 960, 1600]}` (the variant widths that exist in R2). */
+export type MediaSizes = Record<string, { w: number; h: number; v: number[] }>;
 
 export interface OutputFile {
   path: string;

@@ -10,6 +10,7 @@ export type {
   Page,
   PageDraft,
   RenderOptions,
+  MediaSizes,
   SchemaError,
   Section,
   Service,
@@ -42,6 +43,7 @@ export { PALETTES, FONTS, CORNERS, STYLES } from "./theme.ts";
 export { CONSENTS, DEFAULT_CONSENT, DEFAULT_LANGUAGES } from "./i18n.ts";
 export { TEMPLATES, TEMPLATES_V1 } from "./templates/index.ts";
 export { RICH_COLORS } from "./rich.ts";
+export { bgImageSet, sizesAttr, sizesOf, srcsetOf, SIZE_WIDTHS } from "./sizes.ts";
 export { FS as FONT_SIZE_CSS } from "./style.ts";
 
 // Builder v2 (spec 025): the catalogue the editor builds its panels from, the upgrade, rich text, links, code.

@@ -7,6 +7,8 @@
 import type { Background, Bp, Node, Style, StyleProps } from "./catalog.ts";
 import { BP_MEDIA, HEX, LAYOUTS, SPACE } from "./catalog.ts";
 import { MEDIA_PATH } from "./schema.ts";
+import type { MediaSizes } from "./types.ts";
+import { bgImageSet } from "./sizes.ts";
 
 const COLOR_VAR: Record<string, string> = {
   primary: "var(--p)", accent: "var(--a)", text: "var(--fg)", muted: "var(--muted)", bg: "var(--bg)", surface: "var(--card)",
@@ -62,7 +64,7 @@ function inkFor(v: unknown): "light" | "dark" | null {
   return null;
 }
 
-function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean): void {
+function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: MediaSizes): void {
   const c = colorCss(bg.color, true);
   if (c) o.self.push(`background-color:${c}`);
   const ink = ownColor ? null : inkFor(bg.color);
@@ -74,6 +76,9 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean): void {
   const ang = g ? int(g.angle, 0, 359) : null;
   if (img) {
     o.self.push(`background-image:url("${img}")`);
+    // Pre-sized copies (T303): browsers that know image-set() take the size of this breakpoint, others the picture.
+    const set = bgImageSet(img, media, bp);
+    if (set) o.self.push(`background-image:${set}`);
     o.self.push(`background-size:${bg.size === "contain" ? "contain" : bg.size === "auto" ? "auto" : "cover"}`);
     o.self.push(`background-position:${int(bg.fx, 0, 100) ?? 50}% ${int(bg.fy, 0, 100) ?? 50}%`);
     o.self.push("background-repeat:no-repeat");
@@ -92,7 +97,7 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean): void {
 }
 
 /** Declarations of one breakpoint's style for a node of `kind` (`row` / `column` / `section` / item). */
-function decls(s: StyleProps, node: Node, bp: Bp): Out {
+function decls(s: StyleProps, node: Node, bp: Bp, media?: MediaSizes): Out {
   const o: Out = { self: [], more: [] };
   const kind = node.type;
   const p = (k: string, v: string | null) => {
@@ -149,7 +154,7 @@ function decls(s: StyleProps, node: Node, bp: Bp): Out {
   if (s.lh && LH[s.lh]) o.self.push(`line-height:${LH[s.lh]}`);
   const col = colorCss(s.color);
   if (col) o.self.push(`color:${col}`, `--fg:${col}`, `--hc:${col}`);
-  if (s.bg && typeof s.bg === "object") bgDecls(s.bg, o, bp, !!col);
+  if (s.bg && typeof s.bg === "object") bgDecls(s.bg, o, bp, !!col, media);
   const bw = int(s.bw, 0, 8);
   if (bw !== null) {
     o.self.push(`border:${bw}px ${s.bs === "dashed" ? "dashed" : "solid"} ${colorCss(s.bc) ?? "var(--line)"}`);
@@ -195,6 +200,9 @@ export class Sheet {
   /** Node ids that got at least one rule (their element carries `class="i-<id>"`). */
   readonly styled = new Set<string>();
 
+  /** `sizes`: the site's picture sizes (T303), for background `image-set()` per breakpoint. */
+  constructor(private sizes?: MediaSizes) {}
+
   private push(bp: Bp, sel: string, o: Out): void {
     const out = bp === "desktop" ? this.base : this.media[bp];
     if (o.self.length) out.push(`${sel}{${o.self.join(";")}}`);
@@ -214,10 +222,22 @@ export class Sheet {
     for (const bp of ["desktop", "tablet", "phone"] as const) {
       const s = st[bp];
       if (!s || typeof s !== "object") continue;
-      const o = decls(s, n, bp);
+      const o = decls(s, n, bp, this.sizes);
       if (o.self.length || o.more.length) {
         this.push(bp, sel, o);
         any = true;
+      }
+    }
+    // A desktop background picture that tablet / phone do not replace still gets their smaller size.
+    const img = st.desktop?.bg?.img;
+    if (typeof img === "string" && MEDIA_PATH.test(img)) {
+      for (const bp of ["tablet", "phone"] as const) {
+        if (st[bp]?.bg !== undefined) continue;
+        const set = bgImageSet(img, this.sizes, bp);
+        if (set) {
+          this.push(bp, sel, { self: [`background-image:${set}`], more: [] });
+          any = true;
+        }
       }
     }
     if (typeof st.delay === "number" && Number.isInteger(st.delay) && st.delay > 0 && st.delay <= 1200) {

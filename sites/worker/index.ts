@@ -669,6 +669,8 @@ interface Extras {
   pixel?: string | null;
   event?: string;
   variants?: Record<string, string>;
+  /** Spec 025 T303: picture sizes for srcset / image-set. */
+  media?: Record<string, { w: number; h: number; v: number[] }>;
 }
 
 /** US6: the pixel in force and the variant map for the renderer (member JWT; older databases: none). */
@@ -711,6 +713,7 @@ function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}, codeB
       codeBase,
       pixel: typeof x.pixel === "string" ? { meta: x.pixel, event: x.event } : null,
       variants: x.variants && typeof x.variants === "object" ? x.variants : {},
+      media: x.media && typeof x.media === "object" ? x.media : {},
       languages: b.languages,
       pageCodes: b.page_codes,
       rootDomain: b.site.root_domain || env.ROOT_DOMAIN,

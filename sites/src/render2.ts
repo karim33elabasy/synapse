@@ -4,7 +4,8 @@
 // goes through links.ts, every image through MEDIA_PATH, every frame through the EMBEDS allow-list as a click-to-load
 // facade. Pure: same input → same bytes.
 
-import type { I18n, Language, Page, RenderOptions, Section, Site, SiteData } from "./types.ts";
+import type { I18n, Language, MediaSizes, Page, RenderOptions, Section, Site, SiteData } from "./types.ts";
+import { sizesAttr, sizesOf, srcsetOf } from "./sizes.ts";
 import type { Node, PageDraftV2 } from "./catalog.ts";
 import { EMBEDS, LAYOUTS, NODES } from "./catalog.ts";
 import type { Ui } from "./i18n.ts";
@@ -125,14 +126,14 @@ export function chromeOf(page: PageV2): "full" | "minimal" | "none" {
 }
 
 /** Compiles the generated stylesheets: site header / footer go into site.css, every page gets its own file. */
-export function compileSheets(sh: Pick<Shared2, "pages" | "header" | "footer">): { chrome: string; pages: Map<string, string>; styled: Map<string, Set<string>> } {
-  const chrome = new Sheet();
+export function compileSheets(sh: Pick<Shared2, "pages" | "header" | "footer">, media?: MediaSizes): { chrome: string; pages: Map<string, string>; styled: Map<string, Set<string>> } {
+  const chrome = new Sheet(media);
   if (sh.header) chrome.tree(sh.header);
   if (sh.footer) chrome.tree(sh.footer);
   const pages = new Map<string, string>();
   const styled = new Map<string, Set<string>>();
   for (const p of sh.pages) {
-    const s = new Sheet();
+    const s = new Sheet(media);
     for (const n of p.draft.sections) s.tree(n);
     pages.set(p.slug, s.css());
     styled.set(p.slug, new Set([...s.styled, ...chrome.styled]));
@@ -148,6 +149,10 @@ interface R {
   styled: Set<string>;
   /** First section of the page (images there load eagerly). */
   first: string | null;
+  /** The first picture of the first section was written (it alone gets `fetchpriority="high"`). */
+  hero?: boolean;
+  /** Share of the content width the column being rendered takes on desktop (for `sizes`). */
+  frac?: number;
   /** Section id → its anchor. */
   anchors: Map<string, string>;
   /** Page slug the code files of the section being rendered belong to (`""` for the site header / footer). */
@@ -299,8 +304,26 @@ function buttonsHtml(r: R, items: Record<string, unknown>[], fallback: boolean):
   return out.join("");
 }
 
-function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boolean, cls = ""): string {
-  return `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(src)}" alt="${escAttr(alt)}" width="${w}" height="${h}"${eager ? ' fetchpriority="high"' : ' loading="lazy"'} decoding="async">`;
+/**
+ * A picture: real width / height when the site knows them (no layout shift), `srcset` / `sizes` from its pre-sized
+ * copies (T303), lazy loading except in the first section, and `fetchpriority="high"` on the first picture of the
+ * page only (the hero's LCP image).
+ */
+function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boolean, cls = "", frac?: number): string {
+  const known = sizesOf(src, r.sh.opts.media);
+  if (known) {
+    // Keep the element's box ratio when the author set one; otherwise use the picture's own size.
+    w = known.w;
+    h = known.h;
+  }
+  const set = srcsetOf(src, r.sh.opts.media);
+  const sizes = set ? ` srcset="${escAttr(set)}" sizes="${sizesAttr(frac ?? r.frac ?? 1)}"` : "";
+  let load = ' loading="lazy"';
+  if (eager) {
+    load = r.hero ? "" : ' fetchpriority="high"';
+    r.hero = true;
+  }
+  return `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(src)}"${sizes} alt="${escAttr(alt)}" width="${w}" height="${h}"${load} decoding="async">`;
 }
 const media = (v: unknown): string | null => (typeof v === "string" && MEDIA_PATH.test(v) ? v : null);
 const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
@@ -450,7 +473,7 @@ const ELEMENTS: Record<string, El> = {
     const items = (Array.isArray(P(n).items) ? P(n).items as Record<string, unknown>[] : []).flatMap((it) => {
       const src = media(it?.src);
       if (!src) return [];
-      const im = imgTag(r, src, txt(r.c, it.alt), 240, 96, false);
+      const im = imgTag(r, src, txt(r.c, it.alt), 240, 96, false, "", 0.2);
       const to = it.link !== undefined ? linkOf(r, it.link) : null;
       return [`<li>${to ? `<a href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${im}</a>` : im}</li>`];
     });
@@ -602,7 +625,7 @@ const WIDGETS: Record<string, El> = {
     const items = (Array.isArray(P(n).items) ? P(n).items as Record<string, unknown>[] : []).flatMap((it) => {
       const name = txt(r.c, it?.name);
       const logo = media(it?.logo);
-      return name || logo ? [`<li>${logo ? imgTag(r, logo, name, 200, 80, false) : ""}${name ? `<span>${escHtml(name)}</span>` : ""}</li>`] : [];
+      return name || logo ? [`<li>${logo ? imgTag(r, logo, name, 200, 80, false, "", 0.2) : ""}${name ? `<span>${escHtml(name)}</span>` : ""}</li>`] : [];
     });
     return items.length ? `${head2(r, P(n).title, undefined)}<ul class="ins">${items.join("")}</ul>` : null;
   },
@@ -721,7 +744,15 @@ function columnHtml(r: R, n: Node, eager: boolean): string | null {
 }
 
 function rowHtml(r: R, n: Node, eager: boolean): string | null {
-  const cols = (n.children ?? []).map((c) => columnHtml(r, c, eager));
+  const fr = LAYOUTS[typeof n.props?.layout === "string" && LAYOUTS[n.props.layout] ? n.props.layout : "1"];
+  const total = fr.reduce((a, b) => a + b, 0);
+  const outer = r.frac ?? 1;
+  const cols = (n.children ?? []).map((c, i) => {
+    r.frac = outer * ((fr[i] ?? 1) / total);
+    const h = columnHtml(r, c, eager);
+    r.frac = outer;
+    return h;
+  });
   const kept = cols.filter((x): x is string => x !== null);
   if (!kept.length) return null;
   let layout = typeof n.props?.layout === "string" && LAYOUTS[n.props.layout] ? n.props.layout : "1";

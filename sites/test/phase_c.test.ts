@@ -55,3 +55,53 @@ Deno.test("media crop: rotation swaps sides; crops stay inside the picture; aspe
   assertEquals(aspectCrop(16 / 9, 2000, 1000, 1), { x: 0, y: 719, w: 1000, h: 563, rot: 1 });
   assert(aspectCrop(4 / 3, 1200, 800, 0).w <= 1200);
 });
+
+// ------------------------------------------------------------------------------------------------ image sizes (T303)
+import { render } from "../src/index.ts";
+import { bgImageSet, sizesAttr, srcsetOf } from "../src/sizes.ts";
+import { imageWeight, mediaSizes } from "../editor/src/medialib.ts";
+
+const HERO = "1".repeat(32) + ".webp", SIDE = "2".repeat(32) + ".jpg", BG = "3".repeat(32) + ".webp", OLD = "4".repeat(32) + ".png";
+const SIZES = { [HERO]: { w: 2000, h: 1200, v: [480, 960, 1600] }, [SIDE]: { w: 1000, h: 800, v: [480, 960] }, [BG]: { w: 1800, h: 900, v: [480, 960, 1600] } };
+const img = (id: string, file: string) => ({ id, type: "image", props: { src: `/media/${file}`, alt: { ar: "صورة" }, w: 10, h: 10 } });
+const sec = (id: string, layout: string, cols: unknown[][], style?: unknown) => ({
+  id, type: "section", ...(style ? { style } : {}),
+  children: [{ id: id + "r", type: "row", props: { layout }, children: cols.map((c, i) => ({ id: `${id}c${i}`, type: "column", children: c })) }],
+});
+
+Deno.test("image sizes: srcset, sizes by column share, real width / height, one fetchpriority, lazy below", () => {
+  assertEquals(srcsetOf(`/media/${HERO}`, SIZES), `/media/${"1".repeat(32)}-480.webp 480w, /media/${"1".repeat(32)}-960.webp 960w, /media/${"1".repeat(32)}-1600.webp 1600w, /media/${HERO} 2000w`);
+  assertEquals(srcsetOf(`/media/${OLD}`, SIZES), null, "an older picture without sizes is used as it is");
+  assertEquals(sizesAttr(0.5), "(max-width:639.98px) 100vw, (max-width:1023.98px) 50vw, 600px");
+  const draft = {
+    schema: 2,
+    sections: [
+      sec("s1", "1-1", [[img("a1", HERO)], [img("a2", SIDE)]]),
+      sec("s2", "1", [[img("b1", OLD)]], { desktop: { bg: { img: `/media/${BG}` } } }),
+    ],
+  };
+  const files = render({ subdomain: "sizes", default_lang: "ar", extra_langs: [] }, [{ slug: "", kind: "home", title: {}, draft } as never], { clinic: { name: { ar: "عيادة" } } } as never, { media: SIZES });
+  const html = files.find((f) => f.path === "index.html")!.body;
+  const tags = [...html.matchAll(/<img [^>]*>/g)].map((m) => m[0]).filter((t) => t.includes("/media/"));
+  assertEquals(tags.length, 3);
+  assert(tags[0].includes('srcset="') && tags[0].includes('sizes="(max-width:639.98px) 100vw, (max-width:1023.98px) 50vw, 600px"'), tags[0]);
+  assert(tags[0].includes('width="2000" height="1200"') && tags[0].includes('fetchpriority="high"'), "hero: real size, high priority");
+  assert(!tags[1].includes("fetchpriority") && !tags[1].includes('loading="lazy"'), "second picture of the first section: eager, normal priority");
+  assert(tags[2].includes('loading="lazy"') && !tags[2].includes("srcset"), "below the fold, no sizes: lazy, plain");
+  const css = files.find((f) => f.path === "assets/pg.css")!.body;
+  assert(css.includes(`image-set(url("/media/${"3".repeat(32)}-1600.webp") 1x,url("/media/${BG}") 2x)`), "desktop background: 1600 then the picture");
+  assert(/@media[^{]*639\.98px[^{]*\{[^}]*\.i-s2\{background-image:image-set\(url\("\/media\/3+-480\.webp"\) 1x,url\("\/media\/3+-960\.webp"\) 2x\)/.test(css), "phone gets the 480 / 960 copies");
+  assertEquals(bgImageSet(`/media/${OLD}`, SIZES, "phone"), null);
+});
+
+Deno.test("image weight: phone bytes use the 960 copy; unknown pictures are flagged", () => {
+  const rows = [
+    { file: HERO, url: `/media/${HERO}`, type: "image/webp", bytes: 900_000, width: 2000, height: 1200, variants: [{ w: 480, file: "x", bytes: 40_000, width: 480, height: 288 }, { w: 960, file: "y", bytes: 120_000, width: 960, height: 576 }] },
+    { file: SIDE, url: `/media/${SIDE}`, type: "image/jpeg", bytes: 400_000, width: 1000, height: 800 },
+  ];
+  const d = { schema: 2 as const, sections: [sec("s1", "1-1", [[img("a1", HERO)], [img("a2", SIDE), img("a3", OLD)]])] } as unknown as PageDraftV2;
+  const w = imageWeight(d, rows);
+  assertEquals(w.phone, 120_000 + 400_000);
+  assertEquals(w.files.find((f) => f.file === OLD)?.known, false);
+  assertEquals(mediaSizes(rows)[HERO], { w: 2000, h: 1200, v: [480, 960] });
+});

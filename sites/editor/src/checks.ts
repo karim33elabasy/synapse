@@ -8,6 +8,8 @@ import type { Node, PageDraftV2, SchemaError } from "../../src/index.ts";
 import type { Bundle } from "./api.ts";
 import { fill } from "./i18n.ts";
 import type { Strings } from "./i18n.ts";
+import { STRINGS_C } from "./i18n_c.ts";
+import { imageWeight, mediaSizes } from "./medialib.ts";
 
 export interface Check {
   level: "error" | "warn";
@@ -151,9 +153,17 @@ export function runChecks(b: Bundle, pageId: string, working: Record<string, Pag
   // Weight of the page before images (HTML + CSS), as published.
   try {
     const pages = b.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: working[p.id] ?? p.draft }));
-    const r = previewPage(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain });
+    const r = previewPage(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media) });
     const bytes = new TextEncoder().encode(r.html).length + new TextEncoder().encode(r.css).length;
     if (bytes > 200 * 1024 * 0.9) out.push({ level: bytes > 200 * 1024 ? "error" : "warn", text: fill(t.chk_size, { kb: Math.round(bytes / 1024) }), key: "size" });
   } catch { /* a draft being typed may not render for a moment */ }
+  // Pictures (T303 / T306): a heavy one without phone sizes, a page whose pictures weigh a lot, a deleted picture.
+  const tc = STRINGS_C[t.tabBuild === "Build" ? "en" : "ar"];
+  const w = imageWeight(d, b.media);
+  for (const f of w.files) {
+    if (!f.known) out.push({ level: "warn", text: tc.chk_media_gone, key: "mg" + f.file });
+    else if (!f.sized && f.bytes > 300 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_heavy, { kb: Math.round(f.bytes / 1024) }), key: "mh" + f.file });
+  }
+  if (w.phone > 2.5 * 1024 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_total, { mb: (w.phone / 1048576).toFixed(1) }), key: "mt" });
   return out;
 }

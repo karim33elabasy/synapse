@@ -126,7 +126,7 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   const home = pages.find((p) => p.slug === "");
   const header = (home?.draft.header as Node | undefined) ?? null;
   const footer = (home?.draft.footer as Node | undefined) ?? null;
-  const sheets = compileSheets({ pages, header, footer });
+  const sheets = compileSheets({ pages, header, footer }, opts.media);
   const codeOn = (site.settings as { custom_code?: string } | undefined)?.custom_code !== "off";
   return {
     site, pages, data, langs, def, origin, opts, theme,
