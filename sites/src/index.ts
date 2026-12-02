@@ -48,6 +48,7 @@ export { richHtml, richParse, richPlain, richEscape } from "./rich.ts";
 export { isLink, parseLink, ACTIONS, ANCHOR } from "./links.ts";
 export { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, CODE_SANDBOX, codeBytes, codeCsp, codeDoc, codeFile, codeHeaders, codeOrigin, CODE_FILE } from "./code.ts";
 export { CREDIT_URL, pageCsp, pageCssFile } from "./render2.ts";
+export { nodeCss } from "./style.ts";
 export { contrast, paletteReport, readableOn, tonalScale } from "./theme.ts";
 export { LIBRARY_V2 } from "./library/index.ts";
 export type { LibraryEntry } from "./library/index.ts";

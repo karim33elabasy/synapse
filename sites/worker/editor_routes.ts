@@ -387,7 +387,7 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
     if (path === "/_admin/media" && m === "GET") return jsonRes(200, await call(env, host, c, "media_list", {}), cors);
     if ((path === "/_admin/ai" && m === "POST") || (path === "/_admin/ai/quota" && m === "GET")) {
       if (c.kind !== "session") throw new Refusal(401, "unauthorized");
-      const keep = ["action", "kind", "prompt", "mode", "from", "to", "section"];
+      const keep = ["action", "kind", "prompt", "mode", "from", "to", "section", "image"];
       const payload = path === "/_admin/ai" ? Object.fromEntries(Object.entries(b).filter(([k]) => keep.includes(k))) : { action: "quota" };
       const text = JSON.stringify(payload);
       if (text.length > 16_000) throw new Refusal(413, "too_large");

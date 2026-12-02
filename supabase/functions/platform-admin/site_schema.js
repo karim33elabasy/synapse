@@ -1044,13 +1044,16 @@ function checkField2(v, f, langs, path, errs) {
       if (v.length > f.max) errs.push({ path, code: "too_many" });
       v.forEach((item, i) => {
         const p = `${path}[${i}]`;
-        if (!isObj(item)) return errs.push({ path: p, code: "not_object" });
+        if (!isObj(item)) {
+          errs.push({ path: p, code: "not_object" });
+          return;
+        }
         unknownKeys(item, Object.keys(f.of), p, errs);
         for (const [k, sub] of Object.entries(f.of)) if (k in item) checkField2(item[k], sub, langs, `${p}.${k}`, errs);
       });
       return;
     default:
-      return checkField(v, f, langs, path, errs);
+      checkField(v, f, langs, path, errs);
   }
 }
 function checkBg(v, path, errs) {

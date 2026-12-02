@@ -5,12 +5,10 @@
 
 import { createUsePuck } from "@measured/puck";
 import { useEffect, useMemo, useState } from "react";
-import { previewPage, previewSections } from "../../src/index.ts";
-import type { I18n, PageDraft, Section } from "../../src/index.ts";
-import { addPage, aiDraft, aiQuota, aiRewrite, ApiError } from "./api.ts";
+import { nodeCss, previewPage, previewSections } from "../../src/index.ts";
+import type { I18n, Node, PageDraft } from "../../src/index.ts";
+import { addPage, aiDraft, aiQuota, aiSection, ApiError } from "./api.ts";
 import type { AiNote, AiQuota } from "./api.ts";
-import { fromPuck, toPuck } from "./convert.ts";
-import type { PuckData } from "./convert.ts";
 import { reloadBundle } from "./dialogs.tsx";
 import { STRINGS } from "./i18n.ts";
 import { flush, typed } from "./save.ts";
@@ -159,52 +157,48 @@ export function AiPageDialog() {
   );
 }
 
-function SectionHtml({ section }: { section: Section }) {
+function SectionHtml({ node }: { node: Node }) {
   const b = useStore((s) => s.bundle)!;
   const lang = useStore((s) => s.lang);
   const pageId = useStore((s) => s.pageId);
   const html = useMemo(() => {
     const page = b.pages.find((p) => p.id === pageId) ?? b.pages[0];
-    const pages = b.pages.map((p) => (p.id === page.id ? { slug: p.slug, kind: p.kind, title: p.title, draft: { v: 1 as const, sections: [section] } }
+    const pages = b.pages.map((p) => (p.id === page.id ? { slug: p.slug, kind: p.kind, title: p.title, draft: { schema: 2 as const, sections: [node] } }
       : { slug: p.slug, kind: p.kind, title: p.title, draft: p.draft }));
     try {
-      const r = previewSections(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain });
-      const body = r.sections[0]?.html ?? "";
-      return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${r.css.replace(/<\/style/gi, "")}</style></head><body class="${r.bodyClass}">${body}</body></html>`;
+      const r = previewSections(b.site, pages as never, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain });
+      const body = r.sections.find((x) => x.id === node.id)?.html ?? "";
+      return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${(r.css + nodeCss(node)).replace(/<\/style/gi, "")}</style></head><body class="${r.bodyClass}">${body}</body></html>`;
     } catch {
       return "";
     }
-  }, [b, lang, section, pageId]);
+  }, [b, lang, node, pageId]);
   return <iframe className="ed-ai-sec" title="" sandbox="" srcDoc={html} />;
 }
 
-/** Rendered inside <Puck>: reads the selected section and replaces its texts on accept (undo works as usual). */
+/**
+ * «ابنيلي سكشن» (spec 025): the owner describes a section (and may pick one of the site's pictures); the AI answers
+ * with a v2 section tree already checked by the server; accepted, it is added to the page (undo works as usual).
+ */
 export function AiSectionDialog() {
   const ui = useStore((s) => s.ui);
   const b = useStore((s) => s.bundle)!;
-  const lang = useStore((s) => s.lang);
   const t = STRINGS[ui];
-  const item = usePuckSel((s) => s.selectedItem);
-  const sel = usePuckSel((s) => s.appState.ui.itemSelector);
+  const data = usePuckSel((s) => s.appState.data);
   const dispatch = usePuckSel((s) => s.dispatch);
   const [q, setQ] = useQuota();
-  const langs = [b.site.default_lang, ...b.site.extra_langs];
-  const [mode, setMode] = useState<"improve" | "shorten" | "translate">("improve");
-  const [from, setFrom] = useState(b.site.default_lang);
-  const [to, setTo] = useState(langs.find((l) => l !== b.site.default_lang) ?? "");
+  const [prompt, setPrompt] = useState("");
+  const [image, setImage] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const [res, setRes] = useState<{ section: Section; notes: AiNote[] } | null>(null);
-  const original = useMemo(() => item ? fromPuck({ root: { props: {} }, content: [item as never] }).sections[0] : null, [item]);
-  if (!item || !original || !sel) return null;
+  const [res, setRes] = useState<{ section: Node; notes: AiNote[] } | null>(null);
   const write = async () => {
     setBusy(true);
     setErr(null);
     try {
-      const r = await aiRewrite({ mode, section: original, ...(mode === "translate" ? { from, to } : {}) });
+      const r = await aiSection({ prompt: prompt.trim(), ...(image ? { image } : {}) });
       setRes({ section: r.section, notes: r.notes });
       setQ(r.quota);
-      if (mode === "translate" && to !== lang) setState({ lang: to });
     } catch (e) {
       setErr(errorText(e, t));
     } finally {
@@ -213,42 +207,34 @@ export function AiSectionDialog() {
   };
   const accept = () => {
     if (!res) return;
-    const next = toPuck({ v: 1, sections: [res.section] } as PageDraft) as PuckData;
-    const props = { ...next.content[0].props, id: (item.props as { id: string }).id };
-    dispatch({ type: "replace", destinationIndex: sel.index, destinationZone: sel.zone ?? "root:default-zone", data: { type: item.type, props } as never });
+    const item = { type: "v2section", props: { id: `v2-${res.section.id}-${Date.now().toString(36)}`, node: res.section } };
+    dispatch({ type: "setData", data: { ...data, content: [...(data.content ?? []), item] } } as never);
     setState({ dialog: null });
   };
+  const len = [...prompt].length;
   return (
     <div className="ed-dialog" role="dialog" aria-modal="true" aria-label={t.aiSection}>
       <div className="ed-dialog-card wide">
-        <div className="ed-dialog-head"><h2>{t.aiSection}</h2>
+        <div className="ed-dialog-head"><h2>{ui === "ar" ? "ابنيلي سكشن" : "Build me a section"}</h2>
           <button type="button" className="ed-btn ghost" onClick={() => setState({ dialog: null })}>{t.close}</button></div>
         <QuotaLine q={q} />
-        <div className="ed-row wrap">
-          <div className="ed-seg" role="group">
-            {(["improve", "shorten", "translate"] as const).filter((m) => m !== "translate" || langs.length > 1).map((m) => (
-              <button type="button" key={m} className={mode === m ? "on" : ""} onClick={() => { setMode(m); setRes(null); }}>{tx(t, "mode_" + m)}</button>
-            ))}
-          </div>
-          {mode === "translate" && (
-            <span className="ed-inline">
-              <select className="ed-input" value={from} onChange={(e) => setFrom(e.target.value)}>
-                {b.languages.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</select>
-              <span aria-hidden="true">{ui === "ar" ? "←" : "→"}</span>
-              <select className="ed-input" value={to} onChange={(e) => setTo(e.target.value)}>
-                {b.languages.filter((l) => l.code !== from).map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}</select>
-            </span>
-          )}
-          <button type="button" className="ed-btn primary" disabled={busy || (q !== null && q.left <= 0)} onClick={write}>{busy ? t.aiWriting : t.aiWrite}</button>
-        </div>
+        <label className="ed-field"><span>{t.aiPrompt}</span>
+          <textarea className="ed-input" rows={3} value={prompt} maxLength={520} dir={ui === "ar" ? "rtl" : "ltr"}
+            placeholder={ui === "ar" ? "مثال: سكشن هيرو لعرض تبييض الأسنان بزرار حجز وكارت مميزات" : "e.g. a hero for a whitening offer with a book button"}
+            onChange={(e) => setPrompt(e.target.value)} />
+          <span className={"ed-meta" + (len > 500 ? " ed-over" : "")}>{len} / 500</span></label>
+        <label className="ed-field"><span>{ui === "ar" ? "صورة (اختياري)" : "Picture (optional)"}</span>
+          <select className="ed-input" value={image} onChange={(e) => setImage(e.target.value)}>
+            <option value="">—</option>{b.media.map((m) => <option key={m.url} value={m.url}>{m.url.split("/").pop()}</option>)}</select></label>
         {err ? <div className="ed-err" role="alert">{err}</div> : null}
+        <div className="ed-row">
+          <button type="button" className="ed-btn primary" disabled={busy || len < 3 || len > 500 || (q !== null && q.left <= 0)} onClick={write}>
+            {busy ? t.aiWriting : t.aiWrite}</button>
+        </div>
         {res && (
           <>
             <NotesLine notes={res.notes} />
-            <div className="ed-ai-compare">
-              <figure><figcaption>{t.aiBefore}</figcaption><SectionHtml section={original} /></figure>
-              <figure><figcaption>{t.aiAfter}</figcaption><SectionHtml section={res.section} /></figure>
-            </div>
+            <SectionHtml node={res.section} />
             <div className="ed-row">
               <button type="button" className="ed-btn primary" onClick={accept}>{t.aiAcceptSection}</button>
               <button type="button" className="ed-btn ghost" onClick={() => setState({ dialog: null })}>{t.aiDiscard}</button>

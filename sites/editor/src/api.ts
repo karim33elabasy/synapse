@@ -90,6 +90,9 @@ export const aiDraft = (b: { kind: "page" | "landing"; prompt: string }) =>
   api<{ ok: true; title: I18n; draft: PageDraft; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_page", ...b });
 export const aiRewrite = (b: { mode: "improve" | "shorten" | "translate"; from?: string; to?: string; section: unknown }) =>
   api<{ ok: true; section: import("../../src/index.ts").Section; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "rewrite_section", ...b });
+/** «ابنيلي سكشن» (spec 025): one v2 section from the owner's words and, optionally, one of the site's pictures. */
+export const aiSection = (b: { prompt: string; image?: string }) =>
+  api<{ ok: true; section: import("../../src/index.ts").Node; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_section", ...b });
 export const endSession = () => api<{ ok: boolean }>("POST", "/_admin/editor-session/end", {});
 export async function uploadImage(blob: Blob): Promise<MediaRow> {
   const g = await api<{ url: string }>("POST", "/_admin/media/upload-url", { type: blob.type, bytes: blob.size });

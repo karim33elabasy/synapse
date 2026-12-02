@@ -326,7 +326,8 @@ export function App() {
   const config = useMemo(() => buildConfig(ui), [ui]);
   const data = useMemo(() => {
     const p = currentPage();
-    return p ? toPuck(typed.get(p.id) ?? p.draft) : null;
+    // Spec 025: every page opens as a builder v2 tree (v1 drafts are upgraded here and saved as v2).
+    return p ? toPuck(typed.get(p.id) ?? p.draft, p.id) : null;
   }, [pageId, reloadKey, b === null]);
   useEffect(() => {
     document.documentElement.lang = ui;

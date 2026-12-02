@@ -268,7 +268,7 @@ function propsLine(type: string): string {
       case "datetime": return [`${k}: "YYYY-MM-DDTHH:MM"`];
       case "date": return [`${k}: "YYYY-MM-DD"`];
       case "image": return [`${k}: IMAGE only`];
-      case "list": return [`${k}: list≤${f.max} of {${Object.entries(f.of).map(([sk, sf]) => `${sk}${sf.k === "text" ? ":text" : sf.k === "rich" ? ":rich" : sf.k === "link" ? ":link" : sf.k === "enum" ? ":" + sf.values.join("|") : ""}`).join(", ")}}`];
+      case "list": return [`${k}: list≤${f.max} of {${Object.entries(f.of as Record<string, Field2>).map(([sk, sf]) => `${sk}${sf.k === "text" ? ":text" : sf.k === "rich" ? ":rich" : sf.k === "link" ? ":link" : sf.k === "enum" ? ":" + sf.values.join("|") : ""}`).join(", ")}}`];
       default: return [];
     }
   });

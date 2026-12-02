@@ -251,3 +251,10 @@ export class Sheet {
     return out;
   }
 }
+
+/** The generated rules of one section (the editor's canvas shows a section with its own styles). */
+export function nodeCss(n: Node): string {
+  const s = new Sheet();
+  s.tree(n);
+  return s.css();
+}

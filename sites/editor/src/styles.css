@@ -113,3 +113,13 @@ textarea.ed-input { resize: vertical; line-height: 1.6; }
 .ed-ended { display: grid; place-items: center; min-height: 100vh; padding: 16px; font-size: 16px; color: var(--ed-fg); text-align: center; }
 @media (max-width: 720px) { .ed-actions { gap: 4px; } .ed-pagepick { max-width: 120px; } }
 @media (max-width: 1180px) { .ed-body { grid-template-columns: 200px minmax(0, 1fr) 290px; } .ed-sitename { display: none; } }
+/* spec 025 compatibility editor of v2 sections */
+.ed-v2{display:grid;gap:.5rem}
+.ed-v2-node{border:1px solid #e2e8f0;border-radius:8px;padding:.4rem .6rem;background:#fff}
+.ed-v2-node>summary{cursor:pointer;font-weight:600;padding:.2rem 0}
+.ed-v2-field{display:grid;gap:.25rem;margin:.4rem 0}
+.ed-v2-field>span{font-size:.85rem;color:#475569}
+.ed-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.8rem;direction:ltr;text-align:left}
+.ed-code-frame{width:100%;height:220px;border:1px dashed #94a3b8;border-radius:6px;background:#fff}
+.ed-list{display:grid;gap:.4rem}
+.ed-list-row{border:1px dashed #cbd5e1;border-radius:6px;padding:.3rem .5rem;margin:0}

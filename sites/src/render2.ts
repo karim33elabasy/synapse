@@ -152,6 +152,8 @@ interface R {
   anchors: Map<string, string>;
   /** Page slug the code files of the section being rendered belong to (`""` for the site header / footer). */
   codeSlug?: string;
+  /** Rendering the 404 page (links are absolute). */
+  notFound?: boolean;
 }
 
 function anchorOf(n: Node): string {
