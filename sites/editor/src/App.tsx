@@ -185,6 +185,7 @@ export function App() {
   const ended = useStore((s) => s.ended);
   const notice = useStore((s) => s.notice);
   const tab = useStore((s) => s.tab);
+  const left = useStore((s) => s.left);
   useShortcuts();
   useEffect(() => {
     document.documentElement.lang = ui;
@@ -200,7 +201,7 @@ export function App() {
   if (ended) return <main className="ed-ended"><p>{notice ?? t.sessionEnded}</p></main>;
   if (!b) return <main className="ed-ended"><span className="ed-spin" /><p>{t.loading}</p></main>;
   return (
-    <div className={"ed-shell tab-" + tab} dir={ui === "ar" ? "rtl" : "ltr"} lang={ui}>
+    <div className={"ed-shell tab-" + tab + (tab === "build" && left === "library" ? " lib-open" : "")} dir={ui === "ar" ? "rtl" : "ltr"} lang={ui}>
       <TopBar />
       <div className="ed-body">
         <LeftPanel />

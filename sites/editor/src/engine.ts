@@ -19,6 +19,7 @@ import { effective, find, flatten, kindOf, ROOT } from "./tree.ts";
 import { canvasBp, i18nText, INLINE_TYPES, PART_TYPES, RICH_PARTS, typeLabel } from "./util.ts";
 import { getPath, setPath } from "./paths.ts";
 import { mediaSizes } from "./medialib.ts";
+import { TC } from "./i18n_c.ts";
 
 const CANVAS_CSS = `
 html,body{min-height:100%}
@@ -63,6 +64,14 @@ body.ed-canvas .an{opacity:1!important;transform:none!important;animation:none!i
 #ed-credit a{pointer-events:none}
 #ed-hdr[data-ed-auto]{outline:1.5px dashed #94a3b8;outline-offset:-3px}
 #ed-empty{min-height:360px}
+.ed-ph.ed-poster{position:relative;overflow:hidden;aspect-ratio:16/9;padding:0;border-style:solid;background:#0f172a}
+.ed-ph.ed-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ed-ph.ed-poster::before{position:relative;z-index:1;background:rgba(15,23,42,.75);color:#fff;padding:6px 12px;border-radius:99px}
+[data-ed-sample]{position:relative}
+[data-ed-sample]::after{content:attr(data-ed-sample);position:absolute;top:10px;inset-inline-start:10px;z-index:3;pointer-events:none;
+  background:rgba(15,23,42,.8);color:#fff;font:600 12px/1.2 system-ui,"Segoe UI",Tahoma,sans-serif;padding:6px 10px;border-radius:99px;white-space:nowrap}
+.ed-sample-tag{position:absolute;top:12px;inset-inline-end:12px;z-index:5;pointer-events:none;background:rgba(15,23,42,.8);color:#fff;
+  font:600 12px/1.2 system-ui,"Segoe UI",Tahoma,sans-serif;padding:6px 10px;border-radius:99px;white-space:nowrap}
 `;
 
 type Rect = { x: number; y: number; w: number; h: number };
@@ -246,6 +255,23 @@ class Engine implements DropProvider {
       el.setAttribute("data-ed-label", label);
     }
     for (const el of doc.querySelectorAll<HTMLElement>(".cl:empty")) el.setAttribute("data-ed-empty", t.dropHere);
+    // Platform sample pictures (src/samples.ts): «replace this picture» on the picture, the logo strip or the section.
+    const hint = TC().sampleHint;
+    for (const el of doc.querySelectorAll("[data-ed-sample]")) el.removeAttribute("data-ed-sample");
+    for (const el of doc.querySelectorAll(".ed-sample-tag")) el.remove();
+    for (const img of doc.querySelectorAll<HTMLImageElement>('img[src^="/_lib/samples/"]')) {
+      const box = img.closest<HTMLElement>(".e-image, .e-card, .e-logos, .ed-poster");
+      if (box && !box.closest("[data-ed-sample]")) box.setAttribute("data-ed-sample", hint);
+    }
+    for (const { node } of flatten(this.forest)) {
+      if (!JSON.stringify(node.style ?? {}).includes('"img":"/_lib/samples/')) continue;
+      const el = this.elOf(node.id);
+      if (!el || el.querySelector(":scope > .ed-sample-tag")) continue;
+      const tag = doc.createElement("span");
+      tag.className = "ed-sample-tag";
+      tag.textContent = hint;
+      el.appendChild(tag);
+    }
     for (const el of doc.querySelectorAll("[data-ed-hidden]")) el.removeAttribute("data-ed-hidden");
     for (const el of doc.querySelectorAll("[data-ed-up]")) el.removeAttribute("data-ed-up");
     for (const { node } of flatten(this.forest)) {

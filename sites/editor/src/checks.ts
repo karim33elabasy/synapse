@@ -2,7 +2,7 @@
 // a careful owner fixes: pictures without a description, heading order, text hard to read on its background, empty or
 // dead links, testimonials / before-after without consent, the page's weight, the Google description.
 
-import { contrast, parseLink, previewPage } from "../../src/index.ts";
+import { contrast, parseLink, previewPage, samplesIn } from "../../src/index.ts";
 import { resolveTheme } from "../../src/theme.ts";
 import type { Node, PageDraftV2, SchemaError } from "../../src/index.ts";
 import type { Bundle } from "./api.ts";
@@ -163,6 +163,12 @@ export function runChecks(b: Bundle, pageId: string, working: Record<string, Pag
   for (const f of w.files) {
     if (!f.known) out.push({ level: "warn", text: tc.chk_media_gone, key: "mg" + f.file });
     else if (!f.sized && f.bytes > 300 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_heavy, { kb: Math.round(f.bytes / 1024) }), key: "mh" + f.file });
+  }
+  // Platform sample pictures (library designs) still on the page: the first node holding one is "go to it".
+  const samples = samplesIn([hd?.header, d.sections, hd?.footer]);
+  if (samples.length) {
+    const first = nodes.find((n) => samplesIn({ p: n.props, s: n.style }).length);
+    out.push({ level: "warn", text: fill(tc.samplesLeft, { n: samples.length }), node: first?.id, key: "smp" });
   }
   if (w.phone > 2.5 * 1024 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_total, { mb: (w.phone / 1048576).toFixed(1) }), key: "mt" });
   return out;

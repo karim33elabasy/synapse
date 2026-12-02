@@ -233,6 +233,11 @@ if (step("polish")) {
   await page.locator(".ed-left .ed-search input").fill("شهادات");
   await page.locator(".ed-card", { hasText: "شهادات واعتمادات" }).first().locator(".ed-btn.sm").click();
   await page.waitForTimeout(600);
+  // The design's platform sample picture is marked «replace it» on the canvas, and the checks warn about it.
+  assert.ok(await page.frameLocator("iframe.ed-frame").locator('[data-ed-sample] img[src^="/_lib/samples/"]').count() > 0, "sample picture marked on the canvas");
+  await page.evaluate(() => window.__synapseEditor.setState({ selected: [] }));
+  await page.waitForTimeout(300);
+  assert.ok(await page.locator(".ed-right", { hasText: "صور نموذجية لسه في الصفحة" }).count() > 0, "checks before publish warn about sample pictures");
   const card = await page.evaluate(() => {
     const s = window.__synapseEditor.state();
     const all = []; const walk = (l) => { for (const n of l) { all.push(n); walk(n.children ?? []); } };

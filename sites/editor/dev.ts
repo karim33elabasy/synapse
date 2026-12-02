@@ -15,7 +15,7 @@ import { EDITOR_FILES, EDITOR_HTML } from "./dist/assets.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LIBRARY_ALL, PAGE_TEMPLATES, codeDoc, editorCanvas } from "../src/index.ts";
+import { LIBRARY_ALL, PAGE_TEMPLATES, codeDoc, editorCanvas, samplePath } from "../src/index.ts";
 import type { Node } from "../src/index.ts";
 import { existsSync } from "node:fs";
 import { cleanAiPageV2, cleanAiRestyle, cleanAiSectionV2 } from "../src/ai2.ts";
@@ -94,34 +94,47 @@ const send = (res: import("node:http").ServerResponse, status: number, body: unk
 function sampleFill(n: Node): Node {
   const c = structuredClone(n);
   const walk = (x: Node) => {
-    if (x.type === "testimonials") x.props = { ...x.props, items: [1, 2, 3].map((i) => ({ text: { ar: "مثال لرأي مريض يظهر هنا بعد موافقته.", en: "A sample review shown here after consent." }, name: { ar: `مثال ${i}`, en: `Sample ${i}` }, consented: true })) };
+    if (x.type === "testimonials") x.props = { ...x.props, items: [1, 2, 3].map((i) => ({ text: { ar: "مثال لرأي مريض يظهر هنا بعد موافقته المسجّلة.", en: "A sample review shown here after recorded consent." }, name: { ar: `مثال ${i}`, en: `Sample ${i}` }, consented: true })) };
+    if (x.type === "before_after") x.props = { ...x.props, pairs: [1, 2].map(() => ({ before: samplePath("before"), after: samplePath("after"), caption: { ar: "مثال توضيحي", en: "Sample" }, consent: "00000000-0000-4000-8000-000000000000" })) };
     for (const k of x.children ?? []) walk(k);
   };
   walk(c);
   return c;
 }
-function thumbDoc(key: string): string {
+/** Thumbnails are drawn in one neutral platform palette (the editor's live previews use the clinic's own). */
+const THUMB_THEME = { palette: "teal", font: "cairo", corners: "round", style: "classic", buttons: "solid", colors: { primary: "#0f766e", accent: "#6d28d9" } };
+function thumbDoc(key: string, mode = ""): string {
   const e = LIBRARY_ALL.find((x) => x.key === key);
   const t = PAGE_TEMPLATES.find((x) => x.key === key);
   const slot = e && (e.category === "header" || e.category === "footer") ? e.category : null;
   const sections = slot ? [] : e ? [sampleFill(e.section)] : t ? t.draft.sections.map(sampleFill) : [];
   const pages = state.pages.map((x) => ({ slug: x.slug, kind: x.kind, title: x.title,
     draft: { schema: 2, sections: x.slug === "" ? sections : [], ...(slot && x.slug === "" ? { [slot]: e!.section } : {}) } }));
-  const r = editorCanvas(state.site as never, pages as never, DATA, "", "ar", { languages: DEFAULT_LANGUAGES, rootDomain: "bondxtech.com" });
-  const body = (slot === "header" ? r.header ?? "" : slot === "footer" ? r.footer ?? "" : r.sections.map((x) => x.html).join("")).replace(/<iframe\b[^>]*>(?:<\/iframe>)?/g, "");
-  const ph = `.ed-ph{display:flex!important;align-items:center;justify-content:center;min-height:120px;border-radius:16px;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);color:#64748b;font:600 15px system-ui}
-.ed-ph[data-ed-ph="image"]{min-height:320px}.ed-ph[data-ed-ph="video"]{min-height:300px;background:linear-gradient(135deg,#334155,#0f172a)}
-.ed-ph[data-ed-ph="before_after"]{min-height:260px}.ed-ph[data-ed-ph="logos"]{min-height:70px}
-.ed-ph[data-ed-ph="image"]::after,.ed-ph[data-ed-ph="video"]::after{content:"";width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.7)}
-.an{opacity:1!important;transform:none!important}body{margin:0}`;
-  return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${r.css}${ph}</style></head><body class="${r.bodyClass}">${body}</body></html>`;
+  const site = mode === "clinic" ? state.site : { ...state.site, theme: THUMB_THEME };
+  const r = editorCanvas(site as never, pages as never, DATA, "", "ar", { languages: DEFAULT_LANGUAGES, rootDomain: "bondxtech.com" });
+  const body = (slot === "header" ? r.header ?? "" : slot === "footer" ? r.footer ?? "" : r.sections.map((x) => x.html).join(""))
+    .replace(/<iframe\b[^>]*>(?:<\/iframe>)?/g, "");
+  // Placeholders a thumbnail cannot avoid (a map frame, an empty picture slot) look like soft, finished panels.
+  const ph = `.ed-ph{display:flex!important;align-items:center;justify-content:center;min-height:120px;border-radius:16px;background:linear-gradient(135deg,#e7eef0,#d4e0e3);color:#64748b;font:600 15px system-ui}
+.ed-ph[data-ed-ph="image"]{min-height:320px}.ed-ph[data-ed-ph="map"]{min-height:360px}
+.ed-ph.ed-poster{position:relative;overflow:hidden;aspect-ratio:16/9;padding:0;background:#0f172a}.ed-ph.ed-poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ed-ph.ed-poster::after{content:"";position:relative;width:84px;height:84px;border-radius:50%;background:var(--p) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5v14l11-7z' fill='white'/%3E%3C/svg%3E") center/40px no-repeat;box-shadow:0 12px 30px -10px rgba(0,0,0,.6)}
+.emb.map{background:linear-gradient(135deg,#e7eef0,#d4e0e3)}
+.an{opacity:1!important;transform:none!important}body{margin:0}#thumb{display:flow-root}`;
+  return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${r.css}${ph}</style></head><body class="${r.bodyClass}"><div id="thumb">${body}</div></body></html>`;
 }
+const FAMILY_AR: Record<string, string> = { clean: "نظيف وبسيط", bold: "جريء وملوّن", soft: "ناعم ومدوّر" };
+const CAT_AR: Record<string, string> = { hero: "واجهة", services: "خدمات", doctors: "أطباء", stats: "أرقام", offer: "عروض", trust: "ثقة", faq: "أسئلة",
+  social: "آراء ونتايج", steps: "خطوات", contact: "تواصل", cta: "دعوة للحجز", content: "محتوى", header: "هيدر", footer: "فوتر", advanced: "متقدم" };
 function contactSheet(): string {
-  const cards = LIBRARY_ALL.map((e) => `<figure><img src="/_lib/${e.key}.webp" alt=""><figcaption><b>${e.name.ar}</b><span>${e.category}${e.vertical ? " · " + e.vertical : ""}</span></figcaption></figure>`).join("");
-  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>@font-face{font-family:Cairo;src:url(/_fonts/cairo-arabic-700-normal.woff2)}body{margin:0;padding:24px;background:#eef1f5;font-family:Cairo,system-ui}
-h1{margin:0 0 16px;font-size:22px}.g{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}figure{margin:0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
-img{display:block;width:100%;height:170px;object-fit:contain;object-position:top;background:#fff}figcaption{padding:6px 8px;font-size:12px;display:grid}figcaption span{color:#64748b;font-size:11px}</style></head>
-<body><h1>مكتبة السكشنات الجاهزة · ${LIBRARY_ALL.length} تصميم</h1><div class="g">${cards}</div></body></html>`;
+  const cards = LIBRARY_ALL.map((e) => `<figure><img src="/_lib/${e.key}.webp" alt=""><figcaption><b>${e.name.ar}</b><span>${CAT_AR[e.category] ?? e.category} · <i class="f-${e.family}">${FAMILY_AR[e.family]}</i>${e.vertical ? " · " + e.vertical : ""}</span></figcaption></figure>`).join("");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>@font-face{font-family:Cairo;font-weight:700;src:url(/_fonts/cairo-arabic-700-normal.woff2)}@font-face{font-family:Cairo;font-weight:400;src:url(/_fonts/cairo-arabic-400-normal.woff2)}
+body{margin:0;padding:28px 24px;background:#eef1f5;font-family:Cairo,system-ui;width:1392px}
+h1{margin:0 0 4px;font-size:24px}p.sub{margin:0 0 18px;color:#64748b;font-size:14px}.g{columns:3;column-gap:18px}
+figure{break-inside:avoid;margin:0 0 18px;background:#fff;border-radius:12px;overflow:hidden;box-shadow:0 1px 3px rgba(15,23,42,.12)}
+img{display:block;width:100%;height:auto}figcaption{padding:8px 12px 10px;font-size:14px;display:grid;gap:1px}figcaption span{color:#64748b;font-size:12px}
+i{font-style:normal;font-weight:700}.f-clean{color:#0f766e}.f-bold{color:#6d28d9}.f-soft{color:#be185d}</style></head>
+<body><h1>مكتبة السكشنات الجاهزة · ${LIBRARY_ALL.length} تصميم</h1><p class="sub">ثلاث عائلات ستايل: نظيف وبسيط · جريء وملوّن · ناعم ومدوّر — بألوان محايدة للمنصة؛ المحرر بيلوّنها بألوان العيادة.</p><div class="g">${cards}</div></body></html>`;
 }
 
 createServer(async (req, res) => {
@@ -146,6 +159,11 @@ createServer(async (req, res) => {
     return send(res, 200, state.codes.get(p)!, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts allow-forms allow-popups" });
   }
   // Library thumbnails (the Worker serves R2 platform/library/<key>.webp): from THUMBS_DIR when set.
+  const smp = /^\/_lib\/samples\/([a-z0-9_]{2,40})\.webp$/.exec(p)?.[1];
+  if (smp) {
+    const f = join(here, "../samples/out", `${smp}.webp`);
+    return existsSync(f) ? send(res, 200, readFileSync(f), "image/webp", { "cache-control": "max-age=3600" }) : send(res, 404, { code: "not_found" });
+  }
   const lib = /^\/_lib\/([a-z0-9_]{2,40})\.webp$/.exec(p)?.[1];
   if (lib) {
     const f = join(process.env.THUMBS_DIR ?? "/nonexistent", `${lib}.webp`);
@@ -153,7 +171,7 @@ createServer(async (req, res) => {
   }
   // A library design (or a page template) drawn alone at desktop width, for the thumbnail script.
   const th = /^\/_thumb\/([a-z0-9_]{2,40})$/.exec(p)?.[1];
-  if (th) return send(res, 200, thumbDoc(th), "text/html; charset=utf-8");
+  if (th) return send(res, 200, thumbDoc(th, url.searchParams.get("palette") ?? ""), "text/html; charset=utf-8");
   if (p === "/_thumbs") return send(res, 200, contactSheet(), "text/html; charset=utf-8");
   if (p.startsWith("/media/") && files.has(p)) return send(res, 200, files.get(p)!.body, files.get(p)!.type);
   if (p.startsWith("/_admin/") && req.headers["x-csrf"] !== "dev") return send(res, 403, { code: "csrf" });
@@ -220,7 +238,7 @@ createServer(async (req, res) => {
     return send(res, 201, row);
   }
   if (p === "/_admin/library" && req.method === "GET") {
-    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags,
+    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, family: e.family,
       // The Worker serves R2 thumbnails; the fixture only when THUMBS_DIR holds them (else the editor draws live ones).
       ...(process.env.THUMBS_DIR && existsSync(join(process.env.THUMBS_DIR, `${e.key}.webp`)) ? { thumb: `/_lib/${e.key}.webp` } : {}), position: i })));
   }

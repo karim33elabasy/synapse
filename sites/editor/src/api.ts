@@ -114,7 +114,7 @@ export const listBlocks = () => api<BlockRow[]>("GET", "/_admin/blocks");
 export const saveBlock = (b: { id?: string; name: string; kind: "section" | "row"; node: Node }) =>
   api<{ id: string; name: string; kind: string; updated_at: string }>("POST", "/_admin/blocks", b);
 export const deleteBlock = (id: string) => api<{ ok: boolean }>("DELETE", `/_admin/blocks/${id}`);
-export interface LibraryRow { key: string; name: I18n; category: string; vertical: string | null; section: Node; tags?: string[]; thumb?: string }
+export interface LibraryRow { key: string; name: I18n; category: string; vertical: string | null; section: Node; tags?: string[]; thumb?: string; family?: string }
 export const listLibrary = () => api<LibraryRow[]>("GET", "/_admin/library");
 export interface StorageUsage { site_media: number; bill_photos: number; brand: number; other: number; total: number; limit: number; left: number; over: boolean }
 export const storageUsage = () => api<StorageUsage>("GET", "/_admin/storage");

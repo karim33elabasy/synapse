@@ -216,6 +216,110 @@ function setGlobalChrome(slot: "header" | "footer", node: Node): void {
   toast(TC().chromeSet, "ok");
 }
 
+/** A section drawn live by the renderer at `width` (1200 desktop, 390 phone) in the clinic's own palette, scaled to
+ * `display` px and as tall as the section (capped at `maxRatio` × its width); drawn only once it scrolls into view. */
+export function LivePreview({ node, width, display, maxRatio = 1.6, eager = false }: { node: Node; width: number; display: number; maxRatio?: number; eager?: boolean }) {
+  const b = useStore((s) => s.bundle)!;
+  const lang = useStore((s) => s.lang);
+  const box = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(eager);
+  const [h, setH] = useState(Math.round(width * 0.5));
+  useEffect(() => {
+    if (eager) return;
+    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setVisible(true), { rootMargin: "300px" });
+    io.observe(box.current!);
+    return () => io.disconnect();
+  }, [eager]);
+  const html = useMemo(() => {
+    if (!visible) return "";
+    try {
+      const chrome = node.type === "section" && JSON.stringify(node).includes('"type":"header"') ? "header" : JSON.stringify(node).includes('"type":"footer"') ? "footer" : null;
+      const pages = b.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: { schema: 2 as const, sections: p.slug === "" && !chrome ? [node] : [], ...(p.slug === "" && chrome ? { [chrome]: node } : {}) } }));
+      const r = previewSections(b.site, pages, b.data, "", lang, { languages: b.languages, rootDomain: b.site.root_domain });
+      const sec = chrome ? (chrome === "header" ? r.header : r.footer) ?? "" : r.sections.find((x) => x.id === node.id)?.html ?? "";
+      const body = sec.replace(/<iframe\b[^>]*>(?:<\/iframe>)?/g, '<div style="height:260px;background:linear-gradient(135deg,#e7eef0,#d4e0e3);border-radius:12px"></div>');
+      return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${r.css.replace(/<\/style/gi, "")}body{margin:0;overflow:hidden}.an{opacity:1!important;transform:none!important}#pv{display:flow-root}</style></head><body class="${r.bodyClass}"><div id="pv">${body}</div></body></html>`;
+    } catch {
+      return "";
+    }
+  }, [visible, node, b.site.theme, lang]);
+  const scale = display / width;
+  const cap = Math.round(width * maxRatio);
+  const shown = Math.min(h, cap);
+  return (
+    <div className={"ed-live" + (h > cap ? " cut" : "")} ref={box} style={{ height: Math.round(shown * scale), width: display }}>
+      {html ? <iframe title="" tabIndex={-1} aria-hidden="true" sandbox="allow-same-origin" srcDoc={html}
+        onLoad={(e) => { const d = e.currentTarget.contentDocument; const el = d?.getElementById("pv"); if (el) setH(Math.max(40, Math.ceil(el.getBoundingClientRect().height))); }}
+        style={{ width, height: shown, transform: `scale(${scale})` }} /> : null}
+    </div>
+  );
+}
+
+const FAMILY_KEYS = ["clean", "bold", "soft"] as const;
+
+/** One design in the library grid: its thumbnail (or a live preview), name, purpose and style family. */
+function LibCard({ r, mode, col, onZoom }: { r: LibraryRow; mode: "thumb" | "live" | "phone"; col: number; onZoom: (r: LibraryRow | null, el?: HTMLElement) => void }) {
+  const t = useT();
+  const tc = useTC();
+  const ui = useStore((s) => s.ui);
+  const target = useStore((s) => s.aiTarget);
+  const [img, setImg] = useState<"try" | "ok" | "no">(r.thumb ? "try" : "no");
+  const node = r.section;
+  const name = r.name[ui] ?? r.key;
+  const chrome = r.category === "header" || r.category === "footer" ? r.category : null;
+  const timer = useRef<number>(0);
+  const add = () => {
+    onZoom(null);
+    if (chrome) return setGlobalChrome(chrome, node);
+    const id = addNode(node, target ? { parent: ROOT, index: target.index } : { parent: ROOT, index: forestOf().sections.length });
+    if (id) {
+      setState({ selected: [id], aiTarget: null });
+      import("./engine.ts").then(({ engine }) => setTimeout(() => engine.reveal(id), 60));
+    }
+  };
+  const fam = r.family && (FAMILY_KEYS as readonly string[]).includes(r.family) ? r.family : null;
+  return (
+    <div className="ed-card ed-libcard" tabIndex={0} aria-label={name}
+      onPointerEnter={(e) => { const el = e.currentTarget; window.clearTimeout(timer.current); timer.current = window.setTimeout(() => onZoom(r, el), 350); }}
+      onPointerLeave={() => { window.clearTimeout(timer.current); onZoom(null); }}
+      onFocus={(e) => onZoom(r, e.currentTarget)} onBlur={() => onZoom(null)}
+      onPointerDown={(e) => {
+        window.clearTimeout(timer.current);
+        onZoom(null);
+        if (chrome || e.button !== 0 || (e.target as HTMLElement).closest("button,input,select")) return;
+        e.preventDefault();
+        beginDrag(e, { kind: "ready", node, label: name, icon: node.type });
+      }}>
+      <div className="ed-libthumb">
+        {mode === "phone" ? <LivePreview node={node} width={390} display={col} maxRatio={2.2} /> :
+          mode === "live" || img === "no" ? <LivePreview node={node} width={1200} display={col} maxRatio={1.3} /> :
+          <img src={r.thumb} alt="" loading="lazy" onLoad={() => setImg("ok")} onError={() => setImg("no")} />}
+      </div>
+      <div className="ed-card-foot">
+        <span className="ed-libname" title={name}><b>{name}</b><small>{CATS[r.category]?.[ui] ?? r.category}{fam ? <> · <i className={"fam-" + fam}>{tc[`family_${fam}`]}</i></> : null}</small></span>
+        <button type="button" className="ed-btn sm" onClick={add} aria-label={`${t.add} ${name}`}>{chrome ? tc.useAs : t.add}</button>
+      </div>
+    </div>
+  );
+}
+
+/** The larger preview beside the panel: the design live in the clinic's palette, on a desktop or a phone. */
+function LibZoom({ r, top, phone }: { r: LibraryRow; top: number; phone: boolean }) {
+  const tc = useTC();
+  const ui = useStore((s) => s.ui);
+  const fam = r.family && (FAMILY_KEYS as readonly string[]).includes(r.family) ? r.family : null;
+  const w = phone ? 390 : Math.min(820, Math.max(420, window.innerWidth - 700));
+  const maxH = window.innerHeight - 140;
+  return (
+    <div className={"ed-libzoom" + (phone ? " phone" : "")} role="dialog" aria-label={`${tc.libPreview}: ${r.name[ui] ?? r.key}`}
+      style={{ top: phone ? Math.max(64, Math.min(top - 120, window.innerHeight - 860)) : 64, maxHeight: maxH }}>
+      <div className="ed-libzoom-h"><b>{r.name[ui] ?? r.key}</b><span>{CATS[r.category]?.[ui] ?? r.category}{fam ? ` · ${tc[`family_${fam}`]}` : ""}</span></div>
+      <div className="ed-libzoom-b"><LivePreview node={r.section} width={phone ? 390 : 1200} display={w} maxRatio={phone ? 2.6 : 1.2} eager /></div>
+      <p className="ed-hint small">{tc.libPreviewHint}</p>
+    </div>
+  );
+}
+
 function Library() {
   const t = useT();
   const tc = useTC();
@@ -224,21 +328,35 @@ function Library() {
   const [cat, setCat] = useState<string>("");
   const [q, setQ] = useState("");
   const [vertical, setVertical] = useState("");
+  const [family, setFamily] = useState("");
+  const [phone, setPhone] = useState(false);
+  const [mine, setMine] = useState(false);
+  const [zoom, setZoom] = useState<{ r: LibraryRow; top: number } | null>(null);
+  const grid = useRef<HTMLDivElement>(null);
+  const [colW, setColW] = useState(260);
+  useEffect(() => {
+    const el = grid.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => setColW(Math.max(160, Math.floor((el.clientWidth - 24 - 12) / 2))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [rows]);
   useEffect(() => {
     if (rows) return;
-    // Older databases list only the first sixteen: the editor's own copy fills in the rest.
+    // Older databases list only the first sixteen: the editor's own copy fills in the rest (and the style family).
     import("../../src/library/index.ts").then((m) => {
-      const local = m.LIBRARY_ALL.map((e) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags } as LibraryRow));
+      const local = m.LIBRARY_ALL.map((e) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, family: e.family } as LibraryRow));
       return listLibrary().then((r) => {
         const have = new Set(r.map((x) => x.key));
-        return [...r.map((x) => ({ ...x, tags: x.tags ?? local.find((l) => l.key === x.key)?.tags })), ...local.filter((l) => !have.has(l.key))];
+        return [...r.map((x) => { const l = local.find((y) => y.key === x.key); return { ...x, tags: x.tags ?? l?.tags, family: x.family ?? l?.family }; }), ...local.filter((l) => !have.has(l.key))];
       }).catch(() => local);
     }).then((r) => setState({ library: r }));
   }, [rows]);
   const allowed = (rows ?? []).filter((r) => !JSON.stringify(r.section).includes('"type":"code"') || codeAllowed !== false);
   const cats = CAT_ORDER.filter((c) => allowed.some((r) => r.category === c)).concat([...new Set(allowed.map((r) => r.category))].filter((c) => !CAT_ORDER.includes(c)));
-  const list = searchLibrary(allowed, q, cat, vertical);
-  const groups = cat || q ? [{ c: cat, list }] : cats.map((c) => ({ c, list: list.filter((r) => r.category === c) })).filter((g) => g.list.length);
+  const list = searchLibrary(allowed, q, cat, vertical).filter((r) => !family || r.family === family);
+  const mode = phone ? "phone" : mine ? "live" : "thumb";
+  const onZoom = (r: LibraryRow | null, el?: HTMLElement) => setZoom(r && el ? { r, top: el.getBoundingClientRect().top } : null);
   return (
     <>
       <Head title={t.readySections} />
@@ -248,21 +366,32 @@ function Library() {
           <option value="">{tc.vertical}: {tc.vertical_all}</option>
           {VERTICALS.map((v) => <option key={v} value={v}>{tc[`vertical_${v}`]}</option>)}
         </select></label>
-        <span className="ed-hint small">{list.length}</span>
+        <label className="ed-mini-sel dark"><span className="sr">{tc.family}</span><select aria-label={tc.family} value={family} onChange={(e) => setFamily(e.target.value)}>
+          <option value="">{tc.family_all}</option>
+          {FAMILY_KEYS.map((f) => <option key={f} value={f}>{tc[`family_${f}`]}</option>)}
+        </select></label>
+        <span className="ed-hint small ed-lib-count">{list.length}</span>
+      </div>
+      <div className="ed-lib-view">
+        <div className="ed-seg dark" role="group" aria-label={tc.libPhonePreview}>
+          <button type="button" aria-pressed={!phone} className={!phone ? "on" : ""} onClick={() => setPhone(false)}><Icon n="desktop" size={14} />{tc.libDesktop}</button>
+          <button type="button" aria-pressed={phone} className={phone ? "on" : ""} onClick={() => setPhone(true)} title={tc.libPhonePreview}><Icon n="phone" size={14} />{tc.libPhone}</button>
+        </div>
+        <label className="ed-lib-mine"><input type="checkbox" checked={mine || phone} disabled={phone} onChange={(e) => setMine(e.target.checked)} />{tc.libMyColors}</label>
       </div>
       <div className="ed-chips" role="tablist" aria-label={tc.purpose} onKeyDown={(e) => rovingKeys(e)}>
         <button type="button" role="tab" aria-selected={!cat} className={!cat ? "on" : ""} onClick={() => setCat("")}>{t.all}</button>
         {cats.map((c) => <button type="button" role="tab" aria-selected={cat === c} key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{CATS[c]?.[ui] ?? c}</button>)}
       </div>
-      <div className="ed-left-scroll cards">
-        {!rows ? <p className="ed-hint ed-pad">{t.loading}</p> : !list.length ? <p className="ed-hint ed-pad">{t.noResults}</p> : groups.map((g) => (
-          <section key={g.c || "all"} className="ed-lib-group" aria-label={CATS[g.c]?.[ui] ?? t.all}>
-            {!cat && !q ? <h3 className="ed-group-h">{CATS[g.c]?.[ui] ?? g.c}</h3> : null}
-            {g.list.map((r) => <ReadyCard key={r.key} name={r.name[ui] ?? r.key} node={r.section} thumb={r.thumb} category={r.category} />)}
+      <div className="ed-left-scroll ed-lib-scroll" ref={grid} onScroll={() => zoom && setZoom(null)}>
+        {!rows ? <p className="ed-hint ed-pad">{t.loading}</p> : !list.length ? <p className="ed-hint ed-pad">{t.noResults}</p> : (
+          <section className="ed-lib-group ed-lib-grid" aria-label={cat ? CATS[cat]?.[ui] ?? cat : t.all}>
+            {list.map((r) => <LibCard key={r.key + mode} r={r} mode={mode} col={colW} onZoom={onZoom} />)}
           </section>
-        ))}
+        )}
       </div>
       <p className="ed-hint ed-pad small">{t.libraryHint}</p>
+      {zoom ? <LibZoom r={zoom.r} top={zoom.top} phone={phone} /> : null}
     </>
   );
 }
