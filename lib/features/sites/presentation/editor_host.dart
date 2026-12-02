@@ -159,7 +159,12 @@ class _EditorHostPageState extends State<EditorHostPage> {
         cancelLabel: CommonStrings.cancel.tr(),
         danger: true,
       );
-      if (!ok || !mounted) {
+      if (!mounted) {
+        return;
+      }
+      if (!ok) {
+        // The page waits for an answer: tell it the member changed their mind.
+        await _web?.evaluateJavascript(source: EditorBridge.rollbackFailed('cancelled'));
         return;
       }
       final EditorRollbackAnswer a = await widget.rollback(number);
