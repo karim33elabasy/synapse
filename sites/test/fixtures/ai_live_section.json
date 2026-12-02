@@ -1,0 +1,42 @@
+{"model":"gemini-3.5-flash-lite","at":"2026-12-02","prompt":"عايز سكشن هيرو فخم لعرض تبييض الأسنان، فيه زرار حجز وزرار واتساب، وجنبه كارت فيه ٣ مميزات","clinic":"synthetic (Al Nour Dental Clinic, test/fixtures/ai_live_section.json)","usage":{"promptTokenCount":2279,"candidatesTokenCount":1140},
+"answer":{
+  "section": {
+    "type": "section",
+    "props": {"anchor": "hero", "menu": {"ar": "الرئيسية", "en": "Home"}, "width": "full", "tone": "dark"},
+    "style": {"desktop": {"pt": 11, "pb": 11, "bg": {"color": "primary", "grad": {"from": "primary", "to": "surface", "angle": 135}}}},
+    "children": [
+      {
+        "type": "row",
+        "props": {"layout": "1-1"},
+        "style": {"desktop": {"gap": 8, "valign": "center"}},
+        "children": [
+          {
+            "type": "column",
+            "style": {"desktop": {"gap": 6}},
+            "children": [
+              {"type": "badge", "props": {"text": {"ar": "تبييض الأسنان", "en": "Teeth whitening"}, "icon": "sparkle", "tone": "accent"}},
+              {"type": "heading", "props": {"text": {"ar": "ابتسم بثقة مع {accent:تبييض الأسنان} المتقدم", "en": "Smile with confidence with advanced {accent:teeth whitening}"}, "level": "h1"}, "style": {"desktop": {"fs": "4xl", "fw": 800}}},
+              {"type": "text", "props": {"text": {"ar": "احصل على ابتسامة مشرقة وجذابة في {clinic} بأحدث التقنيات وبدون أي إزعاج.", "en": "Get a bright and attractive smile at {clinic} using the latest techniques."}}, "style": {"desktop": {"fs": "lg", "color": "muted"}}},
+              {"type": "buttons", "props": {"items": [
+                {"label": {"ar": "احجز موعدك الآن", "en": "Book Now"}, "link": "@book", "variant": "primary", "size": "lg", "icon": "calendar"},
+                {"label": {"ar": "تواصل عبر واتساب", "en": "WhatsApp"}, "link": "@whatsapp", "variant": "whatsapp", "size": "lg", "icon": "whatsapp"}
+              ]}}
+            ]
+          },
+          {
+            "type": "column",
+            "style": {"desktop": {"bg": {"color": "surface"}, "r": "lg", "sh": "lg", "pt": 8, "pb": 8, "ps": 8, "pe": 8, "gap": 6}},
+            "children": [
+              {"type": "heading", "props": {"text": {"ar": "مميزات الخدمة", "en": "Service Highlights"}, "level": "h3"}},
+              {"type": "list", "props": {"ordered": false, "icon": "check", "items": [
+                {"text": {"ar": "نتائج سريعة وواضحة من أول جلسة", "en": "Fast and visible results from the first session"}},
+                {"text": {"ar": "استشاريون متخصصون في تجميل الأسنان", "en": "Specialized consultants in cosmetic dentistry"}},
+                {"text": {"ar": "أحدث الأجهزة لراحة المريض", "en": "Latest equipment for patient comfort"}}
+              ]}}
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}}

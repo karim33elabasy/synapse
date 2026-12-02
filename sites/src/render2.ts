@@ -269,7 +269,7 @@ function buttonHtml(r: R, b: Record<string, unknown>, forceAction?: string, full
   if (!label) return "";
   const variant = action === "@whatsapp" && (b.variant === undefined || b.variant === "primary") ? "btn-wa" : VARIANT[String(b.variant)] ?? "btn-p";
   const size = b.size === "lg" ? " btn-lg" : b.size === "sm" ? " btn-sm" : "";
-  const ic = typeof b.icon === "string" ? icon(b.icon) : action ? icon(ACTION_ICON[action]) : "";
+  const ic = forceAction ? icon(ACTION_ICON[forceAction]) : typeof b.icon === "string" ? icon(b.icon) : action ? icon(ACTION_ICON[action]) : "";
   return `<a class="btn ${variant}${size}${full || b.full === true ? " btn-block" : ""}" href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${ic}<span>${escHtml(label)}</span></a>`;
 }
 

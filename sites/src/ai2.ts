@@ -25,6 +25,9 @@ export const AI_PAGE_MAX_SECTIONS = 8;
 const AI_TYPES_V2 = AI_NODE_TYPES.filter((t) => t !== "header" && t !== "footer");
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const COLOR_SPAN = /\{(primary|accent|muted|text|white):([^{}]{1,200})\}/g;
+const mapStrings = (v: unknown, f: (s: string) => string): unknown =>
+  typeof v === "string" ? f(v) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, typeof x === "string" ? f(x) : x])) : v;
 
 // ------------------------------------------------------------------------------------------------ cleaning
 interface Ctx {
@@ -45,15 +48,22 @@ function cleanLink(v: unknown, path: string, c: Ctx): string | undefined {
 function cleanValue(v: unknown, f: Field2, path: string, c: Ctx): unknown {
   switch (f.k) {
     case "text":
-      return cleanI18n(v, f, c.langs, path, c.notes) ?? undefined;
+      // A theme colour span is rich text only: in a plain text the words stay, the marker goes.
+      return cleanI18n(mapStrings(v, (x) => x.replace(COLOR_SPAN, "$2")), f, c.langs, path, c.notes) ?? undefined;
     case "rich": {
       // Rich markup links survive only when they point at an action or an anchor (checked before the text cleaning,
       // which removes URLs and would otherwise break the brackets).
       const pre = (x: unknown) => typeof x === "string"
         ? x.replace(/\[([^\]]*)\]\(([^()]*(?:\([^()]*\)[^()]*)*)\)/g, (_m, label: string, target: string) => (cleanLink(target.trim(), path, c) ? `[${label}](${target.trim()})` : label))
         : x;
-      const v2 = isObj(v) ? Object.fromEntries(Object.entries(v).map(([l, x]) => [l, pre(x)])) : pre(v);
-      return cleanI18n(v2, { max: f.max, multiline: true }, c.langs, path, c.notes) ?? undefined;
+      // Colour spans would read as unknown {tokens} to the text cleaning: kept aside with private-use marks.
+      const hide = (x: unknown) => typeof x === "string" ? x.replace(COLOR_SPAN, "\uE000$1\uE001$2\uE002") : x;
+      const show = (x: string) => x.replace(/\uE000([a-z]+)\uE001([^\uE002]*)\uE002/g, "{$1:$2}").replace(/[\uE000-\uE002]/g, "");
+      const v2 = mapStrings(v, (x) => hide(pre(x)) as string);
+      const t = cleanI18n(v2, { max: f.max, multiline: true }, c.langs, path, c.notes);
+      if (!t) return undefined;
+      for (const l of Object.keys(t)) t[l] = show(t[l]);
+      return t;
     }
     case "link":
       return cleanLink(v, path, c);
@@ -156,9 +166,21 @@ function cleanNode(raw: unknown, expect: "section" | "row" | "column" | "item", 
   if ((def.type === "form" || def.type === "booking") && !props.consent) props.consent = DEFAULT_CONSENT;
   if ((def.type === "services" || def.type === "doctors" || def.type === "booking") && !props.items) props.items = "all";
   if (def.type === "image" && !props.src) return null; // no picture of its own
+  // An action the clinic cannot take (no booking widget on the page, no WhatsApp number) falls back to another one.
+  if ((def.type === "buttons" || def.type === "button") && props.fallback === undefined) props.fallback = true;
   if (Object.keys(props).length) n.props = props;
   const st = cleanStyle(raw.style, `${path}.style`, c, def.kind === "section");
   if (st) n.style = st;
+  // Contrast guard: white text (tone dark) on a gradient that fades into a light colour is unreadable there.
+  const g = st?.desktop?.bg?.grad;
+  if (def.type === "section" && props.tone === "dark" && g) {
+    for (const k of ["from", "to"] as const) {
+      if (["surface", "bg", "white", "soft"].includes(g[k])) {
+        g[k] = k === "from" ? "primary" : "accent";
+        c.notes.push({ path: `${path}.style.desktop.bg.grad.${k}`, code: "bad_value" });
+      }
+    }
+  }
   if (def.kind === "element" || def.kind === "widget") return n;
   const kids = Array.isArray(raw.children) ? raw.children : [];
   const next = def.kind === "section" ? "row" : def.kind === "row" ? "column" : "item";

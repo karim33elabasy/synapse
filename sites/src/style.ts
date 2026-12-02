@@ -25,8 +25,12 @@ const SHADOW: Record<string, string> = {
 };
 const ALIGN_FLEX: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 
-export function colorCss(v: unknown): string | null {
+/** Backgrounds name the theme's own colours (not the ones a dark section swapped for its text). */
+const BG_VAR: Record<string, string> = { surface: "var(--card0)", bg: "var(--bg0)", soft: "var(--soft0)", line: "var(--line0)", text: "var(--fg0)", muted: "var(--muted0)" };
+
+export function colorCss(v: unknown, bg = false): string | null {
   if (typeof v !== "string") return null;
+  if (bg && BG_VAR[v]) return BG_VAR[v];
   if (COLOR_VAR[v]) return COLOR_VAR[v];
   if (/^sw-[a-z0-9]{1,12}$/.test(v)) return `var(--${v},var(--p))`;
   return HEX.test(v) ? v.toLowerCase() : null;
@@ -43,12 +47,30 @@ interface Out {
   more: [string, string[]][];
 }
 
-function bgDecls(bg: Background, o: Out, bp: Bp): void {
-  const c = colorCss(bg.color);
+const LIGHT_TOKENS = ["surface", "bg", "white", "soft"];
+const DARK_TOKENS = ["primary", "accent", "black", "text"];
+function lum(hex: string): number {
+  const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)));
+  return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+}
+/** Text that stays readable on a background colour (a light card inside a dark section, a dark band in a light page). */
+function inkFor(v: unknown): "light" | "dark" | null {
+  if (typeof v !== "string") return null;
+  if (LIGHT_TOKENS.includes(v)) return "dark";
+  if (DARK_TOKENS.includes(v)) return "light";
+  if (HEX.test(v)) return lum(v) > 0.45 ? "dark" : "light";
+  return null;
+}
+
+function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean): void {
+  const c = colorCss(bg.color, true);
   if (c) o.self.push(`background-color:${c}`);
+  const ink = ownColor ? null : inkFor(bg.color);
+  if (ink === "dark") o.self.push("--fg:var(--fg0)", "--hc:var(--fg0)", "--muted:var(--muted0)", "--line:var(--line0)", "--soft:var(--soft0)", "color:var(--fg0)");
+  else if (ink === "light") o.self.push("--fg:#fff", "--hc:#fff", "--muted:rgba(255,255,255,.84)", "--line:rgba(255,255,255,.22)", "color:#fff");
   const img = typeof bg.img === "string" && MEDIA_PATH.test(bg.img) ? bg.img : null;
   const g = bg.grad;
-  const gf = g ? colorCss(g.from) : null, gt = g ? colorCss(g.to) : null;
+  const gf = g ? colorCss(g.from, true) : null, gt = g ? colorCss(g.to, true) : null;
   const ang = g ? int(g.angle, 0, 359) : null;
   if (img) {
     o.self.push(`background-image:url("${img}")`);
@@ -127,7 +149,7 @@ function decls(s: StyleProps, node: Node, bp: Bp): Out {
   if (s.lh && LH[s.lh]) o.self.push(`line-height:${LH[s.lh]}`);
   const col = colorCss(s.color);
   if (col) o.self.push(`color:${col}`, `--fg:${col}`, `--hc:${col}`);
-  if (s.bg && typeof s.bg === "object") bgDecls(s.bg, o, bp);
+  if (s.bg && typeof s.bg === "object") bgDecls(s.bg, o, bp, !!col);
   const bw = int(s.bw, 0, 8);
   if (bw !== null) {
     o.self.push(`border:${bw}px ${s.bs === "dashed" ? "dashed" : "solid"} ${colorCss(s.bc) ?? "var(--line)"}`);

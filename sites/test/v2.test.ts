@@ -463,3 +463,14 @@ Deno.test("AI v2: a page answer is cleaned to a valid draft; nothing usable → 
   const sys = aiSystemV2("draft_section");
   assert.ok(sys.includes("Egyptian Arabic") && sys.includes("Never write HTML") && !/\bcode\b \(/.test(sys));
 });
+
+Deno.test("AI v2: the live model answer (2026-12-02, synthetic clinic) passes the check and renders as a valid section", async () => {
+  const fx = JSON.parse(await Deno.readTextFile(new URL("./fixtures/ai_live_section.json", import.meta.url)));
+  const r = cleanAiSectionV2(fx.answer, ["ar", "en"], null);
+  assert.equal(r.ok, true, JSON.stringify(r.notes));
+  const s = (r as { value: Node }).value;
+  assert.ok(JSON.stringify(s).includes("{accent:") === false, "colour spans only in rich text");
+  assert.ok(JSON.stringify(s).includes("تبييض الأسنان المتقدم"), "the words of a colour span in a heading stay");
+  const files = render(SITE, pageOf([s]), DATA);
+  assert.ok(file(files, "index.html").includes("ابتسم بثقة"));
+});

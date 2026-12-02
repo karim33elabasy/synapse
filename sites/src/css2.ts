@@ -14,7 +14,7 @@ h1,h2,h3,h4{color:var(--hc,inherit)}
 .sc{position:relative;padding-block:clamp(2.75rem,6.5vw,5.5rem);background-repeat:no-repeat}
 .sc>.in{position:relative;z-index:1;width:min(100% - 2.5rem,var(--maxw,72rem));margin-inline:auto}
 .sc.wide>.in{--maxw:90rem}
-.sc.full>.in{width:100%}
+.sc.full>.in{width:100%;padding-inline:clamp(1rem,3vw,2.5rem)}
 .sc>.in>.rw+.rw{margin-top:var(--rg,clamp(1.5rem,3vw,2.5rem))}
 .sc.sticky{position:sticky;top:0;z-index:25}
 .tone-dark{--fg:#fff;--hc:#fff;--muted:rgba(255,255,255,.84);--line:rgba(255,255,255,.22);--soft:rgba(255,255,255,.12);--card:rgba(255,255,255,.08);color:#fff}
@@ -218,7 +218,10 @@ export function buildCss2(t: ResolvedTheme, chromeCss = ""): string {
   const p = t.palette, c = t.colors;
   const vars = `:root{--brand:${p.primary};--brand2:${p.accent};--p:${p.primary};--a:${p.accent};--onp:${t.onPrimary};` +
     `--bg:${c.bg};--fg:${c.text};--muted:${c.muted ?? `color-mix(in srgb,${c.text} 72%,${c.bg})`};--card:${c.surface};` +
-    `--line:color-mix(in srgb,${c.text} 13%,${c.bg});--soft:${c.soft};--ok:${c.success};--err:${c.danger};--ona:${t.onAccent};` +
+    `--line:color-mix(in srgb,${c.text} 13%,${c.bg});--soft:${c.soft};` +
+    // The page's own text colours, kept for light cards inside dark sections (style.ts inkFor).
+    `--fg0:${c.text};--bg0:${c.bg};--card0:${c.surface};--muted0:${c.muted ?? `color-mix(in srgb,${c.text} 72%,${c.bg})`};--line0:color-mix(in srgb,${c.text} 13%,${c.bg});--soft0:${c.soft};` +
+    `--ok:${c.success};--err:${c.danger};--ona:${t.onAccent};` +
     Object.entries(tonalScale(p.primary)).map(([k, v]) => `--p-${k}:${v};`).join("") +
     Object.entries(tonalScale(p.accent)).map(([k, v]) => `--a-${k}:${v};`).join("") +
     t.swatches.map((x) => `--sw-${x.name}:${x.hex};`).join("") +
