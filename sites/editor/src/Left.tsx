@@ -6,6 +6,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { paletteOf, previewSections } from "../../src/index.ts";
 import type { Node } from "../../src/index.ts";
 import { addNode, removeSelected, toggleHidden } from "./actions.ts";
+import { askConfirm } from "./ask.tsx";
 import { deleteBlock, listBlocks, listLibrary, saveBlock } from "./api.ts";
 import type { BlockRow, LibraryRow } from "./api.ts";
 import { beginDrag, registerDrop } from "./dnd.ts";
@@ -447,7 +448,7 @@ function Blocks() {
                 </form>
               ) : null}
               <ReadyCard name={b.name} node={b.kind === "row" ? b.node : asSection(b)} onDelete={async () => {
-                if (!confirm(fill(tc.confirmBlockDel, { x: b.name }))) return;
+                if (!(await askConfirm(fill(tc.confirmBlockDel, { x: b.name }), { danger: true }))) return;
                 await deleteBlock(b.id).catch(() => toast(t.failed, "warn"));
                 setState({ blocks: null });
               }} extra={<>

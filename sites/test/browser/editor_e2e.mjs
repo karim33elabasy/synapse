@@ -139,7 +139,9 @@ const col = await inCanvas("main#main > section:has(h2:text('ابتسامة صح
 await drag(await tile("image"), col);
 await page.locator(".ed-toolbar button[title='غيّر الصورة']").click();
 await page.waitForSelector(".ed-dialog-card.media");
-await page.locator(".ed-dialog-card.media input[type=file]").setInputFiles([
+// The upload button opens the browser's chooser through pickFiles() (pick.ts); in the app it is the app's picker.
+const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator(".ed-dialog-card.media .ed-upload").click()]);
+await chooser.setFiles([
   { name: "smile.png", mimeType: "image/png", buffer: png(1600, 1000, [40, 140, 200]) },
   { name: "clinic.png", mimeType: "image/png", buffer: png(1200, 800, [230, 160, 90]) },
 ]);

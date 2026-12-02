@@ -1,3 +1,4 @@
+import 'dart:collection';
 import 'dart:io' show Platform;
 
 import 'package:easy_localization/easy_localization.dart';
@@ -10,8 +11,11 @@ import 'package:synapse/core/strings/web_view_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/app_web_view_guard.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Lets the page around an [AppWebView] reload it and read its title.
@@ -40,11 +44,48 @@ class AppWebViewController extends ChangeNotifier {
 /// Where the plugin does not exist (Linux) or cannot start (Windows without the WebView2 runtime)
 /// it shows an explanation and a button that opens the address in the system browser instead, so
 /// the same widget works on every PC. It is generic: manuals, the website preview, WhatsApp Web.
+///
+/// No native dialog of the web view is trusted inside the app: with [guardFiles] (on by default) a file input never
+/// opens the web view's own chooser (on macOS that killed the app); the app's picker fills it instead
+/// ([WebFileGuard]). Camera, microphone and other permission prompts are refused quietly, and a download opens in the
+/// system browser.
 class AppWebView extends StatefulWidget {
-  const AppWebView({required this.url, this.controller, super.key});
+  const AppWebView({required this.url, this.controller, this.guardFiles = true, super.key});
 
   final Uri url;
   final AppWebViewController? controller;
+
+  /// Routes the page's file inputs to the app's picker (and refuses dropped files the page does not take).
+  final bool guardFiles;
+
+  /// The scripts every page of the app's web views gets at document start (the file guard).
+  static UnmodifiableListView<UserScript> guardScripts({bool files = true}) =>
+      UnmodifiableListView<UserScript>(<UserScript>[if (files) WebFileGuard.userScript()]);
+
+  /// Tells the member why a pick for a page gave nothing (a code of [WebFilePicker.take]); quiet for a cancel.
+  static void showPickProblem(BuildContext context, String code) {
+    if (!context.mounted || code == 'busy' || code == 'cancelled') {
+      return;
+    }
+    final String key = switch (code) {
+      'too_large' => WebViewStrings.pickTooLarge,
+      'skipped' || 'not_allowed' => WebViewStrings.pickSkipped,
+      _ => WebViewStrings.pickFailed,
+    };
+    AppToast.show(context, message: key.tr(), tone: AppTone.warning);
+  }
+
+  /// Permission prompts of a page in the app (camera, microphone, location, clipboard…): refused, quietly.
+  static Future<PermissionResponse> denyPermission(PermissionRequest request) async =>
+      PermissionResponse(resources: request.resources, action: PermissionResponseAction.DENY);
+
+  /// A download the page started: an http(s) address opens in the system browser (which saves it); others are dropped.
+  static Future<void> openDownload(DownloadStartRequest request) async {
+    final Uri u = request.url;
+    if (u.scheme == 'https' || u.scheme == 'http') {
+      await openExternal(u);
+    }
+  }
 
   /// Tests set this to pick a platform without a real web view.
   @visibleForTesting
@@ -159,9 +200,21 @@ class _AppWebViewState extends State<AppWebView> {
           initialUrlRequest: URLRequest(url: WebUri.uri(widget.url)),
           initialSettings: InAppWebViewSettings(
             useShouldOverrideUrlLoading: true,
+            useOnDownloadStart: true,
             transparentBackground: false,
           ),
-          onWebViewCreated: (InAppWebViewController ctl) => widget.controller?._attach(ctl),
+          initialUserScripts: AppWebView.guardScripts(files: widget.guardFiles),
+          onWebViewCreated: (InAppWebViewController ctl) {
+            widget.controller?._attach(ctl);
+            if (widget.guardFiles) {
+              WebFileGuard.register(
+                ctl,
+                onProblem: (String code) => AppWebView.showPickProblem(context, code),
+              );
+            }
+          },
+          onPermissionRequest: (_, PermissionRequest r) => AppWebView.denyPermission(r),
+          onDownloadStartRequest: (_, DownloadStartRequest r) => AppWebView.openDownload(r),
           onLoadStart: (_, _) => setState(() => _failed = false),
           onProgressChanged: (_, int percent) => setState(() => _progress = percent / 100),
           onTitleChanged: (_, String? title) => widget.controller?._setTitle(title),

@@ -13,7 +13,8 @@ import type { DragSource, DropHit, DropProvider } from "./dnd.ts";
 import { beginDrag, dragView, registerDrop } from "./dnd.ts";
 import { fill } from "./i18n.ts";
 import { htmlToRich, plainOf, richForEdit } from "./richedit.ts";
-import { currentPage, forestOf, getState, homePage, select, setState, T } from "./state.ts";
+import { dropHasNoFiles } from "./pick.ts";
+import { currentPage, forestOf, getState, homePage, select, setState, T, toast } from "./state.ts";
 import type { Forest, Kind, Target } from "./tree.ts";
 import { effective, find, flatten, kindOf, ROOT } from "./tree.ts";
 import { canvasBp, i18nText, INLINE_TYPES, PART_TYPES, RICH_PARTS, typeLabel } from "./util.ts";
@@ -482,8 +483,15 @@ class Engine implements DropProvider {
       if (e.relatedTarget === null) this.show(null);
     });
     doc.addEventListener("drop", (e) => {
-      if (!e.dataTransfer?.files.length) return;
+      if (!e.dataTransfer?.types.includes("Files")) return;
+      // Never let the web view open a dropped file in place of the editor.
       e.preventDefault();
+      if (dropHasNoFiles(e.dataTransfer)) {
+        // This web view does not hand dropped files to the page: the Upload button works everywhere.
+        this.show(null);
+        toast(TC().dropNoFiles, "warn");
+        return;
+      }
       const hit = this.fileHit(e.clientX, e.clientY);
       this.show(null);
       const files = [...e.dataTransfer.files].filter((f) => /^image\//.test(f.type)).slice(0, 8);
@@ -759,11 +767,22 @@ class Engine implements DropProvider {
     this.render();
   }
 
-  /** Rich text commands of the floating text toolbar. */
-  exec(cmd: string, value?: string): void {
+  /** The selection inside the text being edited, to put back after a question in the editor took the focus. */
+  selectionRange(): Range | null {
+    const sel = this.win?.getSelection();
+    return this.editing && sel && sel.rangeCount ? sel.getRangeAt(0).cloneRange() : null;
+  }
+
+  /** Rich text commands of the floating text toolbar (`range`: the selection to act on, from selectionRange). */
+  exec(cmd: string, value?: string, range?: Range | null): void {
     const e = this.editing;
     if (!e || !this.doc) return;
     e.el.focus();
+    if (range && e.el.contains(range.commonAncestorContainer)) {
+      const sel = this.win!.getSelection();
+      sel?.removeAllRanges();
+      sel?.addRange(range);
+    }
     if (cmd === "color") {
       const sel = this.win!.getSelection();
       if (!sel || sel.isCollapsed || !value) return;

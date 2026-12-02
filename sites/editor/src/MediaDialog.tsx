@@ -14,6 +14,7 @@ import { TC, useTC } from "./i18n_c.ts";
 import { Icon } from "./icons.tsx";
 import { aspectCrop, clampCrop, renderCrop, rotatedSize } from "./media.ts";
 import type { Crop } from "./media.ts";
+import { dropHasNoFiles, IMAGE_TYPES, pickFiles } from "./pick.ts";
 import { flush } from "./save.ts";
 import { StorageMeter } from "./SettingsPanel.tsx";
 import { editDraft, getState, patchMedia, setState, toast, useStore, useT } from "./state.ts";
@@ -58,7 +59,6 @@ export default function MediaDialog() {
   const [filter, setFilter] = useState<Filter>("all");
   const [refused, setRefused] = useState<{ file: string; refs: MediaRef[] }[]>([]);
   const [confirm, setConfirm] = useState<string[] | null>(null);
-  const input = useRef<HTMLInputElement>(null);
   const refLabel = useRefLabel();
 
   useEffect(() => {
@@ -160,7 +160,13 @@ export default function MediaDialog() {
       <div className={"ed-dialog-card media" + (over ? " drop" : "")}
         onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); void upload([...e.dataTransfer.files]); }}>
+        onDrop={(e) => {
+          e.preventDefault();
+          setOver(false);
+          // Some web views announce dropped files without handing them over: say to use the button instead.
+          if (dropHasNoFiles(e.dataTransfer)) return toast(tc.dropNoFiles, "warn");
+          void upload([...e.dataTransfer.files]);
+        }}>
         <div className="ed-dialog-head">
           <h2><Icon n="image" />{replacing ? t.replaceEverywhere : t.media}</h2>
           <label className="ed-search light"><Icon n="search" size={16} /><input type="search" value={q} placeholder={t.mediaSearch} aria-label={t.mediaSearch} onChange={(e) => setQ(e.target.value)} /></label>
@@ -170,8 +176,8 @@ export default function MediaDialog() {
           <label className="ed-mini-sel"><Icon n="eye" size={15} /><select aria-label={tc.filter} value={filter} onChange={(e) => setFilter(e.target.value as Filter)}>
             {(["all", "used", "unused", "noalt"] as const).map((k) => <option key={k} value={k}>{tc[`filter_${k}`]}</option>)}
           </select></label>
-          <button type="button" className="ed-btn primary" onClick={() => input.current?.click()}><Icon n="upload" size={16} />{busy ? `${t.uploading} (${busy})` : t.upload}</button>
-          <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { void upload([...(e.target.files ?? [])]); e.target.value = ""; }} />
+          <button type="button" className="ed-btn primary ed-upload" onClick={() => void pickFiles({ accept: IMAGE_TYPES, multiple: true }).then((f) => f.length && upload(f))}>
+            <Icon n="upload" size={16} />{busy ? `${t.uploading} (${busy})` : t.upload}</button>
           <button type="button" className="ed-iconbtn" aria-label={t.close} onClick={close}><Icon n="close" /></button>
         </div>
         {replacing ? <p className="ed-note"><Icon n="info" size={14} />{tc.replaceHint}</p> : null}

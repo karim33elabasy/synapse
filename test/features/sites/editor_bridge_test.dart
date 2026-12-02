@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/widgets/app_web_view_files.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/booking_rules.dart';
 import 'package:synapse/features/sites/domain/editor_bridge.dart';
@@ -143,5 +144,58 @@ void main() {
       AppointmentStatusRules.can(AppointmentStatus.requested, AppointmentAction.cancel),
       isNotNull,
     );
+  });
+
+  group('files (the picker bridge)', () {
+    test('"caps" and a well-formed "pick" are read; a bad pick is ignored', () {
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'caps'},
+        ]),
+        isA<EditorCaps>(),
+      );
+      final EditorMessage? m = EditorBridge.parse(<Object?>[
+        <String, Object?>{
+          'v': 1,
+          'type': 'pick',
+          'id': 'pabc123',
+          'accept': <String>['image/jpeg', 'image/png', 'image/webp'],
+          'multiple': true,
+        },
+      ]);
+      expect(m, isA<EditorPick>());
+      final WebPickRequest r = (m! as EditorPick).request;
+      expect(r.id, 'pabc123');
+      expect(r.accept, <String>['image/jpeg', 'image/png', 'image/webp']);
+      expect(r.multiple, isTrue);
+      expect(
+        EditorBridge.parse(<Object?>[
+          <String, Object?>{'v': 1, 'type': 'pick', 'id': 'bad id'},
+        ]),
+        isNull,
+      );
+    });
+
+    test('the app announces it can pick, with its caps and platform', () {
+      final Map<String, Object?> h = EditorBridge.hostMessage(platform: 'macos');
+      expect(h['type'], 'host');
+      expect(h['v'], 1);
+      expect(h['platform'], 'macos');
+      expect(h['caps'], <String, Object?>{
+        'pick': true,
+        'maxBytes': WebFilePicker.maxFileBytes,
+        'maxFiles': WebFilePicker.maxFiles,
+      });
+      expect(
+        EditorBridge.host(platform: 'windows'),
+        allOf(
+          startsWith('if (typeof window.synapseEditorHost === "function")'),
+          contains('"type":"host"'),
+          contains('"pick":true'),
+          contains('"platform":"windows"'),
+        ),
+      );
+      expect(EditorBridge.receiver, 'synapseEditorHost');
+    });
   });
 }

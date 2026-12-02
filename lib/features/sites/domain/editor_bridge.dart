@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:synapse/core/widgets/app_web_view_files.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/sites_config.dart';
 
 /// What the website editor says to the app through `window.flutter_inappwebview.callHandler("synapseEditor", msg)`
-/// (specs/024 contracts/worker-http.md › Bridge, spec 025 for rollback). Only these five messages exist; anything else is ignored.
+/// (specs/024 contracts/worker-http.md › Bridge, spec 025 for rollback, the file picker for every upload). Only these
+/// messages exist; anything else is ignored.
 sealed class EditorMessage {
   const EditorMessage();
 }
@@ -36,6 +38,18 @@ class EditorRollback extends EditorMessage {
   const EditorRollback({required this.number});
 
   final int number;
+}
+
+/// The editor asks what the app can do; answered with [EditorBridge.host] as the handler's return value.
+class EditorCaps extends EditorMessage {
+  const EditorCaps();
+}
+
+/// The editor asks for files from the device's own picker (it never opens an `<input type=file>` inside the app).
+class EditorPick extends EditorMessage {
+  const EditorPick(this.request);
+
+  final WebPickRequest request;
 }
 
 /// The editor wants to close; [saved] says whether everything is saved.
@@ -115,6 +129,11 @@ abstract final class EditorBridge {
             ? EditorRollback(number: (m['number'] as num).toInt())
             : null,
       'close' => EditorClose(saved: m['saved'] == true),
+      'caps' => const EditorCaps(),
+      'pick' => switch (WebPickRequest.parse(m)) {
+        final WebPickRequest r => EditorPick(r),
+        null => null,
+      },
       _ => null,
     };
   }
@@ -136,6 +155,20 @@ abstract final class EditorBridge {
     }
     return uri.path == '/_editor' || uri.path.startsWith('/_editor/');
   }
+
+  /// The JS function every answer goes to (`window.synapseEditorHost`), files included.
+  static const String receiver = 'synapseEditorHost';
+
+  /// What the app tells the editor it can do: `{type: "host", v: 1, caps: {pick, maxBytes, maxFiles}, platform}`.
+  static Map<String, Object?> hostMessage({String? platform}) => <String, Object?>{
+    'type': 'host',
+    'v': version,
+    'caps': WebFilePicker.caps,
+    'platform': platform ?? WebFilePicker.platform,
+  };
+
+  /// The JavaScript that tells the editor what the app can do (sent right after "ready").
+  static String host({String? platform}) => _call(hostMessage(platform: platform));
 
   /// The JavaScript that answers a publish: `window.synapseEditorHost({type: "published", number, url})`.
   static String published({required int number, required String url}) =>

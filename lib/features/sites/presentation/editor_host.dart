@@ -15,6 +15,8 @@ import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_web_view.dart';
+import 'package:synapse/core/widgets/app_web_view_files.dart';
+import 'package:synapse/core/widgets/app_web_view_guard.dart';
 import 'package:synapse/features/sites/domain/editor_bridge.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 
@@ -24,6 +26,12 @@ import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 /// own session and answered through `window.synapseEditorHost`. The editor's cookie lives as long as the web view's
 /// own storage (it is host-only and expires after 4 hours). Where the app has no web view [open] hands the address to
 /// the system browser instead, and publishing stays in the app.
+///
+/// Files: the editor never opens an `<input type=file>` here (macOS crashed on the web view's open panel). After
+/// "ready" the app announces `{type: "host", caps: {pick: true…}}`; the editor's uploads ask `{type: "pick"}` and the
+/// app opens the device's own picker and sends the files back in pieces ([WebFilePicker]). The file guard script runs
+/// in every frame as well, so a stray file input is filled by the same picker; permission prompts are refused and
+/// downloads go to the system browser.
 class EditorHostPage extends StatefulWidget {
   const EditorHostPage({
     required this.url,
@@ -102,16 +110,24 @@ class _EditorHostPageState extends State<EditorHostPage> {
     }
   }
 
-  Future<void> _onMessage(List<dynamic> args) async {
+  /// Handles one editor message; the value returned goes back to the page as the answer of `callHandler`.
+  Future<Object?> _onMessage(List<dynamic> args) async {
     // Only the editor's own page may talk to the app.
     final Uri? at = (await _web?.getUrl())?.uriValue;
     if (at == null || !EditorBridge.allows(at, widget.subdomain)) {
-      return;
+      return null;
     }
     final EditorMessage? m = EditorBridge.parse(args);
     switch (m) {
-      case null || EditorReady():
+      case null:
         break;
+      case EditorReady():
+        // The page is listening now: tell it what this app can do (an older editor ignores the message).
+        await _web?.evaluateJavascript(source: EditorBridge.host());
+      case EditorCaps():
+        return EditorBridge.hostMessage();
+      case EditorPick(:final WebPickRequest request):
+        return _pick(request);
       case EditorSaved():
         _saved = true;
       case EditorClose(:final bool saved):
@@ -122,7 +138,20 @@ class _EditorHostPageState extends State<EditorHostPage> {
       case EditorRollback(:final int number):
         await _rollback(number);
     }
+    return null;
   }
+
+  /// Opens the device's picker for the editor and sends the files back to `window.synapseEditorHost` in pieces; the
+  /// editor shows its own messages (size, type), so nothing is shown here.
+  Map<String, Object?> _pick(WebPickRequest request) => WebFilePicker.take(
+    request,
+    eval: (String js) async {
+      if (mounted) {
+        await _web?.evaluateJavascript(source: js);
+      }
+    },
+    fn: EditorBridge.receiver,
+  );
 
   Future<void> _publish() async {
     if (_publishing) {
@@ -293,17 +322,21 @@ class _EditorHostPageState extends State<EditorHostPage> {
             incognito: false,
             supportMultipleWindows: false,
             javaScriptCanOpenWindowsAutomatically: false,
+            useOnDownloadStart: true,
           ),
+          // Always: a stray file input of the editor (or of a frame in it) is routed to the app's picker.
+          initialUserScripts: AppWebView.guardScripts(),
           onWebViewCreated: (InAppWebViewController ctl) {
             _web = ctl;
-            ctl.addJavaScriptHandler(
-              handlerName: EditorBridge.handler,
-              callback: (List<dynamic> args) async {
-                await _onMessage(args);
-                return null;
-              },
+            ctl.addJavaScriptHandler(handlerName: EditorBridge.handler, callback: _onMessage);
+            WebFileGuard.register(
+              ctl,
+              allowed: (Uri? url) => url != null && EditorBridge.allows(url, widget.subdomain),
+              onProblem: (String code) => AppWebView.showPickProblem(context, code),
             );
           },
+          onPermissionRequest: (_, PermissionRequest r) => AppWebView.denyPermission(r),
+          onDownloadStartRequest: (_, DownloadStartRequest r) => AppWebView.openDownload(r),
           onLoadStart: (_, _) => setState(() => _failed = false),
           onProgressChanged: (_, int percent) => setState(() => _progress = percent / 100),
           onReceivedError: (_, WebResourceRequest request, _) {

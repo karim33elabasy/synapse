@@ -9180,7 +9180,10 @@
     "load_failed_title": "This page did not load",
     "load_failed_body": "Check the internet, then reload.",
     "runtime_missing": "Windows needs Microsoft Edge WebView2 to show pages inside the app. You can open the page in the browser instead.",
-    "browser_failed": "Could not open the browser."
+    "browser_failed": "Could not open the browser.",
+    "pick_too_large": "Files over 25 MB cannot be added here.",
+    "pick_failed": "Could not open the files on this device. Try again.",
+    "pick_skipped": "Some files were left out: over 25 MB or a type this page does not take."
   },
   "online_booking": {
     "title": "Online booking",

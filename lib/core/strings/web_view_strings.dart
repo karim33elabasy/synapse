@@ -11,4 +11,7 @@ abstract class WebViewStrings {
   static const String loadFailedBody = 'web.load_failed_body';
   static const String runtimeMissing = 'web.runtime_missing';
   static const String browserFailed = 'web.browser_failed';
+  static const String pickTooLarge = 'web.pick_too_large';
+  static const String pickFailed = 'web.pick_failed';
+  static const String pickSkipped = 'web.pick_skipped';
 }

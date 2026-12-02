@@ -7676,3 +7676,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `sites.editor_rollback_title` | ترجّع الموقع للنسخة {}؟ | Go back to version {}? |
 | `sites.editor_rollback_body` | الموقع المنشور هيرجع للنسخة {}. النسخ الأحدث هتفضل في السجل. | The live website goes back to version {}. The newer versions stay in the history. |
 | `sites.editor_rollback_confirm` | رجّع | Go back |
+| `web.pick_too_large` | الملفات اللي أكبر من ٢٥ ميجا مينفعش تتضاف هنا. | Files over 25 MB cannot be added here. |
+| `web.pick_failed` | مقدرناش نفتح الملفات من الجهاز. جرّب تاني. | Could not open the files on this device. Try again. |
+| `web.pick_skipped` | فيه ملفات اتسابت: أكبر من ٢٥ ميجا أو نوعها مش مقبول في الصفحة دي. | Some files were left out: over 25 MB or a type this page does not take. |

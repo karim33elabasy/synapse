@@ -8,6 +8,7 @@ import { copySelected, duplicateSelected, nudgeSelected, paste, removeSelected, 
 import { endSession } from "./api.ts";
 import { inHost, onHost, toHost } from "./bridge.ts";
 import { Canvas } from "./Canvas.tsx";
+import { AskDialog } from "./ask.tsx";
 import { BlockDialog, Conflict, Preview, Templates, ToastLine } from "./Dialogs.tsx";
 import { engine } from "./engine.ts";
 import { fill } from "./i18n.ts";
@@ -123,7 +124,7 @@ function useShortcuts() {
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       const s = getState();
-      if (!s.bundle || s.dialog || s.editing) return;
+      if (!s.bundle || s.dialog || s.editing || s.ask) return;
       if (isTyping(e.target)) return;
       const mod = e.ctrlKey || e.metaKey;
       const k = e.key.toLowerCase();
@@ -218,6 +219,7 @@ export function App() {
       {dialog === "templates" ? <Templates /> : null}
       {dialog === "block" ? <BlockDialog /> : null}
       {conflict ? <Conflict /> : null}
+      <AskDialog />
       <ToastLine />
     </div>
   );

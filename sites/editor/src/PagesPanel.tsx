@@ -7,6 +7,7 @@ import { newNode, PAGE_SETTINGS, PAGE_TEMPLATES, TEMPLATES, validateSite } from 
 import { useTC } from "./i18n_c.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
+import { askConfirm } from "./ask.tsx";
 import { I18nInput, ImagePick, Row, Seg, Toggle } from "./controls.tsx";
 import { valueLabel } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
@@ -123,7 +124,7 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
     }
   };
   const remove = async () => {
-    if (!confirm(t.confirmDelete)) return;
+    if (!(await askConfirm(t.confirmDelete, { danger: true }))) return;
     try {
       const st = getState();
       const r = await deletePage(id, st.bundle!.site.draft_rev);

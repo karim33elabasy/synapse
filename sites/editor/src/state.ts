@@ -61,6 +61,8 @@ export interface State {
   /** Consents of the site (loaded when a before / after pair is edited). */
   consents: import("./api.ts").ConsentRow[] | null;
   history: { past: number; future: number };
+  /** The editor's own confirm / prompt (ask.tsx) waiting for an answer. */
+  ask: import("./ask.tsx").Ask | null;
 }
 
 let state: State = {
@@ -68,6 +70,7 @@ let state: State = {
   device: "desktop", width: null, selected: [], editing: null, save: "saved", savedAt: null, errors: {}, conflict: false,
   dialog: null, mediaPick: null, aiTarget: null, toast: null, ended: false, notice: null, quota: null, storage: null, library: null,
   blocks: null, themeSave: "saved", uploading: {}, consents: null, history: { past: 0, future: 0 },
+  ask: null,
 };
 const subs = new Set<() => void>();
 

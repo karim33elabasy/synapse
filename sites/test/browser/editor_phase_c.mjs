@@ -2,10 +2,12 @@
 // (`node editor/dev.ts`). Covers: the picture library (upload → crop → use → delete refused while used → remove from
 // the page → delete works and the storage drops; folders), three library sections found by search, a saved block
 // reused on another page, version history (checkpoint, change, compare, restore), AI «ابنيلي صفحة كاملة» with the
-// fixture's stubbed answer, and a contact sheet of every library thumbnail.
+// fixture's stubbed answer, and a contact sheet of every library thumbnail. "hostpick": the editor with a FAKE app
+// bridge (caps.pick) — no <input type=file> is ever activated and the picture arrives through the bridge's pieces;
+// "guard": the app's file guard script (lib/core/widgets/app_web_view_guard.dart) on a plain page with a file input.
 // Run: PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/editor_phase_c.mjs <outdir>
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { chromium } from "/opt/node-tools/node_modules/playwright/index.mjs";
@@ -51,7 +53,9 @@ if (step("media")) {
   await page.locator(".ed-search input").fill("");
   await page.locator(".ed-imgpick .ed-btn.primary").first().click();
   await page.waitForSelector(".ed-dialog-card.media");
-  await page.locator('.ed-dialog-card.media input[type="file"]').setInputFiles(join(here, "../fixtures/photo_wide.jpg"));
+  // In a browser pickFiles() opens a transient file input (pick.ts); inside the app the app's picker (step "hostpick").
+  const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.locator(".ed-dialog-card.media .ed-upload").click()]);
+  await chooser.setFiles(join(here, "../fixtures/photo_wide.jpg"));
   await page.waitForSelector(".ed-media-det", { timeout: 20000 });
   await page.waitForFunction(() => window.__synapseEditor.state().bundle.media[0]?.variants?.length === 3, null, { timeout: 20000 });
   const up = (await st()).media[0];
@@ -312,6 +316,111 @@ if (step("ai")) {
   await snap("ai-restyled-section");
   await saved();
   console.log("ai: ok");
+}
+
+// ------------------------------------------------------------------------------------------------ app picker bridge
+if (step("hostpick")) {
+  // The editor as the app shows it: a fake flutter_inappwebview bridge that announces caps.pick and answers a pick with
+  // the fixture photo in base64 pieces, exactly as WebFilePicker.messages cuts them (Dart). Any activation of a file
+  // input (click event, input.click(), showPicker, a file chooser) is recorded and fails the step.
+  const jpg = readFileSync(join(here, "../fixtures/photo_wide.jpg"));
+  const CHUNK = 30 * 1024; // smaller than the app's 384 KiB, so the photo comes in several pieces
+  const pieces = [];
+  for (let seq = 0, n = Math.ceil(jpg.length / CHUNK); seq < n; seq++) {
+    pieces.push({ type: "picked", index: 0, total: 1, name: "photo_wide.jpg", mime: "image/jpeg", size: jpg.length, seq, chunks: n,
+      last: seq === n - 1, skipped: 0, chunk: jpg.subarray(seq * CHUNK, (seq + 1) * CHUNK).toString("base64") });
+  }
+  const hp = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  hp.on("pageerror", (e) => errors.push(e.message));
+  let choosers = 0;
+  hp.on("filechooser", () => choosers++);
+  await hp.addInitScript((pieces) => {
+    const log = (window.__hostLog = { calls: [], fileInputs: 0 });
+    document.addEventListener("click", (e) => { if (e.target instanceof HTMLInputElement && e.target.type === "file") log.fileInputs++; }, true);
+    const click = HTMLInputElement.prototype.click;
+    HTMLInputElement.prototype.click = function () { if (this.type === "file") log.fileInputs++; return click.call(this); };
+    const show = HTMLInputElement.prototype.showPicker;
+    if (show) HTMLInputElement.prototype.showPicker = function () { if (this.type === "file") log.fileInputs++; return show.call(this); };
+    window.flutter_inappwebview = {
+      callHandler(name, msg) {
+        log.calls.push({ name, msg });
+        if (msg.type === "ready") setTimeout(() => window.synapseEditorHost({ type: "host", v: 1, caps: { pick: true, maxBytes: 26214400, maxFiles: 12 }, platform: "macos" }), 0);
+        if (msg.type === "pick") {
+          (async () => {
+            for (const p of pieces) {
+              await new Promise((r) => setTimeout(r, 5));
+              window.synapseEditorHost({ ...p, id: msg.id });
+            }
+          })();
+          return Promise.resolve({ accepted: true });
+        }
+        return Promise.resolve(null);
+      },
+    };
+  }, pieces);
+  await hp.goto(`${BASE}/_editor/`);
+  await hp.waitForSelector(".ed-tile");
+  await hp.waitForFunction(() => window.__hostLog.calls.some((c) => c.msg.type === "ready"));
+  const before = await hp.evaluate(() => window.__synapseEditor.state().bundle.media.length);
+  await hp.evaluate(() => window.__synapseEditor.setState({ dialog: "media", mediaPick: null }));
+  await hp.waitForSelector(".ed-dialog-card.media");
+  await hp.locator(".ed-dialog-card.media .ed-upload").click();
+  await hp.waitForFunction((n) => window.__synapseEditor.state().bundle.media.length > n, before, { timeout: 20000 });
+  const media = await hp.evaluate(() => window.__synapseEditor.state().bundle.media);
+  const log = await hp.evaluate(() => window.__hostLog);
+  const pick = log.calls.find((c) => c.msg.type === "pick");
+  assert.ok(pick, "the editor asked the app to pick");
+  assert.equal(pick.name, "synapseEditor");
+  assert.deepEqual(pick.msg.accept, ["image/jpeg", "image/png", "image/webp"]);
+  assert.equal(pick.msg.multiple, true);
+  assert.equal(log.fileInputs, 0, "no <input type=file> activated inside the app");
+  assert.equal(choosers, 0, "no file chooser opened inside the app");
+  assert.equal(await hp.locator("input[type=file]").count(), 0, "no file input in the editor's page");
+  assert.ok(media[0].width >= 1000 && /\.webp$/.test(media[0].file), "uploaded as WebP through the normal pipeline");
+  await hp.waitForFunction(() => window.__synapseEditor.state().bundle.media[0]?.variants?.length === 3, null, { timeout: 20000 });
+  await hp.screenshot({ path: `${OUT}/c${String(++n).padStart(2, "0")}-host-picked.png` });
+  await hp.close();
+  console.log("hostpick: ok", pieces.length, "pieces");
+}
+
+// ------------------------------------------------------------------------------------------------ app file guard
+if (step("guard")) {
+  // The Dart guard script on a plain page: a click on a file input (or input.click()) never opens a chooser; the app's
+  // answer fills the input and fires change.
+  const dart = readFileSync(join(here, "../../../lib/core/widgets/app_web_view_guard.dart"), "utf8");
+  const script = dart.split("static const String script = r'''")[1].split("''';")[0];
+  const gp = await browser.newPage();
+  let choosers = 0;
+  gp.on("filechooser", () => choosers++);
+  gp.on("pageerror", (e) => errors.push(e.message));
+  await gp.addInitScript(() => {
+    window.__guardLog = [];
+    window.flutter_inappwebview = {
+      callHandler(name, msg) {
+        window.__guardLog.push({ name, msg });
+        setTimeout(() => window.__synapseHostFiles({ type: "picked", id: msg.id, index: 0, total: 1, name: "a.png", mime: "image/png",
+          size: 3, seq: 0, chunks: 1, last: true, skipped: 0, chunk: btoa("\x01\x02\x03") }), 10);
+        return Promise.resolve({ accepted: true });
+      },
+    };
+  });
+  await gp.addInitScript(script);
+  // A real navigation (init scripts do not run on setContent's about:blank), as a page in the app's web view.
+  await gp.route("https://guard.test/", (r) => r.fulfill({ contentType: "text/html", body: `<label for=f>pick</label><input id=f type=file accept="image/png" multiple><button id=b>js</button>
+    <script>window.changes = []; f.addEventListener("change", () => changes.push([...f.files].map((x) => x.name + ":" + x.size + ":" + x.type)));
+    b.onclick = () => { const i = document.createElement("input"); i.type = "file"; i.onchange = () => changes.push(["detached:" + i.files.length]); i.click(); };</script>` }));
+  await gp.goto("https://guard.test/");
+  await gp.locator("label").click();
+  await gp.waitForFunction(() => window.changes.length === 1);
+  await gp.locator("#b").click();
+  await gp.waitForFunction(() => window.changes.length === 2);
+  const out = await gp.evaluate(() => ({ changes: window.changes, log: window.__guardLog }));
+  assert.deepEqual(out.changes, [["a.png:3:image/png"], ["detached:1"]]);
+  assert.equal(out.log[0].name, "synapseFiles");
+  assert.deepEqual([out.log[0].msg.type, out.log[0].msg.accept, out.log[0].msg.multiple], ["pick", ["image/png"], true]);
+  assert.equal(choosers, 0, "the guard never lets the web view's chooser open");
+  await gp.close();
+  console.log("guard: ok");
 }
 
 {

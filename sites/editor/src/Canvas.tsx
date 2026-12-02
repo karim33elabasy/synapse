@@ -9,6 +9,7 @@ import {
   addNode, copySelected, duplicateSelected, nudgeSelected, paste, removeSelected, setNodeStyle, setRowLayout, toggleHidden,
 } from "./actions.ts";
 import { dragView, onDrag } from "./dnd.ts";
+import { askText } from "./ask.tsx";
 import { engine } from "./engine.ts";
 import { fill } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
@@ -282,9 +283,10 @@ function TextBar({ node, rect, stage }: { node: Node; rect: DOMRect; stage: DOMR
           <button type="button" title={t.bold} aria-label={t.bold} onClick={() => cmd("bold")}><Icon n="bold" /></button>
           <button type="button" title={t.italic} aria-label={t.italic} onClick={() => cmd("italic")}><Icon n="italic" /></button>
           <button type="button" title={t.underline} aria-label={t.underline} onClick={() => cmd("underline")}><Icon n="underline" /></button>
-          <button type="button" title={t.link} aria-label={t.link} onClick={() => {
-            const v = window.prompt(t.linkPrompt, "@book");
-            if (v) cmd("createLink", v.trim());
+          <button type="button" title={t.link} aria-label={t.link} onClick={async () => {
+            const range = engine.selectionRange();
+            const v = await askText(t.linkPrompt, "@book");
+            if (v?.trim()) engine.exec("createLink", v.trim(), range);
           }}><Icon n="linkI" /></button>
           <button type="button" title={t.bullets} aria-label={t.bullets} onClick={() => cmd("insertUnorderedList")}><Icon n="ul" /></button>
           <button type="button" title={t.numbers} aria-label={t.numbers} onClick={() => cmd("insertOrderedList")}><Icon n="ol" /></button>
