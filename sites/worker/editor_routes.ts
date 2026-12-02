@@ -27,7 +27,7 @@
 // admin routes). With the cookie the Worker calls `site_editor_call` (session → member, site and host checked in SQL);
 // with the JWT it calls the member functions directly. SQL checks `sites.edit` either way.
 
-import { DEFAULT_LANGUAGES, SECURITY_HEADERS, validateSite } from "../src/index.ts";
+import { CODE_MAX_BYTES, codeBytes, codeDoc, codeOrigin, DEFAULT_LANGUAGES, SECURITY_HEADERS, validateSite } from "../src/index.ts";
 import type { SchemaError } from "../src/index.ts";
 import { EDITOR_PAGE, isUuid, readLimited } from "./guards.ts";
 import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_TYPES } from "./media.ts";
@@ -56,6 +56,10 @@ export interface EditorEnv {
 export const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; " +
   "worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
+
+/** The editor's CSP for a site: its custom code previews come from that site's code origin (spec 025). */
+export const editorCsp = (label: string, root: string) =>
+  EDITOR_CSP.replace("frame-src 'self' blob:", `frame-src 'self' blob: ${codeOrigin(label, root)}`);
 
 const PRIVATE = { "cache-control": "no-store, no-transform", "X-Robots-Tag": "noindex, nofollow", "Referrer-Policy": "no-referrer" };
 
@@ -89,6 +93,9 @@ const STATUS: Record<string, number> = {
   too_many: 422,
   quota: 422,
   limited: 429,
+  // spec 025
+  custom_code_off: 403,
+  palette_locked: 409,
 };
 
 class Refusal extends Error {
@@ -139,7 +146,9 @@ async function sessionValid(env: EditorEnv, host: string, token: string): Promis
 /** validateSite on one page draft (the site's languages are not known here: ar and en, the stricter set). */
 export function checkPage(draft: unknown, title: unknown, slug: unknown): SchemaError[] {
   const site = { subdomain: "check", default_lang: "ar", extra_langs: ["en"] };
-  const s = typeof slug === "string" ? slug : "page";
+  // A v2 draft carrying the site header / footer is the home page's (SQL refuses them on any other page).
+  const home = !!draft && typeof draft === "object" && ("header" in draft || "footer" in draft);
+  const s = typeof slug === "string" ? slug : home ? "" : "page";
   const pg = { slug: s, kind: s === "" ? "home" : "page", title: title ?? {}, draft };
   const pages = s === "" ? [pg] : [{ slug: "", kind: "home", title: {}, draft: { v: 1, sections: [] } }, pg];
   const at = `pages[${pages.length - 1}]`;
@@ -213,7 +222,7 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
     const csrf = await csrfFor(env.SITES_SECRET, token);
     const html = EDITOR_HTML.replace("__CSRF__", csrf);
     return new Response(req.method === "HEAD" ? null : html, {
-      headers: hdrs({ "content-type": "text/html; charset=utf-8", ...PRIVATE, "Content-Security-Policy": EDITOR_CSP }),
+      headers: hdrs({ "content-type": "text/html; charset=utf-8", ...PRIVATE, "Content-Security-Policy": editorCsp(host.split(".")[0], env.ROOT_DOMAIN) }),
     });
   }
   if (path === `/_editor/assets/editor.js`) return new Response(EDITOR_JS, { headers: assetHeaders("text/javascript; charset=utf-8") });
@@ -276,7 +285,7 @@ const JWT_FN: Record<string, (org: string, a: Record<string, unknown>) => [strin
 };
 
 /** Actions served by SQL `site_editor_more` for an editor session (same session checks as site_editor_call). */
-const MORE_ACTIONS = new Set(["consent_list", "consent_add"]);
+const MORE_ACTIONS = new Set(["consent_list", "consent_add", "block_list", "block_save", "block_delete", "library_list", "media_update", "code_check", "storage_usage"]);
 
 async function call<T>(env: EditorEnv, host: string, c: Caller, action: string, args: Record<string, unknown>): Promise<T> {
   if (c.kind === "session") {
@@ -367,6 +376,7 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
     }
     if (!req.headers.get("authorization") && !readCookie(req.headers.get("cookie"))) throw new Refusal(401, "unauthorized");
     const readBody = m === "POST" || m === "PUT";
+    // (PATCH /_admin/media/<file> reads its own small body below.)
     const b = readBody ? await body(req, 220_000) : {};
     const orgId = typeof b.org_id === "string" ? b.org_id : org;
     const c = await caller(req, env, host, orgId && isUuid(orgId) ? orgId : null);
@@ -390,6 +400,46 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
       return jsonRes(r.status >= 200 && r.status < 600 ? r.status : 502, data && typeof data === "object" ? data : { code: "server_error" });
     }
     if (path === "/_admin/consents" && m === "GET") return jsonRes(200, await call(env, host, c, "consent_list", {}), cors);
+    // Spec 025 (editor session): saved blocks, the section library, media details, storage, custom code preview.
+    if (path.startsWith("/_admin/blocks") || path === "/_admin/library" || path === "/_admin/storage" || path === "/_admin/code-preview" ||
+      (path.startsWith("/_admin/media/") && m === "PATCH")) {
+      if (c.kind !== "session") throw new Refusal(401, "unauthorized");
+      if (path === "/_admin/library" && m === "GET") return jsonRes(200, await call(env, host, c, "library_list", {}));
+      if (path === "/_admin/storage" && m === "GET") return jsonRes(200, await call(env, host, c, "storage_usage", {}));
+      if (path === "/_admin/blocks" && m === "GET") return jsonRes(200, await call(env, host, c, "block_list", {}));
+      if (path === "/_admin/blocks" && m === "POST") {
+        const kind = b.kind === "row" ? "row" : b.kind === "section" ? "section" : null;
+        if (!kind || typeof b.name !== "string" || (b.id !== undefined && !isUuid(b.id))) throw new Refusal(400, "invalid_value");
+        // The block is checked as a page that holds it (the same validateSite as every draft).
+        const sec = kind === "section" ? b.node : { id: "blk0wrap", type: "section", children: [b.node] };
+        const errs = checkPage({ schema: 2, sections: [sec] }, {}, "page");
+        if (errs.length) invalid(errs);
+        return jsonRes(200, await call(env, host, c, "block_save", { id: b.id ?? null, name: b.name, kind, node: b.node }));
+      }
+      const blockId = /^\/_admin\/blocks\/([0-9a-f-]{36})$/.exec(path)?.[1];
+      if (blockId && m === "DELETE") return jsonRes(200, await call(env, host, c, "block_delete", { id: blockId }));
+      const mediaFile = /^\/_admin\/media\/([0-9a-f]{32}\.(?:webp|jpg|png))$/.exec(path)?.[1];
+      if (mediaFile && m === "PATCH") {
+        const pb = await body(req, 4096);
+        return jsonRes(200, await call(env, host, c, "media_update", { file: mediaFile, alt: pb.alt ?? {}, fx: pb.fx ?? 50, fy: pb.fy ?? 50, folder: pb.folder ?? "" }));
+      }
+      if (path === "/_admin/code-preview" && m === "POST") {
+        // Live preview of custom code on the site's code origin (1 hour), for members who may save it.
+        const props = { html: b.html, css: b.css, js: b.js };
+        if (!["html", "css", "js"].every((k) => (props as Record<string, unknown>)[k] === undefined || typeof (props as Record<string, unknown>)[k] === "string")) {
+          throw new Refusal(400, "invalid_value");
+        }
+        if (codeBytes(props) > CODE_MAX_BYTES) throw new Refusal(413, "too_large");
+        await call(env, host, c, "code_check", {});
+        const token = newHex(16);
+        const file = `p-${newHex(4)}.html`;
+        await env.SITES.put(`previews/${token}/_code/${file}`, codeDoc(props), {
+          httpMetadata: { contentType: "text/html; charset=utf-8" }, customMetadata: { slug: label },
+        });
+        return jsonRes(200, { url: `${codeOrigin(label, env.ROOT_DOMAIN)}/_preview/${token}/${file}`, expires_in: 3600 });
+      }
+      throw new Refusal(404, "not_found");
+    }
     if (path === "/_admin/consents" && m === "POST") {
       const str = (v: unknown, n: number) => typeof v === "string" && v.length > 0 && v.length <= n;
       if (!str(b.kind, 20) || !str(b.subject_label, 40) || !str(b.what, 200) || !str(b.how, 20)) throw new Refusal(400, "invalid_value");
@@ -538,7 +588,8 @@ export async function editorRoutes(req: Request, env: EditorEnv, host: string, l
   }
   if (path === "/_admin/editor-session/end" || path === "/_admin/pages" || path.startsWith("/_admin/pages/") ||
     path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents" ||
-    path === "/_admin/ai" || path === "/_admin/ai/quota") {
+    path === "/_admin/ai" || path === "/_admin/ai/quota" || path.startsWith("/_admin/blocks") || path === "/_admin/library" ||
+    path === "/_admin/storage" || path === "/_admin/code-preview") {
     return adminApi(req, env, host, label, path);
   }
   return null;

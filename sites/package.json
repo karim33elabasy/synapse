@@ -11,7 +11,7 @@
     "build": "node editor/build.mjs",
     "dev:editor": "node editor/dev.ts",
     "test": "deno test --no-check --allow-read test/",
-    "test:worker": "node --test worker/guards.test.ts worker/editor.test.ts worker/us6.test.ts",
+    "test:worker": "node --test worker/guards.test.ts worker/editor.test.ts worker/us6.test.ts worker/v2.test.ts",
     "deploy": "npm run build && cd worker && wrangler deploy"
   },
   "devDependencies": {

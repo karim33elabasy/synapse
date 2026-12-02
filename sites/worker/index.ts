@@ -6,14 +6,17 @@
 // touching KV or R2. A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
 // once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
 
-import { CONTENT_TYPES, CSP, cspFor, errorDetail, InvalidSiteError, META_PIXEL_ID, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteError, META_PIXEL_ID, pageCsp, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
   BOOK_MAX_BYTES,
   BOT,
   checkBook,
   checkForm,
+  codeLabel,
+  codePath,
   crossSite,
+  FONT_FILE,
   FORM_MAX_BYTES,
   fileFor,
   isUuid,
@@ -293,16 +296,27 @@ async function fromStore(
   cacheKey: string,
   key: string,
   status: number,
-): Promise<{ body: ReadableStream | null; type: string; status: number; hit: boolean } | null> {
+): Promise<{ body: ReadableStream | null; type: string; status: number; hit: boolean; frames: string[] } | null> {
   const req = new Request(cacheKey);
   const hit = await caches.default.match(req);
-  if (hit) return { body: hit.body, type: hit.headers.get("content-type") ?? CONTENT_TYPES.txt, status, hit: true };
+  if (hit) {
+    return { body: hit.body, type: hit.headers.get("content-type") ?? CONTENT_TYPES.txt, status, hit: true, frames: framesOf(hit.headers.get("x-syn-frames")) };
+  }
   const obj = await env.SITES.get(key);
   if (!obj) return null;
   const type = obj.httpMetadata?.contentType ?? CONTENT_TYPES.txt;
+  const frames = framesOf(obj.customMetadata?.frames);
   const [a, b] = obj.body.tee();
-  ctx.waitUntil(caches.default.put(req, new Response(b, { headers: { "content-type": type, "cache-control": EDGE_TTL } })));
-  return { body: a, type, status, hit: false };
+  ctx.waitUntil(caches.default.put(req, new Response(b, {
+    headers: { "content-type": type, "cache-control": EDGE_TTL, ...(frames.length ? { "x-syn-frames": frames.join(",") } : {}) },
+  })));
+  return { body: a, type, status, hit: false, frames };
+}
+
+/** Spec 025: allow-listed frame keys of a page (R2 metadata written at publish); anything else is dropped. */
+const FRAME_KEYS = ["youtube", "vimeo", "gmaps", "code"];
+function framesOf(v: string | null | undefined): string[] {
+  return typeof v === "string" ? v.split(",").filter((k) => FRAME_KEYS.includes(k)) : [];
 }
 
 async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {
@@ -343,7 +357,11 @@ async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: 
     "x-sites-cache": out.hit ? "hit" : "miss",
   };
   // US6: Meta's hosts join the policy only on a site whose pixel is in force (and only for pages; px.js is ours).
-  if (isHtml && p.px && META_PIXEL_ID.test(p.px)) extra["Content-Security-Policy"] = cspFor(CSP, true);
+  // Spec 025: the allow-listed frame hosts the page's embeds use, and the site's own code origin for custom code.
+  if (isHtml) {
+    const px = !!(p.px && META_PIXEL_ID.test(p.px));
+    if (px || out.frames.length) extra["Content-Security-Policy"] = pageCsp(CSP, out.frames, px, codeOrigin(label, env.ROOT_DOMAIN));
+  }
   if (split) {
     extra["cache-control"] = "private, max-age=0, no-transform";
     extra["vary"] = "Cookie";
@@ -396,16 +414,20 @@ async function servePreview(env: Env, label: string, rest: string): Promise<Resp
   if ((await readPointer(env, label))?.state === "taken_down") return notFound();
   if (!m[2]) return new Response(null, { status: 301, headers: headers({ location: `/_preview/${m[1]}/` }) });
   const f = fileFor(m[2]);
-  if (!f || f.redirect) return notFound();
+  // Custom code documents are served by the code origin only, never on the site's own origin (spec 025).
+  if (!f || f.redirect || f.file.startsWith("_code/")) return notFound();
   const obj = await env.SITES.get(`previews/${m[1]}/${f.file}`);
   if (!obj || obj.customMetadata?.slug !== label || Date.now() - obj.uploaded.getTime() > PREVIEW_TTL_MS) {
     return notFound();
   }
+  const type = obj.httpMetadata?.contentType ?? CONTENT_TYPES.txt;
+  const frames = framesOf(obj.customMetadata?.frames);
   return new Response(obj.body, {
     headers: headers({
-      "content-type": obj.httpMetadata?.contentType ?? CONTENT_TYPES.txt,
+      "content-type": type,
       "cache-control": "no-store",
       "X-Robots-Tag": "noindex",
+      ...(type.startsWith("text/html") && frames.length ? { "Content-Security-Policy": pageCsp(CSP, frames, false, codeOrigin(label, env.ROOT_DOMAIN)) } : {}),
     }),
   });
 }
@@ -602,8 +624,14 @@ const ADMIN_ERRORS: Record<string, number> = {
 };
 
 class AdminError extends Error {
-  constructor(public status: number, public code: string, public extra: Record<string, unknown> = {}) {
+  status: number;
+  code: string;
+  extra: Record<string, unknown>;
+  constructor(status: number, code: string, extra: Record<string, unknown> = {}) {
     super(code);
+    this.status = status;
+    this.code = code;
+    this.extra = extra;
   }
 }
 
@@ -677,9 +705,10 @@ async function consentCheck(env: Env, jwt: string, org: string): Promise<void> {
   throw new AdminError(422, "consent_missing", { items: gaps, detail });
 }
 
-function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}) {
+function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}, codeBase?: string) {
   try {
     return render(b.site, b.pages, b.data, {
+      codeBase,
       pixel: typeof x.pixel === "string" ? { meta: x.pixel, event: x.event } : null,
       variants: x.variants && typeof x.variants === "object" ? x.variants : {},
       languages: b.languages,
@@ -698,11 +727,12 @@ function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}) {
   }
 }
 
-async function putAll(env: Env, prefix: string, files: { path: string; type: string; body: string }[], meta?: Record<string, string>) {
+async function putAll(env: Env, prefix: string, files: { path: string; type: string; body: string; frames?: string[] }[], meta?: Record<string, string>) {
   for (let i = 0; i < files.length; i += 10) {
-    await Promise.all(files.slice(i, i + 10).map((f) =>
-      env.SITES.put(prefix + f.path, f.body, { httpMetadata: { contentType: f.type }, customMetadata: meta })
-    ));
+    await Promise.all(files.slice(i, i + 10).map((f) => {
+      const m = { ...(meta ?? {}), ...(f.frames?.length ? { frames: f.frames.join(",") } : {}) };
+      return env.SITES.put(prefix + f.path, f.body, { httpMetadata: { contentType: f.type }, customMetadata: Object.keys(m).length ? m : undefined });
+    }));
   }
 }
 
@@ -746,8 +776,9 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
 
     if (path === "/_admin/preview") {
       const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: true });
-      const files = renderBegin(env, b, true, await extrasFor(env, jwt, org));
       const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, "0")).join("");
+      const root = b.site.root_domain || env.ROOT_DOMAIN;
+      const files = renderBegin(env, b, true, await extrasFor(env, jwt, org), `${codeOrigin(b.site.subdomain, root)}/_preview/${token}/`);
       await putAll(env, `previews/${token}/`, files, { slug: b.site.subdomain });
       return json(200, { url: `${siteUrl(env, b.site.subdomain)}_preview/${token}/`, expires_in: 3600 }, cors);
     }
@@ -756,7 +787,8 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
       // T040: testimonials and before / after items need a consent (SEC-022); the answer names each item.
       await consentCheck(env, jwt, org);
       const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: false });
-      const files = renderBegin(env, b, false, await extrasFor(env, jwt, org));
+      const root = b.site.root_domain || env.ROOT_DOMAIN;
+      const files = renderBegin(env, b, false, await extrasFor(env, jwt, org), `${codeOrigin(b.site.subdomain, root)}/${b.number}/`);
       const prefix = `sites/${b.site.subdomain}/${b.number}/`;
       // Two publishes started together get the same number: the second one stops here instead of mixing files.
       const busy = await env.SITES.head(prefix + "index.html");
@@ -800,11 +832,57 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
   }
 }
 
+// ------------------------------------------------------------------------------------------------ code origin (spec 025)
+/**
+ * `https://<label>--code.<root>/<version>/<file>` (live version only) and `/_preview/<token>/<file>`: the custom code
+ * documents of a site, on an origin that is not the site's (no cookies, no access to the site's pages: the page frames
+ * them with a sandbox without allow-same-origin). Same rules as pages: nothing for a site that is taken down or not
+ * live, only the live version, previews for an hour. Headers: code.ts `codeHeaders` (own CSP with sandbox, framed only
+ * by the clinic's site, noindex, no referrer).
+ */
+async function serveCode(req: Request, env: Env, ctx: Ctx, label: string, path: string): Promise<Response> {
+  if (req.method !== "GET" && req.method !== "HEAD") return notFound();
+  const cp = codePath(path);
+  if (!cp) return notFound();
+  const p = await readPointer(env, label);
+  if (!p || p.state === "taken_down") return notFound();
+  const site = `https://${label}.${env.ROOT_DOMAIN}`;
+  const h = (cache: string) => {
+    const x = new Headers(codeHeaders(site));
+    x.set("Strict-Transport-Security", "max-age=31536000");
+    x.set("cache-control", cache);
+    return x;
+  };
+  if ("version" in cp) {
+    if (p.state !== "live" || p.v !== cp.version) return notFound();
+    const out = await fromStore(env, ctx, `https://${label}--code.${env.ROOT_DOMAIN}/__v${cp.version}/${cp.file}`,
+      `sites/${label}/${cp.version}/_code/${cp.file}`, 200);
+    if (!out) return notFound();
+    return new Response(req.method === "HEAD" ? null : out.body, { headers: h("public, max-age=60, s-maxage=86400, no-transform") });
+  }
+  const obj = await env.SITES.get(`previews/${cp.token}/_code/${cp.file}`);
+  if (!obj || obj.customMetadata?.slug !== label || Date.now() - obj.uploaded.getTime() > PREVIEW_TTL_MS) return notFound();
+  return new Response(req.method === "HEAD" ? null : obj.body, { headers: h("no-store, no-transform") });
+}
+
+/** `/_fonts/<file>`: the self-hosted fonts of the catalogue (R2 `fonts/<file>`), immutable, same origin. */
+async function serveFont(req: Request, env: Env, ctx: Ctx, host: string, path: string): Promise<Response> {
+  const m = FONT_FILE.exec(path);
+  if (!m || (req.method !== "GET" && req.method !== "HEAD")) return notFound();
+  const out = await fromStore(env, ctx, `https://${host}/__fonts/${m[1]}`, `fonts/${m[1]}`, 200);
+  if (!out) return notFound();
+  return new Response(req.method === "HEAD" ? null : out.body, {
+    headers: headers({ "content-type": "font/woff2", "cache-control": "public, max-age=31536000, immutable", "Cross-Origin-Resource-Policy": "same-origin" }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ entry
 export default {
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(req.url);
     const host = url.hostname.toLowerCase();
+    const code = codeLabel(host, env.ROOT_DOMAIN);
+    if (code) return await serveCode(req, env, ctx, code, url.pathname).catch(() => notFound());
     const label = siteLabel(host, env.ROOT_DOMAIN);
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;
@@ -829,7 +907,8 @@ export default {
         const q = qrRoute(path);
         return q ? await serveQr(req, env, ctx, host, label, q) : notFound();
       }
-      if (path.startsWith("/_")) return notFound();
+      if (path.startsWith("/_fonts/")) return await serveFont(req, env, ctx, host, path);
+      if (path.startsWith("/_")) return notFound(); // `/_code/…` included: custom code is served by the code origin only
       if (req.method !== "GET" && req.method !== "HEAD") return notFound();
       return await serveSite(req, env, ctx, host, label, path);
     } catch {

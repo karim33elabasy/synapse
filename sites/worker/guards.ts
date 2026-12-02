@@ -22,6 +22,30 @@ export function siteLabel(host: string, root: string): string | null {
   return label;
 }
 
+/**
+ * `<label>--code.<root>` → the site label whose custom code this host serves (spec 025), else null. A clinic's own
+ * label can never end in `--code` (no `--` in subdomains), so the code origin never collides with a site.
+ */
+export function codeLabel(host: string, root: string): string | null {
+  const h = host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "");
+  const suffix = "--code." + root.toLowerCase();
+  if (!h.endsWith(suffix)) return null;
+  const label = h.slice(0, -suffix.length);
+  if (!LABEL.test(label) || label.includes("--") || RESERVED.has(label)) return null;
+  return label;
+}
+
+/** A code origin path: `/<version>/<file>` or `/_preview/<token>/<file>` (file = `<page>-<node>.html`). */
+export function codePath(path: string): { version: number; file: string } | { token: string; file: string } | null {
+  const v = /^\/([1-9][0-9]{0,6})\/((?:index|[a-z0-9-]{1,40})-[a-z0-9]{1,12}\.html)$/.exec(path);
+  if (v) return { version: Number(v[1]), file: v[2] };
+  const p = /^\/_preview\/([0-9a-f]{32})\/((?:index|[a-z0-9-]{1,40}|p)-[a-z0-9]{1,12}\.html)$/.exec(path);
+  return p ? { token: p[1], file: p[2] } : null;
+}
+
+/** A self-hosted font file of the catalogue (`/_fonts/<name>-<subset>-<weight>-normal.woff2`). */
+export const FONT_FILE = /^\/_fonts\/([a-z0-9-]{3,40}-(?:arabic|latin)-[47]00-normal\.woff2)$/;
+
 /** A path inside a site: only safe characters, no `..`, no double slashes. */
 const SAFE_PATH = /^\/(?:[a-z0-9._-]+\/)*[a-z0-9._-]*$/;
 
