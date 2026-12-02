@@ -9,8 +9,9 @@ import { bookBtns, col, d, el, eyebrow, h, head, lead, p, row, sec, T } from "./
 import type { Item } from "./dsl.ts";
 
 const GRAD = (from: string, to: string, angle = 135) => ({ grad: { from, to, angle } });
-const card = (icon: string, ar: [string, string], en: [string, string], style?: Parameters<typeof col>[1]) =>
-  el("card", { icon, title: T(ar[0], en[0]), text: T(ar[1], en[1]) }, style);
+/** A card with an icon: title and text as [Arabic, English]. */
+const card = (icon: string, title: [string, string], text: [string, string], style?: Parameters<typeof col>[1]) =>
+  el("card", { icon, title: T(title[0], title[1]), text: T(text[0], text[1]) }, style);
 const check = (...items: [string, string][]) => el("list", { icon: "check", items: items.map(([a, e]) => ({ text: T(a, e) })) });
 const pic = (ratio = "4:3") => el("image", { decorative: true, ratio, fit: "cover" }, d({ r: "xl", sh: "lg" }));
 const stars = (n = 5) => row("1", [col(Array.from({ length: n }, () => el("icon", { name: "star", size: 22 })), d({ align: "center", gap: 1 }))], d({ gap: 0 }));
