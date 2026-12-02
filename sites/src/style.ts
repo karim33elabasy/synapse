@@ -201,7 +201,10 @@ export class Sheet {
   readonly styled = new Set<string>();
 
   /** `sizes`: the site's picture sizes (T303), for background `image-set()` per breakpoint. */
-  constructor(private sizes?: MediaSizes) {}
+  private sizes?: MediaSizes;
+  constructor(sizes?: MediaSizes) {
+    this.sizes = sizes;
+  }
 
   private push(bp: Bp, sel: string, o: Out): void {
     const out = bp === "desktop" ? this.base : this.media[bp];
