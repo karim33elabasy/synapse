@@ -219,7 +219,7 @@ export const PAGE_SETTINGS: Record<string, Field2> = {
 
 /** Limits (contracts/builder-v2.md). */
 export const LIMITS = {
-  sections: 40,
+  sections: 60,
   rowsPerSection: 12,
   itemsPerColumn: 30,
   nodesPerPage: 800,

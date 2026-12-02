@@ -335,6 +335,9 @@ const head2 = (r: R, title: unknown, intro: unknown, fallback = "") => {
   return `<div class="head">${t ? `<h2>${t}</h2>` : ""}${i ? `<div class="intro"><p>${escHtml(i)}</p></div>` : ""}</div>`;
 };
 
+/** Editor canvas only: which prop (path) an element's text comes from, for inline editing of cards, lists, FAQ, tabs. */
+const ef = (r: R, path: string) => (r.sh.opts.editor ? ` data-ed-f="${path}"` : "");
+
 // ------------------------------------------------------------------------------------------------ elements
 type El = (r: R, n: Node, eager: boolean) => string | null;
 const P = (n: Node) => (n.props ?? {}) as Record<string, unknown>;
@@ -395,11 +398,11 @@ const ELEMENTS: Record<string, El> = {
   spacer: (r, n) => `<div class="${classes(r, n, "e e-spacer")}" aria-hidden="true"></div>`,
   list: (r, n) => {
     const p = P(n);
-    const items = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it) => textHtml(r.c, it?.text)).filter(Boolean);
+    const items = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it, i) => ({ t: textHtml(r.c, it?.text), i })).filter((x) => x.t);
     if (!items.length) return null;
     const ol = p.ordered === true;
     const ic = ol ? "" : icon(typeof p.icon === "string" ? p.icon : "check");
-    return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((t) => `<li>${ic}<span>${t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
+    return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((x) => `<li>${ic}<span${ef(r, `items.${x.i}.text`)}>${x.t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
   },
   quote: (r, n) => {
     const t = txt(r.c, P(n).text);
@@ -443,18 +446,19 @@ const ELEMENTS: Record<string, El> = {
     const rows = items.map((it, i) => {
       const q = textHtml(r.c, it?.title);
       const a = richOut(r, it?.body);
-      return q && a ? `<details class="qa"${i === 0 && P(n).first_open === true ? " open" : ""}><summary>${q}</summary><div class="ans">${a}</div></details>` : "";
+      return q && a ? `<details class="qa"${i === 0 && P(n).first_open === true ? " open" : ""}><summary${ef(r, `items.${i}.title`)}>${q}</summary><div class="ans"${ef(r, `items.${i}.body`)}>${a}</div></details>` : "";
     }).join("");
     return rows ? `<div class="${classes(r, n, "e e-accordion")}">${rows}</div>` : null;
   },
   tabs: (r, n) => {
     const items = (Array.isArray(P(n).items) ? P(n).items as Record<string, unknown>[] : [])
-      .map((it) => ({ l: txt(r.c, it?.label), b: richOut(r, it?.body) })).filter((x) => x.l && x.b);
+      .map((it, i) => ({ l: txt(r.c, it?.label), b: richOut(r, it?.body), i })).filter((x) => x.l && x.b);
     if (!items.length) return null;
     const tid = (i: number) => `t-${n.id}-${i}`;
     return `<div class="${classes(r, n, "e e-tabs")}"><div class="tl" role="tablist">${
-      items.map((x, i) => `<button type="button" role="tab" id="${tid(i)}b" aria-controls="${tid(i)}" aria-selected="${i === 0}">${escHtml(x.l)}</button>`).join("")
-    }</div>${items.map((x, i) => `<div class="tp" role="tabpanel" id="${tid(i)}" aria-labelledby="${tid(i)}b"><h3>${escHtml(x.l)}</h3>${x.b}</div>`).join("")}</div>`;
+      items.map((x, i) => `<button type="button" role="tab" id="${tid(i)}b" aria-controls="${tid(i)}" aria-selected="${i === 0}"${ef(r, `items.${x.i}.label`)}>${escHtml(x.l)}</button>`).join("")
+    }</div>${items.map((x, i) => `<div class="tp" role="tabpanel" id="${tid(i)}" aria-labelledby="${tid(i)}b"><h3${ef(r, `items.${x.i}.label`)}>${escHtml(x.l)}</h3>${
+      r.sh.opts.editor ? `<div${ef(r, `items.${x.i}.body`)}>${x.b}</div>` : x.b}</div>`).join("")}</div>`;
   },
   card: (r, n, eager) => {
     const p = P(n);
@@ -465,8 +469,8 @@ const ELEMENTS: Record<string, El> = {
     const to = p.link !== undefined ? linkOf(r, p.link) : null;
     const cta = txt(r.c, p.cta);
     const ic = !src && typeof p.icon === "string" && icon(p.icon) ? `<span class="ib">${icon(p.icon)}</span>` : "";
-    return `<article class="${classes(r, n, "e e-card")}">${src ? imgTag(r, src, txt(r.c, p.alt), 800, 500, eager) : ""}<div class="cb">${ic}${t ? `<h3>${t}</h3>` : ""}${
-      body ? `<div class="e-text">${body}</div>` : ""
+    return `<article class="${classes(r, n, "e e-card")}">${src ? imgTag(r, src, txt(r.c, p.alt), 800, 500, eager) : ""}<div class="cb">${ic}${t ? `<h3${ef(r, "title")}>${t}</h3>` : ""}${
+      body ? `<div class="e-text"${ef(r, "text")}>${body}</div>` : ""
     }${to && cta ? `<a class="more" href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${escHtml(cta)}${icon("arrow", "ic flip")}</a>` : ""}</div></article>`;
   },
   logos: (r, n) => {

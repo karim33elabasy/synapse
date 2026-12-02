@@ -57,7 +57,7 @@ Deno.test("media crop: rotation swaps sides; crops stay inside the picture; aspe
 });
 
 // ------------------------------------------------------------------------------------------------ image sizes (T303)
-import { render } from "../src/index.ts";
+import { editorCanvas, render } from "../src/index.ts";
 import { bgImageSet, sizesAttr, srcsetOf } from "../src/sizes.ts";
 import { imageWeight, mediaSizes } from "../editor/src/medialib.ts";
 
@@ -157,4 +157,60 @@ Deno.test("library SQL (20270403010100) is in sync with the designs", async () =
   const { generatedSqlC } = await import("../build_sql.ts");
   const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270403010100_builder_v2_c_library.sql", import.meta.url));
   assert(mig.trimEnd().endsWith(generatedSqlC().trimEnd()), "regenerate: deno run --allow-read build_sql.ts c");
+});
+
+// ------------------------------------------------------------------------------------------------ inline parts
+import { getPath, setPath } from "../editor/src/paths.ts";
+
+Deno.test("inline parts: prop paths read and write one text of a list item without touching the others", () => {
+  const items = [{ title: { ar: "أ" }, body: { ar: "١" } }, { title: { ar: "ب" }, body: { ar: "٢" } }];
+  assertEquals(getPath({ items }, "items.1.title"), { ar: "ب" });
+  const next = setPath(items, ["1", "title"], { ar: "ب٢", en: "B" }) as typeof items;
+  assertEquals(next[1], { title: { ar: "ب٢", en: "B" }, body: { ar: "٢" } });
+  assert(next[0] === items[0], "untouched items are shared");
+  assertEquals(items[1].title, { ar: "ب" }, "the original is not changed");
+  assertEquals((setPath(items, ["0", "body"], undefined) as typeof items)[0], { title: { ar: "أ" } });
+});
+
+Deno.test("inline parts: the editor canvas marks card / list / FAQ / tabs texts; the published page does not", () => {
+  const sec = { id: "s1", type: "section", children: [{ id: "r1", type: "row", props: { layout: "1" }, children: [{ id: "c1", type: "column", children: [
+    { id: "k1", type: "card", props: { title: { ar: "عنوان" }, text: { ar: "نص" } } },
+    { id: "l1", type: "list", props: { items: [{ text: { ar: "" } }, { text: { ar: "بند" } }] } },
+    { id: "a1", type: "accordion", props: { items: [{ title: { ar: "س" }, body: { ar: "ج" } }] } },
+    { id: "t1", type: "tabs", props: { items: [{ label: { ar: "تاب" }, body: { ar: "محتوى" } }] } },
+  ] }] }] };
+  const site = { subdomain: "parts", default_lang: "ar", extra_langs: [] };
+  const pages = [{ slug: "", kind: "home", title: {}, draft: { schema: 2, sections: [sec] } }] as never;
+  const c = editorCanvas(site, pages, { clinic: { name: { ar: "ع" } } } as never, "", "ar");
+  const html = c.sections.map((x) => x.html).join("");
+  for (const f of ["title", "text", "items.1.text", "items.0.title", "items.0.body", "items.0.label"]) assert(html.includes(`data-ed-f="${f}"`), f);
+  assert(!html.includes('data-ed-f="items.0.text"'), "an empty list item has no part");
+  const pub = render(site, pages, { clinic: { name: { ar: "ع" } } } as never).find((f) => f.path === "index.html")!.body;
+  assert(!pub.includes("data-ed-f"));
+});
+
+// ------------------------------------------------------------------------------------------------ sections cap
+import { LIMITS } from "../src/index.ts";
+import { reMint as reMintTree } from "../editor/src/tree.ts";
+import { DATA as ELMAGD } from "./fixtures/elmagd.ts";
+
+Deno.test("sections cap: 60 library sections are a valid page, render fast and stay under the 200 KB budget", () => {
+  assertEquals(LIMITS.sections, 60);
+  const lib = LIBRARY_ALL.filter((e) => !["header", "footer", "advanced"].includes(e.category));
+  const used = new Set<string>();
+  const sections = Array.from({ length: 60 }, (_, i) => {
+    const s = reMintTree(lib[i % lib.length].section, used);
+    if (s.props) delete (s.props as Record<string, unknown>).anchor;
+    return s;
+  });
+  const pages = [{ slug: "", kind: "home", title: {}, draft: { schema: 2, sections } }] as never;
+  const site = { subdomain: "capcheck", default_lang: "ar", extra_langs: ["en"] };
+  const t0 = performance.now();
+  editorCanvas(site, pages, ELMAGD, "", "ar");
+  assert(performance.now() - t0 < 500, "canvas render of 60 sections");
+  const files = render(site, pages, ELMAGD);
+  const bytes = new TextEncoder().encode(files.find((f) => f.path === "index.html")!.body).length + new TextEncoder().encode(files.find((f) => f.path === "assets/pg.css")!.body).length;
+  assert(bytes < LIMITS.pageBytes, `${bytes} bytes`);
+  const bad = { schema: 2, sections: [...sections, ...sections.slice(0, 1).map((s) => reMintTree(s, used))] };
+  assert(!validateSite(site, [{ slug: "", kind: "home", title: {}, draft: bad }] as never).ok, "61 sections are refused");
 });

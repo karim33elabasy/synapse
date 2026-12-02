@@ -18,7 +18,7 @@ import { fill, valueLabel } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { currentPage, edit, forestOf, getState, homePage, select, setState, useStore, useT } from "./state.ts";
 import { effective, find, kindOf, mintId, forestIds, sourceOf } from "./tree.ts";
-import { canvasBp, nodeName, typeLabel, INLINE_TYPES } from "./util.ts";
+import { canvasBp, nodeName, rovingKeys, typeLabel, INLINE_TYPES } from "./util.ts";
 
 type Tab = "content" | "style" | "advanced";
 
@@ -65,12 +65,17 @@ export function Inspector() {
         ))}
       </nav>
       {r.where !== "sections" ? <p className="ed-note g"><Icon n="info" size={14} />{r.where === "header" ? t.globalHeader : t.globalFooter}</p> : null}
-      <div className="ed-tabs" role="tablist">
+      <div className="ed-tabs" role="tablist" aria-label={t.settings} onKeyDown={(e) => {
+        rovingKeys(e);
+        const k = (e.target as HTMLElement).dataset.tab as Tab | undefined;
+        if (k && ["ArrowLeft", "ArrowRight", "Home", "End"].includes(e.key)) setTab(((document.activeElement as HTMLElement)?.dataset.tab as Tab) ?? k);
+      }}>
         {(["content", "style", "advanced"] as Tab[]).map((k) => (
-          <button type="button" role="tab" key={k} aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t[k]}</button>
+          <button type="button" role="tab" key={k} id={`ed-tab-${k}`} data-tab={k} aria-controls="ed-insp-body" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1}
+            className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{t[k]}</button>
         ))}
       </div>
-      <div className="ed-insp-body">
+      <div className="ed-insp-body" id="ed-insp-body" role="tabpanel" aria-labelledby={`ed-tab-${tab}`}>
         {errs.length ? (
           <div className="ed-errbox" role="alert">{errs.map((e, i) => <p key={i}><Icon n="warn" size={14} />{t.errCodes[e.code] ?? e.code} <code>{e.path.split(".").slice(-1)[0]}</code></p>)}</div>
         ) : null}

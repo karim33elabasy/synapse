@@ -24,6 +24,7 @@ import { i18nText, isTyping } from "./util.ts";
 const MediaDialog = lazy(() => import("./MediaDialog.tsx"));
 const AiDialog = lazy(() => import("./ai.tsx"));
 const HistoryDialog = lazy(() => import("./History.tsx"));
+const HelpDialog = lazy(() => import("./Help.tsx"));
 
 function SaveNote() {
   const t = useT();
@@ -108,6 +109,7 @@ function TopBar() {
         ) : null}
         <SaveNote />
         <button type="button" className="ed-iconbtn" title={tc.history} aria-label={tc.history} onClick={() => setState({ dialog: "history" })}><Icon n="history" size={17} /></button>
+        <button type="button" className="ed-iconbtn" title={`${tc.help} (?)`} aria-label={tc.help} onClick={() => setState({ dialog: "help" })}><Icon n="help" size={17} /></button>
         <button type="button" className="ed-btn ghost" onClick={() => setState({ dialog: "preview" })}><Icon n="eye" size={16} />{t.preview}</button>
         <button type="button" className="ed-btn publish" onClick={publish}>{pub ?? t.publish}</button>
         <button type="button" className="ed-iconbtn" title={t.uiLang} aria-label={t.uiLang} onClick={() => setState({ ui: s.ui === "ar" ? "en" : "ar" })}>{s.ui === "ar" ? "EN" : "ع"}</button>
@@ -129,6 +131,14 @@ function useShortcuts() {
       if (mod && k === "z" && !e.shiftKey) { e.preventDefault(); undo(); return; }
       if (mod && ((k === "z" && e.shiftKey) || k === "y")) { e.preventDefault(); redo(); return; }
       if (mod && k === "s") { e.preventDefault(); void flush(); return; }
+      // Ctrl+K: the element search of the left panel; "?": help and shortcuts.
+      if (mod && k === "k") {
+        e.preventDefault();
+        setState({ tab: "build", left: "palette" });
+        setTimeout(() => document.querySelector<HTMLInputElement>(".ed-left .ed-search input")?.focus(), 30);
+        return;
+      }
+      if (e.key === "?" && !mod) { e.preventDefault(); setState({ dialog: "help" }); return; }
       if (mod && k === "v") { e.preventDefault(); paste(e.shiftKey); return; }
       if (!s.selected.length) {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); selectRelative("next"); }
@@ -201,6 +211,7 @@ export function App() {
         {dialog === "media" ? <MediaDialog /> : null}
         {dialog === "ai" ? <AiDialog /> : null}
         {dialog === "history" ? <HistoryDialog /> : null}
+        {dialog === "help" ? <HelpDialog /> : null}
       </Suspense>
       {dialog === "preview" ? <Preview /> : null}
       {dialog === "templates" ? <Templates /> : null}

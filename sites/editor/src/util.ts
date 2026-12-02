@@ -78,3 +78,25 @@ export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b
 
 /** Types edited in place on the canvas (double-click). */
 export const INLINE_TYPES = new Set(["heading", "text", "button", "quote", "badge"]);
+/** Elements whose texts are edited in place part by part (the canvas marks each with `data-ed-f="<prop path>"`). */
+export const PART_TYPES = new Set(["card", "list", "accordion", "tabs"]);
+/** Parts that hold rich text (bold, links, lists): the others are one line of plain text. */
+export const RICH_PARTS = /^(text|items\.\d+\.body)$/;
+
+/**
+ * Arrow-key movement between the buttons of a grid / tab list / chip row (one Tab stop for the group, then arrows):
+ * Left / Right follow the reading direction, Up / Down move by a row in a grid, Home / End to the ends.
+ */
+export function rovingKeys(e: { key: string; currentTarget: Element; target: EventTarget | null; preventDefault(): void }, cols = 1): void {
+  const items = [...e.currentTarget.querySelectorAll<HTMLElement>("button:not([disabled]),[role=tab]:not([disabled])")];
+  const i = items.indexOf(e.target as HTMLElement);
+  if (i < 0) return;
+  const rtl = getComputedStyle(e.currentTarget).direction === "rtl";
+  const step: Record<string, number> = {
+    ArrowRight: rtl ? -1 : 1, ArrowLeft: rtl ? 1 : -1, ArrowDown: cols, ArrowUp: -cols, Home: -i, End: items.length - 1 - i,
+  };
+  if (!(e.key in step)) return;
+  const j = Math.max(0, Math.min(items.length - 1, i + step[e.key]));
+  e.preventDefault();
+  items[j].focus();
+}

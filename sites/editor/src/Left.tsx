@@ -17,7 +17,7 @@ import { TC, useTC } from "./i18n_c.ts";
 import { CAT_ORDER, CATS, searchLibrary, VERTICALS } from "./libsearch.ts";
 import { effective, find, flatten, forestIds, insert, kindOf, reMint, ROOT } from "./tree.ts";
 import type { Kind } from "./tree.ts";
-import { canvasBp, nodeName, setLocalName } from "./util.ts";
+import { canvasBp, nodeName, rovingKeys, setLocalName } from "./util.ts";
 
 export function LeftPanel() {
   const view = useStore((s) => s.left);
@@ -97,7 +97,7 @@ function Palette() {
         {groups.map(({ group, tiles }) => (
           <section key={group.key} className="ed-group">
             <h3>{group.label[ui]}</h3>
-            <div className="ed-tiles">
+            <div className="ed-tiles" role="group" aria-label={group.label[ui]} onKeyDown={(e) => rovingKeys(e, 2)}>
               {tiles.map((d) => (
                 <button type="button" key={d.type} className="ed-tile" data-type={d.type} title={d.label[ui]}
                   onPointerDown={(e) => {
@@ -249,7 +249,7 @@ function Library() {
         </select></label>
         <span className="ed-hint small">{list.length}</span>
       </div>
-      <div className="ed-chips" role="tablist" aria-label={tc.purpose}>
+      <div className="ed-chips" role="tablist" aria-label={tc.purpose} onKeyDown={(e) => rovingKeys(e)}>
         <button type="button" role="tab" aria-selected={!cat} className={!cat ? "on" : ""} onClick={() => setCat("")}>{t.all}</button>
         {cats.map((c) => <button type="button" role="tab" aria-selected={cat === c} key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{CATS[c]?.[ui] ?? c}</button>)}
       </div>

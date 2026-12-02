@@ -226,6 +226,53 @@ if (step("history")) {
   console.log("history: ok");
 }
 
+// ------------------------------------------------------------------------------------------------ polish
+if (step("polish")) {
+  await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
+  await page.evaluate(() => window.__synapseEditor.setState({ left: "library", selected: [] }));
+  await page.locator(".ed-left .ed-search input").fill("شهادات");
+  await page.locator(".ed-card", { hasText: "شهادات واعتمادات" }).first().locator(".ed-btn.sm").click();
+  await page.waitForTimeout(600);
+  const card = await page.evaluate(() => {
+    const s = window.__synapseEditor.state();
+    const all = []; const walk = (l) => { for (const n of l) { all.push(n); walk(n.children ?? []); } };
+    walk(s.working[s.pageId].sections);
+    return all.filter((n) => n.type === "card").pop().id;
+  });
+  const h3 = page.frameLocator("iframe.ed-frame").locator(`.i-${card} [data-ed-f="title"]`);
+  await h3.scrollIntoViewIfNeeded();
+  await h3.dblclick();
+  await page.keyboard.press("Control+A");
+  await page.keyboard.type("زمالات دولية");
+  await page.keyboard.press("Enter");
+  await page.waitForTimeout(400);
+  const title = await page.evaluate((id) => {
+    const s = window.__synapseEditor.state();
+    const all = []; const walk = (l) => { for (const n of l) { all.push(n); walk(n.children ?? []); } };
+    walk(s.working[s.pageId].sections);
+    return all.find((n) => n.id === id).props.title.ar;
+  }, card);
+  assert.equal(title, "زمالات دولية", "card title edited in place");
+  await snap("inline-card-title");
+  // Keyboard: Ctrl+K focuses the element search; arrows move between tiles; "?" opens the help.
+  await page.evaluate(() => window.__synapseEditor.setState({ selected: [] }));
+  await page.locator("body").click({ position: { x: 700, y: 30 } }).catch(() => null);
+  await page.keyboard.press("Control+k");
+  await page.waitForTimeout(200);
+  assert.ok(await page.evaluate(() => document.activeElement?.closest(".ed-search") !== null), "Ctrl+K focuses the search");
+  await page.locator(".ed-tile").first().focus();
+  await page.keyboard.press("ArrowDown");
+  assert.ok(await page.evaluate(() => document.activeElement?.classList.contains("ed-tile") && document.activeElement !== document.querySelector(".ed-tile")), "arrows move between tiles");
+  await page.locator(".ed-tile").first().focus();
+  await page.evaluate(() => document.activeElement.blur());
+  await page.keyboard.press("Shift+Slash");
+  await page.waitForSelector(".ed-dialog-card.help");
+  await snap("help-whats-new-shortcuts");
+  await page.keyboard.press("Escape");
+  await saved();
+  console.log("polish: ok");
+}
+
 {
   assert.deepEqual(errors, [], "no page errors");
   await browser.close();

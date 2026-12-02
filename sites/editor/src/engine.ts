@@ -16,7 +16,8 @@ import { htmlToRich, plainOf, richForEdit } from "./richedit.ts";
 import { currentPage, forestOf, getState, homePage, select, setState, T } from "./state.ts";
 import type { Forest, Kind, Target } from "./tree.ts";
 import { effective, find, flatten, kindOf, ROOT } from "./tree.ts";
-import { canvasBp, i18nText, INLINE_TYPES, typeLabel } from "./util.ts";
+import { canvasBp, i18nText, INLINE_TYPES, PART_TYPES, RICH_PARTS, typeLabel } from "./util.ts";
+import { getPath, setPath } from "./paths.ts";
 import { mediaSizes } from "./medialib.ts";
 
 const CANVAS_CSS = `
@@ -416,7 +417,9 @@ class Engine implements DropProvider {
       if (!id) return;
       e.preventDefault();
       const n = find(this.forest, id)?.node;
+      const part = (e.target as Element).closest?.("[data-ed-f]")?.getAttribute("data-ed-f");
       if (n && INLINE_TYPES.has(n.type)) this.startEdit(id);
+      else if (n && PART_TYPES.has(n.type) && part) this.startEdit(id, part);
       else this.onDouble(id);
     });
     doc.addEventListener("contextmenu", (e) => {
@@ -628,15 +631,23 @@ class Engine implements DropProvider {
   }
 
   // ---------------------------------------------------------------------------------------------- inline editing
-  startEdit(id: string): void {
+  /** Edits a node's text in place; `part` is a prop path of a card / list / FAQ / tabs text (`items.2.title`). */
+  startEdit(id: string, part?: string): void {
     if (this.editing) this.endEdit(true);
     const n = find(this.forest, id)?.node;
     const el = this.elOf(id);
     const s = getState();
-    if (!n || !el || !INLINE_TYPES.has(n.type)) return;
+    if (!n || !el || !(INLINE_TYPES.has(n.type) || (part && PART_TYPES.has(n.type)))) return;
     let target: HTMLElement | null = el;
     let field = "text", rich = false, multiline = false;
-    if (n.type === "text") {
+    if (part) {
+      target = el.querySelector<HTMLElement>(`[data-ed-f="${CSS.escape(part)}"]`);
+      field = part;
+      rich = RICH_PARTS.test(part);
+      multiline = rich;
+      // A closed FAQ answer opens while it is edited.
+      target?.closest("details")?.setAttribute("open", "");
+    } else if (n.type === "text") {
       rich = true;
       multiline = true;
     } else if (n.type === "quote") {
@@ -650,7 +661,7 @@ class Engine implements DropProvider {
     }
     if (el.classList.contains("ed-ph")) target = el;
     if (!target) return;
-    const map = (n.props?.[field] ?? {}) as Record<string, string>;
+    const map = (getPath(n.props, field) ?? {}) as Record<string, string>;
     const own = typeof map[s.lang] === "string" ? map[s.lang] : "";
     const def = s.bundle!.site.default_lang;
     if (rich) target.innerHTML = richForEdit(own);
@@ -697,11 +708,13 @@ class Engine implements DropProvider {
     const n = find(forestOf(), e.id)?.node;
     if (!n) return;
     const value = e.rich ? htmlToRich(e.el) : plainOf(e.el.textContent);
-    const map = { ...((n.props?.[e.field] ?? {}) as Record<string, string>) };
+    const map = { ...((getPath(n.props, e.field) ?? {}) as Record<string, string>) };
     if ((map[e.lang] ?? "") === value) return;
     if (value) map[e.lang] = value;
     else delete map[e.lang];
-    setNodeProps(e.id, { [e.field]: Object.keys(map).length ? map : undefined }, `inline:${e.id}`);
+    const next = Object.keys(map).length ? map : undefined;
+    const top = e.field.split(".")[0];
+    setNodeProps(e.id, { [top]: e.field === top ? next : setPath(n.props?.[top], e.field.split(".").slice(1), next) }, `inline:${e.id}:${e.field}`);
   }
 
   endEdit(commit: boolean): void {

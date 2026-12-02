@@ -495,3 +495,11 @@ textarea.ed-input{resize:vertical;line-height:1.55}
 .ed-compare figcaption{display:flex;gap:6px;align-items:center;font-weight:700;font-size:13px}
 .ed-compare-frame{position:relative;overflow:hidden;border:1px solid var(--ed-line);border-radius:10px;background:#fff;display:grid;place-items:center}
 .ed-compare-frame iframe{position:absolute;inset-block-start:0;left:0;border:0;transform-origin:0 0;pointer-events:none}
+.ed-dialog-card.help{width:min(820px,100%)}
+.ed-help-body{display:grid;grid-template-columns:1fr 1fr;gap:20px;overflow:auto}
+.ed-help-body h3{display:flex;gap:6px;align-items:center;margin:0 0 8px;font-size:15px}
+.ed-new{margin:0;padding-inline-start:18px;display:grid;gap:8px;line-height:1.6}
+.ed-kb{border-collapse:collapse;width:100%;font-size:13px}.ed-kb td{padding:5px 4px;border-bottom:1px solid var(--ed-line)}
+kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cbd5e1;border-bottom-width:2px;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.ed-tile:focus-visible,.ed-chips button:focus-visible,.ed-tabs [role=tab]:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+@media (max-width:760px){.ed-help-body{grid-template-columns:1fr}}
