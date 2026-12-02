@@ -92,7 +92,9 @@ abstract final class EditorBridge {
   /// and everything under `/_editor/`. [mainFrame] false (the editor's preview frames) also allows `about:blank`,
   /// `blob:` and `data:`. Everything else opens in the system browser.
   static bool allows(Uri uri, String subdomain, {bool mainFrame = true}) {
-    if (!mainFrame && <String>{'about', 'blob', 'data'}.contains(uri.scheme)) {
+    // Frames inside the editor: the page canvas, the sandboxed custom-code origin, video and map embeds.
+    // They cannot leave their frame, so any https frame is allowed; only the main frame is locked.
+    if (!mainFrame && <String>{'about', 'blob', 'data', 'https'}.contains(uri.scheme)) {
       return true;
     }
     if (uri.scheme != 'https' || uri.host != SitesConfig.host(subdomain)) {
