@@ -184,3 +184,21 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
 - **Tests**: `deno test -A test/` (incl. `phase_c.test.ts`), `npm run test:worker`, pgTAP
   `supabase/tests/025_builder_v2_c.test.sql`, `test/browser/editor_phase_c.mjs <dir>` (start the fixture with
   `THUMBS_DIR=<thumbs dir>` to see stored thumbnails).
+
+## Library refresh (2026-12-02, migration 20270404010100)
+
+- **Designs**: the fifty ready sections were restyled (layout, background, card style, alignment, density) and each has a
+  style family (`clean` / `bold` / `soft`, `FAMILY_OF` in `src/library/index.ts`, column `site_library.family`, filter in
+  the editor). Colours are palette tokens only; new classes `dots`, `grid`, `glow`, `split` (backgrounds drawn from the
+  palette) and `flat`, `raised` (card looks).
+- **Sample pictures** (`src/samples.ts`): abstract SVG illustrations (`samples/build.mjs` → `samples/svg/`,
+  `samples/out/<name>.webp`), uploaded to R2 `platform/samples/<name>.webp` (not in any clinic's quota) and served at
+  `/_lib/samples/<name>.webp`. Valid wherever a `/media/` picture is (`isImagePath`); the canvas marks them «بدّل الصورة
+  دي» and «checks before publish» warns while one is on a page.
+- **Thumbnails**: `test/browser/library_thumbs.mjs <dir>` renders each design at 1200 px in a neutral palette, keeps only
+  the section's box (cut at 1.3 × width with a fade), writes 640 px WebP plus `library-contact-sheet.png`; upload each to
+  `platform/library/<key>.webp`. `site_library_list` adds `?v=<updated_at>` to the address so editors fetch new ones.
+- **Editor**: the library opens wide with a masonry grid (name, purpose, family), a larger live preview on hover / focus
+  in the clinic's own colours, «شوف على الموبايل» (live phone-width previews) and «بألوان عيادتي».
+- **After changing designs**: `deno run --allow-read build_sql.ts refresh` is the body of a new migration (the test keeps
+  `20270404010100` in sync), `node build_schema.mjs` (redeploy `sites-ai`, `platform-admin`), regenerate thumbnails.
