@@ -146,3 +146,16 @@ export const folderOp = (op: "create" | "rename" | "remove", name: string, to = 
 export const moveMedia = (files: string[], folder: string) => api<{ moved: number; folder: string }>("POST", "/_admin/media/move", { files, folder });
 export const deriveMedia = (file: string, from: string) => api<{ file: string; derived_from: string }>("POST", "/_admin/media/derive", { file, from });
 export const codeCheck = () => api<{ ok: boolean }>("GET", "/_admin/code-check");
+
+// Version history (spec 025 T304).
+export interface HistoryList {
+  drafts: { id: string; kind: "auto" | "checkpoint"; name: string | null; at: string; by: string | null; bytes: number }[];
+  versions: { number: number; at: string; by: string | null; live: boolean; has_page: boolean }[];
+  live_version: number | null;
+  state: string;
+}
+export const historyList = (page: string) => api<HistoryList>("GET", `/_admin/history?page=${page}`);
+export const historySave = (page: string, kind: "auto" | "checkpoint", name = "") => api<{ id?: string; skipped?: boolean }>("POST", "/_admin/history", { page, kind, name });
+export const historyGet = (id: string) => api<{ id: string; kind: string; name: string | null; at: string; draft: unknown; title: I18n }>("GET", `/_admin/history/${id}`);
+export const versionPage = (n: number, slug: string) =>
+  api<{ number: number; found: boolean; draft: unknown; title: I18n | null; kind: string | null; header: unknown; footer: unknown }>("GET", `/_admin/versions/${n}?slug=${encodeURIComponent(slug)}`);

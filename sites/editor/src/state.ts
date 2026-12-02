@@ -15,7 +15,7 @@ import { find, forestIds, reMint } from "./tree.ts";
 export type SaveState = "saved" | "saving" | "failed" | "invalid" | "dirty" | "offline";
 export type Tab = "build" | "pages" | "theme" | "settings";
 export type LeftView = "palette" | "library" | "blocks" | "layers";
-export type Dialog = null | "media" | "ai" | "preview" | "templates" | "block" | "shortcuts";
+export type Dialog = null | "media" | "ai" | "preview" | "templates" | "block" | "shortcuts" | "history" | "help";
 
 export interface Toast { text: string; kind: "info" | "ok" | "warn"; at: number }
 

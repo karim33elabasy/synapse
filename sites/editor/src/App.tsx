@@ -11,6 +11,7 @@ import { Canvas } from "./Canvas.tsx";
 import { BlockDialog, Conflict, Preview, Templates, ToastLine } from "./Dialogs.tsx";
 import { engine } from "./engine.ts";
 import { fill } from "./i18n.ts";
+import { useTC } from "./i18n_c.ts";
 import { Icon } from "./icons.tsx";
 import { Inspector } from "./Inspector.tsx";
 import { LeftPanel } from "./Left.tsx";
@@ -22,6 +23,7 @@ import { i18nText, isTyping } from "./util.ts";
 
 const MediaDialog = lazy(() => import("./MediaDialog.tsx"));
 const AiDialog = lazy(() => import("./ai.tsx"));
+const HistoryDialog = lazy(() => import("./History.tsx"));
 
 function SaveNote() {
   const t = useT();
@@ -42,6 +44,7 @@ function SaveNote() {
 
 function TopBar() {
   const t = useT();
+  const tc = useTC();
   const s = useStore((x) => x);
   const b = s.bundle!;
   const [pub, setPub] = useState<string | null>(null);
@@ -104,6 +107,7 @@ function TopBar() {
           </div>
         ) : null}
         <SaveNote />
+        <button type="button" className="ed-iconbtn" title={tc.history} aria-label={tc.history} onClick={() => setState({ dialog: "history" })}><Icon n="history" size={17} /></button>
         <button type="button" className="ed-btn ghost" onClick={() => setState({ dialog: "preview" })}><Icon n="eye" size={16} />{t.preview}</button>
         <button type="button" className="ed-btn publish" onClick={publish}>{pub ?? t.publish}</button>
         <button type="button" className="ed-iconbtn" title={t.uiLang} aria-label={t.uiLang} onClick={() => setState({ ui: s.ui === "ar" ? "en" : "ar" })}>{s.ui === "ar" ? "EN" : "ع"}</button>
@@ -196,6 +200,7 @@ export function App() {
       <Suspense fallback={null}>
         {dialog === "media" ? <MediaDialog /> : null}
         {dialog === "ai" ? <AiDialog /> : null}
+        {dialog === "history" ? <HistoryDialog /> : null}
       </Suspense>
       {dialog === "preview" ? <Preview /> : null}
       {dialog === "templates" ? <Templates /> : null}

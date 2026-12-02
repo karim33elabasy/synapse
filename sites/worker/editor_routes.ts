@@ -294,7 +294,7 @@ const JWT_FN: Record<string, (org: string, a: Record<string, unknown>) => [strin
 const MORE_ACTIONS = new Set(["consent_list", "consent_add", "block_list", "block_save", "block_delete", "library_list", "media_update", "code_check", "storage_usage"]);
 /** Phase C actions served by SQL `site_editor_c` (media delete / folders / variants, history). */
 const C_ACTIONS = new Set(["media_delete", "media_folder", "media_move", "media_variant_add", "media_derive",
-  "history_list", "history_save", "history_get", "version_get", "block_rename", "block_copy"]);
+  "history_list", "history_save", "history_get", "version_get"]);
 
 async function call<T>(env: EditorEnv, host: string, c: Caller, action: string, args: Record<string, unknown>): Promise<T> {
   if (c.kind === "session") {
@@ -496,6 +496,30 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
       }
       throw new Refusal(404, "not_found");
     }
+    // Phase D (T304): version history of the open page (editor session).
+    if (path === "/_admin/history" || path.startsWith("/_admin/history/") || path.startsWith("/_admin/versions/")) {
+      if (c.kind !== "session") throw new Refusal(401, "unauthorized");
+      if (path === "/_admin/history" && m === "GET") {
+        const pg = url.searchParams.get("page") ?? "";
+        if (!isUuid(pg)) throw new Refusal(400, "invalid_value");
+        return jsonRes(200, await call(env, host, c, "history_list", { page: pg }));
+      }
+      if (path === "/_admin/history" && m === "POST") {
+        if (!isUuid(b.page) || (b.kind !== "auto" && b.kind !== "checkpoint") || (b.name !== undefined && (typeof b.name !== "string" || b.name.length > 60))) {
+          throw new Refusal(400, "invalid_value");
+        }
+        return jsonRes(200, await call(env, host, c, "history_save", { page: b.page, kind: b.kind, name: b.name ?? "" }));
+      }
+      const hid = /^\/_admin\/history\/([0-9a-f-]{36})$/.exec(path)?.[1];
+      if (hid && m === "GET") return jsonRes(200, await call(env, host, c, "history_get", { id: hid }));
+      const vn = /^\/_admin\/versions\/(\d{1,6})$/.exec(path)?.[1];
+      if (vn && m === "GET") {
+        const slug = url.searchParams.get("slug") ?? "";
+        if (!/^[a-z0-9-]{0,40}$/.test(slug)) throw new Refusal(400, "invalid_value");
+        return jsonRes(200, await call(env, host, c, "version_get", { number: Number(vn), slug }));
+      }
+      throw new Refusal(404, "not_found");
+    }
     if (path === "/_admin/consents" && m === "POST") {
       const str = (v: unknown, n: number) => typeof v === "string" && v.length > 0 && v.length <= n;
       if (!str(b.kind, 20) || !str(b.subject_label, 40) || !str(b.what, 200) || !str(b.how, 20)) throw new Refusal(400, "invalid_value");
@@ -651,7 +675,8 @@ export async function editorRoutes(req: Request, env: EditorEnv, host: string, l
   if (path === "/_admin/editor-session/end" || path === "/_admin/pages" || path.startsWith("/_admin/pages/") ||
     path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents" ||
     path === "/_admin/ai" || path === "/_admin/ai/quota" || path.startsWith("/_admin/blocks") || path === "/_admin/library" ||
-    path === "/_admin/storage" || path === "/_admin/code-preview" || path === "/_admin/code-check") {
+    path === "/_admin/storage" || path === "/_admin/code-preview" || path === "/_admin/code-check" ||
+    path === "/_admin/history" || path.startsWith("/_admin/history/") || path.startsWith("/_admin/versions/")) {
     return adminApi(req, env, host, label, path);
   }
   return null;

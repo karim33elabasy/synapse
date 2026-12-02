@@ -5,7 +5,7 @@
 
 import { validateSite } from "../../src/index.ts";
 import type { PageDraftV2, SchemaError, Theme } from "../../src/index.ts";
-import { ApiError, savePage, saveTheme } from "./api.ts";
+import { ApiError, savePage, saveTheme, historySave } from "./api.ts";
 import { toHost } from "./bridge.ts";
 import { getState, setOnWorking, setState } from "./state.ts";
 
@@ -84,6 +84,8 @@ export async function flush(): Promise<void> {
           savedAt: new Date(r.draft_at ?? Date.now()),
         }));
         toHost({ type: "saved", page: id, rev: r.rev, at: r.draft_at });
+        // Version history (T304): a snapshot at most every 10 minutes per page (the server decides; quiet if absent).
+        historySave(id, "auto").catch(() => null);
       } catch (e) {
         const err = e as ApiError;
         if (err.code === "version_conflict") {

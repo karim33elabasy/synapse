@@ -58,6 +58,7 @@ const state = {
   codes: new Map<string, string>(),
 };
 const files = new Map<string, { type: string; body: Uint8Array }>();
+state.versions.push({ number: 2, pages: [], published_at: "2026-11-20T10:00:00Z", by: "Dr. Magd" });
 state.versions.push({ number: 3, pages: structuredClone(state.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: p.draft }))), published_at: "2026-11-30T10:00:00Z", by: "Dr. Magd" });
 const MEDIA_RE = /\/media\/([0-9a-f]{32}\.(?:webp|jpg|png))/g;
 /** Same rules as SQL `_site_media_refs`: saved drafts, rollback versions, theme, saved blocks. */
@@ -244,6 +245,40 @@ createServer(async (req, res) => {
     if (!m) return send(res, 404, { code: "not_found" });
     Object.assign(m, b.alt ? { alt: b.alt } : {}, typeof b.fx === "number" ? { fx: b.fx } : {}, typeof b.fy === "number" ? { fy: b.fy } : {}, typeof b.folder === "string" ? { folder: b.folder } : {});
     return send(res, 200, m);
+  }
+  if (p === "/_admin/history" && req.method === "GET") {
+    const pid = url.searchParams.get("page");
+    const pg = state.pages.find((x) => x.id === pid);
+    if (!pg) return send(res, 404, { code: "not_found" });
+    return send(res, 200, {
+      drafts: state.history.filter((h) => h.page === pid).sort((a, c) => c.at.localeCompare(a.at)).map((h) => ({ id: h.id, kind: h.kind, name: h.name, at: h.at, by: "Dr. Magd", bytes: JSON.stringify(h.draft).length })),
+      versions: state.versions.slice().reverse().map((v) => ({ number: v.number, at: v.published_at, by: v.by, live: v.number === state.site.live_version,
+        has_page: (v.pages as { slug: string }[]).some((x) => x.slug === pg.slug) })),
+      live_version: state.site.live_version, state: "live" });
+  }
+  if (p === "/_admin/history" && req.method === "POST") {
+    const pg = state.pages.find((x) => x.id === b.page);
+    if (!pg) return send(res, 404, { code: "not_found" });
+    const last = state.history.filter((h) => h.page === b.page).sort((a, c) => c.at.localeCompare(a.at))[0];
+    if (b.kind === "auto" && last && (JSON.stringify(last.draft) === JSON.stringify(pg.draft) || Date.now() - Date.parse(last.at) < 600_000)) return send(res, 200, { skipped: true });
+    const row = { id: crypto.randomUUID(), page: b.page, kind: b.kind, name: b.name || null, at: new Date().toISOString(), draft: structuredClone(pg.draft), title: pg.title };
+    state.history.push(row);
+    return send(res, 200, { id: row.id, kind: row.kind, name: row.name, at: row.at });
+  }
+  const hid = /^\/_admin\/history\/([0-9a-f-]{36})$/.exec(p)?.[1];
+  if (hid) {
+    const h = state.history.find((x) => x.id === hid);
+    return h ? send(res, 200, h) : send(res, 404, { code: "not_found" });
+  }
+  const vn = /^\/_admin\/versions\/(\d+)$/.exec(p)?.[1];
+  if (vn) {
+    const v = state.versions.find((x) => x.number === Number(vn));
+    if (!v) return send(res, 404, { code: "not_found" });
+    const list = v.pages as { slug: string; kind: string; title: unknown; draft: Record<string, unknown> }[];
+    const e = list.find((x) => x.slug === (url.searchParams.get("slug") ?? ""));
+    const home = list.find((x) => x.slug === "");
+    return send(res, 200, { number: v.number, at: v.published_at, found: !!e, draft: e?.draft ?? null, title: e?.title ?? null, kind: e?.kind ?? null,
+      header: home?.draft.header ?? null, footer: home?.draft.footer ?? null });
   }
   if (p === "/_admin/media/delete" && req.method === "POST") {
     const refs = refsOf();

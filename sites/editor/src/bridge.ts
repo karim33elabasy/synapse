@@ -8,17 +8,22 @@
 //   {type: "publish"}                         the member pressed Publish: the app publishes with its own JWT
 //                                             (POST /_admin/publish) — the editor session cannot publish (FR-014)
 //   {type: "close", saved}                    the member pressed Close (pending saves were flushed first)
+//   {type: "rollback", number}                (spec 025 T304) roll the published site back to version `number`: the
+//                                             app calls POST /_admin/rollback with its own JWT after a confirmation
 // App → editor: the app calls `window.synapseEditorHost(msg)` (evaluateJavascript) with
-//   {type: "published", number, url} | {type: "publish_failed", code}
+//   {type: "published", number, url} | {type: "publish_failed", code} |
+//   {type: "rolled_back", number, url} | {type: "rollback_failed", code}
 // Nothing else crosses the bridge: no tokens, no data.
 
 export type ToHost =
   | { type: "ready"; site: string }
   | { type: "saved"; page: string; rev: number; at: string }
   | { type: "publish" }
-  | { type: "close"; saved: boolean };
+  | { type: "close"; saved: boolean }
+  | { type: "rollback"; number: number };
 
-export type FromHost = { type: "published"; number: number; url: string } | { type: "publish_failed"; code: string };
+export type FromHost = { type: "published"; number: number; url: string } | { type: "publish_failed"; code: string } |
+  { type: "rolled_back"; number: number; url: string } | { type: "rollback_failed"; code: string };
 
 interface FlutterBridge {
   callHandler(name: string, ...args: unknown[]): Promise<unknown>;
@@ -48,6 +53,6 @@ export function onHost(fn: (m: FromHost) => void): () => void {
 (window as unknown as { synapseEditorHost: (m: unknown) => void }).synapseEditorHost = (m: unknown) => {
   if (!m || typeof m !== "object") return;
   const t = (m as { type?: unknown }).type;
-  if (t !== "published" && t !== "publish_failed") return;
+  if (t !== "published" && t !== "publish_failed" && t !== "rolled_back" && t !== "rollback_failed") return;
   for (const fn of listeners) fn(m as FromHost);
 };

@@ -12,6 +12,20 @@ import { setTheme } from "./save.ts";
 import { find } from "./tree.ts";
 import { mediaSizes } from "./medialib.ts";
 
+/** A page as a self-contained document for a sandboxed frame (no scripts, no CSP meta, styles inline). */
+export function previewDoc(b: NonNullable<ReturnType<typeof getState>["bundle"]>, pages: { slug: string; kind: string; title: unknown; draft: unknown }[], slug: string, lang: string): string {
+  try {
+    const r = previewPage(b.site, pages as never, b.data, slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media) });
+    return r.html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
+      .replace(/<link rel="stylesheet"[^>]*>/g, "").replace("</head>", `<style>${r.css.replace(/<\/style/gi, "")}.an{opacity:1!important;transform:none!important}</style></head>`)
+      .replace(/<script[^>]*><\/script>/g, "")
+      // Custom code runs on the code origin once published; here a grey box stands in (no frame from the editor).
+      .replace(/<iframe\b[^>]*src="https:\/\/[^"]*--code\.[^"]*"[^>]*>(?:<\/iframe>)?/g, '<div style="min-height:160px;background:#e2e8f0;border:1px dashed #94a3b8;border-radius:12px"></div>');
+  } catch {
+    return "";
+  }
+}
+
 export function Preview() {
   const t = useT();
   const b = useStore((s) => s.bundle)!;

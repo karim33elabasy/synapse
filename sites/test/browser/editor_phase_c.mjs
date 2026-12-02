@@ -188,6 +188,44 @@ if (step("pages")) {
   console.log("page templates: ok");
 }
 
+// ------------------------------------------------------------------------------------------------ history
+if (step("history")) {
+  await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
+  await page.locator(".ed-pagepick").selectOption({ index: 0 });
+  await page.waitForTimeout(400);
+  await saved();
+  const start = (await st()).sections;
+  await page.locator(".ed-iconbtn[aria-label='السجل']").click();
+  await page.waitForSelector(".ed-dialog-card.history");
+  await page.locator(".ed-dialog-card.history input").fill("قبل التعديل الكبير");
+  await page.locator(".ed-dialog-card.history .ed-btn.primary", { hasText: "علامة حفظ" }).click();
+  await page.waitForSelector(".ed-hist", { hasText: "قبل التعديل الكبير" });
+  await page.locator(".ed-dialog-card.history .ed-iconbtn[aria-label='إغلاق']").click();
+  // A change: the first two sections go.
+  for (let i = 0; i < 2; i++) {
+    const id = await page.evaluate(() => { const s = window.__synapseEditor.state(); return s.working[s.pageId].sections[0].id; });
+    await page.evaluate((x) => window.__synapseEditor.setState({ selected: [x] }), id);
+    await page.keyboard.press("Delete");
+    await page.waitForTimeout(150);
+  }
+  await saved();
+  assert.equal((await st()).sections, start - 2);
+  await page.locator(".ed-iconbtn[aria-label='السجل']").click();
+  await page.locator(".ed-hist", { hasText: "قبل التعديل الكبير" }).click();
+  await page.waitForTimeout(900);
+  await snap("history-compare-checkpoint");
+  await page.locator(".ed-hist", { hasText: "#3" }).click();
+  await page.waitForTimeout(700);
+  await snap("history-compare-published-3");
+  await page.locator(".ed-hist", { hasText: "قبل التعديل الكبير" }).click();
+  await page.waitForTimeout(500);
+  await page.locator(".ed-compare .ed-btn.primary", { hasText: "رجّع المسودة دي" }).click();
+  await page.waitForTimeout(500);
+  assert.equal((await st()).sections, start, "the checkpoint was restored");
+  await saved();
+  console.log("history: ok");
+}
+
 {
   assert.deepEqual(errors, [], "no page errors");
   await browser.close();
