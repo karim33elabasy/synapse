@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3ecf2"/><stop offset="1" stop-color="#f7f4ee"/></linearGradient><radialGradient id="halo"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1200" height="1500" fill="url(#bg)"/><circle cx="600" cy="640" r="470" fill="url(#halo)"/>
+    <path d="M190 1500 C210 1180 330 1010 600 1010 C870 1010 990 1180 1010 1500 z" fill="#ffffff" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M480 1030 L600 1260 L720 1030" fill="#e3ecf2" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M600 1260 V1500" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M530 1000 h140 v80 q-70 50 -140 0 z" fill="#f3cfb3" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <ellipse cx="600" cy="760" rx="190" ry="225" fill="#f3cfb3" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M415 720 C410 560 500 505 600 505 C700 505 790 560 785 720 C760 640 690 610 600 610 C510 610 440 640 415 720 z" fill="#3b4a5a"/>
+    <path d="M470 1050 C430 1180 470 1290 560 1300" fill="none" stroke="#3b4a5a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><circle cx="566" cy="1302" r="26" fill="#cddbe5" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M730 1050 C780 1150 770 1230 730 1260" fill="none" stroke="#3b4a5a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="760" y="1270" width="130" height="170" rx="14" fill="#d5e3dc" fill="none" stroke="#3b4a5a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M790 1320 H860 M790 1360 H860 M790 1400 H840" fill="none" stroke="#3b4a5a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <rect x="390" y="1180" width="70" height="16" rx="8" fill="#a9c4b8"/></svg>

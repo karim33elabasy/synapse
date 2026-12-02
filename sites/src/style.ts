@@ -6,7 +6,7 @@
 
 import type { Background, Bp, Node, Style, StyleProps } from "./catalog.ts";
 import { BP_MEDIA, HEX, LAYOUTS, SPACE } from "./catalog.ts";
-import { MEDIA_PATH } from "./schema.ts";
+import { isImagePath, MEDIA_PATH } from "./schema.ts";
 import type { MediaSizes } from "./types.ts";
 import { bgImageSet } from "./sizes.ts";
 
@@ -70,7 +70,7 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: Medi
   const ink = ownColor ? null : inkFor(bg.color);
   if (ink === "dark") o.self.push("--fg:var(--fg0)", "--hc:var(--fg0)", "--muted:var(--muted0)", "--line:var(--line0)", "--soft:var(--soft0)", "color:var(--fg0)");
   else if (ink === "light") o.self.push("--fg:#fff", "--hc:#fff", "--muted:rgba(255,255,255,.84)", "--line:rgba(255,255,255,.22)", "color:#fff");
-  const img = typeof bg.img === "string" && MEDIA_PATH.test(bg.img) ? bg.img : null;
+  const img = isImagePath(bg.img) ? bg.img : null;
   const g = bg.grad;
   const gf = g ? colorCss(g.from, true) : null, gt = g ? colorCss(g.to, true) : null;
   const ang = g ? int(g.angle, 0, 359) : null;

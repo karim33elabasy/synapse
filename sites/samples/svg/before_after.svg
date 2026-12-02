@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900"><defs><linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eceae6"/><stop offset="1" stop-color="#dcd9d3"/></linearGradient><linearGradient id="a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf3f8"/><stop offset="1" stop-color="#cddbe5"/></linearGradient></defs>
+    <rect width="800" height="900" fill="url(#b)"/><rect x="800" width="800" height="900" fill="url(#a)"/>
+    <g transform="translate(400 440) scale(1.3)">
+  <path d="M-120 -110 C-170 -110 -190 -50 -175 10 C-160 70 -140 120 -120 190 C-110 230 -70 235 -60 190 C-50 140 -40 100 0 100 C40 100 50 140 60 190 C70 235 110 230 120 190 C140 120 160 70 175 10 C190 -50 170 -110 120 -110 C70 -110 40 -85 0 -85 C-40 -85 -70 -110 -120 -110 z" fill="#e8dcc0" fill="none" stroke="#3b4a5a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g><circle cx="340" cy="430" r="20" fill="#cdb88c" opacity=".8"/><circle cx="480" cy="380" r="14" fill="#cdb88c"/>
+    <g transform="translate(1200 440) scale(1.3)">
+  <path d="M-120 -110 C-170 -110 -190 -50 -175 10 C-160 70 -140 120 -120 190 C-110 230 -70 235 -60 190 C-50 140 -40 100 0 100 C40 100 50 140 60 190 C70 235 110 230 120 190 C140 120 160 70 175 10 C190 -50 170 -110 120 -110 C70 -110 40 -85 0 -85 C-40 -85 -70 -110 -120 -110 z" fill="#ffffff" fill="none" stroke="#3b4a5a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+  </g><path d="M1420 182 Q1420 220 1458 220 Q1420 220 1420 258 Q1420 220 1382 220 Q1420 220 1420 182 z" fill="#ffffff"/><path d="M1470 282 Q1470 300 1488 300 Q1470 300 1470 318 Q1470 300 1452 300 Q1470 300 1470 282 z" fill="#ffffff"/>
+    <path d="M800 0 V900" stroke="#ffffff" stroke-width="8"/><circle cx="800" cy="450" r="54" fill="#ffffff" fill="none" stroke="#3b4a5a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M770 450 l-16 -16 M770 450 l-16 16 M754 450 H846 M830 450 l16 -16 M830 450 l16 16" fill="none" stroke="#3b4a5a" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>

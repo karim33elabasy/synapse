@@ -15,12 +15,15 @@ export type { Field, SectionSpec } from "./library1.ts";
 export { LIBRARY } from "./library1.ts";
 import type { Field } from "./library1.ts";
 import { LIBRARY } from "./library1.ts";
+import { sampleOf } from "./samples.ts";
 
 /** Sections that show people and need consent per item before publishing (SEC-022). */
 export const CONSENT_TYPES = ["testimonials", "before_after"] as const;
 
 /** Path of an image uploaded to the site's media (`/media/<32 hex>.<ext>`). */
 export const MEDIA_PATH = /^\/media\/[0-9a-f]{32}\.(webp|jpg|png)$/;
+/** A picture a page may hold: the site's own media or a platform sample picture (`/_lib/samples/<name>.webp`). */
+export const isImagePath = (v: unknown): v is string => typeof v === "string" && (MEDIA_PATH.test(v) || sampleOf(v) !== null);
 /** Slugs a page may not take (Worker routes, asset folders); language codes are refused as well. */
 export const RESERVED_SLUGS_LIST = ["assets", "media", "q", "_api", "_admin", "_preview", "_editor", "404", "robots.txt", "sitemap.xml"];
 
@@ -104,7 +107,7 @@ export function checkField(v: unknown, f: Field, langs: string[], path: string, 
       if (typeof v !== "string" || !DATE.test(v)) errs.push({ path, code: "bad_date" });
       return;
     case "image":
-      if (typeof v !== "string" || !MEDIA_PATH.test(v)) errs.push({ path, code: "bad_image" });
+      if (!isImagePath(v)) errs.push({ path, code: "bad_image" });
       return;
     case "consent":
       if (typeof v !== "string" || !Object.hasOwn(CONSENTS, v)) errs.push({ path, code: "unknown_consent" });

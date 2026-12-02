@@ -99,6 +99,7 @@ export function safeImage(input: unknown): string | null {
   if (typeof input !== "string") return null;
   const s = input.trim();
   if (/^\/(media|assets)\/[A-Za-z0-9._\-/]{1,200}\.(png|jpe?g|webp|avif)$/.test(s) && !s.includes("..")) return s;
+  if (/^\/_lib\/samples\/[a-z0-9_]{2,40}\.webp$/.test(s)) return s;
   if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/]{1,200000}={0,2}$/.test(s)) return s;
   return null;
 }

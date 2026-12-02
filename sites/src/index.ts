@@ -19,7 +19,7 @@ export type {
   Theme,
   ValidationResult,
 } from "./types.ts";
-export { consentGaps, CONSENT_TYPES, errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, MEDIA_PATH, RESERVED_SLUGS_LIST, SCHEMA_VERSION, validateSite } from "./schema.ts";
+export { consentGaps, CONSENT_TYPES, errorDetail, LIBRARY, MAX_PAGES, MAX_SECTIONS, MEDIA_PATH, isImagePath, RESERVED_SLUGS_LIST, SCHEMA_VERSION, validateSite } from "./schema.ts";
 export type { ConsentGap, Field, SectionSpec } from "./schema.ts";
 export {
   CONTENT_TYPES,
@@ -56,7 +56,8 @@ export { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, CODE_SANDBOX, codeBytes, codeCsp, co
 export { CREDIT_URL, pageCsp, pageCssFile } from "./render2.ts";
 export { nodeCss } from "./style.ts";
 export { contrast, paletteReport, readableOn, tonalScale } from "./theme.ts";
-export { LIBRARY_ALL, LIBRARY_C, LIBRARY_V2, LIB_TAGS } from "./library/index.ts";
+export { FAMILIES, LIBRARY_ALL, LIBRARY_C, LIBRARY_V2, LIB_TAGS } from "./library/index.ts";
+export { SAMPLE_PATH, SAMPLES, sampleOf, samplePath, samplesIn } from "./samples.ts";
 export { PAGE_TEMPLATES } from "./library/pages.ts";
 export type { PageTemplate } from "./library/pages.ts";
 export type { LibraryEntry } from "./library/index.ts";

@@ -11,7 +11,7 @@ export function beforeAfter(s: Section, c: Ctx): string | null {
   const pairs = Array.isArray(s.content.pairs) ? s.content.pairs as Record<string, unknown>[] : [];
   const img = (v: unknown, label: string) => {
     const src = safeImage(v);
-    if (!src || !src.startsWith("/media/")) return "";
+    if (!src || !(src.startsWith("/media/") || src.startsWith("/_lib/samples/"))) return "";
     return `<figure><img src="${escAttr(src)}" alt="${escAttr(label)}" width="480" height="360" loading="lazy" decoding="async"><figcaption>${escHtml(label)}</figcaption></figure>`;
   };
   const rows = pairs.map((it) => {

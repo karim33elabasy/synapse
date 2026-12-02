@@ -23,7 +23,8 @@ import { hoursRows, mapUrl } from "./sections/hours.ts";
 import { formatPrice } from "./sections/services.ts";
 import { richEscape, richHtml, richPlain } from "./rich.ts";
 import { parseLink } from "./links.ts";
-import { MEDIA_PATH } from "./schema.ts";
+import { isImagePath } from "./schema.ts";
+import { SAMPLES, sampleOf } from "./samples.ts";
 import { Sheet } from "./style.ts";
 import { cspFor, pixelAllowed } from "./pixel.ts";
 import { CODE_SANDBOX, codeFile } from "./code.ts";
@@ -310,7 +311,7 @@ function buttonsHtml(r: R, items: Record<string, unknown>[], fallback: boolean):
  * page only (the hero's LCP image).
  */
 function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boolean, cls = "", frac?: number): string {
-  const known = sizesOf(src, r.sh.opts.media);
+  const known = sizesOf(src, r.sh.opts.media) ?? SAMPLES[sampleOf(src) ?? ""];
   if (known) {
     // Keep the element's box ratio when the author set one; otherwise use the picture's own size.
     w = known.w;
@@ -325,7 +326,7 @@ function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boo
   }
   return `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(src)}"${sizes} alt="${escAttr(alt)}" width="${w}" height="${h}"${load} decoding="async">`;
 }
-const media = (v: unknown): string | null => (typeof v === "string" && MEDIA_PATH.test(v) ? v : null);
+const media = (v: unknown): string | null => (isImagePath(v) ? v : null);
 const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
 const v1Section = (n: Node, type: string): Section & { v2: true } => ({ id: n.id, type, version: 1, content: (n.props ?? {}) as Record<string, unknown>, v2: true });
 const head2 = (r: R, title: unknown, intro: unknown, fallback = "") => {
@@ -723,7 +724,11 @@ interface R2 extends R {
 /** Editor canvas only: an item that shows nothing on the page (no text yet, no picture, no clinic data, custom code)
  * keeps a selectable placeholder; the editor labels it by `data-ed-ph` (its type). */
 function placeholder(r: R, n: Node): string | null {
-  return r.sh.opts.editor ? `<div class="${classes(r, n, "e ed-ph")}" data-ed-ph="${escAttr(n.type)}"></div>` : null;
+  if (!r.sh.opts.editor) return null;
+  // A video without its id yet shows its cover (often a platform sample) so the design keeps its look.
+  const poster = n.type === "video" ? media(P(n).poster) : null;
+  if (poster) return `<div class="${classes(r, n, "e ed-ph ed-poster")}" data-ed-ph="video"><img src="${escAttr(poster)}" alt=""></div>`;
+  return `<div class="${classes(r, n, "e ed-ph")}" data-ed-ph="${escAttr(n.type)}"></div>`;
 }
 
 function itemHtml(r: R, n: Node, eager: boolean): string | null {

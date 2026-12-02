@@ -884,10 +884,15 @@ async function serveFont(req: Request, env: Env, ctx: Ctx, host: string, path: s
  * Platform files (not in any clinic's quota), the same on every site host; refreshed when the library is re-rendered.
  */
 const LIB_THUMB = /^\/_lib\/([a-z0-9_]{2,40})\.webp$/;
+/** `/_lib/samples/<name>.webp`: a platform sample picture (src/samples.ts), R2 `platform/samples/<name>.webp`. */
+const LIB_SAMPLE = /^\/_lib\/samples\/([a-z0-9_]{2,40})\.webp$/;
 async function serveLibThumb(req: Request, env: Env, ctx: Ctx, host: string, path: string): Promise<Response> {
-  const m = LIB_THUMB.exec(path);
-  if (!m || (req.method !== "GET" && req.method !== "HEAD")) return notFound();
-  const out = await fromStore(env, ctx, `https://${host}/__lib/${m[1]}`, `platform/library/${m[1]}.webp`, 200);
+  const sm = LIB_SAMPLE.exec(path);
+  const m = sm ? null : LIB_THUMB.exec(path);
+  if ((!m && !sm) || (req.method !== "GET" && req.method !== "HEAD")) return notFound();
+  const out = sm
+    ? await fromStore(env, ctx, `https://${host}/__lib2/samples/${sm[1]}`, `platform/samples/${sm[1]}.webp`, 200)
+    : await fromStore(env, ctx, `https://${host}/__lib2/${m![1]}`, `platform/library/${m![1]}.webp`, 200);
   if (!out) return notFound();
   return new Response(req.method === "HEAD" ? null : out.body, {
     headers: headers({ "content-type": "image/webp", "cache-control": "public, max-age=86400", "Cross-Origin-Resource-Policy": "same-origin" }),
