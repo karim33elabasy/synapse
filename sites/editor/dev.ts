@@ -220,7 +220,9 @@ createServer(async (req, res) => {
     return send(res, 201, row);
   }
   if (p === "/_admin/library" && req.method === "GET") {
-    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, thumb: `/_lib/${e.key}.webp`, position: i })));
+    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags,
+      // The Worker serves R2 thumbnails; the fixture only when THUMBS_DIR holds them (else the editor draws live ones).
+      ...(process.env.THUMBS_DIR && existsSync(join(process.env.THUMBS_DIR, `${e.key}.webp`)) ? { thumb: `/_lib/${e.key}.webp` } : {}), position: i })));
   }
   if (p === "/_admin/storage") {
     const media = mediaBytes();

@@ -191,7 +191,7 @@ if (step("pages")) {
 // ------------------------------------------------------------------------------------------------ history
 if (step("history")) {
   await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
-  await page.locator(".ed-pagepick").selectOption({ index: 0 });
+  await page.evaluate(() => { const s = window.__synapseEditor.state(); window.__synapseEditor.setState({ pageId: s.bundle.pages.find((p) => p.slug === "").id, selected: [] }); });
   await page.waitForTimeout(400);
   await saved();
   const start = (await st()).sections;

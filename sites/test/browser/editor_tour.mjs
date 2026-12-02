@@ -32,7 +32,7 @@ await page.waitForSelector(".ed-tile");
 await page.waitForTimeout(600);
 
 // «ابنيلي سكشن»: prompt, a tone, two variants rendered live; the first is inserted as normal nodes.
-await page.locator(".ed-quiet button.ai").click();
+await page.locator(".ed-quiet button.ai").first().click();
 await page.locator(".ed-ai-form textarea").fill("سكشن لعرض تبييض الأسنان في ديسمبر، فيه زرار حجز وتلات مميزات");
 await page.locator(".ed-ai-form .ed-seg button", { hasText: "حماسية" }).click();
 await page.locator(".ed-ai-form .ed-seg button", { hasText: "2" }).click();

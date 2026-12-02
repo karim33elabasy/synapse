@@ -258,7 +258,7 @@ function Library() {
         {!rows ? <p className="ed-hint ed-pad">{t.loading}</p> : !list.length ? <p className="ed-hint ed-pad">{t.noResults}</p> : groups.map((g) => (
           <section key={g.c || "all"} className="ed-lib-group" aria-label={CATS[g.c]?.[ui] ?? t.all}>
             {!cat && !q ? <h3 className="ed-group-h">{CATS[g.c]?.[ui] ?? g.c}</h3> : null}
-            {g.list.map((r) => <ReadyCard key={r.key} name={r.name[ui] ?? r.key} node={r.section} thumb={r.thumb ?? `/_lib/${r.key}.webp`} category={r.category} />)}
+            {g.list.map((r) => <ReadyCard key={r.key} name={r.name[ui] ?? r.key} node={r.section} thumb={r.thumb} category={r.category} />)}
           </section>
         ))}
       </div>

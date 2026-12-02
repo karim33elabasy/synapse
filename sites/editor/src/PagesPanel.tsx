@@ -183,6 +183,8 @@ function PageTemplates() {
   const tc = useTC();
   const ui = useStore((s) => s.ui);
   const [busy, setBusy] = useState<string | null>(null);
+  const lib = useStore((s) => s.library);
+  const thumbOf = (key: string | undefined) => (key ? lib?.find((r) => r.key === key)?.thumb : undefined);
   const use = async (key: string) => {
     const tpl = PAGE_TEMPLATES.find((x) => x.key === key)!;
     setBusy(key);
@@ -208,7 +210,8 @@ function PageTemplates() {
       <div className="ed-ptpl">
         {PAGE_TEMPLATES.map((x) => (
           <div key={x.key} className="ed-ptpl-item">
-            {x.keys[0] ? <img src={`/_lib/${x.keys[0]}.webp`} alt="" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} /> : <span className="ed-ptpl-ph"><Icon n="check" size={28} /></span>}
+            {thumbOf(x.keys[0]) ? <img src={thumbOf(x.keys[0])} alt="" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+              : <span className="ed-ptpl-ph"><Icon n={x.kind === "landing" ? "spark" : "pages"} size={26} /></span>}
             <div><strong>{x.name[ui]}</strong><p className="ed-hint small">{x.description[ui]}</p></div>
             <button type="button" className="ed-btn sm" disabled={!!busy} onClick={() => void use(x.key)} aria-label={`${tc.usePage}: ${x.name[ui]}`}>{busy === x.key ? t.loading : tc.usePage}</button>
           </div>
