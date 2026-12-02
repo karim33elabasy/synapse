@@ -52,6 +52,6 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
   down or restore (a reason is required), the site's last 20 changes, and (specs/025) **Builder** (credit footer on / light /
   off and custom code on / off, each with a reason, and the palette lock) and **Storage** (use by kind and the clinic's
   limit, with a reason). Builder and Storage send `site_set` fields `credit_footer`, `custom_code`, `palette_locked` and
-  `org_set {storage_limit_bytes}`; the console checks the list after saving and says so when the function did not apply them. **Reserved names**: reserve an address or
+  `org_set {org_id, storage_limit_bytes, reason}` (both now in `platform-admin`); the console checks the list after saving and says so when the function did not apply them. **Reserved names**: reserve an address or
   free one. All through `platform-admin` (`sites_list`, `site_set`, `site_reserved`); the database checks the platform
   admin and writes `site_audit` and `platform_audit`.

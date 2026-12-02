@@ -248,7 +248,28 @@ Deno.serve(async (req: Request) => {
         if (p.state !== undefined) patch.state = word(p.state, 20);
         if (p.subdomain !== undefined) patch.subdomain = word(p.subdomain, 40);
         if (p.reason !== undefined) patch.reason = text(p.reason, 300);
+        // specs/025: the builder's platform switches. A value of the wrong kind reaches SQL as "?" (invalid_value).
+        if (p.custom_code !== undefined) patch.custom_code = word(p.custom_code, 3);
+        if (p.credit_footer !== undefined) patch.credit_footer = word(p.credit_footer, 5);
+        if (p.palette_locked !== undefined) patch.palette_locked = typeof p.palette_locked === "boolean" ? p.palette_locked : "?";
+        if (p.colors !== undefined) {
+          const PALETTE = ["primary", "accent", "text", "muted", "bg", "surface", "soft", "success", "danger"];
+          const c = p.colors;
+          const ok = c !== null && typeof c === "object" && !Array.isArray(c) &&
+            Object.entries(c as Record<string, unknown>).every(([k, v]) =>
+              PALETTE.includes(k) && typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v));
+          patch.colors = ok ? c : "?";
+        }
         return await rpc(caller, "platform_site_set", { p_site: body.site_id, p_patch: patch }, "result");
+      }
+      // specs/025: a clinic's storage limit (platform_org_set checks the platform admin, needs a reason, audits).
+      case "org_set": {
+        if (!isUuid(body.org_id)) return fail(400, "invalid_input");
+        const l = body.storage_limit_bytes;
+        // null resets to the platform default; anything else that is not a whole number reaches SQL as "?" (invalid_value).
+        const limit = l === null ? null : typeof l === "number" && Number.isInteger(l) && l >= 0 ? l : "?";
+        return await rpc(caller, "platform_org_set",
+          { p_org: body.org_id, p_patch: { storage_limit_bytes: limit, reason: text(body.reason, 300) } }, "storage");
       }
       case "site_reserved":
         if (typeof body.on !== "boolean") return fail(400, "invalid_input");

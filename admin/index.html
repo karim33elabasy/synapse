@@ -2036,7 +2036,7 @@ function siteStorageDialog(x) {
       const mbs = raw === '' ? null : Number(raw);
       if (mbs !== null && (!Number.isInteger(mbs) || mbs < 1 || mbs > 102400)) throw new Error('invalid_value');
       try {
-        await action({ action: 'org_set', org_id: x.org_id, patch: { storage_limit_bytes: mbs === null ? null : mbs * 1048576, reason: val(f, 'reason') } });
+        await action({ action: 'org_set', org_id: x.org_id, storage_limit_bytes: mbs === null ? null : mbs * 1048576, reason: val(f, 'reason') });
       } catch (e) { throw new Error(e.message === 'invalid_input' ? 'not_applied' : e.message); }
       await loadSites();
       const now = ((siteList && siteList.sites) || []).find((r) => r.id === x.id);
