@@ -21,6 +21,7 @@
 //   POST /_admin/ai                        AI draft / rewrite (US7): forwarded to the Edge Function `sites-ai` with the
 //                                          Worker's secret and the session (cookie only; the app calls sites-ai itself)
 //   GET  /_admin/ai/quota                  the clinic's AI allowance left
+//   GET  /_admin/code-check                may this member add custom code here ({ok} or not_allowed / custom_code_off)
 //
 // `/_admin/pages…`, `/_admin/theme` and `GET /_admin/media` take either the editor cookie (+ `x-csrf`, same origin) or
 // the member JWT (`Authorization: Bearer`, `org_id` in the body or the query, CORS for ADMIN_ORIGINS like the other
@@ -33,7 +34,7 @@ import { EDITOR_PAGE, isUuid, readLimited } from "./guards.ts";
 import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_TYPES } from "./media.ts";
 import type { MediaType } from "./media.ts";
 import { checkUpload, clearCookie, csrfFor, csrfOk, readCookie, sameSite, sessionCookie, signUpload, TOKEN } from "./session.ts";
-import { EDITOR_BUILD, EDITOR_CSS, EDITOR_HTML, EDITOR_JS } from "../editor/dist/assets.ts";
+import { EDITOR_BUILD, EDITOR_FILES, EDITOR_HTML } from "../editor/dist/assets.ts";
 
 interface R2Obj {
   body: ReadableStream;
@@ -52,7 +53,8 @@ export interface EditorEnv {
   ADMIN_ORIGINS?: string;
 }
 
-/** CSP of the editor page: own scripts and styles only (Puck sets inline style attributes), images from the site. */
+/** CSP of the editor page: own scripts (module chunks) and styles only (the editor sets inline style attributes for
+ * positions), images from the site. */
 export const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
   "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; " +
   "worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
@@ -225,8 +227,12 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
       headers: hdrs({ "content-type": "text/html; charset=utf-8", ...PRIVATE, "Content-Security-Policy": editorCsp(host.split(".")[0], env.ROOT_DOMAIN) }),
     });
   }
-  if (path === `/_editor/assets/editor.js`) return new Response(EDITOR_JS, { headers: assetHeaders("text/javascript; charset=utf-8") });
-  if (path === `/_editor/assets/editor.css`) return new Response(EDITOR_CSS, { headers: assetHeaders("text/css; charset=utf-8") });
+  // The entry, its lazily loaded chunks (code editor, AI, media library…) and the stylesheet; names are fixed by the build.
+  const asset = /^\/_editor\/assets\/([a-zA-Z0-9_-]{1,40}\.(?:js|css))$/.exec(path)?.[1];
+  if (asset && Object.hasOwn(EDITOR_FILES, asset)) {
+    const f = EDITOR_FILES[asset];
+    return new Response(req.method === "HEAD" ? null : f.body, { headers: assetHeaders(f.type) });
+  }
   return page(404, "غير موجود", "Not found.");
 }
 
@@ -402,8 +408,10 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
     if (path === "/_admin/consents" && m === "GET") return jsonRes(200, await call(env, host, c, "consent_list", {}), cors);
     // Spec 025 (editor session): saved blocks, the section library, media details, storage, custom code preview.
     if (path.startsWith("/_admin/blocks") || path === "/_admin/library" || path === "/_admin/storage" || path === "/_admin/code-preview" ||
-      (path.startsWith("/_admin/media/") && m === "PATCH")) {
+      path === "/_admin/code-check" || (path.startsWith("/_admin/media/") && m === "PATCH")) {
       if (c.kind !== "session") throw new Refusal(401, "unauthorized");
+      // May this member add custom code here (permission and the platform switch)? The editor hides the element if not.
+      if (path === "/_admin/code-check" && m === "GET") return jsonRes(200, await call(env, host, c, "code_check", {}));
       if (path === "/_admin/library" && m === "GET") return jsonRes(200, await call(env, host, c, "library_list", {}));
       if (path === "/_admin/storage" && m === "GET") return jsonRes(200, await call(env, host, c, "storage_usage", {}));
       if (path === "/_admin/blocks" && m === "GET") return jsonRes(200, await call(env, host, c, "block_list", {}));
@@ -589,7 +597,7 @@ export async function editorRoutes(req: Request, env: EditorEnv, host: string, l
   if (path === "/_admin/editor-session/end" || path === "/_admin/pages" || path.startsWith("/_admin/pages/") ||
     path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents" ||
     path === "/_admin/ai" || path === "/_admin/ai/quota" || path.startsWith("/_admin/blocks") || path === "/_admin/library" ||
-    path === "/_admin/storage" || path === "/_admin/code-preview") {
+    path === "/_admin/storage" || path === "/_admin/code-preview" || path === "/_admin/code-check") {
     return adminApi(req, env, host, label, path);
   }
   return null;
