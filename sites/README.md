@@ -25,7 +25,8 @@ npm run test:worker                       # guards, uploads, editor session (Nod
 CLOUDFLARE_API_TOKEN=… npm run deploy     # build + wrangler deploy from worker/
 ```
 
-The Worker cannot be deployed without `editor/dist/assets.ts` (`npm run build`). Editor bundle: see "Editor" below.
+The Worker cannot be deployed without `editor/dist/assets.ts` (`npm run build`). Editor bundle: see "Editor" below;
+Worker upload about 1.48 MB (450 KB gzip) with the editor chunks (2026-12-02, version 87eb08cd).
 
 Secrets (once, or to rotate; generate on the machine, never write them to a file):
 
