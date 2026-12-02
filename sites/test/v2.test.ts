@@ -409,3 +409,10 @@ Deno.test("AI never gets custom code; upgrade of a single draft keeps v2 drafts 
   const v2 = TEMPLATES.general.pages[0].draft as PageDraftV2;
   assert.equal(upgradeDraft(v2 as never, { home: true }), v2);
 });
+
+Deno.test("SQL mirrors the catalogue: the seed migration is exactly build_sql.ts's output", async () => {
+  const { generatedSql } = await import("../build_sql.ts");
+  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270401010050_builder_v2_seed.sql", import.meta.url));
+  assert.ok(mig.trimEnd().endsWith(generatedSql().trimEnd()), "regenerate: deno run --allow-read build_sql.ts");
+  for (const t of Object.keys(NODES)) assert.ok(mig.includes(`'${t}'`), t);
+});

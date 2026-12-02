@@ -85,15 +85,14 @@ const E: [string, I18n, string, string | null, Item][] = [
         until: "2027-12-31", countdown: true,
       })])]),
     ])],
+  // Consent widgets carry their own title: with no consented item yet the whole section stays hidden.
   ["testimonials_cards", T("آراء المرضى", "Patient reviews"), "trust", null,
-    sec({ anchor: "reviews" }, d({ pt: 10, pb: 10, bg: { color: "soft" } }), [
-      row("1", [head(["قالوا عنا", "What patients say"], ["تجارب حقيقية بموافقة أصحابها", "Real experiences, shared with consent"])]),
-      row("1", [col([el("testimonials", { items: [] })])]),
+    sec({ anchor: "reviews" }, d({ pt: 10, pb: 10, bg: { color: "soft" }, align: "center" }), [
+      row("1", [col([el("testimonials", { title: T("قالوا عنا", "What patients say"), intro: T("تجارب حقيقية بموافقة أصحابها.", "Real experiences, shared with consent."), items: [] })])]),
     ])],
   ["before_after_pairs", T("قبل وبعد", "Before and after"), "trust", "dental",
-    sec({ anchor: "results" }, d({ pt: 10, pb: 10 }), [
-      row("1", [head(["نتائج", "Results"], ["قبل وبعد", "Before and after"], ["كل صورة منشورة بموافقة مسجّلة من المريض.", "Every picture is published with the patient's recorded consent."])]),
-      row("1", [col([el("before_after", { pairs: [] })])]),
+    sec({ anchor: "results" }, d({ pt: 10, pb: 10, align: "center" }), [
+      row("1", [col([el("before_after", { title: T("قبل وبعد", "Before and after"), intro: T("كل صورة منشورة بموافقة مسجّلة من المريض.", "Every picture is published with the patient's recorded consent."), pairs: [] })])]),
     ])],
   ["faq_split", T("أسئلة شائعة بعمودين", "FAQ, two columns"), "faq", null,
     sec({ anchor: "faq", menu: T("أسئلة", "FAQ") }, d({ pt: 10, pb: 10 }), [

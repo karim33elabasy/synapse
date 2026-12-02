@@ -4,7 +4,7 @@
 
 import type { Template } from "./index.ts";
 import type { Node, PageDraftV2 } from "../catalog.ts";
-import { LIB_ITEMS } from "../library/index.ts";
+import { LIBRARY_V2 } from "../library/index.ts";
 import { col, d, el, h, head, p, row, sec, T, withIds } from "../library/dsl.ts";
 import type { Item } from "../library/dsl.ts";
 import v1general from "./v1/general.json" with { type: "json" };
@@ -27,12 +27,16 @@ function privacyPage(prefix: string) {
   return { slug: "privacy", kind: "page" as const, title: T("سياسة الخصوصية", "Privacy policy"), draft };
 }
 
-function home(kind: "home" | "landing", items: Item[], hdr: Item, ftr: Item | null, extra: Partial<PageDraftV2> = {}) {
+/** A library section as it is (its ids are unique across the library), so the SQL seed can reference the row. */
+const LIB = (key: string): Node => structuredClone(LIBRARY_V2.find((e) => e.key === key)!.section);
+const LIB_ITEMS = new Proxy({} as Record<string, Node>, { get: (_, k: string) => LIB(k) });
+
+function home(kind: "home" | "landing", items: (Item | Node)[], hdr: Item, ftr: Item | null, extra: Partial<PageDraftV2> = {}) {
   const counter = { i: 0 };
   const draft: PageDraftV2 = {
     schema: 2,
     header: withIds(hdr, "h", { i: 0 }),
-    sections: items.map((x) => withIds(x, "s", counter)) as Node[],
+    sections: items.map((x) => ("id" in x ? x : withIds(x, "s", counter))) as Node[],
     ...(ftr ? { footer: withIds(ftr, "f", { i: 0 }) } : {}),
     ...extra,
   };
@@ -102,7 +106,6 @@ const dental: Template = {
         ]),
       ]),
       LIB_ITEMS.doctors_grid,
-      LIB_ITEMS.before_after_pairs,
       LIB_ITEMS.booking_split,
       LIB_ITEMS.faq_split,
       LIB_ITEMS.contact_map,

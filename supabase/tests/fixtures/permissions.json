@@ -953,6 +953,25 @@
         "room_assistant": false,
         "cashier": false
       }
+    },
+    "sites.custom_code": {
+      "group": "sites",
+      "requires": [
+        "sites.edit"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": false,
+        "branch_manager": false,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
     }
   }
 }
