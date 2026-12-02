@@ -49,6 +49,9 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
 - **Sites** (nav): every clinic's website on `bondxtech.com` with its address, state, form state, this month's visits,
   form opens and requests against the monthly cap (meter). Per site: close or reopen the form (reopening a form at its
   cap offers a higher cap), the monthly cap, a new address (Synapse only; the clinic publishes again afterwards), take
-  down or restore (a reason is required) and the site's last 20 changes. **Reserved names**: reserve an address or
+  down or restore (a reason is required), the site's last 20 changes, and (specs/025) **Builder** (credit footer on / light /
+  off and custom code on / off, each with a reason, and the palette lock) and **Storage** (use by kind and the clinic's
+  limit, with a reason). Builder and Storage send `site_set` fields `credit_footer`, `custom_code`, `palette_locked` and
+  `org_set {storage_limit_bytes}`; the console checks the list after saving and says so when the function did not apply them. **Reserved names**: reserve an address or
   free one. All through `platform-admin` (`sites_list`, `site_set`, `site_reserved`); the database checks the platform
   admin and writes `site_audit` and `platform_audit`.

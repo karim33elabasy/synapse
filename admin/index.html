@@ -548,6 +548,7 @@ const ERRORS = {
   sign_in_name_taken: 'That sign-in name is already used.',
   password_invalid: 'The password must be 8–72 characters and different from the sign-in name.',
   reason_required: 'Please write a reason.',
+  not_applied: 'The server accepted the request but did not change the value. The platform-admin function does not pass this setting through yet.',
   member_not_found: 'That staff member no longer exists.',
   not_found: 'That clinic no longer exists.',
   server_error: 'The server could not do that. Try again.',
@@ -1886,6 +1887,8 @@ function drawSites() {
           : `<button class="btn" data-site-form="${esc(x.id)}">Reopen form</button>`}
         <button class="btn" data-site-cap="${esc(x.id)}">Cap</button>
         <button class="btn" data-site-address="${esc(x.id)}">Address</button>
+        <button class="btn" data-site-builder="${esc(x.id)}">Builder</button>
+        <button class="btn" data-site-storage="${esc(x.id)}">Storage</button>
         <button class="btn ${down ? 'primary' : 'danger'}" data-site-down="${esc(x.id)}">${down ? 'Restore' : 'Take down'}</button>
         <button class="btn ghost" data-site-log="${esc(x.id)}">History</button>
         <button class="btn ghost" data-site-tpl="${esc(x.id)}">Page → template</button>
@@ -1895,6 +1898,8 @@ function drawSites() {
   $('siteRows').querySelectorAll('[data-site-form]').forEach((b) => b.addEventListener('click', () => siteFormDialog(find(b.dataset.siteForm))));
   $('siteRows').querySelectorAll('[data-site-cap]').forEach((b) => b.addEventListener('click', () => siteCapDialog(find(b.dataset.siteCap))));
   $('siteRows').querySelectorAll('[data-site-address]').forEach((b) => b.addEventListener('click', () => siteAddressDialog(find(b.dataset.siteAddress))));
+  $('siteRows').querySelectorAll('[data-site-builder]').forEach((b) => b.addEventListener('click', () => siteBuilderDialog(find(b.dataset.siteBuilder))));
+  $('siteRows').querySelectorAll('[data-site-storage]').forEach((b) => b.addEventListener('click', () => siteStorageDialog(find(b.dataset.siteStorage))));
   $('siteRows').querySelectorAll('[data-site-down]').forEach((b) => b.addEventListener('click', () => siteDownDialog(find(b.dataset.siteDown))));
   $('siteRows').querySelectorAll('[data-site-log]').forEach((b) => b.addEventListener('click', () => siteLogDialog(find(b.dataset.siteLog))));
   $('siteRows').querySelectorAll('[data-site-tpl]').forEach((b) => b.addEventListener('click', () => tplFromSiteDialog(find(b.dataset.siteTpl))));
@@ -1974,6 +1979,70 @@ function siteDownDialog(x) {
     down ? 'Restore' : 'Take down', async (f) => {
       if (val(f, 'reason').length < 3) throw new Error('reason_required');
       await siteSet(x, { state: down ? 'live' : 'taken_down', reason: val(f, 'reason') }, down ? 'Site restored.' : 'Site taken down.');
+    });
+}
+
+// specs/025: the builder's switches (credit footer, custom code, palette lock) and the clinic's storage.
+const CREDIT = { on: 'On (full line)', light: 'Light (small mark)', off: 'Off (no footer line)' };
+const mb = (b) => `${(Number(b || 0) / 1048576).toLocaleString(undefined, { maximumFractionDigits: 1 })} MB`;
+
+/** Sends the patch, reloads the list and checks the value really changed (the function may not pass it through yet). */
+async function siteSetChecked(x, patch, done) {
+  const keys = Object.keys(patch).filter((k) => k !== 'reason');
+  await action({ action: 'site_set', site_id: x.id, patch });
+  await loadSites();
+  const now = ((siteList && siteList.sites) || []).find((r) => r.id === x.id);
+  if (!now || keys.some((k) => now[k] !== patch[k])) throw new Error('not_applied');
+  toast(done);
+}
+
+function siteBuilderDialog(x) {
+  if (!x) return;
+  dialog(`Builder · ${x.org_name}`, 'The footer line, custom code and the brand colours of this clinic\'s website. A credit footer or custom code change needs a reason; it is kept in the site\'s history.', `
+    <label for="sbCredit">Credit footer</label>
+    <select id="sbCredit" name="credit">${Object.entries(CREDIT).map(([k, t]) => `<option value="${k}" ${x.credit_footer === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+    <label for="sbCode">Custom code element</label>
+    <select id="sbCode" name="code"><option value="on" ${x.custom_code !== 'off' ? 'selected' : ''}>On (the clinic may add code blocks)</option><option value="off" ${x.custom_code === 'off' ? 'selected' : ''}>Off (existing blocks stop showing)</option></select>
+    <label class="row" style="gap:8px;align-items:center"><input type="checkbox" name="lock" ${x.palette_locked ? 'checked' : ''}> Lock the palette (the clinic cannot change its colours)</label>
+    <label for="sbReason">Reason (required for the footer and custom code)</label>
+    <input id="sbReason" name="reason" maxlength="300" placeholder="Agreed with the owner">`, 'Save', async (f) => {
+      const patch = {};
+      const credit = f.elements.credit.value, code = f.elements.code.value, lock = f.elements.lock.checked;
+      if (credit !== (x.credit_footer || 'on')) patch.credit_footer = credit;
+      if (code !== (x.custom_code || 'on')) patch.custom_code = code;
+      if (lock !== !!x.palette_locked) patch.palette_locked = lock;
+      if (!Object.keys(patch).length) return;
+      if (('credit_footer' in patch || 'custom_code' in patch) && val(f, 'reason').length < 3) throw new Error('reason_required');
+      if (val(f, 'reason')) patch.reason = val(f, 'reason');
+      await siteSetChecked(x, patch, 'Builder settings saved.');
+    });
+}
+
+function siteStorageDialog(x) {
+  if (!x) return;
+  const st = x.storage || {};
+  const total = Number(st.total || 0), limit = Number(st.limit || 0);
+  const pct = limit > 0 ? Math.round(100 * total / limit) : 0;
+  const kinds = [['site_media', 'Website media'], ['bill_photos', 'Bill photos'], ['brand', 'Brand files'], ['other', 'Other']]
+    .map(([k, t]) => `<li>${esc(t)}: ${esc(mb(st[k]))}</li>`).join('');
+  dialog(`Storage · ${x.org_name}`, `${mb(total)} of ${mb(limit)} used (${pct}%). The default limit is ${mb(siteList.default_storage_limit)}.`, `
+    <ul style="margin:0 0 6px;padding-inline-start:18px">${kinds}</ul>
+    <label for="ssLimit">Limit for this clinic, in MB (empty = the default)</label>
+    <input id="ssLimit" name="limit" type="number" min="1" max="102400" step="1" value="${Math.round(limit / 1048576)}" style="max-width:160px">
+    <label for="ssReason">Reason (required)</label>
+    <input id="ssReason" name="reason" maxlength="300" required placeholder="Extra space agreed with the owner">`, 'Save limit', async (f) => {
+      if (val(f, 'reason').length < 3) throw new Error('reason_required');
+      const raw = val(f, 'limit');
+      const mbs = raw === '' ? null : Number(raw);
+      if (mbs !== null && (!Number.isInteger(mbs) || mbs < 1 || mbs > 102400)) throw new Error('invalid_value');
+      try {
+        await action({ action: 'org_set', org_id: x.org_id, patch: { storage_limit_bytes: mbs === null ? null : mbs * 1048576, reason: val(f, 'reason') } });
+      } catch (e) { throw new Error(e.message === 'invalid_input' ? 'not_applied' : e.message); }
+      await loadSites();
+      const now = ((siteList && siteList.sites) || []).find((r) => r.id === x.id);
+      const want = mbs === null ? Number(siteList.default_storage_limit) : mbs * 1048576;
+      if (!now || Number((now.storage || {}).limit) !== want) throw new Error('not_applied');
+      toast('Storage limit saved.');
     });
 }
 
