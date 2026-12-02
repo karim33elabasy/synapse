@@ -106,7 +106,8 @@ export function chosen<T extends { id: string }>(all: T[], items: unknown): T[] 
 
 /** Section heading block (title + optional intro). */
 export function head(c: Ctx, s: Section, fallbackTitle: string, level = 2): string {
-  const t = html(c, s.content.title, fallbackTitle);
+  // Builder v2 widgets (`v2: true`) show a title only when the owner wrote one: the section around them has its own.
+  const t = html(c, s.content.title, (s as { v2?: boolean }).v2 ? "" : fallbackTitle);
   const intro = paras(c, s.content.intro);
   if (!t && !intro) return "";
   return `<div class="head">${t ? `<h${level}>${t}</h${level}>` : ""}${intro ? `<div class="intro">${intro}</div>` : ""}</div>`;

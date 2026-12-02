@@ -4,118 +4,17 @@
 import type { Language, SchemaError, ValidationResult } from "./types.ts";
 import { DEFAULT_LANGUAGES, CONSENTS } from "./i18n.ts";
 import { CORNERS, FONTS, PALETTES, STYLES } from "./theme.ts";
+import { validateDraftV2, walkNodes } from "./schema2.ts";
+import { BUTTON_STYLES, FONT_KEYS, HEX, MAX_SWATCHES, THEME_COLOR_KEYS } from "./catalog.ts";
 
 export const SCHEMA_VERSION = 1;
 export const MAX_PAGES = 20;
 export const MAX_SECTIONS = 30;
 
-export type Field =
-  | { k: "text"; max: number; multiline?: boolean }
-  | { k: "bool" }
-  | { k: "enum"; values: readonly string[] }
-  | { k: "items"; max: number }
-  | { k: "date" }
-  | { k: "consent" }
-  /** A media path of this site (`/media/<32 hex>.<webp|jpg|png>`), uploaded through the editor (R2 `media/<site>/…`). */
-  | { k: "image" }
-  /** A first name or initials (testimonials): short, no digits, no "@" (never a phone, a file number or an email). */
-  | { k: "person"; max: number }
-  /** Id of a recorded consent of this site (`site_consents`, a UUID); checked against the records when publishing. */
-  | { k: "consent_ref" }
-  | { k: "list"; max: number; of: Record<string, Field> };
-
-const text = (max: number, multiline = false): Field => ({ k: "text", max, multiline });
-const bool: Field = { k: "bool" };
-const items = (max: number): Field => ({ k: "items", max });
-const image: Field = { k: "image" };
-
-export interface SectionSpec {
-  version: number;
-  fields: Record<string, Field>;
-}
-
-/** The fixed, versioned section library (phase 1). */
-export const LIBRARY: Record<string, SectionSpec> = {
-  hero: {
-    version: 1,
-    fields: {
-      title: text(80),
-      subtitle: text(200, true),
-      button: { k: "enum", values: ["form", "whatsapp", "call"] },
-      button_label: text(30),
-      image,
-    },
-  },
-  text: { version: 1, fields: { title: text(80), body: text(1200, true) } },
-  services: {
-    version: 1,
-    fields: { title: text(80), intro: text(200, true), items: items(60), group_by_specialty: bool },
-  },
-  doctors: { version: 1, fields: { title: text(80), intro: text(200, true), items: items(60) } },
-  hours: { version: 1, fields: { title: text(80), show_map_link: bool } },
-  offer: {
-    version: 1,
-    fields: { title: text(80), body: text(300, true), note: text(120), until: { k: "date" } },
-  },
-  faq: {
-    version: 1,
-    fields: {
-      title: text(80),
-      items: { k: "list", max: 12, of: { question: text(120), answer: text(600, true) } },
-    },
-  },
-  form: {
-    version: 1,
-    fields: {
-      title: text(80),
-      intro: text(200, true),
-      ask_doctor: bool,
-      ask_service: bool,
-      ask_day: bool,
-      button: text(30),
-      consent: { k: "consent" },
-    },
-  },
-  whatsapp: { version: 1, fields: { title: text(80), label: text(30), text: text(160) } },
-  contact: { version: 1, fields: { title: text(80), call: bool, directions: bool } },
-  footer: { version: 1, fields: { text: text(160, true) } },
-  // Phase 2 (T040): pictures of the place and the work. No faces of patients: testimonials and before / after
-  // (which need a recorded consent) are separate types, not this one.
-  gallery: {
-    version: 1,
-    fields: {
-      title: text(80),
-      intro: text(200, true),
-      images: { k: "list", max: 12, of: { src: image, alt: text(120) } },
-    },
-  },
-  // Phase 3 (US9, T060): online booking with the request form inside as its fallback. `items` limits the doctors
-  // offered ("all" or ids); what each doctor offers and when comes from the server, never from the page.
-  booking: {
-    version: 1,
-    fields: { title: text(80), intro: text(200, true), items: items(60), button: text(30), consent: { k: "consent" } },
-  },
-  // Phase 2 (T040): what patients said. Text and a first name or initials only; an item is published only when the
-  // owner ticked that the person agreed (`consented`); the publish check names any item without it.
-  testimonials: {
-    version: 1,
-    fields: {
-      title: text(80),
-      intro: text(200, true),
-      items: { k: "list", max: 12, of: { text: text(300, true), name: { k: "person", max: 20 }, consented: bool } },
-    },
-  },
-  // Phase 2 (T040): before / after pictures. Each pair needs a recorded consent (`site_consents`, kind before_after:
-  // who recorded it, when, what it covers); the page shows the two pictures and the caption only, never the consent.
-  before_after: {
-    version: 1,
-    fields: {
-      title: text(80),
-      intro: text(200, true),
-      pairs: { k: "list", max: 8, of: { before: image, after: image, caption: text(120), consent: { k: "consent_ref" } } },
-    },
-  },
-};
+export type { Field, SectionSpec } from "./library1.ts";
+export { LIBRARY } from "./library1.ts";
+import type { Field } from "./library1.ts";
+import { LIBRARY } from "./library1.ts";
 
 /** Sections that show people and need consent per item before publishing (SEC-022). */
 export const CONSENT_TYPES = ["testimonials", "before_after"] as const;
@@ -153,20 +52,23 @@ export const PAGE_KEYS = ["slug", "kind", "title", "draft"] as const;
 const SECTION_KEYS = ["id", "type", "version", "content", "settings"];
 const THEME_KEYS: Record<string, readonly string[]> = {
   palette: Object.keys(PALETTES),
-  font: Object.keys(FONTS),
+  // v2 (spec 025): the self-hosted fonts join the system stacks.
+  font: [...new Set([...Object.keys(FONTS), ...FONT_KEYS])],
+  font_heading: FONT_KEYS,
   corners: Object.keys(CORNERS),
   style: STYLES,
+  buttons: BUTTON_STYLES,
 };
 
-function isObj(v: unknown): v is Record<string, unknown> {
+export function isObj(v: unknown): v is Record<string, unknown> {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-function unknownKeys(o: Record<string, unknown>, allowed: readonly string[], path: string, errs: SchemaError[]) {
+export function unknownKeys(o: Record<string, unknown>, allowed: readonly string[], path: string, errs: SchemaError[]) {
   for (const k of Object.keys(o)) if (!allowed.includes(k)) errs.push({ path: `${path}.${k}`, code: "unknown_field" });
 }
 
-function cpLength(s: string): number {
+export function cpLength(s: string): number {
   let n = 0;
   for (const _ of s) n++;
   return n;
@@ -176,7 +78,7 @@ function cpLength(s: string): number {
 // site, and the Worker passes only the site's own languages): texts of a well-formed language
 // code the site does not publish are never rendered, so they are ignored, not refused.
 // Only a malformed key is an error.
-function checkI18n(v: unknown, f: { max: number; multiline?: boolean }, langs: string[], path: string, errs: SchemaError[]) {
+export function checkI18n(v: unknown, f: { max: number; multiline?: boolean }, langs: string[], path: string, errs: SchemaError[]) {
   if (!isObj(v)) return errs.push({ path, code: "not_text_map" });
   for (const [lang, s] of Object.entries(v)) {
     const p = `${path}.${lang}`;
@@ -188,7 +90,7 @@ function checkI18n(v: unknown, f: { max: number; multiline?: boolean }, langs: s
   }
 }
 
-function checkField(v: unknown, f: Field, langs: string[], path: string, errs: SchemaError[]) {
+export function checkField(v: unknown, f: Field, langs: string[], path: string, errs: SchemaError[]) {
   switch (f.k) {
     case "text":
       return checkI18n(v, f, langs, path, errs);
@@ -286,7 +188,8 @@ function checkSection(s: unknown, langs: string[], path: string, errs: SchemaErr
  * Checks a site and its pages against section library v1.
  * `languages` are the active rows of `site_languages` (default: ar, en).
  */
-export function validateSite(site: unknown, pages: unknown, languages: Language[] = DEFAULT_LANGUAGES): ValidationResult {
+export function validateSite(site: unknown, pages: unknown, languages: Language[] = DEFAULT_LANGUAGES,
+  opts: { customCode?: boolean } = {}): ValidationResult {
   const errs: SchemaError[] = [];
   const known = languages.map((l) => l.code);
   let langs: string[] = [];
@@ -313,6 +216,24 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
       if (!isObj(site.theme)) errs.push({ path: "site.theme", code: "not_object" });
       else {
         for (const [k, v] of Object.entries(site.theme)) {
+          if (k === "colors") {
+            // v2 design tokens: theme colours as #rrggbb, changed in one place for the whole site.
+            if (!isObj(v)) errs.push({ path: "site.theme.colors", code: "not_object" });
+            else for (const [ck, cv] of Object.entries(v)) {
+              if (!(THEME_COLOR_KEYS as readonly string[]).includes(ck)) errs.push({ path: `site.theme.colors.${ck}`, code: "unknown_field" });
+              else if (typeof cv !== "string" || !HEX.test(cv)) errs.push({ path: `site.theme.colors.${ck}`, code: "bad_color" });
+            }
+            continue;
+          }
+          if (k === "swatches") {
+            // Up to 6 named brand swatches: [{name, hex}], referenced by elements as `sw-<name>`.
+            if (!Array.isArray(v) || v.length > MAX_SWATCHES) errs.push({ path: "site.theme.swatches", code: "too_many" });
+            else v.forEach((x, i) => {
+              if (!isObj(x) || typeof x.name !== "string" || !/^[a-z0-9]{1,12}$/.test(x.name) || typeof x.hex !== "string" || !HEX.test(x.hex) ||
+                Object.keys(x).some((kk) => kk !== "name" && kk !== "hex")) errs.push({ path: `site.theme.swatches[${i}]`, code: "bad_value" });
+            });
+            continue;
+          }
           const allowed = THEME_KEYS[k];
           if (!allowed) errs.push({ path: `site.theme.${k}`, code: "unknown_field" });
           else if (typeof v !== "string" || !allowed.includes(v)) errs.push({ path: `site.theme.${k}`, code: "bad_value" });
@@ -355,6 +276,9 @@ export function validateSite(site: unknown, pages: unknown, languages: Language[
       if (pg.title != null) checkI18n(pg.title, { max: 80 }, textLangs, `${p}.title`, errs);
       const d = pg.draft;
       if (!isObj(d)) return errs.push({ path: `${p}.draft`, code: "not_object" });
+      // Builder v2 (spec 025): `{schema: 2, …}` drafts are checked against the catalogue (schema2.ts).
+      // `customCode: false` (templates without the platform's consent): custom code elements are refused.
+      if ("schema" in d) return validateDraftV2(d, textLangs, `${p}.draft`, errs, slug === "", opts.customCode !== false);
       unknownKeys(d, ["v", "sections"], `${p}.draft`, errs);
       if (d.v !== SCHEMA_VERSION) errs.push({ path: `${p}.draft.v`, code: "unknown_version" });
       if (!Array.isArray(d.sections)) return errs.push({ path: `${p}.draft.sections`, code: "not_list" });
@@ -395,7 +319,10 @@ export function consentGaps(pages: unknown, consents: readonly string[]): Consen
   for (const pg of pages) {
     if (!isObj(pg) || !isObj(pg.draft) || !Array.isArray(pg.draft.sections)) continue;
     const slug = typeof pg.slug === "string" ? pg.slug : "";
-    for (const s of pg.draft.sections) {
+    // v2: the same widgets anywhere in the tree (the section id is the widget's node id).
+    const nodes = pg.draft.schema === 2 ? [...walkNodes(pg.draft)].map((x) => ({ id: x.node.id, type: x.node.type, content: x.node.props }))
+      : pg.draft.sections;
+    for (const s of nodes) {
       if (!isObj(s) || !isObj(s.content)) continue;
       const id = typeof s.id === "string" ? s.id : "";
       if (s.type === "testimonials" && Array.isArray(s.content.items)) {

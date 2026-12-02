@@ -111,7 +111,7 @@ Deno.test("escaping: script in every text field comes out as text", () => {
         assert.ok(!b.includes("‮"), `${key} ${f.path}: bidi override kept`);
         // The only scripts are our own file and nothing inline.
         const scripts = b.match(/<script\b[^>]*>/g) ?? [];
-        for (const sc of scripts) assert.match(sc, /^<script src="(\.\.\/)*assets\/(form|booking)\.js" defer>$/);
+        for (const sc of scripts) assert.match(sc, /^<script src="(\.\.\/)*assets\/(form|booking|ui)\.js" defer>$/);
         assert.ok(!/<style\b/.test(b) && !/\sstyle="/.test(b), `${key} ${f.path}: inline style`);
       }
       if (payload.startsWith("<script")) {
@@ -189,7 +189,7 @@ Deno.test("empty clinic data: blocks are left out and nothing blocks the render"
     }
     assert.ok(!out.includes("tel:") && !out.includes("wa.me"), `${key}: no phone or WhatsApp links`);
     assert.ok(!out.includes('class="hero-card"') || !out.includes("<b>0</b>"));
-    assert.ok(out.includes("s-hero") && out.includes("s-booking") && out.includes('class="rq"'), `${key}: hero and form still there`);
+    assert.ok(out.includes(`id="hero"`) && out.includes("s-booking") && out.includes('class="rq"'), `${key}: hero and form still there`);
   }
   // Prices are shown only when allowed.
   assert.ok(ar.includes("18,000 ج.م"));
@@ -329,7 +329,8 @@ Deno.test("editor schema: image fields take only the site's media paths; gallery
   assert.deepEqual(validateSite(site, pages).errors, []);
   const html = file(render(site, pages, DATA), "index.html");
   assert.ok(html.includes(`<img src="${img}" alt="الاستقبال"`));
-  assert.ok(html.includes('class="hero-media"'));
+  // v2: the v1 hero picture is an image element (decorative, eager: it is above the fold).
+  assert.match(html, new RegExp(`<figure class="e e-image[^"]*"><img src="${img}" alt="" width="640" height="480"`));
   for (const bad of ["https://evil.example/x.webp", "javascript:alert(1)", "/media/../x.webp", "/media/abc.svg", "data:image/svg+xml,<svg/>"]) {
     hero.content.image = bad;
     assert.ok(validateSite(site, pages).errors.some((e) => e.code === "bad_image"), bad);
@@ -342,7 +343,7 @@ Deno.test("editor preview: section HTML is the published page's own markup", () 
   const home = file(files, "index.html");
   const pv = previewSections(site, pages, DATA, "", "ar", { pageCodes: PAGE_CODES });
   assert.equal(pv.dir, "rtl");
-  assert.equal(pv.css, file(files, "assets/site.css"));
+  assert.equal(pv.css, file(files, "assets/site.css") + file(files, "assets/pg.css").trimEnd());
   const shown = pv.sections.filter((s) => s.html);
   assert.ok(shown.length >= 5);
   for (const s of shown) assert.ok(home.includes(s.html!), s.id);
@@ -351,7 +352,8 @@ Deno.test("editor preview: section HTML is the published page's own markup", () 
   // A draft being typed may be invalid for a moment: the preview still renders, escaped.
   const broken = structuredClone(pages);
   broken[0].draft.sections[0].content.title = { ar: "<script>x</script>" + "ب".repeat(200) };
-  const b = previewSections(site, broken, DATA, "", "ar").sections[0].html!;
+  // v2: the home page's preview list starts with the site header; the broken section keeps its v1 id.
+  const b = previewSections(site, broken, DATA, "", "ar").sections.find((x) => x.id === broken[0].draft.sections[0].id)!.html!;
   assert.ok(!b.includes("<script>") && b.includes("&lt;script&gt;"));
 });
 

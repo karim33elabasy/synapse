@@ -27,6 +27,9 @@ export interface PageDraft {
   sections: Section[];
 }
 
+/** A page draft of either schema: v1 (`{v: 1, sections}`) or builder v2 (`{schema: 2, …}`, catalog.ts). */
+export type AnyDraft = PageDraft | import("./catalog.ts").PageDraftV2;
+
 export type PageKind = "home" | "page" | "landing";
 
 export interface Page {
@@ -34,7 +37,7 @@ export interface Page {
   slug: string;
   kind: PageKind;
   title: I18n;
-  draft: PageDraft;
+  draft: PageDraft | import("./catalog.ts").PageDraftV2;
 }
 
 export interface Theme {
@@ -43,6 +46,12 @@ export interface Theme {
   corners?: string;
   /** Layout family of the template (`classic`, `bold`, `landing`). */
   style?: string;
+  /** v2 design tokens (spec 025): colours `#rrggbb` (primary, accent, text, bg, surface, soft). */
+  colors?: Record<string, string>;
+  /** v2: heading font key (catalog FONT_KEYS); `font` is the body font. */
+  font_heading?: string;
+  /** v2: button style `solid` | `soft` | `outline`. */
+  buttons?: string;
 }
 
 export interface SiteSettings {
@@ -50,6 +59,8 @@ export interface SiteSettings {
   /** E.164, e.g. `+201001234567`. */
   whatsapp?: string | null;
   phone?: string | null;
+  /** Platform kill switch of custom code (spec 025): `off` hides every custom code element. Default on. */
+  custom_code?: "on" | "off";
 }
 
 /** The site row as the renderer needs it (from `site_publish_begin`). */
@@ -141,12 +152,18 @@ export interface RenderOptions {
   pixel?: { meta: string; event?: string } | null;
   /** US6 A / B: variant B slug → page A slug. */
   variants?: Record<string, string>;
+  /** Spec 025 custom code: absolute URL prefix of this render's code files on the code origin, e.g.
+   * `https://elmagd--code.bondxtech.com/7/` (publish) or `…/_preview/<token>/` (preview). */
+  codeBase?: string;
 }
 
 export interface OutputFile {
   path: string;
   type: string;
   body: string;
+  /** HTML pages: allow-listed frame keys the page uses (`youtube`, `vimeo`, `gmaps`, `code`); the Worker adds their
+   * hosts to the page's Content-Security-Policy header (stored as R2 metadata `frames`). */
+  frames?: string[];
 }
 
 export interface SchemaError {

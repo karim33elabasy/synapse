@@ -4,7 +4,7 @@
 // without address, phone or hours, prices off. The Worker answered `invalid_site` (422) for it.
 
 import type { Language, Page, Site, SiteData } from "../../src/types.ts";
-import { TEMPLATES } from "../../src/templates/index.ts";
+import { TEMPLATES_V1 as TEMPLATES } from "../../src/templates/index.ts";
 
 /** `site` exactly as `site_publish_begin` builds it (row fields the renderer does not use included). */
 export const BEGIN_SITE = {

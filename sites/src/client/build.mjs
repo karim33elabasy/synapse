@@ -1,5 +1,6 @@
 // Bundles the page scripts into string constants the renderer writes to `assets/`:
-// form.ts → form_js.ts (`assets/form.js`), booking.ts → booking_js.ts (`assets/booking.js`).
+// form.ts → form_js.ts (`assets/form.js`), booking.ts → booking_js.ts (`assets/booking.js`), ui.ts → ui_js.ts
+// (`assets/ui.js`, builder v2: embeds, tabs, counters, countdowns, entrance animations).
 // Run with `npm run build:client` after editing a script. The output is committed, so the renderer needs no build
 // step at runtime.
 import { build } from "esbuild";
@@ -8,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 const here = dirname(fileURLToPath(import.meta.url));
-for (const [src, out, name] of [["form.ts", "form_js.ts", "FORM_JS"], ["booking.ts", "booking_js.ts", "BOOKING_JS"]]) {
+for (const [src, out, name] of [["form.ts", "form_js.ts", "FORM_JS"], ["booking.ts", "booking_js.ts", "BOOKING_JS"], ["ui.ts", "ui_js.ts", "UI_JS"]]) {
   const res = await build({
     entryPoints: [join(here, src)],
     bundle: true,

@@ -2,7 +2,7 @@
 // address or phone), 4 doctors, 10 services, some English names missing, no logo.
 
 import type { Page, Site, SiteData } from "../../src/types.ts";
-import { TEMPLATES } from "../../src/templates/index.ts";
+import { TEMPLATES_V1 as TEMPLATES } from "../../src/templates/index.ts";
 
 export const DATA: SiteData = {
   clinic: { name: { ar: "مركز المجد لطب الأسنان", en: "Elmagd Dental Center" }, logo_url: null, brand: null },

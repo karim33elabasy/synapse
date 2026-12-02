@@ -26,7 +26,7 @@ function settingRules(): string {
   return out;
 }
 
-const BASE = `
+export const BASE_CSS = `
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%;scroll-behavior:smooth;scroll-padding-top:5rem}
 html:lang(ar){--f-b:var(--f-ar);--f-h:var(--f-har);--lh:1.85;--lhh:1.45;--ls:0}
@@ -212,7 +212,7 @@ body.has-dock{padding-bottom:4.4rem}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.btn{transition:none}}
 `;
 
-const STYLE: Record<string, string> = {
+export const STYLE_CSS: Record<string, string> = {
   classic: `
 .st-classic .s-hero{background:linear-gradient(180deg,var(--soft),var(--bg))}
 .st-classic main>.sec:nth-child(even):not(.s-hero):not(.s-offer){background:var(--soft)}
@@ -269,11 +269,11 @@ export function buildCss(t: ResolvedTheme): string {
     `--lh:1.65;--lhh:1.2;--ls:-.015em;--wrap:72rem;--pad:clamp(2.75rem,6.5vw,5.5rem)}` +
     `@media (prefers-color-scheme:dark){:root{--p:${p.primaryDark};--a:${p.accentDark};--onp:#0b1220;` +
     `--bg:#0b1220;--fg:#e5e7eb;--muted:#a3adbd;--card:#111a2e;--line:#22304d;--soft:#0f1b33;--ok:#4ade80;--err:#f87171}}`;
-  const css = vars + BASE + (STYLE[t.style] ?? STYLE.classic) + settingRules();
-  return minify(css);
+  const css = vars + BASE_CSS + (STYLE_CSS[t.style] ?? STYLE_CSS.classic) + settingRules();
+  return minifyCss(css);
 }
 
 /** Whitespace-only minifier for our own CSS (deterministic). */
-function minify(css: string): string {
+export function minifyCss(css: string): string {
   return css.replace(/\n+/g, "").replace(/\s*([{};,])\s*/g, "$1").replace(/;}/g, "}").trim() + "\n";
 }
