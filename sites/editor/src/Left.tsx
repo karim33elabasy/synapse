@@ -6,14 +6,16 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { paletteOf, previewSections } from "../../src/index.ts";
 import type { Node } from "../../src/index.ts";
 import { addNode, removeSelected, toggleHidden } from "./actions.ts";
-import { deleteBlock, listBlocks, listLibrary } from "./api.ts";
+import { deleteBlock, listBlocks, listLibrary, saveBlock } from "./api.ts";
 import type { BlockRow, LibraryRow } from "./api.ts";
 import { beginDrag, registerDrop } from "./dnd.ts";
 import type { DropHit } from "./dnd.ts";
 import { fill } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
-import { forestOf, select, setState, toast, useStore, useT } from "./state.ts";
-import { effective, find, flatten, kindOf, ROOT } from "./tree.ts";
+import { editDraft, forestOf, getState, select, setState, toast, useStore, useT } from "./state.ts";
+import { TC, useTC } from "./i18n_c.ts";
+import { CAT_ORDER, CATS, searchLibrary, VERTICALS } from "./libsearch.ts";
+import { effective, find, flatten, forestIds, insert, kindOf, reMint, ROOT } from "./tree.ts";
 import type { Kind } from "./tree.ts";
 import { canvasBp, nodeName, setLocalName } from "./util.ts";
 
@@ -168,10 +170,15 @@ export function Thumb({ node, height = 120 }: { node: Node; height?: number }) {
   );
 }
 
-function ReadyCard({ name, node, onDelete }: { name: string; node: Node; onDelete?: () => void }) {
+function ReadyCard({ name, node, thumb, category, onDelete, extra }: { name: string; node: Node; thumb?: string; category?: string; onDelete?: () => void; extra?: React.ReactNode }) {
   const t = useT();
+  const tc = useTC();
   const target = useStore((s) => s.aiTarget);
+  const [img, setImg] = useState<"try" | "ok" | "no">(thumb ? "try" : "no");
+  const chrome = category === "header" || category === "footer" ? category : null;
   const add = () => {
+    // Header / footer designs replace the site's global header / footer (stored on the home page).
+    if (chrome) return setGlobalChrome(chrome, node);
     const id = addNode(node, target ? { parent: ROOT, index: target.index } : { parent: ROOT, index: forestOf().sections.length });
     if (id) {
       setState({ selected: [id], aiTarget: null });
@@ -180,64 +187,121 @@ function ReadyCard({ name, node, onDelete }: { name: string; node: Node; onDelet
   };
   return (
     <div className="ed-card" onPointerDown={(e) => {
-      if (e.button !== 0 || (e.target as HTMLElement).closest("button")) return;
+      if (chrome || e.button !== 0 || (e.target as HTMLElement).closest("button,input,select")) return;
       e.preventDefault();
       beginDrag(e, { kind: "ready", node, label: name, icon: node.type });
     }}>
-      <Thumb node={node} />
+      {img !== "no" ? (
+        <div className="ed-thumb img"><img src={thumb} alt="" loading="lazy" onLoad={() => setImg("ok")} onError={() => setImg("no")} /></div>
+      ) : <Thumb node={node} />}
       <div className="ed-card-foot">
-        <span>{name}</span>
-        {onDelete ? <button type="button" className="ed-iconbtn" aria-label={t.delete} title={t.delete} onClick={onDelete}><Icon n="trash" size={15} /></button> : null}
-        <button type="button" className="ed-btn sm" onClick={add}>{t.add}</button>
+        <span title={name}>{name}</span>
+        {extra}
+        {onDelete ? <button type="button" className="ed-iconbtn" aria-label={`${t.delete} ${name}`} title={t.delete} onClick={onDelete}><Icon n="trash" size={15} /></button> : null}
+        <button type="button" className="ed-btn sm" onClick={add} aria-label={`${t.add} ${name}`}>{chrome ? tc.useAs : t.add}</button>
       </div>
     </div>
   );
 }
 
-const CATS: Record<string, { ar: string; en: string }> = {
-  hero: { ar: "واجهة", en: "Hero" }, services: { ar: "خدمات", en: "Services" }, doctors: { ar: "أطباء", en: "Doctors" },
-  stats: { ar: "أرقام", en: "Numbers" }, offer: { ar: "عروض", en: "Offers" }, trust: { ar: "ثقة", en: "Trust" }, faq: { ar: "أسئلة", en: "FAQ" },
-  contact: { ar: "تواصل", en: "Contact" }, cta: { ar: "دعوة للحجز", en: "Call to action" }, content: { ar: "محتوى", en: "Content" },
-  advanced: { ar: "متقدم", en: "Advanced" },
-};
+/** Puts a header / footer design in the site's global slot (home page draft), with fresh ids. */
+function setGlobalChrome(slot: "header" | "footer", node: Node): void {
+  const s = getState();
+  const home = s.bundle?.pages.find((p) => p.slug === "");
+  if (!home) return;
+  const used = new Set<string>();
+  for (const d of Object.values(s.working)) for (const id of JSON.stringify(d).match(/"id":"([a-z0-9]+)"/g) ?? []) used.add(id.slice(6, -1));
+  editDraft(home.id, (d) => ({ ...d, [slot]: reMint(node, used) }), "chrome:" + slot);
+  toast(TC().chromeSet, "ok");
+}
 
 function Library() {
   const t = useT();
+  const tc = useTC();
   const ui = useStore((s) => s.ui);
   const rows = useStore((s) => s.library);
   const [cat, setCat] = useState<string>("");
+  const [q, setQ] = useState("");
+  const [vertical, setVertical] = useState("");
   useEffect(() => {
     if (rows) return;
-    listLibrary().then((r) => (r.length ? r : Promise.reject())).catch(() =>
-      import("../../src/library/index.ts").then((m) => m.LIBRARY_V2.map((e) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section } as LibraryRow)))
-    ).then((r) => setState({ library: r }));
+    // Older databases list only the first sixteen: the editor's own copy fills in the rest.
+    import("../../src/library/index.ts").then((m) => {
+      const local = m.LIBRARY_ALL.map((e) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags } as LibraryRow));
+      return listLibrary().then((r) => {
+        const have = new Set(r.map((x) => x.key));
+        return [...r.map((x) => ({ ...x, tags: x.tags ?? local.find((l) => l.key === x.key)?.tags })), ...local.filter((l) => !have.has(l.key))];
+      }).catch(() => local);
+    }).then((r) => setState({ library: r }));
   }, [rows]);
-  const cats = [...new Set((rows ?? []).map((r) => r.category))];
-  const list = (rows ?? []).filter((r) => (!cat || r.category === cat) && (r.section.type !== "section" || !JSON.stringify(r.section).includes('"type":"code"') || codeAllowed !== false));
+  const allowed = (rows ?? []).filter((r) => !JSON.stringify(r.section).includes('"type":"code"') || codeAllowed !== false);
+  const cats = CAT_ORDER.filter((c) => allowed.some((r) => r.category === c)).concat([...new Set(allowed.map((r) => r.category))].filter((c) => !CAT_ORDER.includes(c)));
+  const list = searchLibrary(allowed, q, cat, vertical);
+  const groups = cat || q ? [{ c: cat, list }] : cats.map((c) => ({ c, list: list.filter((r) => r.category === c) })).filter((g) => g.list.length);
   return (
     <>
       <Head title={t.readySections} />
-      <p className="ed-hint ed-pad small">{t.libraryHint}</p>
-      <div className="ed-chips">
-        <button type="button" className={!cat ? "on" : ""} onClick={() => setCat("")}>{t.all}</button>
-        {cats.map((c) => <button type="button" key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{CATS[c]?.[ui] ?? c}</button>)}
+      <label className="ed-search ed-pad-x"><Icon n="search" size={16} /><input type="search" value={q} placeholder={tc.libSearch} aria-label={tc.libSearch} onChange={(e) => setQ(e.target.value)} /></label>
+      <div className="ed-lib-filters">
+        <label className="ed-mini-sel dark"><span className="sr">{tc.vertical}</span><select aria-label={tc.vertical} value={vertical} onChange={(e) => setVertical(e.target.value)}>
+          <option value="">{tc.vertical}: {tc.vertical_all}</option>
+          {VERTICALS.map((v) => <option key={v} value={v}>{tc[`vertical_${v}`]}</option>)}
+        </select></label>
+        <span className="ed-hint small">{list.length}</span>
+      </div>
+      <div className="ed-chips" role="tablist" aria-label={tc.purpose}>
+        <button type="button" role="tab" aria-selected={!cat} className={!cat ? "on" : ""} onClick={() => setCat("")}>{t.all}</button>
+        {cats.map((c) => <button type="button" role="tab" aria-selected={cat === c} key={c} className={cat === c ? "on" : ""} onClick={() => setCat(c)}>{CATS[c]?.[ui] ?? c}</button>)}
       </div>
       <div className="ed-left-scroll cards">
-        {!rows ? <p className="ed-hint ed-pad">{t.loading}</p> : list.map((r) => <ReadyCard key={r.key} name={r.name[ui] ?? r.key} node={r.section} />)}
+        {!rows ? <p className="ed-hint ed-pad">{t.loading}</p> : !list.length ? <p className="ed-hint ed-pad">{t.noResults}</p> : groups.map((g) => (
+          <section key={g.c || "all"} className="ed-lib-group" aria-label={CATS[g.c]?.[ui] ?? t.all}>
+            {!cat && !q ? <h3 className="ed-group-h">{CATS[g.c]?.[ui] ?? g.c}</h3> : null}
+            {g.list.map((r) => <ReadyCard key={r.key} name={r.name[ui] ?? r.key} node={r.section} thumb={r.thumb ?? `/_lib/${r.key}.webp`} category={r.category} />)}
+          </section>
+        ))}
       </div>
+      <p className="ed-hint ed-pad small">{t.libraryHint}</p>
     </>
   );
 }
 
 function Blocks() {
   const t = useT();
+  const tc = useTC();
+  const ui = useStore((s) => s.ui);
   const rows = useStore((s) => s.blocks);
+  const pages = useStore((s) => s.bundle?.pages ?? []);
   const [err, setErr] = useState(false);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [name, setName] = useState("");
   useEffect(() => {
     if (rows) return;
     listBlocks().then((r) => setState({ blocks: r })).catch(() => { setErr(true); setState({ blocks: [] }); });
   }, [rows]);
   const asSection = (b: BlockRow): Node => b.kind === "section" ? b.node : { id: "blkwrap0", type: "section", children: [b.node] };
+  const rename = async (b: BlockRow) => {
+    const v = name.trim().slice(0, 60);
+    setRenaming(null);
+    if (!v || v === b.name) return;
+    try {
+      await saveBlock({ id: b.id, name: v, kind: b.kind, node: b.node });
+      setState({ blocks: (getState().blocks ?? []).map((x) => (x.id === b.id ? { ...x, name: v } : x)) });
+    } catch {
+      toast(t.failed, "warn");
+    }
+  };
+  const toPage = (b: BlockRow, pageId: string) => {
+    const p = pages.find((x) => x.id === pageId);
+    if (!p) return;
+    // The same insert as on the open page: fresh ids, unique anchors, nesting kept.
+    editDraft(pageId, (d) => {
+      const f = { sections: d.sections, header: d.header, footer: d.footer };
+      const r = insert(f, reMint(asSection(b), forestIds(f)), { parent: ROOT, index: d.sections.length });
+      return r.select ? { ...d, sections: r.forest.sections } : d;
+    }, "block:" + b.id + pageId);
+    toast(fill(tc.blockAddedTo, { x: p.slug || t.home }), "ok");
+  };
   return (
     <>
       <Head title={t.myBlocks} />
@@ -245,11 +309,25 @@ function Blocks() {
       <div className="ed-left-scroll cards">
         {!rows ? <p className="ed-hint ed-pad">{t.loading}</p> : !rows.length ? <p className="ed-hint ed-pad">{err ? t.failed : t.noBlocks}</p> :
           rows.map((b) => (
-            <ReadyCard key={b.id} name={b.name} node={b.kind === "row" ? b.node : asSection(b)} onDelete={async () => {
-              if (!confirm(`${t.delete} «${b.name}»؟`)) return;
-              await deleteBlock(b.id).catch(() => toast(t.failed, "warn"));
-              setState({ blocks: null });
-            }} />
+            <div key={b.id} className="ed-block">
+              {renaming === b.id ? (
+                <form className="ed-folder-new ed-pad-x" onSubmit={(e) => { e.preventDefault(); void rename(b); }}>
+                  <input className="ed-input" autoFocus value={name} maxLength={60} aria-label={tc.renameBlock} onChange={(e) => setName(e.target.value)}
+                    onBlur={() => void rename(b)} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} />
+                </form>
+              ) : null}
+              <ReadyCard name={b.name} node={b.kind === "row" ? b.node : asSection(b)} onDelete={async () => {
+                if (!confirm(fill(tc.confirmBlockDel, { x: b.name }))) return;
+                await deleteBlock(b.id).catch(() => toast(t.failed, "warn"));
+                setState({ blocks: null });
+              }} extra={<>
+                <button type="button" className="ed-iconbtn" aria-label={`${tc.renameBlock} ${b.name}`} title={tc.renameBlock} onClick={() => { setRenaming(b.id); setName(b.name); }}><Icon n="rename" size={15} /></button>
+                <label className="ed-mini-sel dark icon" title={tc.copyToPage}><Icon n="pages" size={15} /><select aria-label={`${tc.copyToPage} ${b.name}`} value="" onChange={(e) => e.target.value && toPage(b, e.target.value)}>
+                  <option value="">{tc.copyToPage}</option>
+                  {pages.map((p) => <option key={p.id} value={p.id}>{(p.title as Record<string, string>)[ui] || p.slug || t.home}</option>)}
+                </select></label>
+              </>} />
+            </div>
           ))}
       </div>
     </>

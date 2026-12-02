@@ -3,7 +3,8 @@
 // header and footer (they live on the home page and show on every page).
 
 import { useState } from "react";
-import { newNode, PAGE_SETTINGS, TEMPLATES, validateSite } from "../../src/index.ts";
+import { newNode, PAGE_SETTINGS, PAGE_TEMPLATES, TEMPLATES, validateSite } from "../../src/index.ts";
+import { useTC } from "./i18n_c.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
 import { I18nInput, ImagePick, Row, Seg, Toggle } from "./controls.tsx";
@@ -64,6 +65,7 @@ export default function PagesPanel() {
         <button type="button" className="ed-btn" onClick={() => setAdding("landing")}><Icon n="plus" size={15} />{t.addLanding}</button>
       </div>
       {adding ? <AddPage kind={adding} close={() => setAdding(null)} /> : null}
+      <PageTemplates />
       <GlobalChrome />
       <PageSettingsBox key={pageId} />
       {lang !== b.site.default_lang ? <p className="ed-hint ed-pad small">{t.language}: {b.languages.find((l) => l.code === lang)?.name}</p> : null}
@@ -173,6 +175,47 @@ function addLocal(r: { id: string; slug: string; kind: string; title: I18n; posi
     saved: { ...s.saved, [r.id]: draft },
     pageId: r.id, selected: [],
   }));
+}
+
+/** Whole-page templates (Phase C): each is added as a new page with fresh ids; nothing else changes. */
+function PageTemplates() {
+  const t = useT();
+  const tc = useTC();
+  const ui = useStore((s) => s.ui);
+  const [busy, setBusy] = useState<string | null>(null);
+  const use = async (key: string) => {
+    const tpl = PAGE_TEMPLATES.find((x) => x.key === key)!;
+    setBusy(key);
+    try {
+      await flush();
+      const st = getState();
+      const used = new Set<string>();
+      const draft: PageDraftV2 = { ...structuredClone(tpl.draft), sections: tpl.draft.sections.map((x) => reMint(x, used)) };
+      let slug = tpl.slug, n = 2;
+      while (st.bundle!.pages.some((x) => x.slug === slug)) slug = `${tpl.slug}-${n++}`;
+      const r = await addPage({ site_rev: st.bundle!.site.draft_rev, kind: tpl.kind, slug, title: tpl.title, draft });
+      addLocal(r, draft);
+      setState({ tab: "build" });
+    } catch (e) {
+      toast(`${t.failed} (${errText(e)})`, "warn");
+    }
+    setBusy(null);
+  };
+  return (
+    <section className="ed-pages ed-pad">
+      <h3>{tc.templatesPages}</h3>
+      <p className="ed-hint small">{tc.pageTemplateHint}</p>
+      <div className="ed-ptpl">
+        {PAGE_TEMPLATES.map((x) => (
+          <div key={x.key} className="ed-ptpl-item">
+            {x.keys[0] ? <img src={`/_lib/${x.keys[0]}.webp`} alt="" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} /> : <span className="ed-ptpl-ph"><Icon n="check" size={28} /></span>}
+            <div><strong>{x.name[ui]}</strong><p className="ed-hint small">{x.description[ui]}</p></div>
+            <button type="button" className="ed-btn sm" disabled={!!busy} onClick={() => void use(x.key)} aria-label={`${tc.usePage}: ${x.name[ui]}`}>{busy === x.key ? t.loading : tc.usePage}</button>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 function AddPage({ kind, close }: { kind: "page" | "landing"; close: () => void }) {

@@ -105,3 +105,56 @@ Deno.test("image weight: phone bytes use the 960 copy; unknown pictures are flag
   assertEquals(w.files.find((f) => f.file === OLD)?.known, false);
   assertEquals(mediaSizes(rows)[HERO], { w: 2000, h: 1200, v: [480, 960] });
 });
+
+// ------------------------------------------------------------------------------------------------ library (T203)
+import { LIBRARY_ALL, LIBRARY_C, PAGE_TEMPLATES, validateSite } from "../src/index.ts";
+import { searchLibrary } from "../editor/src/libsearch.ts";
+import type { LibraryRow } from "../editor/src/api.ts";
+
+Deno.test("library: at least 40 valid designs, unique keys and ids, every purpose and vertical covered", () => {
+  assert(LIBRARY_ALL.length >= 40, `${LIBRARY_ALL.length} designs`);
+  assert(LIBRARY_C.length >= 24);
+  assertEquals(new Set(LIBRARY_ALL.map((e) => e.key)).size, LIBRARY_ALL.length);
+  const ids = LIBRARY_ALL.flatMap((e) => JSON.stringify(e.section).match(/"id":"[a-z0-9]+"/g) ?? []);
+  assertEquals(new Set(ids).size, ids.length, "ids are unique across the library");
+  const site = { subdomain: "check", default_lang: "ar", extra_langs: ["en"] };
+  for (const e of LIBRARY_ALL) {
+    const r = validateSite(site, [{ slug: "", kind: "home", title: {}, draft: { schema: 2, sections: [e.section] } },
+      { slug: "privacy", kind: "page", title: {}, draft: { schema: 2, sections: [] } }] as never);
+    assert(r.ok, `${e.key}: ${JSON.stringify(r.errors.slice(0, 2))}`);
+    assert(!JSON.stringify(e.section).includes("/media/"), `${e.key} needs no picture`);
+    assert(e.name.ar && e.name.en);
+  }
+  const cats = new Set(LIBRARY_ALL.map((e) => e.category));
+  for (const c of ["hero", "services", "doctors", "trust", "offer", "social", "faq", "steps", "contact", "cta", "header", "footer"]) assert(cats.has(c), c);
+  for (const v of ["dental", "derma", "pediatrics", "physio"]) assert(LIBRARY_ALL.some((e) => e.vertical === v), v);
+});
+
+Deno.test("library: search by words in Arabic or English, purpose and vertical", () => {
+  const rows = LIBRARY_ALL as unknown as LibraryRow[];
+  assert(searchLibrary(rows, "أسعار", "", "").some((r) => r.key === "price_table"));
+  assert(searchLibrary(rows, "carousel", "", "").some((r) => r.key === "doctors_carousel"));
+  assert(searchLibrary(rows, "hero", "", "").length >= 8);
+  assert(searchLibrary(rows, "", "", "physio").every((r) => r.vertical === "physio"));
+  assert(searchLibrary(rows, "", "", "general").every((r) => !r.vertical));
+  assertEquals(searchLibrary(rows, "", "footer", "").map((r) => r.key).sort(), ["footer_columns", "footer_minimal"]);
+  assertEquals(searchLibrary(rows, "zzzz", "", ""), []);
+});
+
+Deno.test("page templates: nine valid pages, three offer landings, a thank-you page hidden from Google", () => {
+  assertEquals(PAGE_TEMPLATES.length, 9);
+  assertEquals(PAGE_TEMPLATES.filter((t) => t.kind === "landing").length, 3);
+  assertEquals(PAGE_TEMPLATES.find((t) => t.key === "p_thanks")?.draft.page?.noindex, true);
+  for (const t of PAGE_TEMPLATES) {
+    const r = validateSite({ subdomain: "check", default_lang: "ar", extra_langs: ["en"] }, [
+      { slug: "", kind: "home", title: {}, draft: { schema: 2, sections: [] } }, { slug: "privacy", kind: "page", title: {}, draft: { schema: 2, sections: [] } },
+      { slug: t.slug, kind: t.kind, title: t.title, draft: t.draft }] as never);
+    assert(r.ok, `${t.key}: ${JSON.stringify(r.errors.slice(0, 2))}`);
+  }
+});
+
+Deno.test("library SQL (20270403010100) is in sync with the designs", async () => {
+  const { generatedSqlC } = await import("../build_sql.ts");
+  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270403010100_builder_v2_c_library.sql", import.meta.url));
+  assert(mig.trimEnd().endsWith(generatedSqlC().trimEnd()), "regenerate: deno run --allow-read build_sql.ts c");
+});

@@ -72,7 +72,7 @@ export const RADII = ["none", "sm", "md", "lg", "xl", "full"] as const;
 export const SHADOWS = ["none", "sm", "md", "lg", "xl"] as const;
 export const ANIMATIONS = ["none", "fade", "fade-up", "fade-start", "zoom"] as const;
 /** Extra classes a node may carry (fixed list, defined in css2.ts). */
-export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-links", "underline-links", "uppercase"] as const;
+export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-links", "underline-links", "uppercase", "carousel"] as const;
 /** Theme colour tokens (CSS variables of the site stylesheet). */
 export const COLOR_TOKENS = ["primary", "accent", "text", "muted", "bg", "surface", "soft", "line", "on-primary", "success", "danger", "white", "black"] as const;
 /** A named brand swatch of the site (`theme.swatches`), referenced as `sw-<name>`. */

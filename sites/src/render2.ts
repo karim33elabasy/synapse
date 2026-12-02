@@ -563,7 +563,8 @@ const WIDGETS: Record<string, El> = {
     }${cd}${note ? `<p class="note">${note}</p>` : ""}${cta ? `<div class="actions">${cta}</div>` : ""}</div>`;
   },
   doctor: (r, n) => {
-    const d = r.c.data.doctors.find((x) => x.id === P(n).doctor) ?? null;
+    // No doctor chosen yet (a library design): the clinic's first doctor stands in.
+    const d = r.c.data.doctors.find((x) => x.id === P(n).doctor) ?? (P(n).doctor ? null : r.c.data.doctors[0] ?? null);
     if (!d) return null;
     const name = dataHtml(r.c, d.name);
     if (!name) return null;

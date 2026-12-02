@@ -245,7 +245,7 @@ export const VALUE_LABELS: Record<string, { ar: string; en: string }> = {
   specialties: { ar: "التخصصات", en: "Specialties" }, form: { ar: "فورم الطلب", en: "Request form" }, call: { ar: "اتصال", en: "Call" },
   lift: { ar: "ارتفاع مع الماوس", en: "Lift on hover" }, glass: { ar: "زجاجي", en: "Glass" }, pill: { ar: "كبسولة", en: "Pill" },
   balance: { ar: "سطور متوازنة", en: "Balanced lines" }, nowrap: { ar: "سطر واحد", en: "One line" }, "muted-links": { ar: "روابط هادية", en: "Muted links" },
-  "underline-links": { ar: "روابط بخط", en: "Underlined links" }, uppercase: { ar: "حروف كبيرة", en: "Uppercase" },
+  "underline-links": { ar: "روابط بخط", en: "Underlined links" }, carousel: { ar: "شريط يتحرك", en: "Carousel" }, uppercase: { ar: "حروف كبيرة", en: "Uppercase" },
   classic: { ar: "كلاسيك", en: "Classic" }, bold: { ar: "جريء", en: "Bold" }, landing: { ar: "صفحة هبوط", en: "Landing" },
   round: { ar: "دائري", en: "Round" }, sans: { ar: "عادي", en: "Sans" }, serif: { ar: "كلاسيك", en: "Serif" }, rounded: { ar: "مستدير", en: "Rounded" },
   teal: { ar: "أخضر مزرق", en: "Teal" }, blue: { ar: "أزرق", en: "Blue" }, coral: { ar: "مرجاني", en: "Coral" }, green: { ar: "أخضر", en: "Green" },

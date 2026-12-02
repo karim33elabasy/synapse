@@ -10,7 +10,7 @@ import "./save.ts";
 import { getState, loadBundle, setState } from "./state.ts";
 
 // For the browser tests and support: read-only view of the editor state (no secrets in it).
-(window as unknown as { __synapseEditor: unknown }).__synapseEditor = { state: getState, engine: () => import("./engine.ts").then((m) => m.engine) };
+(window as unknown as { __synapseEditor: unknown }).__synapseEditor = { state: getState, setState, engine: () => import("./engine.ts").then((m) => m.engine) };
 
 const root = createRoot(document.getElementById("root")!);
 root.render(<App />);

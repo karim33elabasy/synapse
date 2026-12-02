@@ -134,6 +134,60 @@ if (step("media")) {
 }
 
 
+// ------------------------------------------------------------------------------------------------ library and blocks
+if (step("library")) {
+  await page.locator(".ed-quiet button", { hasText: "سكشنات جاهزة" }).click();
+  await page.waitForSelector(".ed-lib-group .ed-card");
+  await page.waitForTimeout(800);
+  await snap("library-by-purpose");
+  const before = (await st()).sections;
+  for (const [q, name] of [["أسعار", "جدول أسعار باقات"], ["carousel", "الأطباء في شريط يتحرك"], ["خطوات", "خطوات زيارتك"]]) {
+    await page.locator(".ed-left .ed-search input").fill(q);
+    await page.waitForTimeout(250);
+    await page.locator(".ed-card", { hasText: name }).first().locator(".ed-btn.sm").click();
+    await page.waitForTimeout(300);
+  }
+  assert.equal((await st()).sections, before + 3, "three library sections inserted by search");
+  await page.locator(".ed-left .ed-search input").fill("علاج طبيعي");
+  await page.waitForTimeout(400);
+  await snap("library-search-physio");
+  await page.locator(".ed-left .ed-search input").fill("");
+
+  // Save the last section as a block, then reuse it on another page from «بلوكاتي».
+  const s1 = await st();
+  const lastId = await page.evaluate(() => { const s = window.__synapseEditor.state(); const l = s.working[s.pageId].sections; return l[l.length - 1].id; });
+  await page.evaluate((id) => window.__synapseEditor.setState({ selected: [id] }), lastId);
+  await page.waitForTimeout(200);
+  await page.locator(".ed-tabs [role=tab]", { hasText: "متقدم" }).first().click();
+  await page.locator(".ed-btn", { hasText: "احفظ كبلوك" }).first().click();
+  await page.locator(".ed-dialog-card.narrow input").fill("خطوات الزيارة");
+  await page.locator(".ed-dialog-card.narrow .ed-btn.primary").click();
+  await page.waitForTimeout(500);
+  await page.evaluate(() => window.__synapseEditor.setState({ left: "blocks" }));
+  await page.waitForSelector(".ed-block .ed-card");
+  const other = s1.pages.find((p) => p.slug !== "");
+  const otherBefore = await page.evaluate((id) => window.__synapseEditor.state().working[id].sections.length, other.id);
+  await page.locator(".ed-block").first().locator("select").selectOption(other.id);
+  await page.waitForTimeout(400);
+  const otherAfter = await page.evaluate((id) => window.__synapseEditor.state().working[id].sections.length, other.id);
+  assert.equal(otherAfter, otherBefore + 1, "the block was added to another page");
+  await snap("blocks-reuse-on-other-page");
+  await saved();
+  console.log("library: ok");
+}
+
+// ------------------------------------------------------------------------------------------------ page templates
+if (step("pages")) {
+  await page.locator(".ed-tabbar button", { hasText: "الصفحات" }).click();
+  await page.waitForSelector(".ed-ptpl-item");
+  const n0 = (await st()).pages.length;
+  await page.locator(".ed-ptpl-item", { hasText: "عرض باقات" }).locator(".ed-btn").click();
+  await page.waitForFunction((n) => window.__synapseEditor.state().bundle.pages.length === n + 1, n0, { timeout: 10000 });
+  await page.waitForTimeout(800);
+  await snap("page-template-packages");
+  console.log("page templates: ok");
+}
+
 {
   assert.deepEqual(errors, [], "no page errors");
   await browser.close();

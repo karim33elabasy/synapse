@@ -879,6 +879,21 @@ async function serveFont(req: Request, env: Env, ctx: Ctx, host: string, path: s
   });
 }
 
+/**
+ * `/_lib/<key>.webp`: a thumbnail of the platform's section library (spec 025 T203), R2 `platform/library/<key>.webp`.
+ * Platform files (not in any clinic's quota), the same on every site host; refreshed when the library is re-rendered.
+ */
+const LIB_THUMB = /^\/_lib\/([a-z0-9_]{2,40})\.webp$/;
+async function serveLibThumb(req: Request, env: Env, ctx: Ctx, host: string, path: string): Promise<Response> {
+  const m = LIB_THUMB.exec(path);
+  if (!m || (req.method !== "GET" && req.method !== "HEAD")) return notFound();
+  const out = await fromStore(env, ctx, `https://${host}/__lib/${m[1]}`, `platform/library/${m[1]}.webp`, 200);
+  if (!out) return notFound();
+  return new Response(req.method === "HEAD" ? null : out.body, {
+    headers: headers({ "content-type": "image/webp", "cache-control": "public, max-age=86400", "Cross-Origin-Resource-Policy": "same-origin" }),
+  });
+}
+
 // ------------------------------------------------------------------------------------------------ entry
 export default {
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
@@ -911,6 +926,7 @@ export default {
         return q ? await serveQr(req, env, ctx, host, label, q) : notFound();
       }
       if (path.startsWith("/_fonts/")) return await serveFont(req, env, ctx, host, path);
+      if (path.startsWith("/_lib/")) return await serveLibThumb(req, env, ctx, host, path);
       if (path.startsWith("/_")) return notFound(); // `/_code/…` included: custom code is served by the code origin only
       if (req.method !== "GET" && req.method !== "HEAD") return notFound();
       return await serveSite(req, env, ctx, host, label, path);

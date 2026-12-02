@@ -178,6 +178,8 @@ h4.e-heading{font-size:1.1rem}
 .glass{background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.3)}
 .pill{border-radius:999px}
 .balance{text-wrap:balance}
+.carousel .grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:minmax(15rem,calc((100% - 3 * 1.25rem) / 4));overflow-x:auto;scroll-snap-type:x mandatory;padding-block-end:.75rem;scrollbar-width:thin}.carousel .grid>li{scroll-snap-align:start}
+@media (max-width:1023.98px){.carousel .grid{grid-auto-columns:minmax(15rem,46%)}}@media (max-width:639.98px){.carousel .grid{grid-auto-columns:82%}}
 .nowrap{white-space:nowrap}
 .muted-links a{color:var(--muted)}
 .underline-links a{text-decoration:underline}

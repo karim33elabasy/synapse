@@ -15,7 +15,9 @@ import { EDITOR_FILES, EDITOR_HTML } from "./dist/assets.ts";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { LIBRARY_V2, codeDoc } from "../src/index.ts";
+import { LIBRARY_ALL, PAGE_TEMPLATES, codeDoc, editorCanvas } from "../src/index.ts";
+import type { Node } from "../src/index.ts";
+import { existsSync } from "node:fs";
 import { cleanAiSectionV2 } from "../src/ai2.ts";
 import { checkPage, EDITOR_CSP } from "../worker/editor_routes.ts";
 import { cleanImage, MEDIA_EXT } from "../worker/media.ts";
@@ -87,6 +89,40 @@ const send = (res: import("node:http").ServerResponse, status: number, body: unk
   res.end(typeof body === "string" || body instanceof Uint8Array ? body : JSON.stringify(body));
 };
 
+/** Sample, clearly labelled content for consent widgets in thumbnails only (the library rows stay empty). */
+function sampleFill(n: Node): Node {
+  const c = structuredClone(n);
+  const walk = (x: Node) => {
+    if (x.type === "testimonials") x.props = { ...x.props, items: [1, 2, 3].map((i) => ({ text: { ar: "مثال لرأي مريض يظهر هنا بعد موافقته.", en: "A sample review shown here after consent." }, name: { ar: `مثال ${i}`, en: `Sample ${i}` }, consented: true })) };
+    for (const k of x.children ?? []) walk(k);
+  };
+  walk(c);
+  return c;
+}
+function thumbDoc(key: string): string {
+  const e = LIBRARY_ALL.find((x) => x.key === key);
+  const t = PAGE_TEMPLATES.find((x) => x.key === key);
+  const slot = e && (e.category === "header" || e.category === "footer") ? e.category : null;
+  const sections = slot ? [] : e ? [sampleFill(e.section)] : t ? t.draft.sections.map(sampleFill) : [];
+  const pages = state.pages.map((x) => ({ slug: x.slug, kind: x.kind, title: x.title,
+    draft: { schema: 2, sections: x.slug === "" ? sections : [], ...(slot && x.slug === "" ? { [slot]: e!.section } : {}) } }));
+  const r = editorCanvas(state.site as never, pages as never, DATA, "", "ar", { languages: DEFAULT_LANGUAGES, rootDomain: "bondxtech.com" });
+  const body = (slot === "header" ? r.header ?? "" : slot === "footer" ? r.footer ?? "" : r.sections.map((x) => x.html).join("")).replace(/<iframe\b[^>]*>(?:<\/iframe>)?/g, "");
+  const ph = `.ed-ph{display:flex!important;align-items:center;justify-content:center;min-height:120px;border-radius:16px;background:linear-gradient(135deg,#e2e8f0,#cbd5e1);color:#64748b;font:600 15px system-ui}
+.ed-ph[data-ed-ph="image"]{min-height:320px}.ed-ph[data-ed-ph="video"]{min-height:300px;background:linear-gradient(135deg,#334155,#0f172a)}
+.ed-ph[data-ed-ph="before_after"]{min-height:260px}.ed-ph[data-ed-ph="logos"]{min-height:70px}
+.ed-ph[data-ed-ph="image"]::after,.ed-ph[data-ed-ph="video"]::after{content:"";width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.7)}
+.an{opacity:1!important;transform:none!important}body{margin:0}`;
+  return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${r.css}${ph}</style></head><body class="${r.bodyClass}">${body}</body></html>`;
+}
+function contactSheet(): string {
+  const cards = LIBRARY_ALL.map((e) => `<figure><img src="/_lib/${e.key}.webp" alt=""><figcaption><b>${e.name.ar}</b><span>${e.category}${e.vertical ? " · " + e.vertical : ""}</span></figcaption></figure>`).join("");
+  return `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>@font-face{font-family:Cairo;src:url(/_fonts/cairo-arabic-700-normal.woff2)}body{margin:0;padding:24px;background:#eef1f5;font-family:Cairo,system-ui}
+h1{margin:0 0 16px;font-size:22px}.g{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}figure{margin:0;background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+img{display:block;width:100%;height:170px;object-fit:contain;object-position:top;background:#fff}figcaption{padding:6px 8px;font-size:12px;display:grid}figcaption span{color:#64748b;font-size:11px}</style></head>
+<body><h1>مكتبة السكشنات الجاهزة · ${LIBRARY_ALL.length} تصميم</h1><div class="g">${cards}</div></body></html>`;
+}
+
 createServer(async (req, res) => {
   const url = new URL(req.url ?? "/", `http://localhost:${PORT}`);
   const p = url.pathname;
@@ -108,6 +144,16 @@ createServer(async (req, res) => {
   if (p.startsWith("/_code/") && state.codes.has(p)) {
     return send(res, 200, state.codes.get(p)!, "text/html; charset=utf-8", { "content-security-policy": "sandbox allow-scripts allow-forms allow-popups" });
   }
+  // Library thumbnails (the Worker serves R2 platform/library/<key>.webp): from THUMBS_DIR when set.
+  const lib = /^\/_lib\/([a-z0-9_]{2,40})\.webp$/.exec(p)?.[1];
+  if (lib) {
+    const f = join(process.env.THUMBS_DIR ?? "/nonexistent", `${lib}.webp`);
+    return existsSync(f) ? send(res, 200, readFileSync(f), "image/webp") : send(res, 404, { code: "not_found" });
+  }
+  // A library design (or a page template) drawn alone at desktop width, for the thumbnail script.
+  const th = /^\/_thumb\/([a-z0-9_]{2,40})$/.exec(p)?.[1];
+  if (th) return send(res, 200, thumbDoc(th), "text/html; charset=utf-8");
+  if (p === "/_thumbs") return send(res, 200, contactSheet(), "text/html; charset=utf-8");
   if (p.startsWith("/media/") && files.has(p)) return send(res, 200, files.get(p)!.body, files.get(p)!.type);
   if (p.startsWith("/_admin/") && req.headers["x-csrf"] !== "dev") return send(res, 403, { code: "csrf" });
   if (p === "/_admin/pages" && req.method === "GET") {
@@ -173,7 +219,7 @@ createServer(async (req, res) => {
     return send(res, 201, row);
   }
   if (p === "/_admin/library" && req.method === "GET") {
-    return send(res, 200, LIBRARY_V2.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, position: i })));
+    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, thumb: `/_lib/${e.key}.webp`, position: i })));
   }
   if (p === "/_admin/storage") {
     const media = mediaBytes();
