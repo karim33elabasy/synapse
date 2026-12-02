@@ -7,9 +7,10 @@
 --   17-19  urgent visit: the daily cap holds under the lock, the third visitor is refused
 --   20-23  T070 surface: no public grant on any site_* table or function except the three Worker doors, which refuse
 --          a caller without the Worker secret; site_book refuses an org_id smuggled in the payload
---   24-29  T070 F1: where the outcome depends on who the person is (online_who, the no-show rule) a known patient and an
---          unknown phone get byte-identical answers apart from the random `ref`; the server still books / requests
---          correctly; with who = all and the no-show rule off the instant answer is unchanged
+--   24-29  T070 F1: where online_who (existing / new) decides, a known patient and an unknown phone get byte-identical
+--          answers apart from the random `ref`; the server still books / requests correctly. The no-show rule answers
+--          for real (owner, 2026-12-02): with who = all and the default limit 2 a clean phone gets the instant answer and
+--          a phone over the limit the request answer; 36: online_who = new is neutral too
 --   30-35  T070 F2: default caps (1,000 submissions, 200,000 views), the view cap closes the form (site stays live),
 --          80 % / 100 % alerts once per month, raising the cap reopens
 -- Includes the two T070 migrations so the file runs before they are applied.
@@ -19,9 +20,10 @@
 -- outcomes below are what the second session sees once the first commits.
 -- Run: python3 tool/pgtap_wrap.py supabase/tests/024_sites_security.test.sql (expected: an ERROR starting with "TAP").
 begin;
-select plan(35);
+select plan(36);
 --@include supabase/migrations/20270325010000_sites_sec_neutral_answer.sql org=null
 --@include supabase/migrations/20270325010100_sites_sec_caps.sql org=null
+--@include supabase/migrations/20270325010200_sites_sec_no_show_answer.sql org=null
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 create function pg_temp.f(p text) returns uuid language sql as $$ select v from fx where k = p $$;
@@ -226,7 +228,8 @@ select is((select string_agg(x.full_name || ':' || coalesce(a.status, 'none'), '
             where x.org_id = pg_temp.f('org') and x.phone_e164 in ('+201000000601', '+201000000602')),
   'Patient:booked,Visitor:requested',
   '27: server side unchanged: the patient is booked at once, the stranger holds a request');
--- The no-show rule (limit 2, the default) with online_who = all: two no-shows make a request, a clean phone books.
+-- The no-show rule (limit 2, the default) with online_who = all: two no-shows make a request, a clean phone books, and
+-- each is told so (owner's decision 2026-12-02: no-show disclosure accepted).
 select pg_temp.period_doc('docX', 4, 'instant', 100);
 select pg_temp.set('docX', 'online_confirm', '"instant"');
 insert into public.contacts (id, org_id, code, full_name, phone_e164) values
@@ -239,14 +242,16 @@ select gen_random_uuid(), pg_temp.f('org'), pg_temp.f('branch'), pg_temp.f('docX
   from (values (10), (20)) v(d);
 insert into res select 'noshow', pg_temp.book('docX', '01000000611', 'sec-key-0000000611', pg_temp.period('docX'));
 insert into res select 'clean', pg_temp.book('docX', '01000000612', 'sec-key-0000000612', pg_temp.period('docX'));
-select is(((select v from res where k = 'noshow') - 'ref')::text, ((select v from res where k = 'clean') - 'ref')::text,
-  '28: no-show rule: the answers of a person with no-shows and of a clean phone are identical apart from ref');
+select is((select (v ->> 'kind') || '/' || (v ? 'neutral')::text from res where k = 'noshow') || '/' ||
+          (select (v ->> 'kind') || '/' || (v ->> 'confirm') || '/' || (v ? 'neutral')::text from res where k = 'clean'),
+  'requested/false/booked/instant/false',
+  '28: no-show rule (default limit 2): a phone over the limit gets the request answer, a clean phone the instant one');
 -- who = all, no-show rule off: the instant answer stays.
 select pg_temp.period_doc('docI', 4, 'instant', 100);
-select pg_temp.set('docI', 'online_confirm', '"instant"'), pg_temp.set('docI', 'online_no_show_limit', '0');
+select pg_temp.set('docI', 'online_confirm', '"instant"');
 select is((select (r ->> 'kind') || '/' || (r ? 'neutral')::text || '/' || (r ->> 'confirm')
              from (select pg_temp.book('docI', '01000000621', 'sec-key-0000000621', pg_temp.period('docI')) r) x),
-  'booked/false/instant', '29: who = all and the no-show rule off: the instant confirmation is unchanged');
+  'booked/false/instant', '29: who = all with the default no-show limit: the instant confirmation is unchanged');
 
 -- 30-35 F2: caps ----------------------------------------------------------------------------------------------------
 select is((public._site_settings() ->> 'submission_cap') || '/' || (public._site_settings() ->> 'view_cap') || '/'
@@ -275,6 +280,14 @@ select is((select count(*) from public.platform_audit where action like 'site_ca
 update public.sites set view_cap = 1000 where id = pg_temp.f('site');
 select is(public.site_resolve('e24sec-test.bondxtech.com') ->> 'form', 'open',
   '35: raising the cap reopens the form (nothing stored to undo)');
+
+-- 36 online_who = new: a returning patient (now a request) and a new phone (booked) get the same answer.
+select pg_temp.period_doc('docW', 4, 'instant', 100);
+select pg_temp.set('docW', 'online_confirm', '"instant"'), pg_temp.set('docW', 'online_who', '"new"');
+insert into res select 'w_patient', pg_temp.book('docW', '01000000601', 'sec-key-0000000631', pg_temp.period('docW'));
+insert into res select 'w_new', pg_temp.book('docW', '01000000632', 'sec-key-0000000632', pg_temp.period('docW'));
+select is(((select v from res where k = 'w_patient') - 'ref')::text, ((select v from res where k = 'w_new') - 'ref')::text,
+  '36: online_who = new: the patient''s and the new phone''s answers are byte-identical apart from ref');
 
 select * from finish();
 rollback;
