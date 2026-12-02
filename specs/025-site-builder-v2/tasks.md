@@ -41,13 +41,13 @@ UI wiring, strings, docs; **[haiku]** lookups and checks. `[x]` = done in Phase 
 - [x] T108 [sonnet] Row layout picker and per-breakpoint stack / reverse / order / hide
 - [x] T109 [sonnet] Global header / footer editing on every page (stored on home)
 - [x] T110 [sonnet] Page settings dialog (SEO, social image, slug, noindex)
-- [ ] T111 [sonnet] Strings in 5 locales for the editor — Arabic and English done (2026-12-02); the other 3 locales pending
+- [ ] T111 [sonnet] Strings in 5 locales for the editor — Arabic and English done (2026-12-02, Phase C strings in `editor/src/i18n_c.ts`); the other 3 locales pending (not cheap: every editor string)
 
 ## Phase C: AI and library
 
 - [x] T201 [sonnet] Saved blocks UI (`/_admin/blocks`)
 - [x] T202 [sonnet] Library browser per vertical with thumbnails (`/_admin/library`)
-- [ ] T203 [opus] More library sections (≥ 30) and vertical sets (dental, derma, pediatrics, physio)
+- [x] T203 [opus] More library sections (≥ 30) and vertical sets (dental, derma, pediatrics, physio) — 50 designs (34 new, `src/library/more.ts`), search words, R2 thumbnails, 9 page templates (`src/library/pages.ts`), my-blocks rename / delete / add to another page
 - [x] T204 [sonnet] Template picker with thumbnails
 - [x] T205 [opus] Pull colours from logo (canvas sampling, contrast check, proposal)
 - [x] T206 [opus] AI variants: "another version", rewrite one element, translate a section
@@ -55,14 +55,22 @@ UI wiring, strings, docs; **[haiku]** lookups and checks. `[x]` = done in Phase 
 ## Phase D: Polish
 
 - [x] T301 [opus] Checks before publish: alt, contrast, heading order, SEO, broken links, size budget
-- [ ] T302 [sonnet] Media library: folders, search, alt, replace everywhere, usage, crop / focal point, quota meter — done except folders, free crop and delete (no delete route yet: needs `site_media_delete` + `DELETE /_admin/media/<file>`)
-- [ ] T303 [opus] Image variants / Cloudflare Image Resizing in `srcset`
-- [ ] T304 [sonnet] Version history UI (published versions, restore as draft)
+- [x] T302 [sonnet] Media library: folders, search, alt, replace everywhere, usage, crop / focal point, quota meter — plus delete of unused pictures (refused with where used), bulk, sort / filter, free crop + rotate (new file), 2026-12-02
+- [x] T303 [opus] Image variants / Cloudflare Image Resizing in `srcset` — browser-made 480 / 960 / 1600 WebP variants on the same item (in the quota); `srcset` / `sizes`, real width / height, one `fetchpriority`, `image-set()` backgrounds
+- [x] T304 [sonnet] Version history UI (published versions, restore as draft) — checkpoints, autosave snapshots (ring of 20), side-by-side compare, restore, rollback through the app (bridge `rollback`)
 - [ ] T305 [sonnet] Console: credit footer, custom code switch, palette lock, storage limit per clinic
-- [ ] T306 [haiku] Perf report per page (bytes before images) — the editor's checks warn at 90 % of 200 KB; no report page yet
+- [ ] T306 [haiku] Perf report per page (bytes before images) — the editor's checks warn at 90 % of 200 KB and on picture weight (heavy picture without sizes, phone bytes, deleted picture); no report page yet
+
+## Phase C–D extras (2026-12-02)
+
+- [x] T207 [opus] AI: «ابنيلي صفحة كاملة» (library designs as structure examples), «غيّر ستايل السكشن ده», «اعمل نسخة للموبايل أحسن» (styles only), picture size / description to the model — `sites-ai` bundle rebuilt, redeploy pending
+- [x] T112 [sonnet] In-place editing of card / list / FAQ / tabs texts; sections cap 40 → 60 (measured); keyboard access of palette / chips / inspector tabs; What's new / shortcuts dialog
+- [x] T308 [opus] Tests: `test/phase_c.test.ts`, pgTAP `025_builder_v2_c.test.sql` (29/29), `test/browser/editor_phase_c.mjs`
 
 ## Flutter follow-ups
 
 - [ ] F1 Dart permission key `sites.custom_code` + strings
 - [ ] F2 Storage usage meter in Settings (`org_storage_usage`)
 - [ ] F3 Bill-photo upload: `quota` message
+- [ ] F4 Editor bridge `{type: "rollback", number}`: confirm, `POST /_admin/rollback` with the member JWT, answer `rolled_back` / `rollback_failed`
+- [ ] F5 Console: library thumbnails refresh (`test/browser/library_thumbs.mjs` + R2 `platform/library/`) when designs change

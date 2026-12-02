@@ -98,7 +98,11 @@ body or `?org_id=`). Uploads take the cookie only.
 | `GET /_admin/code-check` | cookie only (spec 025) → `{ok: true}`, or `not_allowed` 403 (no `sites.custom_code`) / `custom_code_off` 403; the editor hides the custom code element and ready sections holding one when refused |
 | `POST /_admin/consents` | `{kind: "before_after"\|"testimonial"\|"photo", subject_label (initials / first name ≤ 40, no digits), what ≤ 200, how: "paper"\|"whatsapp"\|"verbal"\|"form"}` → `201` the row |
 
-`Media = {file, url: "/media/<32 hex>.<ext>", type, bytes, width, height}`. Drafts are checked with `validateSite` before
+Spec 025 Phases C–D add picture delete / folders / size variants, version history and `GET /_lib/<key>.webp`: see
+`builder-v2.md` (Worker HTTP). `GET /media/<32 hex>-<480|960|1600>.webp` serves a picture's size variants.
+
+`Media = {file, url: "/media/<32 hex>.<ext>", type, bytes, width, height}` (spec 025 adds `alt, fx, fy, folder, variants,
+variant_bytes, refs, derived_from, by`). Drafts are checked with `validateSite` before
 SQL sees them (`422 {code: "invalid_site", errors: [{path: "sections[2].content.title.ar", code}], detail}`; paths are
 relative to the page). Errors `{code}`: `unauthorized` 401, `origin` / `csrf` / `not_allowed` / `upload_expired` 403,
 `not_found` / `needs_site` 404, `version_conflict` / `slug_taken` 409, `too_large` 413, `not_image` / `bad_image` /
@@ -107,8 +111,8 @@ relative to the page). Errors `{code}`: `unauthorized` 401, `origin` / `csrf` / 
 reload, or save the draft as a new page; nothing is overwritten.
 
 Uploads: the type comes from the bytes (JPEG, PNG, WebP only; no SVG / GIF / animation), at most 5 MB and 8000 px a
-side, metadata (EXIF, XMP, ICC, comments, text chunks) and trailing bytes removed, quota 300 files / 300 MB per site
-(`site_media_quota`). Stored in R2 `media/<subdomain>/<file>` (never Supabase Storage). `GET /media/<file>` serves it
+side, metadata (EXIF, XMP, ICC, comments, text chunks) and trailing bytes removed, the clinic's 100 MB quota (spec 025;
+size variants count) (`site_media_quota`). Stored in R2 `media/<subdomain>/<file>` (never Supabase Storage). `GET /media/<file>` serves it
 publicly (unguessable name; `immutable`; `Content-Security-Policy: default-src 'none'; sandbox`; 404 while the site is
 taken down).
 
@@ -118,7 +122,9 @@ Editor → app: `window.flutter_inappwebview.callHandler("synapseEditor", msg)`,
 `{v: 1, type: "ready", site}`, `{v: 1, type: "saved", page, rev, at}`, `{v: 1, type: "publish"}` (Publish pressed: the
 app calls `POST /_admin/publish` with its JWT — the editor session cannot publish), `{v: 1, type: "close", saved}`.
 App → editor: `window.synapseEditorHost({type: "published", number, url})` or
-`window.synapseEditorHost({type: "publish_failed", code})` (evaluateJavascript). The host allows navigation only to
+`window.synapseEditorHost({type: "publish_failed", code})` (evaluateJavascript). Spec 025 T304: editor → app
+`{v: 1, type: "rollback", number}` (the app confirms and calls `POST /_admin/rollback` with its JWT), app → editor
+`{type: "rolled_back", number, url}` / `{type: "rollback_failed", code}`. The host allows navigation only to
 `https://<subdomain>.bondxtech.com/_editor/…` and handles only these messages.
 
 ## Landing pages measured to the cash drawer (phase 2, US6)

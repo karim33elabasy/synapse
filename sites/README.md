@@ -10,7 +10,7 @@ Cloudflare Worker `synapse-sites` (`worker/`) that serves `*.bondxtech.com` and,
 | Worker | `synapse-sites`, route `*.bondxtech.com/*` (no `workers.dev`) |
 | Route without Worker | `www.bondxtech.com/*` (keeps `www` on the Pages project; the apex is not matched) |
 | DNS | proxied wildcard `AAAA * → 100::` |
-| R2 | bucket `synapse-sites` (`sites/<slug>/<n>/…`, `previews/<token>/…`, `media/<slug>/<file>` editor images; lifecycle: previews deleted after 1 day) |
+| R2 | bucket `synapse-sites` (`sites/<slug>/<n>/…`, `previews/<token>/…`, `media/<slug>/<file>` editor images and their `-480/-960/-1600.webp` sizes, `platform/library/<key>.webp` library thumbnails; lifecycle: previews deleted after 1 day) |
 | KV | namespace `SITES_KV` (`site:<slug>` → live pointer `{v, state, form, langs, at}`) |
 | Turnstile | widget `synapse-sites` (site key in `wrangler.toml`) |
 | Rate limit | binding `FORM_LIMIT` (5 per minute per IP on `/_api/form` and `/_api/booking/book`); booking reads 60 per minute per IP in the Worker |
@@ -26,7 +26,7 @@ CLOUDFLARE_API_TOKEN=… npm run deploy     # build + wrangler deploy from worke
 ```
 
 The Worker cannot be deployed without `editor/dist/assets.ts` (`npm run build`). Editor bundle: see "Editor" below;
-Worker upload about 1.48 MB (450 KB gzip) with the editor chunks (2026-12-02, version 87eb08cd).
+Worker upload about 1.5 MB with the editor chunks (2026-12-02 Phases C–D, version 65f9e820).
 
 Secrets (once, or to rotate; generate on the machine, never write them to a file):
 
@@ -161,3 +161,26 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
 - **Tests**: `deno test -A test/` (renderer, schema, upgrade, AI, SQL sync), `npm run test:worker` (incl.
   `worker/v2.test.ts`), `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/code_sandbox.mjs` (sandbox in
   Chromium), pgTAP `supabase/tests/025_builder_v2.test.sql`.
+
+## Builder v2 Phases C–D (2026-12-02)
+
+- **Picture library** (`editor/src/MediaDialog.tsx`, `medialib.ts`): folders, sort / filter, bulk select, crop and
+  rotate (a new file; `derived_from`), delete of unused pictures: SQL `site_media_delete` refuses a picture used by a
+  draft, a version that can still be rolled back to (live + last 20), the theme or a saved block (and says where);
+  otherwise the row is marked deleted (quota freed) and the Worker deletes its R2 objects (edge copies expire within a
+  day). Size variants 480 / 960 / 1600 px WebP are made in the browser at upload and stored on the same item
+  (`variants`, counted in the 100 MB); the renderer writes `srcset` / `sizes`, real width / height, `fetchpriority=high`
+  on the first picture only and `image-set()` for backgrounds (`src/sizes.ts`, `RenderOptions.media` from
+  `site_publish_extras.media`).
+- **Library** (`src/library/more.ts`, `pages.ts`): 50 designs by purpose and vertical with search words; page templates
+  add a new page. Thumbnails: `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/library_thumbs.mjs <dir>`
+  against the fixture, then `wrangler r2 object put synapse-sites/platform/library/<key>.webp --file <dir>/<key>.webp
+  --content-type image/webp --remote` (platform files, not in any clinic's quota); served at `/_lib/<key>.webp`. After
+  changing designs: `deno run --allow-read build_sql.ts c` → `supabase/migrations/20270403010100_…` body (test keeps it
+  in sync) and `node build_schema.mjs` (the AI examples are precomputed into `sites-ai/site_ai.js`).
+- **History** (`editor/src/History.tsx`): checkpoints and autosave snapshots (`site_draft_history`, 20 of each per page),
+  compare side by side, restore (undoable), roll back through the app (bridge `rollback`).
+- **AI**: «ابنيلي صفحة كاملة», «غيّر ستايل السكشن ده», «اعمل نسخة للموبايل أحسن» (`src/ai2.ts`); redeploy `sites-ai`.
+- **Tests**: `deno test -A test/` (incl. `phase_c.test.ts`), `npm run test:worker`, pgTAP
+  `supabase/tests/025_builder_v2_c.test.sql`, `test/browser/editor_phase_c.mjs <dir>` (start the fixture with
+  `THUMBS_DIR=<thumbs dir>` to see stored thumbnails).

@@ -43,6 +43,11 @@ sites/src/catalog.ts ──► schema2.ts (validateDraftV2)  ──► Worker (s
   blocks UI, template thumbnails.
 - **D Polish**: checks before publish, version history UI, media library (folders, replace everywhere, crop), image
   variants / Cloudflare Image Resizing, dark variant switch, perf budget report.
+- **C–D built (2026-12-02)**: pictures are deleted by marking rows (`site_media_delete`, quota freed) and the Worker
+  removes R2 objects; size variants are browser-made WebP copies on the same row (no Image Resizing needed); history is
+  a per-page ring table (overwrite, never delete); library thumbnails are platform R2 files rendered by Playwright from
+  the fixture; the AI gets library designs as structure examples (precomputed text in the bundle, not the library) and
+  restyles by node id (styles only). Migrations `20270403010000 … 010400`.
 
 ## Risks
 

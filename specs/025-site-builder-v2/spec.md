@@ -1,7 +1,10 @@
 # Spec 025: Site builder v2 (clinic websites)
 
 **Status**: Phase A (foundation) built and live on the Worker and the database (2026-12-02). Phase B (the visual editor) built
-and deployed with the Worker (2026-12-02; see § 4 and tasks.md). Phases C–D partly done (tasks.md).
+and deployed with the Worker (2026-12-02; see § 4 and tasks.md). Phases C–D (2026-12-02): picture library complete
+(delete, folders, crop / rotate, size variants and `srcset`), 50 library designs with thumbnails and 9 page
+templates, version history, in-place editing of list texts, 60 sections, AI page / restyle / phone version (sites-ai
+redeploy pending). Open: T111 other locales, T305 console, T306 report page.
 **Builds on**: spec 024 (sites, pages, booking, forms, AI, editor v1, Worker, R2, publish pipeline).
 **Owner decisions encoded**: tree model, two palettes, every v1 section survives as a widget, typed styles per
 breakpoint, AI builds trees only, custom code in a separate sandboxed origin, credit footer, brand palette, 100 MB quota.
@@ -43,7 +46,7 @@ always current (doctors, services, hours, booking).
   `1-2`, `3-1`, `1-3`, `1-2-1`) and exactly as many **columns**; a column holds items (elements / widgets).
 - Rows stack on phone by default (tablet keeps 2 columns, 3+ wrap); per breakpoint the owner can set `stack`,
   `reverse`, `order` and `hide`.
-- Limits (`LIMITS` in `sites/src/catalog.ts`): 40 sections, 12 rows / section, 30 items / column, 800 nodes / page,
+- Limits (`LIMITS` in `sites/src/catalog.ts`): 60 sections (40 until 2026-12-02; raised after a measurement), 12 rows / section, 30 items / column, 800 nodes / page,
   200 KB draft, 200 KB rendered page before images.
 - Draft: `{schema: 2, sections, page?, header?, footer?}`. `header` / `footer` live only on the home page and are the
   site's global chrome. `page` holds page settings (SEO title, description, social image, noindex).

@@ -24,12 +24,29 @@ Extends `section-schema.md`, `worker-http.md` and `sql-functions.md`. Source of 
 | `POST /_admin/code-preview` | `{html, css, js}` → `{url}` on the code origin, 1 hour, `sites.custom_code` required |
 | `GET /_admin/code-check` | `{ok}` or `not_allowed` / `custom_code_off` (403): may this member add custom code (Phase B editor) |
 | `GET /_editor/assets/<file>` | the editor's ES module entry, lazy chunks and CSS (`EDITOR_FILES`), session required |
-| `POST /_admin/ai` | adds `action: "draft_section"`, `image?` |
+| `POST /_admin/ai` | adds `action: "draft_section"`, `image?`; Phase C: `draft_page` takes `image?` (size + description go to the model, never the bytes) and `action: "restyle_section"` `{mode: style\|mobile, prompt, section}` → `{ok, section, notes, quota}` (styles only; `mobile` writes phone / tablet) |
+| `POST /_admin/media/upload-url` | Phase C: `{type: "image/webp", bytes, of: <file>, w: 480\|960\|1600}` signs a size variant `<of 32 hex>-<w>.webp`; its PUT (`…&of=<file>`) records it on the picture (`site_media_variant_add`, quota) |
+| `POST /_admin/media/delete`, `DELETE /_admin/media/<file>` | `{files ≤ 100}` → `{deleted: [{file, bytes, keys}], refused: [{file, refs: [{src: draft\|version\|theme\|block, ref, label}]}], missing, storage}`; rows marked deleted (quota freed), the Worker removes the R2 keys; a used picture is refused (DELETE of one: 409 `media_in_use`) |
+| `GET\|POST /_admin/media/folders` | `{op: create\|rename\|remove, name, to?}` → `[{name, count}]`; `POST /_admin/media/move` `{files, folder}`; `POST /_admin/media/derive` `{file, from}` (a crop's original) |
+| `GET /_admin/history?page=<id>`, `POST /_admin/history` | `{page, kind: auto\|checkpoint, name?}`; list → `{drafts: [{id, kind, name, at, by, bytes}], versions: [{number, at, by, live, has_page}]}` |
+| `GET /_admin/history/<id>`, `GET /_admin/versions/<n>?slug=` | a snapshot's draft; a page as published in version n (+ that version's header / footer) |
+| `GET /_lib/<key>.webp` | library thumbnail (R2 `platform/library/<key>.webp`, platform files, not in any quota), 1 day cache |
 
 Page responses: CSP `frame-src` = Turnstile + embed hosts used on that page (R2 metadata `frames`) + the code origin
 when the page has a code element; `font-src 'self'`.
 
 New refusal codes: `custom_code_off`, `palette_locked`, `quota`.
+
+## SQL (Phase C–D additions, 2026-12-02)
+
+`_site_media_refs(site)` (drafts, versions live + last 20, theme, blocks), `site_media_delete(org, files[])`,
+`site_media_folder(org, op, name, to)`, `site_media_move`, `site_media_variant_add`, `site_media_derive`,
+`site_media_list` (+ variants, refs, by), `_org_storage_used` (+ variant bytes), `site_publish_extras.media`
+(`{file: {w, h, v}}`), `site_draft_history` + `site_history_save/list/get`, `site_version_page`, `site_editor_c`
+(the session door for these), `site_library.tags` + `site_library_list` (+ tags, thumb), `site_ai_begin` (kinds
+`restyle`, `mobile`; media + `media_info` for every draft_page kind), `_site_draft_check_v2` 60 sections.
+Bridge: editor → app `{type: "rollback", number}`; app → editor `{type: "rolled_back", number, url}` /
+`{type: "rollback_failed", code}`.
 
 ## SQL
 
