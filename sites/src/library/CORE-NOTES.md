@@ -172,3 +172,25 @@ Theme rows:
 `atDoctor()` (uploaded portraits only, with the portrait's focal point) is now in the Atelier arch, the Warm family
 hero, and both Noir heroes (cinematic cover, tall portrait); Clinical's consultant hero already shows the doctor card.
 Bold heroes keep their photos. (No H1 carries an instalment, limited-time or package-count claim any more.)
+
+## 6. Fix round 2 (CRITIQUE2 §4) — what the library can rely on
+
+- **Landings sell a service.** `page.sells_match` (a regex on the clinic's service names, set by every landing template
+  via `sells()` in `sell.ts`) or the owner's pick `page.sells_service` (editor: «إعدادات الصفحة → الخدمة اللي الصفحة
+  بتبيعها»). Per-page facts `sold`, `sold_price`, `consult_price`. Build heroes with `sellH1(base, priced)` (the base
+  never claims a price), `sellOffer({...})` (`variant: "hero"`, `sells: true`, `offer_example: true`: «يبدأ من X ج.م»
+  from the clinic's price; the template's was-price / until / instalments are examples badged «مثال» with «ده عرضي —
+  عدّل الأرقام» in the editor) and `sellPhoto()` (16:9, ≤220 px on a phone). Without a price the block says «اعرف السعر
+  في الكشف · <a check-up of the page's own kind>».
+- **Claims are bound to facts.** `src/claims.ts` CLAIM_RULES (Arabic + English deny-list → fact). `markExamples`
+  auto-binds template text that matches (text / items → `requires`, widget texts → `by_fact`); H1s are never hidden.
+  New facts `promise:<key>` from «وعود العيادة» (`proof.promises`, honesty.ts PROMISES); check lists of promise items
+  render only the promises ticked (`promises: true`). Use `factH1(item, base, fact, alt)` for a head that may promise
+  something only with data.
+- **Thin sites.** `src/adapt.ts`: one doctor → no published doctors page (its block joins About, menu links go), a
+  doctor renders once per page, empty image slots and anchors to collapsed sections drop; a section left with only
+  frame elements and payment chips collapses.
+- **Photos.** `own(item)` marks a clinic-identity slot (reception, branch, team): stand-in stock shows in the editor
+  only. No stock id is shared between themes; Atelier and Noir apply ONE `--grade` to every photo.
+- **Classes.** `sell-photo`, `ledger` (Clinical's ruled price ledger), `poster` (Bold's oversized home hero and big
+  price rows).
