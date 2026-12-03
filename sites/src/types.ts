@@ -136,6 +136,10 @@ export interface Proof {
   payments?: string[];
   /** Fix round: the clinic offers instalments (the owner said so); unlocks «تقسيط» lines and chips. */
   instalments?: boolean;
+  /** Fix round 2: «وعود العيادة» — the standard promises the owner switched on (honesty.ts PROMISES keys). */
+  promises?: string[];
+  /** Fix round 2: the owner's own promise lines (up to 6). */
+  promises_custom?: I18n[];
   /** Branch id → its photo (a library picture or a starter photo) and focal point. */
   branch_photos?: Record<string, { src?: string | null; stock?: Stock | null; fx?: number; fy?: number }>;
 }

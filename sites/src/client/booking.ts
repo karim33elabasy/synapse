@@ -258,20 +258,46 @@ function setup(app: HTMLElement): void {
       say("");
     };
 
+    let wanted: string | undefined;
+    try {
+      wanted = new URLSearchParams(location.search).get("service") ?? undefined;
+    } catch (_) { /* no address */ }
     const onDoctor = (id: string) => {
       state.doctor = doctors.find((d) => d.id === id);
       state.branch = state.doctor?.branches[0];
-      state.service = undefined;
+      state.service = wanted && state.doctor?.services.some((v) => v.id === wanted) ? wanted : undefined;
       cut("doctor");
       afterDoctor();
     };
-    steps.append(pickOne("doctor", u.doctor, doctors.map((d) => ({
-      value: d.id,
-      label: tr(d.name),
-      sub: (cfg.compact ? tr(d.specialty) || tr(d.title) : [tr(d.title), tr(d.specialty)].filter(Boolean).join(" · ")) || undefined,
-    })), onDoctor, cfg.compact ? doctors[0].id : undefined));
+    /** Picks the service `id`: on the chosen doctor when they offer it, else on the first doctor who does. */
+    const wantService = (id: string) => {
+      wanted = id;
+      if (state.doctor?.services.some((v) => v.id === id)) {
+        state.service = id;
+        cut("branch");
+        afterBranch();
+        return;
+      }
+      const d = doctors.find((x) => x.services.some((v) => v.id === id));
+      if (d) onDoctor(d.id);
+    };
+    // Fix round 2 (thin data): a clinic with one doctor shows no doctor step — that doctor is chosen. Two or more
+    // (full card) are rows with name and specialty, not a wall of chips.
+    if (doctors.length > 1) {
+      steps.append(pickOne("doctor", u.doctor, doctors.map((d) => ({
+        value: d.id,
+        label: tr(d.name),
+        sub: (cfg.compact ? tr(d.specialty) || tr(d.title) : [tr(d.title), tr(d.specialty)].filter(Boolean).join(" · ")) || undefined,
+      })), onDoctor, cfg.compact ? doctors[0].id : undefined, cfg.compact ? "" : "rows"));
+    }
     // The hero card opens on the first doctor's days at once: the visitor sees real free times without a click.
-    if (cfg.compact) onDoctor(doctors[0].id);
+    if (cfg.compact || doctors.length === 1) onDoctor(doctors[0].id);
+    // A «احجز <service>» link elsewhere on the page (data-svc) or ?service= in the address preselects that service.
+    document.addEventListener("click", (e) => {
+      const a = (e.target as HTMLElement | null)?.closest?.("[data-svc]") as HTMLElement | null;
+      const id = a?.getAttribute("data-svc");
+      if (id) wantService(id);
+    });
 
     /** Compact card: five day chips at a time, a ‹ › pager, the month of the first shown day at the legend's end. */
     function pager(fs: HTMLElement, values: string[]): void {
@@ -338,9 +364,10 @@ function setup(app: HTMLElement): void {
             .filter(Boolean).join(" · ") || undefined,
         }))], (id) => {
           state.service = id || undefined;
+          wanted = undefined;
           cut("service");
           loadDays();
-        }, ""));
+        }, state.service ?? ""));
       }
       loadDays();
     }
@@ -371,7 +398,8 @@ function setup(app: HTMLElement): void {
         const pick = sl.pick ?? b.pick;
         const strip = (iso: string) => {
           const dd = new Date(iso + "T12:00:00");
-          return { value: iso, label: num(String(dd.getDate())), sub: cfg.days[dd.getDay()] };
+          // Fix round 2 (Clinical 1024 clip): the day name is shortened to its first word, never wrapped or cut.
+          return { value: iso, label: num(String(dd.getDate())), sub: (cfg.days[dd.getDay()] ?? "").split(" ")[0] };
         };
         const rows: { value: string; label: string; sub?: string }[] = cfg.compact
           ? sl.days.slice(0, 14).map((x) => strip(x.date))

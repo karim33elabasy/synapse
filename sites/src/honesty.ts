@@ -21,18 +21,71 @@ import type { I18n, SiteData } from "./types.ts";
 export const VERTICALS = ["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"] as const;
 export type Vertical = (typeof VERTICALS)[number];
 
-/** Data keys a node may require. Aliases (the library's names) map to one fact. */
+/** Data keys a node may require. Aliases (the library's names) map to one fact. Fix round 2: `services:2`,
+ * `address`, `map`; per page: `sold` (the page sells one of the clinic's services, `page.sells`), `sold_price` (that
+ * service has a shown price), `consult_price` (a priced check-up / consultation); the clinic's promises
+ * (`promise:<key>`, PROMISES below); and any key negated with «!» (render only while the clinic does NOT have it). */
 export const FACT_KEYS = [
   "rating", "years", "treated", "cases", "reviews", "insurers", "accreditations", "payments", "instalments", "offer",
-  "whatsapp", "phone", "prices", "portrait", "doctors", "doctors:2", "branches:2", "hours", "logo",
+  "whatsapp", "phone", "prices", "portrait", "doctors", "doctors:2", "branches:2", "services:2", "hours", "logo", "address",
+  "sold", "sold_price", "consult_price",
 ] as const;
 const ALIAS: Record<string, string> = { doctor_photo: "portrait", doctors2: "doctors:2", branches2: "branches:2", installments: "instalments" };
-export const factKey = (k: string): string => ALIAS[k] ?? k;
-export const isFactKey = (k: unknown): boolean => typeof k === "string" && (FACT_KEYS as readonly string[]).includes(factKey(k));
+export const factKey = (k: string): string => k.startsWith("!") ? "!" + (ALIAS[k.slice(1)] ?? k.slice(1)) : ALIAS[k] ?? k;
+const PROMISE_RE = /^promise:[a-z_]{2,24}$/;
+export const isFactKey = (k: unknown): boolean => {
+  if (typeof k !== "string") return false;
+  const x = factKey(k).replace(/^!/, "");
+  return (FACT_KEYS as readonly string[]).includes(x) || PROMISE_RE.test(x);
+};
+/** Whether the facts meet one key (`!key` = the fact is absent). */
+export const factMet = (facts: Set<string>, k: string): boolean => {
+  const f = factKey(k);
+  return f.startsWith("!") ? !facts.has(f.slice(1)) : facts.has(f);
+};
+
+// ------------------------------------------------------------------------------------------------ the clinic's promises
+/**
+ * «وعود العيادة» (fix round 2, critique P0-2): operational facts the owner switches on in «بيانات الثقة»
+ * (`proof.promises`, plus their own lines in `proof.promises_custom`). Template claim lists render only the promises the
+ * clinic switched on (`requires: "promise:<key>"` on the item); none on → the list renders nothing (its section
+ * collapses). `v` lists the verticals the editor suggests the promise for (null = every vertical).
+ */
+export interface PromiseDef { key: string; label: I18n; v: string[] | null; by?: Record<string, I18n> }
+export const PROMISES: PromiseDef[] = [
+  { key: "sterile", label: { ar: "أدوات معقّمة ومغلّفة لكل مريض", en: "Sterilised, sealed instruments for every patient" }, v: ["dental", "derma", "general", "polyclinic", "eye", "ivf"] },
+  { key: "same_doctor", label: { ar: "نفس الدكتور من الكشف للمتابعة", en: "The same doctor from check-up to follow-up" }, v: null },
+  { key: "records", label: { ar: "ملفك الطبي محفوظ عندنا", en: "Your medical file is kept on record" }, v: null,
+    by: { dental: { ar: "أشعتك وصورك محفوظة في ملفك", en: "Your X-rays and photos are kept in your file" } } },
+  { key: "written_plan", label: { ar: "خطة وسعر مكتوبين قبل العلاج", en: "A written plan and price before treatment" }, v: null },
+  { key: "price_before", label: { ar: "السعر بيتقال قبل أي خطوة", en: "The price is said before any step" }, v: null },
+  { key: "unhurried", label: { ar: "وقت كافي لكل كشف، من غير استعجال", en: "Unhurried time for every check-up" }, v: null },
+  { key: "limited_daily", label: { ar: "عدد محدود من المرضى في اليوم", en: "A limited number of patients a day" }, v: null },
+  { key: "on_time", label: { ar: "بنلتزم بميعادك", en: "We keep to your appointment time" }, v: null },
+  { key: "confirm_call", label: { ar: "الاستقبال بيأكد كل ميعاد", en: "Reception confirms every appointment" }, v: null },
+  { key: "follow_up", label: { ar: "متابعة بعد الزيارة", en: "Follow-up after the visit" }, v: null },
+  { key: "receipt", label: { ar: "إيصال لكل زيارة", en: "A receipt for every visit" }, v: null },
+  { key: "patch_test", label: { ar: "تجربة على جزء صغير قبل أول جلسة ليزر", en: "A patch test before the first laser session" }, v: ["derma"] },
+  { key: "female_staff", label: { ar: "طبيبة أو أخصائية ستات متاحة", en: "A female doctor or specialist available" }, v: ["derma", "dental", "general", "polyclinic", "physio"] },
+  { key: "kids_space", label: { ar: "مكان انتظار مريح للأطفال", en: "A child-friendly waiting area" }, v: ["pediatrics", "dental", "general", "polyclinic"] },
+  { key: "vaccine_reminder", label: { ar: "تذكير بمواعيد التطعيم", en: "Vaccine reminders" }, v: ["pediatrics", "general", "polyclinic"] },
+  { key: "home_plan", label: { ar: "تمارين للبيت بعد كل جلسة", en: "Home exercises after every session" }, v: ["physio"] },
+];
+export const PROMISE_KEYS = PROMISES.map((x) => x.key);
+/** A promise's line for the clinic's vertical. */
+export const promiseLabel = (key: string, vertical: string): I18n | null => {
+  const d = PROMISES.find((x) => x.key === key);
+  return d ? d.by?.[vertical] ?? d.label : null;
+};
 
 /** What each fact is, for the editor («بيظهر لما تضيف …») and the pre-publish list. */
 export const FACT_LABEL: Record<string, I18n> = {
   rating: { ar: "تقييم العيادة (بيانات الثقة)", en: "the clinic's rating (trust data)" },
+  "services:2": { ar: "خدمتين أو أكتر", en: "two services or more" },
+  address: { ar: "عنوان فرع", en: "a branch address" },
+  sold: { ar: "الخدمة اللي الصفحة بتبيعها (إعدادات الصفحة)", en: "the service this page sells (page settings)" },
+  sold_price: { ar: "سعر الخدمة اللي الصفحة بتبيعها", en: "a price for the service this page sells" },
+  consult_price: { ar: "سعر الكشف", en: "a check-up price" },
   years: { ar: "سنة التأسيس (بيانات الثقة)", en: "the founding year (trust data)" },
   treated: { ar: "عدد الحالات (بيانات الثقة)", en: "treated cases (trust data)" },
   cases: { ar: "حالة قبل وبعد بموافقة", en: "a before / after case with consent" },
@@ -52,6 +105,19 @@ export const FACT_LABEL: Record<string, I18n> = {
   hours: { ar: "مواعيد الفروع", en: "branch hours" },
   logo: { ar: "شعار العيادة", en: "the clinic's logo" },
 };
+
+/** The label of any requires key (promises and negations included). */
+export function factLabel(k: string, lang: string): string {
+  const l = lang === "ar" ? "ar" : "en";
+  const f = factKey(k);
+  if (f.startsWith("!")) return (l === "ar" ? "مش " : "no ") + factLabel(f.slice(1), lang);
+  if (f.startsWith("promise:")) {
+    const d = PROMISES.find((x) => x.key === f.slice(8));
+    const name = d ? d.label[l] : f.slice(8);
+    return l === "ar" ? `«${name}» في وعود العيادة (بيانات الثقة)` : `“${name}” in the clinic's promises (trust data)`;
+  }
+  return FACT_LABEL[f]?.[l] ?? f;
+}
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -112,6 +178,11 @@ export function siteFacts(data: SiteData, drafts: PageDraftV2[]): Set<string> {
   if (docs.length >= 2) f.add("doctors:2");
   if (docs.some((d) => (typeof d.photo === "string" && d.photo) || isObj(d.stock))) f.add("portrait");
   if ((data.branches ?? []).length >= 2) f.add("branches:2");
+  if ((data.services ?? []).length >= 2) f.add("services:2");
+  if ((data.branches ?? []).some((b) => textOf(b.address).trim())) f.add("address");
+  if (consultService(data)) f.add("consult_price");
+  for (const k of Array.isArray(p.promises) ? p.promises : []) if (typeof k === "string" && PROMISE_KEYS.includes(k)) f.add("promise:" + k);
+  if (Array.isArray(p.promises_custom) && p.promises_custom.some((x) => textOf(x).trim())) f.add("promise:custom");
   if ((data.branches ?? []).some((b) => Array.isArray(b.hours) && b.hours.length)) f.add("hours");
   if (data.clinic?.logo_url) f.add("logo");
   // The site's own content: consented quotes, consented before / after pairs, an owner offer with an end date.
@@ -127,6 +198,46 @@ export function siteFacts(data: SiteData, drafts: PageDraftV2[]): Set<string> {
   return f;
 }
 
+// ------------------------------------------------------------------------------------------------ what a page sells
+type Svc = SiteData["services"][number];
+const shownPrice = (data: SiteData, s: Svc | undefined | null) => !!data.show_prices && !!s && typeof s.price === "number" && s.price > 0;
+/** The clinic's check-up / consultation service with a shown price (the «الكشف 400 ج.م» line). */
+export function consultService(data: SiteData): Svc | null {
+  return (data.services ?? []).find((x) => shownPrice(data, x) && /كشف|استشار|consult|check-?up|visit/i.test(textOf(x.name))) ?? null;
+}
+/** The page settings `sells_service` (the owner's pick, an id) and `sells_match` (the template's keywords, a regex source). */
+export interface Sells { sells_service?: string; sells_match?: string }
+/**
+ * The clinic service a landing page sells (fix round 2, critique P0-1): the owner's pick, else the first service whose
+ * Arabic or English name matches the template's keywords (a priced one first). Null when the clinic has none.
+ */
+export function soldService(data: SiteData, sells: unknown): Svc | null {
+  if (!isObj(sells)) return null;
+  const list = data.services ?? [];
+  if (typeof sells.sells_service === "string") {
+    const own = list.find((x) => x.id === sells.sells_service);
+    if (own) return own;
+  }
+  if (typeof sells.sells_match !== "string" || !sells.sells_match) return null;
+  let re: RegExp;
+  try {
+    re = new RegExp(sells.sells_match, "i");
+  } catch {
+    return null;
+  }
+  const hits = list.filter((x) => re.test(textOf(x.name)));
+  return hits.find((x) => shownPrice(data, x)) ?? hits[0] ?? null;
+}
+/** The per-page facts of a page that sells a service. */
+export function pageFacts(data: SiteData, sells: unknown, site: Set<string>): { facts: Set<string>; sold: Svc | null } {
+  const sold = soldService(data, sells);
+  if (!sold) return { facts: site, sold: null };
+  const f = new Set(site);
+  f.add("sold");
+  if (shownPrice(data, sold)) f.add("sold_price");
+  return { facts: f, sold };
+}
+
 // ------------------------------------------------------------------------------------------------ the pre-pass
 export type ExampleMode = "hide" | "badge" | "plain";
 export interface Honesty {
@@ -136,7 +247,7 @@ export interface Honesty {
   facts: Set<string>;
 }
 
-const requiresOf = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []).map(factKey);
+export const requiresOf = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []).map(factKey);
 
 /** Whether a `vertical` prop admits the clinic's vertical. */
 export function verticalOk(v: unknown, mine: Vertical): boolean {
@@ -169,8 +280,9 @@ function resolveTexts(v: unknown, mine: Vertical): unknown {
   return out ?? v;
 }
 
-/** The props of a node for this clinic: `by_vertical` merged, text variants resolved. */
-export function propsFor(props: Obj, mine: Vertical): Obj {
+/** The props of a node for this clinic: `by_vertical` merged, then `by_fact` (the first condition the clinic's facts
+ * meet, in order: `{ "sold_price": {...}, "!doctors:2": {...} }`), text variants resolved. */
+export function propsFor(props: Obj, mine: Vertical, facts?: Set<string>): Obj {
   let p = props;
   if (isObj(p.by_vertical)) {
     const bv = p.by_vertical as Obj;
@@ -178,8 +290,24 @@ export function propsFor(props: Obj, mine: Vertical): Obj {
     const { by_vertical: _bv, ...rest } = p;
     p = isObj(over) ? { ...rest, ...over } : rest;
   }
+  if (isObj(p.by_fact)) {
+    const bf = p.by_fact as Obj;
+    const { by_fact: _bf, ...rest } = p;
+    p = rest;
+    if (facts) {
+      for (const [cond, over] of Object.entries(bf)) {
+        if (isObj(over) && cond.split("+").every((k) => factMet(facts, k))) {
+          p = { ...p, ...over };
+          break;
+        }
+      }
+    }
+  }
   return resolveTexts(p, mine) as Obj;
 }
+
+/** The offer fields an owner fills (a landing's offer): published only once the owner confirmed them as theirs. */
+export const OFFER_FIELDS = ["price", "old_price", "until", "installments", "sticker", "countdown"] as const;
 
 /** Private markers the renderer reads (never stored). */
 export interface Marks {
@@ -195,6 +323,8 @@ export interface Marks {
   __lost?: true;
   /** A column whose items all went (left out of its row). */
   __gone?: true;
+  /** An offer whose numbers are the template's example (editor: badged, with «ده عرضي»). */
+  __exo?: true;
 }
 
 const CONTAINER = new Set(["section", "row", "column"]);
@@ -203,10 +333,10 @@ const CONTAINER = new Set(["section", "row", "column"]);
 function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
   const raw = (n.props ?? {}) as Obj;
   if (!verticalOk(raw.vertical, h.vertical)) return null;
-  const props: Obj & Marks = { ...propsFor(raw, h.vertical) };
+  const props: Obj & Marks = { ...propsFor(raw, h.vertical, h.facts) };
   delete props.vertical;
   const hide = h.examples === "hide";
-  const missing = requiresOf(props.requires).filter((k) => !h.facts.has(k));
+  const missing = requiresOf(props.requires).filter((k) => !factMet(h.facts, k));
   delete props.requires;
   if (props.hint === true) {
     if (hide || h.examples === "plain") return null;
@@ -228,6 +358,31 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
       return null;
     }
     props.__req = missing;
+  }
+  // An offer whose numbers are the template's (a landing's example offer): the numbers go on publish, the offer stays
+  // (its price then comes from the clinic's own service); the editor badges them and offers «ده عرضي».
+  if (props.offer_example === true) {
+    if (hide || h.examples === "plain") {
+      if (hide) for (const k of OFFER_FIELDS) delete props[k];
+    } else props.__exo = true;
+  }
+  delete props.offer_example;
+  // A slot for the clinic's own photo only (`own`): its starter photo is a stand-in that never publishes.
+  if (n.type === "image" && props.own === true && hide && !(typeof props.src === "string" && props.src)) delete props.stock;
+  // List items bound to clinic data (`requires`, promises) or to verticals.
+  for (const [k, v] of Object.entries(props)) {
+    if (!Array.isArray(v) || !v.some((it) => isObj(it) && (it.requires !== undefined || it.vertical !== undefined))) continue;
+    const out: unknown[] = [];
+    for (const it of v) {
+      if (!isObj(it) || (it.requires === undefined && it.vertical === undefined)) { out.push(it); continue; }
+      const { requires: rq, vertical: vt, ...rest } = it;
+      if (!verticalOk(vt, h.vertical)) continue;
+      const miss = requiresOf(rq).filter((x) => !factMet(h.facts, x));
+      if (!miss.length) out.push(rest);
+      else if (hide || h.examples === "plain") lost.v = true;
+      else out.push({ ...rest, __req: miss });
+    }
+    props[k] = out;
   }
   // Example items of any list prop.
   for (const [k, v] of Object.entries(props)) {

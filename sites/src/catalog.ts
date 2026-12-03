@@ -236,6 +236,10 @@ export interface PageSettings {
   dock?: boolean;
   /** Fix round (home page only): the clinic's specialty when the owner sets it (editor › Settings); else inferred. */
   vertical?: string;
+  /** Fix round 2 (landings): the clinic service this page sells — the owner's pick (an id) … */
+  sells_service?: string;
+  /** … else the template's keywords (a regex source over the services' names). */
+  sells_match?: string;
 }
 
 /** A v2 page draft. `header` / `footer` are the site's global blocks and live on the home page only. */
@@ -256,6 +260,8 @@ export const PAGE_SETTINGS: Record<string, Field2> = {
   chrome: e(["full", "minimal", "none"], "الهيدر والفوتر", "Header and footer"),
   dock: b("شريط الاتصال في الموبايل", "Phone action bar"),
   vertical: e(["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"], "تخصص العيادة", "Clinic specialty"),
+  sells_service: { k: "ref", of: "services", label: L("الخدمة اللي الصفحة بتبيعها", "The service this page sells") },
+  sells_match: { k: "plain", max: 160, label: L("كلمات الخدمة (من القالب)", "Service keywords (from the template)") },
 };
 
 /** Limits (contracts/builder-v2.md). */
@@ -380,6 +386,7 @@ export const NODES: Record<string, NodeDef> = {
       ratio: e(["auto", "1:1", "4:3", "3:2", "16:9", "3:4", "4:5"], "النسبة", "Aspect ratio"),
       fit: e(["cover", "contain"], "الملاءمة", "Fit"), fx: n(0, 100, "نقطة التركيز أفقيًا", "Focal X"),
       fy: n(0, 100, "نقطة التركيز رأسيًا", "Focal Y"), link: link(), caption: t(160, "تعليق", "Caption"),
+      own: b("صورة من العيادة نفسها بس (مش صورة جاهزة)", "The clinic's own photo only (no stock)"),
       // Spec 026: an empty slot shows an art plate (never a cartoon); stock photos keep their attribution.
       stock: stock(), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"), letter: t(2, "حرف الرسمة", "Plate letter"),
       // Fix round (library S5): «صورة الدكتور» — the first doctor's portrait when there is one, else this slot's own picture.
@@ -406,7 +413,8 @@ export const NODES: Record<string, NodeDef> = {
   spacer: { type: "spacer", kind: "element", palette: "build", label: L("مسافة", "Spacer"), icon: "plus", ai: true,
     props: { size: n(4, 400, "الارتفاع", "Height") }, defaults: { size: 32 } },
   list: { type: "list", kind: "element", palette: "build", label: L("قائمة", "List"), icon: "check", ai: true,
-    props: { items: list(30, { text: t(200, "البند", "Item") }, "البنود", "Items"), icon: ic(), ordered: b("مرقّمة", "Numbered") },
+    props: { items: list(30, { text: t(200, "البند", "Item") }, "البنود", "Items"), icon: ic(), ordered: b("مرقّمة", "Numbered"),
+      promises: b("وعود العيادة (من بيانات الثقة)", "The clinic's promises (trust data)"), limit: n(1, 12, "أقصى عدد", "At most") },
     defaults: { icon: "check", items: [{ text: { ar: "بند", en: "Item" } }] } },
   // Spec 026 gaps (library NEEDS): steps of a visit or a treatment — a number, a bold title, a muted line, an optional
   // duration. Vertical (a timeline) or horizontal (side by side on desktop, stacked on phone).
@@ -506,7 +514,9 @@ export const NODES: Record<string, NodeDef> = {
   }),
   offer: v1("offer", L("عرض", "Offer"), "star", { script: ["ui"] }, {
     countdown: b("عدّ تنازلي حتى نهاية العرض", "Countdown to the end"),
-    variant: e(["card", "band"], "الشكل", "Design"), service: { k: "ref", of: "services", label: L("سعر من خدمة", "Price from a service") },
+    variant: e(["card", "band", "hero"], "الشكل", "Design"), service: { k: "ref", of: "services", label: L("سعر من خدمة", "Price from a service") },
+    sells: b("السعر من الخدمة اللي الصفحة بتبيعها", "Price from the service this page sells"),
+    offer_example: b("أرقام العرض دي مثال (من القالب)", "These offer numbers are an example (from the template)"),
     price: n(1, 10_000_000, "السعر الجديد", "Price"), old_price: n(1, 10_000_000, "السعر القديم", "Old price"),
     sticker: t(12, "الستيكر (مثلا ‎-40%)", "Sticker (e.g. -40%)"), installments: t(80, "سطر التقسيط", "Instalments line"),
     image: img("الصورة", "Picture"), stock: stock(), alt: t(160, "وصف الصورة", "Alt text"), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"),

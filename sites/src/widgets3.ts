@@ -8,7 +8,7 @@
 import type { Section } from "./types.ts";
 import type { Node } from "./catalog.ts";
 import type { R } from "./render2.ts";
-import { buttonHtml, countdownHtml, firstShow, imgTag, linkOf, mapFacade, P, richOut, stockImg } from "./render2.ts";
+import { buttonHtml, countdownHtml, firstShow, imgTag, linkOf, mapFacade, notShown, P, richOut, stockImg } from "./render2.ts";
 import { FACT_LABEL, REQ_LABEL } from "./honesty.ts";
 import { monogram } from "./monogram.ts";
 import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
@@ -114,6 +114,16 @@ function services(r: R, n: Node): string | null {
   const c = r.c;
   let list = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name));
   if (!list.length) return null;
+  // Fix round 2 (critique P1-29 / #18): a page in another language lists only the services named in it; the others are
+  // one link «+3 خدمات بالعربي» to the same page in the site's language (never Arabic names inside an English list).
+  let untranslated = 0;
+  if (c.lang !== c.def && !r.sh.opts.editor) {
+    const named = list.filter((x) => typeof (x.name as Record<string, string>)[c.lang] === "string" && (x.name as Record<string, string>)[c.lang].trim());
+    if (named.length) {
+      untranslated = list.length - named.length;
+      list = named;
+    }
+  }
   // A widget without a variant (old pages, upgraded v1 sections) keeps the full list as ruled rows.
   const variant = String(p.variant ?? "list_ruled");
   const lim = int(p.limit, variant === "bento" ? 5 : variant === "photo_cards" ? 3 : 40);
@@ -122,8 +132,10 @@ function services(r: R, n: Node): string | null {
   list = list.slice(0, lim);
   const L = s(r);
   const book = bookHref(c);
-  // A row leads to the booking on the page; without one, to WhatsApp with the service prefilled.
-  const hrefOf = (name: string) => book ?? waFor(r, name) ?? null;
+  // A row leads to the booking on the page; without one, to WhatsApp with the service prefilled. Fix round 2 (critique
+  // N10 / #27): the booking opens with that service chosen (`?service=` across pages, `data-svc` on the same page).
+  const hrefOf = (name: string, id?: string) => book ? (id && !book.startsWith("#") ? book.replace("#", `?service=${encodeURIComponent(id)}#`) : book) : waFor(r, name) ?? null;
+  const svcAttr = (id: string) => (book?.startsWith("#") ? ` data-svc="${escAttr(id)}"` : "");
   const go = `<span class="go-c" aria-hidden="true">${icon("arrow-up-left", "ic flip-l")}</span>`;
   const priceOr = (price: number | null | undefined, cls = "") => priceOf(r, price, L.from) || `<span class="price-ask${cls}"><span class="ask">${escHtml(L.ask)}</span></span>`;
   // Fix round (critique P0-4): «تقسيط» only when the clinic said it offers instalments (proof data).
@@ -137,12 +149,12 @@ function services(r: R, n: Node): string | null {
   if (variant === "bento") {
     const tiles = list.map((sv, i) => {
       const name = dataTxt(c, sv.name);
-      const h = hrefOf(name);
+      const h = hrefOf(name, sv.id);
       const sub = i === 0 && inst ? "" : cat(sv);
       const chips = i === 0 && inst ? `<ul class="chips2${instReq ? " is-req" : ""}"${instReq}>${inst.split(/\s*[·•|]\s*/).filter(Boolean).slice(0, 4).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>` : "";
       const inner = `${icons ? `<span class="ti">${icon(iconFor(r, name))}</span>` : ""}<h3>${dataHtml(c, sv.name)}</h3>${sub ? `<p>${sub}</p>` : ""}${chips}` +
         `<span class="pr">${priceOr(sv.price)}${h ? go : ""}</span>${i === 0 ? '<span class="ring" aria-hidden="true"></span>' : ""}`;
-      const tile = h ? `<a class="sv-tile" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<div class="sv-tile">${inner}</div>`;
+      const tile = h ? `<a class="sv-tile" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : svcAttr(sv.id)}>${inner}</a>` : `<div class="sv-tile">${inner}</div>`;
       return `<li${i === 0 && list.length > 2 ? ' class="feat"' : ""}>${tile}</li>`;
     }).join("");
     body = `<ul class="sv-bento${list.length < 3 ? ` n${list.length}` : ""}${icons ? "" : " no-ic"}">${tiles}</ul>`;
@@ -163,10 +175,10 @@ function services(r: R, n: Node): string | null {
   } else {
     const rows = (items: typeof list) => `<ul class="sv-list">${items.map((sv, i) => {
       const name = dataTxt(c, sv.name);
-      const h = hrefOf(name);
+      const h = hrefOf(name, sv.id);
       const tag = i === 0 && inst ? ` <span class="tag${instReq ? " is-req" : ""}"${instReq}>${escHtml(inst.split(/\s*[·•|]\s*/)[0])}</span>` : "";
       const inner = `<span class="n">${digits(c, pad2(i))}</span><span><h3>${dataHtml(c, sv.name)}${tag}</h3>${variant !== "tabs" && cat(sv) ? `<p>${cat(sv)}</p>` : ""}</span>${priceOr(sv.price)}${h ? go : "<span></span>"}`;
-      return `<li>${h ? `<a class="sv-row" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<div class="sv-row">${inner}</div>`}</li>`;
+      return `<li>${h ? `<a class="sv-row" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : svcAttr(sv.id)}>${inner}</a>` : `<div class="sv-row">${inner}</div>`}</li>`;
     }).join("")}</ul>`;
     if (variant === "tabs") {
       const groups = new Map<string, typeof list>();
@@ -177,11 +189,14 @@ function services(r: R, n: Node): string | null {
       }
       const keys = [...groups.keys()].slice(0, 8);
       const tid = (i: number) => `t-${n.id}-${i}`;
-      body = `<div class="e-tabs sv-tabs"><div class="tl" role="tablist">${keys.map((k, i) => `<button type="button" role="tab" id="${tid(i)}b" aria-controls="${tid(i)}" aria-selected="${i === 0}">${escHtml(k)}</button>`).join("")}</div>` +
+      // Fix round 2 (critique #16): tabs only for at least two categories of at least two services each; else one list.
+      if (keys.length < 2 || keys.some((k) => groups.get(k)!.length < 2)) body = rows(list);
+      else body = `<div class="e-tabs sv-tabs"><div class="tl" role="tablist">${keys.map((k, i) => `<button type="button" role="tab" id="${tid(i)}b" aria-controls="${tid(i)}" aria-selected="${i === 0}">${escHtml(k)}</button>`).join("")}</div>` +
         keys.map((k, i) => `<div class="tp" role="tabpanel" id="${tid(i)}" aria-labelledby="${tid(i)}b"><h3>${escHtml(k)}</h3>${rows(groups.get(k)!)}</div>`).join("") + `</div>`;
     } else body = rows(list);
   }
-  return `${head(r, p, true)}${body}`;
+  const more = untranslated ? `<p class="sv-more"><a href="${escAttr(c.href(r.page.slug, c.def))}" lang="${escAttr(c.def)}" dir="${c.def === "ar" ? "rtl" : "ltr"}">${escHtml(c.def === "ar" ? `+${untranslated} ${untranslated > 10 || untranslated < 3 ? "خدمة" : "خدمات"} بالعربي` : `+${untranslated} more`)}</a></p>` : "";
+  return `${head(r, p, true)}${body}${more}`;
 }
 
 // ------------------------------------------------------------------------------------------------ doctors
@@ -192,8 +207,10 @@ const nextSlot = (r: R, id: string, cls = "nx") => `<span class="${cls}" data-ne
 function doctors(r: R, n: Node, eager: boolean): string | null {
   const p = P(n);
   const c = r.c;
-  const list = chosen(c.data.doctors, p.items).filter((d) => dataTxt(c, d.name));
+  // Fix round 2 (critique N4 / #4): each doctor at most once per published page — the first block that shows them wins.
+  const list = chosen(c.data.doctors, p.items).filter((d) => dataTxt(c, d.name) && notShown(r, "dr:" + d.id));
   if (!list.length) return null;
+  for (const d of list) firstShow(r, "dr:" + d.id);
   const variant = String(p.variant ?? r.sh.theme.pack.compose.doctors);
   const photos = new Map(arr(p.photos).filter((x) => typeof x.doctor === "string").map((x) => [String(x.doctor), x]));
   const L = s(r);
@@ -348,9 +365,57 @@ function form(r: R, n: Node): string | null {
 const anchorFor = (_r: R, n: Node) => `f-${n.id}`;
 
 // ------------------------------------------------------------------------------------------------ offer
+/**
+ * Fix round 2 (critique P0-1): the selling block of a landing's first screen. The price is the clinic's own: the
+ * owner's offer when they filled one («ده عرضي»: price, old price, until, instalment line), else the real price of the
+ * service the page sells (`page.sells`), «يبدأ من 350 ج.م»; without a price, the check-up line «اعرف السعر في الكشف ·
+ * الكشف 400 ج.م» when the clinic has a priced check-up. Then WhatsApp (filled) and call / book. In the editor the
+ * template's example numbers show badged «مثال» with «ده عرضي — عدّل الأرقام».
+ */
+function offerHero(r: R, n: Node): string | null {
+  const p = P(n) as Record<string, unknown> & { __exo?: true };
+  const c = r.c;
+  const show = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
+  const sold = (r.page as unknown as { sold?: (typeof c.data.services)[number] | null }).sold ?? null;
+  const svc = p.sells === true ? sold : typeof p.service === "string" ? c.data.services.find((x) => x.id === p.service) ?? null : null;
+  const own = typeof p.price === "number" && p.price > 0 ? p.price : null;
+  const price = own ?? (show && svc && typeof svc.price === "number" && svc.price > 0 ? svc.price : null);
+  const old = own && typeof p.old_price === "number" && p.old_price > own ? p.old_price : null;
+  const until = own && typeof p.until === "string" ? formatDate(p.until, c) : null;
+  const instClaim = claim(r, "instalments");
+  const inst = own && instClaim !== "hide" ? txt(c, p.installments) : "";
+  const L = s(r);
+  const cur = c.data.currency ? (c.ui.currency[c.data.currency] ?? c.data.currency) : "";
+  const title = own ? txt(c, p.title) : "";
+  const name = svc ? dataTxt(c, svc.name) : "";
+  const ar = c.lang === "ar";
+  let money = "";
+  if (price) {
+    money = `<p class="of-big"><span class="from">${escHtml(L.from)}</span><b dir="ltr">${escHtml(digits(c, price.toLocaleString("en-US")))}</b><span class="cur">${escHtml(cur)}</span>` +
+      `${old ? `<s dir="ltr">${escHtml(formatPrice(old, c.data.currency, c))}</s>` : ""}</p>` +
+      (title || name ? `<p class="of-svc">${escHtml(title || name)}</p>` : "");
+  } else {
+    const cs = show ? c.data.services.find((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name))) : undefined;
+    if (cs) money = `<p class="of-ask">${escHtml(ar ? "اعرف السعر في الكشف" : "Get your price at the check-up")}<span aria-hidden="true"> · </span><span>${escHtml(dataTxt(c, cs.name))} <b dir="ltr">${escHtml(formatPrice(cs.price!, c.data.currency, c))}</b></span></p>`;
+  }
+  const extra = (inst ? `<p class="of-inst">${escHtml(inst)}</p>` : "") + (until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : "");
+  const exo = p.__exo === true && r.sh.honesty.examples === "badge";
+  const ownBtn = exo && r.sh.opts.editor ? `<button type="button" class="ed-own" data-ed-own="${escAttr(n.id)}">${escHtml(ar ? "ده عرضي — عدّل الأرقام" : "This is my offer — edit the numbers")}</button>` : "";
+  const what = name || title;
+  const wa = waFor(r, what || undefined);
+  const book = bookHref(c);
+  const acts = [wa ? `<a class="btn btn-wa btn-waf btn-lg" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(ar ? "احجز على واتساب" : "Book on WhatsApp")}</span></a>` : "",
+    c.tel ? `<a class="btn ${wa ? "btn-o" : "btn-p"} btn-lg" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.ui.call)}</span></a>` : "",
+    !wa && book ? `<a class="btn btn-o btn-lg" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(c.ui.book)}</span></a>` : ""].filter(Boolean).slice(0, 2).join("");
+  if (!money && !acts) return null;
+  const body = money || extra ? `<div class="of-money${exo ? " is-ex" : ""}"${exo ? ` data-ex="${escAttr(ar ? "مثال — أرقام القالب" : "Example — template numbers")}"` : ""}>${money}${extra}${ownBtn}</div>` : "";
+  return `<div class="of-hero${price ? "" : " no-price"}">${body}${acts ? `<div class="actions">${acts}</div>` : ""}</div>`;
+}
+
 function offer(r: R, n: Node, eager: boolean): string | null {
   const p = P(n);
   const c = r.c;
+  if (p.variant === "hero") return offerHero(r, n);
   // The price is the owner's, else the clinic's own price of the chosen service, else (no service chosen) of the first
   // service with a price; never invented.
   const shown = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
@@ -632,7 +697,9 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
   const brand = p.logo === false ? "" : `<a class="brand${logo ? " has-logo" : ""}" href="${escAttr(c.href(""))}">${logo ? `<img src="${escAttr(logo)}" alt="" width="40" height="40">` : ini ? `<span class="mk" aria-hidden="true">${escHtml(ini)}</span>` : ""}` +
     `${nameHtml}${sub ? `<span class="brand-sub" lang="en" dir="ltr">${escHtml(sub)}</span>` : ""}</a>`;
   const nav = navIn.slice(0, 6);
-  const navLinks = nav.map((x) => `<a href="${escAttr(x.href)}">${escHtml(x.label)}</a>`).join("");
+  // Fix round 2 (P2-12): the link of the page being shown carries aria-current (CSS draws a 1 px underline).
+  const here = r.notFound ? null : c.href(r.page.slug);
+  const navLinks = nav.map((x) => `<a href="${escAttr(x.href)}"${here && x.href === here && r.page.slug ? ' aria-current="page"' : ""}>${escHtml(x.label)}</a>`).join("");
   const others = p.langs === false ? [] : c.langs.filter((l) => l.code !== c.lang);
   const switcher = others.length ? `<nav class="langs" aria-label="${escAttr(c.ui.language)}">${others.map((l) => `<a href="${escAttr(c.href(r.notFound ? "" : r.page.slug, l.code))}" hreflang="${escAttr(l.code)}" lang="${escAttr(l.code)}" dir="${l.dir}">${escHtml(l.name)}</a>`).join("")}</nav>` : "";
   const tel = p.call !== false && c.tel && c.phone ? `<a class="top-tel" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.phone)}</span></a>` : "";

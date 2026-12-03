@@ -19,7 +19,7 @@ import { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, codeBytes } from "./code.ts";
 import { isFactKey, VERTICALS } from "./honesty.ts";
 
 /** Fix round (honesty.ts): props every node accepts — sample content, editor notes, data requirements, verticals. */
-export const COMMON_PROPS = ["example", "hint", "requires", "vertical", "by_vertical", "collapse"] as const;
+export const COMMON_PROPS = ["example", "hint", "requires", "vertical", "by_vertical", "by_fact", "collapse"] as const;
 const VERTICAL_RE = new RegExp(`^!?(${VERTICALS.join("|")})$`);
 
 function checkCommon(def: NodeDef, props: Record<string, unknown>, w: Walk, path: string): void {
@@ -40,6 +40,22 @@ function checkCommon(def: NodeDef, props: Record<string, unknown>, w: Walk, path
       for (const [k, over] of Object.entries(bv)) {
         const p = `${path}.by_vertical.${k}`;
         if (k !== "other" && !(VERTICALS as readonly string[]).includes(k)) w.errs.push({ path: p, code: "unknown_field" });
+        else if (!isObj(over)) w.errs.push({ path: p, code: "not_object" });
+        else {
+          unknownKeys(over, Object.keys(def.props), p, w.errs);
+          for (const [kk, f] of Object.entries(def.props)) if (kk in over) checkField2(over[kk], f, w.langs, `${p}.${kk}`, w.errs);
+        }
+      }
+    }
+  }
+  // Fix round 2: prop overrides by the clinic's facts, `{ "sold_price": {...}, "!doctors:2+services:2": {...} }`.
+  if (props.by_fact !== undefined) {
+    const bf = props.by_fact;
+    if (!isObj(bf) || Object.keys(bf).length > 6) w.errs.push({ path: `${path}.by_fact`, code: "not_object" });
+    else {
+      for (const [k, over] of Object.entries(bf)) {
+        const p = `${path}.by_fact.${k}`;
+        if (!k.split("+").every(isFactKey)) w.errs.push({ path: p, code: "unknown_field" });
         else if (!isObj(over)) w.errs.push({ path: p, code: "not_object" });
         else {
           unknownKeys(over, Object.keys(def.props), p, w.errs);
@@ -132,9 +148,18 @@ export function checkField2(v: unknown, f: Field2, langs: string[], path: string
           errs.push({ path: p, code: "not_object" });
           return;
         }
-        // Fix round: any list item may be a template example (honesty.ts).
-        unknownKeys(item, [...Object.keys(f.of), "example"], p, errs);
+        // Fix round: any list item may be a template example (honesty.ts); fix round 2: or bound to clinic data
+        // (`requires`, e.g. a promise) or to verticals.
+        unknownKeys(item, [...Object.keys(f.of), "example", "requires", "vertical"], p, errs);
         if (item.example !== undefined && typeof item.example !== "boolean") errs.push({ path: `${p}.example`, code: "not_bool" });
+        if (item.requires !== undefined) {
+          const rl = typeof item.requires === "string" ? [item.requires] : item.requires;
+          if (!Array.isArray(rl) || rl.length > 4 || !rl.every(isFactKey)) errs.push({ path: `${p}.requires`, code: "bad_value" });
+        }
+        if (item.vertical !== undefined) {
+          const vl = typeof item.vertical === "string" ? [item.vertical] : item.vertical;
+          if (!Array.isArray(vl) || vl.length > 8 || !vl.every((x) => typeof x === "string" && VERTICAL_RE.test(x))) errs.push({ path: `${p}.vertical`, code: "bad_value" });
+        }
         for (const [k, sub] of Object.entries(f.of)) if (k in item && k !== "example") checkField2(item[k], sub as Field2, langs, `${p}.${k}`, errs);
       });
       return;

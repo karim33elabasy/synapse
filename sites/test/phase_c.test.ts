@@ -175,7 +175,8 @@ Deno.test("old sample pictures: still valid paths (old pages validate) but drawn
     { clinic: { name: { ar: "ع" }, logo_url: null, brand: null }, phone: null, whatsapp: null, show_prices: false, currency: "EGP", branches: [], doctors: [], services: [] } as never);
   const html = String(r.find((f) => f.path === "index.html")!.body);
   assert(!html.includes("/_lib/samples/"), "the cartoon is not drawn");
-  assert(html.includes('class="plate pl-'), "an art plate takes its place");
+  // Fix round 2 (thin data): an empty picture slot is dropped on the published site, not drawn as a blank plate.
+  assert(!html.includes('class="plate pl-'), "no blank plate on the published site");
 });
 
 // ------------------------------------------------------------------------------------------------ inline parts

@@ -18,8 +18,9 @@ import { upgradePages } from "./upgrade.ts";
 import type { PageV2, Shared2 } from "./render2.ts";
 import { canvasParts, compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
 import { codeFiles, codeOrigin } from "./code.ts";
-import { clinicVertical, prepDraft, siteFacts } from "./honesty.ts";
+import { clinicVertical, pageFacts, prepDraft, siteFacts } from "./honesty.ts";
 import type { PageDraftV2 } from "./catalog.ts";
+import { adaptPages } from "./adapt.ts";
 
 export { clean, escAttr, escHtml, escParagraphs, jsonAttr, safeImage, safeUrl } from "./escape.ts";
 export { pagePath } from "./render2.ts";
@@ -130,7 +131,12 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
     vertical: clinicVertical(data, st.vertical ?? homeSet?.vertical),
     facts: siteFacts(data, upgraded.map((p) => p.draft as PageDraftV2)),
   } as const;
-  const pages = upgraded.map((p) => ({ ...p, draft: prepDraft(p.draft, honesty) }));
+  // Fix round 2: a landing that sells one of the clinic's services (`page.sells`) gets that service's facts (`sold`,
+  // `sold_price`) and shows its real price («يبدأ من 350 ج.م», `{price}` / `{service}` tokens).
+  const pages = adaptPages(upgraded.map((p) => {
+    const pf = pageFacts(data, p.draft.page, honesty.facts);
+    return { ...p, sold: pf.sold, draft: prepDraft(p.draft, pf.facts === honesty.facts ? honesty : { ...honesty, facts: pf.facts }) };
+  }), data, honesty.examples === "hide");
   const def = site.default_lang;
   const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!).filter(Boolean);
   const sub = site.subdomain;

@@ -541,6 +541,29 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 @container (max-width:45rem){.of-card{grid-template-columns:minmax(0,1fr)}.of-card .media{order:-1}}
 @container (min-width:30rem) and (max-width:45rem){.of-card .media{aspect-ratio:16/9}}
 .w-offer .of-price b{font-size:min(var(--fs-offer),16cqi)}
+/* Fix round 2 (P0-1): the landing hero's price block — «يبدأ من X ج.م», the owner's offer lines, two actions. */
+.of-hero{display:grid;gap:1rem;margin-top:1.25rem}
+.of-money{position:relative;display:grid;gap:.35rem;padding:1rem 1.15rem;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);max-width:34rem}
+.of-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .55rem;margin:0}
+.of-big .from{font-size:var(--fs-small);color:var(--muted)}
+.of-big b{font:var(--fw-num) clamp(2.2rem,8vw,3.4rem)/1 var(--f-num);color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.of-big .cur{font-weight:600;color:var(--ink-2)}
+.of-big s{color:var(--price-old);font-size:var(--fs-lead);margin-inline-start:.35rem}
+.of-svc{margin:0;color:var(--ink-2);font-weight:600}
+.of-ask{margin:0;color:var(--ink-2)}
+.of-ask b{color:var(--ink);font-family:var(--f-num)}
+.of-hero .of-inst,.of-hero .of-until{margin:0}
+.of-hero .actions{display:flex;flex-wrap:wrap;gap:.6rem}
+.of-hero .actions .btn{flex:1 1 12rem}
+.ed-own{justify-self:start;margin-top:.4rem;padding:.45rem .8rem;border:1px dashed var(--accent);border-radius:999px;background:transparent;color:var(--accent);font:600 .85rem/1.2 inherit;cursor:pointer}
+/* Fix round 2: booking doctor rows (2+ doctors, full card) instead of a wall of chips. */
+.chips.rows{display:grid;grid-template-columns:minmax(0,1fr);gap:.45rem}
+.bk-app .chips.rows .chip{flex-direction:row;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:3rem;padding:.6rem .9rem;text-align:start}
+.bk-app .chips.rows .chip-t{font-weight:600}
+.bk-app .chips.rows .chip small{color:var(--muted);text-align:end}
+@media (min-width:48rem){.chips.rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sv-more{margin-top:1rem;font-size:var(--fs-small)}
+.sv-more a{display:inline-flex;align-items:center;min-height:44px}
 .pt{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule-strong)}
 .pt li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:baseline;padding:1rem 0;border-bottom:1px solid var(--line)}
 .pt .nm{font:var(--fw-h3) var(--fs-body)/1.5 var(--f-head)}

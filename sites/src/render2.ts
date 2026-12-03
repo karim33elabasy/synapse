@@ -38,7 +38,7 @@ import { dataStocks, doctorPhoto, focalCls } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
 import type { Honesty, Marks } from "./honesty.ts";
-import { EX_LABEL, FACT_LABEL, HINT_LABEL, REQ_LABEL } from "./honesty.ts";
+import { EX_LABEL, factLabel, HINT_LABEL, promiseLabel, REQ_LABEL } from "./honesty.ts";
 
 // ------------------------------------------------------------------------------------------------ paths
 export function pagePath(slug: string, lang: string, def: string): string {
@@ -201,6 +201,8 @@ export interface R {
   sec?: { lost: boolean; solid: boolean; h1: boolean };
   /** Proof values already on this page (once per page; not in the editor canvas, which renders sections apart). */
   seen?: Set<string>;
+  /** Fix round 2: the section anchors the published page holds (menus drop links to the others). */
+  shown?: Set<string>;
 }
 
 /** Once per page: true the first time a proof value (`rating`, `years`, `doctors`…) is shown on the page. */
@@ -463,12 +465,19 @@ const ELEMENTS: Record<string, El> = {
       if (d && ph?.src) { p = { ...p, src: ph.src, stock: undefined, alt: d.name, decorative: false, w: undefined, h: undefined }; focal = focalCls(ph.fx, ph.fy); }
     }
     const src = media(p.src);
+    // Fix round 2 (photo policy, critique N6 / #13): a slot that shows the clinic's own place or team («استقبال»,
+    // «الفرع») takes only the clinic's photo; its starter photo is a stand-in the editor badges and the site leaves out.
+    const ownOnly = p.own === true && !src && isStock(p.stock);
+    if (ownOnly && r.sh.honesty.examples === "hide") return null;
     const st = !src && isStock(p.stock) ? p.stock : null;
     const alt = p.decorative === true ? "" : txt(r.c, p.alt);
     const ratio = styleRatio(n) ?? RATIO(p.ratio);
     const cls = ratio ? "e e-image ratio" : "e e-image";
     const ov = n.style?.desktop?.treat === "cinematic" || n.style?.desktop?.treat === "duotone" ? '<span class="ov" aria-hidden="true"></span>' : "";
     if (!src && !st) {
+      // Fix round 2 (critique N4 / #6): on the published page an empty photo slot is left out (its row rebalances),
+      // never a blank decorative plate posing as a picture; only a backdrop behind a widget keeps its plate.
+      if (r.sh.honesty.examples === "hide" && !(n.style?.cls ?? []).includes("backdrop") && p.plate_keep !== true) return null;
       // An empty slot shows an art plate of the theme (spec 026), never a cartoon; the editor adds «حط صورتك هنا».
       const kind = (typeof p.plate === "string" && p.plate !== "auto" ? p.plate : r.sh.theme.pack.plates.default) as PlateKind;
       const chip = r.sh.opts.editor ? `<span class="chip chip-ph">${escHtml(r.c.lang === "ar" ? "حط صورتك هنا — صورة حقيقية بتفرق" : "Add your own photo")}</span>` : "";
@@ -478,7 +487,8 @@ const ELEMENTS: Record<string, El> = {
     const to = p.link !== undefined ? linkOf(r, p.link) : null;
     const cap = txt(r.c, p.caption);
     const body = to ? `<a href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : inner;
-    return `<figure class="${classes(r, n, cls)}"${st && r.sh.opts.editor ? ` data-ed-stock="${escAttr(st.people ? "people" : "1")}"` : ""}>${body}${ov}${cap ? `<figcaption>${escHtml(cap)}</figcaption>` : ""}</figure>`;
+    const ownEx = ownOnly && r.sh.honesty.examples === "badge" ? ` data-ex="${escAttr(r.c.lang === "ar" ? "مثال — حط صورة عيادتك" : "Example — add your clinic's photo")}"` : "";
+    return `<figure class="${classes(r, n, cls)}"${st && r.sh.opts.editor ? ` data-ed-stock="${escAttr(st.people ? "people" : "1")}"` : ""}${ownEx}>${body}${ov}${cap ? `<figcaption>${escHtml(cap)}</figcaption>` : ""}</figure>`;
   },
   button: (r, n) => {
     const h = buttonsHtml(r, [P(n)], P(n).fallback === true);
@@ -514,12 +524,33 @@ const ELEMENTS: Record<string, El> = {
   spacer: (r, n) => `<div class="${classes(r, n, "e e-spacer")}" aria-hidden="true"></div>`,
   list: (r, n) => {
     const p = P(n);
-    const items = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it, i) => ({ t: textHtml(r.c, it?.text), i, ex: it?.example === true && r.sh.honesty.examples === "badge" })).filter((x) => x.t);
+    const lang = r.c.lang === "ar" ? "ar" : "en";
+    const items: { t: string; i: number; ex: boolean; req?: string }[] = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it, i) => ({
+      t: textHtml(r.c, it?.text), i, ex: it?.example === true && r.sh.honesty.examples === "badge",
+      req: Array.isArray(it?.__req) ? `${REQ_LABEL[lang]}: ${(it.__req as string[]).map((k) => factLabel(k, lang)).join("، ")}` : undefined,
+    })).filter((x) => x.t);
+    // Fix round 2 («وعود العيادة»): a promises list also shows the clinic's other switched-on promises and its own lines.
+    if (p.promises === true) {
+      const pr = (r.c.data.proof ?? {}) as { promises?: unknown; promises_custom?: unknown };
+      const have = new Set(items.map((x) => x.t));
+      const extra: string[] = [];
+      for (const k of Array.isArray(pr.promises) ? pr.promises : []) {
+        const lab = typeof k === "string" ? promiseLabel(k, r.sh.honesty.vertical) : null;
+        const t = lab ? escHtml(pick(lab, r.c.lang, r.c.def).text) : "";
+        if (t && !have.has(t) && !(p.items as Record<string, unknown>[] | undefined)?.some((it) => it?.requires === "promise:" + k)) extra.push(t);
+      }
+      for (const m of Array.isArray(pr.promises_custom) ? pr.promises_custom : []) {
+        const t = m && typeof m === "object" ? escHtml(pick(m as I18n, r.c.lang, r.c.def).text.trim()) : "";
+        if (t && !have.has(t)) extra.push(t);
+      }
+      const max = typeof p.limit === "number" ? p.limit : 6;
+      for (const t of extra) if (items.length < max) items.push({ t, i: -1, ex: false });
+    }
     if (!items.length) return null;
     const ol = p.ordered === true;
     const ic = ol ? "" : icon(typeof p.icon === "string" ? p.icon : "check");
     const exA = ` data-ex="${r.c.lang === "ar" ? "مثال" : "Example"}"`;
-    return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((x) => `<li${x.ex ? exA : ""}>${ic}<span${ef(r, `items.${x.i}.text`)}>${x.t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
+    return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((x) => `<li${x.ex ? exA : ""}${x.req ? ` class="is-req" data-req="${escAttr(x.req)}"` : ""}>${ic}<span${x.i >= 0 ? ef(r, `items.${x.i}.text`) : ""}>${x.t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
   },
   steps: (r, n) => {
     const p = P(n);
@@ -808,12 +839,13 @@ function headerHtml(r: R, p: Record<string, unknown>): string {
       for (const it of (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : [])) {
         const to = linkOf(r, it?.link);
         const l = txt(c, it?.label);
-        if (to && l) nav.push({ href: to.href, label: cut(l, 28) });
+        if (to && l && !(to.href.startsWith("#") && r.shown && !r.shown.has(to.href.slice(1)))) nav.push({ href: to.href, label: cut(l, 28) });
       }
     } else {
       for (const s of page.draft.sections) {
         const l = txt(c, s.props?.menu);
-        if (l && typeof s.props?.anchor === "string") nav.push({ href: "#" + anchorOf(s), label: cut(l, 28) });
+        // Fix round 2 (critique N5): no menu link to a section that collapsed on this page.
+        if (l && typeof s.props?.anchor === "string" && (!r.shown || r.shown.has(anchorOf(s)))) nav.push({ href: "#" + anchorOf(s), label: cut(l, 28) });
       }
       if (page.slug !== "") nav.unshift({ href: c.href(""), label: c.ui.home });
     }
@@ -856,7 +888,7 @@ export function marked(r: R, n: Node, html: string): string {
   }
   if (m.__req?.length) {
     add.push("is-req");
-    attr += ` data-req="${escAttr(`${REQ_LABEL[lang]}: ${m.__req.map((k) => FACT_LABEL[k]?.[lang] ?? k).join("، ")}`)}"`;
+    attr += ` data-req="${escAttr(`${REQ_LABEL[lang]}: ${m.__req.map((k) => factLabel(k, lang)).join("، ")}`)}"`;
   }
   if (add.length) out = out.replace(/^<([a-z0-9]+)([^>]*?) class="([^"]*)"/, (_m, t, a, c) => `<${t}${a} class="${c} ${add.join(" ")}"${attr}`);
   if (m.__note) {
@@ -973,6 +1005,7 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
       if (h) main.push(h);
     }
   }
+  r.shown = new Set([...main.join("").matchAll(/<section id="([^"]+)"/g)].map((m) => m[1]));
   r.codeSlug = "";
   const header = chrome === "none" ? "" : (sh.header ? sectionHtml2(r, sh.header, "div", "sc-hdr") : null) ??
     `<div class="sc sc-hdr"><div class="in">${headerHtml(r, { logo: true, menu: "auto", call: true, langs: true })}</div></div>`;

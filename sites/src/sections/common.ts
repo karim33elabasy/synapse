@@ -89,8 +89,16 @@ function wrapLang(c: Ctx, lang: string, inner: string): string {
  * nothing else is expanded. */
 export function expand(c: Ctx, s: string): string {
   if (!s.includes("{")) return s;
-  return s.replace(/\{(clinic|phone|branch|doctor)\}/g, (_, k: string) => {
+  return s.replace(/\{(clinic|phone|branch|doctor|price|service|consult)\}/g, (_, k: string) => {
     if (k === "clinic") return dataTxt(c, c.data.clinic.name);
+    // Fix round 2: the service a landing sells (`page.sells`) and its real price; the clinic's check-up price.
+    if (k === "price" || k === "service" || k === "consult") {
+      const show = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
+      const sold = (c.page as unknown as { sold?: { name: Record<string, string>; price?: number | null } | null }).sold ?? null;
+      if (k === "service") return sold ? dataTxt(c, sold.name) : "";
+      const sv = k === "price" ? sold : c.data.services.find((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name)));
+      return show && sv && typeof sv.price === "number" && sv.price > 0 ? formatPriceShort(c, sv.price) : "";
+    }
     if (k === "phone") return c.phone ?? "";
     if (k === "doctor") {
       const d = c.data.doctors.find((x) => x.featured) ?? c.data.doctors[0];
@@ -98,6 +106,13 @@ export function expand(c: Ctx, s: string): string {
     }
     return c.data.branches.length ? dataTxt(c, c.data.branches[0].name) : "";
   });
+}
+
+/** «350 ج.م» / "350 EGP" in the site's numerals. */
+function formatPriceShort(c: Ctx, v: number): string {
+  const cur = c.data.currency ? (c.ui.currency?.[c.data.currency] ?? c.data.currency) : "";
+  const n = digits(c, v.toLocaleString("en-US"));
+  return c.lang === "ar" ? `${n} ${cur}`.trim() : `${cur} ${n}`.trim();
 }
 
 /** Items chosen by a section: `"all"` or a list of ids in that order; unknown ids are skipped. */

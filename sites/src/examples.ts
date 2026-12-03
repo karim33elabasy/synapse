@@ -22,10 +22,10 @@ export interface ExampleValue {
 
 /** The value fields of an offer: an edit to one of them makes the offer the owner's own (a countdown toggle does not). */
 const VALUE_KEYS: Record<string, string[]> = {
-  offer: ["price", "old_price", "title", "body", "installments", "sticker", "service"],
+  offer: ["price", "old_price", "title", "body", "installments", "sticker", "service", "until"],
 };
 /** Props that are about the honesty layer itself, never content. */
-const META = new Set(["example", "hint", "requires", "vertical", "by_vertical", "collapse"]);
+const META = new Set(["example", "hint", "requires", "vertical", "by_vertical", "by_fact", "collapse", "offer_example"]);
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -67,6 +67,11 @@ export function examplesIn(list: (Node | undefined)[], o: { facts?: Set<string>;
   const walk = (n: Node | undefined) => {
     if (!n) return;
     const p = (n.props ?? {}) as Obj;
+    // Fix round 2: a landing's example offer numbers (the offer itself stays; its price then comes from the service).
+    if (p.offer_example === true && p.example !== true) {
+      const price = typeof p.price === "number" ? p.price.toLocaleString("en-US") : "";
+      out.push({ id: n.id, kind: "price", label: [first(p.title), price].filter(Boolean).join(" — ") });
+    }
     if (p.example === true) {
       if (n.type === "offer") {
         const price = typeof p.price === "number" ? p.price.toLocaleString("en-US") : "";
@@ -106,7 +111,12 @@ const contentChanged = (a: unknown, b: unknown) => (typeof b === "number" || isI
  */
 export function settleExamples(type: string | undefined, prev: Obj, next: Obj, patch: Obj): Obj {
   let out = next;
-  if (next.example === true && !("example" in patch)) {
+  // The owner typed one of a landing offer's numbers: the offer is theirs («ده عرضي»).
+  if (next.offer_example === true && !("offer_example" in patch) && VALUE_KEYS.offer.some((k) => k in patch && (contentChanged(prev[k], next[k]) || (typeof next[k] === "string" && next[k] !== prev[k])))) {
+    out = { ...out };
+    delete out.offer_example;
+  }
+  if (out.example === true && !("example" in patch)) {
     const keys = type && VALUE_KEYS[type] ? VALUE_KEYS[type] : Object.keys(patch).filter((k) => !META.has(k));
     if (keys.some((k) => k in patch && contentChanged(prev[k], next[k]))) {
       out = { ...out };
@@ -137,6 +147,18 @@ export function settleExamples(type: string | undefined, prev: Obj, next: Obj, p
       delete copy.v;
       out = { ...out, [k]: copy };
     }
+    if (isObj(out.by_fact) && contentChanged(prev[k], next[k])) {
+      const bf: Obj = {};
+      for (const [cond, over] of Object.entries(out.by_fact)) {
+        if (!isObj(over)) continue;
+        const rest = { ...over };
+        delete rest[k];
+        if (Object.keys(rest).length) bf[cond] = rest;
+      }
+      out = { ...out };
+      if (Object.keys(bf).length) out.by_fact = bf;
+      else delete out.by_fact;
+    }
     if (isObj(out.by_vertical) && contentChanged(prev[k], next[k])) {
       const bv: Obj = {};
       for (const [vert, over] of Object.entries(out.by_vertical)) {
@@ -166,5 +188,6 @@ export function confirmExample(props: Obj, at?: { list?: string; item?: number }
   }
   const out = { ...props };
   delete out.example;
+  delete out.offer_example;
   return out;
 }
