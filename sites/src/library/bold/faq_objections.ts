@@ -17,7 +17,7 @@ export const faqObjections: Design = {
   section: sec({ anchor: "faq", menu: T("أسئلة", "FAQ") }, d({ pad: "normal", rule: "top" }), [
     row("1", [col([el("faq", {
       variant: "split",
-      title: T("قبل ما {accent:تحجز}.", "Before you {accent:book}."),
+      title: T("قبل ما تحجز.", "Before you book."),
       aside: T("الأسئلة اللي بتوصلنا كل يوم على واتساب، بإجابات واضحة.", "The questions we get on WhatsApp every day, answered plainly."),
       items: [
         qa(["بيوجع؟", "Does it hurt?"], ["أغلب الناس بتحس بحاجة خفيفة. الطبيب بيشرحلك قبل ما يبدأ، وفيه بنج موضعي أو تبريد حسب العلاج.", "Most people feel something mild. The doctor explains first; local anaesthetic or cooling depending on the treatment."]),

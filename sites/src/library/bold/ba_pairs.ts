@@ -16,7 +16,7 @@ export const baPairs: Design = {
   section: sec({ anchor: "cases", menu: T("حالات", "Cases") }, d({ pad: "normal" }), [
     splitHead(["قبل وبعد", "Before / after"], ["حالات {accent:حقيقية} من العيادة.", "{accent:Real} cases from the clinic."],
       ["كل حالة بتفرق عن التانية؛ الطبيب بيقولك المتوقع ليك بعد الكشف.", "Every case is different; the doctor tells you what to expect after the check-up."]),
-    ...baRows([["مكان حالتك: تبييض · جلسة واحدة", "Your case: whitening · one session"], ["مكان حالتك: فينير · 8 وحدات", "Your case: veneers · 8 units"]], "1:1"),
+    ...baRows([["مكان حالتك: تبييض · جلسة واحدة", "Your case: whitening · one session"], ["مكان حالتك: فينير · 8 وحدات", "Your case: veneers · 8 units"]], "16:10", "1:1"),
     row("7-5", [col([BA_CONSENT()]), col([el("button", { label: T("اطلب حالات أكتر على واتساب", "Ask for more cases on WhatsApp"), link: "@whatsapp", variant: "outline", size: "md", fallback: true })], d({ align: "end" }, undefined, { align: "start" }))], d({ valign: "center", gap: 5 })),
   ]),
 };

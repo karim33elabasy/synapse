@@ -77,10 +77,13 @@ export function steps(title: S, items: S[]): Item {
   ]);
 }
 
+/** The faq widget title is plain text (no {accent:} markup). */
+const plain = (x: string) => x.replace(/\{accent:([^}]*)\}/g, "$1");
+
 /** A FAQ focused on one treatment (split, WhatsApp at the start). */
 export function faq(title: S, items: [S, S][]): Item {
   return sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", {
-    variant: "split", title: T(title[0], title[1]), aside: T("لو سؤالك مش هنا، ابعته واتساب وهنرد في مواعيد العمل.", "Not here? Send it on WhatsApp; we reply during opening hours."),
+    variant: "split", title: T(plain(title[0]), plain(title[1])), aside: T("لو سؤالك مش هنا، ابعته واتساب وهنرد في مواعيد العمل.", "Not here? Send it on WhatsApp; we reply during opening hours."),
     items: items.map(([q, a]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) })),
   })])])]);
 }

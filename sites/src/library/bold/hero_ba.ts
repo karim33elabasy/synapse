@@ -23,7 +23,7 @@ export const heroBa: Design = {
       ], d({ gap: 5 })),
       col([ctas("احجز كشف", "Book a check-up"), proof(["doctors", "branches"])], d({ valign: "end", gap: 6 })),
     ], d({ valign: "end", gap: 9 }, undefined, { gap: 6 })),
-    ...baRows([["مكان حالتك: تبييض بالليزر · جلسة واحدة", "Your case here: laser whitening · one session"]], "4:5"),
+    ...baRows([["مكان حالتك: تبييض بالليزر · جلسة واحدة", "Your case here: laser whitening · one session"]], "4:3", "4:5"),
     row("1", [col([BA_CONSENT()])]),
   ]),
 };

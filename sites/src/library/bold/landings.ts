@@ -100,7 +100,7 @@ const laser = page("p_bold_laser", "laser",
   ["عرض ليزر إزالة الشعر", "Laser hair removal offer"],
   [offerHero({ eyebrow: ["عرض الشتا · لحد 31 يناير", "Winter offer · to 31 January"], h1: ["3 جلسات ليزر | {accent:بـ 900} جنيه.", "3 laser sessions | {accent:for 900} EGP."],
       title: ["3 جلسات لمنطقة صغيرة", "3 sessions, one small area"], price: 900, old: 1500,
-      inst: ["أو 300 ج.م × 3 شهور — valU · InstaPay", "or 300 EGP × 3 months — valU · InstaPay"], until: "2027-01-31", photo: "IgAa6frsVyQ" }),
+      inst: ["أو 300 ج.م × 3 شهور — valU · InstaPay", "or 300 EGP × 3 months — valU · InstaPay"], until: "2027-01-31" }),
     trustBand, offerPackages, baPairs, doctorsRows,
     faq(["قبل جلسة {accent:الليزر}.", "Before your {accent:laser} session."], [
       [["بيوجع؟", "Does it hurt?"], ["إحساس زي شدّة أستك خفيفة، والجهاز فيه تبريد. بيختلف حسب المنطقة.", "Like a light rubber-band snap, with cooling. It varies by area."]],
