@@ -3,7 +3,7 @@
 // The Worker runs against in-memory R2 / KV / Cache stubs (no network).
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { codeLabel, codePath, FONT_FILE } from "./guards.ts";
+import { codeLabel, codePath, EDGE_FILE, FONT_FILE, isStaticHost } from "./guards.ts";
 import { CODE_SANDBOX, codeDoc, render } from "../src/index.ts";
 import worker from "./index.ts";
 
@@ -102,4 +102,29 @@ test("the code document itself carries only our height script besides the owner'
   const doc = codeDoc({ html: "<p>x</p>", css: "p{}", js: "1" });
   assert.equal((doc.match(/<script>/g) ?? []).length, 2);
   assert.ok(doc.includes('parent.postMessage({syn:"h"'));
+});
+
+// The sites-ai bundle (sites/build_schema.mjs): a platform file on the static host only, served byte-exact, immutable.
+test("edge bundle: /_edge/ on static.<root> only, exact bytes, text, immutable", async () => {
+  const name = "site_ai.0123456789abcdef.js";
+  const body = "var __siteAi=(()=>({a:\"\uE000\u0627\"}))();";
+  files.set(`platform/edge/${name}`, { body, type: "text/plain; charset=utf-8", at: Date.now() });
+  assert.ok(EDGE_FILE.test(`/_edge/${name}`) && !EDGE_FILE.test("/_edge/site_ai.0123.js") && !EDGE_FILE.test(`/_edge/${name}/x`));
+  assert.ok(!EDGE_FILE.test("/_edge/../fonts/x.js") && !EDGE_FILE.test("/_edge/other.0123456789abcdef.js"));
+  assert.ok(isStaticHost("static.bondxtech.com", "bondxtech.com") && isStaticHost("STATIC.bondxtech.com.", "bondxtech.com"));
+  assert.ok(!isStaticHost("static.evil.com", "bondxtech.com") && !isStaticHost("xstatic.bondxtech.com", "bondxtech.com"));
+  const r = await get(`https://static.bondxtech.com/_edge/${name}`);
+  assert.equal(r.status, 200);
+  assert.equal(r.headers.get("content-type"), "text/plain; charset=utf-8");
+  assert.equal(r.headers.get("cache-control"), "public, max-age=31536000, immutable");
+  assert.equal(r.headers.get("x-content-type-options"), "nosniff");
+  assert.deepEqual(new Uint8Array(await r.arrayBuffer()), new TextEncoder().encode(body));
+  // Second read from the edge cache: the same bytes.
+  assert.equal(await (await get(`https://static.bondxtech.com/_edge/${name}`)).text(), body);
+  assert.equal((await get(`https://static.bondxtech.com/_edge/site_ai.ffffffffffffffff.js`)).status, 404);
+  assert.equal((await get(`https://elmagd.bondxtech.com/_edge/${name}`)).status, 404);
+  assert.equal((await get(`https://static.bondxtech.com/_fonts/readex-ar.woff2`)).status, 404);
+  assert.equal((await get(`https://static.bondxtech.com/`)).status, 404);
+  const post = await worker.fetch(new Request(`https://static.bondxtech.com/_edge/${name}`, { method: "POST" }), env as never, ctx as never);
+  assert.equal(post.status, 404);
 });

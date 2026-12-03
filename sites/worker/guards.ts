@@ -47,6 +47,16 @@ export function codePath(path: string): { version: number; file: string } | { to
  * theme file of spec 026 (`/_fonts/<family>-<ar|la>[-<weight>][-italic].woff2`, src/themes/fonts.ts). */
 export const FONT_FILE = /^\/_fonts\/([a-z0-9-]{3,40}-(?:arabic|latin)-[47]00-normal\.woff2|[a-z]{3,12}-(?:ar|la)(?:-[1-9]00)?(?:-italic)?\.woff2)$/;
 
+/**
+ * A platform file for the Edge Functions on the platform's static host (`static.<root>`, a reserved name that never
+ * serves a site): `/_edge/site_ai.<sha256 first 16 hex>.js`, the sites-ai bundle (sites/build_schema.mjs).
+ */
+export const EDGE_FILE = /^\/_edge\/(site_ai\.[0-9a-f]{16}\.js)$/;
+/** `static.<root>` (any case, optional port or trailing dot) → true. */
+export function isStaticHost(host: string, root: string): boolean {
+  return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === "static." + root.toLowerCase();
+}
+
 /** A path inside a site: only safe characters, no `..`, no double slashes. */
 const SAFE_PATH = /^\/(?:[a-z0-9._-]+\/)*[a-z0-9._-]*$/;
 

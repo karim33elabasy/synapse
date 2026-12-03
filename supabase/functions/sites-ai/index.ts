@@ -4,53 +4,38 @@
 //   * the app: `Authorization: Bearer <member JWT>` (checked with auth.getUser) and `org_id` in the body; SQL
 //     `site_ai_begin` checks `sites.edit` as that member;
 //   * the editor, through the Worker (`POST /_admin/ai`): headers `x-sites-secret` (the Worker's secret, checked in SQL),
-//     `x-editor-session` (the session token) and `x-site-host`; SQL `site_editor_more(…, 'ai_begin')` checks the session,
+//     `x-editor-session` (the session token) and `x-site-host`; SQL `site_editor_more(..., 'ai_begin')` checks the session,
 //     its site = the host, the member and `sites.edit`.
-// No caller → 401 {code: "unauthorized"}. Body ≤ 16 KB:
-//   {action: "quota"}                                              → {quota}
-//   {action: "draft_page", kind: home|page|landing, prompt ≤ 500, image?}
-//                                                                  → {ok, title, draft {schema: 2, sections}, notes, quota}
-//   {action: "draft_section", prompt ≤ 500, image?}                → {ok, section (a v2 section node), notes, quota}
-//     (spec 025 «ابنيلي سكشن»: `image` = a media path of the site the owner picked; counted as draft_page / section)
+// No caller -> 401 {code: "unauthorized"}. Body <= 16 KB:
+//   {action: "quota"}                                              -> {quota}
+//   {action: "draft_page", kind: home|page|landing, prompt <= 500, image?}
+//                                                                  -> {ok, title, draft {schema: 2, sections}, notes, quota}
+//   {action: "draft_section", prompt <= 500, image?}                -> {ok, section (a v2 section node), notes, quota}
+//     (spec 025 "build me a section": `image` = a media path of the site the owner picked; counted as draft_page / section)
 //   {action: "rewrite_section", mode: improve|shorten|translate, from?, to?, section}
-//                                                                  → {ok, section, notes, quota}
-//   {action: "restyle_section", mode: style|mobile, prompt ≤ 500, section (a v2 section node)}
-//                                                                  → {ok, section, notes, quota}
-//     (spec 025 Phase C «غيّر ستايل السكشن ده» / «اعمل نسخة للموبايل أحسن»: styles only, by node id; texts, pictures,
+//                                                                  -> {ok, section, notes, quota}
+//   {action: "restyle_section", mode: style|mobile, prompt <= 500, section (a v2 section node)}
+//                                                                  -> {ok, section, notes, quota}
+//     (spec 025 Phase C "restyle this section" / "make a better phone version": styles only, by node id; texts, pictures,
 //     links and structure never change; `mobile` writes phone / tablet only; counted as rewrite_section restyle|mobile)
-//   draft_page (spec 025 Phase C «ابنيلي صفحة كاملة»): the model also gets the platform library's designs as structure
+//   draft_page (spec 025 Phase C "build me a whole page"): the model also gets the platform library's designs as structure
 //     examples (AI_EXAMPLES, texts blanked) and, with `image`, the picture's size and description (never its bytes).
 // Errors {code}: invalid_input 400, unauthorized 401, not_allowed 403, needs_site 404, quota_day / quota_month 429,
-// try_again 502 (the answer did not pass the check: nothing kept), ai_off / ai_busy / no_key 503, server_error 500.
+// try_again 502 (the answer did not pass the check: nothing kept), ai_off / ai_busy / no_key / design_data_unavailable 503,
+// server_error 500.
 //
 // Safety: the Gemini key comes from Vault (`ai_key`, service role) and goes in a header, never to a caller or a log.
 // The system text fixes the task; the clinic's public data (`_site_data`: no patient data) and the owner's words are
-// fenced data in the user turn. The answer is JSON checked by `cleanAiDraft` / `cleanAiSection` (site_ai.js, bundled
-// from sites/src/ai.ts + schema.ts: the same `validateSite` as the Worker): library sections and fields only, no
-// markup, no links, no unknown {tokens}, no images, medical promises removed with a note; anything left invalid →
+// fenced data in the user turn. The answer is JSON checked by `cleanAiDraft` / `cleanAiSection` (bundled from
+// sites/src/ai.ts + schema.ts: the same `validateSite` as the Worker; load.ts fetches it from the platform's static host
+// and uses it only when its SHA-256 is the one in site_ai.js, else 503 design_data_unavailable): library sections and
+// fields only, no markup, no links, no unknown {tokens}, no images, medical promises removed with a note; anything left
+// invalid ->
 // the whole answer is refused. Nothing is saved or published here: the editor shows the draft, the member accepts it.
 // Every call is counted in site_ai_usage (the clinic's day / month allowance), ai_usage (the key's daily budget) and
 // logged in ai_calls (purpose site_draft / site_rewrite) like ai-rate.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
-import {
-  aiSectionUserV2,
-  aiSystemV2,
-  aiRestyleUser,
-  aiSystemRestyle,
-  cleanAiRestyle,
-  AI_EXAMPLES,
-  cleanAiPageV2,
-  cleanAiSectionV2,
-  MEDIA_PATH,
-  AI_PROMPT_MAX,
-  aiClinicBrief,
-  aiRewriteUser,
-  aiSystem,
-  cleanAiSection,
-  LIBRARY,
-  parseAiJson,
-  validateSite,
-} from "./site_ai.js";
+import { type SiteAi, siteAi } from "./load.ts";
 
 const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models";
 const MODEL = /^[a-z0-9][a-z0-9.\-]{2,79}$/;
@@ -139,8 +124,8 @@ async function doorFor(req: Request, body: Record<string, unknown>, url: string,
 }
 
 /** Checks the request before anything is counted: an invalid request never uses the allowance. */
-function checkInput(b: Record<string, unknown>): { action: string; kind: string } {
-  if (b.action === "quota") return { action: "quota", kind: "" };
+function checkInput(A: SiteAi, b: Record<string, unknown>): { action: string; kind: string } {
+  const { AI_PROMPT_MAX, LIBRARY, MEDIA_PATH, validateSite } = A;
   if (b.action === "draft_page" || b.action === "draft_section") {
     const p = typeof b.prompt === "string" ? b.prompt.trim() : "";
     if ((b.action === "draft_page" && !["home", "page", "landing"].includes(String(b.kind))) || p.length < 3 || [...p].length > AI_PROMPT_MAX) {
@@ -226,6 +211,10 @@ async function generate(key: string, model: string, request: Record<string, unkn
   }
 }
 
+// Cold start: load the bundle now (logged: ok with its hash, or unavailable with the reason), so the first AI call does
+// not wait and a bad deploy shows in the function's logs without any caller.
+siteAi().catch(() => undefined);
+
 Deno.serve(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
@@ -244,8 +233,14 @@ Deno.serve(async (req: Request) => {
       return fail(400, "invalid_input");
     }
     const door = await doorFor(req, body, url, anon);
-    const { action, kind } = checkInput(body);
-    if (action === "quota") return json(200, { quota: await door.rpc("quota", {}) });
+    if (body.action === "quota") return json(200, { quota: await door.rpc("quota", {}) });
+    // The AI check and design data (load.ts): before anything is counted, after the caller is known.
+    const A = await siteAi().catch(() => {
+      throw new Refusal(503, "design_data_unavailable");
+    });
+    const { AI_EXAMPLES, aiClinicBrief, aiRestyleUser, aiRewriteUser, aiSectionUserV2, aiSystem, aiSystemRestyle, aiSystemV2,
+      cleanAiPageV2, cleanAiRestyle, cleanAiSection, cleanAiSectionV2, parseAiJson } = A;
+    const { action, kind } = checkInput(A, body);
 
     const begin = (await door.rpc("begin", { action, kind })) as Begin;
     const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -274,7 +269,7 @@ Deno.serve(async (req: Request) => {
     }
 
     const section = body.section as { id: string; type: string; version: number; content: Record<string, unknown> } | undefined;
-    // spec 025: v2 trees for one section («ابنيلي سكشن») and for pages; the picture must be one of the site's own.
+    // spec 025: v2 trees for one section ("build me a section") and for pages; the picture must be one of the site's own.
     const v2 = action === "draft_page";
     const image = typeof body.image === "string" ? body.image : null;
     const restyle = kind === "restyle" || kind === "mobile";

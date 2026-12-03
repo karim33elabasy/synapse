@@ -16,9 +16,11 @@ import {
   codeLabel,
   codePath,
   crossSite,
+  EDGE_FILE,
   FONT_FILE,
   FORM_MAX_BYTES,
   fileFor,
+  isStaticHost,
   isUuid,
   langOf,
   pageSlug,
@@ -907,6 +909,21 @@ async function serveFont(req: Request, env: Env, ctx: Ctx, host: string, path: s
 }
 
 /**
+ * `https://static.<root>/_edge/site_ai.<hash>.js`: the sites-ai bundle (R2 `platform/edge/<file>`), fetched by the Edge
+ * Function on a cold start and used only when its SHA-256 is the one deployed with it. Content-hashed: immutable. Served
+ * as text (never run by a browser), on the static host only.
+ */
+async function serveEdge(req: Request, env: Env, ctx: Ctx, host: string, path: string): Promise<Response> {
+  const m = EDGE_FILE.exec(path);
+  if (!m || !isStaticHost(host, env.ROOT_DOMAIN) || (req.method !== "GET" && req.method !== "HEAD")) return notFound();
+  const out = await fromStore(env, ctx, `https://${host}/__edge/${m[1]}`, `platform/edge/${m[1]}`, 200);
+  if (!out) return notFound();
+  return new Response(req.method === "HEAD" ? null : out.body, {
+    headers: headers({ "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=31536000, immutable", "Cross-Origin-Resource-Policy": "same-origin" }),
+  });
+}
+
+/**
  * `/_lib/<key>.webp`: a thumbnail of the platform's section library (spec 025 T203), R2 `platform/library/<key>.webp`.
  * Platform files (not in any clinic's quota), the same on every site host; refreshed when the library is re-rendered.
  */
@@ -933,6 +950,7 @@ export default {
     const host = url.hostname.toLowerCase();
     const code = codeLabel(host, env.ROOT_DOMAIN);
     if (code) return await serveCode(req, env, ctx, code, url.pathname).catch(() => notFound());
+    if (url.pathname.startsWith("/_edge/")) return await serveEdge(req, env, ctx, host, url.pathname).catch(() => notFound());
     const label = siteLabel(host, env.ROOT_DOMAIN);
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;

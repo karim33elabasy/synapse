@@ -163,6 +163,11 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
 - **After changing the catalogue / library / templates**: `deno run -A build_sql.ts > sql/builder_v2_generated.sql`
   (a test fails until it is in sync; ship it as a new migration) and `node build_schema.mjs` (Edge bundles
   `supabase/functions/sites-ai/site_ai.js`, `platform-admin/site_schema.js`; redeploy both, verify_jwt off).
+- **sites-ai bundle delivery**: the AI check + design data go to `edge/site_ai.<sha16>.js`; the build prints the
+  `wrangler r2 object put synapse-sites/platform/edge/…` upload (do it BEFORE redeploying `sites-ai`). The Worker serves
+  it at `https://static.<root>/_edge/` (immutable, text); `sites-ai/load.ts` fetches it on a cold start and uses it only
+  if its SHA-256 equals `site_ai.js` (else 503 `design_data_unavailable`). Deployed inline: `index.ts`, `load.ts`,
+  `site_ai.js` (ASCII, ~27 KB; `test/edge_bundle.test.ts`; `SITE_AI_LIVE=1` checks the published copy).
 - **Fonts**: `fonts/*.woff2` (OFL) are uploaded once to R2 `synapse-sites/fonts/` and served at `/_fonts/`.
 - **Custom code origin**: `<sub>--code.<root>` serves only `_code/` files of the live version (labels never contain
   `--`). The wildcard route already covers it; no DNS change.
