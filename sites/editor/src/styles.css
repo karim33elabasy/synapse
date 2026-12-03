@@ -655,3 +655,16 @@ kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cb
 .sw-pad b{width:26px;background:#94a3b8}
 .sw-pad-tight b{height:16px}.sw-pad-normal b{height:10px}.sw-pad-airy b{height:5px}.sw-pad-bleed b{width:34px;height:20px}
 .ed-ask-list{margin:.25rem 0 1rem;padding-inline-start:1.1rem;max-height:40vh;overflow:auto;font-size:.875rem;line-height:1.6}.ed-ask-list li{margin:.15rem 0}
+/* Fix round: the pre-publish panel (PublishCheck.tsx). */
+.ed-prepub{width:min(640px,100%)}
+.ed-prepub h2{font-size:17px;margin:0}
+.ed-prepub-list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.ed-prepub-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid #e6e3dd;border-radius:10px}
+.ed-prepub-list .what{display:grid;gap:2px;min-width:0}
+.ed-prepub-list .what b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ed-prepub-list .what small{color:#6b6760}
+.ed-prepub-list .tag{justify-self:start;padding:1px 8px;border-radius:999px;background:#fff3dc;color:#8a5a00;font-size:11px;font-weight:600}
+.ed-prepub-list .k-needs .tag{background:#e8eef7;color:#3d5a80}
+.ed-prepub-list .k-hint .tag{background:#f0eeea;color:#6b6760}
+.ed-prepub-list .acts{display:flex;gap:6px;flex:none}
+.ed-prepub-lead{color:#6b6760;margin:0;line-height:1.6}

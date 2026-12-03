@@ -190,7 +190,7 @@ export function runChecks(b: Bundle, pageId: string, working: Record<string, Pag
   if (ex.length) {
     const ar = t.tabBuild !== "Build";
     out.push({ level: "warn", node: ex[0].id, key: "ex",
-      text: ar ? `${ex.length} قيمة مثال من القالب (أسعار / آراء / طرق دفع) — عدّلها أو أكّد قبل النشر` : `${ex.length} example value(s) from the template (prices / reviews / payers) — edit them or confirm before publishing` });
+      text: ar ? `${ex.length} مثال من القالب (أسعار / آراء / أرقام) مش هيظهر على الموقع لحد ما تعدّله أو تأكّد إنه بتاعك` : `${ex.length} template example(s) (prices / reviews / numbers) will not show on the site until you edit them or confirm they are yours` });
   }
   if (w.phone > 2.5 * 1024 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_total, { mb: (w.phone / 1048576).toFixed(1) }), key: "mt" });
   return out;

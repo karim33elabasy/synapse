@@ -166,3 +166,30 @@ Deno.test("P1-20: phones are shown nationally, links keep E.164", async () => {
   const h = hdr("clinical", DATA_THIN_DERMA);
   assert.ok(h.includes("010 0123 4567") && !/>\+201001234567</.test(h));
 });
+
+Deno.test("examples: any node or list item, hints and unmet requires are listed; edits settle; «ده بتاعي» confirms", async () => {
+  const { confirmExample, examplesIn, settleExamples } = await import("../src/examples.ts");
+  const stat = { id: "s1", type: "stats", props: { items: [{ kind: "custom", value: 12000, label: { ar: "ابتسامة" }, example: true }, { kind: "rating" }] } } as Node;
+  const eb = { id: "e1", type: "eyebrow", props: { text: { ar: "عرض ديسمبر" }, example: true } } as Node;
+  const note = { id: "h1", type: "text", props: { text: { ar: "حط صور حالاتك هنا" }, hint: true } } as Node;
+  const inst = { id: "t1", type: "text", props: { text: { ar: "تقسيط على 12 شهر" }, requires: "instalments" } } as Node;
+  const list = examplesIn([stat, eb, note, inst], { facts: new Set(["rating"]), hints: true });
+  assert.deepEqual(list.map((x) => x.kind), ["item", "sample", "hint", "needs"]);
+  assert.deepEqual(list[3].missing, ["instalments"]);
+  assert.equal(list[0].list, "items");
+  // A typed text clears the node's flag and the template's per-vertical variants of that text.
+  const p0 = { text: { ar: "عرض", v: { derma: { ar: "عرض بشرة" } } }, example: true, by_vertical: { derma: { text: { ar: "x" }, number: 2 } } };
+  const typed = { ...p0, text: { ar: "عرض يناير" } };
+  const out = settleExamples("eyebrow", p0, typed, { text: typed.text });
+  assert.equal(out.example, undefined);
+  assert.deepEqual(out.text, { ar: "عرض يناير" });
+  assert.deepEqual(out.by_vertical, { derma: { number: 2 } });
+  // A variant switch is not content.
+  assert.equal(settleExamples("eyebrow", p0, { ...p0, variant: "line" }, { variant: "line" }).example, true);
+  // A stat item's typed value makes that item the owner's.
+  const items = [{ ...(stat.props!.items as Record<string, unknown>[])[0], value: 9000 }, { kind: "rating" }];
+  assert.equal((settleExamples("stats", stat.props as never, { items }, { items }).items as Record<string, unknown>[])[0].example, undefined);
+  // «ده بتاعي».
+  assert.equal(confirmExample(eb.props as never).example, undefined);
+  assert.equal((confirmExample(stat.props as never, { list: "items", item: 0 }).items as Record<string, unknown>[])[0].example, undefined);
+});

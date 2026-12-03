@@ -65,6 +65,8 @@ export interface State {
   history: { past: number; future: number };
   /** The editor's own confirm / prompt (ask.tsx) waiting for an answer. */
   ask: import("./ask.tsx").Ask | null;
+  /** The pre-publish panel is open (PublishCheck.tsx). */
+  prepub: boolean;
 }
 
 let state: State = {
@@ -73,6 +75,7 @@ let state: State = {
   dialog: null, mediaPick: null, stockPick: null, aiTarget: null, toast: null, ended: false, notice: null, quota: null, storage: null, library: null,
   blocks: null, themeSave: "saved", uploading: {}, consents: null, history: { past: 0, future: 0 },
   ask: null,
+  prepub: false,
 };
 const subs = new Set<() => void>();
 
