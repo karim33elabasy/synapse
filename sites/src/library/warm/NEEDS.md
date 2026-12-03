@@ -30,3 +30,17 @@ Everything here renders and validates today without these; they are the gap betw
     it at the start; a `reverse` row flag that is honoured on desktop only would let a page alternate deliberately.
 11. **A child-safe photo filter in «صور جاهزة»** (people → hands/objects only for pediatrics), so a clinic replacing a
     starter photo is not offered a child's face as a «patient».
+
+## Tablet (768 / 1024) — found in the owner's phone/tablet/desktop pass
+
+12. **Two-column rows collapse at 820 px in core CSS** (`.l-7-5 … {grid-template-columns:1fr}`), so a 768 px tablet got
+    a stretched phone column. Worked around in this folder: `_tab.ts › tablet2()` sets `tablet: { stack: false }` and
+    `phone: { stack: true }` on every two-column row of the theme's designs, templates and landings. Better in core: move
+    the collapse to the phone breakpoint (640 px) for 7-5 / 5-7 / 8-4 / 4-8 and give tablet a tighter column gap.
+13. **Tap targets under 44 px inside widgets** (core CSS, measured at 360–1440): `.btn-sm` in doctors cards and branch
+    cards (Clinical 38 px, Warm 42 px), the branch «المواعيد» `<summary>` (22–25 px) and the branch directions/map link
+    (22–25 px). Wanted: `min-height: 44px` for `.btn-sm` and branch summaries on touch (`@media (pointer: coarse)`).
+14. **doctors `grid` between 641 and 1023 px**: two columns of 4:5 plates make each card very tall at 768 (one card
+    fills the screen). Wanted: three columns, or a 1:1 plate on tablet. Affects `warm_doctors_grid`.
+15. **Phone action bar shows at 768 / 1024** (it is a ≤1023 px rule). On a tablet the header already carries the
+    book / WhatsApp buttons, so the bar duplicates them; wanted: show it ≤639 px only (body bottom padding follows).
