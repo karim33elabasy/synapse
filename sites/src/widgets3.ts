@@ -496,10 +496,10 @@ function stats(r: R, n: Node): string | null {
 function faq(r: R, n: Node): string | null {
   const p = P(n);
   const c = r.c;
-  const items = arr(p.items).map((it) => ({ q: textHtml(c, it.question), qt: txt(c, it.question), a: txt(c, it.answer), ah: richOut(r, it.answer) })).filter((x) => x.q && x.a);
+  const items = arr(p.items).map((it) => ({ q: textHtml(c, it.question), qt: txt(c, it.question), a: txt(c, it.answer), ah: richOut(r, it.answer), ex: exItem(r, it) })).filter((x) => x.q && x.a);
   if (!items.length) return null;
   const L = s(r);
-  const list = `<div class="fq-list">${items.slice(0, 12).map((x) => `<details class="qa"><summary>${x.q}</summary><div class="ans">${x.ah}</div></details>`).join("")}</div>`;
+  const list = `<div class="fq-list">${items.slice(0, 12).map((x) => `<details class="qa"${x.ex}><summary>${x.q}</summary><div class="ans">${x.ah}</div></details>`).join("")}</div>`;
   const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: items.slice(0, 12).map((x) => ({ "@type": "Question", name: x.qt, acceptedAnswer: { "@type": "Answer", text: x.a } })) })
     .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
   const script = r.sh.opts.editor ? "" : `<script type="application/ld+json">${ld}</script>`;
@@ -515,7 +515,7 @@ function insurance(r: R, n: Node): string | null {
   const own = arr(p.items).flatMap((it) => {
     const name = txt(r.c, it?.name);
     const logo = isImagePath(it?.logo) ? it.logo as string : null;
-    return name || logo ? [{ name, logo }] : [];
+    return name || logo ? [{ name, logo, ex: exItem(r, it) }] : [];
   });
   // Ways to pay (valU, InstaPay, cards, cash…): text chips only, never third-party logos, and never the insurers.
   if (p.variant === "payments") {
@@ -530,8 +530,8 @@ function insurance(r: R, n: Node): string | null {
   // Spec 026 gaps: a design with no names of its own lists the clinic's insurers (or accreditations) from «بيانات الثقة».
   const items = own.length ? own : payersOf(r.c, p.source === "accreditations" ? "accreditations" : "insurers");
   if (!items.length) return null;
-  const li = (x: (typeof items)[number], hidden = false) => `<li${hidden ? ' aria-hidden="true"' : ""}>${x.logo ? imgTag(r, x.logo, hidden ? "" : x.name, 240, 96, false, "", 0.15) : ""}${!x.logo && x.name ? `<span>${escHtml(x.name)}</span>` : ""}</li>`;
-  if (p.variant === "inline") return `<p class="chips2 ins-inline"><span class="lbl">${escHtml(txt(r.c, p.label).replace(/[:：]\s*$/, "") || s(r).insurers)}:</span>${items.slice(0, 5).map((x) => `<span class="chip">${escHtml(x.name)}</span>`).join("")}${items.length > 5 ? `<span>+${digits(r.c, String(items.length - 5))}</span>` : ""}</p>`;
+  const li = (x: (typeof items)[number], hidden = false) => `<li${hidden ? ' aria-hidden="true"' : ("ex" in x ? x.ex : "")}>${x.logo ? imgTag(r, x.logo, hidden ? "" : x.name, 240, 96, false, "", 0.15) : ""}${!x.logo && x.name ? `<span>${escHtml(x.name)}</span>` : ""}</li>`;
+  if (p.variant === "inline") return `<p class="chips2 ins-inline"><span class="lbl">${escHtml(txt(r.c, p.label).replace(/[:：]\s*$/, "") || s(r).insurers)}:</span>${items.slice(0, 5).map((x) => `<span class="chip"${"ex" in x ? x.ex : ""}>${escHtml(x.name)}</span>`).join("")}${items.length > 5 ? `<span>+${digits(r.c, String(items.length - 5))}</span>` : ""}</p>`;
   if (p.variant === "marquee") return `${head(r, p)}<div class="mq"><ul>${items.map((x) => li(x)).join("")}${items.map((x) => li(x, true)).join("")}</ul></div>`;
   return `${head(r, p)}<ul class="ins">${items.map((x) => li(x)).join("")}</ul>`;
 }
@@ -604,10 +604,16 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
   const L = s(r);
   const clinic = dataTxt(c, c.data.clinic.name);
   const logo = safeImage(c.data.clinic.logo_url);
-  const ini = [...clinic.replace(/^\s*(عيادة|عيادات|مركز|مجمع|Clinic|The)\s+/i, "")][0] ?? "";
+  const ini = monogram(clinic);
   const sub = txt(c, p.sub);
-  const brand = p.logo === false ? "" : `<a class="brand" href="${escAttr(c.href(""))}">${logo ? `<img src="${escAttr(logo)}" alt="" width="40" height="40">` : `<span class="mk" aria-hidden="true">${escHtml(ini.toUpperCase())}</span>`}` +
-    `<span class="brand-name">${escHtml(clinic)}</span>${sub ? `<span class="brand-sub" lang="en" dir="ltr">${escHtml(sub)}</span>` : ""}</a>`;
+  // Fix round P0-1: the name is never cut; it wraps to two lines. Under 640 px the owner's short name (Settings) is
+  // shown instead when set, and the monogram square is dropped (CSS) so the name has the room.
+  const short = (r.sh.site.settings as { short_name?: string } | undefined)?.short_name ?? "";
+  const nameHtml = short && short !== clinic && c.lang === r.sh.site.default_lang
+    ? `<span class="brand-name has-short"><span class="bn-full">${escHtml(clinic)}</span><span class="bn-short" aria-hidden="true">${escHtml(short)}</span></span>`
+    : `<span class="brand-name">${escHtml(clinic)}</span>`;
+  const brand = p.logo === false ? "" : `<a class="brand${logo ? " has-logo" : ""}" href="${escAttr(c.href(""))}">${logo ? `<img src="${escAttr(logo)}" alt="" width="40" height="40">` : ini ? `<span class="mk" aria-hidden="true">${escHtml(ini)}</span>` : ""}` +
+    `${nameHtml}${sub ? `<span class="brand-sub" lang="en" dir="ltr">${escHtml(sub)}</span>` : ""}</a>`;
   const nav = navIn.slice(0, 6);
   const navLinks = nav.map((x) => `<a href="${escAttr(x.href)}">${escHtml(x.label)}</a>`).join("");
   const others = p.langs === false ? [] : c.langs.filter((l) => l.code !== c.lang);
@@ -616,8 +622,9 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
   const wa = p.whatsapp !== false ? waFor(r) : null;
   const waBtn = wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : "";
   const ctaLabel = txt(c, p.cta);
-  const cta = ctaLabel ? buttonHtml(r, { label: p.cta, link: p.cta_link ?? "@book", size: "sm" }) : "";
-  const sheetBtns = [cta.replace("btn-sm", "btn-lg btn-block"), wa ? `<a class="btn btn-wa btn-lg btn-block" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : "",
+  // Under 640 px the header CTA is its icon alone (the label stays for screen readers: .hd-cta span is visually hidden).
+  const cta = ctaLabel ? buttonHtml(r, { label: p.cta, link: p.cta_link ?? "@book", size: "sm" }).replace('class="btn ', 'class="hd-cta btn ') : "";
+  const sheetBtns = [cta.replace("hd-cta ", "").replace("btn-sm", "btn-lg btn-block"), wa ? `<a class="btn btn-wa btn-lg btn-block" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : "",
     c.tel && c.phone ? `<a class="btn btn-o btn-lg btn-block" href="${escAttr(c.tel)}">${icon("phone")}<span class="ltr">${escHtml(c.phone)}</span></a>` : ""].join("");
   const branches = c.data.branches.map((b) => dataTxt(c, b.name)).filter(Boolean).slice(0, 4).join(" · ");
   // No links (a minimal-chrome landing): no menu button at all; the language switch stays in the bar on every width and

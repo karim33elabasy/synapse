@@ -3,14 +3,16 @@
 // paediatrics, physio, internal medicine: Al Nada), doctors' profiles and proof filled, no portraits (letter plates).
 // Writes <out>/index.json (key, theme, kind, fixture, page paths) and <out>/<key>/_stub.json (doctors, branches,
 // services for the booking stub of test/browser/serve.mjs). Used by responsive.mjs and final_shots.mjs.
-//   deno run -A tools/render_all.ts <out> [--photos=none]
+//   deno run -A tools/render_all.ts <out> [--photos=none] [--thin]
 import { PAGE_TEMPLATES, render, THEME_TEMPLATES, validateSite } from "../src/index.ts";
 import type { SiteData } from "../src/types.ts";
 import { DATA_GAPS } from "../test/fixtures/gaps.ts";
-import { DATA_DERMA, DATA_FAMILY } from "../test/fixtures/verticals.ts";
+import { DATA_DERMA, DATA_FAMILY, DATA_THIN_DERMA } from "../test/fixtures/verticals.ts";
 
 const out = Deno.args.find((a) => !a.startsWith("--")) ?? "/tmp/design-all";
-const FIX: Record<string, SiteData> = { dental: DATA_GAPS, derma: DATA_DERMA, family: DATA_FAMILY };
+// --thin (fix round): every site rendered with the thin day-one derma clinic instead (no proof, one doctor, no hours).
+const THIN = Deno.args.includes("--thin");
+const FIX: Record<string, SiteData> = THIN ? { dental: DATA_THIN_DERMA, derma: DATA_THIN_DERMA, family: DATA_THIN_DERMA } : { dental: DATA_GAPS, derma: DATA_DERMA, family: DATA_FAMILY };
 const FAMILY_KEYS = /pediatric|kids|physio|internal|polyclinic|^warm_home$/;
 const DERMA_KEYS = /skin|laser|derma/;
 const fixtureOf = (key: string, vertical: string | null) =>

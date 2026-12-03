@@ -71,3 +71,21 @@ export const DATA_FAMILY: SiteData = {
   ],
   proof: { rating: { value: 4.9, count: 205, source: "Google", url: "https://g.page/example-family" }, founded: 2013 },
 } as unknown as SiteData;
+
+// Fix round: a THIN new derma clinic, as an owner has it on day one: one doctor without a title or portrait, three
+// services with one price, one branch without hours, no rating, no founding year, no logo, no proof at all.
+export const DATA_THIN_DERMA: SiteData = {
+  clinic: { name: { ar: "عيادة هالة للجلدية" }, logo_url: null, brand: null },
+  phone: "+201001234567",
+  whatsapp: null,
+  show_prices: true,
+  currency: "EGP",
+  branches: [{ id: "b1", name: { ar: "مدينة نصر" }, address: { ar: "١٢ شارع عباس العقاد، مدينة نصر" }, phone: null, hours: [] }],
+  doctors: [{ id: "d1", name: { ar: "د. هالة سمير" }, specialty: { ar: "جلدية" } }],
+  services: [
+    { id: "v1", name: { ar: "كشف جلدية" }, specialty: { ar: "جلدية" }, price: 400 },
+    { id: "v2", name: { ar: "ليزر إزالة الشعر" }, specialty: { ar: "ليزر" }, price: null },
+    { id: "v3", name: { ar: "تقشير كيميائي" }, specialty: { ar: "بشرة" }, price: null },
+  ],
+  proof: {},
+} as unknown as SiteData;

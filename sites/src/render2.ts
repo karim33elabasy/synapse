@@ -1019,7 +1019,9 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
     const book = bookHref(c);
     if (book) dockItems.push(`<a class="btn btn-p" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(ui.dockBook)}</span></a>`);
   }
-  const float = sh.theme.pack.compose.phoneBar === "floating" ? " float" : "";
+  // Fix round: the bar is an opaque full-width bar on every theme (Noir's floating pill covered content and read as a
+  // toast); the pack's phoneBar setting only changes the corner radius now.
+  const float = sh.theme.pack.compose.phoneBar === "floating" ? " soft" : "";
   const dock = dockItems.length ? `<nav class="dock dkn-${dockItems.length}${dockItems.length === 3 ? " n3" : ""}${float}" aria-label="${escAttr(ui.call)}">${dockItems.join("")}</nav>` : "";
   const fab = wa ? `<a class="wa-fab" href="${escAttr(wa)}" rel="noopener" target="_blank" aria-label="${escAttr(ui.whatsapp)}">${icon("whatsapp")}<span>${escHtml(ui.whatsapp)}</span></a>` : "";
   // Unsplash attribution (API terms): every starter photo of the page, linked to the photographer and to Unsplash.
@@ -1028,7 +1030,10 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
   const photoCredits = stocks.length ? `<p class="photo-credits">${escHtml(lang.code === "ar" ? "الصور:" : "Photos:")} ${stocks.map((x) =>
     `<a href="${escAttr(x.author_url + "?utm_source=synapse&utm_medium=referral")}" rel="noopener nofollow" target="_blank">${escHtml(x.author)}</a> / <a href="https://unsplash.com/?utm_source=synapse&utm_medium=referral" rel="noopener nofollow" target="_blank">Unsplash</a>`).join(" · ")}</p>` : "";
   const credit = photoCredits + creditHtml(sh, lang);
-  const bodyCls = `v2 v3 th-${sh.theme.key} st-${sh.theme.style} k-${page.kind}${dock ? " has-dock" : ""}`;
+  // Fix round P0-8: an overlay header floats only over a cover photo; over any other first section (inner pages, a
+  // page whose hero has no photo) it sits in the flow with its own background, so nothing hides under it.
+  const ovCover = /^<section[^>]*\bhas-cover\b/.test(main[0] ?? "");
+  const bodyCls = `v2 v3 th-${sh.theme.key} st-${sh.theme.style} k-${page.kind}${dock ? " has-dock" : ""}${ovCover ? " ov-cover" : ""}`;
   return `<!doctype html><html lang="${escAttr(lang.code)}" dir="${lang.dir}"${sh.theme.numerals === "arab" && lang.code === "ar" ? ' data-nums="arab"' : ""}>${headHtml}<body class="${escAttr(bodyCls)}">` +
     `<a class="skip" href="#main">${escHtml(ui.skip)}</a>${header}<main id="main">${main.join("")}</main>${footer}${credit}${dock}${fab}` +
     (needs.form && !notFound ? `<script src="${escAttr(root)}assets/form.js" defer></script>` : "") +

@@ -39,6 +39,7 @@ const PRICE = /\d[\d,٬.]*\s*(ج\.?\s?م|جنيه|EGP|LE\b)|(EGP|ج\.م)\s*\d/;
 const textOf = (v: unknown): string => (v && typeof v === "object" ? Object.values(v as Record<string, unknown>).filter((x) => typeof x === "string").join(" ") : "");
 const LIVE = /أقرب ميعاد|أقرب موعد|next free|next available/i;
 
+const PAYS = /valU|InstaPay|إنستاباي|انستاباي|تقسيط|instalment|installment/i;
 export function markExamples(n: unknown): void {
   if (!n || typeof n !== "object") return;
   const x = n as { type?: string; props?: Record<string, unknown>; children?: unknown[]; sections?: unknown[]; header?: unknown; footer?: unknown };
@@ -58,12 +59,21 @@ export function markExamples(n: unknown): void {
         if (it && typeof it === "object" && (it.kind === "custom" || it.value !== undefined || it.text !== undefined) && !["rating", "years", "cases"].includes(String(it.kind))) it.example = true;
       }
     }
+    // Payment-method claims (valU, InstaPay, instalments) in FAQ answers, list items and steps are the template's, not
+    // the clinic's: the item hides on publish until the owner confirms it (critique P0-4).
+    if (x.type !== "testimonials" && x.type !== "insurance") {
+      for (const v of Object.values(p)) {
+        if (!Array.isArray(v)) continue;
+        for (const it of v) if (it && typeof it === "object" && !Array.isArray(it) && PAYS.test(JSON.stringify(it))) (it as Record<string, unknown>).example = true;
+      }
+    }
     if (x.type === "counter" || x.type === "countdown") p.example = true;
     if (x.type === "callout" && p.live !== "next" && !LIVE.test(textOf(p.label)) && (p.stars === true || /\d/.test(textOf(p.value)))) p.example = true;
     if (x.type === "text") {
       const t = textOf(p.text);
       if (AUTHORING.test(t)) p.hint = true;
       else if (PRICE.test(t) || SAYS_EXAMPLE.test(t)) p.example = true;
+      else if (PAYS.test(t) && p.requires === undefined) p.requires = "instalments";
     }
   }
   for (const c of [...(x.children ?? []), ...(x.sections ?? []), x.header, x.footer]) markExamples(c);

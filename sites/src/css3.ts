@@ -177,7 +177,7 @@ img{max-width:100%;height:auto}
 .js .e-tabs .tl{display:flex}
 .e-tabs .tl button{padding:.5rem 1.05rem;border:1px solid var(--line-2);border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--fs-small);color:var(--ink-2);cursor:pointer;min-height:2.6rem}
 .e-tabs .tl button[aria-selected=true]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
-.e-tabs .tp h3{font-size:var(--fs-h3);margin-bottom:.6rem}.js .e-tabs .tp h3{display:none}
+.e-tabs .tp>h3{font-size:var(--fs-h3);margin-bottom:.6rem}.js .e-tabs .tp>h3{display:none}
 .e-tabs .tp+.tp{margin-top:1.5rem}.js .e-tabs .tp+.tp{margin-top:0}
 .e-card{position:relative;display:flex;flex-direction:column;height:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;transition:border-color var(--dur) var(--ease),transform var(--dur) var(--ease)}
 .e-card:hover{border-color:var(--line-2)}
@@ -309,7 +309,7 @@ img{max-width:100%;height:auto}
 .sticky .top,.top.is-sticky{-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px)}
 .top-in{display:flex;align-items:center;gap:2.25rem;min-height:var(--hd-h)}
 .brand{display:flex;align-items:center;gap:.65rem;min-width:0;flex:0 1 auto;color:var(--ink);text-decoration:none}
-.brand-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--fw-brand) var(--fs-brand)/1.1 var(--f-head)}
+.brand-name{min-width:0;overflow-wrap:anywhere;text-wrap:balance;font:var(--fw-brand) var(--fs-brand)/1.15 var(--f-head)}
 .brand-sub{font:italic 400 var(--fs-small)/1 var(--f-latin);color:var(--muted);white-space:nowrap}
 .brand img{width:2.4rem;height:2.4rem;object-fit:contain;border-radius:var(--r-sm)}
 .brand .mk{display:grid;place-items:center;flex:none;width:2.15rem;height:2.15rem;border-radius:var(--r-sm);background:var(--brand);color:var(--brand-ink);font:600 1.05rem/1 var(--f-head)}
@@ -337,7 +337,7 @@ img{max-width:100%;height:auto}
 @media (min-width:821px){.top-tel{display:inline-flex}}@media (min-width:640px){.top .btn-wa{display:inline-flex}}
 @media (min-width:1140px){.nav{display:flex}.menu{display:none}}
 @media (max-width:820px){.top:not(.no-menu) .top-end>.langs{display:none}.top-in{gap:.75rem;min-height:calc(var(--hd-h) - 16px)}.brand-sub{display:none}.top .top-end .btn-p{padding-inline:1.05em}}
-.hd-overlay .top{position:absolute;inset-inline:0;top:0;background:transparent;border-color:transparent}
+.ov-cover .hd-overlay .top{position:absolute;inset-inline:0;top:0;background:transparent;border-color:transparent}
 .hd-centered .top-in{justify-content:space-between}
 
 /* ---------------------------------------------------------------- section heads inside widgets */
@@ -667,12 +667,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 /* Bold display type is 88 px on desktop: on a tablet a 7/12 column would set the H1 one word per line. */
 @media (min-width:640px) and (max-width:1023.98px){.th-bold h1,.th-bold .e-heading.lv-h1{font-size:min(var(--fs-display),3.4rem);line-height:1.25}}
 .nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}.ft .hot{align-items:center;min-height:44px}
-.dock{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--dkn,3),minmax(0,1fr));gap:.5rem;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom));background:var(--dock-bg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.dock{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--dkn,3),minmax(0,1fr));gap:.5rem;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom));background:var(--bg);border-top:1px solid var(--line-2);box-shadow:0 -10px 24px -20px rgb(0 0 0/.35)}
 .dock.n3{grid-template-columns:1fr 1fr 1.35fr}
 .dock .btn{min-height:3rem;padding-inline:.5em;gap:.4em;font-size:.94rem;border-radius:var(--r-dock)}
 .dock .btn-o,.dock .btn-wa{border-color:var(--line-2)}
-.dock.float{inset-inline:.75rem;bottom:.75rem;padding:.5rem;border:1px solid var(--line);border-radius:calc(var(--r-dock) + .5rem);box-shadow:var(--el-float)}
-body.has-dock{padding-bottom:4.75rem}
+body.has-dock{padding-bottom:calc(4.5rem + env(safe-area-inset-bottom))}html:has(body.has-dock){scroll-padding-bottom:5rem}
 body.has-dock:has(.rq input:focus) .dock{display:none}
 /* The action bar is for phones: from 640 the header carries book and WhatsApp. */
 @media (min-width:640px){.dock{display:none}body.has-dock{padding-bottom:0}}
@@ -749,4 +748,74 @@ html:lang(ar) .uppercase{letter-spacing:0}
 @keyframes an-zoom-img{from{transform:scale(1.04)}to{transform:none}}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation:none!important;transition:none!important}.mq ul{animation:none;flex-wrap:wrap;width:auto}}
+
+/* ================================================================ fix round (2026-12-03, design-director critique) */
+/* Honesty layer: what the published page will not show is badged in the editor and its preview. */
+.is-ex,.is-req,[data-ex],[data-req]{position:relative;outline:1.5px dashed color-mix(in srgb,var(--accent,#b26b00) 70%,transparent);outline-offset:3px}
+.is-ex::after,[data-ex]::after,.is-req::after,[data-req]::after{content:attr(data-ex);position:absolute;z-index:5;top:-.7rem;inset-inline-end:.4rem;padding:.1rem .5rem;border-radius:999px;background:#8a5a00;color:#fff;font:600 .68rem/1.5 var(--f-body);letter-spacing:0;text-transform:none;white-space:nowrap;pointer-events:none}
+.is-req::after,[data-req]::after{content:attr(data-req);background:#3d5a80}
+.is-req,[data-req]{outline-color:color-mix(in srgb,#3d5a80 70%,transparent)}
+section.is-ex::after,section.is-req::after,.sc.is-ex::after,.sc.is-req::after{top:.5rem;inset-inline-end:.75rem}
+li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
+.is-hint{opacity:.85;outline:1.5px dashed var(--line-2);outline-offset:3px;font-style:italic}
+.is-hint::before{content:attr(data-hint) " · ";font-style:normal;font-weight:600;color:var(--muted)}
+.ed-note{margin-top:.5rem;padding:.5rem .75rem;border:1px dashed var(--line-2);border-radius:var(--r-sm);color:var(--muted);font-size:var(--fs-small);background:color-mix(in srgb,var(--surface) 70%,transparent)}
+.ed-note::before{content:"✎ ";}
+
+/* P0-1 header: the clinic name is never cut; under 640 the CTA is its icon and the monogram square makes room. */
+.brand{flex:1 1 auto;max-width:100%}
+.brand-name .bn-short{display:none}
+.top-end{min-width:0}
+@media (max-width:639.98px){
+.brand-name{font-size:clamp(15px,4.2vw,18px);line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.brand-name.has-short .bn-full{display:none}.brand-name.has-short .bn-short{display:inline}
+.brand:not(.has-logo) .mk{display:none}
+.brand img{width:2rem;height:2rem}
+.top .hd-cta:has(.ic){width:2.75rem;min-width:2.75rem;padding:0;justify-content:center}
+.top .hd-cta:has(.ic) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.top-in{gap:.6rem}
+}
+/* Nav from 960 px; between 960 and 1140 the phone number becomes its icon so the links fit. */
+@media (min-width:960px){.nav{display:flex;gap:1.25rem}.menu{display:none}}
+@media (min-width:960px) and (max-width:1139.98px){.top-tel span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top-in{gap:1.25rem}}
+@media (min-width:1140px){.nav{gap:1.85rem}}
+
+/* Phone action bar: opaque, full width, never floating; Noir keeps its rounder buttons. */
+.dock.soft .btn{border-radius:999px}
+
+/* P0-6 empty states: the text doctor card (no portraits), the spotlight without a photo, the rating line. */
+.dr-text{display:grid;grid-template-columns:repeat(var(--dn,3),minmax(0,1fr));gap:1rem;margin:0;padding:0;list-style:none}
+.dr-text.dn-1{grid-template-columns:minmax(0,1fr);max-width:40rem}.dr-text.dn-2{--dn:2}.dr-text.dn-4{--dn:4}
+.dr-text>li{display:flex}
+.dr-tc{display:flex;flex-direction:column;width:100%;padding:1.35rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
+.dr-tc .tc-top{display:flex;gap:.9rem;align-items:flex-start;padding-bottom:1rem;border-bottom:1px solid var(--line)}
+.dr-tc .mono,.dr-spot.no-ph .mono{display:grid;place-items:center;flex:none;width:3rem;height:3rem;border-radius:var(--r-sm);background:var(--sunken);color:var(--ink-2);font:600 1.15rem/1 var(--f-head)}
+.dr-tc h3{font-size:calc(var(--fs-h3) * .95);line-height:1.3}
+.dr-tc .role{margin-top:.2rem;font-size:var(--fs-small);color:var(--muted);line-height:1.5}
+.dr-tc .creds{display:grid;gap:.45rem;margin:0;padding:1rem 0;list-style:none;font-size:var(--fs-small);color:var(--ink-2)}
+.dr-tc .creds li{display:flex;gap:.5rem;align-items:flex-start}.dr-tc .creds .ic{flex:none;margin-top:.2em;width:1rem;height:1rem;color:var(--muted)}
+.dr-tc .bk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:auto;padding-top:1rem;border-top:1px solid var(--line)}
+.dr-tc .bk:not(:has(.nx)){justify-content:flex-end}
+.dr-spot.no-ph{display:block;max-width:46rem}
+.dr-spot.no-ph .who{display:grid;grid-template-columns:auto 1fr;column-gap:1rem;align-items:center;margin-top:1.5rem}
+.dr-spot.no-ph .who .mono{grid-row:span 2;width:3.5rem;height:3.5rem}
+.dr-spot.no-ph .bio{margin-top:1.25rem;color:var(--ink-2);max-width:38em}
+.dr-spot.no-ph .facts{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;margin-top:1rem;color:var(--muted);font-size:var(--fs-small)}
+.dr-spot.no-ph .actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:1.75rem}
+@media (max-width:1023.98px){.dr-text{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:639.98px){.dr-text{grid-template-columns:minmax(0,1fr)}}
+/* P1-11: every doctor card keeps its actions on one baseline. */
+.dr-grid>li{display:flex}.dr-grid>li>.dr-card{flex:1}.dr-card .act{margin-top:auto;padding-top:.85rem}
+.ts-line{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:var(--fs-lead);color:var(--ink-2)}
+.ts-line .stars{color:var(--star,#e0a100)}.ts-line b{font:var(--fw-num) 1.4em/1 var(--f-num);color:var(--ink)}
+.ts-line .ts-go{display:inline-flex;align-items:center;gap:.35rem;min-height:44px;margin-inline-start:.4rem;color:var(--ink);font-size:var(--fs-small)}
+.sv-bento.no-ic .ti{display:none}
+
+/* Footer: two columns from 640 px (tablet), the accordion only on phones. */
+@media (min-width:640px) and (max-width:820px){.ft-top{grid-template-columns:repeat(2,minmax(0,1fr));gap:2rem}.ft-top>div:first-child{grid-column:1/-1;margin-bottom:0}.ft-col{border-top:0}.ft-col summary{pointer-events:none;padding:0;margin-bottom:.9rem;color:var(--ft-muted);font-size:var(--fs-small)}}
+/* P1-30 / P2-1: no light stripe between the footer and the platform bar; photo credits on one quiet line. */
+.photo-credits{margin:0;padding:.75rem var(--gut);background:var(--ft-bg);color:var(--ft-muted);font-size:.75rem;text-align:center;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.photo-credits a{color:inherit}
+/* P1-28: a closed day is quiet, never alarm-red. */
+.hours .off dd,.hours .off dt{color:var(--muted)}
 `;
