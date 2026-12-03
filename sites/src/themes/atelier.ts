@@ -72,5 +72,6 @@ export const atelier: ThemeDef = {
 .th-atelier .sv-tile .ti,.th-atelier .sv-card .ti{background:none;border:1px solid var(--line-2)}
 .th-atelier .ft .wm{font-size:36px}
 .th-atelier .acc{color:var(--brand-text)}
+.th-atelier .ph .pl-mono .ltr-big{font-weight:400;font-size:clamp(2.5rem,28cqi,6.5rem)}
 `,
 };

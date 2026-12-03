@@ -71,5 +71,6 @@ export const warm: ThemeDef = {
 .th-warm .ts-list .tst blockquote::before{content:"\\201D";height:.6em;font:700 3em/1 var(--f-head);color:var(--accent)}
 .th-warm .tst figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .6rem;padding-top:.85rem;border-top:1px dashed var(--line-2)}
 .th-warm .tst figcaption b{font-weight:700;color:var(--ink)}.th-warm .tst figcaption .tr{display:inline;margin:0}
+.th-warm .ph .pl-mono .ltr-big{font-weight:600;font-size:clamp(2.5rem,30cqi,6.5rem)}.th-warm .ph .pl-mono::after{border-style:dashed}
 `,
 };

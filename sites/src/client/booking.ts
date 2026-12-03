@@ -316,6 +316,8 @@ function setup(app: HTMLElement): void {
           ? sl.days.slice(0, 14).map((x) => strip(x.date))
           : sl.days.map((x) => ({ value: x.date, label: dayLabel(x.date) }));
         if (urgent) rows.unshift({ value: "urgent", label: u.urgent, sub: `${num(String(urgent.fee))} ${sym} · ${u.urgentUntil} ${hm(urgent.until)}` });
+        // Compact card (booking-first hero): the first open day is chosen, so its times show at once (one tap less).
+        const first = cfg.compact && !urgent ? sl.days[0]?.date : undefined;
         steps.append(group("day", u.day, rows, (date) => {
           state.period = undefined;
           state.time = undefined;
@@ -328,7 +330,11 @@ function setup(app: HTMLElement): void {
           state.urgent = undefined;
           state.day = sl.days!.find((x) => x.date === date);
           afterDay(pick, sl.mode ?? b.mode);
-        }, undefined, cfg.compact ? "days" : ""));
+        }, first, cfg.compact ? "days" : ""));
+        if (first) {
+          state.day = sl.days.find((x) => x.date === first);
+          afterDay(pick, sl.mode ?? b.mode);
+        }
       });
     }
 

@@ -277,6 +277,14 @@ img{max-width:100%;height:auto}
 .pl-mono{display:grid;place-items:center;background:radial-gradient(120% 80% at 80% 0%,rgb(255 255 255/.35),transparent 60%),repeating-linear-gradient(135deg,var(--plate-hatch) 0 1px,transparent 1px 14px),var(--plate-bg)}
 .pl-mono .ltr-big{position:relative;font:var(--fw-display) clamp(6rem,14vw,12rem)/1 var(--f-head);color:var(--plate-letter);transform:translateY(-6%)}
 .pl-mono.sm .ltr-big{font-size:1.6rem;transform:none}
+/* Letter plate standing in for a doctor's portrait: the monogram scales with the plate (not the viewport), an inset
+   hairline frames it, and the plate is squarer than a portrait (no tall empty panel on tablets or in the spotlight). */
+.ph .pl-mono{container-type:inline-size}
+.ph .pl-mono .ltr-big{font-size:clamp(2.75rem,34cqi,7.5rem);transform:translateY(-4%)}
+.ph .pl-mono::after{content:"";position:absolute;inset:.7rem;border:1px solid color-mix(in srgb,var(--plate-letter) 20%,transparent);border-radius:max(0px,calc(var(--r-lg) - .55rem));pointer-events:none}
+.dr-card .ph:has(.pl-mono){aspect-ratio:var(--dr-ar-mono,1/1)}
+.dr-spot .ph:has(.pl-mono){aspect-ratio:1/1;max-height:32rem}
+@media (min-width:640px) and (max-width:1023.98px){.dr-card .ph:has(.pl-mono){aspect-ratio:4/3}.dr-spot .ph:has(.pl-mono){max-width:20rem}}
 .pl-grain{background:radial-gradient(70% 60% at 75% 20%,var(--plate-mesh),transparent 70%),radial-gradient(60% 60% at 10% 100%,var(--plate-mesh-2),transparent 70%),var(--plate-bg)}
 .pl-grain::after{content:"";position:absolute;inset:0;opacity:.22;mix-blend-mode:overlay;background-image:var(--grain-img);background-size:160px}
 .pl-stripe{background:var(--plate-bg)}
@@ -295,6 +303,7 @@ img{max-width:100%;height:auto}
 .util .wrap{display:flex;align-items:center;gap:1.5rem;min-height:2.4rem}
 .util span,.util a{display:inline-flex;align-items:center;gap:.4rem;color:inherit;text-decoration:none}
 .util .end{margin-inline-start:auto;display:flex;gap:1.25rem}
+.util .langs a{min-height:2.4rem;padding-block:0;color:inherit;font-size:inherit}
 @media (max-width:820px){.util{display:none}}
 .top{position:relative;z-index:30;background:var(--hd-bg);border-bottom:1px solid var(--line)}
 .sticky .top,.top.is-sticky{-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px)}
@@ -493,8 +502,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .bk-app .chips.days .chip{flex:0 0 auto;min-width:4.1rem;padding:.55rem .5rem;scroll-snap-align:start;flex-direction:column-reverse;gap:.1rem}
 .bk-app .chips.days .chip-t{font:var(--fw-num) 1.3rem/1.1 var(--f-num);font-variant-numeric:tabular-nums}
 .bk-app .chips.days .chip small{font-size:.72rem;white-space:nowrap}
-.chips.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr))}
-.bk-app .chips.times .chip{min-height:2.5rem;padding:.35rem .5rem}
+.chips.times{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-auto-columns:minmax(5.4rem,max-content);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:.15rem}
+.chips.times::-webkit-scrollbar{display:none}
+.bk-app .chips.times .chip{min-height:2.75rem;padding:.35rem .6rem;scroll-snap-align:start}
 .bk-rate{position:absolute;top:0;inset-inline-end:1.5rem;transform:translateY(-50%);display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:.45rem .85rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--el-float);font-size:.8rem;color:var(--ink-2);white-space:nowrap}
 .bk-rate b{font:var(--fw-num) 1rem/1 var(--f-num);color:var(--ink)}
 .bk-rate .stars{color:var(--star)}

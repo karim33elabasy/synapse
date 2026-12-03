@@ -79,5 +79,6 @@ html:lang(ar) .th-noir .eb{letter-spacing:.02em;font-family:var(--f-body);font-w
 .th-noir .e-quote blockquote{font-weight:300}
 .th-noir .dr-spot .ph::after{background:linear-gradient(0deg,rgb(15 14 13/.7),transparent 40%)}
 .th-noir .chip-r:has(input:checked){background:var(--brand);border-color:var(--brand);color:var(--brand-ink)}
+.th-noir .ph .pl-mono .ltr-big{font-weight:300;font-size:clamp(2.5rem,24cqi,5.5rem)}.th-noir .ph .pl-mono::after{inset:1rem;border-color:color-mix(in srgb,var(--plate-letter) 32%,transparent)}
 `,
 };
