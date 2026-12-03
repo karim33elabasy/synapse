@@ -230,6 +230,7 @@ img{max-width:100%;height:auto}
 .pf b small{font:400 var(--fs-small)/1 var(--f-body);color:var(--muted)}
 .pf b .st{font-size:.42em;letter-spacing:2px;color:var(--star)}
 .pf li>span{display:block;margin-top:.3rem;font-size:var(--fs-small);color:var(--muted);line-height:1.5}
+@media (max-width:1279.98px){.pf{grid-template-columns:repeat(var(--pfn,3),minmax(0,max-content))}.pf li{min-width:0;padding-inline-end:1rem;margin-inline-end:1rem}.pf li>span{overflow-wrap:anywhere}}
 @media (max-width:639.98px){.pf{grid-template-columns:repeat(var(--pfn,3),minmax(0,1fr))}.pf li{padding-inline-end:.75rem;margin-inline-end:.75rem}.pf b{font-size:calc(var(--fs-pf) * .8)}}
 .chip,.chips2 li{display:inline-flex;align-items:center;gap:.45rem;padding:.35rem .85rem;border:1px solid var(--line-2);border-radius:var(--r-sm);font-size:var(--fs-small);color:var(--ink-2);background:transparent}
 .chips2{display:flex;flex-wrap:wrap;gap:.5rem;margin:0;padding:0;list-style:none;justify-content:var(--jc,flex-start)}
@@ -649,7 +650,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .credit a:hover{color:var(--ft-ink);text-decoration:underline}
 .credit.light{background:transparent;border-top:1px solid var(--line)}.credit.light a{color:var(--muted)}
 /* Touch screens (phones and tablets): every link and toggle outside running text is at least 44 px tall. */
-@media (pointer:coarse),(max-width:1023.98px){.ft ul{gap:0}.ft ul a,.ft-bot a,.credit a,.ft a[href^="tel:"],.br-card a[href^="tel:"]{display:inline-flex;align-items:center;min-height:44px}.br-card summary,.hours summary{display:flex;align-items:center;min-height:44px}.btn-l{min-height:44px;display:inline-flex;align-items:center}.ft .soc a{width:2.75rem;height:2.75rem}.btn-sm{min-height:44px}.sv-tabs button,.sv-tabs [role=tab]{min-height:44px}.br-card a,.br-card summary{min-height:44px;display:inline-flex;align-items:center}.top-tel,.langs a{min-height:44px;align-items:center}}
+/* Tap targets of 44 px at every width (owner rule: phone, tablet and desktop alike). */
+.ft ul{gap:0}.ft ul a,.ft-bot a,.credit a,.ft a[href^="tel:"],.br-card a[href^="tel:"]{display:inline-flex;align-items:center;min-height:44px}.br-card summary,.hours summary{display:flex;align-items:center;min-height:44px}.btn-l{min-height:44px;display:inline-flex;align-items:center}.ft .soc a{width:2.75rem;height:2.75rem}.btn-sm{min-height:44px}.sv-tabs button,.sv-tabs [role=tab]{min-height:44px}.br-card a,.br-card summary{min-height:44px;display:inline-flex;align-items:center}.top-tel,.langs a{min-height:44px;align-items:center}
+.nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}.ft .hot{align-items:center;min-height:44px}
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--dkn,3),minmax(0,1fr));gap:.5rem;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom));background:var(--dock-bg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .dock.n3{grid-template-columns:1fr 1fr 1.35fr}
 .dock .btn{min-height:3rem;padding-inline:.5em;gap:.4em;font-size:.94rem;border-radius:var(--r-dock)}

@@ -11,7 +11,8 @@ import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_LANGUAGES } from "../src/index.ts";
 import { DATA as DATA0, PAGE_CODES, siteFor } from "../test/fixtures/elmagd.ts";
-import { DATA_GAPS, PORTRAITS } from "../test/fixtures/gaps.ts";
+import { DATA_GAPS } from "../test/fixtures/gaps.ts";
+import { PHOTOS, PHOTO_ALT } from "../src/library/photos.ts";
 // Spec 026 gaps: `GAPS=1` starts with the doctors' profiles and the proof data filled in; the routes below edit it.
 const DATA = structuredClone(process.env.GAPS === "1" ? DATA_GAPS : DATA0);
 import { EDITOR_FILES, EDITOR_HTML } from "./dist/assets.ts";
@@ -206,7 +207,10 @@ createServer(async (req, res) => {
   }
   if (p === "/_admin/photos/search" && req.method === "GET") {
     if (url.searchParams.get("q") === "limit") return send(res, 429, { code: "try_later" });
-    const hits = Object.values(PORTRAITS).map((x) => ({ ...x, people: false, thumb: `${x.url}?w=400&fit=max&auto=format&q=60`, color: "#d8d2c8", alt: "stub" }));
+    // Stub results: the reviewed starter photos (interiors, equipment, details; no people unless asked).
+    const people = url.searchParams.get("people") === "1";
+    const hits = Object.values(PHOTOS).filter((x) => people || !x.people).slice(0, 18)
+      .map((x) => ({ ...x, people: !!x.people, thumb: `${x.url}?w=400&fit=max&auto=format&q=60`, color: "#d8d2c8", alt: PHOTO_ALT[x.id]?.en ?? "" }));
     return send(res, 200, { ok: true, q: url.searchParams.get("q"), en: "stub", results: hits, hidden: 0, total_pages: 1 });
   }
   if (p === "/_admin/photos/use" && req.method === "POST") return send(res, 200, { ok: true, tracked: false });

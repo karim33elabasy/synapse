@@ -1,6 +1,7 @@
 // Spec 026 gaps fixture: the Elmagd-like snapshot with the doctors' website profiles and the clinic's proof data, as
-// `_site_data` returns them. The portraits are Unsplash photos of models standing in for the fake doctors — fixture
-// only (renders and editor screenshots); on a real site the editor warns that a model must never pass for the doctor.
+// `_site_data` returns them. `DATA_GAPS` (renders, screenshots, the editor fixture) has NO portraits: stock people are
+// never shown as named doctors, so every doctor gets the theme's letter plate — what most clinics show on day one.
+// `DATA_PORTRAITS` adds Unsplash portraits only to test that the renderer handles a portrait and its focal point.
 
 import type { SiteData } from "../../src/types.ts";
 import type { Stock } from "../../src/stock.ts";
@@ -16,7 +17,7 @@ export const PORTRAITS = {
   d4: st("2G73aoMR-Go", "photo-1757125736482-328a3cdd9743", "Ike Ellyana", "ikemotret20", "a-woman-in-a-lab-coat-smiles-outdoors-2G73aoMR-Go", 4160, 6240),
 };
 
-export const DATA_GAPS: SiteData = {
+const WITH_PORTRAITS: SiteData = {
   ...DATA,
   doctors: [
     { ...DATA.doctors[0], title: { ar: "استشاري زراعة الأسنان", en: "Consultant, dental implants" }, stock: PORTRAITS.d1, fx: 50, fy: 28, featured: true, since: 2006,
@@ -36,3 +37,18 @@ export const DATA_GAPS: SiteData = {
     insurers: [{ name: "AXA" }, { name: "MetLife" }, { name: "Allianz" }, { name: "Bupa" }, { name: "GlobeMed" }, { name: "MedNet" }],
   },
 };
+
+/** Profiles and proof, no portraits (the letter plate everywhere). */
+export const DATA_GAPS: SiteData = {
+  ...WITH_PORTRAITS,
+  doctors: WITH_PORTRAITS.doctors.map((d) => {
+    const x = { ...d } as Record<string, unknown>;
+    delete x.stock;
+    delete x.fx;
+    delete x.fy;
+    return x as unknown as (typeof d);
+  }),
+};
+
+/** Renderer tests only: the same profiles with stand-in portraits (never used for screenshots). */
+export const DATA_PORTRAITS: SiteData = WITH_PORTRAITS;

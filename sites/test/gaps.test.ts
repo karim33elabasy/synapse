@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { render, validateSite } from "../src/index.ts";
 import type { Node } from "../src/index.ts";
 import { DATA } from "./fixtures/elmagd.ts";
-import { DATA_GAPS, PORTRAITS } from "./fixtures/gaps.ts";
+import { DATA_PORTRAITS as DATA_GAPS, PORTRAITS } from "./fixtures/gaps.ts";
 
 const SITE = (pack: string) => ({ subdomain: "elmagd", default_lang: "ar", extra_langs: ["en"], theme: { pack }, settings: { show_prices: true } });
 const PRIVACY = { slug: "privacy", kind: "page", title: {}, draft: { schema: 2, sections: [] } };
@@ -72,5 +72,7 @@ Deno.test("steps, filled WhatsApp, {doctor}, testimonials single, counts of one"
 Deno.test("responsive core: tablet tier, container-driven stats and offers, 44 px touch targets", () => {
   const css = home("clinical", []).files.find((f) => f.path === "assets/site.css")!.body;
   for (const s of ["@media (max-width:1023.98px)", ".w-stats{container-type:inline-size}", "@container (max-width:36rem)", ".w-offer{container-type:inline-size}",
-    "@media (pointer:coarse),(max-width:1023.98px)", ".dr-grid.dn-1"]) assert.ok(css.includes(s), s);
+    ".nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}", ".hours summary{display:flex;align-items:center;min-height:44px}", ".dr-grid.dn-1"]) assert.ok(css.includes(s), s);
+  // 44 px targets at every width, not only on touch (the owner checks desktop too).
+  assert.ok(!css.includes("@media (pointer:coarse),(max-width:1023.98px){.ft ul"));
 });
