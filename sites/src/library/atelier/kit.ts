@@ -37,7 +37,7 @@ export function sitePage(slug: string, title: [string, string], seo: [string, st
     sections: sections.map((x) => "key" in x ? withIds((x as Design).section, designPrefix((x as Design).theme, (x as Design).key)) : withIds(x as Item, "s", counter)) as Node[],
     page: { seo_title: T(title[0], title[1]), seo_desc: T(seo[0], seo[1]) },
   };
-  return { slug, kind: "page", title: T(title[0], title[1]), draft } as unknown as Page;
+  return { slug, kind: "page", title: T(title[0], title[1]), draft: tablet(draft) } as unknown as Page;
 }
 
 /** An ad landing page template of this theme (art-direction § 5): no main nav, one goal, the action bar on phone. */
@@ -51,4 +51,37 @@ export function landing(o: { key: string; slug: string; name: [string, string]; 
     title: T(o.title[0], o.title[1]), theme: "atelier", keys: o.sections.filter((x) => "key" in x).map((x) => (x as Design).key),
     draft: { ...p.draft, page: { ...p.draft.page, chrome: "minimal" } },
   };
+}
+
+// ------------------------------------------------------------------------------------------------ tablet pass
+// Owner rule: phone, tablet AND desktop. The core stacks every two-column row below 820 px, so at 768 a photo beside
+// text became one stretched column with a full-width portrait picture. This pass (idempotent, only where a design did
+// not set its own tablet style) keeps a balanced photo | text row side by side on tablet (`stack: false`, a tighter gap)
+// and stacks it again on phone; and a tall picture that does stack on tablet takes a 3:2 crop there instead of 4:5.
+const KEEP = new Set(["7-5", "5-7", "6-6", "1-1"]);
+const MEDIA = new Set(["image", "doctor"]);
+const TALL = new Set(["4:5", "3:4", "9:16"]);
+type TN = { type?: string; props?: Record<string, unknown>; style?: Record<string, Record<string, unknown>>; children?: TN[] };
+export function tablet<X>(root: X): X {
+  const kept = new Set<TN>();
+  const walk = (v: unknown): void => {
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (!v || typeof v !== "object") return;
+    const n = v as TN;
+    if (n.type === "row" && KEEP.has(String(n.props?.layout)) && (n.children ?? []).some((c) => (c.children ?? []).length > 0 && (c.children ?? []).every((x) => MEDIA.has(String(x.type))))) {
+      const st = (n.style ??= {});
+      const t = (st.tablet ??= {}), ph = (st.phone ??= {});
+      if (t.stack === undefined) t.stack = false;
+      if (ph.stack === undefined) ph.stack = true;
+      const g = Number(st.desktop?.gap ?? 0);
+      if (t.gap === undefined && g > 7) t.gap = 7;
+      for (const c of n.children ?? []) for (const x of c.children ?? []) kept.add(x);
+    }
+    if (n.type === "image" && !kept.has(n) && TALL.has(String(n.style?.desktop?.ar)) && !n.style?.tablet) {
+      (n.style ??= {}).tablet = { ar: "3:2" };
+    }
+    for (const x of Object.values(n)) if (x && typeof x === "object") walk(x);
+  };
+  walk(root);
+  return root;
 }

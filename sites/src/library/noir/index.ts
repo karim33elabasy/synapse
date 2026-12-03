@@ -1,5 +1,6 @@
 // Noir designs (spec 026). Library agents: add one file per design next to these and list it here.
 import type { Design } from "../types.ts";
+import { tablet } from "./kit.ts";
 import { hero } from "./hero.ts";
 import { heroOffer } from "./hero_offer.ts";
 import { heroPortrait } from "./hero_portrait.ts";
@@ -25,3 +26,4 @@ export const DESIGNS: Design[] = [
   hero, heroOffer, heroPortrait, heroPackage, services, servicesLedger, doctors, doctorsCarousel, offerBand,
   trustVoices, trustSlider, trustProof, faqSplit, contactNight, contentLight, ctaStatement, headerOverlay, footerDark,
 ];
+for (const x of DESIGNS) tablet(x.section);

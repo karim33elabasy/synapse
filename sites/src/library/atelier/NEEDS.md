@@ -25,8 +25,7 @@ Everything in the library works today without these; they are what stands betwee
 5. **A `testimonials` variant that does not need a Google rating** (e.g. `quote_large` already works, but a `single`
    variant with one long quote, a first name and the treatment, start-aligned). For `atelier_trust_reviews`, which today
    relies on `quote_large` and shows only the Google link when the clinic has no consented quotes.
-6. **A steps / process widget** (`steps` with number, title, line, optional duration). `atelier_content_steps` uses an
-   ordered `list` with `hairline-list`; it cannot set a bold title + a muted line per step, so each step is one sentence.
+6. ~~A steps / process widget~~ — landed in core (`steps`); `atelier_content_steps` now uses it.
 7. **`{doctor}` text token** (the first doctor's name). `atelier_hero_doctor` and `atelier_doctors_letter` would name the
    doctor in the headline («دكتورة سارة هتتابعك من الكشف للنتيجة») instead of a generic «دكتور واحد».
 8. **Payment-partners row** (`insurance` variant or a new `payments` widget: valU, Contact, Souhoola, bank instalments

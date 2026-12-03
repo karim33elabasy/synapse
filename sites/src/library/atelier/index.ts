@@ -2,6 +2,7 @@
 // `home` is the theme's whole-site template (home, about, services, doctors, contact, privacy); `LANDINGS` are its two
 // ad landing page templates (see NEEDS.md: index.ts adds them to PAGE_TEMPLATES).
 import type { Design } from "../types.ts";
+import { tablet } from "./kit.ts";
 import { hero } from "./hero.ts";
 import { heroStatement } from "./hero_statement.ts";
 import { heroDoctor } from "./hero_doctor.ts";
@@ -30,3 +31,4 @@ export const DESIGNS: Design[] = [
   hero, heroStatement, heroDoctor, heroOffer, heroLead, services, servicesIndex, doctors, doctorsLetter, offerCard, offerSkin,
   trustReviews, trustResults, trustLedger, faqSplit, contactVisit, contentSteps, contentQuote, ctaBand, headerBar, footerPaper,
 ];
+for (const x of DESIGNS) tablet(x.section);

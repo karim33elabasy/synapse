@@ -13,6 +13,7 @@ import { faqSplit } from "./faq_split.ts";
 import { contactVisit } from "./contact_visit.ts";
 import { ctaBand } from "./cta_band.ts";
 import { PAGES } from "./pages.ts";
+import { tablet } from "./kit.ts";
 
 const base = themeTemplate({
   theme: "atelier", key: "atelier_home", position: 1,
@@ -31,4 +32,4 @@ const base = themeTemplate({
   footerOpts: { links: [{ label: T("الأسعار", "Prices"), link: "/services" }, { label: T("تواصل", "Contact"), link: "/contact" }] },
 });
 
-export const home = { ...base, pages: [base.pages[0], ...PAGES, ...base.pages.slice(1)] };
+export const home = { ...base, pages: [tablet(base.pages[0]), ...PAGES, ...base.pages.slice(1)] };
