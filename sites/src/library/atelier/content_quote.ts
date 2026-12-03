@@ -19,8 +19,8 @@ export const contentQuote: Design = {
       col([
         eyebrow("طريقتنا", "Our approach"),
         h("h2", "مش بنبيعلك جلسات. | بنقولك {accent:محتاج} إيه، | وإيه اللي مش محتاجه.", "We don't sell sessions. | We tell you what you {accent:need}, | and what you don't."),
-        p("أحيانًا أحسن نصيحة إنك متعملش حاجة دلوقتي. هتسمعها مننا لو هي الصح، وهتاخد الخطة مكتوبة علشان تقرر براحتك.",
-          "Sometimes the best advice is to do nothing yet. You will hear it from us if it is right, with the plan in writing so you decide in your own time."),
+        p("أحيانًا أحسن نصيحة إنك متعملش حاجة دلوقتي — ومن حقك تسأل، وتاخد وقتك علشان تقرر براحتك.",
+          "Sometimes the right advice is to do nothing yet — ask anything, and take your time to decide."),
         p("— الفريق الطبي في {clinic}", "— The medical team at {clinic}", d({ fs: "sm", color: "muted" })),
       ], d({ gap: 6, valign: "center" })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),

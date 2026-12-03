@@ -22,8 +22,8 @@ export const heroStatement: Design = {
     ]),
     row("7-5", [
       col([
-        lead("بنبدأ بكشف وصور، وبعدها خطة مكتوبة فيها كل خطوة وتكلفتها. مفيش حاجة بتحصل قبل ما توافق عليها.",
-          "We start with an exam and photos, then a written plan with every step and its cost. Nothing happens before you agree."),
+        lead("بنبدأ بكشف، وبعدها تعرف الخطوات وتكلفتها. مفيش حاجة بتحصل قبل ما توافق عليها.",
+          "We start with an exam; then you know the steps and their cost. Nothing happens before you agree to it."),
         ctas("احجز استشارة", "Book a consultation"),
       ], d({ gap: 6 }, undefined, { gap: 5 })),
       col([proof(["doctors", "services", "branches"])], d({ valign: "end" })),

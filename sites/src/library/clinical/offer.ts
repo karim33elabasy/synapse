@@ -15,7 +15,7 @@ export const offer: Design = {
   vertical: null,
   section: sec({ anchor: "offer", menu: T("العروض", "Offers"), surface: "sunken" }, d({ pad: "normal" }), [
     splitHead(["باقة", "Package"], ["زيارة واحدة، | {accent:بسعر واحد}.", "One visit, | {accent:one price}."],
-      ["كل اللي في الباقة مكتوب قدامك، والسعر النهائي بيتأكد عند الحجز.", "Everything in the package is written down; the final price is confirmed when you book."]),
+      ["اللي في الباقة قدامك هنا، والسعر النهائي بيتأكد عند الحجز.", "What the package includes is right here; the final price is confirmed when you book."]),
     row("1", [col([byV(el("offer", {
       title: T("كشف استشاري وزيارة متابعة", "Consultant visit and a follow-up visit"),
       body: T("كشف كامل مع الاستشاري، خطة مكتوبة بالتكلفة، وزيارة متابعة خلال أسبوعين.", "A full visit with the consultant, a written plan with its cost, and a follow-up visit within two weeks."),

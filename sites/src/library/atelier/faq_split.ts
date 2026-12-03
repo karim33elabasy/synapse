@@ -6,7 +6,7 @@ import { col, d, el, row, sec, T } from "../dsl.ts";
 import { byV } from "../clinical/_vert.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
-const PRICE = qa(["هعرف السعر إمتى؟", "When do I learn the price?"], ["أسعار البداية موجودة في قائمة الخدمات. السعر النهائي بتعرفه مكتوب بعد الكشف وقبل أي خطوة.", "Starting prices are in the services list. You get the final price in writing after the exam, before any step."]);
+const PRICE = qa(["هعرف السعر إمتى؟", "When do I learn the price?"], ["لو الخدمة ليها سعر بداية هتلاقيه في قائمة الخدمات، والسعر النهائي بيتحدد بعد الكشف.", "If a service has a starting price you will find it in the services list; the final price is set after the check-up."]);
 const VISITS = qa(["محتاج كام زيارة؟", "How many visits?"], ["ده بيتحدد في الكشف حسب حالتك، والخطة بتقولك العدد بالظبط.", "It is set at the exam for your case; your plan gives the exact number."]);
 const CHANGE = qa(["أقدر أغيّر الميعاد؟", "Can I change my visit?"], ["أكيد. ابعتلنا قبلها بيوم لو تقدر، علشان نعرض الميعاد على حد تاني.", "Of course. Tell us a day ahead if you can, so we can offer the slot to someone else."]);
 
@@ -26,7 +26,7 @@ export const faqSplit: Design = {
     }), {
       dental: { items: [
         qa(["التبييض بيوجع؟", "Does whitening hurt?"], ["أغلب الناس بتحس بحساسية خفيفة يوم أو اتنين وبتروح لوحدها. بنحمي اللثة أثناء الجلسة، ولو سنانك حساسة بنقولك قبلها.", "Most people feel mild sensitivity for a day or two that fades on its own. We protect the gums during the session and tell you beforehand if your teeth are sensitive."]),
-        qa(["الفينير بيعيش قد إيه؟", "How long do veneers last?"], ["بيعيش سنين طويلة مع العناية والمتابعة، والمدة بتختلف حسب الخامة وعاداتك. بنشرحلك الفرق بين الخامات في الكشف.", "Many years with care and check-ups; it depends on the material and your habits. We explain the options at the exam."]),
+        qa(["الفينير بيعيش قد إيه؟", "How long do veneers last?"], ["بيعيش سنين مع العناية، والمدة بتختلف حسب الخامة وعاداتك. اسأل الدكتور عن الفرق بين الخامات في الكشف.", "It lasts years with care; how long depends on the material and your habits. Ask the dentist about the materials at the check-up."]),
         PRICE, VISITS, CHANGE] },
       derma: { items: [
         qa(["الجلسة مناسبة لبشرتي؟", "Does the session suit my skin?"], ["بنكشف على نوع البشرة الأول، ولو الجلسة مش مناسبة بنقولك وبنقترح البديل.", "We check your skin type first; if a session does not suit you we say so and suggest another."]),

@@ -6,7 +6,7 @@ import { byV } from "../clinical/_vert.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
 const WAIT = qa(["هستنى كتير؟", "Will I wait long?"], ["المواعيد بالحجز، ولو فيه تأخير بنبلغك قبلها على واتساب.", "Visits are by appointment; if we run late we let you know on WhatsApp."]);
-const PRICE = qa(["الكشف بكام؟ وفيه إعادة؟", "How much is a visit? Is there a follow-up?"], ["سعر الكشف في قائمة الخدمات، ونظام الإعادة بنقوله وقت الحجز.", "The visit price is in the services list; we explain follow-up visits when you book."]);
+const PRICE = qa(["الكشف بكام؟ وفيه إعادة؟", "How much is a visit? Is there a return visit?"], ["لو الكشف ليه سعر منشور هتلاقيه في قائمة الخدمات، ونظام الإعادة بنقوله وقت الحجز.", "If the visit has a published price it is in the services list; we explain return visits when you book."]);
 const URGENT = qa(["لو الحالة مستعجلة؟", "What if it is urgent?"], ["كلمنا على التليفون نشوف أقرب ميعاد، ولو طوارئ روح أقرب مستشفى على طول.", "Call us for the nearest slot; in an emergency go straight to the nearest hospital."]);
 
 export const faq: Design = {

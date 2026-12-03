@@ -9,7 +9,7 @@ import type { Section } from "./types.ts";
 import type { Node } from "./catalog.ts";
 import type { R } from "./render2.ts";
 import { buttonHtml, countdownHtml, firstShow, imgTag, linkOf, mapFacade, notShown, P, richOut, stockImg } from "./render2.ts";
-import { FACT_LABEL, REQ_LABEL } from "./honesty.ts";
+import { FACT_LABEL, kinServices, REQ_LABEL, serviceVertical } from "./honesty.ts";
 import { monogram } from "./monogram.ts";
 import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
 import { escAttr, escHtml, phoneShow, safeImage, telUrl, waUrl } from "./escape.ts";
@@ -208,10 +208,12 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
   const p = P(n);
   const c = r.c;
   // Fix round 2 (critique N4 / #4): each doctor at most once per published page — the first block that shows them wins.
+  // Fix round 3 (critique P0-1): the rule only prevents a repeat — a spotlight claims the ONE doctor it shows, so the
+  // grid / rows after it still list every other doctor.
   const list = chosen(c.data.doctors, p.items).filter((d) => dataTxt(c, d.name) && notShown(r, "dr:" + d.id));
   if (!list.length) return null;
-  for (const d of list) firstShow(r, "dr:" + d.id);
   const variant = String(p.variant ?? r.sh.theme.pack.compose.doctors);
+  for (const d of variant === "spotlight" ? list.slice(0, 1) : list) firstShow(r, "dr:" + d.id);
   const photos = new Map(arr(p.photos).filter((x) => typeof x.doctor === "string").map((x) => [String(x.doctor), x]));
   const L = s(r);
   const role = (d: typeof list[number]) => [dataHtml(c, d.title), dataHtml(c, d.specialty)].filter(Boolean).join(" · ");
@@ -248,7 +250,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       const lines = creds.length ? creds : credLines(d);
       const bio = dataTxt(c, d.bio ?? null);
       const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
-      return `<div class="dr-spot no-ph"><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
+      return `<div class="dr-spot no-ph" data-dr="${escAttr(d.id)}"><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
         `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
         (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") + (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
         (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
@@ -257,7 +259,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     const tcards = list.map((d) => {
       const lines = credLines(d).slice(0, 2);
       const exp = experienceOf(c, d);
-      return `<li><article class="dr-tc"><div class="tc-top"><div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
+      return `<li><article class="dr-tc" data-dr="${escAttr(d.id)}"><div class="tc-top"><div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
         (lines.length || exp ? `<ul class="creds">${exp ? `<li>${icon("seal-check")}<span>${escHtml(exp)}</span></li>` : ""}${lines.map((x) => `<li>${icon("award")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
         `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-o btn-sm")}</div></article></li>`;
     }).join("");
@@ -271,7 +273,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     const lines = creds.length ? creds : credLines(d);
     const bio = dataTxt(c, d.bio ?? null);
     const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
-    return `<div class="dr-spot"><div class="ph">${pic(d, 0)}${sig ? `<span class="sig" lang="en" dir="ltr">${escHtml(sig)}</span>` : ""}</div><div>` +
+    return `<div class="dr-spot" data-dr="${escAttr(d.id)}"><div class="ph">${pic(d, 0)}${sig ? `<span class="sig" lang="en" dir="ltr">${escHtml(sig)}</span>` : ""}</div><div>` +
       (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
       `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
       (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") +
@@ -284,13 +286,13 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       const exp = experienceOf(c, d);
       const meta = [d.specialty ? `<span>${icon("stethoscope")}${dataHtml(c, d.specialty)}</span>` : "", exp ? `<span>${icon("seal-check")}${escHtml(exp)}</span>` : "",
         cred(d) ? `<span>${icon("award")}${escHtml(cred(d))}</span>` : ""].filter(Boolean).join("");
-      return `<li><article class="dr-row"><div class="top2">${hasPic(d) ? `<span class="av">${pic(d, i, "", true)}</span>` : ""}<div><h3>${dataHtml(c, d.name)}</h3>${d.title ? `<p class="role">${dataHtml(c, d.title)}</p>` : ""}</div></div>` +
+      return `<li><article class="dr-row" data-dr="${escAttr(d.id)}"><div class="top2">${hasPic(d) ? `<span class="av">${pic(d, i, "", true)}</span>` : ""}<div><h3>${dataHtml(c, d.name)}</h3>${d.title ? `<p class="role">${dataHtml(c, d.title)}</p>` : ""}</div></div>` +
         (meta ? `<div class="meta">${meta}</div>` : "") +
         `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-p btn-sm")}</div></article></li>`;
     }).join("")}</ul>`;
   }
   // A doctor without a portrait among doctors with one: the same card without the picture, never a letter plate.
-  const cards = list.map((d, i) => `<li><article class="dr-card${hasPic(d) ? "" : " no-ph"}">${hasPic(d) ? `<div class="ph">${pic(d, i)}</div>` : ""}<h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}` +
+  const cards = list.map((d, i) => `<li><article class="dr-card${hasPic(d) ? "" : " no-ph"}" data-dr="${escAttr(d.id)}">${hasPic(d) ? `<div class="ph">${pic(d, i)}</div>` : ""}<h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}` +
     `${cred(d) ? `<p class="cred">${escHtml(cred(d))}</p>` : ""}${nextSlot(r, d.id, "nx nx-line")}${p.button === true ? `<div class="act">${bookBtn(d)}</div>` : ""}</article></li>`).join("");
   if (variant === "carousel") {
     const id = `dc-${n.id}`;
@@ -378,37 +380,50 @@ function offerHero(r: R, n: Node): string | null {
   const p = P(n) as Record<string, unknown> & { __exo?: true };
   const c = r.c;
   const show = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
-  const sold = (r.page as unknown as { sold?: (typeof c.data.services)[number] | null }).sold ?? null;
+  const pg = r.page as unknown as { sold?: (typeof c.data.services)[number] | null; bundle?: boolean; draft?: { page?: unknown } };
+  const sold = pg.sold ?? null;
+  const bundle = pg.bundle === true;
   const svc = p.sells === true ? sold : typeof p.service === "string" ? c.data.services.find((x) => x.id === p.service) ?? null : null;
-  const own = typeof p.price === "number" && p.price > 0 ? p.price : null;
-  const price = own ?? (show && svc && typeof svc.price === "number" && svc.price > 0 ? svc.price : null);
+  const svcPrice = !bundle && show && svc && typeof svc.price === "number" && svc.price > 0 ? svc.price : null;
+  // Fix round 3 (CRITIQUE3 P0-3): the template's example numbers never sit beside a different real price — when the
+  // sold service has a real shown price, that price is the card (the example offer goes); a bundle has only the owner's.
+  const exNums = p.__exo === true;
+  const own = typeof p.price === "number" && p.price > 0 && !(exNums && svcPrice) ? p.price : null;
+  const price = own ?? svcPrice;
   const old = own && typeof p.old_price === "number" && p.old_price > own ? p.old_price : null;
   const until = own && typeof p.until === "string" ? formatDate(p.until, c) : null;
   const instClaim = claim(r, "instalments");
   const inst = own && instClaim !== "hide" ? txt(c, p.installments) : "";
   const L = s(r);
   const cur = c.data.currency ? (c.ui.currency[c.data.currency] ?? c.data.currency) : "";
-  const title = own ? txt(c, p.title) : "";
-  const name = svc ? dataTxt(c, svc.name) : "";
+  const title = own || bundle ? txt(c, p.title) : "";
+  const name = svc && !bundle ? dataTxt(c, svc.name) : "";
   const ar = c.lang === "ar";
+  // One designed price block (T4): «يبدأ من» label, then the amount and the currency as ONE unbreakable, isolated run
+  // (Western digits from the site setting, the currency after the number in both directions), then what it is.
+  const amount = (v: number) => `<bdi class="amt" dir="ltr"><b>${escHtml(digits(c, v.toLocaleString("en-US")))}</b>${cur ? `&nbsp;<span class="cur">${escHtml(cur)}</span>` : ""}</bdi>`;
   let money = "";
   if (price) {
-    money = `<p class="of-big"><span class="from">${escHtml(L.from)}</span><b dir="ltr">${escHtml(digits(c, price.toLocaleString("en-US")))}</b><span class="cur">${escHtml(cur)}</span>` +
+    money = `<p class="of-big"><span class="from">${escHtml(L.from)}</span>${amount(price)}` +
       `${old ? `<s dir="ltr">${escHtml(formatPrice(old, c.data.currency, c))}</s>` : ""}</p>` +
       (title || name ? `<p class="of-svc">${escHtml(title || name)}</p>` : "");
   } else {
-    // The check-up line names a check-up of the page's own kind: one sharing a word with the sold service, else a
-    // general one (no specialty in its name) — never «كشف أطفال» on a physiotherapy page.
-    const visits = show ? c.data.services.filter((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name))) : [];
+    // No price: a calm two-line block — «السعر بيتحدد في الكشف», then the check-up of the page's OWN kind and its price
+    // (never a check-up of another vertical; nothing when the clinic has none). A bundle never borrows a single service's
+    // price: without the owner's offer price it lists what it includes.
+    const kin = new Set(kinServices(c.data, pg.draft?.page).map((x) => x.id));
+    const visits = show ? c.data.services.filter((x) => kin.has(x.id) && typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name))) : [];
     const words = (t: string) => t.toLowerCase().split(/[\s·،,/()-]+/).filter((w) => w.length > 2 && !/^(كشف|استشارة|جلسة|consult|consultation|check-?up|visit|session)$/.test(w));
-    const sold = new Set(svc ? words(dataTxt(c, svc.name)) : []);
-    const cs = visits.find((x) => words(dataTxt(c, x.name)).some((w) => sold.has(w)))
-      ?? visits.find((x) => !/أطفال|طفل|أسنان|سنان|جلد|بشرة|عيون|نسا|عظام|باطن|قلب|علاج طبيعي|child|kid|dental|teeth|skin|derma|eye|gyn|ortho|internal|cardio|physio/i.test(dataTxt(c, x.name)))
-      ?? (visits.length === 1 ? visits[0] : undefined);
-    if (cs) money = `<p class="of-ask">${escHtml(ar ? "اعرف السعر في الكشف" : "Get your price at the check-up")}<span aria-hidden="true"> · </span><span>${escHtml(dataTxt(c, cs.name))} <b dir="ltr">${escHtml(formatPrice(cs.price!, c.data.currency, c))}</b></span></p>`;
+    const soldW = new Set(svc ? words(dataTxt(c, svc.name)) : []);
+    const cs = visits.find((x) => words(dataTxt(c, x.name)).some((w) => soldW.has(w))) ?? visits.find((x) => !serviceVertical(x)) ?? visits[0];
+    const inc = bundle && title ? `<p class="of-inc">${icon("check-circle")}<span>${escHtml(title)}</span></p>` : "";
+    if (bundle) money = inc || `<p class="of-ask"><span class="k">${escHtml(ar ? "اسأل عن سعر الباقة" : "Ask about the package price")}</span></p>`;
+    else if (cs) money = `<p class="of-ask"><span class="k">${escHtml(ar ? "السعر بيتحدد في الكشف" : "Your price is set at the check-up")}</span>` +
+      `<span class="v"><span class="nm">${escHtml(dataTxt(c, cs.name))}</span>${amount(cs.price!)}</span></p>${inc}`;
+    else if (inc) money = inc;
   }
   const extra = (inst ? `<p class="of-inst">${escHtml(inst)}</p>` : "") + (until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : "");
-  const exo = p.__exo === true && r.sh.honesty.examples === "badge";
+  const exo = exNums && !!own && r.sh.honesty.examples === "badge";
   const ownBtn = exo && r.sh.opts.editor ? `<button type="button" class="ed-own" data-ed-own="${escAttr(n.id)}">${escHtml(ar ? "ده عرضي — عدّل الأرقام" : "This is my offer — edit the numbers")}</button>` : "";
   const what = name || title;
   const wa = waFor(r, what || undefined);
@@ -417,7 +432,7 @@ function offerHero(r: R, n: Node): string | null {
     c.tel ? `<a class="btn ${wa ? "btn-o" : "btn-p"} btn-lg" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.ui.call)}</span></a>` : "",
     !wa && book ? `<a class="btn btn-o btn-lg" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(c.ui.book)}</span></a>` : ""].filter(Boolean).slice(0, 2).join("");
   if (!money && !acts) return null;
-  const body = money || extra ? `<div class="of-money${exo ? " is-ex" : ""}"${exo ? ` data-ex="${escAttr(ar ? "مثال — أرقام القالب" : "Example — template numbers")}"` : ""}>${money}${extra}${ownBtn}</div>` : "";
+  const body = money || extra ? `<div class="of-money${exo ? " is-ex" : ""}${price ? "" : " ask"}"${exo ? ` data-ex="${escAttr(ar ? "مثال — أرقام القالب" : "Example — template numbers")}"` : ""}>${money}${extra}${ownBtn}</div>` : "";
   return `<div class="of-hero${price ? "" : " no-price"}">${body}${acts ? `<div class="actions">${acts}</div>` : ""}</div>`;
 }
 

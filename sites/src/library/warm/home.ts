@@ -33,7 +33,7 @@ export const story = sec({ anchor: "story" }, d({ pad: "normal" }), [
         pediatrics: ["فتحنا {clinic} علشان يبقى للعيلة دكتور واحد بيعرف تاريخها: الأطفال وهم بيكبروا. مش رقم في طابور.", "We opened {clinic} so a family has one doctor who knows its history: children as they grow. Not a number in a queue."],
         general: ["فتحنا {clinic} علشان يبقى للعيلة دكتور واحد بيعرف تاريخها: الأطفال وهم بيكبروا، والكبار في متابعتهم.", "We opened {clinic} so a family has one doctor who knows its history: children as they grow, grown-ups in their follow-ups."],
       })),
-      p("المواعيد عندنا بالحجز، وكل علاج بيتشرحلك قبل ما يبدأ.", "Visits are by appointment, and every treatment is explained before it starts."),
+      p("المواعيد عندنا بالحجز، واسألوا عن أي علاج قبل ما يبدأ.", "Visits are by appointment; ask about any treatment before it starts."),
       el("list", { icon: "check-circle", items: [
         { text: T("نفس الدكتور من الكشف للمتابعة", "The same doctor from check-up to follow-up"), requires: "promise:same_doctor" },
         { text: T("وقت كافي لكل زيارة", "Time for every visit"), requires: "promise:unhurried" },
@@ -53,9 +53,9 @@ export const home = siteTemplate({
   pages: [
     { slug: "services", title: ["الخدمات", "Services"], sections: [
       pageHead(["الخدمات", "Services"], ["كل خدماتنا، | {accent:بأسعارها}.", "All our services, | {accent:with prices}."],
-        ["الكشوفات والجلسات والمتابعة، وكل خدمة بسعر البداية بتاعها.", "Visits, sessions and follow-ups, each with its starting price."], null, {
+        ["الكشوفات والجلسات والمتابعة.", "Visits, sessions and follow-ups."], null, {
           title: { pediatrics: ["كل اللي الأطفال | {accent:محتاجينه}.", "Everything children | {accent:need}."], general: ["كل اللي العيلة | {accent:محتاجاه}.", "Everything the family | {accent:needs}."] },
-          intro: { pediatrics: ["الكشوفات والتطعيمات والمتابعة، وكل خدمة بسعر البداية بتاعها.", "Visits, vaccines and follow-ups, each with its starting price."], general: ["كشوفات الكبار والصغيرين والمتابعة، وكل خدمة بسعر البداية بتاعها.", "Visits for grown-ups and children, and follow-ups, each with its starting price."] },
+          intro: { pediatrics: ["الكشوفات والتطعيمات والمتابعة.", "Visits, vaccines and follow-ups."], general: ["كشوفات الكبار والصغيرين والمتابعة.", "Visits for grown-ups and children, and follow-ups."] },
         }),
       servicesList, offer, faqRuled, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
@@ -63,7 +63,7 @@ export const home = siteTemplate({
         ["اتعرّف على اللي هيكشف عليكم قبل ما تيجوا.", "Meet the people who will see you before you come."]),
       doctorsSpotlight, { ...doctors, section: needs(doctors.section, "doctors2") }, bookingSec(undefined, "default"), cta] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
-      own(pageHead(["من نحن", "About us"], ["عيادة قريبة، | {accent:بتسمعك}.", "A clinic close by | that {accent:listens}."],
+      own(pageHead(["من نحن", "About us"], ["عيادة قريبة، | {accent:بميعاد}.", "A clinic nearby, | {accent:by appointment}."],
         ["{clinic} في {branch}: عيادة بمواعيد مسبقة، وشرح هادي لكل خطوة.", "{clinic} in {branch}: a clinic by appointment, with a calm explanation of every step."], "aOnJSN230sA", {
           title: { pediatrics: ["دكتور الأطفال، | {accent:قريب منكم}.", "The children's doctor, | {accent:close to you}."], general: ["دكتور العيلة، | {accent:قريب منكم}.", "The family doctor, | {accent:close to you}."], dental: ["دكتور أسنان العيلة، | {accent:قريب منكم}.", "The family dentist, | {accent:close to you}."] },
           intro: { general: ["{clinic} في {branch}: عيادة عائلية بمواعيد مسبقة، وشرح هادي لكل خطوة.", "{clinic} in {branch}: a family clinic by appointment, with a calm explanation of every step."] },

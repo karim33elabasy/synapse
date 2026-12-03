@@ -22,9 +22,9 @@ export const heroPediatric: Design = {
       col([
         eyebrow("عيادة أطفال · {branch}", "Children's clinic · {branch}"),
         h("h1", "كشف أطفال هادي، | من غير {accent:خوف}.", "A calm check-up, | without {accent:fear}."),
-        lead("بنكشف على الطفل وهو مرتاح، ونشرحلك كل حاجة بالراحة: النمو، التطعيمات، والأكل.",
-          "We examine your child while they are at ease, and explain everything calmly: growth, vaccines and food."),
-        check([["مواعيد مظبوطة من غير انتظار طويل", "On-time appointments, no long wait"], ["متابعة على واتساب بعد الكشف", "Follow-up on WhatsApp after the visit"], ["ملف نمو وتطعيمات لكل طفل", "A growth and vaccine file for every child"]]),
+        lead("كشف أطفال بميعاد: النمو، التطعيمات، والأكل — واسألوا عن أي حاجة.",
+          "Children's visits by appointment: growth, vaccines and food — ask about anything."),
+        check([["مواعيد مظبوطة من غير انتظار طويل", "On-time appointments, no long wait", "promise:on_time"], ["متابعة على واتساب بعد الكشف", "Follow-up on WhatsApp after the visit", "promise:followup_whatsapp"], ["ملف نمو وتطعيمات لكل طفل", "A growth and vaccine file for every child", "promise:records"], ["تذكير بمواعيد التطعيم", "Vaccine reminders", "promise:vaccine_reminder"]]),
         ctas("احجز كشف أطفال", "Book a children's visit"),
       ], d({ valign: "center", gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
     ], d({ gap: 11, valign: "center" }, undefined, { gap: 8 })),

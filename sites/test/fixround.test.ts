@@ -35,7 +35,12 @@ function sampleTexts(nodes: unknown): { ex: string[]; hint: string[]; plain: str
     else if (o.type && props.hint === true) strings(props, hint);
     else {
       for (const x of Object.values(props)) {
-        if (Array.isArray(x)) for (const it of x) strings(it, it && typeof it === "object" && (it as Record<string, unknown>).example === true ? ex : plain);
+        if (Array.isArray(x)) for (const it of x) {
+          // An unconsented quote placeholder never renders (not even in the preview); the consent rule covers it.
+          const io = (it && typeof it === "object" ? it : {}) as Record<string, unknown>;
+          if (io.example === true && io.consented === false) continue;
+          strings(it, io.example === true ? ex : plain);
+        }
         else strings(x, plain);
       }
       if (Array.isArray(o.children)) o.children.forEach(walk);

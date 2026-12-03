@@ -12,7 +12,7 @@ export const doctorsSpotlight: Design = {
   tags: ["طبيب", "دكتور", "أطفال", "عائلي", "doctor", "spotlight", "family"],
   vertical: null,
   section: sec({ anchor: "doctor", menu: T("الدكتور", "The doctor"), surface: "sunken" }, d({ pad: "normal" }), [
-    stackHead(["هتقابل مين", "Who you will meet"], ["دكتور بيسمع | قبل ما {accent:يكتب}.", "A doctor who listens | before {accent:writing}."]),
+    stackHead(["هتقابل مين", "Who you will meet"], ["دكتورك، | {accent:قبل} الميعاد.", "Your doctor, | {accent:before} the visit."]),
     row("1", [col([el("doctors", {
       variant: "spotlight",
       button: true,

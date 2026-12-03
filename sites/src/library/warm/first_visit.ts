@@ -23,10 +23,10 @@ export const firstVisit: Design = {
         eyebrow("أول زيارة", "Your first visit"),
         vh("h2", ["هتعرف إيه اللي | {accent:هيحصل}.", "Know what will | {accent:happen}."]),
         stepsOf([
-          ["الاستقبال: ملف صغير بالبيانات والتاريخ المرضي (5 دقايق)", "Reception: a short file with your details and history (5 minutes)"],
-          ["التعارف: الدكتور بيسمع منك الأول، من غير استعجال (10 دقايق)", "Getting to know you: the doctor listens first, without rushing (10 minutes)"],
-          ["الكشف: فحص كامل، وكل خطوة بتتقال قبلها (15 دقيقة)", "The check-up: a full exam, each step said before it happens (15 minutes)"],
-          ["الخطة: العلاج أو المتابعة مكتوبين، وميعاد الزيارة الجاية", "The plan: treatment or follow-up in writing, and the next visit"],
+          ["الاستقبال: الاسم والسن وأي تاريخ مرضي", "Reception: name, age and any medical history"],
+          ["التعارف: احكوا للدكتور إيه اللي مضايقكم", "Getting to know you: tell the doctor what's wrong"],
+          ["الكشف: فحص، واسألوا عن أي خطوة قبلها", "The check-up: an exam; ask about any step before it"],
+          ["الخطة: العلاج، ولو محتاجين ميعاد تاني بتحجزوه", "The plan: the treatment, and the next visit if you need one"],
         ]),
         vp(["هاتوا معاكم: أي تحاليل أو أشعة قديمة، وأسماء الأدوية اللي بتاخدوها.", "Bring any previous tests or scans, and the names of the medicines you take."], {
           pediatrics: ["هاتوا معاكم: كارنيه التطعيمات، أي تحاليل قديمة، ولعبة الطفل المفضلة لو تحبوا.", "Bring the vaccine card, any previous tests, and your child's favourite toy if you like."],

@@ -2,7 +2,7 @@
 // specialties, services, branches — from its data, never invented), then a split: what every visit is held to (ruled
 // two-column list) and the payers the clinic works with (hairline cells, names the clinic edits).
 import type { Design } from "../types.ts";
-import { cls, col, d, el, eyebrow, h, needs, row, sec, statBand, T } from "../dsl.ts";
+import { col, d, el, eyebrow, needs, orIf, promised, promiseHead, row, sec, statBand, T } from "../dsl.ts";
 
 export const statsTrust: Design = {
   key: "clinical_stats_trust",
@@ -16,16 +16,11 @@ export const statsTrust: Design = {
     row("1", [col([statBand(["doctors", "specialties", "services", "branches"])])]),
     row("4-8", [
       col([
-        eyebrow("معايير كل زيارة", "Every visit"),
-        h("h2", "حاجات مش | {accent:بنتنازل} عنها.", "Things we | {accent:never} skip."),
+        orIf(eyebrow("ليه تطمن", "Why you can rest easy"), "promises:3", ["معايير كل زيارة", "Every visit"]),
+        promiseHead("h2", ["العيادة | {accent:بالأرقام}.", "The clinic | {accent:in numbers}."], ["حاجات مش | {accent:بنتنازل} عنها.", "Things we | {accent:never} skip."]),
       ], d({ gap: 4 })),
       col([
-        el("list", { icon: "seal-check", items: [
-          { text: T("أدوات معقّمة أو للاستعمال مرة واحدة", "Sterilised or single-use instruments") },
-          { text: T("ملف طبي لكل مريض", "A medical file for every patient") },
-          { text: T("إيصال لكل زيارة", "A receipt for every visit") },
-          { text: T("الخطة والتكلفة مكتوبين قبل البدء", "Plan and cost in writing before starting") },
-        ] }, cls(["hairline-list", "cols-2"])),
+        promised(["sterile", "records", "receipt", "written_plan"], { cls: ["hairline-list", "cols-2"] }),
         needs(el("insurance", { variant: "grid", source: "insurers", label: T("التأمين اللي بنتعامل معاه", "Insurance we accept"), items: [] }), "insurers"),
       ], d({ gap: 7 })),
     ], d({ gap: 11, mt: 9 }, undefined, { gap: 6, mt: 7 })),

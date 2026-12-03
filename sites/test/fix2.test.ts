@@ -106,8 +106,15 @@ Deno.test("landings (P0-1): each landing names the service it sells; with a pric
     const data = { ...DATA_THIN_DERMA, services: [{ id: "x1", name: { ar: name }, price: 1500 }, ...DATA_THIN_DERMA.services] } as unknown as SiteData;
     const home = THEME_TEMPLATES.find((t) => t.theme.pack === l.theme)!;
     const pages = structuredClone([home.pages[0], { slug: l.slug, kind: l.kind, title: l.title, draft: l.draft }]);
-    const html = String(render(site(l.theme, {}, []), pages as never, data).find((f) => f.path === `${l.slug}/index.html`)!.body);
+    // Fix round 3 (P0-3): the clinic's vertical fits the landing's (a derma clinic never sells a dental landing).
+    const vert = (l.draft.page as Record<string, string>).sells_vertical;
+    const html = String(render(site(l.theme, vert ? { vertical: vert } : {}, []), pages as never, data).find((f) => f.path === `${l.slug}/index.html`)!.body);
     const first = mainOf(html).match(/<section\b[\s\S]*?<\/section>/)?.[0] ?? "";
+    if ((l.draft.page as Record<string, unknown>).sells_bundle) {
+      // A bundle never borrows one service's price: without the owner's offer price it lists what is included.
+      assert.doesNotMatch(first, /class="of-big"/, l.key + ": a bundle shows no single service's price");
+      continue;
+    }
     assert.match(first, /class="of-big"/, l.key + ": the price block in the hero");
     assert.match(textOf(first), /يبدأ من\s*1,500/, l.key);
   }

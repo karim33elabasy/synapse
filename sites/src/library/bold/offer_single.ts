@@ -2,7 +2,7 @@
 // فوايد»): 5/7 — the promise and what the price includes as a ruled list at the start, the offer card at the end
 // under the implant photo (a photo inside the card overlaps the oversized price on desktop; see NEEDS.md). Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
-import { T, col, d, el, ex, eyebrow, h, needs, row, sec } from "../dsl.ts";
+import { T, col, d, el, ex, eyebrow, h, needs, row, sec, orIf } from "../dsl.ts";
 import { EXAMPLE_NOTE, fine, photo } from "./_kit.ts";
 
 export const offerSingle: Design = {
@@ -17,7 +17,7 @@ export const offerSingle: Design = {
     row("5-7", [
       col([
         eyebrow("إيه اللي في العرض", "What the offer includes"),
-        h("h2", "سعر واحد، {accent:مكتوب} قبل ما تبدأ.", "One price, {accent:written} before you start."),
+        orIf(h("h2", "عرض واحد، {accent:واضح} قبل ما تبدأ.", "One offer, {accent:clear} before you start."), "offer_price", ["سعر واحد، {accent:تعرفه} قبل ما تبدأ.", "One price, {accent:known} before you start."]),
         ex(el("list", { icon: "check", items: [
           { text: T("كشف وأشعة بانوراما", "Check-up and a panoramic X-ray") },
           { text: T("الزرعة والدعامة والتاج", "The implant, abutment and crown") },

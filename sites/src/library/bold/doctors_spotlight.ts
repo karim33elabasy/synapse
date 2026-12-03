@@ -13,7 +13,7 @@ export const doctorsSpotlight: Design = {
   tags: ["طبيب", "دكتور", "مؤهلات", "doctor", "spotlight", "credentials"],
   vertical: null,
   section: sec({ anchor: "doctor", menu: T("الطبيب", "Doctor"), surface: "sunken" }, d({ pad: "normal" }), [
-    splitHead(["الطبيب", "The doctor"], ["اعرف {accent:مين} هيعالجك.", "Know {accent:who} treats you."], ["المؤهلات والخبرة مكتوبة، ومن حقك تسأل عن أي حاجة.", "Credentials and experience in writing; ask about anything."]),
+    splitHead(["الطبيب", "The doctor"], ["اعرف {accent:مين} هيعالجك.", "Know {accent:who} treats you."], ["المؤهلات والخبرة مكتوبة، ومن حقك تسأل عن أي حاجة.", "Credentials and experience listed; ask about anything."]),
     row("1", [col([el("doctors", {
       variant: "spotlight",
       button: true,

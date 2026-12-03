@@ -38,7 +38,7 @@ import { dataStocks, doctorPhoto, focalCls } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
 import type { Honesty, Marks } from "./honesty.ts";
-import { EX_LABEL, factLabel, HINT_LABEL, promiseLabel, REQ_LABEL } from "./honesty.ts";
+import { equipmentOf, EX_LABEL, factLabel, HINT_LABEL, promiseLabel, REQ_LABEL } from "./honesty.ts";
 
 // ------------------------------------------------------------------------------------------------ paths
 export function pagePath(slug: string, lang: string, def: string): string {
@@ -548,6 +548,15 @@ const ELEMENTS: Record<string, El> = {
       }
       const max = typeof p.limit === "number" ? p.limit : 6;
       for (const t of extra) if (items.length < max) items.push({ t, i: -1, ex: false });
+    }
+    // Fix round 3: the owner's own equipment lines (`proof.equipment`), nothing until typed.
+    if (p.equipment === true) for (const m of equipmentOf(r.c.data)) { const t = escHtml(pick(m, r.c.lang, r.c.def).text.trim()); if (t) items.push({ t, i: -1, ex: false }); }
+    // Fix round 3 (CRITIQUE3 P0-2): a promise list with fewer than three live lines does not render on the published
+    // page — no lonely item under a big heading; its section collapses or keeps its other content (headings over a
+    // promise list follow `promises:3`).
+    if (p.promises === true && r.sh.honesty.examples === "hide" && items.length < 3) {
+      if (r.sec) r.sec.lost = true;
+      return null;
     }
     if (!items.length) return null;
     const ol = p.ordered === true;

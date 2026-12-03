@@ -3,14 +3,16 @@
 // form. Built from the dsl primitives and the Bold kit; every price, date and package is an EXAMPLE (core hides it on
 // publish until the clinic confirms it); no price in an H1, no instalment line without the clinic's instalments data.
 import type { Item } from "../dsl.ts";
-import { T, btn, col, d, el, eyebrow, h, lead, needs, p, proof, row, sec, stepsOf } from "../dsl.ts";
+import { T, bindItem, btn, col, d, el, eyebrow, h, lead, needs, p, proof, row, sec, stepsOf } from "../dsl.ts";
+import type { Bind } from "../dsl.ts";
 import { EXAMPLE_NOTE, fine, label, photo } from "./_kit.ts";
 import { sellH1, sellOffer, sellPhoto } from "../sell.ts";
 
 type S = [string, string];
 export interface OfferCopy {
-  /** `h1p`: the H1 once the sold service's price is shown (may say {price}); `h1` never claims a price. */
-  eyebrow: S; h1: S; h1p?: S; title: S; price: number; old?: number; inst?: S; until?: string; photo?: string | null; formTitle?: S; sticker?: S;
+  /** `h1`: the H1 without data (no number, no unbacked claim); `h1p`: the H1 once the page sells a service — built
+   * from its name (`{service}`), never a price; `h1more`: other fact-bound H1s (`{"sold+promise:female_staff": …}`). */
+  eyebrow: S; h1: S; h1p?: S; h1more?: Record<string, S>; title: S; price: number; old?: number; inst?: S; until?: string; photo?: string | null; formTitle?: S; sticker?: S;
 }
 void EXAMPLE_NOTE;
 
@@ -25,7 +27,7 @@ export function offerHero(o: OfferCopy): Item {
     row("7-5", [
       col([
         eyebrow(o.eyebrow[0], o.eyebrow[1]),
-        sellH1(o.h1, o.h1p),
+        sellH1(o.h1, o.h1p, o.h1more),
         ...(o.photo ? [sellPhoto(photo(o.photo, { ar: "16:9" }))] : []),
         sellOffer({ title: o.title, price: o.price, old: o.old, until: o.until }),
       ], d({ gap: 5 }, undefined, { gap: 3 }, { anim: "fade-up" })),
@@ -36,13 +38,14 @@ export function offerHero(o: OfferCopy): Item {
 
 /** Recipe B hero (search intent «… سعر»): the statement, «يبدأ من» the clinic's price (never a template number on the
  * published page), WhatsApp / call; the form beside. */
-export function priceHero(o: { eyebrow: S; h1: S; h1p?: S; lead: S; price: number; title: S; photo?: string | null }): Item {
+export function priceHero(o: { eyebrow: S; h1: S; h1p?: S; h1more?: Record<string, S>; lead: S; after?: Item[]; price: number; title: S; photo?: string | null }): Item {
   return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 3, pb: 8 }), [
     row("7-5", [
       col([
         eyebrow(o.eyebrow[0], o.eyebrow[1]),
-        sellH1(o.h1, o.h1p),
+        sellH1(o.h1, o.h1p, o.h1more),
         lead(o.lead[0], o.lead[1]),
+        ...(o.after ?? []),
         ...(o.photo ? [sellPhoto(photo(o.photo, { ar: "16:9" }))] : []),
         sellOffer({ title: o.title, price: o.price }),
         needs(p("ممكن تقسّط العلاجات الطويلة، اسألنا عن التفاصيل.", "Longer treatments can be paid in instalments; ask us for details.", d({ fw: 600 })), "instalments"),
@@ -58,7 +61,7 @@ export function doctorHero(o: OfferCopy & { lead: S }): Item {
     row("7-5", [
       col([
         label(o.eyebrow[0], o.eyebrow[1]),
-        sellH1(o.h1, o.h1p),
+        sellH1(o.h1, o.h1p, o.h1more),
         ...(o.photo ? [sellPhoto(photo(o.photo, { ar: "16:9" }))] : []),
         lead(o.lead[0], o.lead[1]),
         sellOffer({ title: o.title, price: o.price, old: o.old, until: o.until }),
@@ -69,11 +72,11 @@ export function doctorHero(o: OfferCopy & { lead: S }): Item {
 }
 
 /** The process steps (recipe B / C): numbered hairline rows with what happens and how long. */
-export function steps(title: S, items: S[]): Item {
+export function steps(title: S, items: (S | [string, string, Bind])[]): Item {
   return sec({ anchor: "steps" }, d({ pad: "normal" }), [
     row("5-7", [
       col([eyebrow("الخطوات", "The steps"), h("h2", title[0], title[1])], d({ gap: 4 }, undefined, undefined, { cls: ["sticky-intro"] })),
-      col([stepsOf(items as [string, string][])]),
+      col([stepsOf(items)]),
     ], d({ gap: 11 }, undefined, { gap: 5 })),
   ]);
 }
@@ -82,10 +85,10 @@ export function steps(title: S, items: S[]): Item {
 const plain = (x: string) => x.replace(/\{accent:([^}]*)\}/g, "$1");
 
 /** A FAQ focused on one treatment (split, WhatsApp at the start). */
-export function faq(title: S, items: [S, S][]): Item {
+export function faq(title: S, items: ([S, S] | [S, S, Bind])[]): Item {
   return sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", {
     variant: "split", title: T(plain(title[0]), plain(title[1])), aside: T("لو سؤالك مش هنا، ابعته واتساب وهنرد في مواعيد العمل.", "Not here? Send it on WhatsApp; we reply during opening hours."),
-    items: items.map(([q, a]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) })),
+    items: items.map(([q, a, b]) => bindItem({ question: T(q[0], q[1]), answer: T(a[0], a[1]) }, b)),
   })])])]);
 }
 

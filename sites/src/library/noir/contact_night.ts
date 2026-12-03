@@ -18,7 +18,7 @@ export const contactNight: Design = {
       col([own(pic("VfVEFi9oBig", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", cls: ["grain"] }))], { ...d({}, undefined, { hide: true }), cls: ["sticky-intro"] }),
       col([
         eyebrow("الفروع", "Branches"),
-        h("h2", "مواعيد بالحجز، | **واستقبال {accent:هادي}.**", "By appointment, | **a {accent:quiet} welcome.**"),
+        h("h2", "مواعيد بالحجز، | **و{accent:عنوان} واضح.**", "By appointment, | **at a {accent:clear} address.**"),
         p("كل فرع بمواعيده ورقمه وواتسابه. الاتجاهات بتفتح على خرائط جوجل.", "Each branch with its hours, number and WhatsApp. Directions open in Google Maps."),
         el("branches", { map: true }),
       ], d({ gap: 5 })),

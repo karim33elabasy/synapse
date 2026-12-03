@@ -244,6 +244,10 @@ export interface PageSettings {
   sells_service?: string;
   /** … else the template's keywords (a regex source over the services' names). */
   sells_match?: string;
+  /** Fix round 3: the template's vertical (a dental landing never sells a derma service). */
+  sells_vertical?: string;
+  /** Fix round 3: a bundle landing (exam + X-ray + cleaning): priced only by the owner's own offer price. */
+  sells_bundle?: boolean;
 }
 
 /** A v2 page draft. `header` / `footer` are the site's global blocks and live on the home page only. */
@@ -266,6 +270,8 @@ export const PAGE_SETTINGS: Record<string, Field2> = {
   vertical: e(["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"], "تخصص العيادة", "Clinic specialty"),
   sells_service: { k: "ref", of: "services", label: L("الخدمة اللي الصفحة بتبيعها", "The service this page sells") },
   sells_match: { k: "plain", max: 160, label: L("كلمات الخدمة (من القالب)", "Service keywords (from the template)") },
+  sells_vertical: e(["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"], "تخصص الصفحة (من القالب)", "Page specialty (from the template)"),
+  sells_bundle: b("باقة بسعر العرض بتاعك", "A bundle priced by your own offer"),
 };
 
 /** Limits (contracts/builder-v2.md). */
@@ -418,7 +424,7 @@ export const NODES: Record<string, NodeDef> = {
     props: { size: n(4, 400, "الارتفاع", "Height") }, defaults: { size: 32 } },
   list: { type: "list", kind: "element", palette: "build", label: L("قائمة", "List"), icon: "check", ai: true,
     props: { items: list(30, { text: t(200, "البند", "Item") }, "البنود", "Items"), icon: ic(), ordered: b("مرقّمة", "Numbered"),
-      promises: b("وعود العيادة (من بيانات الثقة)", "The clinic's promises (trust data)"), limit: n(1, 12, "أقصى عدد", "At most") },
+      promises: b("وعود العيادة (من بيانات الثقة)", "The clinic's promises (trust data)"), equipment: b("أجهزة العيادة (من بيانات الثقة)", "The clinic's equipment (trust data)"), limit: n(1, 12, "أقصى عدد", "At most") },
     defaults: { icon: "check", items: [{ text: { ar: "بند", en: "Item" } }] } },
   // Spec 026 gaps (library NEEDS): steps of a visit or a treatment — a number, a bold title, a muted line, an optional
   // duration. Vertical (a timeline) or horizontal (side by side on desktop, stacked on phone).

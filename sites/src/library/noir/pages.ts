@@ -25,15 +25,15 @@ const pageHead = (anchor: string, eb: [string, string], title: [string, string],
   ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })), col([])])]);
 
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who treats you, and why you can trust us."], [
-  pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة بمواعيد، | **مش {accent:بطابور}.**", "By appointment, | **never a {accent:queue}.**"],
-    ["كل حالة بتتشرحلها الخطة كاملة قبل أي خطوة.", "Every case has its plan explained in full before any step."]),
+  pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة بمواعيد، | **مش {accent:بطابور}.**", "By appointment, | **not by {accent:queue}.**"],
+    ["الخطة بتتشرحلك قبل أي خطوة — اسأل عن أي حاجة.", "The plan is explained before any step — ask about anything."]),
   doctors, contentLight, trustProof, trustVoices, ctaStatement,
 ]);
 
 export const servicesPage = sitePage("services", ["العلاجات والأسعار", "Treatments and prices"], ["أسعار البداية لكل علاج، والنهائي مكتوب بعد الكشف.", "Starting prices for every treatment; the final one in writing after the exam."], [
   factH1(pageHead("services-top", ["العلاجات والأسعار", "Treatments and prices"], ["كل علاج | **بسعره {accent:المكتوب}.**", "Every treatment | **with its {accent:written} price.**"],
     ["سعر البداية هنا، والسعر النهائي بيتحدد بعد الكشف قبل أي خطوة.", "Starting prices here; the final price is set after the exam, before any step."]),
-    ["كل علاج | **بخطواته {accent:كاملة}.**", "Every treatment, | **{accent:step} by step.**"], "prices", ["كل علاج | **بسعر {accent:البداية}.**", "Every treatment | **with its {accent:starting} price.**"]),
+    ["العلاجات | **بخطواتها {accent:كاملة}.**", "Treatments, | **step {accent:by} step.**"], "prices", ["كل علاج | **بسعر {accent:البداية}.**", "Every treatment | **with its {accent:starting} price.**"]),
   servicesLedger, offerBand, trustSlider, faqSplit, ctaStatement,
 ]);
 

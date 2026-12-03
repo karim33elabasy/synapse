@@ -5,7 +5,7 @@
 // warns about texts and clinic names that have no translation for an extra language (they show in Arabic there).
 
 import { useState } from "react";
-import { claimsToFix, confirmExample, examplesIn, FACT_LABEL, render, siteFacts } from "../../src/index.ts";
+import { claimsToFix, confirmExample, draftClaims, examplesIn, FACT_LABEL, render, siteFacts, soldService } from "../../src/index.ts";
 import type { ExampleValue, Node, PageDraftV2 } from "../../src/index.ts";
 import { i18nText } from "./util.ts";
 import { editDraft, getState, select, setState, useStore } from "./state.ts";
@@ -91,6 +91,18 @@ export function claimRows(): ClaimRow[] {
       const text = main.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ");
       const name = i18nText(p.title, s.ui, def) || (p.slug ? "/" + p.slug : s.ui === "en" ? "Home" : "الرئيسية");
       for (const c of claimsToFix(text, b.data, s.ui === "en" ? "en" : "ar")) out.push({ pageId: p.id, page: name, ...c });
+      // Fix round 3 (CRITIQUE3 P0-2): the owner's own lines that read like a claim (a device, «every patient», a duration…).
+      const known = new Set(out.map((x) => x.phrase));
+      for (const c of draftClaims(s.working[p.id] ?? p.draft, s.ui === "en" ? "en" : "ar")) {
+        if ([...known].some((k) => k.includes(c.phrase.slice(0, 20)))) continue;
+        out.push({ pageId: p.id, page: name, phrase: c.phrase, needs: s.ui === "en" ? "check it is true of your clinic (or switch on the matching promise in Trust data)" : "اتأكد إنها حقيقية عن عيادتك (أو فعّل الوعد ده في بيانات الثقة)" });
+      }
+      // Fix round 3 (CRITIQUE3 P0-3): a landing that sells nothing yet — ask the owner to pick its service.
+      const ps = (s.working[p.id] ?? p.draft)?.page as Record<string, unknown> | undefined;
+      if (p.kind === "landing" && ps && typeof ps.sells_match === "string" && !ps.sells_bundle && !soldService(b.data, ps)) {
+        out.push({ pageId: p.id, page: name, phrase: s.ui === "en" ? "The page names no service and states no price" : "الصفحة مش مربوطة بخدمة ومش هتذكر سعر",
+          needs: s.ui === "en" ? "Page settings → the service this page sells" : "إعدادات الصفحة ← الخدمة اللي الصفحة بتبيعها" });
+      }
     }
     return out;
   } catch {

@@ -19,8 +19,8 @@ export const servicesLedger: Design = {
       col([
         eyebrow("الأسعار", "Prices"),
         h("h2", "السعر | **قبل {accent:الخطوة}.**", "The price | **before the {accent:step}.**"),
-        p("أسعار البداية معلنة لكل علاج، والنهائي بتعرفه مكتوب بعد الكشف.",
-          "Starting prices for every treatment; the final one in writing after the exam."),
+        p("دي أسعار البداية، والنهائي بيتحدد بعد الكشف.",
+          "These are starting prices; the final price is set after the check-up."),
         vphoto(pic("4pWMzaiw4ek", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", phoneAr: "16:9", cls: ["grain"] }), { dental: "0H-wN7m9y0k" }),
       ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
       col([el("services", { variant: "list_ruled", limit: 8 })]),

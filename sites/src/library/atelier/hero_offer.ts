@@ -21,11 +21,11 @@ export const heroOffer: Design = {
     row("7-5", [
       col([
         eyebrow("تبييض الأسنان · {branch}", "Teeth whitening · {branch}"),
-        sellH1(["ابتسامة أفتح | في {accent:جلسة} واحدة.", "A brighter smile | in {accent:one} visit."], ["ابتسامة أفتح في {accent:جلسة}، | من {price}.", "A brighter smile in {accent:one} visit, | from {price}."]),
+        sellH1(["ابتسامة أفتح | في {accent:جلسة} واحدة.", "A brighter smile | in {accent:one} visit."], ["{service}: | ابتسامة أفتح في {accent:جلسة}.", "{service}: | a brighter smile in {accent:one} visit."]),
         sellPhoto(pic("QA9fRIi6sFw", { ar: "16:9", mask: "round" })),
-        sellOffer({ title: ["تنظيف وتبييض بالليزر", "Scaling and laser whitening"], price: 2400, old: 3200 }),
-        lead("كشف، تنظيف وتلميع، وبعدهم جلسة تبييض — بعد ما نتأكد إن سنانك ولثتك مناسبين للتبييض.",
-          "An exam, scaling and polishing, then a whitening session — once we have checked your teeth and gums suit it.", d({ fs: "md", maxw: 560 })),
+        sellOffer({ title: ["تنظيف وتبييض", "Scaling and whitening"], price: 2400, old: 3200 }),
+        lead("كشف، تنظيف وتلميع، وبعدهم جلسة تبييض — لو الدكتور شاف إن سنانك ولثتك مناسبين.",
+          "An exam, scaling and polishing, then a whitening session — if the dentist finds your teeth and gums suit it.", d({ fs: "md", maxw: 560 })),
       ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })),
       col([el("form", {
         variant: "short_lead",

@@ -3,7 +3,7 @@
 // two big labelled art plates side by side even on phone, then the consent line. The clinic replaces the plates with its
 // own consented photos; a stock before / after would be deceptive.
 import type { Design } from "../types.ts";
-import { col, ctas, d, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
+import { col, ctas, d, eyebrow, h, lead, proof, row, sec, T, orIf } from "../dsl.ts";
 import { BA_CONSENT, baRows } from "./_kit.ts";
 import type { Item } from "../dsl.ts";
 
@@ -24,7 +24,7 @@ export const heroBa: Design = {
         // consented pairs (`requires: "cases"`, met by the before / after widget below).
         req(eyebrow("حالات من العيادة", "Cases from the clinic")),
         h("h1", "اعرف هتوصل لإيه {accent:قبل} ما تقرر.", "Know what to expect {accent:before} you decide."),
-        lead("كشف وخطة مكتوبة وسعر واضح في {clinic}، واسأل الطبيب يناسبك إيه قبل أي خطوة.", "A check-up, a written plan and a clear price at {clinic} — ask the doctor what suits you before any step."),
+        orIf(lead("كشف في {clinic}، واسأل الطبيب يناسبك إيه قبل أي خطوة.", "A check-up at {clinic}; ask the doctor what suits you before any step."), "promise:written_plan", ["كشف وخطة مكتوبة وسعر واضح في {clinic}، واسأل الطبيب يناسبك إيه قبل أي خطوة.", "A check-up, a written plan and a clear price at {clinic} — ask the doctor what suits you before any step."]),
       ], d({ gap: 5 })),
       col([ctas("احجز كشف", "Book a check-up"), proof(["doctors", "branches"])], d({ valign: "end", gap: 6 })),
     ], d({ valign: "end", gap: 9 }, undefined, { gap: 6 })),

@@ -11,7 +11,7 @@ import { pic } from "./_pics.ts";
 export const heroCopy = {
   h1: vh("h1", ["دكتور العيلة، | {accent:قريب} منكم.", "The family doctor, | {accent:close} to you."], {
     pediatrics: ["كشف أطفال هادي، | من غير {accent:خوف}.", "A calm children's visit, | without {accent:fear}."],
-    dental: ["أسنان العيلة كلها | في {accent:إيد} أمينة.", "The whole family's teeth | in {accent:safe} hands."],
+    dental: ["أسنان العيلة كلها | في {accent:عيادة} واحدة.", "The whole family's teeth, | in {accent:one} clinic."],
     physio: ["رجّع حركتك | {accent:خطوة} بخطوة.", "Get moving again, | {accent:step} by step."],
     derma: ["بشرة مرتاحة، | {accent:بهدوء}.", "Comfortable skin, | {accent:calmly}."],
   }),
@@ -46,7 +46,7 @@ export const hero: Design = {
       ], d({ valign: "center", gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([
         heroPhoto(),
-        el("callout", { label: T("زيارتك الأولى", "Your first visit"), value: T("كشف هادي من غير استعجال", "A calm, unhurried check-up"), dot: true }, cls(["overlap-corner"])),
+        el("callout", { label: T("زيارتك الأولى", "Your first visit"), value: T("بميعاد تختاروه", "At a time you choose"), by_fact: { "promise:unhurried": { value: T("كشف هادي من غير استعجال", "A calm, unhurried check-up") } }, dot: true }, cls(["overlap-corner"])),
       ]),
     ], d({ gap: 11, valign: "center" }, undefined, { gap: 8 })),
   ]),

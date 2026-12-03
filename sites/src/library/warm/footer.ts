@@ -11,5 +11,5 @@ export const footerSunken: Design = {
   name: T("فوتر كريمي بالأعمدة", "Cream footer with columns"),
   tags: ["فوتر", "footer", "contact"],
   vertical: null,
-  section: footer("عيادة عائلية بمواعيد مسبقة ووقت كافي لكل زيارة.", "A family clinic by appointment, with time for every visit.", { variant: "sunken" }),
+  section: footer("عيادة عائلية بمواعيد مسبقة.", "A family clinic by appointment.", { variant: "sunken" }),
 };

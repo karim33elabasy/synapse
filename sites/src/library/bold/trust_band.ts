@@ -2,7 +2,7 @@
 // the start, the clinic's checkable promises as a ruled two-column list, the payment methods as text and the branch
 // count from its own data. Lines, not boxes; no logos it has not uploaded.
 import type { Design } from "../types.ts";
-import { col, d, el, h, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, proof, promised, promiseHead, row, sec, T } from "../dsl.ts";
 import { label } from "./_kit.ts";
 
 export const trustBand: Design = {
@@ -17,16 +17,11 @@ export const trustBand: Design = {
     row("4-8", [
       col([
         label("ليه {clinic}", "Why {clinic}"),
-        h("h2", "من غير {accent:مفاجآت}.", "No {accent:surprises}."),
+        promiseHead("h2", ["العيادة {accent:قبل} ما تيجي.", "The clinic {accent:before} you come."], ["من غير {accent:مفاجآت}.", "No {accent:surprises}."]),
         proof(["doctors", "branches"]),
       ], d({ gap: 5 })),
       col([
-        el("list", { icon: "check", items: [
-          { text: T("سعر مكتوب قبل أي خطوة", "A written price before any step") },
-          { text: T("أدوات معقّمة ومغلّفة لكل مريض", "Sterilised, sealed tools for every patient") },
-          { text: T("الطبيب نفسه من الكشف للمتابعة", "The same doctor from check-up to follow-up") },
-          { text: T("تقسيط متاح على العلاجات الطويلة", "Instalments on longer treatments"), example: true },
-        ] }, { cls: ["hairline-list", "cols-2"] }),
+        promised(["written_plan", "sterile", "same_doctor", "price_before"], { icon: "check", cls: ["hairline-list", "cols-2"] }),
         el("insurance", { variant: "payments", items: [] }),
       ], d({ gap: 5, valign: "center" })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),

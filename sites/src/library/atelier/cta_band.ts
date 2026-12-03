@@ -14,6 +14,6 @@ export const ctaBand: Design = {
   section: sec({ anchor: "next", surface: "dark" }, d({ pad: "airy", align: "center" }), [row("1", [col([
     h("h2", "أول خطوة {accent:رسالة}، | والباقي علينا.", "The first step is {accent:a message}; | we take it from there."),
     ctas("احجز موعدك", "Book your visit"),
-    p("بنرد في مواعيد العيادة، ومش هنبعتلك أي رسايل دعاية.", "We answer during clinic hours, and we never send you advertising.", d({ fs: "sm", color: "muted" })),
+    p("بنرد في مواعيد العيادة، ومش هنبعتلك أي رسايل دعاية.", "We answer during clinic hours, and we don't use your number for advertising.", d({ fs: "sm", color: "muted" })),
   ], d({ gap: 6, align: "center", maxw: 880 }))])]),
 };

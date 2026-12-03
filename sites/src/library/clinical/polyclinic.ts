@@ -18,6 +18,6 @@ export const polyclinic = siteTemplate({
     "For polyclinics and multi-specialty centres: specialties first, a price list, doctors with booking, numbers and standards, branches."],
   home: [heroPolyclinic, servicesList, doctors, statsTrust, bookingSec(undefined, "sunken"), testimonials, contact, faq, cta],
   pages: [],
-  footer: ["مجمع عيادات بتخصصات كتير، ملف طبي واحد، ومواعيد مسبقة.", "A polyclinic with many specialties, one medical file and appointments."],
+  footer: ["مجمع عيادات بتخصصات كتير، ومواعيد مسبقة.", "A polyclinic with many specialties, by appointment."],
   header: { util: true, whatsapp: true },
 });

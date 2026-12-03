@@ -6,9 +6,9 @@ import { col, d, el, row, sec, T } from "../dsl.ts";
 import { byV } from "../clinical/_vert.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
-const SEE = qa(["هعرف الخطة قبل ما نبدأ؟", "Will I know the plan first?"], ["أيوه. بعد الاستشارة بتاخد خطة مكتوبة بالخطوات والمدة والتكلفة، ومفيش خطوة قبل ما توافق.", "Yes. After the consultation you get a written plan with steps, time and cost; nothing starts before you agree."]);
+const SEE = qa(["هعرف الخطة قبل ما نبدأ؟", "Will I know the plan first?"], ["أيوه. بعد الاستشارة بتعرف الخطوات والمدة والتكلفة، ومفيش خطوة قبل ما توافق.", "Yes. After the consultation you know the steps, timing and cost; nothing starts before you agree."]);
 const VISITS = qa(["هحتاج كام زيارة؟", "How many visits?"], ["ده بيتحدد في الاستشارة حسب الحالة، والخطة بتقولك العدد والمدة.", "It is set at the consultation for your case; the plan gives the number and the time."]);
-const PRICE = qa(["أعرف السعر إمتى؟", "When do I know the price?"], ["أسعار البداية في قائمة العلاجات، والسعر النهائي بيتكتبلك بعد الكشف وقبل أي خطوة.", "Starting prices are in the treatments list; the final price is written for you after the exam, before any step."]);
+const PRICE = qa(["أعرف السعر إمتى؟", "When do I know the price?"], ["لو العلاج ليه سعر بداية هتلاقيه في القائمة، والسعر النهائي بيتحدد بعد الكشف وقبل أي خطوة.", "If a treatment has a starting price it is in the list; the final price is set after the exam, before any step."]);
 
 export const faqSplit: Design = {
   key: "noir_faq_split",
@@ -30,7 +30,7 @@ export const faqSplit: Design = {
         qa(["الفينير محتاج برد للسنان؟", "Do veneers need filing?"], ["حسب الحالة والخامة: أحيانًا برد بسيط جدًا وأحيانًا مش محتاج. ده بيتحدد في الكشف وبنقولك عليه قبلها.", "It depends on the case and material: sometimes very light, sometimes none. The exam decides and we tell you first."]),
         VISITS, PRICE] },
       derma: { items: [
-        qa(["الليزر مناسب لكل أنواع البشرة؟", "Does laser suit every skin type?"], ["الجهاز وإعداداته بتتختار حسب لون البشرة والشعر، ولازم كشف وتجربة صغيرة قبل أول جلسة.", "The device and settings are chosen for your skin and hair colour, after an exam and a small patch test."]),
+        qa(["الليزر مناسب لكل أنواع البشرة؟", "Does laser suit every skin type?"], ["الإعدادات بتتختار حسب لون البشرة والشعر بعد الكشف.", "Settings are chosen for your skin and hair colour after an exam."]),
         qa(["النتيجة هتبان طبيعية؟", "Will the result look natural?"], ["ده هدف الخطة من الأول: جرعات وجلسات على قد احتياجك، والطبيب بيقولك المتوقع بصراحة.", "That is the aim from the start: doses and sessions as you need them, and the doctor tells you honestly what to expect."]),
         VISITS, PRICE] },
     })])]),

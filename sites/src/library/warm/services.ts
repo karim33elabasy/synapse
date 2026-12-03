@@ -20,10 +20,10 @@ export const services: Design = {
         eyebrow("خدماتنا", "Our services"),
         vh("h2", ["كل اللي محتاجينه | في {accent:مكان} واحد.", "All you need, | in {accent:one} place."], {
           pediatrics: ["من أول كشف | لحد {accent:التطعيمات}.", "From the first visit | to the {accent:vaccines}."],
-          dental: ["من التنضيف | لحد {accent:التركيبات}.", "From a clean | to {accent:crowns}."],
-          physio: ["جلسات بتتكتب | على {accent:مقاسك}.", "Sessions written | for {accent:you}."],
+          dental: ["من التنضيف | لحد {accent:التركيبات}.", "From a scale and polish | to {accent:crowns}."],
+          physio: ["جلسات بتتخطط | على {accent:مقاسك}.", "Sessions planned | for {accent:you}."],
         }),
-        vp(["السعر المكتوب هو بداية الخدمة، والنهائي بنقوله بعد الكشف وقبل أي خطوة.", "The price shown is where a service starts; we tell you the final one after the check-up, before any step."]),
+        vp(["السعر اللي قدامك هو بداية الخدمة، والنهائي بيتحدد بعد الكشف.", "The price shown is where the service starts; the final price is set after the check-up."]),
         el("button", { label: T("اسأل عن سعر على واتساب", "Ask about a price on WhatsApp"), link: "@whatsapp", variant: "outline", size: "md", fallback: true }),
       ], d({ gap: 5, valign: "start" }, undefined, { gap: 4 }, { cls: ["sticky-intro"] })),
       col([

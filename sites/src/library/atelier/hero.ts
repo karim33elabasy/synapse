@@ -2,7 +2,7 @@
 // lead, the CTA pair and a hairline proof row from the clinic's own numbers at the start; an arched photo (or the arch
 // plate) with a floating «next free slot» card over its corner at the end. Phone: picture first (5:4), then the text.
 import type { Design } from "../types.ts";
-import { atDoctor, col, cls, ctas, d, el, eyebrow, h, lead, photo, proof, row, sec, T } from "../dsl.ts";
+import { atDoctor, col, cls, ctas, d, el, eyebrow, h, lead, photo, proof, row, sec, T, orIf } from "../dsl.ts";
 import { vh, vphoto } from "../clinical/_vert.ts";
 
 export const hero: Design = {
@@ -21,8 +21,8 @@ export const hero: Design = {
           dental: ["ابتسامة {accent:متصمّمة} | على مقاسك، بهدوء.", "A smile {accent:designed} | around you, calmly."],
           derma: ["بشرة {accent:مرتاحة} | على مقاسك، بهدوء.", "Skin {accent:at ease} | around you, calmly."],
         }),
-        lead("خطة مكتوبة وسعر واضح قبل ما نبدأ، ومتابعة من أول كشف لآخر جلسة — من غير أي مفاجآت.",
-          "A written plan and a clear price before we start, and care from the first visit to the last — no surprises."),
+        orIf(lead("احجز كشف، واعرف الخطة والتكلفة قبل ما نبدأ — من غير ما تلتزم بحاجة.",
+          "Book a check-up and know the plan and cost before we start — with no commitment."), "promise:written_plan", ["خطة مكتوبة وسعر واضح قبل ما نبدأ، ومتابعة من أول كشف لآخر جلسة — من غير أي مفاجآت.", "A written plan and a clear price before we start, and care from the first visit to the last — no surprises."]),
         ctas("احجز كشف", "Book a check-up"),
         proof(["doctors", "services", "branches"]),
       ], d({ valign: "end", gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),

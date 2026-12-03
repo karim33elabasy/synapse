@@ -50,7 +50,11 @@ const PAYS = /valU|InstaPay|إنستاباي|انستاباي|تقسيط|instalm
  * that lost items to promises also lists the clinic's own switched-on promises («وعود العيادة»). Durations in process
  * steps are the template's guesses and go.
  */
-const BIND = CLAIM_RULES.filter((r) => r.what !== "a price");
+// Fix round 3 (CRITIQUE3 P0-2): only DATA references are still bound by their words here (WhatsApp, the map, insurers,
+// a rating, years, consent, instalments, a limited offer, shown prices) — they name data the clinic may lack. Every
+// promise, device, duration or staff claim carries an explicit binding in the library itself (`needs`, `ex`,
+// `by_fact`), enforced by test/fix3.test.ts over the broad patterns of claims.ts CLAIM_PATTERNS.
+const BIND = CLAIM_RULES.filter((r) => r.what !== "a price" && !r.fact.startsWith("promise:"));
 const needsOf = (t: string): string[] => [...new Set(BIND.filter((r) => r.re.test(t)).map((r) => r.fact))];
 const deep = (v: unknown): string => typeof v === "string" ? v : Array.isArray(v) ? v.map(deep).join(" ") : v && typeof v === "object" ? Object.entries(v as Record<string, unknown>).filter(([k]) => k !== "link" && k !== "icon").map(([, x]) => deep(x)).join(" ") : "";
 function bindClaims(type: string, p: Record<string, unknown>): void {
@@ -89,10 +93,10 @@ function bindClaims(type: string, p: Record<string, unknown>): void {
     for (const it of v) {
       if (!it || typeof it !== "object" || Array.isArray(it) || (it as Record<string, unknown>).example === true) continue;
       const o = it as Record<string, unknown>;
+      if (requiresOf(o.requires).some((f) => f.startsWith("promise:"))) promised = true;
       const need = needsOf(deep(o));
       if (!need.length) continue;
       o.requires = [...new Set([...requiresOf(o.requires), ...need])].slice(0, 4);
-      if (need.some((f) => f.startsWith("promise:"))) promised = true;
     }
     if (type === "list" && k === "items" && promised && p.promises === undefined) {
       p.promises = true;
@@ -144,6 +148,12 @@ export function markExamples(n: unknown): void {
   }
   for (const c of [...(x.children ?? []), ...(x.sections ?? []), x.header, x.footer]) markExamples(c);
 }
+/** Fix round 3: the library as authored, before the automatic marks (library/audit.ts checks EXPLICIT bindings). */
+export const RAW_LIBRARY = Object.values(BY_THEME).map((t) => structuredClone({
+  designs: t.DESIGNS.map((d) => ({ key: d.key, section: d.section })),
+  templates: [t.home, ...(t.TEMPLATES ?? [])].map((tpl) => ({ key: tpl.key, pages: tpl.pages.map((pg) => ({ slug: pg.slug, draft: pg.draft })) })),
+  landings: (t.LANDINGS as { key: string; draft: unknown }[]).map((l) => ({ key: l.key, draft: l.draft })),
+}));
 for (const t of Object.values(BY_THEME)) {
   for (const d of t.DESIGNS) markExamples(d.section);
   for (const tpl of [t.home, ...(t.TEMPLATES ?? [])]) for (const pg of tpl.pages) markExamples(pg.draft);

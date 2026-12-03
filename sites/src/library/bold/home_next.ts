@@ -3,7 +3,7 @@
 // WhatsApp and branches → the one centred CTA band. Alternating white / black / sunken, never two compositions alike.
 import { bookingSec, ctaBand, themeTemplate } from "../template.ts";
 import type { Design } from "../types.ts";
-import { btn, col, d, el, eyebrow, lead, proof, row, sec, splitHead, T } from "../dsl.ts";
+import { btn, col, d, el, eyebrow, lead, proof, row, sec, splitHead, T, orIf } from "../dsl.ts";
 import { photo } from "./_kit.ts";
 import { vh, vphoto } from "../clinical/_vert.ts";
 import { trustBand } from "./trust_band.ts";
@@ -25,15 +25,15 @@ const poster: Design = {
   section: sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 4 }, { cls: ["poster"] }), [
     row("1", [col([
       eyebrow("{clinic} · {branch}", "{clinic} · {branch}"),
-      vh("h1", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."], {
+      orIf(vh("h1", ["اعرف علاجك | {accent:من أول زيارة}.", "Know your treatment | {accent:from the first visit}."], {
         dental: ["ابتسامة أفتح | {accent:من أول زيارة}.", "A brighter smile | {accent:from the first visit}."],
         derma: ["بشرة أنضف | {accent:من أول جلسة}.", "Clearer skin | {accent:from the first session}."],
-      }),
+      }), "prices", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."]),
     ], d({ gap: 4 }))]),
     row("5-7", [
       col([
         el("offer", { variant: "card", sticker: T("عرض", "Offer") }),
-        lead("كشف وخطة مكتوبة وسعر واضح قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, a written plan and a clear price before any step. Book on WhatsApp in a minute."),
+        orIf(lead("كشف، وبعده تعرف الخطة والتكلفة قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, then the plan and the cost before any step. Book on WhatsApp in a minute."), "promise:written_plan", ["كشف وخطة مكتوبة وسعر واضح قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, a written plan and a clear price before any step. Book on WhatsApp in a minute."]),
         proof(["doctors", "services", "branches"]),
       ], d({ gap: 6 })),
       col([vphoto(photo("fyD9fsd5gs4", { ar: "1:1", mask: "none", phoneAr: "4:3" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
@@ -57,7 +57,7 @@ export const homeNext = themeTemplate({
   description: ["تباين عالي: العرض في أول شاشة بسعر كبير، واتساب أولًا، أسعار واضحة، والحالات لما تضيفها.", "High contrast: the offer first with a big price, WhatsApp first, clear prices, and your cases once you add them."],
   header: { whatsapp: true },
   sections: [poster, trustBand, servicesRows, baPairs, doctorsRows, trustReviews, bookingSec(), faqObjections, contactWhatsapp,
-    ctaBand("dark", "سعر واضح، وخطة مكتوبة. {accent:احجز النهارده}.", "A clear price, a written plan. {accent:Book today}.")],
+    ctaBand("dark", "الخطوة الأولى كشف. {accent:احجز النهارده}.", "Start with a check-up. {accent:Book today}.")],
   footer: ["العروض بتخضع لتقييم الطبيب بعد الكشف. النتايج بتختلف من شخص للتاني.", "Offers are subject to the doctor's assessment. Results differ from person to person."],
   footerOpts: { variant: "dark" },
 });

@@ -53,10 +53,10 @@ export const home = siteTemplate({
   pages: [
     { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
       pageHead(["الخدمات", "Services"], ["كل خدمة {accent:بسعرها}، قبل ما تحجز.", "Every service {accent:with its price}, before you book."],
-        ["أسعار البداية لكل خدمة. السعر النهائي بيتكتبلك بعد الكشف.", "Starting prices for every service. The final price is written for you after the check-up."], null),
+        ["أسعار البداية اللي العيادة نشرتها. السعر النهائي بيتحدد بعد الكشف.", "The starting prices the clinic publishes. The final price is set after the check-up."], null),
       servicesList, offer, faq, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
-      pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:بيكشفوا} بنفسهم.", "Doctors who {accent:see you} themselves."],
+      pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:تعرفهم} قبل ما تحجز.", "Doctors {accent:you know} before you book."],
         ["اختار الدكتور حسب التخصص والفرع، واحجز معاه مباشرة. كل طبيب بمؤهلاته ومواعيده.", "Choose by specialty and branch and book directly. Every doctor with their degrees and hours."]),
       doctorsSpotlight, doctors, bookingSec(undefined, "default"), cta] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
@@ -65,7 +65,7 @@ export const home = siteTemplate({
       story, statsTrust, doctorsSpotlight, testimonials, cta] },
     { slug: "contact", title: ["الفروع والتواصل", "Branches & contact"], sections: [
       pageHead(["تواصل معانا", "Contact us"], ["احجز، اسأل، {accent:أو تعالى}.", "Book, ask, {accent:or drop by}."],
-        ["واتساب أسرع طريقة. الاستقبال بيرد في مواعيد العمل، والحجز أونلاين مفتوح طول الوقت.", "WhatsApp is fastest. Reception answers during opening hours; online booking is always open."], null),
+        ["ابعت على واتساب أو احجز أونلاين؛ الاستقبال بيرد في مواعيد العمل.", "Message on WhatsApp or book online; reception replies during opening hours."], null),
       contact, bookingSec(undefined, "sunken"), faq] },
   ],
   footer: ["مواعيد بالحجز المسبق، أسعار معلنة، وفروع قريبة منك.", "By appointment, with published prices and branches near you."],

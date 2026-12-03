@@ -17,9 +17,9 @@ export const heroDoctor: Design = {
     row("8-4", [
       col([
         label("استشارة مع الطبيب", "A consultation with the doctor"),
-        h("h1", "الاستشارة مع {accent:الدكتور} نفسه.", "Your consultation with {accent:the doctor} himself."),
+        h("h1", "الاستشارة مع {accent:الدكتور} نفسه.", "Your consultation with {accent:the doctor}."),
       ], d({ gap: 5 })),
-      col([el("text", { text: T("كشف وخطة مكتوبة وسعر قبل أي خطوة. الطبيب اللي بيكشف هو اللي بيعالج.", "A check-up, a written plan and a price before any step. The doctor who examines you treats you.") })], d({ valign: "end" })),
+      col([el("text", { text: T("كشف، وبعده الخطة والسعر قبل أي خطوة. اسأل الطبيب عن أي حاجة.", "A check-up, then the plan and the price before any step. Ask the doctor anything.") })], d({ valign: "end" })),
     ], d({ valign: "end", gap: 9 }, undefined, { gap: 5 })),
     row("1", [col([el("doctors", {
       variant: "spotlight",

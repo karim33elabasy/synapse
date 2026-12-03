@@ -14,8 +14,8 @@ export const doctorsLetter: Design = {
   vertical: null,
   section: sec({ anchor: "founder", menu: T("الدكتور", "The doctor") }, d({ pad: "normal", rule: "top" }), [
     row("1", [col([
-      eyebrow("كلمة من الدكتور", "From the doctor"),
-      h("h2", "أفضل نتيجة | هي اللي {accent:محدش} يلاحظها.", "The best result | is the one {accent:nobody} notices."),
+      eyebrow("الدكتور", "The doctor"),
+      h("h2", "دكتورك | {accent:قبل} ما تحجز.", "Meet your doctor | {accent:before} you book."),
     ], d({ gap: 4, maxw: 760 }))]),
     row("1", [col([el("doctors", {
       variant: "spotlight", button: true,

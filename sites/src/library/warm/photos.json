@@ -240,6 +240,26 @@
       "download_location": "https://api.unsplash.com/photos/DLD5LvnFblU/download",
       "download_fired": true,
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "pbUWW-CBoqY",
+      "theme": "warm",
+      "used_for": "هبوط تقييم العلاج الطبيعي (هيرو)",
+      "people": true,
+      "description": "a man getting his leg examined by a doctor",
+      "alt": {
+        "ar": "أخصائي بيكشف على رجل مريض",
+        "en": "A specialist examining a patient's leg"
+      },
+      "author": "yury kirillov",
+      "author_url": "https://unsplash.com/@relievemassage",
+      "source_url": "https://unsplash.com/photos/a-man-getting-his-leg-examined-by-a-doctor-pbUWW-CBoqY",
+      "url": "https://images.unsplash.com/photo-1649751361457-01d3a696c7e6",
+      "w": 3701,
+      "h": 2468,
+      "download_location": "https://api.unsplash.com/photos/pbUWW-CBoqY/download",
+      "download_fired": true,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     }
   ]
 }

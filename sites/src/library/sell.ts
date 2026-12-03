@@ -13,11 +13,23 @@ import { el, h, T } from "./dsl.ts";
 
 type S = [string, string];
 
-export const sells = (match: string): Record<string, unknown> => ({ sells_match: match });
+/** Fix round 3: the template's vertical travels with its keywords; `bundle` for a landing that sells several services
+ * at one owner-set price (it never borrows one service's price). */
+export const sells = (match: string, vertical: string, bundle = false): Record<string, unknown> =>
+  ({ sells_match: match, sells_vertical: vertical, ...(bundle ? { sells_bundle: true } : {}) });
 
-export function sellH1(base: S, priced?: S): Item {
+/**
+ * Fix round 3 (CRITIQUE3 T4, «price once»): the H1 never carries a number. `base` holds without any data; once the page
+ * sells a service (`sold`), `named` takes its place — built from the SOLD service's own name (`{service}`) and the
+ * template's promise. The number lives in ONE price block (`sellOffer`).
+ */
+export function sellH1(base: S, named?: S, more: Record<string, S> = {}): Item {
   const n = h("h1", base[0], base[1]);
-  if (priced) (n.props as Record<string, unknown>).by_fact = { sold_price: { text: T(priced[0], priced[1]) } };
+  const all: Record<string, S> = { ...more, ...(named ? { sold: named } : {}) };
+  if (Object.keys(all).length) {
+    for (const x of Object.values(all)) if (/\{price\}/.test(x.join(" "))) throw new Error("sellH1: no price in an H1 — " + x[0]);
+    (n.props as Record<string, unknown>).by_fact = Object.fromEntries(Object.entries(all).map(([k, x]) => [k, { text: T(x[0], x[1]) }]));
+  }
   return n;
 }
 

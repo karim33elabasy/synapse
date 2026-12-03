@@ -27,14 +27,14 @@ const pageHead = (anchor: string, eb: [string, string], title: [string, string],
 
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who will care for you, and why you can trust us."], [
   pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة {accent:هادية}، بمواعيد.", "A {accent:quiet} clinic, by appointment."],
-    ["كل زيارة بميعاد، وكل سؤال بياخد إجابته قبل ما تمشي.", "Every visit by appointment, and every question answered before you leave."]),
+    ["الزيارة بميعاد، واسأل عن أي حاجة قبل ما تمشي.", "Visits are by appointment; ask anything before you leave."]),
   contentQuote, doctorsLetter, trustLedger, contentSteps, trustReviews, ctaBand,
 ]);
 
 export const servicesPage = sitePage("services", ["الخدمات والأسعار", "Services and prices"], ["أسعار البداية لكل خدمة وخطوات العلاج.", "Starting prices and the treatment steps."], [
   factH1(pageHead("services-top", ["الخدمات والأسعار", "Services and prices"], ["اعرف {accent:السعر} قبل ما تحجز.", "Know the {accent:price} before you book."],
-    ["كل خدمة وخطواتها. السعر النهائي بيتحدد بعد الكشف، قبل أي خطوة.", "Every treatment and its steps. The final price is set after the exam, before any step."]),
-    ["كل خدمة | {accent:بخطواتها}.", "Every treatment, | {accent:step} by step."], "prices", ["اعرف {accent:السعر} قبل ما تحجز.", "Know the {accent:price} before you book."]),
+    ["كل خدمة وخطواتها. السعر النهائي بيتحدد بعد الكشف، قبل أي خطوة.", "Our treatments and their steps. The final price is set after the exam, before any step."]),
+    ["كل خدمة | {accent:بخطواتها}.", "Our treatments, | {accent:step} by step."], "prices", ["اعرف {accent:السعر} قبل ما تحجز.", "Know the {accent:price} before you book."]),
   servicesIndex, offerCard, contentSteps, faqSplit, ctaBand,
 ]);
 

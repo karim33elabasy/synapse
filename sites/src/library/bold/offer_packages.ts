@@ -19,7 +19,7 @@ export const offerPackages: Design = {
   section: sec({ anchor: "packages", menu: T("الباقات", "Packages"), surface: "sunken" }, d({ pad: "normal" }), [
     row("7-5", [
       col([eyebrow("الباقات", "Packages"), h("h2", "اختار عدد {accent:الجلسات}.", "Choose the number of {accent:sessions}.")], d({ gap: 4 })),
-      col([fine("الأسعار لمنطقة صغيرة. أغلب الناس بتحتاج 6 جلسات أو أكتر — الأخصائية بتحدد بعد الكشف.", "Prices for one small area. Most people need 6 sessions or more — set after the check-up.")], d({ valign: "end" })),
+      col([fine("الأسعار لمنطقة صغيرة. عدد الجلسات بيتحدد بعد الكشف.", "Prices are for a small area. The number of sessions is set after the check-up.")], d({ valign: "end" })),
     ], d({ valign: "end", gap: 9 }, undefined, { gap: 4 })),
     row("1-1-1", [
       pack(["تجربة", "Trial"], ["1 جلسة", "1 session"], 350, null, ["- جلسة تجربة\n- مناسبة لو عايز تشوف الجهاز الأول", "- A trial session\n- To try the device first"]),

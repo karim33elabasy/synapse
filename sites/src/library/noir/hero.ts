@@ -17,14 +17,14 @@ export const hero: Design = {
   section: sec({ anchor: "top", width: "wide", cover: true }, d({ pad: "airy", minvh: 92 }, undefined, { minvh: 0, pt: 12, pb: 8 }), [
     row("1", [col([vphoto(atDoctor(photo("7Fi8JF1ci8k", { treat: "cinematic", mask: "none", plate: "grain", cls: ["grain", "hero-scale"] })), { dental: "DDi6R1DGnoQ" })])]),
     row("1", [col([
-      byV(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), { dental: { text: T("تصميم ابتسامة رقمي", "Digital smile design") }, derma: { text: T("جلدية وتجميل", "Skin and aesthetics") } }),
+      byV(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), { dental: { text: T("ابتسامة هوليوود", "Hollywood smile") }, derma: { text: T("جلدية وتجميل", "Skin and aesthetics") } }),
       vh("h1", ["رعاية هادية، | **بتفاصيل {accent:دقيقة}.**", "Quiet care, | **in {accent:precise} detail.**"], {
         dental: ["ابتسامة هوليوود | **بلمسة {accent:طبيعية}.**", "A Hollywood smile | **with a {accent:natural} touch.**"],
         derma: ["بشرتك، | **بنتيجة {accent:طبيعية}.**", "Your skin, | **with a {accent:natural} result.**"],
       }),
-      vp(["استشارة بالحجز، خطة مكتوبة، وسعر واضح قبل أي خطوة.", "A consultation by appointment, a written plan and a clear price before any step."], {
-        dental: ["بنصمّم ابتسامتك على الكمبيوتر وتشوفها قبل ما نلمس سنة واحدة.", "We design your smile on screen so you see it before we touch a single tooth."],
-        derma: ["كشف بشرة دقيق، وخطة جلسات مكتوبة تشوفها وتوافق عليها قبل ما نبدأ.", "A careful skin assessment and a written session plan you see and approve before we begin."],
+      vp(["استشارة بالحجز، وتعرف الخطة والسعر قبل أي خطوة.", "A consultation by appointment; the plan and price before any step."], {
+        dental: ["استشارة تعرف فيها شكل الخطة والتكلفة قبل ما نلمس سنة واحدة.", "A consultation: the plan and the cost before we touch a single tooth."],
+        derma: ["كشف للبشرة، وخطة جلسات توافق عليها قبل ما نبدأ.", "A skin assessment and a session plan you approve before we begin."],
       }, d({ fs: "lg", maxw: 620 })),
       byV(ctas("احجز استشارة", "Book a consultation", ["اسأل على واتساب", "Ask on WhatsApp"]), { dental: { items: (ctas("احجز استشارة", "Book a consultation", ["ابعت صورة ابتسامتك", "Send a photo of your smile"]).props as { items: unknown }).items } }),
     ], d({ gap: 6, maxw: 1120 }, undefined, undefined, { anim: "fade-up" }))], d({ pt: 11 }, undefined, { pt: 0 })),

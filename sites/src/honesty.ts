@@ -29,6 +29,9 @@ export const FACT_KEYS = [
   "rating", "years", "treated", "cases", "reviews", "insurers", "accreditations", "payments", "instalments", "offer",
   "whatsapp", "phone", "prices", "portrait", "doctors", "doctors:2", "branches:2", "services:2", "hours", "logo", "address",
   "sold", "sold_price", "consult_price",
+  // Fix round 3: `promises:3` (three or more promises on — a promise list shows, with its heading), `equipment` (the
+  // owner's own device / technology lines, `proof.equipment`), `offer_price` (the page's offer has the owner's price).
+  "promises:3", "equipment", "offer_price",
 ] as const;
 const ALIAS: Record<string, string> = { doctor_photo: "portrait", doctors2: "doctors:2", branches2: "branches:2", installments: "instalments" };
 export const factKey = (k: string): string => k.startsWith("!") ? "!" + (ALIAS[k.slice(1)] ?? k.slice(1)) : ALIAS[k] ?? k;
@@ -70,6 +73,16 @@ export const PROMISES: PromiseDef[] = [
   { key: "kids_space", label: { ar: "مكان انتظار مريح للأطفال", en: "A child-friendly waiting area" }, v: ["pediatrics", "dental", "general", "polyclinic"] },
   { key: "vaccine_reminder", label: { ar: "تذكير بمواعيد التطعيم", en: "Vaccine reminders" }, v: ["pediatrics", "general", "polyclinic"] },
   { key: "home_plan", label: { ar: "تمارين للبيت بعد كل جلسة", en: "Home exercises after every session" }, v: ["physio"] },
+  // Fix round 3 (CRITIQUE3 P0-2): the common honest promises the library used to state without data.
+  { key: "waiting_area", label: { ar: "مكان انتظار هادي ونضيف", en: "A calm, clean waiting area" }, v: null },
+  { key: "explained", label: { ar: "كل علاج بيتشرحلك قبل ما يبدأ", en: "Every treatment is explained before it starts" }, v: null },
+  { key: "agreed_price", label: { ar: "السعر اللي اتفقنا عليه هو اللي هتدفعه", en: "The price we agree is the price you pay" }, v: null },
+  { key: "followup_whatsapp", label: { ar: "متابعة بعد العلاج على واتساب", en: "Follow-up after treatment on WhatsApp" }, v: null },
+  { key: "doctor_sees", label: { ar: "الدكتور بيكشف عليك بنفسه", en: "The doctor examines you in person" }, v: null },
+  { key: "same_day_confirm", label: { ar: "بنأكد ميعادك في نفس اليوم", en: "We confirm your booking the same day" }, v: null },
+  { key: "free_followup", label: { ar: "زيارة متابعة مجانية خلال أسبوعين لنفس الشكوى", en: "A free follow-up within two weeks for the same complaint" }, v: ["general", "polyclinic", "pediatrics"] },
+  { key: "smile_design", label: { ar: "تصميم ابتسامة رقمي توافق عليه قبل أي تحضير", en: "A digital smile design you approve before any preparation" }, v: ["dental"] },
+  { key: "one_file", label: { ar: "ملف طبي واحد بين كل التخصصات", en: "One medical file across every specialty" }, v: ["polyclinic", "general"] },
 ];
 export const PROMISE_KEYS = PROMISES.map((x) => x.key);
 /** A promise's line for the clinic's vertical. */
@@ -77,6 +90,12 @@ export const promiseLabel = (key: string, vertical: string): I18n | null => {
   const d = PROMISES.find((x) => x.key === key);
   return d ? d.by?.[vertical] ?? d.label : null;
 };
+
+/** The owner's own device / technology lines (`proof.equipment`: up to 4 i18n texts, «جهاز ليزر ديود بتبريد»). */
+export function equipmentOf(data: SiteData): I18n[] {
+  const p = isObj(data.proof) ? data.proof as Obj : {};
+  return (Array.isArray(p.equipment) ? p.equipment : []).filter((x): x is I18n => isObj(x) && !!textOf(x).trim()).slice(0, 4);
+}
 
 /** What each fact is, for the editor («بيظهر لما تضيف …») and the pre-publish list. */
 export const FACT_LABEL: Record<string, I18n> = {
@@ -104,6 +123,9 @@ export const FACT_LABEL: Record<string, I18n> = {
   "branches:2": { ar: "فرعين أو أكتر", en: "two branches or more" },
   hours: { ar: "مواعيد الفروع", en: "branch hours" },
   logo: { ar: "شعار العيادة", en: "the clinic's logo" },
+  "promises:3": { ar: "3 وعود أو أكتر في وعود العيادة (بيانات الثقة)", en: "three or more of the clinic's promises (trust data)" },
+  equipment: { ar: "أجهزة العيادة (بيانات الثقة)", en: "the clinic's equipment (trust data)" },
+  offer_price: { ar: "سعر العرض بتاعك (ده عرضي)", en: "your own offer price (this is my offer)" },
 };
 
 /** The label of any requires key (promises and negations included). */
@@ -183,6 +205,10 @@ export function siteFacts(data: SiteData, drafts: PageDraftV2[]): Set<string> {
   if (consultService(data)) f.add("consult_price");
   for (const k of Array.isArray(p.promises) ? p.promises : []) if (typeof k === "string" && PROMISE_KEYS.includes(k)) f.add("promise:" + k);
   if (Array.isArray(p.promises_custom) && p.promises_custom.some((x) => textOf(x).trim())) f.add("promise:custom");
+  const nPromises = (Array.isArray(p.promises) ? p.promises.filter((k) => typeof k === "string" && PROMISE_KEYS.includes(k)).length : 0) +
+    (Array.isArray(p.promises_custom) ? p.promises_custom.filter((x) => textOf(x).trim()).length : 0);
+  if (nPromises >= 3) f.add("promises:3");
+  if (equipmentOf(data).length) f.add("equipment");
   if ((data.branches ?? []).some((b) => Array.isArray(b.hours) && b.hours.length)) f.add("hours");
   if (data.clinic?.logo_url) f.add("logo");
   // The site's own content: consented quotes, consented before / after pairs, an owner offer with an end date.
@@ -205,13 +231,31 @@ const shownPrice = (data: SiteData, s: Svc | undefined | null) => !!data.show_pr
 export function consultService(data: SiteData): Svc | null {
   return (data.services ?? []).find((x) => shownPrice(data, x) && /كشف|استشار|consult|check-?up|visit/i.test(textOf(x.name))) ?? null;
 }
-/** The page settings `sells_service` (the owner's pick, an id) and `sells_match` (the template's keywords, a regex source). */
-export interface Sells { sells_service?: string; sells_match?: string }
+/** The page settings: `sells_service` (the owner's pick, an id), `sells_match` (the template's keywords, a regex source),
+ * `sells_vertical` (the template's own vertical: a dental landing never sells a derma check-up) and `sells_bundle` (the
+ * landing sells a bundle — exam + X-ray + cleaning — priced only by the owner's own offer price, never by one service). */
+export interface Sells { sells_service?: string; sells_match?: string; sells_vertical?: string; sells_bundle?: boolean }
+/** A service's vertical by its own words (null: no vertical words, e.g. «كشف»). */
+export const serviceVertical = (x: Svc): Vertical | null => voteOf(`${textOf(x.name)} ${textOf(x.specialty)}`);
+/** Whether a landing of vertical `land` fits a clinic of vertical `clinic`. */
+export function landingFits(land: unknown, clinic: Vertical): boolean {
+  if (typeof land !== "string" || !land) return true;
+  if (land === clinic || clinic === "polyclinic") return true;
+  if (land === "general") return clinic === "general" || clinic === "pediatrics";
+  return clinic === "general" && land === "pediatrics";
+}
+/** The services of the landing's own kind: same vertical words, or none (a plain «كشف»). */
+export function kinServices(data: SiteData, sells: unknown): Svc[] {
+  const land = isObj(sells) && typeof sells.sells_vertical === "string" ? sells.sells_vertical : null;
+  return (data.services ?? []).filter((x) => { const v = serviceVertical(x); return !land || !v || v === land || (land === "general" && v === "polyclinic"); });
+}
 /**
- * The clinic service a landing page sells (fix round 2, critique P0-1): the owner's pick, else the first service whose
- * Arabic or English name matches the template's keywords (a priced one first). Null when the clinic has none.
+ * The clinic service a landing page sells (fix round 3, CRITIQUE3 P0-3): the owner's pick, else the first service whose
+ * name matches the template's keywords AND belongs to the template's vertical, on a clinic of a fitting vertical (a
+ * priced one first). Never a fallback to «any check-up». Null → the landing uses its price-free variant and the editor
+ * asks the owner to pick the service.
  */
-export function soldService(data: SiteData, sells: unknown): Svc | null {
+export function soldService(data: SiteData, sells: unknown, vertical?: Vertical): Svc | null {
   if (!isObj(sells)) return null;
   const list = data.services ?? [];
   if (typeof sells.sells_service === "string") {
@@ -219,23 +263,36 @@ export function soldService(data: SiteData, sells: unknown): Svc | null {
     if (own) return own;
   }
   if (typeof sells.sells_match !== "string" || !sells.sells_match) return null;
+  if (!landingFits(sells.sells_vertical, vertical ?? clinicVertical(data))) return null;
   let re: RegExp;
   try {
     re = new RegExp(sells.sells_match, "i");
   } catch {
     return null;
   }
-  const hits = list.filter((x) => re.test(textOf(x.name)));
+  const hits = kinServices(data, sells).filter((x) => re.test(textOf(x.name)));
   return hits.find((x) => shownPrice(data, x)) ?? hits[0] ?? null;
 }
-/** The per-page facts of a page that sells a service. */
-export function pageFacts(data: SiteData, sells: unknown, site: Set<string>): { facts: Set<string>; sold: Svc | null } {
-  const sold = soldService(data, sells);
-  if (!sold) return { facts: site, sold: null };
+/** The owner's own offer price on a page (an offer they confirmed: a typed price, not the template's example). */
+function ownOfferPrice(n: unknown): boolean {
+  if (!isObj(n)) return false;
+  const p = isObj(n.props) ? n.props as Obj : {};
+  if (n.type === "offer" && p.example !== true && p.offer_example !== true && typeof p.price === "number" && p.price > 0) return true;
+  return (Array.isArray(n.children) ? n.children : []).some(ownOfferPrice);
+}
+/** The per-page facts of a page that sells a service. A bundle page has `sold_price` only with the owner's offer price. */
+export function pageFacts(data: SiteData, sells: unknown, site: Set<string>, sections?: unknown[], vertical?: Vertical): { facts: Set<string>; sold: Svc | null; bundle: boolean } {
+  const bundle = isObj(sells) && sells.sells_bundle === true;
+  const offer = (sections ?? []).some(ownOfferPrice);
+  const sold = soldService(data, sells, vertical);
+  if (!sold && !offer) return { facts: site, sold: null, bundle };
   const f = new Set(site);
-  f.add("sold");
-  if (shownPrice(data, sold)) f.add("sold_price");
-  return { facts: f, sold };
+  if (offer) f.add("offer_price");
+  if (sold) {
+    f.add("sold");
+    if (bundle ? offer : shownPrice(data, sold)) f.add("sold_price");
+  }
+  return { facts: f, sold, bundle };
 }
 
 // ------------------------------------------------------------------------------------------------ the pre-pass

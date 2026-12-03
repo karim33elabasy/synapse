@@ -25,11 +25,11 @@ const pedHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }
   row("7-5", [
     col([
       eyebrow("عيادة أطفال · {branch}", "Children's clinic · {branch}"),
-      sellH1(["كشف أطفال بميعاد، | {accent:بهدوء}.", "A children's visit by appointment, | {accent:calmly}."], ["كشف أطفال {accent:بهدوء}، | من {price}.", "A {accent:calm} children's visit, | from {price}."]),
+      sellH1(["كشف أطفال بميعاد، | {accent:بهدوء}.", "A children's visit by appointment, | {accent:calmly}."], ["{service} بميعاد، | {accent:بهدوء}.", "{service} by appointment, | {accent:calmly}."]),
       sellPhoto(pic("kinSYGfBSzc", { ar: "16:9", mask: "round", plate: "rings" })),
       sellOffer({ title: ["كشف أطفال", "Children's visit"], price: 400 }),
-      lead("دكتور أطفال بيكشف بهدوء ويشرحلكم كل حاجة بالراحة.",
-        "A paediatrician who examines calmly and explains everything to you.", d({ fs: "md", maxw: 560 })),
+      lead("احجزوا ميعاد، وتعالوا في وقتكم من غير ما تستنوا كتير مع طفل تعبان.",
+        "Book a time and come at it, without a long wait with a poorly child.", d({ fs: "md", maxw: 560 })),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجزوا ميعاد", "Book a visit"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
@@ -41,7 +41,7 @@ export const landingPediatrics = landing({
   description: ["لإعلانات الأهالي: الوعد والسعر (لما تأكده) فوق، واتساب أولًا، فورم قصير، أول زيارة خطوة بخطوة، كلام الأهالي.", "For parent-targeted ads: the promise and the price (once confirmed) above the fold, WhatsApp first, a short form, the first visit step by step, parents' words."],
   title: ["كشف أطفال بهدوء", "A calm children's visit"],
   sections: [pedHero, firstVisit, testimonials, doctors, faq, contact, cta],
-  page: sells("أطفال|طفل|child|paediatric|pediatric|kid"),
+  page: sells("أطفال|طفل|child|paediatric|pediatric|kid", "pediatrics"),
 });
 
 // ------------------------------------------------------------------------------------------------ physiotherapy
@@ -49,11 +49,11 @@ const phyHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }
   row("7-5", [
     col([
       eyebrow("علاج طبيعي · {branch}", "Physiotherapy · {branch}"),
-      sellH1(["ابدأ بجلسة | {accent:تقييم}.", "Start with an | {accent:assessment}."], ["جلسة {accent:تقييم} | من {price}.", "An {accent:assessment} session | from {price}."]),
-      sellPhoto(pic("oaJaBFVMUQ4", { ar: "16:9", mask: "round", plate: "rings" })),
+      sellH1(["ابدأ بجلسة | {accent:تقييم}.", "Start with an | {accent:assessment}."], ["{service}: | ابدأ {accent:بتقييم}.", "{service}: | start with an {accent:assessment}."]),
+      sellPhoto(pic("pbUWW-CBoqY", { ar: "16:9", mask: "round", plate: "rings" })),
       sellOffer({ title: ["جلسة تقييم", "Assessment session"], price: 350 }),
-      lead("أخصائي بيقيّم الألم والحركة، ويقولك عدد الجلسات والمدة قبل ما تبدأ.",
-        "A specialist assesses your pain and movement and tells you the sessions and duration before you start.", d({ fs: "md", maxw: 560 })),
+      lead("التقييم بيبص على الألم والحركة، وبعده تعرف الخطة قبل ما تبدأ.",
+        "The assessment looks at your pain and movement; then you know the plan before you start.", d({ fs: "md", maxw: 560 })),
       needs(p("الباقات الطويلة ممكن تتقسّط، اسألنا عن التفاصيل.", "Longer packages can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجز جلسة التقييم", "Book the assessment"])], d({ valign: "center" })),
@@ -65,10 +65,10 @@ export const phyProgramme = sec({ anchor: "programme", surface: "sunken" }, d({ 
       eyebrow("البرنامج", "The programme"),
       h("h2", "من أول تقييم | لحد آخر {accent:جلسة}.", "From the first assessment | to the last {accent:session}."),
       stepsOf([
-        ["التقييم: الألم، الحركة، والأشعة لو موجودة (45 دقيقة)", "Assessment: pain, movement and any scans (45 minutes)"],
-        ["الخطة: عدد الجلسات والمدة والتكلفة مكتوبين", "The plan: sessions, duration and cost in writing"],
-        ["الجلسات: علاج يدوي وتمارين وأجهزة حسب الحالة (45–60 دقيقة)", "Sessions: manual therapy, exercise and devices as needed (45–60 minutes)"],
-        ["المتابعة: إعادة تقييم كل 5 جلسات وتمارين للبيت", "Review: reassessment every 5 sessions, home exercises"],
+        ["التقييم: الألم، الحركة، والأشعة لو موجودة", "Assessment: pain, movement and any scans"],
+        ["الخطة: عدد الجلسات والمدة والتكلفة مكتوبين", "The plan: sessions, duration and cost in writing", "promise:written_plan"],
+        ["الجلسات: علاج يدوي وتمارين حسب الحالة", "Sessions: manual therapy and exercise as needed"],
+        ["المتابعة: إعادة تقييم وتمارين للبيت", "Review: reassessment and home exercises", "promise:follow_up"],
       ]),
     ], d({ gap: 5, valign: "center" })),
     col([pic("uLWW09LLG04", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" })]),
@@ -84,7 +84,7 @@ export const phyReviews = sec({ anchor: "reviews" }, d({ pad: "normal" }), [
 ]);
 export const phyFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن الجلسات", "About the sessions"), items: [
   qa(["محتاج تحويل من دكتور؟", "Do I need a referral?"], ["مش لازم. لو معاك أشعة أو تقرير هاته، ولو الحالة محتاجة دكتور عظام هنقولك.", "No. Bring any scans or reports; if you need an orthopaedic doctor we will tell you."]),
-  qa(["كام جلسة هحتاج؟", "How many sessions?"], ["ده بيتحدد في التقييم حسب الحالة، وبيتكتبلك في الخطة. مفيش رقم ثابت لكل الناس.", "It is set at the assessment for your case and written in the plan. There is no fixed number."]),
+  qa(["كام جلسة هحتاج؟", "How many sessions?"], ["ده بيتحدد في التقييم حسب الحالة. مفيش رقم ثابت لكل الناس.", "It is set at the assessment for your case. There is no fixed number."]),
   qa(["الجلسة بتوجع؟", "Do sessions hurt?"], ["ممكن تحس بشد أو تعب خفيف بعد التمارين. قول للأخصائي وهو بيظبط الشدة.", "You may feel some stretch or mild tiredness after exercise. Tell the specialist and the intensity is adjusted."]),
   qa(["ألبس إيه؟", "What should I wear?"], ["هدوم مريحة تسمح بالحركة، وكوتشي.", "Comfortable clothes you can move in, and trainers."]),
 ] })])])]);
@@ -95,7 +95,7 @@ export const landingPhysio = landing({
   description: ["لإعلانات العلاج الطبيعي: جلسة التقييم فوق، واتساب أولًا، فورم قصير، البرنامج خطوة بخطوة، الأخصائي، آراء.", "For physiotherapy ads: the assessment above the fold, WhatsApp first, a short form, the programme, the specialist, reviews."],
   title: ["جلسة تقييم علاج طبيعي", "Physiotherapy assessment"],
   sections: [phyHero, phyProgramme, phyReviews, doctorsSpotlight, phyFaq, contact, cta],
-  page: sells("تقييم|علاج طبيعي|طبيعي|physio|assessment|rehab"),
+  page: sells("تقييم|علاج طبيعي|طبيعي|physio|assessment|rehab", "physio"),
 });
 
 export const LANDINGS = [landingPediatrics, landingPhysio];

@@ -387,7 +387,7 @@ function SoldService({ ps, set }: { ps: PageSettings; set: (k: keyof PageSetting
   const data = s.bundle!.data;
   const def = s.bundle!.site.default_lang;
   const sold = soldService(data, ps);
-  const auto = soldService(data, { sells_match: ps.sells_match });
+  const auto = soldService(data, { sells_match: ps.sells_match, sells_vertical: ps.sells_vertical });
   const showPrices = data.show_prices !== false;
   const price = (v: { price?: number | null }) => (showPrices && v.price ? ` — ${v.price.toLocaleString("en")} ${ar ? "ج.م" : "EGP"}` : "");
   return (
@@ -398,8 +398,10 @@ function SoldService({ ps, set }: { ps: PageSettings; set: (k: keyof PageSetting
           {(data.services ?? []).map((v) => <option key={v.id} value={v.id}>{i18nText(v.name, s.lang, def) + price(v)}</option>)}
         </select>
       </Row>
-      <p className="ed-hint small">{!sold
-        ? (ar ? "من غير خدمة، الصفحة مش هتذكر سعر — العنوان بيتكتب من غير أرقام." : "Without a service the page states no price — the headline has no numbers.")
+      <p className="ed-hint small">{ps.sells_bundle
+        ? (ar ? "الصفحة دي باقة: سعرها هو سعر العرض اللي تكتبه أنت («ده عرضي»). من غيره الصفحة بتعرض اللي في الباقة من غير رقم." : "This page is a bundle: its price is the offer price you type («This is my offer»). Without it the page lists what is included, with no number.")
+        : !sold
+        ? (ar ? "اختار الخدمة اللي الصفحة بتبيعها: من غيرها الصفحة مش هتذكر سعر، والعنوان بيتكتب من غير اسم خدمة." : "Pick the service this page sells: without it the page states no price and the headline names no service.")
         : sold.price && showPrices
         ? (ar ? `أول الصفحة هيقول «يبدأ من ${sold.price.toLocaleString("en")} ج.م». أرقام العرض (السعر قبل، لحد إمتى، التقسيط) بتظهر بس لما تكتبها.` : `The top of the page says «from ${sold.price.toLocaleString("en")} EGP». Offer numbers show only once you type them.`)
         : (ar ? "الخدمة دي مالهاش سعر ظاهر — الصفحة هتتكلم من غير سعر. ضيف السعر في الخدمات لو عايزه يظهر." : "This service has no shown price — the page will not state one. Add a price in services to show it.")}</p>

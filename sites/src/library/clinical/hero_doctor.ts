@@ -17,14 +17,14 @@ export const heroDoctor: Design = {
       col([
         eyebrow("عيادة استشاري · {branch}", "A consultant's clinic · {branch}"),
         h("h1", "كشف واحد، {accent:وخطة واضحة} | تمشي بيها.", "One visit, {accent:a clear plan} | you leave with."),
-        lead("الاستشاري بيكشف بنفسه، بيشرحلك التشخيص بهدوء، وتعرف الخطة والتكلفة كاملة قبل أي خطوة.",
-          "The consultant sees you in person, explains the diagnosis calmly, and you know the full plan and cost before any step."),
+        lead("احجز مع الاستشاري، واسأله عن التشخيص والخطة والتكلفة قبل أي خطوة.",
+          "Book with the consultant and ask about the diagnosis, plan and cost before any step."),
         ctas("احجز مع {doctor}", "Book with {doctor}"),
         proof(["services", "specialties", "branches"]),
       ], d({ valign: "center", gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([
         el("doctor", { button: false }),
-        el("callout", { label: T("أقرب ميعاد", "Next free slot"), value: T("بنأكده معاك في نفس اليوم", "Confirmed the same day"), dot: true }, cls(["overlap-top"])),
+        el("callout", { label: T("أقرب ميعاد", "Next free slot"), value: T("الاستقبال بيأكده معاك", "Reception confirms it with you"), dot: true }, cls(["overlap-top"])),
       ], d({ maxw: 420 })),
     ], d({ gap: 11, valign: "center" }, undefined, { gap: 8 })),
   ]),

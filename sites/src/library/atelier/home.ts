@@ -28,7 +28,7 @@ const base = themeTemplate({
     ],
   },
   sections: [hero, services, doctors, contentSteps, offerCard, trustReviews, faqSplit, contactVisit, ctaBand],
-  footer: ["عيادة بمواعيد مسبقة: خطة مكتوبة وسعر واضح قبل أي خطوة.", "By appointment: a written plan and a clear price before any step."],
+  footer: ["عيادة بمواعيد مسبقة.", "A clinic by appointment."],
   footerOpts: { links: [{ label: T("الأسعار", "Prices"), link: "/services" }, { label: T("تواصل", "Contact"), link: "/contact" }] },
 });
 

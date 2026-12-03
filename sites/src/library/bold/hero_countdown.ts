@@ -2,7 +2,7 @@
 // to the clinic's own end date (no date, no countdown: an honest offer never fakes urgency), the CTA pair is
 // WhatsApp-first, the photo (or a stripe plate) at the end. Price and date are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
-import { T, btn, col, d, el, ex, eyebrow, h, hint, row, sec } from "../dsl.ts";
+import { T, btn, col, d, el, ex, eyebrow, h, hint, row, sec, orIf } from "../dsl.ts";
 import { fine, photo } from "./_kit.ts";
 
 export const heroCountdown: Design = {
@@ -17,9 +17,9 @@ export const heroCountdown: Design = {
     row("7-5", [
       col([
         eyebrow("ليزر إزالة الشعر", "Laser hair removal"),
-        h("h1", "ليزر لمنطقة صغيرة، | {accent:بسعر واضح}.", "Laser for a small area, | {accent:one clear price}."),
+        orIf(h("h1", "ليزر لمنطقة صغيرة، | {accent:بخطوة صغيرة}.", "Laser for a small area, | {accent:a small first step}."), "prices", ["ليزر لمنطقة صغيرة، | {accent:بسعر واضح}.", "Laser for a small area, | {accent:one clear price}."]),
         ex(el("offer", { variant: "band", title: T("3 جلسات لمنطقة صغيرة", "3 sessions, one small area"), price: 900, old_price: 1500, until: "2027-01-31", note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
-        el("text", { text: T("لمنطقة صغيرة: تحت الدراع، الشنب أو الدقن. جهاز ديود، والجلسة مع أخصائية.", "One small area: underarms, upper lip or chin. Diode laser, with a specialist.") }, d({ fs: "lg", maxw: 560 })),
+        el("text", { text: T("لمنطقة صغيرة: تحت الدراع، الشنب أو الدقن.", "For a small area: underarms, upper lip or chin.") }, d({ fs: "lg", maxw: 560 })),
         ex(el("countdown", { until: "2027-01-31T23:59", label: T("العرض بيخلص بعد", "The offer ends in"), ended: T("العرض خلص — اسألنا على العروض الجديدة", "This offer has ended — ask us about the next one") })),
         el("buttons", { items: [btn("احجز جلستك", "Book your session", "@book", "primary"), btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "outline")], fallback: true }),
         hint("اكتب سعر عرضك وتاريخ انتهائه في كارت العرض والعدّاد، أو امسحهم.", "Type your offer's price and end date in the offer card and the countdown, or delete them."),

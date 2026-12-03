@@ -13,7 +13,7 @@ export const doctorsSpotlight: Design = {
   vertical: null,
   section: sec({ anchor: "doctor", menu: T("الدكتور", "The doctor") }, d({ pad: "normal" }), [
     splitHead(["الطبيب المسؤول", "Lead doctor"], ["مين {accent:هيتابع} حالتك.", "Who {accent:follows} your case."],
-      ["الدكتور بيشوفك بنفسه من أول كشف، وبيتابع معاك لحد آخر زيارة.", "The doctor sees you from the first visit and follows up until the last one."]),
+      ["اعرف دكتورك قبل ما تحجز: تخصصه ومؤهلاته ومواعيده.", "Know your doctor before you book: specialty, qualifications and hours."]),
     row("1", [col([el("doctors", {
       variant: "spotlight",
       button: true,

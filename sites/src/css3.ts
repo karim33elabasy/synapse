@@ -548,14 +548,21 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 /* Fix round 2 (P0-1): the landing hero's price block — «يبدأ من X ج.م», the owner's offer lines, two actions. */
 .of-hero{display:grid;gap:1rem;margin-top:1.25rem}
 .of-money{position:relative;display:grid;gap:.35rem;padding:1rem 1.15rem;border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);max-width:34rem}
-.of-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .55rem;margin:0}
-.of-big .from{font-size:var(--fs-small);color:var(--muted)}
-.of-big b{font:var(--fw-num) clamp(2.2rem,8vw,3.4rem)/1 var(--f-num);color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
-.of-big .cur{font-weight:600;color:var(--ink-2)}
-.of-big s{color:var(--price-old);font-size:var(--fs-lead);margin-inline-start:.35rem}
+.of-big{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .6rem;margin:0}
+.of-big .from{font-size:var(--fs-small);color:var(--muted);flex-basis:100%}
+.of-hero .amt{display:inline-flex;align-items:baseline;white-space:nowrap;unicode-bidi:isolate}
+.of-big .amt b{font:var(--fw-num) clamp(2.2rem,8vw,3.4rem)/1 var(--f-num);color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.of-hero .amt .cur{font-weight:600;color:var(--ink-2);font-size:1.05rem}
+.of-big s{color:var(--price-old);font-size:var(--fs-lead)}
 .of-svc{margin:0;color:var(--ink-2);font-weight:600}
-.of-ask{margin:0;color:var(--ink-2)}
-.of-ask b{color:var(--ink);font-family:var(--f-num)}
+.of-money.ask{gap:.6rem;border-style:solid;border-inline-start:3px solid var(--brand);border-radius:var(--r-sm)}
+.of-ask{margin:0;display:grid;gap:.3rem}
+.of-ask .k{font-size:var(--fs-small);color:var(--muted);letter-spacing:.01em}
+.of-ask .v{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;font-family:var(--f-head);color:var(--ink)}
+.of-ask .nm{font-weight:600;font-size:1.05rem}
+.of-ask .amt b{font:var(--fw-num) 1.6rem/1 var(--f-num);color:var(--ink)}
+.of-inc{margin:0;display:flex;gap:.5rem;align-items:flex-start;color:var(--ink-2)}
+.of-inc .ic{flex:none;margin-top:.2rem;color:var(--brand-text)}
 .of-hero .of-inst,.of-hero .of-until{margin:0}
 .of-hero .actions{display:flex;flex-wrap:wrap;gap:.6rem}
 .of-hero .actions .btn{flex:1 1 12rem}

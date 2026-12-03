@@ -8,6 +8,7 @@ import type { I18n } from "../types.ts";
 import type { Node, Style, StyleProps } from "../catalog.ts";
 import type { Stock } from "../stock.ts";
 import { PHOTO_ALT, PHOTOS } from "./photos.ts";
+import { PROMISES } from "../honesty.ts";
 
 export const T = (ar: string, en: string): I18n => ({ ar, en });
 export type Item = Omit<Node, "id">;
@@ -48,8 +49,34 @@ export const eyebrow = (ar: string, en: string, num?: number) => el("eyebrow", {
 export const h = (level: "h1" | "h2" | "h3", ar: string, en: string, style?: Style) => el("heading", { text: T(ar, en), level }, style);
 export const p = (ar: string, en: string, style?: Style) => el("text", { text: T(ar, en) }, style);
 export const lead = (ar: string, en: string, style?: Style) => p(ar, en, style ?? d({ fs: "lg", maxw: 620 }));
-export const check = (items: [string, string][], two = false) =>
-  el("list", { icon: "check-circle", items: items.map(([a, e]) => ({ text: T(a, e) })) }, two ? cls(["cols-2"]) : undefined);
+/** Fix round 3 (CRITIQUE3 P0-2): an item's explicit binding — `"ex"` (the template's example, editor-only until the
+ * owner confirms it) or the fact / promise key(s) it needs (`"promise:sterile"`, `["whatsapp", "promise:follow_up"]`). */
+export type Bind = "ex" | string | string[];
+export const bindItem = <X extends Record<string, unknown>>(o: X, b?: Bind): X => (b === undefined ? o : b === "ex" ? { ...o, example: true } : { ...o, requires: b });
+export const check = (items: ([string, string] | [string, string, Bind])[], two = false) =>
+  el("list", { icon: "check-circle", items: items.map(([a, e, b]) => bindItem({ text: T(a, e) }, b)) }, two ? cls(["cols-2"]) : undefined);
+
+/**
+ * Fix round 3 (CRITIQUE3 P0-2): a list of the clinic's promises («وعود العيادة»). Each line is the catalogue's own label
+ * for the clinic's vertical and renders only while the owner has that promise switched on; the clinic's other
+ * switched-on promises and its own lines join it. With fewer than three live lines the list does not render at all
+ * (no lonely item under a big heading) — pair its heading with `promiseHead`.
+ */
+export function promised(keys: string[], o: { icon?: string; cls?: Style["cls"] } = {}): Item {
+  const items = keys.map((k) => {
+    const d = PROMISES.find((x) => x.key === k);
+    if (!d) throw new Error("unknown promise " + k);
+    const v = d.by ? Object.fromEntries(Object.entries(d.by).map(([vk, t]) => [vk, { ...t }])) : undefined;
+    return { text: { ...d.label, ...(v ? { v } : {}) }, requires: "promise:" + k };
+  });
+  return el("list", { icon: o.icon ?? "seal-check", items, promises: true, limit: Math.max(3, Math.min(8, keys.length + 2)) }, o.cls ? { cls: o.cls } : undefined);
+}
+/** The owner's own device / technology lines (`proof.equipment`): nothing until they type them. */
+export const equipment = (): Item => el("list", { icon: "check-circle", equipment: true, items: [], requires: "equipment" });
+/** A heading over a promise list: the claim (`promise`) only while the clinic has three promises on, else `neutral`. */
+export function promiseHead(level: "h2" | "h3", neutral: [string, string], promise: [string, string]): Item {
+  return el("heading", { level, text: T(neutral[0], neutral[1]), by_fact: { "promises:3": { text: T(promise[0], promise[1]) } } });
+}
 
 // ------------------------------------------------------------------------------------------------ actions
 export const btn = (ar: string, en: string, link: string, variant = "primary", size = "lg") => ({ label: T(ar, en), link, variant, size });
@@ -89,15 +116,15 @@ export const atDoctor = (x: Item): Item => ({ ...x, props: { ...(x.props ?? {}),
  * Arabic and English: a number, a bold title, a muted line and an optional duration. A pair without a separator is a
  * title only.
  */
-export function stepsOf(items: [string, string][], layout: "vertical" | "horizontal" = "vertical", style?: Style): Item {
+export function stepsOf(items: ([string, string] | [string, string, Bind])[], layout: "vertical" | "horizontal" = "vertical", style?: Style): Item {
   const part = (s: string) => {
     const m = s.match(/^(.{1,70}?)(?:[:：]\s*| — )(.*?)(?:\s*\(([^()]{1,30})\))?$/);
     if (!m) return { t: s.trim(), x: "", d: "" };
     return { t: m[1].trim(), x: m[2].trim(), d: (m[3] ?? "").trim() };
   };
-  return el("steps", { layout, items: items.map(([a, e]) => {
+  return el("steps", { layout, items: items.map(([a, e, b]) => {
     const A = part(a), E = part(e);
-    return { title: T(A.t, E.t), ...(A.x ? { text: T(A.x, E.x || A.x) } : {}), ...(A.d ? { time: T(A.d, E.d || A.d) } : {}) };
+    return bindItem({ title: T(A.t, E.t), ...(A.x ? { text: T(A.x, E.x || A.x) } : {}), ...(A.d ? { time: T(A.d, E.d || A.d) } : {}) }, b);
   }) }, style);
 }
 
@@ -139,6 +166,9 @@ export const ex = (n: Item): Item => withProps(n, { example: true });
 export const hint = (ar: string, en: string): Item => el("text", { text: T(ar, en), hint: true });
 /** Renders only when the clinic's data has every key (honesty.ts FACT_KEYS: rating, payments, instalments, portrait…). */
 export const needs = (n: Item, keys: string | string[]): Item => withProps(n, { requires: keys });
+/** Fix round 3 (P0-2): `n` reads `alt` (the claim) only while the clinic has `fact` (a promise or a data fact). */
+export const orIf = (n: Item, fact: string, alt: [string, string]): Item =>
+  withProps(n, { by_fact: { ...((n.props as Record<string, unknown>)?.by_fact as object ?? {}), [fact]: { text: T(alt[0], alt[1]) } } });
 /** Renders only for these clinic verticals («!dental» = every vertical but dental). */
 export const forVertical = (n: Item, verticals: string[]): Item => withProps(n, { vertical: verticals });
 /** Prop overrides per clinic vertical (`other` = any vertical not listed): `byVertical(h(…), { derma: { text: T(…) } })`. */

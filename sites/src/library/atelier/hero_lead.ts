@@ -18,12 +18,12 @@ export const heroLead: Design = {
     row("7-5", [
       col([
         eyebrow("جلدية وتجميل · {branch}", "Dermatology · {branch}"),
-        sellH1(["بشرة أهدى، | بخطة {accent:على مقاسك}.", "Calmer skin, | a plan {accent:made for you}."], ["جلسات {accent:البشرة} | من {price}.", "Skin {accent:sessions} | from {price}."]),
+        sellH1(["بشرة أهدى، | بخطة {accent:على مقاسك}.", "Calmer skin, | a plan {accent:made for you}."], ["{service}، | بخطة {accent:على مقاسك}.", "{service}, | a plan {accent:made for you}."]),
         sellPhoto(pic("tsf9tVO8-Nw", { ar: "16:9", mask: "round" })),
         sellOffer({ title: ["جلسة تنظيف بشرة عميق", "A deep facial cleansing session"], price: 650 }),
         needs(p("الباقات ممكن تتقسّط، اسألنا عن التفاصيل.", "Packages can be paid in instalments; ask us for details.", d({ fs: "sm", color: "muted" })), "instalments"),
         el("list", { icon: "check", items: [
-          { text: T("كشف بالجهاز قبل أي جلسة، علشان نختار اللي يناسب بشرتك", "A device skin check before any session, to choose what suits your skin") },
+          { text: T("كشف للبشرة قبل أي جلسة، علشان نختار اللي يناسبها", "A skin check before any session, to choose what suits it") },
           { text: T("السعر بيتقال قبل ما تبدأ، ومفيش إضافات من غير ما تعرف", "The price is said before you start, with no surprise extras"), requires: "promise:price_before" },
         ] }, { cls: ["hairline-list"], desktop: { maxw: 560 } }),
         proof(["doctors", "services", "branches"]),
@@ -31,7 +31,7 @@ export const heroLead: Design = {
       col([el("form", {
         variant: "short_lead",
         title: T("اعرف سعر جلستك", "Get your price"),
-        intro: T("3 خانات بس، وهنكلمك في نفس اليوم في مواعيد العيادة.", "Three fields; we call you the same day during clinic hours."),
+        intro: T("3 خانات بس، وهنكلمك في مواعيد العيادة.", "Three fields; we call you during clinic hours."),
         button: T("ابعت الطلب", "Send"),
       })], d({ valign: "center" })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),

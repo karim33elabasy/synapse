@@ -17,7 +17,7 @@ export const services: Design = {
       col([
         eyebrow("الخدمات", "Services", 1),
         vh("h2", ["كل اللي محتاجه، تحت سقف واحد.", "Everything you need, under one roof."], { dental: ["كل اللي ابتسامتك محتاجاه، تحت سقف واحد.", "Everything your smile needs, under one roof."], derma: ["كل اللي بشرتك محتاجاه، تحت سقف واحد.", "Everything your skin needs, under one roof."] }),
-        p("كل خدمة ليها سعر بداية معلن، وخطة مكتوبة بتاخدها معاك قبل أي خطوة.", "Every service has a published starting price and a written plan you take home before any step."),
+        p("الخدمات وأسعار البداية اللي العيادة نشرتها، والسعر النهائي بعد الكشف.", "The services and the starting prices the clinic publishes; the final price after the check-up."),
         vphoto(photo("uaD-0u_DwQw", { ar: "3:2", mask: "round" }), { dental: "EyOml1yugrM", derma: "hCNMZ0F9XtE" }),
       ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
       col([el("services", { variant: "list_ruled", limit: 6, installments: T("تقسيط", "Instalments") })]),

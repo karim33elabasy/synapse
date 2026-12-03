@@ -17,8 +17,8 @@ export const servicesList: Design = {
       col([
         eyebrow("قائمة الأسعار", "Price list"),
         h("h2", "اعرف السعر {accent:قبل} ما تحجز.", "Know the price {accent:before} you book."),
-        p("الأسعار دي بداية كل خدمة. السعر النهائي بيتحدد بعد الكشف، وبيتكتبلك قبل أي خطوة.",
-          "These are starting prices. The final price is set after the check-up and written down for you before any step."),
+        p("الأسعار دي بداية كل خدمة. السعر النهائي بيتحدد بعد الكشف، قبل أي خطوة.",
+          "These are starting prices. The final price is set after the check-up, before any step."),
         el("button", { label: T("اسأل عن سعر خدمة", "Ask about a price"), link: "@whatsapp", variant: "outline", size: "md", fallback: true }),
       ], d({ gap: 5 }, undefined, undefined, { cls: ["sticky-intro"] })),
       // Fix round 2: Clinical's signature «ledger» — the price list as a ruled ledger (heavy rules, numbered column, faint

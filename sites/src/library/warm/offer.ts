@@ -19,7 +19,7 @@ export const offer: Design = {
   tags: ["عرض", "باقة", "متابعة", "عائلي", "offer", "package", "follow-up", "family"],
   vertical: null,
   section: sec({ anchor: "offer", menu: T("الباقات", "Packages") }, d({ pad: "normal" }), [
-    stackHead(["باقة", "Package"], ["متابعة منتظمة | {accent:بسعر} واحد.", "Regular check-ups | at {accent:one} price."],
+    stackHead(["باقة", "Package"], ["زيارات منتظمة | {accent:بسعر} واحد.", "Regular visits | at {accent:one} price."],
       ["الزيارات في مواعيدها، والدكتور متاح لأسئلتكم بين الزيارات.", "Visits on schedule, and the doctor there for your questions in between."]),
     row("1", [col([ex(byV(el("offer", {
       ...pack(["كشف شامل للعيلة", "A family check-up"], ["كشف لكل فرد، قياس الضغط والسكر والوزن، ومراجعة الأدوية مع الدكتور.", "A visit for each member, blood pressure, sugar and weight, and a medicines review with the doctor."], 1200, 1500),

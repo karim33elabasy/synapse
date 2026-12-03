@@ -21,8 +21,8 @@ export const heroPhysio: Design = {
     row("7-5", [
       col([pic("pSPsXo2rplI", { ar: "3:2", mask: "round", phoneAr: "4:3", plate: "rings" })]),
       col([
-        lead("جلسة تقييم أولى مع أخصائي، وبعدها برنامج تمارين مكتوب بعدد الجلسات والمدة، بيتعدل مع تحسّنك.",
-          "A first assessment with a specialist, then a written exercise programme with the number of sessions and duration, adjusted as you improve."),
+        lead("جلسة تقييم أولى، وبعدها برنامج تمارين بعدد الجلسات والمدة، بيتعدل مع تحسّنك.",
+          "A first assessment, then an exercise programme with the number of sessions and duration, adjusted as you improve."),
         el("list", { icon: "check-circle", items: [
           { text: T("آلام الظهر والرقبة", "Back and neck pain") }, { text: T("خشونة وإصابات الركبة", "Knee wear and injuries") },
           { text: T("التأهيل بعد العمليات والكسور", "Rehab after surgery and fractures") }, { text: T("إصابات الملاعب", "Sports injuries") },

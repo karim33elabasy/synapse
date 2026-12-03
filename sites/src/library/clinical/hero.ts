@@ -18,8 +18,8 @@ export const hero: Design = {
         h("h1", "احجز دكتورك المناسب | {accent:في دقيقة}.", "Book the right doctor | {accent:in a minute}."),
         lead("اختار الخدمة والفرع والمعاد اللي يناسبك، وهنأكد معاك بمكالمة أو رسالة واتساب.",
           "Choose the service, branch and time that suit you; we confirm by a call or a WhatsApp message."),
-        check([["أسعار معلنة قبل الحجز", "Prices shown before you book"], ["تأكيد بمكالمة أو واتساب", "Confirmed by a call or WhatsApp"],
-          ["خطة وسعر مكتوبين قبل البدء", "A written plan and price first"], ["مواعيد الفروع واضحة", "Clear hours at every branch"]], true),
+        check([["أسعار معلنة قبل الحجز", "Prices shown before you book", "prices"], ["تأكيد بمكالمة أو واتساب", "Confirmed by a call or WhatsApp"],
+          ["خطة وسعر مكتوبين قبل البدء", "A written plan and price first", "promise:written_plan"], ["مواعيد الفروع واضحة", "Clear hours at every branch", "hours"]], true),
       // The text stands level with the card's title (P1-27): the full card is taller than the first screen, so a
       // centred column left the top half of the hero empty at 1440.
       ], d({ valign: "start", gap: 6, pt: 4 }, { pt: 0 }, { pt: 0 }, { anim: "fade-up" })),

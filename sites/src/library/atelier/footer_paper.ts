@@ -11,5 +11,5 @@ export const footerPaper: Design = {
   name: T("فوتر على ورق فاتح", "Footer on light paper"),
   tags: ["فوتر", "مواعيد", "فروع", "footer", "hours", "branches"],
   vertical: null,
-  section: footer("عيادة بمواعيد مسبقة: خطة مكتوبة وسعر واضح قبل أي خطوة.", "By appointment: a written plan and a clear price before any step.", { variant: "sunken" }),
+  section: footer("عيادة بمواعيد مسبقة.", "A clinic by appointment.", { variant: "sunken" }),
 };

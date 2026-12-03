@@ -66,7 +66,7 @@ export { FAMILIES as FONT_FAMILIES } from "./themes/fonts.ts";
 export { isStock, STOCK_HOST, stockError, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
 export { confirmExample, examplesIn, settleExamples } from "./examples.ts";
 export { clinicVertical, FACT_LABEL, PROMISES, promiseLabel, siteFacts, soldService, VERTICALS } from "./honesty.ts";
-export { claimLint, claimsToFix } from "./claims.ts";
+export { claimLint, claimsToFix, draftClaims } from "./claims.ts";
 export type { Vertical } from "./honesty.ts";
 export type { ExampleKind, ExampleValue } from "./examples.ts";
 export type { Stock } from "./stock.ts";

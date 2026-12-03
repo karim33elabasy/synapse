@@ -20,6 +20,6 @@ export const pediatrics = siteTemplate({
     "For children's clinics: a warm photo of care, the first visit step by step, the price board, the doctors and parents' questions."],
   home: [heroPediatric, services, firstVisit, testimonials, doctors, offer, statsTrust, bookingSec(undefined, "sunken"), faqRuled, contact, cta],
   pages: [],
-  footer: ["عيادة أطفال بمواعيد مسبقة، وقت كافي، ومتابعة على واتساب.", "A children's clinic by appointment, with time and WhatsApp follow-up."],
+  footer: ["عيادة أطفال بمواعيد مسبقة.", "A children's clinic by appointment."],
   header: { whatsapp: true, cta: { ar: "احجز كشف", en: "Book a visit" } },
 });

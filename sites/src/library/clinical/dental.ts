@@ -19,6 +19,6 @@ export const dental = siteTemplate({
     "For a consultant-led dental practice: the doctor first, a price list, consented before/after, booking, branches."],
   home: [heroDoctor, servicesList, doctors, beforeAfter, bookingSec(undefined, "sunken"), testimonials, faq, contact, cta],
   pages: [],
-  footer: ["عيادة أسنان بمواعيد مسبقة وخطة علاج مكتوبة قبل أي خطوة.", "A dental practice by appointment, with a written plan before any step."],
+  footer: ["عيادة أسنان بمواعيد مسبقة.", "A dental clinic by appointment."],
   header: { util: true, whatsapp: true },
 });

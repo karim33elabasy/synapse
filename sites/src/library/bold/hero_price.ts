@@ -3,7 +3,7 @@
 // the photo and what is included after the fold. Desktop: 7/5, the photo square at the end with the inclusions under it.
 // Price, old price and date are EXAMPLES the clinic replaces (the note says so until it does).
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, row, sec, T, orIf } from "../dsl.ts";
 import { EXAMPLE_NOTE, photo } from "./_kit.ts";
 
 export const heroPrice: Design = {
@@ -18,7 +18,7 @@ export const heroPrice: Design = {
     row("7-5", [
       col([
         eyebrow("تبييض الأسنان", "Teeth whitening"),
-        h("h1", "تبييض الأسنان بالليزر | {accent:بسعر واضح}.", "Laser teeth whitening, | {accent:one clear price}."),
+        orIf(h("h1", "تبييض الأسنان | {accent:بعد كشف}.", "Teeth whitening, | {accent:after a check-up}."), "prices", ["تبييض الأسنان بالليزر | {accent:بسعر واضح}.", "Laser teeth whitening, | {accent:one clear price}."]),
         el("offer", {
           title: T("جلسة تبييض وتنظيف وتلميع", "Whitening session and scaling and polishing"),
           price: 1800, old_price: 2500,

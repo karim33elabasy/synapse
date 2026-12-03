@@ -8,9 +8,9 @@ import { button } from "./hero.ts";
 import { CONSENTS, DEFAULT_CONSENT, pick } from "../i18n.ts";
 import { escAttr, escHtml, jsonAttr } from "../escape.ts";
 
-function options(c: Ctx, rows: { id: string; html: string }[]): string {
+function options(c: Ctx, rows: { id: string; html: string }[], sel?: string): string {
   return `<option value="">${escHtml(c.ui.any)}</option>` +
-    rows.filter((r) => r.html).map((r) => `<option value="${escAttr(r.id)}">${r.html}</option>`).join("");
+    rows.filter((r) => r.html).map((r) => `<option value="${escAttr(r.id)}"${r.id === sel ? " selected" : ""}>${r.html}</option>`).join("");
 }
 
 export function form(s: Section, c: Ctx, anchor: string): string | null {
@@ -38,8 +38,12 @@ export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: b
     fields.push(field("doctor", c.ui.doctor, `<select id="${id("doctor")}" name="doctor_id">${options(c, rows)}</select>`, false, true));
   }
   if (s.content.ask_service === true && c.data.services.length) {
-    const rows = c.data.services.map((v) => ({ id: v.id, html: dataHtml(c, v.name) }));
-    fields.push(field("service", c.ui.service, `<select id="${id("service")}" name="item_id">${options(c, rows)}</select>`, false, true));
+    // Fix round 3 (CRITIQUE3 #7): on a landing that sells a service the form opens on it, and lists only that
+    // service's kind (`sellKin`: the same vertical words or none) — never kids' services under an internal-medicine ad.
+    const pg = c.page as unknown as { sold?: { id: string } | null; sellKin?: string[] | null };
+    const kin = pg.sold && Array.isArray(pg.sellKin) ? new Set(pg.sellKin) : null;
+    const rows = c.data.services.filter((v) => !kin || kin.has(v.id)).map((v) => ({ id: v.id, html: dataHtml(c, v.name) }));
+    fields.push(field("service", c.ui.service, `<select id="${id("service")}" name="item_id">${options(c, rows, pg.sold?.id)}</select>`, false, true));
   }
   if (s.content.ask_day === true) {
     fields.push(field("day", c.ui.day, `<input id="${id("day")}" name="day" type="date">`, false, true));

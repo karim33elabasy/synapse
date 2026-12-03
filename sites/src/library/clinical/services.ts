@@ -12,8 +12,8 @@ export const services: Design = {
   tags: ["خدمات", "أسعار", "بنتو", "services", "prices", "bento"],
   vertical: null,
   section: sec({ anchor: "services", menu: T("الخدمات والأسعار", "Services & prices") }, d({ pad: "normal" }), [
-    splitHead(["الخدمات والأسعار", "Services & prices"], ["كل خدمة بسعرها، {accent:من غير مفاجآت}.", "Every service with its price, {accent:no surprises}."],
-      ["الأسعار تبدأ من المذكور وبتتحدد نهائيًا بعد الكشف. كل الخطط بتتكتب وتتسلّملك.", "Prices start from what is shown and are final after the check-up. Every plan is written and handed to you."]),
+    splitHead(["الخدمات والأسعار", "Services & prices"], ["خدماتنا، {accent:واحدة واحدة}.", "Our services, {accent:one by one}."],
+      ["الأسعار تبدأ من المذكور وبتتحدد نهائيًا بعد الكشف.", "Prices start from what is shown and are final after the check-up."]),
     row("1", [col([el("services", { variant: "bento", icons: false })])]),
   ]),
 };

@@ -20,8 +20,8 @@ export const heroPortrait: Design = {
       col([
         byV(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), { dental: { text: T("تجميل الأسنان · {branch}", "Aesthetic dentistry · {branch}") } }),
         h("h1", "تفاصيل صغيرة، | **فرق {accent:كبير}.**", "Small details, | **a {accent:big} difference.**"),
-        vp(["كل خطة بتتعمل على مقاسك، وبتتشرحلك وتتكتب قبل أي خطوة.", "Every plan is made for you, explained and written before any step."], {
-          dental: ["كل ابتسامة بتتصمم على مقاس الوش والشفايف، وبتشوفها على الشاشة قبل أي خطوة.", "Every smile is designed for the face and lips, and you see it on screen before any step."],
+        vp(["الخطة بتتعمل على مقاسك، وتعرفها قبل أي خطوة.", "Your plan is made for you, and you know it before any step."], {
+          dental: ["الابتسامة بتتخطط على مقاس الوش والشفايف، وتعرف الخطة قبل أي خطوة.", "A smile planned for the face and lips; you know the plan before any step."],
         }, d({ fs: "lg" })),
         ctas("احجز استشارة", "Book a consultation", ["كلّمنا واتساب", "WhatsApp us"]),
         proof(["doctors", "services", "branches"]),
