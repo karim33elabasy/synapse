@@ -30,7 +30,7 @@ export const about = sitePage("about", ["عن العيادة", "About"], ["إز�
   contentQuote, doctorsLetter, trustLedger, contentSteps, trustReviews, ctaBand,
 ]);
 
-export const servicesPage = sitePage("services", ["الخدمات والأسعار", "Services and prices"], ["أسعار البداية لكل خدمة، والتقسيط، وخطوات العلاج.", "Starting prices, instalments and the treatment steps."], [
+export const servicesPage = sitePage("services", ["الخدمات والأسعار", "Services and prices"], ["أسعار البداية لكل خدمة وخطوات العلاج.", "Starting prices and the treatment steps."], [
   pageHead("services-top", ["الخدمات والأسعار", "Services and prices"], ["اعرف {accent:السعر} قبل ما تحجز.", "Know the {accent:price} before you book."],
     ["كل خدمة بسعر بدايتها. السعر النهائي بيتحدد بعد الكشف، وبتعرفه مكتوب قبل أي خطوة.", "Every treatment with its starting price. The final price is set after the exam, in writing, before any step."]),
   servicesIndex, offerCard, contentSteps, faqSplit, ctaBand,

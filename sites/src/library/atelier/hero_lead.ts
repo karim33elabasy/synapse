@@ -2,7 +2,7 @@
 // facts and the clinic's proof row; at the end the three-field request card (name, phone, treatment) with WhatsApp as
 // the alternative under it. Phone: the H1 and the form both inside the first two screens.
 import type { Design } from "../types.ts";
-import { p, col, d, el, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
+import { T, col, d, el, eyebrow, h, lead, needs, p, proof, row, sec } from "../dsl.ts";
 
 export const heroLead: Design = {
   key: "atelier_hero_lead",
@@ -19,7 +19,7 @@ export const heroLead: Design = {
         h("h1", "بشرة أهدى، | بسعر {accent:واضح} من الأول.", "Calmer skin, | a {accent:clear} price up front."),
         lead("سيب رقمك ونوع الجلسة، وهنكلمك نقولك السعر والمدة وعدد الجلسات المتوقع قبل ما تيجي.",
           "Leave your number and the treatment; we call you with the price, the length and the likely number of sessions before you come."),
-        p("الجلسة من 650 ج.م · باقات بالتقسيط على 6 شهور · الأسعار مثال، والنهائي بعد الكشف", "Sessions from EGP 650 · packages in 6 monthly instalments · example prices, final after the exam", d({ fs: "sm", color: "muted" })),
+        needs(p("الباقات ممكن تتقسّط، اسألنا عن التفاصيل.", "Packages can be paid in instalments; ask us for details.", d({ fs: "sm", color: "muted" })), "instalments"),
         el("list", { icon: "check", items: [
           { text: T("كشف بالجهاز قبل أي جلسة، علشان نختار اللي يناسب بشرتك", "A device skin check before any session, to choose what suits your skin") },
           { text: T("السعر بيتقال قبل ما تبدأ، ومفيش إضافات من غير ما تعرف", "The price is said before you start, with no surprise extras") },

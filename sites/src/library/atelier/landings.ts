@@ -31,12 +31,12 @@ export const LANDINGS = [
   landing({
     key: "p_atelier_whitening", slug: "whitening",
     name: ["هبوط — عرض تبييض (أتيليه)", "Landing — whitening offer (Atelier)"],
-    description: ["إعلان فيسبوك/إنستجرام: العرض والسعر والتقسيط فوق، واتساب أولاً، قبل وبعد، الدكتور، الأسئلة والفروع.",
-      "Meta ad: offer, price and instalments above the fold, WhatsApp first, before / after, the doctor, FAQ and branches."],
+    description: ["إعلان فيسبوك/إنستجرام: العرض والسعر (لما تأكده) فوق، واتساب أولاً، قبل وبعد، الدكتور، الأسئلة والفروع.",
+      "Meta ad: the offer and its price (once confirmed) above the fold, WhatsApp first, before / after, the doctor, FAQ and branches."],
     title: ["عرض التبييض", "Whitening offer"], seo: ["تنظيف وتبييض بالليزر في جلسة واحدة — احجز على واتساب.", "Scaling and laser whitening in one visit — book on WhatsApp."],
-    sections: [heroOffer, trustResults, offerCard, doctorsLetter, trustReviews, faqSplit, contactVisit,
-      lastCall("العرض لحد آخر الشهر — {accent:احجز} مكانك.", "The offer runs to the end of the month — {accent:book} your place.",
-        ["الأماكن بتتوزع حسب أسبقية الحجز، وبنأكد ميعادك برسالة.", "Places go in booking order; we confirm your visit by message."])],
+    sections: [heroOffer, trustResults, doctorsLetter, trustReviews, faqSplit, contactVisit,
+      lastCall("سعر واضح قبل أي خطوة — {accent:احجز} مكانك.", "A clear price before any step — {accent:book} your place.",
+        ["بنأكد ميعادك برسالة على واتساب.", "We confirm your visit by a WhatsApp message."])],
   }),
   landing({
     key: "p_atelier_skin_price", slug: "skin",
@@ -46,6 +46,6 @@ export const LANDINGS = [
     title: ["أسعار جلسات البشرة", "Skin treatment prices"], seo: ["اعرف سعر جلستك قبل ما تيجي: كشف بالجهاز وخطة مكتوبة.", "Know your price before you come: a device skin check and a written plan."],
     sections: [heroLead, offerSkin, servicesIndex, contentSteps, doctors, trustLedger, faqSplit, contactVisit,
       lastCall("سعر جلستك {accent:مكتوب} قبل ما تبدأ.", "Your price {accent:in writing} before you start.",
-        ["سيب رقمك وهنكلمك في نفس اليوم في مواعيد العيادة.", "Leave your number and we call the same day during clinic hours."], false)],
+        ["سيب رقمك وهنكلمك في مواعيد العيادة.", "Leave your number and we call you during clinic hours."], false)],
   }),
 ];

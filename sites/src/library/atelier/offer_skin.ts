@@ -10,8 +10,8 @@ export const offerSkin: Design = {
   theme: "atelier",
   category: "offer",
   pattern: "package",
-  name: T("باقة جلسات بشرة بالتقسيط", "Skin-session package with instalments"),
-  tags: ["عرض", "باقة", "بشرة", "تقسيط", "جلدية", "offer", "package", "skin", "instalments", "derma"],
+  name: T("باقة جلسات بشرة", "Skin-session package"),
+  tags: ["عرض", "باقة", "بشرة", "جلدية", "offer", "package", "skin", "derma"],
   vertical: "derma",
   section: sec({ anchor: "package" }, d({ pad: "normal", rule: "top" }), [
     row("5-7", [
@@ -24,10 +24,9 @@ export const offerSkin: Design = {
           title: T("هيدرافيشال + تقشير خفيف — 4 جلسات", "HydraFacial + light peel — 4 sessions"),
           body: T("كشف بالجهاز قبل أول جلسة، وجلسة كل أسبوعين، ومتابعة على واتساب بين الجلسات.", "A device skin check first, a session every two weeks and WhatsApp follow-up in between."),
           price: 4800, old_price: 6000, sticker: T("-20%", "-20%"),
-          installments: T("أو 800 ج.م شهريًا على 6 شهور", "or EGP 800 a month over 6 months"),
-          note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices here are an example; the final price is set after the exam."),
+          note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up."),
         }),
-        payments(),
+        payments([]),
         el("list", { icon: "check", items: [
           { text: T("المنتجات المستخدمة بتتقالك بالاسم", "The products used are named for you") },
           { text: T("لو بشرتك مش مناسبة للتقشير بنغيّر الخطة قبل ما تدفع", "If your skin is not ready for a peel, we change the plan before you pay") },
