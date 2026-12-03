@@ -34,7 +34,7 @@ import { plateHtml } from "./plates.ts";
 import type { PlateKind } from "./themes/index.ts";
 import type { Stock } from "./stock.ts";
 import { isStock, STOCK_HOST, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
-import { dataStocks, doctorPhoto } from "./proof.ts";
+import { dataStocks, doctorPhoto, focalCls } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
 import type { Honesty, Marks } from "./honesty.ts";
@@ -454,12 +454,13 @@ const ELEMENTS: Record<string, El> = {
   },
   image: (r, n, eager) => {
     let p = P(n);
+    let focal = "";
     // Fix round (library S5): a slot that takes the clinic's own doctor (the first one with a portrait).
     if (p.source === "doctor") {
       // Only an uploaded portrait counts: a starter stock face is not the clinic's doctor.
       const d = r.c.data.doctors.find((x) => !!doctorPhoto(x)?.src);
       const ph = d ? doctorPhoto(d) : null;
-      if (d && ph?.src) p = { ...p, src: ph.src, stock: undefined, alt: d.name, decorative: false, w: undefined, h: undefined };
+      if (d && ph?.src) { p = { ...p, src: ph.src, stock: undefined, alt: d.name, decorative: false, w: undefined, h: undefined }; focal = focalCls(ph.fx, ph.fy); }
     }
     const src = media(p.src);
     const st = !src && isStock(p.stock) ? p.stock : null;
@@ -473,7 +474,7 @@ const ELEMENTS: Record<string, El> = {
       const chip = r.sh.opts.editor ? `<span class="chip chip-ph">${escHtml(r.c.lang === "ar" ? "حط صورتك هنا — صورة حقيقية بتفرق" : "Add your own photo")}</span>` : "";
       return `<figure class="${classes(r, n, cls + " is-plate")}">${plateHtml(kind, `${r.c.site.subdomain}/${n.id}`, txt(r.c, p.letter))}${ov}${chip}</figure>`;
     }
-    const inner = st ? stockImg(r, st, alt, eager, undefined, ratio) : imgTag(r, src!, alt, int(p.w, 1200), int(p.h, 800), eager);
+    const inner = st ? stockImg(r, st, alt, eager, undefined, ratio) : imgTag(r, src!, alt, int(p.w, 1200), int(p.h, 800), eager, focal);
     const to = p.link !== undefined ? linkOf(r, p.link) : null;
     const cap = txt(r.c, p.caption);
     const body = to ? `<a href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : inner;

@@ -2,7 +2,7 @@
 // at the start (instrument on black; the grain plate without a photo), and at the end the caps label, a thin / bold H1,
 // the lead, the CTA pair and the proof row on hairlines. Phone: the picture shortens to 4:3 above the text.
 import type { Design } from "../types.ts";
-import { col, ctas, d, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
+import { atDoctor, col, ctas, d, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 import { byV, vp, vphoto } from "../clinical/_vert.ts";
 
@@ -16,7 +16,7 @@ export const heroPortrait: Design = {
   vertical: null,
   section: sec({ anchor: "intro" }, d({ pad: "airy" }, undefined, { pt: 11, pb: 9 }), [
     row("5-7", [
-      col([vphoto(pic("Vs6pdU8YXrk", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:3", cls: ["grain", "hero-scale"] }), { dental: "jbWCiZ6MU-c", derma: "CoISJ7mQmp0" })]),
+      col([vphoto(atDoctor(pic("Vs6pdU8YXrk", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:3", cls: ["grain", "hero-scale"] })), { dental: "jbWCiZ6MU-c", derma: "CoISJ7mQmp0" })]),
       col([
         byV(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), { dental: { text: T("تجميل الأسنان · {branch}", "Aesthetic dentistry · {branch}") } }),
         h("h1", "تفاصيل صغيرة، | **فرق {accent:كبير}.**", "Small details, | **a {accent:big} difference.**"),

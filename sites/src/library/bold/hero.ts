@@ -27,6 +27,7 @@ export const hero: Design = {
         proof(["doctors", "services", "branches"]),
       ], d({ gap: 6 }, undefined, undefined, { anim: "fade-up" })),
       col([vphoto(photo("44jaETSVX2I", { ar: "4:5", mask: "none", phoneAr: "4:3", tabletAr: "16:9" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
-    ], d({ gap: 9 }, undefined, { gap: 6 })),
+    // Tablet (P1-26): the photo under the offer at full width, not a small square beside it.
+    ], d({ gap: 9 }, { stack: true, gap: 7 }, { gap: 6 })),
   ]),
 };

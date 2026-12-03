@@ -1,6 +1,6 @@
 // Spec 026 gaps in a real browser: the theme picker applies a theme and «تراجع» undoes it; the photo search (stubbed
 // Worker answer from the fixture server) puts a credited starter photo on a doctor's profile, and the doctors widget on
-// the canvas shows it; the trust data saves; the composition swatches show for a selected node. Screenshots (Arabic,
+// the canvas shows it; the trust data saves (with the ways to pay and instalments); the composition swatches show for a selected node. Screenshots (Arabic,
 // 1440×900) of each panel go to the output folder.
 // Run: npm run build && (node editor/dev.ts &) && PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/editor_gaps.mjs [outdir]
 import assert from "node:assert/strict";
@@ -85,12 +85,26 @@ await page.fill('.ed-trust input[placeholder="312"]', "312");
 await page.fill('.ed-trust input[placeholder="Google"]', "Google");
 await page.fill('.ed-trust input[placeholder="2009"]', "2009");
 await page.fill('.ed-trust input[placeholder="12000"]', "12000");
+// Ways to pay and instalments (migration 20270504010000): two suggested chips and the instalments switch.
+await page.click('.ed-trust .ed-btn.ghost:has-text("+ كاش")');
+await page.click('.ed-trust .ed-btn.ghost:has-text("+ valU")');
+await page.click('.ed-trust .ed-toggle:has-text("بتقسّط")');
 await page.click('.ed-trust button:has-text("احفظ بيانات الثقة")');
 await page.waitForTimeout(800);
 const proof = (await api("/_admin/proof")).proof;
 assert.deepEqual([proof.rating?.value, proof.rating?.count, proof.rating?.source, proof.founded, proof.cases?.value], [4.9, 312, "Google", 2009, 12000]);
+assert.deepEqual([proof.payments, proof.instalments], [["كاش", "valU"], true], "ways to pay and instalments are saved");
 await page.waitForSelector(".ed-trust-now");
 await snap("06-trust-panel");
+// Scroll the panel itself (not the page) to the ways to pay.
+await page.evaluate(() => {
+  const e = document.querySelector('.ed-trust [data-k="payments"]');
+  let p = e.parentElement;
+  while (p && p.scrollHeight <= p.clientHeight + 1) p = p.parentElement;
+  if (p) p.scrollTop += e.getBoundingClientRect().top - p.getBoundingClientRect().top - 160;
+});
+await page.waitForTimeout(300);
+await snap("06b-trust-payments");
 
 // 4. Composition swatches in the style inspector for a heading on the canvas.
 await page.click('.ed-tabbar button[role="tab"]:has-text("بناء"), .ed-tabbar button[role="tab"]:first-child');

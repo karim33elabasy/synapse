@@ -32,10 +32,10 @@ confirmed patient quote), `insurers`, `accreditations`, `payments` (proof.paymen
 `hours`, `logo`. Aliases: `doctor_photo` → `portrait`, `doctors2` → `doctors:2`, `branches2` → `branches:2`,
 `installments` → `instalments`.
 
-**proof.payments / proof.instalments cannot be saved yet**: SQL `_site_proof_check`
-(supabase/migrations/20270502010000_design_gaps_profiles.sql) only accepts rating, founded, cases, accreditations,
-insurers, branch_photos. Until a migration adds `payments` (text[]) and `instalments` (boolean) — and the editor's
-«بيانات الثقة» gets the two fields — payment chips and instalment lines simply stay hidden (honest, not broken).
+**proof.payments / proof.instalments** are saved since migration `20270504010000_design_fix_proof` (up to 12 distinct
+labels of 1–30 characters; a boolean): editor › «العيادة» › «بيانات الثقة» › «طرق الدفع والتقسيط» (suggested chips
+كاش / فيزا / ماستركارد / ميزة / InstaPay / فودافون كاش / valU and an instalments switch). Payment chips and instalment
+lines render only from these.
 
 **Clinic vertical**: the home page's `page.vertical` (editor › Settings › «تخصص العيادة»), else inferred from the
 services' and doctors' specialties and the clinic name: `dental | derma | pediatrics | physio | eye | ivf | general |
@@ -127,7 +127,14 @@ details step. The request-form link and WhatsApp line are secondary. Warm / Bold
 - On a phone, `overlap-corner` / `overlap-end` callouts sit under their photo, never over it.
 - Footer: two columns from 640 px; no white stripe above the platform bar; photo credits as one line.
 - Header nav shows from 960 px (phone number becomes an icon first).
-- English pages: a service / doctor name without English is wrapped `lang="ar" dir="rtl"`.
+- English pages: a service / doctor name without English is wrapped `lang="ar" dir="rtl"` and set in the theme's
+  Arabic body / heading face (never the Latin display face); the pre-publish panel lists pages with untranslated texts
+  and clinic names without English (a warning, never a block).
+- Footer hours: one branch (or all on the same hours) → the week; two → each branch's main line; more → the first
+  branch's line and «مواعيد كل الفروع ←» to the page with the branches widget.
+- One branch with a map: the card and the map sit side by side when the column is ≥ 46 rem (`.br-pair`).
+- Contrast (P1-28): `muted`, `brand-text`, `accent-text` hold 4.6:1 on bg, sunken and surface; footer / band muted
+  tokens 4.6:1 on the band. Checked on every theme's home and one landing at 390 / 1440 (0 failures).
 
 ## Status (final, 2026-12-03)
 
@@ -162,5 +169,6 @@ Theme rows:
 | B2 | done (S7) |
 | B3 bento on phone | done: one column under 480 px; the tall phone doctor list is now text cards in one column |
 
-Still open for the library: further adoption of `atDoctor()` in Warm / Noir / Bold heroes. (No H1 carries an
-instalment or limited-time claim any more.)
+`atDoctor()` (uploaded portraits only, with the portrait's focal point) is now in the Atelier arch, the Warm family
+hero, and both Noir heroes (cinematic cover, tall portrait); Clinical's consultant hero already shows the doctor card.
+Bold heroes keep their photos. (No H1 carries an instalment, limited-time or package-count claim any more.)

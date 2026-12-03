@@ -1,10 +1,10 @@
 // Warm · hero_family (fix round): text at the start, a tall photo of care with people in a soft rounded frame at the end
-// (the clinic's own photo replaces it; the rings plate without any), one small card on the photo's corner. The accent
+// (the clinic's first doctor's uploaded portrait leads; the rings plate without any photo), one small card on the photo's corner. The accent
 // word always sits on the LAST line of the H1, so the hand-drawn underline never crosses another line (critique P1-9).
 // Copy and photo follow the clinic's vertical (neutral family copy by default). Phone: text and CTAs first, then the
 // photo (critique P2-10).
 import type { Design } from "../types.ts";
-import { cls, col, ctas, d, el, eyebrow, proof, row, sec, T } from "../dsl.ts";
+import { atDoctor, cls, col, ctas, d, el, eyebrow, proof, row, sec, T } from "../dsl.ts";
 import { vh, vp, vphoto } from "../clinical/_vert.ts";
 import { pic } from "./_pics.ts";
 
@@ -23,7 +23,7 @@ export const heroCopy = {
   }, d({ fs: "lg", maxw: 560 })),
 };
 
-export const heroPhoto = () => vphoto(pic("BsboLMESZg8", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" }), {
+export const heroPhoto = () => vphoto(atDoctor(pic("BsboLMESZg8", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" })), {
   pediatrics: "iKCuym5Kt5o", dental: "EyOml1yugrM", physio: "pSPsXo2rplI", derma: "HtXyytr9304",
 });
 

@@ -16,7 +16,7 @@ export const heroPackage: Design = {
     row("7-5", [
       col([
         el("eyebrow", { tag: T("باقة", "Package"), text: T("إزالة الشعر بالليزر", "Laser hair removal") }),
-        h("h1", "6 جلسات ليزر، | **بسعر {accent:مكتوب} من الأول.**", "Six laser sessions, | **a price {accent:written} up front.**"),
+        h("h1", "جلسات ليزر | **بسعر {accent:مكتوب} من الأول.**", "Laser sessions | **with a price {accent:written} up front.**"),
         lead("جهاز ديود بتبريد، وإعدادات بتتظبط على لون بشرتك وشعرك بعد كشف وتجربة صغيرة.", "A cooled diode device, set for your skin and hair colour after an exam and a patch test."),
         el("offer", {
           variant: "card",

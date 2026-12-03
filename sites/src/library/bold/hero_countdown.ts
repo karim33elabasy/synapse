@@ -21,7 +21,7 @@ export const heroCountdown: Design = {
         ex(el("offer", { variant: "band", title: T("3 جلسات لمنطقة صغيرة", "3 sessions, one small area"), price: 900, old_price: 1500, until: "2027-01-31", note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
         el("text", { text: T("لمنطقة صغيرة: تحت الدراع، الشنب أو الدقن. جهاز ديود، والجلسة مع أخصائية.", "One small area: underarms, upper lip or chin. Diode laser, with a specialist.") }, d({ fs: "lg", maxw: 560 })),
         ex(el("countdown", { until: "2027-01-31T23:59", label: T("العرض بيخلص بعد", "The offer ends in"), ended: T("العرض خلص — اسألنا على العروض الجديدة", "This offer has ended — ask us about the next one") })),
-        el("buttons", { items: [btn("احجز العرض", "Book the offer", "@book", "primary"), btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "outline")], fallback: true }),
+        el("buttons", { items: [btn("احجز جلستك", "Book your session", "@book", "primary"), btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "outline")], fallback: true }),
         hint("اكتب سعر عرضك وتاريخ انتهائه في كارت العرض والعدّاد، أو امسحهم.", "Type your offer's price and end date in the offer card and the countdown, or delete them."),
         fine("عدد الجلسات بيتحدد بعد الكشف.", "The number of sessions is set after the check-up."),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),

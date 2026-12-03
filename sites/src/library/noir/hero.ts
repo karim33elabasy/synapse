@@ -3,7 +3,7 @@
 // directional gradient from the text side and film grain; a thin / bold two-weight H1 with one champagne word, the
 // CTA pair, and the clinic's numbers in Instrument Serif on hairlines. Phone: the cover fades into the page.
 import type { Design } from "../types.ts";
-import { col, ctas, d, eyebrow, h, lead, photo, row, sec, statBand, T } from "../dsl.ts";
+import { atDoctor, col, ctas, d, eyebrow, h, lead, photo, row, sec, statBand, T } from "../dsl.ts";
 import { byV, vh, vp, vphoto, vt } from "../clinical/_vert.ts";
 
 export const hero: Design = {
@@ -15,7 +15,7 @@ export const hero: Design = {
   tags: ["هيرو", "فخم", "سينمائي", "hero", "luxury", "cinematic"],
   vertical: null,
   section: sec({ anchor: "top", width: "wide", cover: true }, d({ pad: "airy", minvh: 92 }, undefined, { minvh: 0, pt: 12, pb: 8 }), [
-    row("1", [col([vphoto(photo("7Fi8JF1ci8k", { treat: "cinematic", mask: "none", plate: "grain", cls: ["grain", "hero-scale"] }), { dental: "DDi6R1DGnoQ" })])]),
+    row("1", [col([vphoto(atDoctor(photo("7Fi8JF1ci8k", { treat: "cinematic", mask: "none", plate: "grain", cls: ["grain", "hero-scale"] })), { dental: "DDi6R1DGnoQ" })])]),
     row("1", [col([
       byV(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), { dental: { text: T("تصميم ابتسامة رقمي", "Digital smile design") }, derma: { text: T("جلدية وتجميل", "Skin and aesthetics") } }),
       vh("h1", ["رعاية هادية، | **بتفاصيل {accent:دقيقة}.**", "Quiet care, | **in {accent:precise} detail.**"], {

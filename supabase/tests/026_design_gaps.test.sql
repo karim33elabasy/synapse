@@ -1,11 +1,11 @@
 -- Spec 026 design gaps (20270502010000_design_gaps_profiles, …010100_design_gaps_catalog): the doctors' website
 -- profiles and the clinic's proof data. The owner (sites.edit) saves a profile with a starter photo and reads it back;
 -- a foreign host in the photo, a focal point out of range and another clinic's doctor are refused; another clinic's
--- owner cannot touch it; proof keeps only real parts and refuses a rating above 5; _site_data carries both; the table
+-- owner cannot touch it; proof keeps only real parts (and the ways to pay / instalments) and refuses a rating above 5; _site_data carries both; the table
 -- is not writable directly by a member without sites.edit; the catalogue knows `steps`. Run with tool/pgtap_wrap.py
 -- through the Supabase MCP (the run ends with an exception: nothing is kept). Accounts and phones are fake.
 begin;
-select plan(14);
+select plan(17);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -65,6 +65,11 @@ select is(public.site_proof_get(pg_temp.v('orgA')) -> 'proof' ?| array['insurers
   '2.2 empty parts are not kept');
 select throws_ok($$select public.site_proof_save(pg_temp.v('orgA'), '{"rating": {"value": 6, "source": "Google"}}'::jsonb)$$,
   'P0001', 'invalid_value', '2.3 a rating above 5 is refused');
+select lives_ok($$select public.site_proof_save(pg_temp.v('orgA'), '{"rating": {"value": 4.9, "count": 312, "source": "Google"},
+  "founded": 2009, "cases": {"value": 12000}, "payments": ["كاش", "فيزا", "valU"], "instalments": true}'::jsonb)$$, '2.4 the ways to pay and instalments are saved');
+select is(public.site_proof_get(pg_temp.v('orgA')) -> 'proof' -> 'payments' ->> 2, 'valU', '2.5 the payment labels read back');
+select throws_ok($$select public.site_proof_save(pg_temp.v('orgA'), '{"payments": ["<b>x</b>"], "instalments": "yes"}'::jsonb)$$,
+  'P0001', 'invalid_value', '2.6 markup in a payment label or a non-boolean instalments is refused');
 
 -- (3) The snapshot the renderer reads.
 reset role;

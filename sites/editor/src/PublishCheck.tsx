@@ -1,7 +1,8 @@
 // The pre-publish panel (fix round, critique P0-3…P0-6): what the published site will NOT show, and why — template
 // examples (prices, quotes, stats, dates, claims), parts that wait for clinic data («بيظهر لما تضيف تقييمك»), and the
 // editor-only notes. Each example row offers «ده بتاعي» (confirm it as the clinic's own: it then publishes) and «عدّل»
-// (go to it on its page). Publishing is never blocked: what is listed simply stays off the live site.
+// (go to it on its page). Publishing is never blocked: what is listed simply stays off the live site. A second list
+// warns about texts and clinic names that have no translation for an extra language (they show in Arabic there).
 
 import { useState } from "react";
 import { confirmExample, examplesIn, FACT_LABEL, siteFacts } from "../../src/index.ts";
@@ -29,6 +30,44 @@ export function publishRows(): CheckRow[] {
   });
 }
 
+/**
+ * Strings the extra language pages would show in the default language: texts on the pages (not editor notes or
+ * examples, which never publish) and the clinic's service / doctor / branch names. A warning, never a block.
+ */
+export interface Untranslated { lang: string; pages: { pageId: string; page: string; n: number }[]; names: string[] }
+const LANG_KEY = /^[a-z]{2}$/;
+function countMissing(v: unknown, def: string, lang: string, depth = 0): number {
+  if (!v || typeof v !== "object" || depth > 8) return 0;
+  if (Array.isArray(v)) return v.reduce((n, x) => n + countMissing(x, def, lang, depth + 1), 0);
+  const o = v as Record<string, unknown>;
+  if (o.example === true || o.hint === true) return 0;
+  const keys = Object.keys(o);
+  if (keys.length && typeof o[def] === "string" && keys.every((k) => LANG_KEY.test(k) || k === "v")) {
+    return (o[def] as string).trim() && !(typeof o[lang] === "string" && (o[lang] as string).trim()) ? 1 : 0;
+  }
+  return keys.filter((k) => k !== "by_vertical" && k !== "style").reduce((n, k) => n + countMissing(o[k], def, lang, depth + 1), 0);
+}
+export function untranslated(): Untranslated[] {
+  const s = getState();
+  const b = s.bundle;
+  if (!b) return [];
+  const def = b.site.default_lang;
+  return b.site.extra_langs.filter((l) => l !== def).map((lang) => {
+    const home = b.pages.find((p) => p.slug === "");
+    const pages = b.pages.flatMap((p) => {
+      const d = s.working[p.id];
+      if (!d) return [];
+      const chrome = p === home ? [d.header, d.footer] : [];
+      const n = countMissing([...(d.sections ?? []), ...chrome], def, lang);
+      return n ? [{ pageId: p.id, page: i18nText(p.title, s.ui, "ar") || (p.slug ? "/" + p.slug : s.ui === "en" ? "Home" : "الرئيسية"), n }] : [];
+    });
+    const data = b.data as unknown as Record<string, { name?: Record<string, string> }[] | undefined>;
+    const names = (["services", "doctors", "branches"] as const).flatMap((k) => (data[k] ?? [])
+      .filter((x) => x.name && (x.name[def] ?? "").trim() && !(x.name[lang] ?? "").trim()).map((x) => x.name![def]));
+    return { lang, pages, names };
+  }).filter((u) => u.pages.length || u.names.length);
+}
+
 const L = {
   ar: {
     title: "قبل النشر: الحاجات دي مش هتظهر على موقعك",
@@ -36,6 +75,7 @@ const L = {
     kinds: { price: "سعر مثال", quote: "رأي مريض مثال", payer: "طريقة دفع مثال", sample: "محتوى مثال", item: "سطر مثال", hint: "ملاحظة للمحرر", needs: "مستني بيانات" },
     why: { price: "سعر من القالب", quote: "مش كلام مريض حقيقي", payer: "مش من طرق الدفع اللي عندك", sample: "رقم أو كلام من القالب", item: "سطر من القالب", hint: "بتظهر في المحرر بس", needs: "بيظهر لما تضيف" },
     mine: "ده بتاعي", edit: "عدّل", publish: "انشر", back: "ارجع", none: "كل اللي في الصفحات بتاعك — جاهز للنشر.", more: "و{n} كمان",
+    trTitle: "نصوص من غير ترجمة ({lang})", trLead: "الصفحات دي هتظهر بالعربي في النسخة {lang} لحد ما تكتب الترجمة:", trTexts: "{n} نص", trNames: "أسماء من غير ترجمة (من بيانات العيادة): ",
   },
   en: {
     title: "Before publishing: these will not show on your site",
@@ -43,6 +83,7 @@ const L = {
     kinds: { price: "Example price", quote: "Example review", payer: "Example way to pay", sample: "Example content", item: "Example line", hint: "Editor note", needs: "Waiting for data" },
     why: { price: "a template price", quote: "not a real patient's words", payer: "not one of your ways to pay", sample: "a template number or claim", item: "a template line", hint: "shows in the editor only", needs: "shows once you add" },
     mine: "It's mine", edit: "Edit", publish: "Publish", back: "Go back", none: "Everything on the pages is yours — ready to publish.", more: "and {n} more",
+    trTitle: "Untranslated text ({lang})", trLead: "These pages will show Arabic on the {lang} version until you add the translation:", trTexts: "{n} texts", trNames: "Names without a translation (clinic data): ",
   },
 };
 
@@ -51,7 +92,7 @@ let resolver: ((go: boolean) => void) | null = null;
 /** Opens the panel; resolves true to publish, false to go back. Resolves true at once when nothing would be hidden. */
 export function askPublish(): Promise<boolean> {
   // Editor notes alone never stop a publish (they are never on the site); they are listed with the rest.
-  if (publishRows().every((r) => r.ex.kind === "hint")) return Promise.resolve(true);
+  if (publishRows().every((r) => r.ex.kind === "hint") && !untranslated().length) return Promise.resolve(true);
   return new Promise((resolve) => {
     resolver = resolve;
     setState({ prepub: true });
@@ -77,6 +118,7 @@ export function PublishCheck() {
   if (!open) return null;
   const t = L[ui === "en" ? "en" : "ar"];
   const rows = publishRows();
+  const tr = untranslated();
   const finish = (go: boolean) => {
     setState({ prepub: false });
     setAll(false);
@@ -110,6 +152,26 @@ export function PublishCheck() {
           </ul>
         ) : <p>{t.none}</p>}
         {!all && rows.length > shown.length ? <button type="button" className="ed-link" onClick={() => setAll(true)}>{t.more.replace("{n}", String(rows.length - shown.length))}</button> : null}
+        {tr.map((u) => {
+          const ln = u.lang.toUpperCase();
+          return (
+            <div key={u.lang} className="ed-prepub-tr" data-k="untranslated">
+              <h3>{t.trTitle.replace("{lang}", ln)}</h3>
+              {u.pages.length ? <p className="ed-prepub-lead">{t.trLead.replace("{lang}", ln)}</p> : null}
+              {u.pages.length ? (
+                <ul className="ed-prepub-list">
+                  {u.pages.map((pg) => (
+                    <li key={pg.pageId} className="k-tr">
+                      <div className="what"><span className="tag">{ln}</span><b>{pg.page}</b><small>{t.trTexts.replace("{n}", String(pg.n))}</small></div>
+                      <div className="acts"><button type="button" className="ed-btn ghost" onClick={() => { finish(false); setState({ pageId: pg.pageId, tab: "build", editing: null }); }}>{t.edit}</button></div>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {u.names.length ? <p className="ed-hint small">{t.trNames}{u.names.slice(0, 8).join("، ")}{u.names.length > 8 ? ` +${u.names.length - 8}` : ""}</p> : null}
+            </div>
+          );
+        })}
         <div className="ed-row">
           <button type="button" className="ed-btn primary" autoFocus onClick={() => finish(true)}>{t.publish}</button>
           <button type="button" className="ed-btn" onClick={() => finish(false)}>{t.back}</button>

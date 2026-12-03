@@ -1,6 +1,7 @@
 // «الدكاترة والثقة» (spec 026 gaps): the doctors' website profiles — portrait from the library or a starter photo with
 // its focal point, professional title, credentials, languages, short bio, featured, order, practising since — and the
-// clinic's proof data — rating with its source, founding year, treated cases, accreditations, insurers, branch photos.
+// clinic's proof data — rating with its source, founding year, treated cases, accreditations, insurers, ways to pay,
+// instalments, branch photos.
 // Saved per doctor / once for the proof (SQL checks sites.edit and every value); the canvas shows the change at once.
 // Nothing here is ever invented: an empty field is simply not shown on the site.
 
@@ -245,6 +246,8 @@ function Trust() {
     if (proof.cases?.value) out.push(L(ui, `${proof.cases.value} حالة`, `${proof.cases.value} cases`));
     if (proof.insurers?.length) out.push(L(ui, `${proof.insurers.length} شركة تأمين`, `${proof.insurers.length} insurers`));
     if (proof.accreditations?.length) out.push(L(ui, `${proof.accreditations.length} اعتماد`, `${proof.accreditations.length} accreditations`));
+    if (proof.payments?.length) out.push(L(ui, `${proof.payments.length} طريقة دفع`, `${proof.payments.length} ways to pay`));
+    if (proof.instalments) out.push(L(ui, "تقسيط", "instalments"));
     return out;
   }, [proof, ui]);
   if (err) return <p className="ed-note warn">{t.failed} ({err})</p>;
@@ -258,6 +261,9 @@ function Trust() {
       if (clean.cases && !clean.cases.value) delete clean.cases;
       clean.insurers = (clean.insurers ?? []).filter((x) => x.name?.trim());
       clean.accreditations = (clean.accreditations ?? []).filter((x) => x.name && Object.values(x.name).some((v) => v.trim()));
+      const seen = new Set<string>();
+      clean.payments = (clean.payments ?? []).map((x) => x.trim().slice(0, 30)).filter((x) => x && !/[<>]/.test(x) && !seen.has(x.toLowerCase()) && !!seen.add(x.toLowerCase()));
+      if (!clean.instalments) delete clean.instalments;
       const r = await saveProof(clean);
       setProof(r.proof ?? {});
       setState((s) => (s.bundle ? { bundle: { ...s.bundle, data: { ...s.bundle.data, proof: r.proof && Object.keys(r.proof).length ? r.proof : null } } } : {}));
@@ -323,6 +329,31 @@ function Trust() {
         ))}
         {(proof.insurers?.length ?? 0) < 40 ? <button type="button" className="ed-btn sm" onClick={() => set({ insurers: [...(proof.insurers ?? []), { name: "" }] })}><Icon n="plus" size={14} />{L(ui, "شركة", "Insurer")}</button> : null}
       </div>
+
+      <h3>{L(ui, "طرق الدفع والتقسيط", "Ways to pay & instalments")}</h3>
+      <p className="ed-hint small">{L(ui, "اللي بتقبله فعلًا بس. شرائح «طرق الدفع» وسطور التقسيط في القوالب بتظهر من هنا وبس.",
+        "Only what you really accept. The templates' payment chips and instalment lines come from here only.")}</p>
+      <div className="ed-chiplist" data-k="payments">
+        {(proof.payments ?? []).map((x, i) => (
+          <span key={i} className="ed-chip-edit">
+            <input type="text" className="ed-input sm" maxLength={30} value={x} aria-label={L(ui, "طريقة الدفع", "Way to pay")}
+              onChange={(e) => set({ payments: (proof.payments ?? []).map((y, j) => (j === i ? e.target.value.replace(/[<>]/g, "") : y)) })} />
+            <button type="button" className="ed-iconbtn" aria-label={t.remove} onClick={() => set({ payments: (proof.payments ?? []).filter((_, j) => j !== i) })}><Icon n="close" size={13} /></button>
+          </span>
+        ))}
+        {(proof.payments?.length ?? 0) < 12 ? <button type="button" className="ed-btn sm" onClick={() => set({ payments: [...(proof.payments ?? []), ""] })}><Icon n="plus" size={14} />{L(ui, "طريقة دفع", "Way to pay")}</button> : null}
+      </div>
+      {(() => {
+        const have = new Set((proof.payments ?? []).map((x) => x.trim().toLowerCase()));
+        const sug = (ui === "en" ? ["Cash", "Visa", "Mastercard", "Meeza", "InstaPay", "Vodafone Cash", "valU"] : ["كاش", "فيزا", "ماستركارد", "ميزة", "InstaPay", "فودافون كاش", "valU"]).filter((x) => !have.has(x.toLowerCase()));
+        return sug.length && (proof.payments?.length ?? 0) < 12 ? (
+          <div className="ed-chiplist">
+            {sug.map((x) => <button key={x} type="button" className="ed-btn sm ghost" onClick={() => set({ payments: [...(proof.payments ?? []).filter((y) => y.trim()), x].slice(0, 12) })}>+ {x}</button>)}
+          </div>
+        ) : null;
+      })()}
+      <Toggle label={L(ui, "العيادة بتقسّط فعلًا (بيظهر سطر «تقسيط» في القوالب)", "The clinic really offers instalments (shows the templates' instalment lines)")}
+        value={proof.instalments === true} onChange={(v) => set({ instalments: v || undefined })} />
 
       <h3>{L(ui, "الاعتمادات والعضويات", "Accreditations & memberships")}</h3>
       {(proof.accreditations ?? []).map((x, i) => (

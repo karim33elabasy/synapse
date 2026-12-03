@@ -12,5 +12,5 @@ export const headerLanding: Design = {
   name: T("هيدر صفحة الإعلان (من غير قائمة)", "Landing header (no menu)"),
   tags: ["هيدر", "إعلان", "واتساب", "header", "landing", "whatsapp"],
   vertical: null,
-  section: header({ menu: "none", whatsapp: true, call: false, langs: false, cta: T("احجز العرض", "Book the offer"), cta_link: "@book" }),
+  section: header({ menu: "none", whatsapp: true, call: false, langs: false, cta: T("احجز دلوقتي", "Book now"), cta_link: "@book" }),
 };

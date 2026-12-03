@@ -51,10 +51,13 @@ export function rolesOf(def: ThemeDef, brandIn: string | null, accentIn: string 
   const hue = mixHue(bh, n.hueBias, bc < 0.02 ? 1 : 0.55);
   const tn = (ref: string, c = n.chroma) => (own ? ref : tint(ref, c, hue));
   const bg = tn(n.bg), surface = n.surface === "#ffffff" ? "#ffffff" : tn(n.surface), sunken = tn(n.sunken), line = def.line.alpha >= 1 ? n.line : tn(n.line);
-  const ink = n.ink, ink2 = tn(n.ink2, 0.012), muted = clampContrast(tn(n.muted, 0.012), bg, 4.5);
+  // P1-28: text tokens hold AA (4.5:1, with a rounding margin) on every light surface a section can sit on, not only
+  // the page background (eyebrows and links on the sunken bands failed at 4.2–4.4).
+  const onAll = (fg: string) => [bg, sunken, surface].reduce((c, b) => clampContrast(c, b, 4.6), fg);
+  const ink = n.ink, ink2 = tn(n.ink2, 0.012), muted = onAll(tn(n.muted, 0.012));
   const band = own || n.dark ? n.band : tint(n.band, Math.min(0.03, n.chroma * 2.5), hue);
   const accent = accentIn && !own ? fit(accentIn, [0.45, 0.8], [0.04, 0.2]) : def.key === "noir" ? brand : def.brand.accent;
-  const brandText = clampContrast(brand, bg, 4.5);
+  const brandText = onAll(brand);
   const brandOnDark = clampContrast(n.dark ? brand : hexOf(Math.max(0.78, oklch(brand)[0]), Math.min(0.12, bc), bh), band, 4.5);
   const onBrand = contrastOf("#ffffff", brand) >= contrastOf(n.dark ? n.bg : ink, brand) ? "#ffffff" : (n.dark ? n.bg : ink);
   const brandFillOk = contrastOf(onBrand, brand) >= 4.5;
@@ -68,10 +71,10 @@ export function rolesOf(def: ThemeDef, brandIn: string | null, accentIn: string 
   const dark = n.dark;
   return {
     bg, surface, sunken, ink, "ink-2": ink2, muted, line, "line-2": def.line.alpha >= 1 ? ink : mix(ink, bg, dark ? 0.24 : 0.2),
-    band, "band-ink": bandInk, "band-ink-2": mix(bandInk, band, 0.78), "band-muted": mix(bandInk, band, 0.62),
+    band, "band-ink": bandInk, "band-ink-2": mix(bandInk, band, 0.78), "band-muted": clampContrast(mix(bandInk, band, 0.62), band, 4.6),
     "band-line": mix(bandInk, band, 0.14), "band-line-2": mix(bandInk, band, 0.3), "band-surface": mix(bandInk, band, 0.07),
     brand, "brand-ink": onBrand, "brand-soft": mix(brand, bg, dark ? 0.16 : 0.09), "brand-text": brandText, "brand-on-dark": brandOnDark,
-    accent, "accent-ink": onAccent, "accent-text": clampContrast(accent, bg, 4.5),
+    accent, "accent-ink": onAccent, "accent-text": onAll(accent),
     wa: "#1fa855", "wa-ic": dark ? "#3ccf7a" : "#1f9d55", "wa-text": clampContrast("#1f9d55", surface, 4.5),
     ok: dark ? "#5ccf8f" : "#13804b", "ok-soft": dark ? "#5ccf8f26" : "#13804b24", err: dark ? "#ff8a80" : "#b42318",
     "price-old": muted, star: def.key === "atelier" ? def.brand.accent : dark ? brand : "#e8a317",
@@ -80,7 +83,7 @@ export function rolesOf(def: ThemeDef, brandIn: string | null, accentIn: string 
     "btn-bg-dark": dark ? btnBg : bandInk, "btn-ink-dark": dark ? btnInk : band,
     "field-bg": dark ? n.sunken : surface,
     "hd-bg": alpha(bg, 0.92), "dock-bg": alpha(bg, 0.94), glass: alpha(surface, 0.92),
-    "ft-bg": band, "ft-ink": bandInk, "ft-ink-2": mix(bandInk, band, 0.74), "ft-muted": mix(bandInk, band, 0.6), "ft-line": mix(bandInk, band, 0.14),
+    "ft-bg": band, "ft-ink": bandInk, "ft-ink-2": clampContrast(mix(bandInk, band, 0.74), band, 4.6), "ft-muted": clampContrast(mix(bandInk, band, 0.6), band, 4.6), "ft-line": mix(bandInk, band, 0.14),
     "plate-bg": dark ? "#1a1816" : def.key === "clinical" ? mix(brand, "#ffffff", 0.1) : sunken,
     "plate-ink": mix(brand, dark ? "#1a1816" : sunken, 0.38), "plate-ink-2": mix(brand, dark ? "#1a1816" : sunken, 0.18),
     "plate-fill": mix(brand, dark ? "#1a1816" : sunken, 0.75), "plate-letter": dark ? brand : brandText,

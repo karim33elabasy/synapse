@@ -377,7 +377,7 @@ function offer(r: R, n: Node, eager: boolean): string | null {
   const wa = waFor(r, txt(c, p.title));
   const instAttr = instClaim === "badge" ? ` is-req"${reqAttrs(r, "instalments")}` : `"`;
   const book = bookHref(c);
-  const acts = [wa ? `<a class="btn btn-p btn-lg" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(L.offerBook)}</span></a>` : "",
+  const acts = [wa ? `<a class="btn btn-p btn-lg" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(until || old ? L.offerBook : c.lang === "ar" ? "احجز على واتساب" : "Book on WhatsApp")}</span></a>` : "",
     book ? `<a class="btn btn-o btn-lg" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(c.ui.book)}</span></a>` : "",
     !wa && !book && c.tel ? `<a class="btn btn-p btn-lg" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.ui.call)}</span></a>` : ""].join("");
   const cur = c.data.currency ? (c.ui.currency[c.data.currency] ?? c.data.currency) : "";
@@ -572,7 +572,10 @@ function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): strin
   if (!cards.length) return null;
   const first = c.data.branches.find((b) => dataTxt(c, b.address));
   const map = withMap && first ? `<div class="br-map">${mapFacade(r, [dataTxt(c, c.data.clinic.name), dataTxt(c, first.address)].filter(Boolean).join(" "), 15)}</div>` : "";
-  return `${head(r, P(n))}<ul class="br brn-${Math.min(3, cards.length)}">${cards.join("")}</ul>${map}`;
+  const list = `<ul class="br brn-${Math.min(3, cards.length)}">${cards.join("")}</ul>`;
+  // One branch with a map: the card and the map sit side by side in a wide column (stacked when narrow).
+  if (map && cards.length === 1) return `${head(r, P(n))}<div class="br-pair"><div class="br-pair-in">${list}${map}</div></div>`;
+  return `${head(r, P(n))}${list}${map}`;
 }
 
 function contact(r: R, n: Node): string | null {
@@ -655,6 +658,23 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
     `<div class="top-end">${tel}${p.util === true ? "" : switcher}${waBtn}${cta}${menu}</div></div></header></div>`;
 }
 
+/**
+ * Footer hours: one branch (or every branch on the same hours) → the week; two → each branch's main line; more than
+ * two → the first branch's main line and a link to the page that lists the branches (each branch's line without one).
+ */
+function footerHours(c: R["c"]): string {
+  const bs = c.data.branches.filter((b) => hoursSummary(b.hours, c));
+  if (!bs.length) return "";
+  const same = bs.every((b) => JSON.stringify(b.hours) === JSON.stringify(bs[0].hours));
+  if (bs.length === 1 || same) return hoursRows(bs[0].hours, c);
+  const line = (b: (typeof bs)[number]) => `<li class="ft-h"><b>${dataHtml(c, b.name)}</b><span>${escHtml(hoursSummary(b.hours, c))}</span></li>`;
+  if (bs.length <= 2) return `<ul class="ft-hrs">${bs.map(line).join("")}</ul>`;
+  const pg = (c.pages as unknown as { slug: string }[]).find((x) => x.slug !== c.page.slug && JSON.stringify(x).includes('"type":"branches"'));
+  if (!pg) return `<ul class="ft-hrs">${bs.slice(0, 4).map(line).join("")}</ul>`;
+  const all = c.lang === "ar" ? "مواعيد كل الفروع ←" : "Every branch's hours →";
+  return `<ul class="ft-hrs">${line(bs[0])}<li><a href="${escAttr(c.href(pg.slug))}">${escHtml(all)}</a></li></ul>`;
+}
+
 /** The site footer: wordmark, positioning, hotline; services, branches, hours, social; legal line. Phone: accordions. */
 function footer(r: R, n: Node): string {
   const p = P(n);
@@ -682,7 +702,7 @@ function footer(r: R, n: Node): string {
     const ph = phoneShow(b.phone), tel = telUrl(b.phone);
     return nm ? `<li>${nm}${ph && tel ? `<br><a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a>` : ""}</li>` : "";
   }).filter(Boolean);
-  const hrs = p.hours !== false && c.data.branches[0] ? hoursRows(c.data.branches[0].hours, c) : "";
+  const hrs = p.hours !== false ? footerHours(c) : "";
   const hot = c.tel && c.phone ? `<a class="hot" href="${escAttr(c.tel)}">${escHtml(c.phone)}</a>` : "";
   return `<footer class="ft${p.variant === "sunken" ? " ft-sunken" : ""}"><div class="wrap"><div class="ft-top"><div>${name ? `<p class="wm">${name}</p>` : ""}${pos ? `<p class="pos">${escHtml(pos)}</p>` : ""}${hot}${soc.length ? `<div class="soc">${soc.join("")}</div>` : ""}</div>` +
     col(L.services, svc.length ? `<ul>${svc.map((x) => `<li>${x}</li>`).join("")}</ul>` : "") + col(L.branches, br.length ? `<ul>${br.join("")}</ul>` : "") + col(L.hours, hrs) +

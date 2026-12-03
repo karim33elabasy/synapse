@@ -629,6 +629,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .br-card details{border-top:1px solid var(--line);padding-top:.75rem}
 .br-card summary{cursor:pointer;font-size:var(--fs-small);color:var(--ink-2)}
 .br-map{margin-top:1.25rem}
+.br-pair{container-type:inline-size}
+@container (min-width:46rem){.br-pair-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:1.25rem;align-items:stretch}.br-pair-in .br-map{margin-top:0}.br-pair-in .br-map .emb.map{height:100%;min-height:var(--mh,300px)}}
 .hours{display:grid;margin:.6rem 0 0}
 .hours>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:var(--fs-small)}
 .hours>div:last-child{border-bottom:0}
@@ -649,7 +651,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .ft .hot{display:inline-flex;margin-top:1.25rem;font:var(--fw-num) calc(var(--fs-h3) * 1.2)/1 var(--f-num);color:var(--ft-ink);direction:ltr}
 .ft h4{margin-bottom:.9rem;font:500 var(--fs-small)/1.4 var(--f-body);color:var(--ft-muted)}
 .ft ul{display:grid;gap:.5rem;margin:0;padding:0;list-style:none;font-size:var(--fs-small)}
-.ft .hours{margin:0}.ft .hours>div{border-color:var(--ft-line)}
+.ft-hrs{display:grid;gap:.6rem;margin:0;padding:0;list-style:none}.ft-h{display:grid;gap:.1rem}.ft-h b{font-weight:600;color:var(--ft-ink)}.ft-h span{font-size:var(--fs-small)}.ft .hours{margin:0}.ft .hours>div{border-color:var(--ft-line)}
 .ft-bot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:1rem;margin-top:3rem;padding-top:1.5rem;border-top:1px solid var(--ft-line);font-size:.82rem;color:var(--ft-muted)}
 .ft-bot nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem}
 .ft .soc{display:flex;gap:.5rem;margin-top:1.25rem}
@@ -713,6 +715,7 @@ ${Array.from({ length: 11 }, (_, i) => `.fx-${i}{--fx:${i * 10}%}.fy-${i}{--fy:$
 .muted-links a{color:var(--muted)}.underline-links a{text-decoration:underline}
 .uppercase{text-transform:uppercase;letter-spacing:.08em}
 html:lang(ar) .uppercase{letter-spacing:0}
+html:not([lang=ar]) [lang=ar]{font-family:var(--f-body);font-style:normal;letter-spacing:0;text-transform:none}html:not([lang=ar]) :is(h1,h2,h3,h4,.wm,.brand) [lang=ar]{font-family:var(--f-head)}
 .lift{transition:transform var(--dur) var(--ease),border-color var(--dur)}.lift:hover{transform:translateY(-2px)}
 .pill{border-radius:999px}
 .raised{box-shadow:var(--el-card)}

@@ -3011,3 +3011,12 @@ places (`_booking_conflicts_found`, `_appointment_doctor_day_guard`, `_covered_f
 **026 design gaps (2026-12-03).** **Applied** (no DELETE/DROP/TRUNCATE): `20270502010000_design_gaps_profiles` (`site_doctor_profiles` with RLS on `sites.edit`, `sites.proof`, `site_doctor_profiles_list` / `site_doctor_profile_save` / `site_proof_get` / `site_proof_save`, editor-session dispatcher `site_editor_gaps`, `_site_data` merges profiles and proof) , `20270502010100_design_gaps_catalog` (node types gain `steps`) and `…010200_design_gaps_stock_fix` (starter-photo and rating-link checks used regex repeats over 255, which Postgres rejects, so every starter-photo save failed). pgTAP `supabase/tests/026_design_gaps.test.sql` 14/14. Edge `sites-ai` and `platform-admin` bundles rebuilt again (catalogue: `steps`, `whatsapp_fill`, testimonials `single`/`treatment`, insurance `label`): redeploy both. Worker secret `UNSPLASH_ACCESS_KEY` for the in-editor photo search.
 
 **sites-ai bundle delivery (2026-12-03).** Edge `sites-ai` v7 deploys only `index.ts` + `load.ts` + generated `site_ai.js` (ASCII, ~27 KB, verify_jwt off); the AI check + design data (198 KB) is `sites/edge/site_ai.<sha16>.js`, uploaded to R2 `synapse-sites/platform/edge/` and served by the Worker at `https://static.bondxtech.com/_edge/` (immutable). The function fetches it on a cold start and uses it only when its SHA-256 equals `site_ai.js` (log `design_data ok`), else 503 `design_data_unavailable`. Upload the new file BEFORE redeploying after `node build_schema.mjs` (sites/README.md).
+
+**026 design fix round, final integration (2026-12-03).** **Applied**: `20270504010000_design_fix_proof` (non-destructive:
+`_site_proof_check` accepts `payments` — up to 12 distinct labels of 1–30 characters, no control characters or `<>` —
+and `instalments` — boolean; the editor's «بيانات الثقة» saves both; `page.vertical` and the header's `short_name` were
+already accepted by the v2 draft check). pgTAP `026_design_gaps.test.sql` 17/17. **Not applied here — main session
+applies it in parts**: `20270504010100_design_library_seed_v2` (~340 KB generated seed: `create or replace` of
+`_site_node_types` / `_site_layouts` and `insert … on conflict (key) do update` of the library, retired and template rows;
+no DELETE / DROP / TRUNCATE; `sites/test/design.test.ts` keeps it in sync). Edge `sites-ai` (new hashed bundle in R2
+`platform/edge/`) and `platform-admin` (`site_schema.js`) redeployed (verify_jwt off).
