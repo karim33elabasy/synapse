@@ -16,7 +16,8 @@ export const trustProof: Design = {
   vertical: null,
   section: sec({ anchor: "trust", menu: T("ليه إحنا", "Why us") }, d({ pad: "normal" }), [
     splitHead(["ليه إحنا", "Why us"], ["الفخامة | **في {accent:الدقة}.**", "Luxury | **is {accent:precision}.**"],
-      ["العيادة والفريق، زي ما هم.", "The clinic and the team, as they are."]),
+      // Fix round 4 (CRITIQUE4 P0-3): no line that frames the (starter) photo as the clinic or its team.
+      ["كل رقم هنا من بيانات العيادة نفسها.", "Every number here comes from the clinic's own data."]),
     row("1", [col([statBand(["doctors", "services", "specialties", "branches"])])]),
     row("7-5", [
       // Fix round 2 (P1-14): the empty-armchair shot only where no vertical photo fits; dental and skin get treatment photos.

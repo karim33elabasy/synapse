@@ -152,6 +152,7 @@ export const FACT_LABEL: Record<string, I18n> = {
   "promises:3": { ar: "3 وعود أو أكتر في وعود العيادة (بيانات الثقة)", en: "three or more of the clinic's promises (trust data)" },
   equipment: { ar: "أجهزة العيادة (بيانات الثقة)", en: "the clinic's equipment (trust data)" },
   offer_price: { ar: "سعر العرض بتاعك (ده عرضي)", en: "your own offer price (this is my offer)" },
+  own_photo: { ar: "صورة العيادة نفسها مكان الصورة الجاهزة", en: "the clinic's own photo in place of the starter photo" },
 };
 
 /** The label of any requires key (promises and negations included). */
@@ -370,6 +371,32 @@ export interface Honesty {
   examples: ExampleMode;
   vertical: Vertical;
   facts: Set<string>;
+  /** Set while inside a section (without an h1) that shows a starter photo: its ownership captions do not publish. */
+  stockSec?: boolean;
+}
+
+/**
+ * Fix round 4 (CRITIQUE4 P0-3): licensed starter photos may set a mood (hero, atmosphere, care moment) but are never
+ * captioned or framed as THIS clinic, its branch, its team or a doctor. A short caption / eyebrow / sub-line that names
+ * the clinic, a branch or the team («العيادة · {branch}», «العيادة والفريق، زي ما هم», "The studio · {branch}") in a
+ * section that shows a starter photo — or an image's own caption over a starter photo — is left out on publish (badged
+ * «بيظهر لما تحط صورة العيادة» in the editor) until the clinic's own upload replaces the photo. Heroes (an h1) keep
+ * their «{clinic} · {branch}» label: it names the page, not the picture.
+ */
+export const OWN_CLAIM = /\{branch\}|\{clinic\}|(^|[\s·،,(])(ال)?(عيادة|عيادتنا|العياده|الفريق|فريقنا|فرع|فروعنا|مكانّا|مكاننا)(?=$|[\s·،,.)])|\b(the|our) (clinic|team|studio|branch|centre|center)\b|\bstudio\b/i;
+const OWN_MAX = 60;
+const isStarter = (p: Obj) => isObj(p.stock) && !(typeof p.src === "string" && p.src);
+/** Whether a section shows a starter photo (any image whose resolved props hold only a stock reference). */
+function hasStarter(n: Node, mine: Vertical): boolean {
+  const pr = n.props ? propsFor(n.props as Obj, mine) : {};
+  if (n.type === "image" && isStarter(pr)) return true;
+  return (n.children ?? []).some((c) => hasStarter(c, mine));
+}
+const hasH1 = (n: Node): boolean => (n.type === "heading" && (n.props as Obj | undefined)?.level === "h1") || (n.children ?? []).some(hasH1);
+/** A caption-like text that claims a picture is the clinic's own. */
+export function ownClaim(v: unknown): boolean {
+  if (!isObj(v)) return false;
+  return Object.values(v).some((t) => typeof t === "string" && t.trim().length <= OWN_MAX && OWN_CLAIM.test(t));
 }
 
 export const requiresOf = (v: unknown): string[] => (typeof v === "string" ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []).map(factKey);
@@ -477,6 +504,11 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
     }
     if (h.examples === "badge") props.__ex = true;
   }
+  // Fix round 4 (CRITIQUE4 P0-3): no ownership caption beside / on a starter photo.
+  if (h.stockSec && (n.type === "eyebrow" || n.type === "text") && ownClaim(props.text)) missing.push("own_photo");
+  if (n.type === "image" && isStarter(props) && ownClaim(props.caption)) {
+    if (hide || h.examples === "plain") delete props.caption;
+  }
   if (missing.length) {
     if (hide || h.examples === "plain") {
       lost.v = true;
@@ -527,7 +559,8 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
   if (n.children) {
     if (n.type === "section") {
       const inner = { v: false };
-      const kids = n.children.map((c) => prep(c, h, inner)).filter((c): c is Node => !!c);
+      const hs = !hasH1(n) && hasStarter(n, h.vertical) ? { ...h, stockSec: true } : h;
+      const kids = n.children.map((c) => prep(c, hs, inner)).filter((c): c is Node => !!c);
       if (inner.v) props.__lost = true;
       if (!kids.length) {
         lost.v ||= inner.v;
