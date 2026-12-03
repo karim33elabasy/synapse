@@ -36,10 +36,36 @@ export const FACT_KEYS = [
 const ALIAS: Record<string, string> = { doctor_photo: "portrait", doctors2: "doctors:2", branches2: "branches:2", installments: "instalments" };
 export const factKey = (k: string): string => k.startsWith("!") ? "!" + (ALIAS[k.slice(1)] ?? k.slice(1)) : ALIAS[k] ?? k;
 const PROMISE_RE = /^promise:[a-z_]{2,24}$/;
+
+// ------------------------------------------------------------------------------------------------ services the clinic sells
+/**
+ * Fix round 4 (CRITIQUE4 P0-2): copy that names a specific treatment («ابتسامة هوليوود», «الفينير بيعيش قد إيه؟»,
+ * «زراعة», «تقويم») is true only for a clinic that sells it. `service:<tag>` is a fact when one of the clinic's services
+ * (name or specialty) matches the tag; library copy that names a treatment is bound to it (`requires`, `by_fact`), with
+ * a neutral line as the base. A tag also matches the words of a landing's `sells_match`: a landing whose treatment the
+ * clinic does not sell is held back on publish (`heldLanding`). `SERVICE_WORDS` is the authoring audit's word list.
+ */
+export const SERVICE_TAGS: Record<string, RegExp> = {
+  veneers: /فينير|فنير|لومينير|هوليو|veneer|lumineer|hollywood/i,
+  implants: /زراع[ةه](?! ?(ال)?شعر)|زرع (ال)?(أسنان|اسنان|ضرس)|implant/i,
+  hair: /زراع[ةه] ?(ال)?شعر|hair transplant/i,
+  ortho: /تقويم|orthodont|braces|aligner/i,
+  whitening: /تبييض|whiten/i,
+  laser: /ليزر|laser/i,
+  hydrafacial: /هيدرا ?فيش|هيدرافيشل|hydra ?facial/i,
+  botox: /بوتوكس|botox/i,
+  filler: /فيلر|filler/i,
+  physio: /علاج طبيعي|العلاج الطبيعي|physio/i,
+  vaccines: /التطعيم|تطعيمات|vaccin/i,
+};
+export const SERVICE_TAG_KEYS = Object.keys(SERVICE_TAGS);
+/** The treatment tags a text names. */
+export const serviceTagsIn = (t: string): string[] => SERVICE_TAG_KEYS.filter((k) => SERVICE_TAGS[k].test(t));
+const SERVICE_RE = /^service:[a-z_]{2,24}$/;
 export const isFactKey = (k: unknown): boolean => {
   if (typeof k !== "string") return false;
   const x = factKey(k).replace(/^!/, "");
-  return (FACT_KEYS as readonly string[]).includes(x) || PROMISE_RE.test(x);
+  return (FACT_KEYS as readonly string[]).includes(x) || PROMISE_RE.test(x) || (SERVICE_RE.test(x) && SERVICE_TAG_KEYS.includes(x.slice(8)));
 };
 /** Whether the facts meet one key (`!key` = the fact is absent). */
 export const factMet = (facts: Set<string>, k: string): boolean => {
@@ -133,6 +159,10 @@ export function factLabel(k: string, lang: string): string {
   const l = lang === "ar" ? "ar" : "en";
   const f = factKey(k);
   if (f.startsWith("!")) return (l === "ar" ? "مش " : "no ") + factLabel(f.slice(1), lang);
+  if (f.startsWith("service:")) {
+    const t = SERVICE_LABEL[f.slice(8)];
+    return l === "ar" ? `خدمة ${t?.ar ?? f.slice(8)} في خدمات العيادة` : `a ${t?.en ?? f.slice(8)} service in the clinic's services`;
+  }
   if (f.startsWith("promise:")) {
     const d = PROMISES.find((x) => x.key === f.slice(8));
     const name = d ? d.label[l] : f.slice(8);
@@ -140,6 +170,13 @@ export function factLabel(k: string, lang: string): string {
   }
   return FACT_LABEL[f]?.[l] ?? f;
 }
+
+const SERVICE_LABEL: Record<string, I18n> = {
+  veneers: { ar: "فينير / ابتسامة هوليوود", en: "veneers / Hollywood smile" }, implants: { ar: "زراعة أسنان", en: "dental implants" },
+  hair: { ar: "زراعة شعر", en: "hair transplant" }, ortho: { ar: "تقويم", en: "orthodontics" }, whitening: { ar: "تبييض", en: "whitening" },
+  laser: { ar: "ليزر", en: "laser" }, hydrafacial: { ar: "هيدرافيشال", en: "HydraFacial" }, botox: { ar: "بوتوكس", en: "Botox" },
+  filler: { ar: "فيلر", en: "filler" }, physio: { ar: "علاج طبيعي", en: "physiotherapy" }, vaccines: { ar: "تطعيمات", en: "vaccines" },
+};
 
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
@@ -203,6 +240,7 @@ export function siteFacts(data: SiteData, drafts: PageDraftV2[]): Set<string> {
   if ((data.services ?? []).length >= 2) f.add("services:2");
   if ((data.branches ?? []).some((b) => textOf(b.address).trim())) f.add("address");
   if (consultService(data)) f.add("consult_price");
+  for (const x of data.services ?? []) for (const t of serviceTagsIn(`${textOf(x.name)} ${textOf(x.specialty)}`)) f.add("service:" + t);
   for (const k of Array.isArray(p.promises) ? p.promises : []) if (typeof k === "string" && PROMISE_KEYS.includes(k)) f.add("promise:" + k);
   if (Array.isArray(p.promises_custom) && p.promises_custom.some((x) => textOf(x).trim())) f.add("promise:custom");
   const nPromises = (Array.isArray(p.promises) ? p.promises.filter((k) => typeof k === "string" && PROMISE_KEYS.includes(k)).length : 0) +
@@ -244,16 +282,27 @@ export function landingFits(land: unknown, clinic: Vertical): boolean {
   if (land === "general") return clinic === "general" || clinic === "pediatrics";
   return clinic === "general" && land === "pediatrics";
 }
-/** The services of the landing's own kind: same vertical words, or none (a plain «كشف»). */
-export function kinServices(data: SiteData, sells: unknown): Svc[] {
+/**
+ * The services of the landing's own kind (fix round 4, CRITIQUE4 P0-4): a service of the landing's own vertical by its
+ * words, or a plain one («كشف», no vertical words) only on a clinic of that same vertical. On a mixed clinic a plain
+ * «كشف باطنة» is not a physio service: the physio landing never borrows it.
+ */
+export function kinServices(data: SiteData, sells: unknown, vertical?: Vertical): Svc[] {
   const land = isObj(sells) && typeof sells.sells_vertical === "string" ? sells.sells_vertical : null;
-  return (data.services ?? []).filter((x) => { const v = serviceVertical(x); return !land || !v || v === land || (land === "general" && v === "polyclinic"); });
+  if (!land) return data.services ?? [];
+  const mine = vertical ?? clinicVertical(data);
+  const same = (v: Vertical | null) => v === land || (land === "general" && v === "polyclinic");
+  return (data.services ?? []).filter((x) => {
+    const v = serviceVertical(x);
+    return v ? same(v) : mine === land || (land === "general" && (mine === "general" || mine === "polyclinic"));
+  });
 }
 /**
- * The clinic service a landing page sells (fix round 3, CRITIQUE3 P0-3): the owner's pick, else the first service whose
- * name matches the template's keywords AND belongs to the template's vertical, on a clinic of a fitting vertical (a
- * priced one first). Never a fallback to «any check-up». Null → the landing uses its price-free variant and the editor
- * asks the owner to pick the service.
+ * The clinic service a landing page sells (fix round 3, CRITIQUE3 P0-3; fix round 4, CRITIQUE4 P0-4): the owner's
+ * pick, else the first service whose name matches the template's keywords — one of the landing's own vertical first
+ * (a physio assessment on a family clinic is sold even though the clinic is «general»), else a plain service on a
+ * clinic of a fitting vertical; a priced one first. Never a fallback to «any check-up». Null → the landing uses its
+ * price-free variant and the editor asks the owner to pick the service.
  */
 export function soldService(data: SiteData, sells: unknown, vertical?: Vertical): Svc | null {
   if (!isObj(sells)) return null;
@@ -263,16 +312,35 @@ export function soldService(data: SiteData, sells: unknown, vertical?: Vertical)
     if (own) return own;
   }
   if (typeof sells.sells_match !== "string" || !sells.sells_match) return null;
-  if (!landingFits(sells.sells_vertical, vertical ?? clinicVertical(data))) return null;
   let re: RegExp;
   try {
     re = new RegExp(sells.sells_match, "i");
   } catch {
     return null;
   }
-  const hits = kinServices(data, sells).filter((x) => re.test(textOf(x.name)));
-  return hits.find((x) => shownPrice(data, x)) ?? hits[0] ?? null;
+  const mine = vertical ?? clinicVertical(data);
+  const land = typeof sells.sells_vertical === "string" ? sells.sells_vertical : null;
+  const hits = list.filter((x) => re.test(textOf(x.name)));
+  const own = land ? hits.filter((x) => serviceVertical(x) === land) : [];
+  const pool = own.length ? own : landingFits(land, mine) ? kinServices(data, sells, mine).filter((x) => hits.includes(x)) : [];
+  return pool.find((x) => shownPrice(data, x)) ?? pool[0] ?? null;
 }
+/**
+ * Fix round 4 (CRITIQUE4 P0-2): a landing that sells one treatment (its `sells_match` names a SERVICE_TAGS treatment)
+ * on a clinic whose services hold none of it, and the owner picked no service → the treatments it would present as
+ * offered. The published site leaves such a page out (render.ts) and the pre-publish panel says why (a warning: the
+ * rest of the site publishes). Null: the page may publish.
+ */
+export function heldLanding(data: SiteData, page: unknown): string[] | null {
+  if (!isObj(page) || typeof page.sells_match !== "string" || page.sells_bundle === true) return null;
+  if (typeof page.sells_service === "string" && (data.services ?? []).some((x) => x.id === page.sells_service)) return null;
+  const tags = serviceTagsIn(page.sells_match);
+  if (!tags.length) return null;
+  const sold = new Set((data.services ?? []).flatMap((x) => serviceTagsIn(`${textOf(x.name)} ${textOf(x.specialty)}`)));
+  return tags.some((t) => sold.has(t)) ? null : tags;
+}
+/** A treatment tag's name (for the pre-publish panel). */
+export const serviceLabel = (tag: string, lang: string): string => SERVICE_LABEL[tag]?.[lang === "ar" ? "ar" : "en"] ?? tag;
 /** The owner's own offer price on a page (an offer they confirmed: a typed price, not the template's example). */
 function ownOfferPrice(n: unknown): boolean {
   if (!isObj(n)) return false;

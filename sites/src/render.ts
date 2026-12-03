@@ -18,7 +18,7 @@ import { upgradePages } from "./upgrade.ts";
 import type { PageV2, Shared2 } from "./render2.ts";
 import { canvasParts, compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
 import { codeFiles, codeOrigin } from "./code.ts";
-import { clinicVertical, kinServices, pageFacts, prepDraft, siteFacts } from "./honesty.ts";
+import { clinicVertical, heldLanding, kinServices, pageFacts, prepDraft, siteFacts } from "./honesty.ts";
 import type { PageDraftV2 } from "./catalog.ts";
 import { adaptPages } from "./adapt.ts";
 
@@ -133,9 +133,12 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   } as const;
   // Fix round 2: a landing that sells one of the clinic's services (`page.sells`) gets that service's facts (`sold`,
   // `sold_price`) and shows its real price («يبدأ من 350 ج.م», `{price}` / `{service}` tokens).
-  const pages = adaptPages(upgraded.map((p) => {
+  // Fix round 4 (CRITIQUE4 P0-2): a landing that sells a treatment the clinic does not offer (no service of its kind,
+  // none picked) stays in the editor but is left out of the published site; the pre-publish panel says why.
+  const live = honesty.examples === "hide" ? upgraded.filter((p) => !(p.slug && heldLanding(data, p.draft.page))) : upgraded;
+  const pages = adaptPages(live.map((p) => {
     const pf = pageFacts(data, p.draft.page, honesty.facts, p.draft.sections, honesty.vertical);
-    const sellKin = pf.sold ? kinServices(data, p.draft.page).map((x) => x.id) : null;
+    const sellKin = pf.sold ? kinServices(data, p.draft.page, honesty.vertical).map((x) => x.id) : null;
     return { ...p, sold: pf.sold, bundle: pf.bundle, sellKin, draft: prepDraft(p.draft, pf.facts === honesty.facts ? honesty : { ...honesty, facts: pf.facts }) };
   }), data, honesty.examples === "hide");
   const def = site.default_lang;

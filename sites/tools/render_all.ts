@@ -4,7 +4,7 @@
 // Writes <out>/index.json (key, theme, kind, fixture, page paths) and <out>/<key>/_stub.json (doctors, branches,
 // services for the booking stub of test/browser/serve.mjs). Used by responsive.mjs and final_shots.mjs.
 //   deno run -A tools/render_all.ts <out> [--photos=none] [--thin]
-import { PAGE_TEMPLATES, render, THEME_TEMPLATES, validateSite } from "../src/index.ts";
+import { heldLanding, PAGE_TEMPLATES, render, THEME_TEMPLATES, validateSite } from "../src/index.ts";
 import type { SiteData } from "../src/types.ts";
 import { DATA_GAPS } from "../test/fixtures/gaps.ts";
 import { DATA_DERMA, DATA_FAMILY, DATA_THIN_DERMA } from "../test/fixtures/verticals.ts";
@@ -29,6 +29,13 @@ async function write(dir: string, files: { path: string; body: string }[]) {
 const stub = (d: SiteData) => JSON.stringify({ doctors: d.doctors.map((x) => ({ id: x.id, name: x.name, title: x.title, specialty: x.specialty })),
   branches: d.branches.map((b) => ({ id: b.id, name: b.name, address: b.address })), services: d.services.map((v) => ({ id: v.id, name: v.name, price: v.price })), currency: d.currency });
 
+const ADD: Record<string, { name: { ar: string; en: string }; price: number | null; specialty?: { ar: string; en: string } }> = {
+  veneers: { name: { ar: "فينير — للسنة", en: "Veneers — per tooth" }, price: 4500, specialty: { ar: "تجميل أسنان", en: "Cosmetic dentistry" } },
+  implants: { name: { ar: "زراعة سنة", en: "Single implant" }, price: 18000 },
+  whitening: { name: { ar: "تبييض الأسنان", en: "Teeth whitening" }, price: 3500 },
+  laser: { name: { ar: "ليزر إزالة الشعر", en: "Laser hair removal" }, price: 350 },
+  physio: { name: { ar: "تقييم علاج طبيعي", en: "Physiotherapy assessment" }, price: 450 },
+};
 const index: { key: string; theme: string; kind: string; fixture: string; pages: string[] }[] = [];
 for (const t of THEME_TEMPLATES) {
   const pack = String(t.theme.pack);
@@ -46,8 +53,13 @@ for (const l of PAGE_TEMPLATES) {
   const pages = [home.pages[0], ...home.pages.filter((p) => p.slug === "privacy"), { slug: l.slug, kind: l.kind, title: l.title, draft: l.draft }];
   const v = validateSite(site(l.theme), pages as never);
   if (!v.ok) throw new Error(l.key + " " + JSON.stringify(v.errors.slice(0, 5)));
-  await write(`${out}/${l.key}`, render(site(l.theme), structuredClone(pages) as never, FIX[fx], { origin: "http://localhost" }));
-  await Deno.writeTextFile(`${out}/${l.key}/_stub.json`, stub(FIX[fx]));
+  // Fix round 4: a landing for a treatment the fixture clinic does not sell is held back on publish; the render gives
+  // that clinic the treatment (one priced service) so every landing is still drawn.
+  const held = heldLanding(FIX[fx], l.draft.page);
+  const data = held ? { ...FIX[fx], services: [...FIX[fx].services, ...held.map((t) => ({ id: "t-" + t, ...(ADD[t] ?? { name: { ar: t, en: t }, price: null }) }))] } as SiteData : FIX[fx];
+  if (held) console.log(`${l.key}: the fixture gets ${held.join(", ")} (held otherwise)`);
+  await write(`${out}/${l.key}`, render(site(l.theme), structuredClone(pages) as never, data, { origin: "http://localhost" }));
+  await Deno.writeTextFile(`${out}/${l.key}/_stub.json`, stub(data));
   index.push({ key: l.key, theme: l.theme, kind: l.kind, fixture: fx, pages: [`/${l.slug}/`] });
 }
 await Deno.writeTextFile(`${out}/index.json`, JSON.stringify(index, null, 2));

@@ -2,7 +2,7 @@
 // pages, landings that sell from data, thin-data adaptation (one doctor → no doctors page, a doctor once per page, no
 // dead anchors). Every whole-site template and landing is rendered in published mode.
 import assert from "node:assert/strict";
-import { PAGE_TEMPLATES, render, THEME_TEMPLATES } from "../src/index.ts";
+import { heldLanding, PAGE_TEMPLATES, render, THEME_TEMPLATES } from "../src/index.ts";
 import type { Node } from "../src/index.ts";
 import type { SiteData } from "../src/types.ts";
 import { DATA_DERMA, DATA_FAMILY, DATA_THIN_DERMA } from "./fixtures/verticals.ts";
@@ -82,6 +82,8 @@ Deno.test("landings (P0-1): a published first screen that talks about the price 
     for (const k of cases()) {
       if (k.kind !== "landing") continue;
       const html = published(k, data, []).find(([p]) => p === `${k.slug}/index.html`)?.[1];
+      // Fix round 4: a landing for a treatment the clinic does not sell is left out of the published site.
+      if (heldLanding(data, (PAGE_TEMPLATES.find((l) => l.key === k.key)?.draft.page))) { assert.ok(!html, k.key + " held"); continue; }
       assert.ok(html, k.key);
       const first = mainOf(html!).match(/<section\b[\s\S]*?<\/section>/)?.[0] ?? "";
       const h1 = textOf(first.match(/<h1[\s\S]*?<\/h1>/)?.[0] ?? "");

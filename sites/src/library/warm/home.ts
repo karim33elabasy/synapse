@@ -55,7 +55,7 @@ export const home = siteTemplate({
       pageHead(["الخدمات", "Services"], ["كل خدماتنا، | {accent:في مكان واحد}.", "All our services, | {accent:in one place}."],
         ["الكشوفات والجلسات والمتابعة.", "Visits, sessions and follow-ups."], null, {
           title: { pediatrics: ["كل اللي الأطفال | {accent:محتاجينه}.", "Everything children | {accent:need}."], general: ["كل اللي العيلة | {accent:محتاجاه}.", "Everything the family | {accent:needs}."] },
-          intro: { pediatrics: ["الكشوفات والتطعيمات والمتابعة.", "Visits, vaccines and follow-ups."], general: ["كشوفات الكبار والصغيرين والمتابعة.", "Visits for grown-ups and children, and follow-ups."] },
+          intro: { pediatrics: ["كل كشوفات الأطفال في مكان واحد.", "Every children's visit in one place."], general: ["كشوفات الكبار والصغيرين والمتابعة.", "Visits for grown-ups and children, and follow-ups."] },
         }),
       { ...servicesList, section: headless(servicesList.section) }, offer, faqRuled, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [

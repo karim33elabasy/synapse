@@ -5,7 +5,7 @@
 // warns about texts and clinic names that have no translation for an extra language (they show in Arabic there).
 
 import { useState } from "react";
-import { claimsToFix, confirmExample, draftClaims, examplesIn, FACT_LABEL, render, siteFacts, soldService } from "../../src/index.ts";
+import { claimsToFix, confirmExample, draftClaims, examplesIn, FACT_LABEL, heldLanding, render, serviceLabel, siteFacts, soldService } from "../../src/index.ts";
 import type { ExampleValue, Node, PageDraftV2 } from "../../src/index.ts";
 import { i18nText } from "./util.ts";
 import { editDraft, getState, select, setState, useStore } from "./state.ts";
@@ -84,6 +84,15 @@ export function claimRows(): ClaimRow[] {
     const files = render({ ...b.site, extra_langs: [] } as never, pages as never, b.data, { languages: b.languages } as never);
     const out: ClaimRow[] = [];
     for (const p of b.pages) {
+      // Fix round 4 (CRITIQUE4 P0-2): a landing for a treatment the clinic does not offer is left out of the site.
+      const held = p.slug ? heldLanding(b.data, (s.working[p.id] ?? p.draft)?.page) : null;
+      if (held) {
+        const nm = i18nText(p.title, s.ui, def) || "/" + p.slug;
+        const what = held.map((t) => serviceLabel(t, s.ui)).join(s.ui === "en" ? " / " : " / ");
+        out.push({ pageId: p.id, page: nm, phrase: s.ui === "en" ? `This page sells ${what}, which is not among your services — it will not be published` : `الصفحة دي بتبيع ${what} ومش من خدماتك — مش هتتنشر`,
+          needs: s.ui === "en" ? "Add the service in the clinic's services, or pick one in Page settings → the service this page sells" : "ضيف الخدمة في خدمات العيادة، أو اختار خدمة من إعدادات الصفحة ← الخدمة اللي الصفحة بتبيعها" });
+        continue;
+      }
       const f = files.find((x) => x.path === (p.slug ? `${p.slug}/index.html` : "index.html"));
       if (!f) continue;
       const html = String(f.body);

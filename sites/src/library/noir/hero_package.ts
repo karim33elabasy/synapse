@@ -2,7 +2,7 @@
 // two-weight H1, one line and the package as a text-only offer card (price, old price, instalments, the example note);
 // at the end a short call-back form (name, phone) under a quiet title. No photo: the type and the offer are the hero.
 import type { Design } from "../types.ts";
-import { col, d, el, equipment, lead, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, equipment, ex, lead, proof, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 import { sellH1, sellOffer, sellPhoto } from "../sell.ts";
 
@@ -19,8 +19,10 @@ export const heroPackage: Design = {
   section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
     row("7-5", [
       col([
-        el("eyebrow", { tag: T("ليزر", "Laser"), text: T("إزالة الشعر بالليزر", "Laser hair removal") }),
-        sellH1(["جلسات ليزر | **على {accent:مقاس} بشرتك.**", "Laser sessions | **set to {accent:your} skin.**"], ["{service} | **على {accent:مقاس} بشرتك.**", "{service} | **set to {accent:your} skin.**"]),
+        // Fix round 4 (CRITIQUE4 P0-2): laser named only for a clinic that sells it.
+        ex(el("eyebrow", { tag: T("ليزر", "Laser"), text: T("إزالة الشعر بالليزر", "Laser hair removal") })),
+        sellH1(["جلسات | **على {accent:مقاس} بشرتك.**", "Sessions | **set to {accent:your} skin.**"], ["{service} | **على {accent:مقاس} بشرتك.**", "{service} | **set to {accent:your} skin.**"],
+          { "service:laser": ["جلسات ليزر | **على {accent:مقاس} بشرتك.**", "Laser sessions | **set to {accent:your} skin.**"] }),
         sellPhoto(pic("CoISJ7mQmp0", { ar: "16:9", mask: "round", treat: "mono", plate: "grain" })),
         sellOffer({ title: ["6 جلسات — الرجلين كاملة", "6 sessions — full legs"], price: 9000, old: 12000 }),
         lead("الإعدادات بتتظبط على لون بشرتك وشعرك بعد الكشف.", "Settings are chosen for your skin and hair colour after an exam.", d({ fs: "md", maxw: 560 })),

@@ -29,7 +29,7 @@ export const firstVisit: Design = {
           ["الخطة: العلاج، ولو محتاجين ميعاد تاني بتحجزوه", "The plan: the treatment, and the next visit if you need one"],
         ]),
         vp(["هاتوا معاكم: أي تحاليل أو أشعة قديمة، وأسماء الأدوية اللي بتاخدوها.", "Bring any previous tests or scans, and the names of the medicines you take."], {
-          pediatrics: ["هاتوا معاكم: كارنيه التطعيمات، أي تحاليل قديمة، ولعبة الطفل المفضلة لو تحبوا.", "Bring the vaccine card, any previous tests, and your child's favourite toy if you like."],
+          pediatrics: ["هاتوا معاكم: أي تحاليل أو تقارير قديمة، ولعبة الطفل المفضلة لو تحبوا.", "Bring any previous tests or reports, and your child's favourite toy if you like."],
         }, d({ fs: "sm" })),
         ctas("احجز أول زيارة", "Book a first visit"),
       ], d({ gap: 5, valign: "center" })),

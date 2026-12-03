@@ -16,7 +16,7 @@ export const heroCopy = {
     derma: ["بشرة مرتاحة، | {accent:بهدوء}.", "Comfortable skin, | {accent:calmly}."],
   }),
   lead: vp(["كشف بميعاد، وشرح هادي لكل خطوة، للكبير والصغير.", "Visits by appointment and a calm explanation of every step, for grown-ups and children alike."], {
-    pediatrics: ["بنكشف على الطفل وهو مرتاح، ونشرحلكم النمو والتطعيمات والأكل بالراحة.", "We examine your child at ease and explain growth, vaccines and food calmly."],
+    pediatrics: ["بنكشف على الطفل وهو مرتاح، ونشرحلكم النمو والأكل بالراحة.", "We examine your child at ease and explain growth and food calmly."],
     dental: ["من أول سنة لبنية لحد تركيبات الكبار، وكل خطوة بتتشرح قبل ما تبدأ.", "From the first milk tooth to grown-ups' crowns, with every step explained before it starts."],
     physio: ["تقييم أول مع أخصائي، وبرنامج بعدد الجلسات بيتعدل مع تحسّنك.", "A first assessment with a specialist, then a programme that changes as you improve."],
     derma: ["كشف جلدية هادي، وخطة علاج بتتشرحلك خطوة بخطوة.", "A calm skin check-up, and a treatment plan explained step by step."],

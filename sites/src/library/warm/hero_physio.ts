@@ -2,7 +2,7 @@
 // wall photo (rings plate without it) at the start, the lead, the conditions as a ruled list and the CTA pair at the
 // end. Grown-up and calm; no stock patient. Phone: statement, picture, text.
 import type { Design } from "../types.ts";
-import { cls, col, ctas, d, el, eyebrow, h, lead, row, sec, T } from "../dsl.ts";
+import { cls, col, ctas, d, el, eyebrow, h, ifSells, lead, row, sec, T } from "../dsl.ts";
 import { pic } from "./_pics.ts";
 
 export const heroPhysio: Design = {
@@ -15,7 +15,7 @@ export const heroPhysio: Design = {
   vertical: "physio",
   section: sec({ anchor: "move" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
     row("1", [col([
-      eyebrow("علاج طبيعي وتأهيل · {branch}", "Physiotherapy · {branch}"),
+      ifSells(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), "physio", ["علاج طبيعي وتأهيل · {branch}", "Physiotherapy · {branch}"]),
       h("h1", "رجّع حركتك | {accent:خطوة} بخطوة.", "Get moving again, | {accent:step} by step.", d({ maxw: 900 })),
     ], d({ gap: 4 }, undefined, undefined, { anim: "fade-up" }))]),
     row("7-5", [

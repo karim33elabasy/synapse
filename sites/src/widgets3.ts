@@ -417,7 +417,7 @@ function offerHero(r: R, n: Node): string | null {
     // No price: a calm two-line block — «السعر بيتحدد في الكشف», then the check-up of the page's OWN kind and its price
     // (never a check-up of another vertical; nothing when the clinic has none). A bundle never borrows a single service's
     // price: without the owner's offer price it lists what it includes.
-    const kin = new Set(kinServices(c.data, pg.draft?.page).map((x) => x.id));
+    const kin = new Set(kinServices(c.data, pg.draft?.page, r.sh.honesty.vertical).map((x) => x.id));
     const visits = show ? c.data.services.filter((x) => kin.has(x.id) && typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name))) : [];
     const words = (t: string) => t.toLowerCase().split(/[\s·،,/()-]+/).filter((w) => w.length > 2 && !/^(كشف|استشارة|جلسة|consult|consultation|check-?up|visit|session)$/.test(w));
     const soldW = new Set(svc ? words(dataTxt(c, svc.name)) : []);

@@ -19,7 +19,7 @@ export const services: Design = {
       col([
         eyebrow("خدماتنا", "Our services"),
         vh("h2", ["كل اللي محتاجينه | في {accent:مكان} واحد.", "All you need, | in {accent:one} place."], {
-          pediatrics: ["من أول كشف | لحد {accent:التطعيمات}.", "From the first visit | to the {accent:vaccines}."],
+          pediatrics: ["من أول كشف، | وهو {accent:بيكبر}.", "From the first visit, | as they {accent:grow}."],
           dental: ["من التنضيف | لحد {accent:التركيبات}.", "From a scale and polish | to {accent:crowns}."],
           physio: ["جلسات بتتخطط | على {accent:مقاسك}.", "Sessions planned | for {accent:you}."],
         }),

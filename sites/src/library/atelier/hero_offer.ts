@@ -3,7 +3,7 @@
 // against the usual one and the instalments line. The prices are EXAMPLES the clinic replaces (the note says so).
 // The eyebrow and the CTA name the treatment, not «عرض الشهر» / «احجز العرض»: the offer card hides until confirmed.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, lead, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, ifSells, ifSellsProps, lead, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 import { sellH1, sellOffer, sellPhoto } from "../sell.ts";
 
@@ -20,18 +20,20 @@ export const heroOffer: Design = {
   section: sec({ anchor: "special" }, d({ pad: "airy" }, undefined, { pt: 4, pb: 9 }), [
     row("7-5", [
       col([
-        eyebrow("تبييض الأسنان · {branch}", "Teeth whitening · {branch}"),
+        // Fix round 4 (CRITIQUE4 P0-2): the treatment's words only while the clinic sells whitening.
+        ifSells(eyebrow("{clinic} · {branch}", "{clinic} · {branch}"), "whitening", ["تبييض الأسنان · {branch}", "Teeth whitening · {branch}"]),
         sellH1(["ابتسامة أفتح، | {accent:بعد} كشف.", "A brighter smile, | {accent:after} a check-up."], ["{service}: | ابتسامة أفتح {accent:بعد} كشف.", "{service}: | a brighter smile {accent:after} a check-up."]),
         sellPhoto(pic("QA9fRIi6sFw", { ar: "16:9", mask: "round" })),
-        sellOffer({ title: ["تنظيف وتبييض", "Scaling and whitening"], price: 2400, old: 3200 }),
-        lead("كشف، تنظيف وتلميع، وبعدهم جلسة تبييض — لو الدكتور شاف إن سنانك ولثتك مناسبين.",
-          "An exam, scaling and polishing, then a whitening session — if the dentist finds your teeth and gums suit it.", d({ fs: "md", maxw: 560 })),
+        ifSellsProps(sellOffer({ title: ["كشف وتنظيف", "Exam and scaling"], price: 2400, old: 3200 }), "whitening", { title: T("تنظيف وتبييض", "Scaling and whitening") }),
+        ifSells(lead("كشف، وتنظيف وتلميع لو الدكتور شاف إنك محتاجهم — والخطوة الجاية بتتقال قبلها.",
+          "An exam, then scaling and polishing if the dentist finds you need them — the next step is said first.", d({ fs: "md", maxw: 560 })), "whitening",
+          ["كشف، تنظيف وتلميع، وبعدهم جلسة تبييض — لو الدكتور شاف إن سنانك ولثتك مناسبين.", "An exam, scaling and polishing, then a whitening session — if the dentist finds your teeth and gums suit it."]),
       ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })),
-      col([el("form", {
+      col([ifSellsProps(el("form", {
         variant: "short_lead",
-        title: T("احجز جلسة التبييض", "Book the whitening visit"),
+        title: T("احجز كشفك", "Book your exam"),
         intro: T("الاسم والرقم، وهنكلمك نأكد الميعاد.", "Your name and number; we call to confirm."),
-      })], d({ valign: "center", gap: 5 })),
+      }), "whitening", { title: T("احجز جلسة التبييض", "Book the whitening visit") })], d({ valign: "center", gap: 5 })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),
 };

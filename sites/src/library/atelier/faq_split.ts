@@ -2,7 +2,7 @@
 // (sticky on desktop); the questions as hairline accordions at the end (the faq widget default layout; the variant is left unset because the library rules forbid the "split" token) (details / summary, FAQ JSON-LD). Questions of
 // cosmetic dentistry, answered without promises: pain, how long results last, price, instalments, visits.
 import type { Design } from "../types.ts";
-import { col, d, el, row, sec, T } from "../dsl.ts";
+import { col, d, el, row, sec, sellsItem, T } from "../dsl.ts";
 import { byV } from "../clinical/_vert.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
@@ -25,8 +25,9 @@ export const faqSplit: Design = {
       items: [PRICE, VISITS, CHANGE, qa(["أجيب معايا إيه؟", "What should I bring?"], ["أي تقارير أو أشعة أو تحاليل قديمة، وأسماء الأدوية اللي بتاخدها.", "Any earlier reports, scans or tests, and the names of the medicines you take."])],
     }), {
       dental: { items: [
-        qa(["التبييض بيوجع؟", "Does whitening hurt?"], ["أغلب الناس بتحس بحساسية خفيفة يوم أو اتنين وبتروح لوحدها. بنحمي اللثة أثناء الجلسة، ولو سنانك حساسة بنقولك قبلها.", "Most people feel mild sensitivity for a day or two that fades on its own. We protect the gums during the session and tell you beforehand if your teeth are sensitive."]),
-        qa(["الفينير بيعيش قد إيه؟", "How long do veneers last?"], ["بيعيش سنين مع العناية، والمدة بتختلف حسب الخامة وعاداتك. اسأل الدكتور عن الفرق بين الخامات في الكشف.", "It lasts years with care; how long depends on the material and your habits. Ask the dentist about the materials at the check-up."]),
+        // Fix round 4 (CRITIQUE4 P0-2): treatment questions only for a clinic that sells the treatment.
+        sellsItem(qa(["التبييض بيوجع؟", "Does whitening hurt?"], ["أغلب الناس بتحس بحساسية خفيفة يوم أو اتنين وبتروح لوحدها. بنحمي اللثة أثناء الجلسة، ولو سنانك حساسة بنقولك قبلها.", "Most people feel mild sensitivity for a day or two that fades on its own. We protect the gums during the session and tell you beforehand if your teeth are sensitive."]), "whitening"),
+        sellsItem(qa(["الفينير بيعيش قد إيه؟", "How long do veneers last?"], ["بيعيش سنين مع العناية، والمدة بتختلف حسب الخامة وعاداتك. اسأل الدكتور عن الفرق بين الخامات في الكشف.", "It lasts years with care; how long depends on the material and your habits. Ask the dentist about the materials at the check-up."]), "veneers"),
         PRICE, VISITS, CHANGE] },
       derma: { items: [
         qa(["الجلسة مناسبة لبشرتي؟", "Does the session suit my skin?"], ["بنكشف على نوع البشرة الأول، ولو الجلسة مش مناسبة بنقولك وبنقترح البديل.", "We check your skin type first; if a session does not suit you we say so and suggest another."]),

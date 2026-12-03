@@ -11,5 +11,5 @@ export const footerDark: Design = {
   name: T("فوتر أسود بخط رفيع", "Black footer with a hairline"),
   tags: ["فوتر", "مواعيد", "فروع", "footer", "hours", "branches"],
   vertical: null,
-  section: footer("عيادة تجميل بمواعيد مسبقة: تصميم قبل التنفيذ، وسعر بيتقال قبل أي خطوة.", "Aesthetic care by appointment: design before treatment, the price said before any step."),
+  section: footer("رعاية بمواعيد مسبقة، والسعر بيتقال قبل أي خطوة.", "Care by appointment; the price is said before any step."),
 };

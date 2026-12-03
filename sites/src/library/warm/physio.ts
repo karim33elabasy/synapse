@@ -18,6 +18,6 @@ export const physio = siteTemplate({
     "For physiotherapy centres: one statement and a session photo, the programme from assessment to last session, session prices, the specialist."],
   home: [heroPhysio, phyProgramme, servicesList, doctorsSpotlight, phyReviews, statsTrust, bookingSec(undefined, "sunken"), phyFaq, contact, cta],
   pages: [],
-  footer: ["مركز علاج طبيعي بمواعيد مسبقة.", "A physiotherapy centre by appointment."],
+  footer: ["تأهيل وحركة بمواعيد مسبقة.", "Rehabilitation and movement, by appointment."],
   header: { whatsapp: true, cta: { ar: "احجز تقييم", en: "Book an assessment" } },
 });

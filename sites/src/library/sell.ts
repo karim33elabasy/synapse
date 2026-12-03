@@ -25,7 +25,8 @@ export const sells = (match: string, vertical: string, bundle = false): Record<s
  */
 export function sellH1(base: S, named?: S, more: Record<string, S> = {}): Item {
   const n = h("h1", base[0], base[1]);
-  const all: Record<string, S> = { ...more, ...(named ? { sold: named } : {}) };
+  // Fix round 4: the sold service's own name wins over the template's other variants.
+  const all: Record<string, S> = { ...(named ? { sold: named } : {}), ...more };
   if (Object.keys(all).length) {
     for (const x of Object.values(all)) if (/\{price\}/.test(x.join(" "))) throw new Error("sellH1: no price in an H1 — " + x[0]);
     (n.props as Record<string, unknown>).by_fact = Object.fromEntries(Object.entries(all).map(([k, x]) => [k, { text: T(x[0], x[1]) }]));

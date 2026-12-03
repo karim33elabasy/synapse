@@ -8,7 +8,7 @@ import { DATA_DERMA, DATA_FAMILY, DATA_THIN_DERMA } from "./fixtures/verticals.t
 import { DATA_GAPS } from "./fixtures/gaps.ts";
 import { claimHits, draftClaims } from "../src/claims.ts";
 import { libraryLines } from "../src/library/audit.ts";
-import { soldService } from "../src/honesty.ts";
+import { heldLanding, soldService } from "../src/honesty.ts";
 
 const site = (pack: string, settings: Record<string, unknown> = {}, langs: string[] = ["en"]) =>
   ({ subdomain: "hala", default_lang: "ar", extra_langs: langs, theme: { pack }, settings: { show_prices: true, ...settings } });
@@ -85,10 +85,9 @@ Deno.test("P0-3: a landing sells its own kind of service at that service's price
   assert.match(textOf(w.first), /2,400/);
   assert.doesNotMatch(textOf(w.first), /\b300\b/);
   assert.equal((w.first.match(/class="amt"/g) ?? []).length, 1, "the price shows once");
-  // The same landing on a derma clinic sells nothing: no price at all in the hero.
-  const d = landing("p_bold_whitening", [{ id: "x", name: { ar: "تقشير البشرة" }, price: 900 }, { id: "k", name: { ar: "كشف جلدية" }, price: 350 }], "derma");
-  assert.doesNotMatch(d.first, /class="of-big"/);
-  assert.doesNotMatch(textOf(d.first), /900/);
+  // The same landing on a derma clinic sells nothing: (fix round 4) the page is not published at all.
+  const lw = PAGE_TEMPLATES.find((x) => x.key === "p_bold_whitening")!;
+  assert.deepEqual(heldLanding({ services: [{ id: "x", name: { ar: "تقشير البشرة" }, price: 900 }, { id: "k", name: { ar: "كشف جلدية" }, price: 350 }] } as never, lw.draft.page), ["whitening"]);
   // A landing whose keywords match no service: no sold service, price-free.
   const l = PAGE_TEMPLATES.find((x) => x.key === "p_bold_whitening")!;
   assert.equal(soldService({ services: [{ id: "c", name: { ar: "كشف أسنان" }, price: 300 }] } as never, l.draft.page), null);

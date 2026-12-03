@@ -2,7 +2,7 @@
 // the title, the example price in Instrument Serif against the usual one, the instalments line and
 // «احجز العرض» on WhatsApp — under a stacked head. Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, payments, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, ifSells, payments, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 import { byV, stockProps, vh } from "../clinical/_vert.ts";
 
@@ -19,10 +19,11 @@ export const offerBand: Design = {
   section: sec({ anchor: "offer", menu: T("العرض", "Offer") }, d({ pad: "normal" }), [
     row("1", [col([
       eyebrow("باقة", "Package"),
-      vh("h2", ["استشارة وخطة | **قبل أي {accent:خطوة}.**", "A consultation and a plan | **before any {accent:step}.**"], {
-        dental: ["تبييض الأسنان | **بعد {accent:كشف}.**", "Teeth whitening, | **after a {accent:check-up}.**"],
+      // Fix round 4 (CRITIQUE4 P0-2): whitening named only for a clinic that sells it.
+      ifSells(vh("h2", ["استشارة وخطة | **قبل أي {accent:خطوة}.**", "A consultation and a plan | **before any {accent:step}.**"], {
+        dental: ["ابتسامة أنضف | **بعد {accent:كشف}.**", "A cleaner smile, | **after a {accent:check-up}.**"],
         derma: ["نضارة البشرة | **بخطة {accent:على مقاسك}.**", "Radiant skin, | **a plan {accent:made for you}.**"],
-      }),
+      }), "whitening", ["تبييض الأسنان | **بعد {accent:كشف}.**", "Teeth whitening, | **after a {accent:check-up}.**"]),
     ], d({ gap: 4, maxw: 820 }))]),
     row("1", [col([byV(el("offer", {
       variant: "band",

@@ -29,7 +29,7 @@ const base = themeTemplate({
     ],
   },
   sections: [hero, services, contentLight, doctors, noirBooking, offerBand, trustSlider, faqSplit, contactNight, ctaStatement],
-  footer: ["عيادة تجميل بمواعيد مسبقة.", "Aesthetic care by appointment."],
+  footer: ["رعاية بمواعيد مسبقة.", "Care by appointment."],
   footerOpts: { links: [{ label: T("الأسعار", "Prices"), link: "/services" }, { label: T("تواصل", "Contact"), link: "/contact" }] },
 });
 

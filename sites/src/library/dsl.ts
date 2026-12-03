@@ -189,6 +189,17 @@ export const needs = (n: Item, keys: string | string[]): Item => withProps(n, { 
 /** Fix round 3 (P0-2): `n` reads `alt` (the claim) only while the clinic has `fact` (a promise or a data fact). */
 export const orIf = (n: Item, fact: string, alt: [string, string]): Item =>
   withProps(n, { by_fact: { ...((n.props as Record<string, unknown>)?.by_fact as object ?? {}), [fact]: { text: T(alt[0], alt[1]) } } });
+/** Fix round 4 (CRITIQUE4 P0-2): copy that names a treatment. `n` keeps its neutral text; it reads `alt` only while one
+ * of the clinic's services is that treatment (`service:<tag>`, honesty.ts SERVICE_TAGS). */
+export const ifSells = (n: Item, tag: string, alt: [string, string]): Item => orIf(n, "service:" + tag, alt);
+/** Text overrides by fact, first met wins: `withFact(h(…), [["service:laser+prices", [ar, en]], ["service:laser", …]])`. */
+export const withFact = (n: Item, list: [string, [string, string]][]): Item =>
+  withProps(n, { by_fact: Object.fromEntries(list.map(([k, [a, e]]) => [k, { text: T(a, e) }])) });
+/** The same for any props of a node (an offer's title, a form's title…). */
+export const ifSellsProps = (n: Item, tag: string, over: Props): Item =>
+  withProps(n, { by_fact: { ...((n.props as Record<string, unknown>)?.by_fact as object ?? {}), ["service:" + tag]: over } });
+/** A list item (FAQ question, list line) that names a treatment: dropped on publish while the clinic does not sell it. */
+export const sellsItem = <X extends Record<string, unknown>>(o: X, tag: string): X => ({ ...o, requires: "service:" + tag });
 /** Renders only for these clinic verticals («!dental» = every vertical but dental). */
 export const forVertical = (n: Item, verticals: string[]): Item => withProps(n, { vertical: verticals });
 /** Prop overrides per clinic vertical (`other` = any vertical not listed): `byVertical(h(…), { derma: { text: T(…) } })`. */
