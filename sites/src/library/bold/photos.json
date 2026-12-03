@@ -1,0 +1,149 @@
+{
+  "about": "Starter photos of the Bold theme library (spec 026): Unsplash API (search cached, download_location fired once on adoption), hotlinked from images.unsplash.com, credited on the page. To merge into src/library/starter-photos.json (+ alt texts in photos.ts) by the integrator. Before / after slots never use stock: they are art plates labelled «ضع صور حالاتك هنا بموافقة مكتوبة».",
+  "photos": [
+    {
+      "id": "ySYocl8xMj4",
+      "theme": "bold",
+      "used_for": "whitening landing hero (1:1), dental offer hero",
+      "people": false,
+      "description": "A steel dental explorer with a curved tip on black",
+      "alt": {
+        "ar": "مسبار أسنان معدني على خلفية سودا",
+        "en": "A steel dental explorer on black"
+      },
+      "author": "Spencer Liao",
+      "author_url": "https://unsplash.com/@spencerliao",
+      "source_url": "https://unsplash.com/photos/dental-explorer-tool-on-black-surface-ySYocl8xMj4",
+      "url": "https://images.unsplash.com/photo-1786835567968-22b0dd72fad6",
+      "w": 6000,
+      "h": 4000,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "t3Z9mIBv-kY",
+      "theme": "bold",
+      "used_for": "dental services / price table side picture (bold home)",
+      "people": false,
+      "description": "Dental hand instruments laid diagonally on grey",
+      "alt": {
+        "ar": "أدوات أسنان معدنية مرصوصة بشكل مائل",
+        "en": "Dental hand instruments on grey"
+      },
+      "author": "Ozkan Guner",
+      "author_url": "https://unsplash.com/@dentistozkanguner",
+      "source_url": "https://unsplash.com/photos/a-group-of-dental-tools-sitting-on-top-of-a-table-t3Z9mIBv-kY",
+      "url": "https://images.unsplash.com/photo-1643660527095-bfb19b49994a",
+      "w": 5184,
+      "h": 3456,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "o7781uRTkeE",
+      "theme": "bold",
+      "used_for": "trust band picture (sterilised tools), dental landings",
+      "people": false,
+      "description": "Dental mirrors in a steel tray, close up",
+      "alt": {
+        "ar": "مرايات أسنان في صينية معدنية",
+        "en": "Dental mirrors in a steel tray"
+      },
+      "author": "camera obscura",
+      "author_url": "https://unsplash.com/@cameraobscura2000",
+      "source_url": "https://unsplash.com/photos/dental-mirrors-and-instruments-are-organized-in-a-tray-o7781uRTkeE",
+      "url": "https://images.unsplash.com/photo-1752842936213-143c9456e6ea",
+      "w": 3448,
+      "h": 4592,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "EBuxfjIxKcA",
+      "theme": "bold",
+      "used_for": "implants landing hero (1:1)",
+      "people": false,
+      "description": "An implant crown on its abutment, black background",
+      "alt": {
+        "ar": "تاج زراعة على الدعامة على خلفية سودا",
+        "en": "An implant crown on black"
+      },
+      "author": "Andreea Rus",
+      "author_url": "https://unsplash.com/@andreeaaaa",
+      "source_url": "https://unsplash.com/photos/a-tooth-that-is-in-the-dark-with-a-black-background-EBuxfjIxKcA",
+      "url": "https://images.unsplash.com/photo-1675285657370-541bd9616b85",
+      "w": 6000,
+      "h": 6000,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "q1KLbswF70Y",
+      "theme": "bold",
+      "used_for": "implants landing — what the package includes",
+      "people": false,
+      "description": "An implant crown seated in a dark jaw model",
+      "alt": {
+        "ar": "تاج زراعة في نموذج فك غامق",
+        "en": "An implant crown in a dark jaw model"
+      },
+      "author": "Bogdan condr",
+      "author_url": "https://unsplash.com/@bogdan_condr",
+      "source_url": "https://unsplash.com/photos/white-candle-on-black-textile-q1KLbswF70Y",
+      "url": "https://images.unsplash.com/photo-1609918438269-9a4c5f8fe3a4",
+      "w": 5472,
+      "h": 3648,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "KzmhiJJ041M",
+      "theme": "bold",
+      "used_for": "Hollywood smile landing hero (cropped mouth only, model — never presented as a patient)",
+      "people": true,
+      "description": "A tight crop of a smiling mouth (no face shown)",
+      "alt": {
+        "ar": "ابتسامة قريبة من غير وش",
+        "en": "A close crop of a smile"
+      },
+      "author": "Kamal Hoseinianzade",
+      "author_url": "https://unsplash.com/@teravis_sk",
+      "source_url": "https://unsplash.com/photos/close-up-of-a-womans-smiling-mouth-with-red-lipstick-KzmhiJJ041M",
+      "url": "https://images.unsplash.com/photo-1769559893692-c6d0623bf8e4",
+      "w": 3323,
+      "h": 2659,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "IgAa6frsVyQ",
+      "theme": "bold",
+      "used_for": "laser landing hero, derma offer",
+      "people": true,
+      "description": "A laser hair-removal handpiece on skin, amber tip",
+      "alt": {
+        "ar": "جهاز ليزر إزالة الشعر على الجلد",
+        "en": "A laser hair-removal handpiece on skin"
+      },
+      "author": "Sam Moghadam",
+      "author_url": "https://unsplash.com/@sammoghadam",
+      "source_url": "https://unsplash.com/photos/person-holding-white-and-orange-device-IgAa6frsVyQ",
+      "url": "https://images.unsplash.com/photo-1598300195998-364bf445842c",
+      "w": 6000,
+      "h": 4000,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "-bRyA4PRPKg",
+      "theme": "bold",
+      "used_for": "skin-care package landing hero",
+      "people": false,
+      "description": "A glass serum dropper, monochrome",
+      "alt": {
+        "ar": "قطارة سيروم زجاج بالأبيض والأسود",
+        "en": "A glass serum dropper"
+      },
+      "author": "Sanket Khatua",
+      "author_url": "https://unsplash.com/@sanket_khatua",
+      "source_url": "https://unsplash.com/photos/a-glass-bottle-with-a-liquid-inside-of-it--bRyA4PRPKg",
+      "url": "https://images.unsplash.com/photo-1679394270597-e90694d70350",
+      "w": 2355,
+      "h": 4192,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    }
+  ]
+}
