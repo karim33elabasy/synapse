@@ -72,3 +72,6 @@ android/upload-keystore.jks
 # Sites module (spec 024)
 sites/node_modules
 sites/dist
+
+# wrangler local cache (never commit)
+.wrangler/
