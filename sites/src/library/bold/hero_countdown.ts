@@ -23,7 +23,7 @@ export const heroCountdown: Design = {
         el("buttons", { items: [btn("احجز العرض", "Book the offer", "@book", "primary"), btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "outline")], fallback: true }),
         fine("* السعر والتاريخ مثال — اكتب عرض عيادتك. عدد الجلسات بيتحدد بعد الكشف.", "* Example price and date — type your clinic's offer. The number of sessions is set after the check-up."),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
-      col([photo("IgAa6frsVyQ", { ar: "4:5", phoneAr: "16:9" })], d({ valign: "start" })),
+      col([photo("IgAa6frsVyQ", { ar: "4:5", phoneAr: "16:9", tabletAr: "16:9" })], d({ valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 7 })),
   ]),
 };

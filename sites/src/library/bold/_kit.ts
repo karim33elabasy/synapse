@@ -11,8 +11,18 @@ import local from "./photos.json" with { type: "json" };
 interface Row { id: string; author: string; author_url: string; source_url: string; url: string; w: number; h: number; people: boolean; alt: { ar: string; en: string } }
 const LOCAL = new Map((local.photos as Row[]).map((x) => [x.id, x]));
 
-/** A photo slot with a Bold starter photo (or a shared one); `null` → the theme's art plate. */
-export function photo(key: string | null, o: Parameters<typeof dslPhoto>[1] = {}): Item {
+type PhotoOpts = Parameters<typeof dslPhoto>[1] & { tabletAr?: StyleProps["ar"] };
+
+/**
+ * A photo slot with a Bold starter photo (or a shared one); `null` → the theme's art plate. `tabletAr` crops it for
+ * 640–1023px, where two-column rows stack and a portrait photo would otherwise fill the whole tablet screen.
+ */
+export function photo(key: string | null, o: PhotoOpts = {}): Item {
+  const it = photoBase(key, o);
+  return o.tabletAr ? { ...it, style: { ...it.style, tablet: { ...it.style?.tablet, ar: o.tabletAr } } } : it;
+}
+
+function photoBase(key: string | null, o: PhotoOpts): Item {
   if (!key || PHOTOS[key] || !LOCAL.has(key)) return dslPhoto(key, o);
   const x = LOCAL.get(key)!;
   const st: Stock = { provider: "unsplash", id: x.id, url: x.url, author: x.author, author_url: x.author_url, source_url: x.source_url, w: x.w, h: x.h, ...(x.people ? { people: true } : {}) };

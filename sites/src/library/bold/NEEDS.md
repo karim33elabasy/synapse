@@ -72,7 +72,11 @@ Each one names the primitive or file, why it is needed, and which design shows t
 8. **Offer snap row on phone.**
    - `bold_offer_packages` stacks its 3 packages on phone, which makes them long.
    - Fix: a `row` style `snap: true`, a horizontal scroll-snap on phone.
-9. **Header in minimal chrome.**
+9. **Offer card with a photo on desktop.**
+   - Problem: at 1440px, a card with `stock` lays the photo beside the price. The oversized price («16,000») runs under the photo, and the sticker covers the title.
+   - Workaround: `bold_offer_instalments` now puts the photo above the card, not inside it.
+   - Fix: stack photo, then text, when the card is narrower than about 720px, or clamp the price size to the text column.
+10. **Header in minimal chrome.**
    - Problem: the hamburger still shows with `chrome:"minimal"` and `menu:"none"`, and it opens an empty or utility menu.
    - Fix: hide it when there are no links.
    - Seen on every landing at 390px.
@@ -82,3 +86,28 @@ Each one names the primitive or file, why it is needed, and which design shows t
 - Stat bands (`proof`, `statBand`) show «1 الأطباء» when a clinic has one doctor and one branch.
 - The widget should drop a stat whose value is 1, or less than 2, or say «طبيب واحد متخصص».
 - Designs: `bold_hero_ba`, `bold_trust_band`, `bold_trust_reviews_numbers`.
+
+## 5. Tablet and tap targets (checked at 360, 390, 768, 1024 and 1440)
+
+There is no horizontal scroll at any width. The sticky phone dock (68px, ≤1023px) does not cover the last content at the page end.
+These remain, and each needs a core change:
+
+1. **Small buttons are 42px tall.**
+   - `.btn-sm` is 42px, under the 44px touch minimum.
+   - Seen in the doctor-card «احجز» (61×42), branch «واتساب» / «الاتجاهات», and the header «احجز موعد».
+   - Fix: `min-height:44px` on `.btn-sm` for touch (`@media (pointer:coarse)`).
+2. **Branch hours toggle is 22px tall.**
+   - The `<summary>` «المواعيد» in the branches widget is a 22px-tall tap target.
+   - Fix: pad it to 44px.
+3. **Header phone link is 26px tall.**
+   - `.top-tel` in the desktop header is 26px tall at 1024px, a touch laptop.
+4. **Tablet columns.**
+   - Uneven layouts (`7-5`, `5-7`, `8-4`, `4-8`) stack at ≤820px. That is right at 768.
+   - The Bold photos in stacked heroes get a tablet crop through `_kit.photo({ tabletAr })`: 16:9 or 21:9 instead of 1:1 or 4:5.
+   - The doctors widget (spotlight) has no tablet crop. At 768, its portrait or plate is a 4:5 card the width of the column.
+   - Fix: give the image of a `doctors` spotlight a tablet aspect, or a `max-height:70vh`.
+   - Designs: `bold_hero_doctor`, `bold_doctors_spotlight`.
+5. **`1-1-1` rows at 768.**
+   - At 768, `1-1-1` rows show 2 + 1, which leaves an orphan card.
+   - `bold_offer_packages` keeps its 3 across on tablet with `stack:false`.
+   - Fix: a core option, `cols` on tablet = 3, would be cleaner.

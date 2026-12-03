@@ -62,7 +62,7 @@ export function doctorHero(o: OfferCopy & { lead: S }): Item {
         lead(o.lead[0], o.lead[1]),
         el("offer", offerProps(o)),
       ], d({ gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
-      col([photo(o.photo ?? null, { ar: "4:5", phoneAr: "16:9" }), shortForm(o.formTitle)], d({ gap: 6, valign: "start" })),
+      col([photo(o.photo ?? null, { ar: "4:5", phoneAr: "16:9", tabletAr: "16:9" }), shortForm(o.formTitle)], d({ gap: 6, valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]);
 }

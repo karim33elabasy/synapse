@@ -1,9 +1,9 @@
 // Bold · offer card (art-direction § 4.6) for the instalments headline the Egyptian ads run («خصم … والباقي تقسيط بدون
 // فوايد»): 5/7 — the promise and what the price includes as a ruled list at the start, the offer card at the end
-// with the implant photo and the −% sticker. Prices are EXAMPLES the clinic replaces.
+// under the implant photo (a photo inside the card overlaps the oversized price on desktop; see NEEDS.md). Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, row, sec, T } from "../dsl.ts";
-import { EXAMPLE_NOTE, fine, offerPhoto } from "./_kit.ts";
+import { EXAMPLE_NOTE, fine, photo } from "./_kit.ts";
 
 export const offerSingle: Design = {
   key: "bold_offer_instalments",
@@ -26,12 +26,12 @@ export const offerSingle: Design = {
         ] }, { cls: ["hairline-list"] }),
         fine("التقسيط حسب موافقة شركة التمويل. السعر النهائي بيتحدد بعد الكشف والأشعة.", "Instalments subject to the finance company's approval. The final price is set after the check-up and X-ray."),
       ], d({ gap: 5 })),
-      col([el("offer", {
+      col([photo("q1KLbswF70Y", { ar: "16:9" }), el("offer", {
         title: T("زراعة سن كاملة", "A complete dental implant"),
-        price: 16000, old_price: 20000, sticker: T("-20%", "-20%"),
+        price: 16000, old_price: 20000,
         installments: T("مقدم 4,000 ج.م والباقي على 12 شهر بدون فوايد", "4,000 EGP down, the rest over 12 months, no interest"),
-        until: "2027-01-31", note: EXAMPLE_NOTE, ...offerPhoto("q1KLbswF70Y"),
-      })], d({ valign: "start" })),
+        until: "2027-01-31", note: EXAMPLE_NOTE,
+      })], d({ gap: 4, valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 7 })),
   ]),
 };

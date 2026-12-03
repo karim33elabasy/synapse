@@ -27,7 +27,7 @@ export const heroPrice: Design = {
         }),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([
-        photo("ySYocl8xMj4", { ar: "1:1", phoneAr: "16:9" }),
+        photo("ySYocl8xMj4", { ar: "1:1", phoneAr: "16:9", tabletAr: "21:9" }),
         el("list", { icon: "check", items: [
           { text: T("كشف ولون الأسنان قبل وبعد بجدول الألوان", "A check-up and your shade measured before and after") },
           { text: T("حماية اللثة قبل الجلسة", "Gum protection before the session") },
