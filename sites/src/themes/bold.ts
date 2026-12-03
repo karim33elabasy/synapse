@@ -76,7 +76,7 @@ html:lang(en) .th-bold .poster .e-heading.lv-h1,html:lang(en) .th-bold .poster h
 html:lang(en) .th-bold .eb{text-transform:uppercase;letter-spacing:.06em}
 .th-bold .eb.num .n{color:var(--accent)}
 .th-bold .sf-dark .eb,.th-bold .sf-ink .eb{background:var(--accent);color:#0d0d0d}
-.th-bold .e-card,.th-bold .sv-tile,.th-bold .dr-row,.th-bold .br-card,.th-bold .fm,.th-bold .of-card,.th-bold .sv-card{border-width:2px;border-color:var(--ink)}
+.th-bold .e-card,.th-bold .sv-tile,.th-bold .dr-row,.th-bold .br-card,.th-bold .br-row,.th-bold .fm,.th-bold .of-card,.th-bold .sv-card{border-width:2px;border-color:var(--ink)}
 .th-bold .fm{box-shadow:6px 6px 0 var(--ink)}
 .th-bold .btn-p{box-shadow:3px 3px 0 var(--ink)}
 .th-bold .btn-p:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}

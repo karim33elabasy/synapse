@@ -90,6 +90,9 @@ img{max-width:100%;height:auto}
 @media (max-width:820px){.l-2-1,.l-1-2,.l-3-1,.l-1-3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639.98px){.l-7-5,.l-5-7,.l-8-4,.l-4-8{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639.98px){.rw{grid-template-columns:minmax(0,1fr)}}
+/* A row that lost a column (nothing to show) closes up whatever split its own style keeps per breakpoint. */
+.rw.rw-n{grid-template-columns:minmax(0,1fr)}
+@media (min-width:640px){.rw.rw-n.l-1-1{grid-template-columns:repeat(2,minmax(0,1fr))}.rw.rw-n.l-1-1-1{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .cl{position:relative;display:flex;flex-direction:column;gap:var(--gap,1.1rem);min-width:0;align-items:stretch}
 .cl>*{margin-block:0}
 .cl>.e-buttons,.cl>.e-button{margin-top:.6rem}
@@ -670,8 +673,19 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .br-card details{border-top:1px solid var(--line);padding-top:.75rem}
 .br-card summary{cursor:pointer;font-size:var(--fs-small);color:var(--ink-2)}
 .br-map{margin-top:1.25rem}
-.br-pair{container-type:inline-size}
-@container (min-width:46rem){.br-pair-in{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:1.25rem;align-items:stretch}.br-pair-in .br-map{margin-top:0}.br-pair-in .br-map .emb.map{height:100%;min-height:var(--mh,300px)}}
+.br-all{container-type:inline-size}
+/* One full branch in a wide column: its card reads in two halves (name, address, phone | hours, actions). */
+@container (min-width:44rem){.br-one .br-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:dense;column-gap:2.5rem;align-content:start}.br-one .br-card>*{grid-column:1}.br-one .br-card>details,.br-one .br-card>.acts{grid-column:2}.br-one .br-card>details{grid-row:1/span 2;border-top:0;padding-top:0}.br-one .br-card>.acts{grid-row:3;margin-top:0;align-self:end}}
+.br-rows{display:grid;gap:.75rem;margin:1.25rem 0 0;padding:0;list-style:none}
+.br-row{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.5rem;padding:.6rem 1.25rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
+.br-row h3{margin:0;font-size:var(--fs-body);font-weight:700}
+.br-row details{flex:1 1 18rem;border:0;padding:0}.br-row summary{min-height:44px}
+.br-row .acts{display:flex;flex-wrap:wrap;gap:.5rem;margin-inline-start:auto}
+.br-map-row .emb.map{min-height:0}
+.br-map-row .emb.map .emb-f{flex-direction:row;justify-content:flex-start;text-align:start;padding:.75rem 1.25rem;gap:1rem}
+.br-map-row .emb-play{width:2.75rem;height:2.75rem;flex:none}
+.br-map-row .emb-a{max-width:none}
+.br-map-row .emb-t{margin-inline-start:auto;white-space:nowrap}
 .hours{display:grid;margin:.6rem 0 0}
 .hours>div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.25rem 1rem;padding:.45rem 0;border-bottom:1px solid var(--line);font-size:var(--fs-small)}
 .hours>div:last-child{border-bottom:0}

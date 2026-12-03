@@ -144,3 +144,11 @@ Deno.test("P1-10: a section listing doctors speaks for the doctors listed — a 
   assert.match(heads(false), /دكاترة الأطفال/);
   assert.doesNotMatch(heads(true), /دكاترة الأطفال/);
 });
+
+Deno.test("P1-7: a row that loses its photo column closes up; an hours-only branch is a compact row", () => {
+  const noir = THEME_TEMPLATES.find((x) => x.theme.pack === "noir")!;
+  const html = mainOf(String(render(site("noir") as never, structuredClone(noir.pages) as never, DATA_GAPS as never).find((f) => f.path === "index.html")!.body));
+  const visit = html.slice(html.indexOf('id="visit"'));
+  assert.match(visit, /class="rw l-1 [^"]*rw-n/);
+  for (const card of visit.match(/<article class="br-card[\s\S]*?<\/article>/g) ?? []) assert.match(card, /class="line"/, "a full card has an address or phone");
+});

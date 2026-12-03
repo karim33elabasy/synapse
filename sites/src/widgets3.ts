@@ -660,18 +660,24 @@ function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): strin
     const wa = waFor(r);
     const bp = branchPhoto(c, b.id);
     const photo = bp ? `<div class="br-ph">${bp.src ? imgTag(r, bp.src, dataTxt(c, b.name), 1200, 675, false, focalCls(bp.fx, bp.fy), 0.33) : stockImg(r, bp.stock!, dataTxt(c, b.name), false, 0.33, [16, 9])}</div>` : "";
-    return `<li><article class="br-card${photo ? " has-ph" : ""}">${photo}${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}` +
-      `${ph && tel ? `<p class="line">${icon("phone")}<a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a></p>` : ""}` +
-      `${rows ? (openHours ? rows : `<details class="br-hrs"><summary>${icon("clock")}<span><b>${escHtml(L.hours)}</b>${hoursSummary(b.hours, c) ? ` <span class="hs">${escHtml(hoursSummary(b.hours, c))}</span>` : ""}</span>${icon("caret", "ic chev")}</summary>${rows}</details>`) : ""}` +
-      `<div class="acts">${dir ? `<a class="btn btn-o btn-sm" href="${escAttr(dir)}" rel="noopener" target="_blank">${icon("map-pin-line")}<span>${escHtml(c.ui.directions)}</span></a>` : ""}${wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : ""}</div></article></li>`;
-  }).filter(Boolean);
+    const hrs = rows ? (openHours ? rows : `<details class="br-hrs"><summary>${icon("clock")}<span><b>${escHtml(L.hours)}</b>${hoursSummary(b.hours, c) ? ` <span class="hs">${escHtml(hoursSummary(b.hours, c))}</span>` : ""}</span>${icon("caret", "ic chev")}</summary>${rows}</details>`) : "";
+    const acts = `<div class="acts">${dir ? `<a class="btn btn-o btn-sm" href="${escAttr(dir)}" rel="noopener" target="_blank">${icon("map-pin-line")}<span>${escHtml(c.ui.directions)}</span></a>` : ""}${wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : ""}</div>`;
+    // Fix round 4 (CRITIQUE4): a branch with only its hours (no address, no phone, no photo) is a compact row under
+    // the full cards, not a tall card that is mostly empty.
+    if (!addr && !ph && !photo) return { thin: true, html: `<li class="br-row">${name ? `<h3>${name}</h3>` : ""}${hrs}${acts}</li>` };
+    return { thin: false, html: `<li><article class="br-card${photo ? " has-ph" : ""}">${photo}${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}` +
+      `${ph && tel ? `<p class="line">${icon("phone")}<a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a></p>` : ""}${hrs}${acts}</article></li>` };
+  }).filter((x): x is { thin: boolean; html: string } => !!x);
   if (!cards.length) return null;
+  const full = cards.filter((x) => !x.thin).map((x) => x.html), thin = cards.filter((x) => x.thin).map((x) => x.html);
   const first = c.data.branches.find((b) => dataTxt(c, b.address));
-  const map = withMap && first ? `<div class="br-map">${mapFacade(r, [dataTxt(c, c.data.clinic.name), dataTxt(c, first.address)].filter(Boolean).join(" "), 15, false)}</div>` : "";
-  const list = `<ul class="br brn-${Math.min(3, cards.length)}">${cards.join("")}</ul>`;
-  // One branch with a map: the card and the map sit side by side in a wide column (stacked when narrow).
-  if (map && cards.length === 1) return `${head(r, P(n))}<div class="br-pair"><div class="br-pair-in">${list}${map}</div></div>`;
-  return `${head(r, P(n))}${list}${map}`;
+  // The map is one slim strip under the branches (pin, address, «open the map»), never a large empty box; it loads
+  // the real map on tap.
+  const map = withMap && first
+    ? `<div class="br-map br-map-row">${mapFacade(r, [dataTxt(c, c.data.clinic.name), dataTxt(c, first.address)].filter(Boolean).join(" "), 15, true)}</div>` : "";
+  const cardsUl = full.length ? `<ul class="br brn-${Math.min(3, full.length)}">${full.join("")}</ul>` : "";
+  const rowsUl = thin.length ? `<ul class="br-rows">${thin.join("")}</ul>` : "";
+  return `${head(r, P(n))}<div class="br-all${full.length === 1 ? " br-one" : ""}">${cardsUl}${rowsUl}${map}</div>`;
 }
 
 function contact(r: R, n: Node): string | null {

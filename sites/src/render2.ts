@@ -964,8 +964,11 @@ function rowHtml(r: R, n: Node, eager: boolean): string | null {
   const kept = cols.filter((x): x is string => x !== null);
   if (!kept.length) return null;
   let layout = typeof n.props?.layout === "string" && LAYOUTS[n.props.layout] ? n.props.layout : "1";
-  if (kept.length !== cols.length && !r.sh.opts.editor) layout = ["1", "1-1", "1-1-1", "1-1-1-1"][kept.length - 1];
-  return marked(r, n, `<div class="${classes(r, n, `rw l-${layout}`)}">${kept.join("")}</div>`);
+  // A column with nothing to show is left out and the row closes up: even columns, and `rw-n` so a split the row's
+  // own style sets per breakpoint (a 5/7 kept on tablets) does not leave the empty track behind (CRITIQUE4 P1-7).
+  const narrowed = kept.length !== cols.length && !r.sh.opts.editor;
+  if (narrowed) layout = ["1", "1-1", "1-1-1", "1-1-1-1"][kept.length - 1];
+  return marked(r, n, `<div class="${classes(r, n, `rw l-${layout}${narrowed ? " rw-n" : ""}`)}">${kept.join("")}</div>`);
 }
 
 export function sectionHtml2(r: R, n: Node, tag = "section", extra = ""): string | null {
