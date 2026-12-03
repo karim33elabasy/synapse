@@ -76,6 +76,6 @@ export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: b
   }" name="website" type="text" tabindex="-1" autocomplete="off"></div><div class="ts-box"></div><p class="consent">${
     escHtml(consent)
   }${privacy}</p><button class="btn btn-p btn-lg btn-block" type="submit">${escHtml(label)}</button><p class="f-msg" role="status" aria-live="polite"></p></form><div class="f-closed" hidden><p>${
-    escHtml(c.ui.closed)
+    escHtml(c.data.whatsapp ? c.ui.closed : c.ui.closed.replace(/ أو راسلنا على واتساب| or write on WhatsApp/, ""))
   }</p>${closedBtns ? `<div class="actions">${closedBtns}</div>` : ""}</div>`;
 }

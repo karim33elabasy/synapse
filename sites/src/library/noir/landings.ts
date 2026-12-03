@@ -4,8 +4,11 @@
 //                                  FAQ → branches → closing statement.
 //   B «باقة ليزر → نموذج»         laser hair removal: package hero with the call-back form → the cinematic band → the
 //                                  treatments ledger → proof → FAQ → branches → closing statement.
+import type { Item } from "../dsl.ts";
 import { col, d, el, h, p, row, sec, T } from "../dsl.ts";
 import { landing, waFirst } from "./kit.ts";
+import { sells } from "../sell.ts";
+import { needs } from "../dsl.ts";
 import { heroOffer } from "./hero_offer.ts";
 import { heroPackage } from "./hero_package.ts";
 import { trustSlider } from "./trust_slider.ts";
@@ -26,6 +29,13 @@ const lastCall = (ar: string, en: string, small: [string, string], form = false)
   p(small[0], small[1], d({ fs: "sm", color: "muted" })),
 ], d({ gap: 6, align: "center", maxw: 880 }))])]);
 
+/** A design without its insurers marquee (cosmetic pages, P2-25). */
+const noInsurers = (x: typeof trustProof): Item => {
+  const strip = (n: Item): Item => ({ ...n, ...(n.children ? { children: (n.children as Item[]).filter((c) => c.type !== "insurance").map(strip) as never } : {}) });
+  return strip(x.section);
+};
+void needs;
+
 export const LANDINGS = [
   landing({
     key: "p_noir_hollywood", slug: "hollywood",
@@ -33,9 +43,11 @@ export const LANDINGS = [
     description: ["إعلان فيسبوك/إنستجرام: الباقة (لما تأكد سعرها) فوق، ابعت صورة ابتسامتك على واتساب، قبل وبعد، الدكتور، الأسئلة والفروع.",
       "Meta ad: price and instalments above the fold, send a smile photo on WhatsApp, before / after, the doctor, FAQ and branches."],
     title: ["ابتسامة هوليوود", "Hollywood smile"], seo: ["فينير إيماكس بخطة وسعر مكتوبين — ابعت صورة ابتسامتك على واتساب.", "E.max veneers with a written plan and price — send a photo of your smile on WhatsApp."],
-    sections: [heroOffer, trustSlider, doctors, trustProof, trustVoices, faqSplit, contactNight,
-      lastCall("مواعيد الاستشارة الشهر ده | **{accent:محدودة}.**", "Consultation slots this month | **are {accent:limited}.**",
-        ["بنحجز عدد محدود من حالات التصميم كل أسبوع، وبنأكد ميعادك برسالة.", "We take a limited number of design cases each week and confirm your visit by message."])],
+    // P2-25: no insurers block on a cosmetic page (trust proof without its marquee).
+    sections: [heroOffer, trustSlider, doctors, noInsurers(trustProof), trustVoices, faqSplit, contactNight,
+      lastCall("شوف ابتسامتك | **قبل ما {accent:تبدأ}.**", "See your smile | **before you {accent:start}.**",
+        ["بنأكد ميعادك بمكالمة قبل ما تيجي.", "We confirm your visit by phone before you come."])],
+    page: sells("هوليو|فينير|لومينير|hollywood|veneer|lumineer"),
   }),
   landing({
     key: "p_noir_laser", slug: "laser",
@@ -43,8 +55,9 @@ export const LANDINGS = [
     description: ["إعلان جوجل/ميتا: الباقة ونموذج قصير فوق، الأسعار، الثقة، الأسئلة والفروع.",
       "Google/Meta ad: the package, price, instalments and a short form above the fold, prices, trust, FAQ and branches."],
     title: ["باقة الليزر", "Laser package"], seo: ["جلسات إزالة شعر بالليزر بسعر مكتوب — اعرف سعر منطقتك.", "Laser hair removal sessions with a written price — get your price."],
-    sections: [heroPackage, contentLight, servicesLedger, trustProof, faqSplit, contactNight,
-      lastCall("سعر الباقة ده | **لحد آخر {accent:الشهر}.**", "This package price | **runs to the end of the {accent:month}.**",
-        ["ابعت المنطقة اللي عايزها على واتساب، ونرد بالسعر والمواعيد المتاحة.", "Send the area you want on WhatsApp; we reply with the price and open times."], true)],
+    sections: [heroPackage, contentLight, servicesLedger, noInsurers(trustProof), faqSplit, contactNight,
+      lastCall("اعرف سعر | **منطقتك {accent:النهارده}.**", "Get the price | **for your area {accent:today}.**",
+        ["ابعت المنطقة اللي عايزها، ونرد بالسعر والمواعيد المتاحة.", "Send the area you want; we reply with the price and open times."], true)],
+    page: sells("ليزر|laser"),
   }),
 ];

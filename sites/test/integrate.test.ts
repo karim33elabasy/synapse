@@ -43,8 +43,19 @@ Deno.test("example values: listed per kind, cleared when the owner edits the val
 });
 
 Deno.test("library: every typed price, quote and payer of the templates and landings is an example", () => {
+  // Fix round 2: a landing hero's offer keeps its numbers as `offer_example` (stripped on publish, the clinic's price
+  // shows instead); every other typed price makes the offer an example.
+  const offers = (v: unknown, out: Record<string, unknown>[] = []): Record<string, unknown>[] => {
+    if (Array.isArray(v)) v.forEach((x) => offers(x, out));
+    else if (v && typeof v === "object") {
+      const o = v as Record<string, unknown>;
+      if (o.type === "offer" && o.props) out.push(o.props as Record<string, unknown>);
+      Object.values(o).forEach((x) => offers(x, out));
+    }
+    return out;
+  };
   for (const t of THEME_TEMPLATES) for (const pg of t.pages) {
-    for (const n of JSON.stringify(pg.draft).matchAll(/"type":"offer","props":\{[^]*?\}/g)) if (n[0].includes('"price":')) assert.ok(n[0].includes('"example":true'), t.key);
+    for (const p of offers(pg.draft)) if (typeof p.price === "number") assert.ok(p.example === true || p.offer_example === true, t.key);
   }
   const bold = PAGE_TEMPLATES.find((x) => x.key === "p_bold_whitening")!;
   const kinds = new Set(examplesIn(bold.draft.sections).map((x) => x.kind));

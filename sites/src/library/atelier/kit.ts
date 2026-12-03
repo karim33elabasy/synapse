@@ -44,12 +44,12 @@ export function sitePage(slug: string, title: [string, string], seo: [string, st
 export interface Landing {
   key: string; name: I18n; description: I18n; kind: "landing"; slug: string; title: I18n; theme: "atelier"; keys: string[]; draft: PageDraftV2;
 }
-export function landing(o: { key: string; slug: string; name: [string, string]; description: [string, string]; title: [string, string]; seo: [string, string]; sections: (Design | Item)[] }): Landing {
+export function landing(o: { key: string; slug: string; name: [string, string]; description: [string, string]; title: [string, string]; seo: [string, string]; sections: (Design | Item)[]; page?: Record<string, unknown> }): Landing {
   const p = sitePage(o.slug, o.title, o.seo, o.sections) as unknown as { draft: PageDraftV2 };
   return {
     key: o.key, name: T(o.name[0], o.name[1]), description: T(o.description[0], o.description[1]), kind: "landing", slug: o.slug,
     title: T(o.title[0], o.title[1]), theme: "atelier", keys: o.sections.filter((x) => "key" in x).map((x) => (x as Design).key),
-    draft: { ...p.draft, page: { ...p.draft.page, chrome: "minimal" } },
+    draft: { ...p.draft, page: { ...p.draft.page, chrome: "minimal", ...(o.page ?? {}) } },
   };
 }
 

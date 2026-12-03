@@ -1,6 +1,7 @@
 // Noir · the inner pages of the whole-site template (about, services, doctors, contact): each opens with a compact
 // two-weight statement head (its own H1, a thin line rule under it, no picture), then library designs of the theme in a
 // rhythm that never repeats a composition, and one centred section at most (the closing statement).
+import { factH1 } from "../sell.ts";
 import type { Item } from "../dsl.ts";
 import { col, d, eyebrow, h, lead, needs, row, sec } from "../dsl.ts";
 import { sitePage } from "./kit.ts";
@@ -25,13 +26,14 @@ const pageHead = (anchor: string, eb: [string, string], title: [string, string],
 
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who treats you, and why you can trust us."], [
   pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة بمواعيد، | **مش {accent:بطابور}.**", "By appointment, | **never a {accent:queue}.**"],
-    ["كل حالة بتاخد وقتها وخطتها المكتوبة قبل أي خطوة.", "Every case gets its time and a written plan before any step."]),
+    ["كل حالة بتتشرحلها الخطة كاملة قبل أي خطوة.", "Every case has its plan explained in full before any step."]),
   doctors, contentLight, trustProof, trustVoices, ctaStatement,
 ]);
 
 export const servicesPage = sitePage("services", ["العلاجات والأسعار", "Treatments and prices"], ["أسعار البداية لكل علاج، والنهائي مكتوب بعد الكشف.", "Starting prices for every treatment; the final one in writing after the exam."], [
-  pageHead("services-top", ["العلاجات والأسعار", "Treatments and prices"], ["كل علاج | **بسعره {accent:المكتوب}.**", "Every treatment | **with its {accent:written} price.**"],
-    ["سعر البداية هنا، والسعر النهائي بيتحدد بعد الكشف وبتعرفه مكتوب قبل أي خطوة.", "Starting prices here; the final price is set after the exam, in writing, before any step."]),
+  factH1(pageHead("services-top", ["العلاجات والأسعار", "Treatments and prices"], ["كل علاج | **بسعره {accent:المكتوب}.**", "Every treatment | **with its {accent:written} price.**"],
+    ["سعر البداية هنا، والسعر النهائي بيتحدد بعد الكشف قبل أي خطوة.", "Starting prices here; the final price is set after the exam, before any step."]),
+    ["كل علاج | **بخطواته {accent:كاملة}.**", "Every treatment, | **{accent:step} by step.**"], "prices", ["كل علاج | **بسعر {accent:البداية}.**", "Every treatment | **with its {accent:starting} price.**"]),
   servicesLedger, offerBand, trustSlider, faqSplit, ctaStatement,
 ]);
 
@@ -42,8 +44,8 @@ export const doctorsPage = sitePage("doctors", ["الأطباء", "Doctors"], ["
 ]);
 
 export const contactPage = sitePage("contact", ["تواصل معنا", "Contact"], ["الفروع والمواعيد والاتجاهات وواتساب كل فرع.", "Branches, hours, directions and each branch's WhatsApp."], [
-  pageHead("contact-top", ["تواصل معنا", "Contact"], ["ابعت صورة، | **ونرد {accent:بخطة}.**", "Send a photo, | **we reply {accent:with a plan}.**"],
-    ["واتساب، مكالمة، أو زيارة بالحجز. بنرد في مواعيد العيادة وبنأكد معاك كل ميعاد.", "WhatsApp, a call or a visit by appointment. We answer during clinic hours and confirm every visit."]),
+  pageHead("contact-top", ["تواصل معنا", "Contact"], ["كلّمنا، | **أو {accent:تعالى}.**", "Call us, | **or {accent:come by}.**"],
+    ["مكالمة أو زيارة بالحجز. بنرد في مواعيد العيادة.", "A call or a visit by appointment. We answer during clinic hours."]),
   contactNight, faqSplit,
 ]);
 

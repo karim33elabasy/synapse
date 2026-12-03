@@ -4,7 +4,8 @@
 //  · internal medicine «كشف من غير طابور» (recipe B): statement + short form above the fold, the price list, how the
 //    visit goes (steps with durations), doctors, numbers and standards, cost FAQ, branches, CTA band.
 // Fix round: no price in an H1 or a sentence; prices live in example offer cards (hidden on publish until confirmed).
-import { T, cls, col, d, el, ex, eyebrow, h, hint, lead, needs, p, row, sec, stepsOf } from "../dsl.ts";
+import { T, cls, col, d, el, eyebrow, h, lead, needs, p, row, sec, stepsOf } from "../dsl.ts";
+import { sellH1, sellOffer, sellPhoto, sells } from "../sell.ts";
 import { landing } from "./_site.ts";
 import { pic } from "./_pics.ts";
 import { doctors } from "./doctors.ts";
@@ -15,10 +16,6 @@ import { contact } from "./contact.ts";
 import { cta } from "./cta.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
-const waFirst = (ar: string, en: string) => el("buttons", { fallback: true, items: [
-  { label: T(ar, en), link: "@whatsapp", variant: "whatsapp_fill", size: "lg", icon: "whatsapp" },
-  { label: T("اتصل بينا", "Call us"), link: "@call", variant: "outline", size: "lg" },
-] });
 const leadForm = (title: [string, string]) => el("form", { variant: "short_lead", title: T(title[0], title[1]), intro: T("سيب اسمك ورقمك ونكلمك خلال ساعات العمل.", "Leave your name and number; we call you during opening hours.") });
 
 // ------------------------------------------------------------------------------------------------ dental offer
@@ -26,19 +23,18 @@ const dentalHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 
   row("7-5", [
     col([
       eyebrow("فحص أسنان · {branch}", "Dental check · {branch}"),
-      h("h1", "فحص أسنان كامل، | {accent:في زيارة واحدة}.", "A full dental check, | {accent:in one visit}."),
-      lead("كشف عند أخصائي، أشعة بانوراما رقمية، وجلسة تنظيف وتلميع — في زيارة واحدة.", "A specialist check-up, a digital panoramic X-ray and a scale and polish — in one visit."),
-      ex(el("offer", { variant: "band", title: T("فحص كامل وأشعة وتنظيف", "Full check and X-ray and cleaning"), price: 650, old_price: 950, note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
-      hint("اكتب سعرك وتاريخ انتهاء العرض في كارت العرض، أو امسحه.", "Type your price and the offer's end date in the offer card, or delete it."),
+      sellH1(["فحص أسنان كامل، | {accent:في زيارة واحدة}.", "A full dental check, | {accent:in one visit}."], ["فحص أسنان كامل | من {price}.", "A full dental check | from {price}."]),
+      sellPhoto(pic("L_2gVd8o8WY", { ar: "16:9", mask: "round", plate: "grid" })),
+      sellOffer({ title: ["فحص كامل وأشعة وتنظيف", "Full check, X-ray and cleaning"], price: 650, old: 950 }),
+      lead("كشف عند أخصائي، أشعة بانوراما رقمية، وجلسة تنظيف وتلميع — في زيارة واحدة.", "A specialist check-up, a digital panoramic X-ray and a scale and polish — in one visit.", d({ fs: "md", maxw: 560 })),
       needs(p("أي خطة علاج بعدها ممكن تتقسّط، اسألنا عن التفاصيل.", "Any treatment plan after it can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
-      waFirst("احجز الفحص على واتساب", "Book the check-up on WhatsApp"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجز ميعاد الفحص", "Book your check-up"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
 ]);
 export const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({ pad: "normal" }), [
   row("5-7", [
-    col([pic("L_2gVd8o8WY", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "grid" })]),
+    col([pic("Wk1iiNtYAvE", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "grid" })]),
     col([
       eyebrow("إيه اللي في الزيارة", "What is included"),
       h("h2", "أربع حاجات، {accent:في زيارة واحدة}.", "Four things, {accent:one visit}."),
@@ -65,6 +61,7 @@ export const landingDental = landing({
   description: ["لإعلانات فيسبوك وإنستجرام: الفحص في العنوان، كارت السعر (لما تأكده) فوق، واتساب أولًا، فورم من 3 خانات.", "For Meta ads: the check in the headline, the price card (once confirmed) above the fold, WhatsApp first, a 3-field form."],
   title: ["عرض فحص الأسنان الكامل", "Full dental check offer"],
   sections: [dentalHero, dentalIncluded, testimonials, doctors, dentalFaq, contact, cta],
+  page: sells("فحص|كشف|تنظيف|check|clean"),
 });
 
 // ------------------------------------------------------------------------------------------------ internal medicine
@@ -72,15 +69,15 @@ const imHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 })
   row("7-5", [
     col([
       eyebrow("عيادة الباطنة · {branch}", "Internal medicine · {branch}"),
-      h("h1", "كشف باطنة {accent:النهارده}، | من غير طابور.", "An internal medicine visit {accent:today}, | no queue."),
-      lead("سكر، ضغط، معدة، أو تعب مش فاهم سببه: احجز ميعاد مع استشاري الباطنة، والتحاليل في نفس المكان.",
-        "Diabetes, blood pressure, stomach trouble or tiredness you can't explain: book an internal medicine consultant, with the lab in the same place."),
+      sellH1(["كشف باطنة {accent:بميعاد}، | من غير طابور.", "An internal medicine visit {accent:by appointment}, | no queue."], ["كشف باطنة {accent:بميعاد} | من {price}.", "An internal medicine visit {accent:by appointment} | from {price}."]),
+      sellPhoto(pic("Wk1iiNtYAvE", { ar: "16:9", mask: "round", plate: "grid" })),
+      sellOffer({ title: ["كشف عند استشاري الباطنة", "A visit with the internal medicine consultant"], price: 400 }),
+      lead("سكر، ضغط، معدة، أو تعب مش فاهم سببه: احجز ميعاد مع استشاري الباطنة.",
+        "Diabetes, blood pressure, stomach trouble or tiredness you can't explain: book an internal medicine consultant.", d({ fs: "md", maxw: 560 })),
       el("list", { icon: "check-circle", items: [
-        { text: T("سعر الكشف معلن قبل ما تيجي", "The visit price is shown before you come") },
         { text: T("نتايج التحاليل بتتشرحلك مع الدكتور", "Lab results explained with the doctor") },
-        { text: T("استشارة متابعة خلال أسبوعين", "A follow-up consultation within two weeks") },
+        { text: T("استشارة متابعة خلال أسبوعين", "A follow-up consultation within two weeks"), requires: "promise:follow_up" },
       ] }, cls(["cols-2"])),
-      waFirst("اسأل على واتساب", "Ask on WhatsApp"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجز كشف الباطنة", "Book the visit"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
@@ -109,6 +106,7 @@ export const landingInternal = landing({
   description: ["لإعلانات جوجل: عنوان واضح وفورم قصير فوق، قائمة الأسعار، الزيارة خطوة بخطوة، الأطباء، الأرقام، أسئلة التكلفة.", "For Google Search ads: a clear statement and a short form above the fold, prices, the visit step by step, doctors, numbers, cost questions."],
   title: ["كشف باطنة من غير طابور", "Internal medicine, no queue"],
   sections: [imHero, imSteps, servicesList, doctors, statsTrust, imFaq, contact, cta],
+  page: sells("باطن|كشف|internal|consult|visit"),
 });
 
 export const LANDINGS = [landingDental, landingInternal];

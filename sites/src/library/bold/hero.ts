@@ -26,7 +26,7 @@ export const hero: Design = {
         el("offer", { variant: "card", sticker: T("عرض", "Offer") }),
         proof(["doctors", "services", "branches"]),
       ], d({ gap: 6 }, undefined, undefined, { anim: "fade-up" })),
-      col([vphoto(photo("44jaETSVX2I", { ar: "4:5", mask: "none", phoneAr: "4:3", tabletAr: "16:9" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
+      col([vphoto(photo("fyD9fsd5gs4", { ar: "4:5", mask: "none", phoneAr: "4:3", tabletAr: "16:9" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
     // Tablet (P1-26): the photo under the offer at full width, not a small square beside it.
     ], d({ gap: 9 }, { stack: true, gap: 7 }, { gap: 6 })),
   ]),

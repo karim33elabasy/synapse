@@ -537,7 +537,7 @@ const ELEMENTS: Record<string, El> = {
       for (const k of Array.isArray(pr.promises) ? pr.promises : []) {
         const lab = typeof k === "string" ? promiseLabel(k, r.sh.honesty.vertical) : null;
         const t = lab ? escHtml(pick(lab, r.c.lang, r.c.def).text) : "";
-        if (t && !have.has(t) && !(p.items as Record<string, unknown>[] | undefined)?.some((it) => it?.requires === "promise:" + k)) extra.push(t);
+        if (t && !have.has(t) && !(p.items as Record<string, unknown>[] | undefined)?.some((it) => Array.isArray(it?.__pk) && (it.__pk as string[]).includes(k as string))) extra.push(t);
       }
       for (const m of Array.isArray(pr.promises_custom) ? pr.promises_custom : []) {
         const t = m && typeof m === "object" ? escHtml(pick(m as I18n, r.c.lang, r.c.def).text.trim()) : "";

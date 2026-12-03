@@ -3,7 +3,8 @@
 // booking → FAQ → branches → the one centred CTA band → cream footer), plus About, Services, Doctors, Contact and the
 // privacy page. Works with no photo at all (rings plates, mono portraits).
 import { bookingSec } from "../template.ts";
-import { check, col, d, eyebrow, h, needs, p, row, sec, T } from "../dsl.ts";
+import { check, cls, col, d, el, eyebrow, h, needs, own, p, row, sec, T } from "../dsl.ts";
+import { ex, vh, vp } from "../clinical/_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
 import { services } from "./services.ts";
@@ -23,13 +24,22 @@ export const faqRuled = { ...faq.section, style: d({ pad: "normal", rule: "top" 
 
 export const story = sec({ anchor: "story" }, d({ pad: "normal" }), [
   row("5-7", [
-    col([eyebrow("حكايتنا", "Our story"), h("h2", "عيادة تعرف | العيلة {accent:كلها}.", "A clinic that knows | the whole {accent:family}.")], d({ gap: 4 })),
+    col([eyebrow("حكايتنا", "Our story"), vh("h2", ["عيادة تعرف | مرضاها {accent:بالاسم}.", "A clinic that knows | its patients {accent:by name}."], {
+      pediatrics: ["عيادة تعرف | العيلة {accent:كلها}.", "A clinic that knows | the whole {accent:family}."], general: ["عيادة تعرف | العيلة {accent:كلها}.", "A clinic that knows | the whole {accent:family}."] })], d({ gap: 4 })),
     col([
-      p("فتحنا {clinic} علشان يبقى للعيلة دكتور واحد بيعرف تاريخها: الأطفال وهم بيكبروا، والكبار في متابعتهم. مش رقم في طابور.",
-        "We opened {clinic} so a family has one doctor who knows its history: children as they grow, grown-ups in their follow-ups. Not a number in a queue."),
-      p("المواعيد عندنا بالحجز، والكشف واخد وقته، وكل علاج بيتشرح ويتكتب. ولو عندك سؤال بعد الزيارة، واتساب موجود.",
-        "Visits are by appointment, each takes its time, and every treatment is explained and written down. A question after the visit? WhatsApp is there."),
-      check([["دكتور بيعرف تاريخكم", "A doctor who knows your history"], ["وقت كافي لكل زيارة", "Time for every visit"], ["مكان مريح للأطفال", "A place comfortable for children"], ["متابعة بعد الكشف", "Follow-up after the visit"]], true),
+      // Fix round 2 (P0-3): the founding story is the template's — an example the owner rewrites in their own words.
+      ex(vp(["فتحنا {clinic} علشان يبقى لكل مريض دكتور بيعرف تاريخه ومتابعته. مش رقم في طابور.",
+        "We opened {clinic} so every patient has a doctor who knows their history and follow-ups. Not a number in a queue."], {
+        pediatrics: ["فتحنا {clinic} علشان يبقى للعيلة دكتور واحد بيعرف تاريخها: الأطفال وهم بيكبروا. مش رقم في طابور.", "We opened {clinic} so a family has one doctor who knows its history: children as they grow. Not a number in a queue."],
+        general: ["فتحنا {clinic} علشان يبقى للعيلة دكتور واحد بيعرف تاريخها: الأطفال وهم بيكبروا، والكبار في متابعتهم.", "We opened {clinic} so a family has one doctor who knows its history: children as they grow, grown-ups in their follow-ups."],
+      })),
+      p("المواعيد عندنا بالحجز، وكل علاج بيتشرحلك قبل ما يبدأ.", "Visits are by appointment, and every treatment is explained before it starts."),
+      el("list", { icon: "check-circle", items: [
+        { text: T("نفس الدكتور من الكشف للمتابعة", "The same doctor from check-up to follow-up"), requires: "promise:same_doctor" },
+        { text: T("وقت كافي لكل زيارة", "Time for every visit"), requires: "promise:unhurried" },
+        { text: T("مكان مريح للأطفال", "A place comfortable for children"), requires: "promise:kids_space" },
+        { text: T("متابعة بعد الكشف", "Follow-up after the visit"), requires: "promise:follow_up" },
+      ], promises: true, limit: 4 }, cls(["cols-2"])),
     ], d({ gap: 5 })),
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
@@ -42,21 +52,27 @@ export const home = siteTemplate({
   home: [hero, services, firstVisit, testimonials, doctors, offer, statsTrust, bookingSec(undefined, "sunken"), faqRuled, contact, cta],
   pages: [
     { slug: "services", title: ["الخدمات", "Services"], sections: [
-      pageHead(["الخدمات", "Services"], ["كل اللي العيلة | {accent:محتاجاه}.", "Everything the family | {accent:needs}."],
-        ["كشوفات الكبار والصغيرين والمتابعة — بأسعار بداية واضحة.", "Visits for grown-ups and children, and follow-ups — with clear starting prices."], "E0xu1n9yiPk"),
+      pageHead(["الخدمات", "Services"], ["كل خدماتنا، | {accent:بأسعارها}.", "All our services, | {accent:with prices}."],
+        ["الكشوفات والجلسات والمتابعة، وكل خدمة بسعر البداية بتاعها.", "Visits, sessions and follow-ups, each with its starting price."], null, {
+          title: { pediatrics: ["كل اللي الأطفال | {accent:محتاجينه}.", "Everything children | {accent:need}."], general: ["كل اللي العيلة | {accent:محتاجاه}.", "Everything the family | {accent:needs}."] },
+          intro: { pediatrics: ["الكشوفات والتطعيمات والمتابعة، وكل خدمة بسعر البداية بتاعها.", "Visits, vaccines and follow-ups, each with its starting price."], general: ["كشوفات الكبار والصغيرين والمتابعة، وكل خدمة بسعر البداية بتاعها.", "Visits for grown-ups and children, and follow-ups, each with its starting price."] },
+        }),
       servicesList, offer, faqRuled, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["ناس بتحب | {accent:شغلها}.", "People who love | their {accent:work}."],
         ["اتعرّف على اللي هيكشف عليكم قبل ما تيجوا.", "Meet the people who will see you before you come."]),
       doctorsSpotlight, { ...doctors, section: needs(doctors.section, "doctors2") }, bookingSec(undefined, "default"), cta] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
-      pageHead(["من نحن", "About us"], ["دكتور العيلة، | {accent:قريب منكم}.", "The family doctor, | {accent:close to you}."],
-        ["{clinic} في {branch}: عيادة عائلية بمواعيد مسبقة ووقت كافي لكل زيارة.", "{clinic} in {branch}: a family clinic by appointment, with time for every visit."], "aOnJSN230sA"),
+      own(pageHead(["من نحن", "About us"], ["عيادة قريبة، | {accent:بتسمعك}.", "A clinic close by | that {accent:listens}."],
+        ["{clinic} في {branch}: عيادة بمواعيد مسبقة، وشرح هادي لكل خطوة.", "{clinic} in {branch}: a clinic by appointment, with a calm explanation of every step."], "aOnJSN230sA", {
+          title: { pediatrics: ["دكتور الأطفال، | {accent:قريب منكم}.", "The children's doctor, | {accent:close to you}."], general: ["دكتور العيلة، | {accent:قريب منكم}.", "The family doctor, | {accent:close to you}."], dental: ["دكتور أسنان العيلة، | {accent:قريب منكم}.", "The family dentist, | {accent:close to you}."] },
+          intro: { general: ["{clinic} في {branch}: عيادة عائلية بمواعيد مسبقة، وشرح هادي لكل خطوة.", "{clinic} in {branch}: a family clinic by appointment, with a calm explanation of every step."] },
+        })),
       story, doctorsSpotlight, statsTrust, testimonials, cta] },
     { slug: "contact", title: ["الفروع والتواصل", "Branches & contact"], sections: [
       pageHead(["تواصلوا معانا", "Contact us"], ["ابعتوا، اتصلوا، | {accent:أو تعالوا}.", "Message, call, | {accent:or drop by}."],
-        ["واتساب أسرع طريقة، والحجز أونلاين مفتوح طول الوقت.", "WhatsApp is fastest; online booking is always open."], null),
+        ["اختاروا الأسهل ليكم: مكالمة، حجز، أو زيارة للفرع.", "Pick what suits you: a call, a booking or a visit to the branch."], null),
       contact, bookingSec(undefined, "default"), faqRuled] },
   ],
-  footer: ["عيادة عائلية بمواعيد مسبقة ووقت كافي لكل زيارة.", "A family clinic by appointment, with time for every visit."],
+  footer: ["عيادة بمواعيد مسبقة، وشرح هادي لكل خطوة.", "A clinic by appointment, with a calm explanation of every step."],
 });

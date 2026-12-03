@@ -19,6 +19,7 @@ import { offerSkin } from "./offer_skin.ts";
 import { trustLedger } from "./trust_ledger.ts";
 import { col, ctas, d, h, p, row, sec } from "../dsl.ts";
 import { landing, waFirst } from "./kit.ts";
+import { sells } from "../sell.ts";
 
 /** The closing band of a landing: the offer's urgency in one line (no invented date), WhatsApp first. */
 const lastCall = (ar: string, en: string, small: [string, string], wa = true) => sec({ anchor: "last", surface: "dark" }, d({ pad: "airy", align: "center" }), [row("1", [col([
@@ -35,8 +36,9 @@ export const LANDINGS = [
       "Meta ad: the offer and its price (once confirmed) above the fold, WhatsApp first, before / after, the doctor, FAQ and branches."],
     title: ["عرض التبييض", "Whitening offer"], seo: ["تنظيف وتبييض بالليزر في جلسة واحدة — احجز على واتساب.", "Scaling and laser whitening in one visit — book on WhatsApp."],
     sections: [heroOffer, trustResults, doctorsLetter, trustReviews, faqSplit, contactVisit,
-      lastCall("سعر واضح قبل أي خطوة — {accent:احجز} مكانك.", "A clear price before any step — {accent:book} your place.",
-        ["بنأكد ميعادك برسالة على واتساب.", "We confirm your visit by a WhatsApp message."])],
+      lastCall("ابتسامة أفتح في جلسة — {accent:احجز} مكانك.", "A brighter smile in one visit — {accent:book} your place.",
+        ["بنكلمك نأكد الميعاد قبل ما تيجي.", "We call to confirm your visit before you come."])],
+    page: sells("تبييض|whiten"),
   }),
   landing({
     key: "p_atelier_skin_price", slug: "skin",
@@ -45,7 +47,8 @@ export const LANDINGS = [
       "Google search ad: a price request form above the fold, the price list, the steps, the doctors, trust, FAQ and branches."],
     title: ["أسعار جلسات البشرة", "Skin treatment prices"], seo: ["اعرف سعر جلستك قبل ما تيجي: كشف بالجهاز وخطة مكتوبة.", "Know your price before you come: a device skin check and a written plan."],
     sections: [heroLead, offerSkin, servicesIndex, contentSteps, doctors, trustLedger, faqSplit, contactVisit,
-      lastCall("سعر جلستك {accent:مكتوب} قبل ما تبدأ.", "Your price {accent:in writing} before you start.",
+      lastCall("اعرف سعر جلستك {accent:قبل} ما تبدأ.", "Know your session's price {accent:before} you start.",
         ["سيب رقمك وهنكلمك في مواعيد العيادة.", "Leave your number and we call you during clinic hours."], false)],
+    page: sells("بشر|تقشير|تنظيف|ميزو|فيشيال|skin|peel|facial|meso"),
   }),
 ];

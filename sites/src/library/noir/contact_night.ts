@@ -2,7 +2,7 @@
 // at the start (grain plate without it), and at the end the caps label, two-weight H2, a line, then the branch cards
 // (address, phone, hours folded, directions, WhatsApp) and one map behind its consent facade.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, own, p, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 
 export const contactNight: Design = {
@@ -15,7 +15,7 @@ export const contactNight: Design = {
   vertical: null,
   section: sec({ anchor: "visit", menu: T("الفروع", "Branches") }, d({ pad: "normal", rule: "top" }), [
     row("5-7", [
-      col([pic("aOnJSN230sA", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", cls: ["grain"] })], { ...d({}, undefined, { hide: true }), cls: ["sticky-intro"] }),
+      col([own(pic("VfVEFi9oBig", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", cls: ["grain"] }))], { ...d({}, undefined, { hide: true }), cls: ["sticky-intro"] }),
       col([
         eyebrow("الفروع", "Branches"),
         h("h2", "مواعيد بالحجز، | **واستقبال {accent:هادي}.**", "By appointment, | **a {accent:quiet} welcome.**"),

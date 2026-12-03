@@ -13,18 +13,18 @@ export const heroCopy = {
     pediatrics: ["كشف أطفال هادي، | من غير {accent:خوف}.", "A calm children's visit, | without {accent:fear}."],
     dental: ["أسنان العيلة كلها | في {accent:إيد} أمينة.", "The whole family's teeth | in {accent:safe} hands."],
     physio: ["رجّع حركتك | {accent:خطوة} بخطوة.", "Get moving again, | {accent:step} by step."],
-    derma: ["بشرة مرتاحة | لكل {accent:العيلة}.", "Comfortable skin | for the whole {accent:family}."],
+    derma: ["بشرة مرتاحة، | {accent:بهدوء}.", "Comfortable skin, | {accent:calmly}."],
   }),
-  lead: vp(["مواعيد مظبوطة، شرح هادي لكل خطوة، ووقت كافي للكبير والصغير.", "On-time visits, a calm explanation of every step, and time for grown-ups and children alike."], {
+  lead: vp(["كشف بميعاد، وشرح هادي لكل خطوة، للكبير والصغير.", "Visits by appointment and a calm explanation of every step, for grown-ups and children alike."], {
     pediatrics: ["بنكشف على الطفل وهو مرتاح، ونشرحلكم النمو والتطعيمات والأكل بالراحة.", "We examine your child at ease and explain growth, vaccines and food calmly."],
-    dental: ["من أول سنة لبنية لحد تركيبات الكبار: خطة مكتوبة وسعر واضح قبل أي خطوة.", "From the first milk tooth to grown-ups' crowns: a written plan and a clear price before any step."],
-    physio: ["تقييم أول مع أخصائي، وبرنامج مكتوب بعدد الجلسات بيتعدل مع تحسّنك.", "A first assessment with a specialist, then a written programme that changes as you improve."],
-    derma: ["كشف جلدية للكبار والأطفال، وخطة علاج بتتشرح وتتكتب.", "Skin care for adults and children, with a plan explained and written down."],
+    dental: ["من أول سنة لبنية لحد تركيبات الكبار، وكل خطوة بتتشرح قبل ما تبدأ.", "From the first milk tooth to grown-ups' crowns, with every step explained before it starts."],
+    physio: ["تقييم أول مع أخصائي، وبرنامج بعدد الجلسات بيتعدل مع تحسّنك.", "A first assessment with a specialist, then a programme that changes as you improve."],
+    derma: ["كشف جلدية هادي، وخطة علاج بتتشرحلك خطوة بخطوة.", "A calm skin check-up, and a treatment plan explained step by step."],
   }, d({ fs: "lg", maxw: 560 })),
 };
 
-export const heroPhoto = () => vphoto(atDoctor(pic("BsboLMESZg8", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" })), {
-  pediatrics: "iKCuym5Kt5o", dental: "EyOml1yugrM", physio: "pSPsXo2rplI", derma: "HtXyytr9304",
+export const heroPhoto = () => vphoto(atDoctor(pic("Ey-IxmbZ5TQ", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" })), {
+  pediatrics: "iKCuym5Kt5o", dental: "Y_D9bmeX1V0", physio: "pSPsXo2rplI", derma: "Xxs9WvkUPLo",
 });
 
 export const hero: Design = {

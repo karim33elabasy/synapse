@@ -108,7 +108,9 @@ export const BOOKING_UI: Record<string, Record<string, string>> = {
 };
 
 export function booking(s: Section, c: Ctx, anchor: string, opts: { compact?: boolean } = {}): string | null {
-  const ui = BOOKING_UI[c.lang] ?? BOOKING_UI[c.def] ?? BOOKING_UI.en;
+  const ui0 = BOOKING_UI[c.lang] ?? BOOKING_UI[c.def] ?? BOOKING_UI.en;
+  // Fix round 2 (claims bound to facts): no WhatsApp number → the lines say «call us» only.
+  const ui = c.data.whatsapp ? ui0 : Object.fromEntries(Object.entries(ui0).map(([k, v]) => [k, typeof v === "string" ? v.replace(/ أو راسلنا على واتساب| or write on WhatsApp/, "") : v])) as typeof ui0;
   const consentId = typeof s.content.consent === "string" && CONSENTS[s.content.consent] ? s.content.consent : DEFAULT_CONSENT;
   const items = Array.isArray(s.content.items) ? s.content.items.filter((x): x is string => typeof x === "string") : "all";
   const privacy = c.pages.some((p) => p.slug === "privacy") ? c.href("privacy") : null;

@@ -8,6 +8,8 @@ import type { PageDraftV2 } from "../catalog.ts";
 import type { ThemeKey } from "../themes/index.ts";
 import type { Design, LibraryEntry, ThemeTemplate } from "./types.ts";
 import { col, d, designPrefix, el, h, p, row, sec, T, withIds } from "./dsl.ts";
+import { CLAIM_RULES } from "../claims.ts";
+import { requiresOf } from "../honesty.ts";
 import * as atelier from "./atelier/index.ts";
 import * as clinical from "./clinical/index.ts";
 import * as warm from "./warm/index.ts";
@@ -41,12 +43,70 @@ const LIVE = /أقرب ميعاد|أقرب موعد|next free|next available/i;
 
 const LIMITED = /لفترة محدودة|لمدة محدودة|العرض ينتهي|limited[- ]time|limited offer/i;
 const PAYS = /valU|InstaPay|إنستاباي|انستاباي|تقسيط|instalment|installment/i;
+/**
+ * Fix round 2 (critique P0-2): claims bound to facts. A template text, heading (not the H1), eyebrow or list / FAQ /
+ * steps item whose words make a claim (src/claims.ts: WhatsApp, the map, insurance, consent, years, sterile
+ * instruments, the same doctor, a written plan…) renders only when the clinic's data backs it (`requires`); a check list
+ * that lost items to promises also lists the clinic's own switched-on promises («وعود العيادة»). Durations in process
+ * steps are the template's guesses and go.
+ */
+const BIND = CLAIM_RULES.filter((r) => r.what !== "a price");
+const needsOf = (t: string): string[] => [...new Set(BIND.filter((r) => r.re.test(t)).map((r) => r.fact))];
+const deep = (v: unknown): string => typeof v === "string" ? v : Array.isArray(v) ? v.map(deep).join(" ") : v && typeof v === "object" ? Object.entries(v as Record<string, unknown>).filter(([k]) => k !== "link" && k !== "icon").map(([, x]) => deep(x)).join(" ") : "";
+function bindClaims(type: string, p: Record<string, unknown>): void {
+  if (type === "header" || type === "footer" || type === "buttons" || type === "button" || type === "testimonials" || type === "insurance") return;
+  if (p.by_vertical && typeof p.by_vertical === "object") {
+    for (const over of Object.values(p.by_vertical as Record<string, unknown>)) {
+      if (!over || typeof over !== "object" || Array.isArray(over)) continue;
+      const o = over as Record<string, unknown>;
+      const had = "level" in o;
+      if (!had && p.level !== undefined) o.level = p.level;
+      bindClaims(type, o);
+      if (!had) delete o.level;
+    }
+  }
+  if ((type === "text" || type === "eyebrow" || (type === "heading" && p.level !== "h1")) && p.example !== true) {
+    const need = needsOf(textOf(p.text) + " " + deep(p.v));
+    if (need.length) p.requires = [...new Set([...requiresOf(p.requires), ...need])].slice(0, 6);
+  }
+  // A widget's own line (an FAQ aside, a callout value, a form intro): it moves under `by_fact`, so it shows only when
+  // the clinic's facts back it.
+  if (type !== "text" && type !== "eyebrow" && type !== "heading") {
+    const cond: Record<string, Record<string, unknown>> = {};
+    for (const [k, v] of Object.entries(p)) {
+      if (k === "by_fact" || k === "by_vertical" || !v || typeof v !== "object" || Array.isArray(v) || typeof (v as Record<string, unknown>).ar !== "string") continue;
+      const need = needsOf(textOf(v));
+      if (!need.length) continue;
+      (cond[need.join("+")] ??= {})[k] = v;
+      delete p[k];
+    }
+    if (Object.keys(cond).length) p.by_fact = { ...cond, ...(p.by_fact as Record<string, unknown> ?? {}) };
+  }
+  if (type === "steps" && Array.isArray(p.items)) for (const it of p.items as Record<string, unknown>[]) if (it && typeof it === "object") delete it.time;
+  for (const [k, v] of Object.entries(p)) {
+    if (!Array.isArray(v) || k === "by_vertical") continue;
+    let promised = false;
+    for (const it of v) {
+      if (!it || typeof it !== "object" || Array.isArray(it) || (it as Record<string, unknown>).example === true) continue;
+      const o = it as Record<string, unknown>;
+      const need = needsOf(deep(o));
+      if (!need.length) continue;
+      o.requires = [...new Set([...requiresOf(o.requires), ...need])].slice(0, 4);
+      if (need.some((f) => f.startsWith("promise:"))) promised = true;
+    }
+    if (type === "list" && k === "items" && promised && p.promises === undefined) {
+      p.promises = true;
+      p.limit = Math.min(12, Math.max(3, v.length));
+    }
+  }
+}
+
 export function markExamples(n: unknown): void {
   if (!n || typeof n !== "object") return;
   const x = n as { type?: string; props?: Record<string, unknown>; children?: unknown[]; sections?: unknown[]; header?: unknown; footer?: unknown };
   const p = x.props;
   if (p && p.example !== true && p.hint === undefined) {
-    if (x.type === "offer" && typeof p.price === "number") p.example = true;
+    if (x.type === "offer" && typeof p.price === "number" && p.offer_example !== true) p.example = true;
     if (x.type === "offer" && SAYS_EXAMPLE.test(textOf(p.note))) p.note = { ...FINE_PRINT };
     if ((x.type === "testimonials" || x.type === "insurance") && Array.isArray(p.items)) {
       for (const it of p.items) if (it && typeof it === "object") (it as Record<string, unknown>).example = true;
@@ -80,6 +140,7 @@ export function markExamples(n: unknown): void {
     }
     // A section heading that promises instalments (never the page's H1: a page keeps its one H1; the library rewrites it).
     if (x.type === "heading" && p.level !== "h1" && p.requires === undefined && PAYS.test(textOf(p.text))) p.requires = "instalments";
+    bindClaims(x.type ?? "", p);
   }
   for (const c of [...(x.children ?? []), ...(x.sections ?? []), x.header, x.footer]) markExamples(c);
 }
@@ -142,7 +203,9 @@ export interface PageTemplate {
 
 const thanks = sec({ anchor: "thanks" }, d({ pad: "airy" }), [row("1", [col([
   h("h1", "وصلنا طلبك، {accent:شكرًا}.", "We have your request, {accent:thank you}."),
-  p("هنكلمك قريب نأكد الميعاد. لو مستعجل كلّمنا على واتساب.", "We will call you soon to confirm. In a hurry? Message us on WhatsApp."),
+  { ...p("هنكلمك قريب نأكد الميعاد. لو مستعجل اتصل بينا.", "We will call you soon to confirm. In a hurry? Call us."),
+    props: { text: T("هنكلمك قريب نأكد الميعاد. لو مستعجل اتصل بينا.", "We will call you soon to confirm. In a hurry? Call us."),
+      by_fact: { whatsapp: { text: T("هنكلمك قريب نأكد الميعاد. لو مستعجل كلّمنا على واتساب.", "We will call you soon to confirm. In a hurry? Message us on WhatsApp.") } } } },
   el("buttons", { items: [{ label: T("كلّمنا واتساب", "WhatsApp us"), link: "@whatsapp", variant: "whatsapp_fill" }, { label: T("الرئيسية", "Home"), link: "/", variant: "outline" }], fallback: true }),
 ], d({ gap: 5, maxw: 720 }))])]);
 

@@ -28,7 +28,7 @@ const base = themeTemplate({
     ],
   },
   sections: [hero, services, contentLight, doctors, offerBand, trustSlider, faqSplit, contactNight, ctaStatement],
-  footer: ["عيادة تجميل بمواعيد مسبقة: تصميم قبل التنفيذ، وسعر مكتوب قبل أي خطوة.", "Aesthetic care by appointment: design before treatment, a written price before any step."],
+  footer: ["عيادة تجميل بمواعيد مسبقة: تصميم قبل التنفيذ، وسعر بيتقال قبل أي خطوة.", "Aesthetic care by appointment: design before treatment, the price said before any step."],
   footerOpts: { links: [{ label: T("الأسعار", "Prices"), link: "/services" }, { label: T("تواصل", "Contact"), link: "/contact" }] },
 });
 

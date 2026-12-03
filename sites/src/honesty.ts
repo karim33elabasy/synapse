@@ -378,9 +378,12 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
       const { requires: rq, vertical: vt, ...rest } = it;
       if (!verticalOk(vt, h.vertical)) continue;
       const miss = requiresOf(rq).filter((x) => !factMet(h.facts, x));
-      if (!miss.length) out.push(rest);
+      // `__pk`: the promises an item stands for (a promises list does not repeat them).
+      const pk = requiresOf(rq).filter((x) => x.startsWith("promise:")).map((x) => x.slice(8));
+      const kept = pk.length ? { ...rest, __pk: pk } : rest;
+      if (!miss.length) out.push(kept);
       else if (hide || h.examples === "plain") lost.v = true;
-      else out.push({ ...rest, __req: miss });
+      else out.push({ ...kept, __req: miss });
     }
     props[k] = out;
   }

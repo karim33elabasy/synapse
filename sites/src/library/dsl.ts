@@ -73,6 +73,14 @@ export function photo(key: string | null, o: { ar?: StyleProps["ar"]; mask?: Sty
   return el("image", props, { desktop: desk, ...(o.phoneAr ? { phone: { ar: o.phoneAr } } : {}), ...(o.cls ? { cls: o.cls } : {}) });
 }
 
+/** Fix round 2 (photo policy): a slot that shows the clinic's OWN place or people (reception, branch, team, «our
+ * clinic»): the starter photo is an editor stand-in only — on the published site the slot takes only a photo the clinic
+ * uploaded, else it is dropped (`own`). Applies to every image in the item. */
+export function own<X extends Item>(x: X): X {
+  const walk = (n: Item): Item => ({ ...n, ...(n.type === "image" ? { props: { ...(n.props ?? {}), own: true } } : {}), ...(n.children ? { children: (n.children as Item[]).map(walk) as Node[] } : {}) });
+  return walk(x) as X;
+}
+
 /** A photo slot that leads with the clinic's own doctor (the first uploaded portrait), else shows its own photo. */
 export const atDoctor = (x: Item): Item => ({ ...x, props: { ...(x.props ?? {}), source: "doctor" } });
 

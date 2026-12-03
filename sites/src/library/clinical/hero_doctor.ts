@@ -16,7 +16,7 @@ export const heroDoctor: Design = {
     row("7-5", [
       col([
         eyebrow("عيادة استشاري · {branch}", "A consultant's clinic · {branch}"),
-        h("h1", "كشف واحد، {accent:وخطة مكتوبة} | تمشي بيها.", "One visit, {accent:a written plan} | you leave with."),
+        h("h1", "كشف واحد، {accent:وخطة واضحة} | تمشي بيها.", "One visit, {accent:a clear plan} | you leave with."),
         lead("الاستشاري بيكشف بنفسه، بيشرحلك التشخيص بهدوء، وتعرف الخطة والتكلفة كاملة قبل أي خطوة.",
           "The consultant sees you in person, explains the diagnosis calmly, and you know the full plan and cost before any step."),
         ctas("احجز مع {doctor}", "Book with {doctor}"),

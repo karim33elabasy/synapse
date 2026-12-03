@@ -1075,6 +1075,246 @@
       },
       "download_location": "https://api.unsplash.com/photos/7Fi8JF1ci8k/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMXx8YmxhY2slMjBhbmQlMjB3aGl0ZSUyMHNraW4lMjBwb3J0cmFpdCUyMHdvbWFufGVufDF8fHx8MTc5NjMwMjk5N3ww",
       "download_fired": true
+    },
+    {
+      "id": "ibZ2QiKkEsg",
+      "theme": "warm",
+      "vertical": "general",
+      "used_for": "care moment (family / pediatrics): a doctor with a mother and child at the desk",
+      "people": true,
+      "description": "Doctor consults with mother and child in office",
+      "author": "Vitaly Gariev",
+      "author_url": "https://unsplash.com/@silverkblack",
+      "source_url": "https://unsplash.com/photos/doctor-consults-with-mother-and-child-in-office-ibZ2QiKkEsg",
+      "url": "https://images.unsplash.com/photo-1758691462126-2ee47c8bf9e7",
+      "w": 3840,
+      "h": 2160,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتور بيتكلم مع أم وابنها على المكتب",
+        "en": "A doctor talking with a mother and her son at the desk"
+      },
+      "download_location": "https://api.unsplash.com/photos/ibZ2QiKkEsg/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8cGVkaWF0cmljaWFuJTIwY2hpbGQlMjBleGFtaW5hdGlvbnxlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+    },
+    {
+      "id": "Ey-IxmbZ5TQ",
+      "theme": "warm",
+      "vertical": "general",
+      "used_for": "care moment (general / internal): a doctor listening to an older patient",
+      "people": true,
+      "description": "Doctor consulting with an elderly patient in an office",
+      "author": "Vitaly Gariev",
+      "author_url": "https://unsplash.com/@silverkblack",
+      "source_url": "https://unsplash.com/photos/doctor-consulting-with-an-elderly-patient-in-an-office-Ey-IxmbZ5TQ",
+      "url": "https://images.unsplash.com/photo-1758691462858-f1286e5daf40",
+      "w": 3840,
+      "h": 2160,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتورة بتسمع لمريض كبير في السن على المكتب",
+        "en": "A doctor listening to an older patient at her desk"
+      },
+      "download_location": "https://api.unsplash.com/photos/Ey-IxmbZ5TQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNnx8ZG9jdG9yJTIwY29uc3VsdGF0aW9uJTIwcGF0aWVudHxlbnwxfHx8fDE3OTYzMDI5MDJ8MA"
+    },
+    {
+      "id": "Bg81yWKZlMg",
+      "theme": "warm",
+      "vertical": "dental",
+      "used_for": "care moment (family dentistry): a dentist chatting with a patient in a bright room",
+      "people": true,
+      "description": "Dentist talking to patient in a modern dental office",
+      "author": "Harold Hisona",
+      "author_url": "https://unsplash.com/@harold_angus",
+      "source_url": "https://unsplash.com/photos/dentist-talking-to-patient-in-a-modern-dental-office-Bg81yWKZlMg",
+      "url": "https://images.unsplash.com/photo-1777331903190-341a3dd0441b",
+      "w": 3648,
+      "h": 2736,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتور أسنان بيتكلم مع مريضة مبتسمة في عيادة منورة",
+        "en": "A dentist chatting with a smiling patient in a bright clinic"
+      },
+      "download_location": "https://api.unsplash.com/photos/Bg81yWKZlMg/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw5fHxkZW50YWwlMjBjaGVjayUyMHVwJTIwc21pbGV8ZW58MXx8fHwxNzk2MzAyODk5fDA"
+    },
+    {
+      "id": "Y_D9bmeX1V0",
+      "theme": "warm",
+      "vertical": "dental",
+      "used_for": "family dentistry: a dentist checking a boy's teeth",
+      "people": true,
+      "description": "Dentist examines a young boy's teeth",
+      "author": "Navy Medicine",
+      "author_url": "https://unsplash.com/@navymedicine",
+      "source_url": "https://unsplash.com/photos/dentist-examines-a-young-boys-teeth-Y_D9bmeX1V0",
+      "url": "https://images.unsplash.com/photo-1758205307836-0829c799890b",
+      "w": 4593,
+      "h": 3057,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتور أسنان بيكشف على سنان ولد صغير",
+        "en": "A dentist checking a young boy's teeth"
+      },
+      "download_location": "https://api.unsplash.com/photos/Y_D9bmeX1V0/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxjaGlsZCUyMGF0JTIwZGVudGlzdHxlbnwxfHx8fDE3OTYzMDI5OTd8MA"
+    },
+    {
+      "id": "Skzxaqy8KpQ",
+      "theme": "warm",
+      "vertical": "derma",
+      "used_for": "care moment (derma, family): a patient looking at her skin in a hand mirror",
+      "people": true,
+      "description": "A young woman looks in a handheld mirror while sitting",
+      "author": "Sum Sum",
+      "author_url": "https://unsplash.com/@surprisechef",
+      "source_url": "https://unsplash.com/photos/a-young-woman-looks-in-a-handheld-mirror-while-sitting-Skzxaqy8KpQ",
+      "url": "https://images.unsplash.com/photo-1785860855601-58107d722164",
+      "w": 8448,
+      "h": 6336,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "مريضة بتبص على بشرتها في مراية إيد في العيادة",
+        "en": "A patient looking at her skin in a hand mirror at the clinic"
+      },
+      "download_location": "https://api.unsplash.com/photos/Skzxaqy8KpQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyOHx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+    },
+    {
+      "id": "Xxs9WvkUPLo",
+      "theme": "warm",
+      "vertical": "derma",
+      "used_for": "treatment (derma): a facial with a soft brush",
+      "people": true,
+      "description": "Facial treatment with brush applying white cream to face",
+      "author": "kimia kazemi",
+      "author_url": "https://unsplash.com/@kimick",
+      "source_url": "https://unsplash.com/photos/facial-treatment-with-brush-applying-white-cream-to-face-Xxs9WvkUPLo",
+      "url": "https://images.unsplash.com/photo-1761718209835-c8586b7dcac0",
+      "w": 5000,
+      "h": 7500,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "جلسة بشرة بفرشاة ناعمة",
+        "en": "A facial treatment with a soft brush"
+      },
+      "download_location": "https://api.unsplash.com/photos/Xxs9WvkUPLo/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxmYWNpYWwlMjBza2luJTIwdHJlYXRtZW50JTIwY2xpbmljfGVufDF8fHx8MTc5NjMwMjkwMXww"
+    },
+    {
+      "id": "1ZszZ6sUS7M",
+      "theme": "noir",
+      "vertical": "dental",
+      "used_for": "care band (dental): a dentist and a smiling patient in black and white",
+      "people": true,
+      "description": "Dentist examines patient's teeth with tools",
+      "author": "Navy Medicine",
+      "author_url": "https://unsplash.com/@navymedicine",
+      "source_url": "https://unsplash.com/photos/dentist-examines-patients-teeth-with-tools-1ZszZ6sUS7M",
+      "url": "https://images.unsplash.com/photo-1758653500342-5476c8ec3da6",
+      "w": 5761,
+      "h": 3928,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتورة أسنان ومريض مبتسم بالأبيض والأسود",
+        "en": "A dentist and a smiling patient, in black and white"
+      },
+      "download_location": "https://api.unsplash.com/photos/1ZszZ6sUS7M/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxOXx8Y2hpbGQlMjBhdCUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk3fDA"
+    },
+    {
+      "id": "0I5csvv8RFA",
+      "theme": "noir",
+      "vertical": "derma",
+      "used_for": "treatment (aesthetic): a precise injection with gloved hands",
+      "people": true,
+      "description": "Professional administers aesthetic injection to woman's forehead",
+      "author": "Sum Sum",
+      "author_url": "https://unsplash.com/@surprisechef",
+      "source_url": "https://unsplash.com/photos/professional-administers-aesthetic-injection-to-womans-forehead-0I5csvv8RFA",
+      "url": "https://images.unsplash.com/photo-1785861485926-93a13556d656",
+      "w": 6336,
+      "h": 9502,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "حقنة تجميل دقيقة بإيدين بجوانتي",
+        "en": "A precise aesthetic injection with gloved hands"
+      },
+      "download_location": "https://api.unsplash.com/photos/0I5csvv8RFA/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyNnx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+    },
+    {
+      "id": "VfVEFi9oBig",
+      "theme": "noir",
+      "vertical": "general",
+      "used_for": "reception stand-in (the clinic's own photo replaces it)",
+      "people": false,
+      "description": "A white reception table with a lantern and flowers",
+      "author": "Andrea De Santis",
+      "author_url": "https://unsplash.com/@santesson89",
+      "source_url": "https://unsplash.com/photos/a-white-reception-table-with-a-lantern-and-flowers-VfVEFi9oBig",
+      "url": "https://images.unsplash.com/photo-1733908805734-27db0847bb8f",
+      "w": 3072,
+      "h": 4608,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "مكتب استقبال أبيض عليه فانوس وورد",
+        "en": "A white reception desk with a lantern and flowers"
+      },
+      "download_location": "https://api.unsplash.com/photos/VfVEFi9oBig/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxjbGluaWMlMjByZWNlcHRpb24lMjBzbWlsZXxlbnwxfHx8fDE3OTYzMDI5MDN8MA"
+    },
+    {
+      "id": "f7EQyJe2Tr8",
+      "theme": "clinical",
+      "vertical": "physio",
+      "used_for": "care band (physio): a therapist's hands on a patient's legs",
+      "people": true,
+      "description": "A nurse is performing physical therapy",
+      "author": "Judy Beth Morris",
+      "author_url": "https://unsplash.com/@judy_beth_morris_idaho",
+      "source_url": "https://unsplash.com/photos/a-nurse-is-performing-physical-therapy-f7EQyJe2Tr8",
+      "url": "https://images.unsplash.com/photo-1746806942507-a7e93fdd6dd4",
+      "w": 8192,
+      "h": 5464,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "إيدين أخصائي علاج طبيعي على رجلين مريض",
+        "en": "A physiotherapist's hands on a patient's legs"
+      },
+      "download_location": "https://api.unsplash.com/photos/f7EQyJe2Tr8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw2fHxwaHlzaW90aGVyYXBpc3QlMjBwYXRpZW50JTIwa25lZXxlbnwxfHx8fDE3OTYzMDI5MDJ8MA"
+    },
+    {
+      "id": "EiL21cqvo58",
+      "theme": "clinical",
+      "vertical": "pediatrics",
+      "used_for": "care band (pediatrics): a doctor with a boy and his mother",
+      "people": true,
+      "description": "Doctor examines a young boy with his mother present",
+      "author": "Vitaly Gariev",
+      "author_url": "https://unsplash.com/@silverkblack",
+      "source_url": "https://unsplash.com/photos/doctor-examines-a-young-boy-with-his-mother-present-EiL21cqvo58",
+      "url": "https://images.unsplash.com/photo-1758691463331-2ac00e6f676f",
+      "w": 3840,
+      "h": 2160,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتور بيكشف على ولد صغير ومعاه مامته",
+        "en": "A doctor seeing a young boy with his mother"
+      },
+      "download_location": "https://api.unsplash.com/photos/EiL21cqvo58/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxN3x8cGVkaWF0cmljaWFuJTIwY2hpbGQlMjBleGFtaW5hdGlvbnxlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+    },
+    {
+      "id": "fyD9fsd5gs4",
+      "theme": "bold",
+      "vertical": "dental",
+      "used_for": "photo band (dental): a red dental chair in a dark room",
+      "people": false,
+      "description": "a dentist chair with a red seat in a room",
+      "author": "Ozkan Guner",
+      "author_url": "https://unsplash.com/@dentistozkanguner",
+      "source_url": "https://unsplash.com/photos/a-dentist-chair-with-a-red-seat-in-a-room-fyD9fsd5gs4",
+      "url": "https://images.unsplash.com/photo-1642844613096-7b743b7d9915",
+      "w": 3456,
+      "h": 5184,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "كرسي أسنان أحمر في أوضة ضلمة",
+        "en": "A red dental chair in a dark room"
+      },
+      "download_location": "https://api.unsplash.com/photos/fyD9fsd5gs4/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyN3x8bW9ub2Nocm9tZSUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk4fDA"
     }
   ]
 }

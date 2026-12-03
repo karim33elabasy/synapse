@@ -8,6 +8,8 @@ import type { PageTemplate } from "../index.ts";
 import { col, ctas, d, designPrefix, eyebrow, h, lead, row, sec, T, withIds } from "../dsl.ts";
 import { themeTemplate } from "../template.ts";
 import { pic } from "./_pics.ts";
+import { vh, vp } from "../clinical/_vert.ts";
+import type { VMap } from "../clinical/_vert.ts";
 import { tablet2 } from "./_tab.ts";
 
 const THEME = "warm" as const;
@@ -17,11 +19,11 @@ const ids = (xs: (Design | Item)[], prefix: string): Node[] => {
 };
 
 /** The head of an inner page: eyebrow, H1 and lead at the start; a photo (or its plate) or the CTA pair at the end. */
-export function pageHead(eb: [string, string], title: [string, string], intro: [string, string], photoId?: string | null): Item {
+export function pageHead(eb: [string, string], title: [string, string], intro: [string, string], photoId?: string | null, v: { title?: VMap; intro?: VMap } = {}): Item {
   return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6, pb: 8 }), [
     row("7-5", [
-      col([eyebrow(eb[0], eb[1]), h("h1", title[0], title[1]), lead(intro[0], intro[1]), ...(photoId === undefined ? [] : [ctas()])], d({ gap: 5, valign: "end" })),
-      col(photoId === undefined ? [] : [pic(photoId, { ar: "4:3", mask: "round", plate: "rings", phoneAr: "3:2" })], d({ valign: "end" })),
+      col([eyebrow(eb[0], eb[1]), vh("h1", title, v.title), vp(intro, v.intro, d({ fs: "lg", maxw: 620 })), ...(photoId === undefined ? [] : [ctas()])], d({ gap: 5, valign: "end" })),
+      col(photoId === undefined || photoId === null ? [] : [pic(photoId, { ar: "4:3", mask: "round", plate: "rings", phoneAr: "3:2" })], d({ valign: "end" })),
     ], d({ gap: 10, valign: "end" }, undefined, { gap: 6 })),
   ]);
 }
@@ -55,10 +57,10 @@ export function siteTemplate(o: { key: string; name: [string, string]; descripti
 }
 
 /** A landing page template (ad traffic): logo-only chrome, one goal, the phone action bar. */
-export function landing(o: { key: string; name: [string, string]; description: [string, string]; slug: string; title: [string, string]; sections: (Design | Item)[] }): PageTemplate {
+export function landing(o: { key: string; name: [string, string]; description: [string, string]; slug: string; title: [string, string]; sections: (Design | Item)[]; page?: Record<string, unknown> }): PageTemplate {
   return {
     key: o.key, theme: THEME, kind: "landing", slug: o.slug, name: T(o.name[0], o.name[1]), description: T(o.description[0], o.description[1]),
     title: T(o.title[0], o.title[1]), keys: o.sections.filter((x): x is Design => "key" in x).map((x) => x.key),
-    draft: { schema: 2, sections: ids(o.sections, "l"), page: { chrome: "minimal", seo_title: T(o.title[0], o.title[1]) } },
+    draft: { schema: 2, sections: ids(o.sections, "l"), page: { chrome: "minimal", seo_title: T(o.title[0], o.title[1]), ...(o.page ?? {}) } },
   };
 }

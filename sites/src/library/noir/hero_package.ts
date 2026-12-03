@@ -2,7 +2,9 @@
 // two-weight H1, one line and the package as a text-only offer card (price, old price, instalments, the example note);
 // at the end a short call-back form (name, phone) under a quiet title. No photo: the type and the offer are the hero.
 import type { Design } from "../types.ts";
-import { col, d, el, h, lead, payments, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, lead, proof, row, sec, T } from "../dsl.ts";
+import { pic } from "./kit.ts";
+import { sellH1, sellOffer, sellPhoto } from "../sell.ts";
 
 export const heroPackage: Design = {
   key: "noir_hero_package",
@@ -12,22 +14,18 @@ export const heroPackage: Design = {
   name: T("هيرو باقة مع نموذج قصير", "Package hero with a short form"),
   tags: ["هيرو", "باقة", "ليزر", "نموذج", "hero", "package", "laser", "form"],
   vertical: "derma",
-  section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 11 }), [
+  // Fix round 2 (P0-1): «يبدأ من» the clinic's own laser price, the owner's package lines once typed, a photo, WhatsApp
+  // and call in the first phone screen; the call-back form beside (under it on a phone).
+  section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
     row("7-5", [
       col([
-        el("eyebrow", { tag: T("باقة", "Package"), text: T("إزالة الشعر بالليزر", "Laser hair removal") }),
-        h("h1", "جلسات ليزر | **بسعر {accent:مكتوب} من الأول.**", "Laser sessions | **with a price {accent:written} up front.**"),
-        lead("جهاز ديود بتبريد، وإعدادات بتتظبط على لون بشرتك وشعرك بعد كشف وتجربة صغيرة.", "A cooled diode device, set for your skin and hair colour after an exam and a patch test."),
-        el("offer", {
-          variant: "card",
-          title: T("6 جلسات — الرجلين كاملة", "6 sessions — full legs"),
-          body: T("كشف وتجربة صغيرة مجانًا قبل أول جلسة، وجلسة كل 4–6 أسابيع.", "A free exam and patch test before the first session; one session every 4–6 weeks."),
-          price: 9000, old_price: 12000, sticker: T("-25%", "-25%"),
-          note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices here are an example; the final price is set after the exam."),
-        }),
-        payments([]),
+        el("eyebrow", { tag: T("ليزر", "Laser"), text: T("إزالة الشعر بالليزر", "Laser hair removal") }),
+        sellH1(["جلسات ليزر | **على {accent:مقاس} بشرتك.**", "Laser sessions | **set to {accent:your} skin.**"], ["جلسات ليزر | **من {price}.**", "Laser sessions | **from {price}.**"]),
+        sellPhoto(pic("CoISJ7mQmp0", { ar: "16:9", mask: "round", treat: "mono", plate: "grain" })),
+        sellOffer({ title: ["6 جلسات — الرجلين كاملة", "6 sessions — full legs"], price: 9000, old: 12000 }),
+        lead("جهاز ديود بتبريد، وإعدادات بتتظبط على لون بشرتك وشعرك بعد الكشف.", "A cooled diode device, set for your skin and hair colour after an exam.", d({ fs: "md", maxw: 560 })),
         proof(["doctors", "branches"]),
-      ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
+      ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })),
       col([el("form", {
         variant: "short_lead",
         title: T("اعرف سعر منطقتك", "Get the price for your area"),

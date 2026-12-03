@@ -5,7 +5,8 @@
 //    fold; the studio; the programme step by step; the specialist; patients' words; FAQ; branches; CTA band.
 // Fix round: no price in an H1 or a sentence; the price is an example offer (hidden on publish until confirmed),
 // instalments only with the clinic's instalments data.
-import { col, d, el, ex, eyebrow, h, hint, lead, needs, p, row, sec, stackHead, stepsOf, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, lead, needs, p, row, sec, stackHead, stepsOf, T } from "../dsl.ts";
+import { sellH1, sellOffer, sellPhoto, sells } from "../sell.ts";
 import { landing } from "./_site.ts";
 import { pic } from "./_pics.ts";
 import { firstVisit } from "./first_visit.ts";
@@ -17,10 +18,6 @@ import { contact } from "./contact.ts";
 import { cta } from "./cta.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
-const waFirst = (ar: string, en: string) => el("buttons", { fallback: true, items: [
-  { label: T(ar, en), link: "@whatsapp", variant: "whatsapp_fill", size: "lg", icon: "whatsapp" },
-  { label: T("اتصل بينا", "Call us"), link: "@call", variant: "outline", size: "lg" },
-] });
 const leadForm = (title: [string, string]) => el("form", { variant: "short_lead", title: T(title[0], title[1]), intro: T("سيبوا الاسم والرقم ونكلمكم نأكد الميعاد.", "Leave a name and number; we call to confirm.") });
 
 // ------------------------------------------------------------------------------------------------ pediatrics
@@ -28,16 +25,11 @@ const pedHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }
   row("7-5", [
     col([
       eyebrow("عيادة أطفال · {branch}", "Children's clinic · {branch}"),
-      h("h1", "كشف أطفال النهارده، | {accent:بهدوء}.", "A children's visit today, | {accent:calmly}."),
-      lead("دكتور أطفال بياخد وقته مع الطفل ومعاكم، ويشرح كل حاجة بالراحة.",
-        "A paediatrician who takes time with your child and with you, and explains everything calmly."),
-      el("list", { icon: "check-circle", items: [
-        { text: T("مواعيد بالحجز، من غير طابور", "Visits by appointment, no queue") },
-        { text: T("رد على أسئلتكم على واتساب", "Answers to your questions on WhatsApp") },
-      ] }),
-      ex(el("offer", { variant: "band", title: T("كشف أطفال", "Children's visit"), price: 400, note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
-      hint("اكتب سعر الكشف بتاعك أو امسح السطر ده.", "Type your own visit price or delete this line."),
-      waFirst("احجز على واتساب", "Book on WhatsApp"),
+      sellH1(["كشف أطفال بميعاد، | {accent:بهدوء}.", "A children's visit by appointment, | {accent:calmly}."], ["كشف أطفال {accent:بهدوء}، | من {price}.", "A {accent:calm} children's visit, | from {price}."]),
+      sellPhoto(pic("kinSYGfBSzc", { ar: "16:9", mask: "round", plate: "rings" })),
+      sellOffer({ title: ["كشف أطفال", "Children's visit"], price: 400 }),
+      lead("دكتور أطفال بيكشف بهدوء ويشرحلكم كل حاجة بالراحة.",
+        "A paediatrician who examines calmly and explains everything to you.", d({ fs: "md", maxw: 560 })),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجزوا ميعاد", "Book a visit"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
@@ -49,6 +41,7 @@ export const landingPediatrics = landing({
   description: ["لإعلانات الأهالي: الوعد والسعر (لما تأكده) فوق، واتساب أولًا، فورم قصير، أول زيارة خطوة بخطوة، كلام الأهالي.", "For parent-targeted ads: the promise and the price (once confirmed) above the fold, WhatsApp first, a short form, the first visit step by step, parents' words."],
   title: ["كشف أطفال بهدوء", "A calm children's visit"],
   sections: [pedHero, firstVisit, testimonials, doctors, faq, contact, cta],
+  page: sells("أطفال|طفل|child|paediatric|pediatric|kid"),
 });
 
 // ------------------------------------------------------------------------------------------------ physiotherapy
@@ -56,16 +49,12 @@ const phyHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }
   row("7-5", [
     col([
       eyebrow("علاج طبيعي · {branch}", "Physiotherapy · {branch}"),
-      h("h1", "ابدأ بجلسة | {accent:تقييم}.", "Start with an | {accent:assessment}."),
-      lead("أخصائي بيقيّم الألم والحركة، ويكتبلك برنامج بعدد الجلسات والمدة قبل ما تبدأ.",
-        "A specialist assesses your pain and movement and writes a programme with sessions and duration before you start."),
-      el("list", { icon: "check-circle", items: [
-        { text: T("برنامج مكتوب بعدد الجلسات والمدة", "A written programme with sessions and duration") },
-        { text: T("تمارين للبيت متصوّرة ومكتوبة", "Home exercises, filmed and written") },
-      ] }),
-      ex(el("offer", { variant: "band", title: T("جلسة تقييم", "Assessment session"), price: 350, note: T("السعر يبدأ من، والنهائي بعد التقييم.", "Starting price; the final price after the assessment.") })),
+      sellH1(["ابدأ بجلسة | {accent:تقييم}.", "Start with an | {accent:assessment}."], ["جلسة {accent:تقييم} | من {price}.", "An {accent:assessment} session | from {price}."]),
+      sellPhoto(pic("oaJaBFVMUQ4", { ar: "16:9", mask: "round", plate: "rings" })),
+      sellOffer({ title: ["جلسة تقييم", "Assessment session"], price: 350 }),
+      lead("أخصائي بيقيّم الألم والحركة، ويقولك عدد الجلسات والمدة قبل ما تبدأ.",
+        "A specialist assesses your pain and movement and tells you the sessions and duration before you start.", d({ fs: "md", maxw: 560 })),
       needs(p("الباقات الطويلة ممكن تتقسّط، اسألنا عن التفاصيل.", "Longer packages can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
-      waFirst("احجز التقييم على واتساب", "Book on WhatsApp"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجز جلسة التقييم", "Book the assessment"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
@@ -106,6 +95,7 @@ export const landingPhysio = landing({
   description: ["لإعلانات العلاج الطبيعي: جلسة التقييم فوق، واتساب أولًا، فورم قصير، البرنامج خطوة بخطوة، الأخصائي، آراء.", "For physiotherapy ads: the assessment above the fold, WhatsApp first, a short form, the programme, the specialist, reviews."],
   title: ["جلسة تقييم علاج طبيعي", "Physiotherapy assessment"],
   sections: [phyHero, phyProgramme, phyReviews, doctorsSpotlight, phyFaq, contact, cta],
+  page: sells("تقييم|علاج طبيعي|طبيعي|physio|assessment|rehab"),
 });
 
 export const LANDINGS = [landingPediatrics, landingPhysio];

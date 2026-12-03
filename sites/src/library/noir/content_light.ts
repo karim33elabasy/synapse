@@ -15,7 +15,7 @@ export const contentLight: Design = {
   tags: ["صورة", "شريط", "فاصل", "photo", "band", "divider", "cinematic"],
   vertical: null,
   section: sec({ anchor: "studio", width: "wide" }, d({ pad: "tight" }), [
-    row("1", [col([vphoto(pic("HtXyytr9304", { ar: "21:9", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:5", cls: ["grain"] }), { dental: "EyOml1yugrM" })])]),
+    row("1", [col([vphoto(pic("0I5csvv8RFA", { ar: "21:9", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:5", cls: ["grain"] }), { dental: "1ZszZ6sUS7M" })])]),
     row("1", [col([eyebrow("العيادة · {branch}", "The studio · {branch}")])], d({ mt: 5 })),
   ]),
 };

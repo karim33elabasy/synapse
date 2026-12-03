@@ -3,67 +3,67 @@
 // form. Built from the dsl primitives and the Bold kit; every price, date and package is an EXAMPLE (core hides it on
 // publish until the clinic confirms it); no price in an H1, no instalment line without the clinic's instalments data.
 import type { Item } from "../dsl.ts";
-import { T, btn, col, d, el, ex, eyebrow, h, hint, lead, needs, p, proof, row, sec, stepsOf } from "../dsl.ts";
-import { EXAMPLE_NOTE, fine, label, offerPhoto, photo } from "./_kit.ts";
+import { T, btn, col, d, el, eyebrow, h, lead, needs, p, proof, row, sec, stepsOf } from "../dsl.ts";
+import { EXAMPLE_NOTE, fine, label, photo } from "./_kit.ts";
+import { sellH1, sellOffer, sellPhoto } from "../sell.ts";
 
 type S = [string, string];
 export interface OfferCopy {
-  eyebrow: S; h1: S; title: S; price: number; old?: number; inst?: S; until: string; photo?: string | null; formTitle?: S; sticker?: S;
+  /** `h1p`: the H1 once the sold service's price is shown (may say {price}); `h1` never claims a price. */
+  eyebrow: S; h1: S; h1p?: S; title: S; price: number; old?: number; inst?: S; until?: string; photo?: string | null; formTitle?: S; sticker?: S;
 }
-
-const offerProps = (o: OfferCopy, extra: Record<string, unknown> = {}) => ({
-  // Fix round: no instalment line on an offer (a claim the clinic has not made); the price is the example.
-  title: T(o.title[0], o.title[1]), price: o.price, ...(o.old ? { old_price: o.old } : {}),
-  until: o.until, note: EXAMPLE_NOTE, ...(o.sticker ? { sticker: T(o.sticker[0], o.sticker[1]) } : {}), ...extra,
-});
+void EXAMPLE_NOTE;
 
 /** The short lead form (name, phone, treatment): where every «احجز» of the page leads. */
 export const shortForm = (title: S = ["سيب رقمك ونكلمك", "Leave your number, we call you"]) =>
-  el("form", { variant: "short_lead", title: T(title[0], title[1]), intro: T("أو كلّمنا واتساب من الزرار اللي تحت.", "Or message us on WhatsApp below.") });
+  el("form", { variant: "short_lead", title: T(title[0], title[1]), intro: T("الاسم والرقم بس، ونكلمك نأكد الميعاد.", "Just a name and number; we call to confirm.") });
 
-/** Recipe A hero: eyebrow → H1 → the offer card (photo inside when there is one) at the start; the short form at the end. */
+/** Recipe A hero (fix round 2: sells from data): eyebrow → H1 → the treatment photo → «يبدأ من» the clinic's price
+ * with WhatsApp / call at the start; the short form at the end (under the fold on a phone). */
 export function offerHero(o: OfferCopy): Item {
-  return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 4, pb: 8 }), [
+  return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 3, pb: 8 }), [
     row("7-5", [
       col([
         eyebrow(o.eyebrow[0], o.eyebrow[1]),
-        h("h1", o.h1[0], o.h1[1]),
-        el("offer", offerProps(o, o.photo ? offerPhoto(o.photo) : {})),
-      ], d({ gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
+        sellH1(o.h1, o.h1p),
+        ...(o.photo ? [sellPhoto(photo(o.photo, { ar: "16:9" }))] : []),
+        sellOffer({ title: o.title, price: o.price, old: o.old, until: o.until }),
+      ], d({ gap: 5 }, undefined, { gap: 3 }, { anim: "fade-up" })),
       col([shortForm(o.formTitle)], d({ valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]);
 }
 
-/** Recipe B hero (search intent «… سعر»): a statement with the «from» price line and the payment words, the form beside. */
-export function priceHero(o: { eyebrow: S; h1: S; lead: S; from: S; pay?: S }): Item {
-  return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 4, pb: 8 }), [
+/** Recipe B hero (search intent «… سعر»): the statement, «يبدأ من» the clinic's price (never a template number on the
+ * published page), WhatsApp / call; the form beside. */
+export function priceHero(o: { eyebrow: S; h1: S; h1p?: S; lead: S; price: number; title: S; photo?: string | null }): Item {
+  return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 3, pb: 8 }), [
     row("7-5", [
       col([
         eyebrow(o.eyebrow[0], o.eyebrow[1]),
-        h("h1", o.h1[0], o.h1[1]),
+        sellH1(o.h1, o.h1p),
         lead(o.lead[0], o.lead[1]),
-        ex(h("h3", o.from[0], o.from[1], d({ fs: "2xl" }))),
-        hint("اكتب سعر البداية بتاعك في السطر الكبير، أو امسحه.", "Type your own starting price in the large line, or delete it."),
+        ...(o.photo ? [sellPhoto(photo(o.photo, { ar: "16:9" }))] : []),
+        sellOffer({ title: o.title, price: o.price }),
         needs(p("ممكن تقسّط العلاجات الطويلة، اسألنا عن التفاصيل.", "Longer treatments can be paid in instalments; ask us for details.", d({ fw: 600 })), "instalments"),
-        el("buttons", { items: [btn("اسأل على واتساب", "Ask on WhatsApp", "@whatsapp", "whatsapp_fill"), btn("اتصل بينا", "Call us", "@call", "outline")], fallback: true }),
-      ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })),
+      ], d({ gap: 5 }, undefined, { gap: 3 }, { anim: "fade-up" })),
       col([shortForm(["اعرف السعر لحالتك", "Get the price for your case"]), proof(["doctors", "branches"])], d({ gap: 6, valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]);
 }
 
-/** Recipe C hero on the dark band: the doctor-led promise, the consultation price as the offer, the photo at the end. */
+/** Recipe C hero on the dark band: the doctor-led promise, the consultation price from the clinic's data, the photo. */
 export function doctorHero(o: OfferCopy & { lead: S }): Item {
-  return sec({ anchor: "top", surface: "dark" }, d({ pad: "normal" }, undefined, { pt: 4, pb: 8 }), [
+  return sec({ anchor: "top", surface: "dark" }, d({ pad: "normal" }, undefined, { pt: 3, pb: 8 }), [
     row("7-5", [
       col([
         label(o.eyebrow[0], o.eyebrow[1]),
-        h("h1", o.h1[0], o.h1[1]),
+        sellH1(o.h1, o.h1p),
+        ...(o.photo ? [sellPhoto(photo(o.photo, { ar: "16:9" }))] : []),
         lead(o.lead[0], o.lead[1]),
-        el("offer", offerProps(o)),
-      ], d({ gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
-      col([photo(o.photo ?? null, { ar: "4:5", phoneAr: "16:9", tabletAr: "16:9" }), shortForm(o.formTitle)], d({ gap: 6, valign: "start" })),
+        sellOffer({ title: o.title, price: o.price, old: o.old, until: o.until }),
+      ], d({ gap: 5 }, undefined, { gap: 3 }, { anim: "fade-up" })),
+      col([shortForm(o.formTitle)], d({ gap: 6, valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]);
 }
@@ -105,7 +105,7 @@ export const thanks = (): Item => sec({ anchor: "thanks" }, d({ pad: "airy" }), 
     col([
       eyebrow("تم", "Done"),
       h("h1", "وصلنا طلبك. {accent:شكرًا}.", "We have your request. {accent:Thank you}."),
-      lead("هنكلمك في مواعيد العمل نأكد الميعاد والسعر. لو مستعجل، ابعتلنا واتساب.", "We call you during opening hours to confirm the time and price. In a hurry? Message us on WhatsApp."),
+      lead("هنكلمك في مواعيد العمل نأكد الميعاد والسعر.", "We call you during opening hours to confirm the time and price."),
       el("buttons", { items: [btn("كلّمنا واتساب", "WhatsApp us", "@whatsapp", "whatsapp_fill"), btn("الرئيسية", "Home", "/", "outline")], fallback: true }),
     ], d({ gap: 6 })),
     col([

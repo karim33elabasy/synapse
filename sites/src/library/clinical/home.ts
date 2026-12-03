@@ -2,9 +2,9 @@
 // photo band → numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
 // pages About, Services, Doctors, Contact and the privacy page. Works with no clinic photo at all (art plates).
 import { bookingSec } from "../template.ts";
-import { check, col, d, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { check, cls, col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
 import { pic } from "./_pics.ts";
-import { vphoto } from "./_vert.ts";
+import { ex, vphoto } from "./_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
 import { services } from "./services.ts";
@@ -22,17 +22,23 @@ import { cta } from "./cta.ts";
 export const band = (id: string, anchor = "place", v: Parameters<typeof vphoto>[1] = {}) =>
   sec({ anchor, width: "wide" }, d({ pad: "tight" }), [row("1", [col([vphoto(pic(id, { ar: "21:9", mask: "round", phoneAr: "4:3", plate: "grid" }), v)])])]);
 /** The home's care band (fix round): a moment of care with people, following the clinic's vertical. */
-export const careBand = () => band("BsboLMESZg8", "care", { dental: "rRgjO2Y1g1E", derma: "HtXyytr9304", pediatrics: "kinSYGfBSzc", physio: "uLWW09LLG04" });
+export const careBand = () => band("BsboLMESZg8", "care", { dental: "rRgjO2Y1g1E", derma: "HtXyytr9304", pediatrics: "EiL21cqvo58", physio: "f7EQyJe2Tr8" });
 
 const story = sec({ anchor: "story" }, d({ pad: "normal", rule: "top" }), [
   row("5-7", [
     col([eyebrow("ليه بدأنا", "Why we started"), h("h2", "عيادة {accent:بتحترم} وقتك.", "A clinic that {accent:respects} your time.")], d({ gap: 4 })),
     col([
-      p("بدأنا {clinic} علشان الزيارة الطبية تبقى واضحة من أولها: تعرف هتكشف عند مين، وهتدفع كام، وهتستنى قد إيه. كل حاجة بتتقال قبل ما تحصل.",
-        "We started {clinic} so a medical visit is clear from the start: who you will see, what you will pay and how long you will wait. Everything is said before it happens."),
-      p("الدكاترة عندنا بيكشفوا بأنفسهم، والاستقبال بيأكد كل ميعاد، والملف الطبي بتاعك محفوظ ومتاح لدكتورك في أي فرع.",
-        "Our doctors see you in person, reception confirms every appointment, and your file is kept and available to your doctor at any branch."),
-      check([["ميعاد بيتأكد معاك", "A confirmed appointment"], ["سعر معلن قبل الكشف", "A price shown before the visit"], ["خطة مكتوبة قبل العلاج", "A written plan before treatment"], ["متابعة بعد الزيارة", "Follow-up after the visit"]], true),
+      // Fix round 2 (P0-3): the founding story is the template's example; the owner writes their own.
+      ex(p("بدأنا {clinic} علشان الزيارة الطبية تبقى واضحة من أولها: تعرف هتكشف عند مين، وهتدفع كام، وهتستنى قد إيه. كل حاجة بتتقال قبل ما تحصل.",
+        "We started {clinic} so a medical visit is clear from the start: who you will see, what you will pay and how long you will wait. Everything is said before it happens.")),
+      p("تعرف هتكشف عند مين وإمتى قبل ما تيجي، وكل خطوة بتتشرحلك قبل ما تحصل.",
+        "You know who you will see and when before you come, and every step is explained before it happens."),
+      el("list", { icon: "check-circle", items: [
+        { text: T("ميعاد بيتأكد معاك", "A confirmed appointment"), requires: "promise:confirm_call" },
+        { text: T("سعر معلن قبل الكشف", "A price shown before the visit"), requires: "prices" },
+        { text: T("خطة مكتوبة قبل العلاج", "A written plan before treatment"), requires: "promise:written_plan" },
+        { text: T("متابعة بعد الزيارة", "Follow-up after the visit"), requires: "promise:follow_up" },
+      ], promises: true, limit: 4 }, cls(["cols-2"])),
     ], d({ gap: 5 })),
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
