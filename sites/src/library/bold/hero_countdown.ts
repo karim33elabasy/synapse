@@ -19,7 +19,7 @@ export const heroCountdown: Design = {
         // Fix round 4 (CRITIQUE4 P0-2): laser named only while the clinic sells it.
         ifSells(eyebrow("بشرتك", "Your skin"), "laser", ["ليزر إزالة الشعر", "Laser hair removal"]),
         withFact(h("h1", "خطوة صغيرة | {accent:لبشرتك}.", "A small first step | {accent:for your skin}."), [
-          ["service:laser+prices", ["ليزر لمنطقة صغيرة، | {accent:بسعر واضح}.", "Laser for a small area, | {accent:one clear price}."]],
+          ["service:laser+sold_price", ["ليزر لمنطقة صغيرة، | {accent:بسعر واضح}.", "Laser for a small area, | {accent:one clear price}."]],
           ["service:laser", ["ليزر لمنطقة صغيرة، | {accent:بخطوة صغيرة}.", "Laser for a small area, | {accent:a small first step}."]],
         ]),
         ex(el("offer", { variant: "band", title: T("3 جلسات لمنطقة صغيرة", "3 sessions, one small area"), price: 900, old_price: 1500, until: "2027-01-31", note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),

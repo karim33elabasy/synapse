@@ -21,7 +21,7 @@ export const heroPrice: Design = {
         // «clear price» variant only with prices AND whitening.
         ifSells(eyebrow("ابتسامتك", "Your smile"), "whitening", ["تبييض الأسنان", "Teeth whitening"]),
         withFact(h("h1", "ابتسامة أنضف | {accent:بعد كشف}.", "A cleaner smile, | {accent:after a check-up}."), [
-          ["service:whitening+prices", ["تبييض الأسنان | {accent:بسعر واضح}.", "Teeth whitening, | {accent:one clear price}."]],
+          ["service:whitening+sold_price", ["تبييض الأسنان | {accent:بسعر واضح}.", "Teeth whitening, | {accent:one clear price}."]],
           ["service:whitening", ["تبييض الأسنان | {accent:بعد كشف}.", "Teeth whitening, | {accent:after a check-up}."]],
         ]),
         ifSellsProps(el("offer", {

@@ -67,7 +67,7 @@ img{max-width:100%;height:auto}
 .sc+.sc.ruled,.sc.ruled{border-top:1px solid var(--line)}
 .sf-sunken{background:var(--sunken)}
 .sf-surface{background:var(--surface)}
-.sf-dark,.sf-band{background:var(--band);color:var(--band-ink);--ink:var(--band-ink);--ink-2:var(--band-ink-2);--muted:var(--band-muted);--line:var(--band-line);--line-2:var(--band-line-2);--hc:var(--band-ink);--surface:var(--band-surface);--sunken:var(--band-surface);--btn-bg:var(--btn-bg-dark);--btn-ink:var(--btn-ink-dark);--btn-bg-h:var(--btn-bg-dark);--brand-text:var(--brand-on-dark)}
+.sf-dark,.sf-band{background:var(--band);color:var(--band-ink);--ink:var(--band-ink);--ink-2:var(--band-ink-2);--muted:var(--band-muted);--line:var(--band-line);--line-2:var(--band-line-2);--hc:var(--band-ink);--surface:var(--band-surface);--sunken:var(--band-surface);--btn-bg:var(--btn-bg-dark);--btn-ink:var(--btn-ink-dark);--btn-bg-h:var(--btn-bg-dark);--brand-text:var(--brand-on-dark);--field-bg:color-mix(in srgb,var(--band-ink) 9%,var(--band))}
 .tone-dark{--ink:#fff;--ink-2:rgb(255 255 255/.82);--muted:rgb(255 255 255/.66);--line:rgb(255 255 255/.16);--line-2:rgb(255 255 255/.32);--hc:#fff;color:#fff}
 .tone-dark a:not(.btn){color:#fff}
 .rw{display:grid;gap:var(--gap,clamp(1.25rem,3vw,2.5rem));grid-template-columns:minmax(0,1fr)}
@@ -372,7 +372,7 @@ form label small,.fld small,.e-form label small{font-size:max(.8em,12.5px)}
 .price,.price-ask{text-align:end;font-size:var(--fs-small);color:var(--muted);line-height:1.5;white-space:nowrap}
 .price b{display:block;font:var(--fw-price) var(--fs-price)/1.3 var(--f-num);color:var(--ink)}
 .price .old{color:var(--price-old);text-decoration:line-through;font-size:var(--fs-small)}
-.ask{font-size:var(--fs-small);color:var(--brand-text);text-decoration:underline;text-underline-offset:.25em}
+span.ask{font-size:var(--fs-small);color:var(--brand-text);text-decoration:underline;text-underline-offset:.25em}
 .go-c{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--line-2);color:var(--ink);transition:background-color var(--dur),color var(--dur),border-color var(--dur)}
 .go-c .ic{width:1.05rem;height:1.05rem}
 a.sv-row:hover .go-c,.sv-tile:hover .go-c{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -567,11 +567,11 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .of-svc{margin:0;color:var(--ink-2);font-weight:600}
 .of-money.ask{gap:.6rem;border-style:solid;border-inline-start:3px solid var(--brand);border-radius:var(--r-sm)}
 .of-ask{margin:0;display:grid;gap:.3rem}
-.of-ask .k{font-size:var(--fs-small);color:var(--muted);letter-spacing:.01em}
+.of-ask .k{font-size:var(--fs-small);color:var(--ink-2);font-weight:600;letter-spacing:.01em}
 .of-ask .v{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:.25rem 1rem;font-family:var(--f-head);color:var(--ink)}
 .of-ask .nm{font-weight:600;font-size:1.05rem}
 .of-ask .amt b{font:var(--fw-num) 1.6rem/1 var(--f-num);color:var(--ink)}
-.of-inc{margin:0;display:flex;gap:.5rem;align-items:flex-start;color:var(--ink-2)}
+.of-inc{margin:0;display:flex;gap:.5rem;align-items:flex-start;color:var(--ink);font-weight:600}
 .of-inc .ic{flex:none;margin-top:.2rem;color:var(--brand-text)}
 .of-hero .of-inst,.of-hero .of-until{margin:0}
 .of-hero .actions{display:flex;flex-wrap:wrap;gap:.6rem}

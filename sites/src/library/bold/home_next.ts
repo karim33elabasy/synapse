@@ -28,7 +28,7 @@ const poster: Design = {
       orIf(vh("h1", ["اعرف علاجك | {accent:من أول زيارة}.", "Know your treatment | {accent:from the first visit}."], {
         dental: ["ابتسامة أفتح | {accent:من أول زيارة}.", "A brighter smile | {accent:from the first visit}."],
         derma: ["بشرة أنضف | {accent:من أول جلسة}.", "Clearer skin | {accent:from the first session}."],
-      }), "prices", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."]),
+      }), "page_price", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."]),
     ], d({ gap: 4 }))]),
     row("5-7", [
       col([

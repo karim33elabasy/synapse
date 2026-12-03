@@ -29,7 +29,7 @@ export type Vertical = (typeof VERTICALS)[number];
 export const FACT_KEYS = [
   "rating", "years", "treated", "cases", "reviews", "insurers", "accreditations", "payments", "instalments", "offer",
   "whatsapp", "phone", "prices", "portrait", "doctors", "doctors:2", "branches:2", "services:2", "hours", "logo", "address",
-  "sold", "sold_price", "consult_price",
+  "sold", "sold_price", "consult_price", "page_price",
   // Fix round 3: `promises:3` (three or more promises on — a promise list shows, with its heading), `equipment` (the
   // owner's own device / technology lines, `proof.equipment`), `offer_price` (the page's offer has the owner's price).
   "promises:3", "equipment", "offer_price",
@@ -153,6 +153,7 @@ export const FACT_LABEL: Record<string, I18n> = {
   "promises:3": { ar: "3 وعود أو أكتر في وعود العيادة (بيانات الثقة)", en: "three or more of the clinic's promises (trust data)" },
   equipment: { ar: "أجهزة العيادة (بيانات الثقة)", en: "the clinic's equipment (trust data)" },
   offer_price: { ar: "سعر العرض بتاعك (ده عرضي)", en: "your own offer price (this is my offer)" },
+  page_price: { ar: "سعر ظاهر في الصفحة دي", en: "a price shown on this page" },
   own_photo: { ar: "صورة العيادة نفسها مكان الصورة الجاهزة", en: "the clinic's own photo in place of the starter photo" },
 };
 
@@ -362,18 +363,25 @@ function ownOfferPrice(n: unknown): boolean {
   if (n.type === "offer" && p.example !== true && p.offer_example !== true && typeof p.price === "number" && p.price > 0) return true;
   return (Array.isArray(n.children) ? n.children : []).some(ownOfferPrice);
 }
+const hasType = (n: unknown, type: string): boolean =>
+  isObj(n) && (n.type === type || (Array.isArray(n.children) && n.children.some((c) => hasType(c, type))));
 /** The per-page facts of a page that sells a service. A bundle page has `sold_price` only with the owner's offer price. */
 export function pageFacts(data: SiteData, sells: unknown, site: Set<string>, sections?: unknown[], vertical?: Vertical): { facts: Set<string>; sold: Svc | null; bundle: boolean } {
   const bundle = isObj(sells) && sells.sells_bundle === true;
   const offer = (sections ?? []).some(ownOfferPrice);
   const sold = soldService(data, sells, vertical);
-  if (!sold && !offer) return { facts: site, sold: null, bundle };
+  // Fix round 4 (CRITIQUE4 P1-11): `page_price` — this page itself shows a price (a landing's own price or offer, or a
+  // page that lists the services with the clinic's prices), so «a clear price» lines bind to the page, not the site.
+  const selling = isObj(sells) && (!!sells.sells_match || !!sells.sells_service || sells.sells_bundle === true);
+  const lists = !selling && site.has("prices") && (sections ?? []).some((x) => hasType(x, "services"));
+  if (!sold && !offer && !lists) return { facts: site, sold: null, bundle };
   const f = new Set(site);
   if (offer) f.add("offer_price");
   if (sold) {
     f.add("sold");
     if (bundle ? offer : shownPrice(data, sold)) f.add("sold_price");
   }
+  if (offer || f.has("sold_price") || lists) f.add("page_price");
   return { facts: f, sold, bundle };
 }
 

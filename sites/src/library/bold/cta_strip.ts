@@ -15,7 +15,7 @@ export const ctaStrip: Design = {
   section: sec({ anchor: "book-now", surface: "dark" }, d({ pad: "tight" }, undefined, { pt: 7, pb: 7 }), [
     row("8-4", [
       col([
-        orIf(h("h2", "الخطوة الأولى كشف. {accent:احجز مكانك}.", "Start with a check-up. {accent:Claim your place}."), "prices", ["سعر واضح قبل أي خطوة. {accent:احجز مكانك}.", "A clear price before any step. {accent:Claim your place}."]),
+        orIf(h("h2", "الخطوة الأولى كشف. {accent:احجز مكانك}.", "Start with a check-up. {accent:Claim your place}."), "page_price", ["سعر واضح قبل أي خطوة. {accent:احجز مكانك}.", "A clear price before any step. {accent:Claim your place}."]),
       ], d({ gap: 3 })),
       col([el("buttons", { items: [btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "whatsapp_fill"), btn("اتصل", "Call", "@call", "outline")], fallback: true })], d({ valign: "center", align: "end" }, undefined, { align: "start" })),
     ], d({ gap: 7, valign: "center" }, undefined, { gap: 5 })),

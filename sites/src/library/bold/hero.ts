@@ -21,7 +21,7 @@ export const hero: Design = {
         orIf(vh("h1", ["اعرف علاجك | {accent:من أول زيارة}.", "Know your treatment | {accent:from the first visit}."], {
           dental: ["ابتسامة أفتح | {accent:من أول زيارة}.", "A brighter smile | {accent:from the first visit}."],
           derma: ["بشرة أنضف | {accent:من أول جلسة}.", "Clearer skin | {accent:from the first session}."],
-        }), "prices", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."]),
+        }), "page_price", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."]),
         orIf(lead("كشف، وبعده تعرف الخطة والتكلفة قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, then the plan and the cost before any step. Book on WhatsApp in a minute."), "promise:written_plan", ["كشف وخطة مكتوبة وسعر واضح قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, a written plan and a clear price before any step. Book on WhatsApp in a minute."]),
         el("offer", { variant: "card", sticker: T("عرض", "Offer") }),
         proof(["doctors", "services", "branches"]),

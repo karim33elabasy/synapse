@@ -161,3 +161,13 @@ Deno.test("P1-9: a doctor card without a portrait carries the monogram plate; th
   for (const c of cards) assert.match(c, /class="av"><span class="plate pl-mono sm"/);
   assert.match(html, /class="dr-text dn-\d snap-m"/);
 });
+
+Deno.test("P1-11: «a clear price» lines need a price on the page itself", () => {
+  // The Bold CTA strip on a landing whose package has no price: the neutral line, never «سعر واضح».
+  const l = PAGE_TEMPLATES.find((x) => x.key === "p_bold_skin")!;
+  const home = THEME_TEMPLATES.find((t) => t.theme.pack === "bold")!;
+  const pages = structuredClone([home.pages[0], { slug: l.slug, kind: l.kind, title: l.title, draft: l.draft }]);
+  const html = String(render(site("bold") as never, pages as never, DATA_DERMA as never).find((f) => f.path === `${l.slug}/index.html`)!.body);
+  assert.doesNotMatch(html, /class="amt"/, "this fixture: the package has no price");
+  assert.doesNotMatch(textOf(mainOf(html)), /سعر واضح/);
+});
