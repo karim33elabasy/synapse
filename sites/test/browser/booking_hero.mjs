@@ -69,6 +69,41 @@ for (const w of [1440, 768, 390]) {
   console.log(`booking_hero @${w}: ${days} days, ${times} times, booked ${sent?.day} ${sent?.time}`);
   await ctx.close();
 }
+// Fix round 4 (CRITIQUE4 P1-8): the full booking card (Warm home) on a phone and a tablet — a resting rail, one doctor
+// row per line in a narrow card, five days at a time, at most eight times before «more», and once booked no Latin
+// «WhatsApp» on the Arabic confirmation and no floating WhatsApp prompt over it.
+srv.state.site = "warm_home";
+for (const w of [768, 390]) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: 900 }, locale: "ar-EG" });
+  const page = await ctx.newPage();
+  await page.goto(`http://localhost:${srv.port()}/`, { waitUntil: "load" });
+  const card = page.locator("[data-syn-booking]").first();
+  const rows = card.locator('[data-step="doctor"] .chip');
+  await rows.first().waitFor({ timeout: 5000 });
+  if (!(await card.locator(".bk-rail li.now").count())) fail(`full ${w}: no resting rail`);
+  const [r0, r1] = [await rows.nth(0).boundingBox(), await rows.nth(1).boundingBox()];
+  const cw = (await card.boundingBox()).width;
+  if (cw < 576 && r0 && r1 && Math.abs(r0.y - r1.y) < 4) fail(`full ${w}: doctor rows side by side in a ${Math.round(cw)} px card`);
+  await rows.first().click();
+  const day = card.locator('[data-step="day"] .chip');
+  await day.first().waitFor({ timeout: 5000 });
+  const shown = await card.locator('[data-step="day"] .chip:visible').count();
+  if (shown > 5) fail(`full ${w}: ${shown} day chips shown`);
+  await day.first().click();
+  const time = card.locator('[data-step="slot"] .chip');
+  await time.first().waitFor({ timeout: 5000 });
+  const tshown = await card.locator('[data-step="slot"] .chip:visible').count();
+  if (tshown > 8) fail(`full ${w}: ${tshown} times shown`);
+  await time.first().click();
+  await card.locator('input[name="name"]').fill("منى أحمد");
+  await card.locator('input[name="phone"]').fill("01001234567");
+  await card.locator('form.bk-form button[type="submit"]').click();
+  await card.locator(".bk-done").waitFor({ timeout: 5000 });
+  if (/WhatsApp/.test(await card.locator(".bk-done").textContent())) fail(`full ${w}: Latin «WhatsApp» on the Arabic confirmation`);
+  if (await page.locator(".wa-fab").isVisible()) fail(`full ${w}: the floating WhatsApp prompt still shows after booking`);
+  console.log(`booking full @${w}: ${shown} days, ${tshown} times shown, booked`);
+  await ctx.close();
+}
 await browser.close();
 srv.close();
 if (!process.exitCode) console.log("booking_hero: ok");

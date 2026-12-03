@@ -23,6 +23,8 @@ interface Config {
   tel: string | null;
   phone: string | null;
   wa: string | null;
+  /** The site's own word for WhatsApp (never the Latin name on an Arabic page). */
+  waLabel?: string;
   days: string[];
   daysShort?: string[];
   months: string[];
@@ -186,7 +188,23 @@ function setup(app: HTMLElement): void {
       go.hidden = true;
       details(goMode);
     });
-    app.append(steps, msg, ...(cfg.compact ? [go] : []), other);
+    // Fix round 4 (CRITIQUE4): the full card opens on a designed resting state — a three-step rail (doctor · time ·
+    // your details) that follows the visitor, and one line saying what the first choice unlocks.
+    const rail = el("ol", "bk-rail");
+    const railSteps = [u.doctorIs, u.when, u.details].map((t, i) => {
+      const li = el("li", undefined);
+      li.append(el("b", undefined, num(String(i + 1))), el("span", undefined, t));
+      rail.append(li);
+      return li;
+    });
+    const mark = (at: number) => railSteps.forEach((li, i) => {
+      li.className = i < at ? "done" : i === at ? "now" : "";
+      if (i === at) li.setAttribute("aria-current", "step");
+      else li.removeAttribute("aria-current");
+    });
+    const hint = el("p", "bk-hint", u.pickHint ?? "");
+    app.append(...(cfg.compact ? [] : [rail]), steps, ...(cfg.compact || !u.pickHint ? [] : [hint]), msg, ...(cfg.compact ? [go] : []), other);
+    mark(0);
     const ready = (mode: string | null) => {
       if (!cfg.compact) return;
       goMode = mode ?? "";
@@ -308,8 +326,10 @@ function setup(app: HTMLElement): void {
       const legend = fs.querySelector("legend")!;
       const head = el("div", "bk-dh");
       const month = el("span", "bk-month");
-      const prev = el("button", "bk-pg", "‹");
-      const next = el("button", "bk-pg", "›");
+      // The arrows point the way the strip moves: in Arabic (right to left) later days are to the left.
+      const rtl = cfg.lang === "ar";
+      const prev = el("button", "bk-pg", rtl ? "›" : "‹");
+      const next = el("button", "bk-pg", rtl ? "‹" : "›");
       prev.type = next.type = "button";
       prev.setAttribute("aria-label", cfg.lang === "ar" ? "الأيام السابقة" : "Earlier days");
       next.setAttribute("aria-label", cfg.lang === "ar" ? "الأيام التالية" : "Later days");
@@ -361,7 +381,7 @@ function setup(app: HTMLElement): void {
         steps.append(pickOne("service", u.service, [{ value: "", label: u.anyService }, ...d.services.map((v) => ({
           value: v.id,
           label: tr(v.name),
-          sub: [v.minutes ? `${num(String(v.minutes))} ${u.minutes}` : "", typeof v.price === "number" ? `${num(String(v.price))} ${sym}` : ""]
+          sub: [v.minutes ? `${num(String(v.minutes))} ${u.minutes}` : "", typeof v.price === "number" ? `${num(v.price.toLocaleString("en-US"))} ${sym}` : ""]
             .filter(Boolean).join(" · ") || undefined,
         }))], (id) => {
           state.service = id || undefined;
@@ -377,6 +397,8 @@ function setup(app: HTMLElement): void {
       const d = state.doctor;
       const b = state.branch;
       if (!d || !b) return;
+      hint.remove();
+      mark(1);
       state.day = undefined;
       state.period = undefined;
       state.time = undefined;
@@ -402,9 +424,9 @@ function setup(app: HTMLElement): void {
           // Fix round 2 (Clinical 1024 clip): the day name is shortened to its first word, never wrapped or cut.
           return { value: iso, label: num(String(dd.getDate())), sub: ((cfg.daysShort ?? cfg.days)[dd.getDay()] ?? "").split(" ")[0] };
         };
-        const rows: { value: string; label: string; sub?: string }[] = cfg.compact
-          ? sl.days.slice(0, 14).map((x) => strip(x.date))
-          : sl.days.map((x) => ({ value: x.date, label: dayLabel(x.date) }));
+        // Fix round 4 (CRITIQUE4): every layout shows the day strip five days at a time with a pager — never a wall of
+        // eleven day chips on a phone.
+        const rows: { value: string; label: string; sub?: string }[] = sl.days.slice(0, 14).map((x) => strip(x.date));
         if (urgent) rows.unshift({ value: "urgent", label: u.urgent, sub: `${num(String(urgent.fee))} ${sym} · ${u.urgentUntil} ${hm(urgent.until)}` });
         // Compact card (booking-first hero): the first open day is chosen, so its times show at once (one tap less).
         const first = cfg.compact && !urgent ? sl.days[0]?.date : undefined;
@@ -420,9 +442,9 @@ function setup(app: HTMLElement): void {
           state.urgent = undefined;
           state.day = sl.days!.find((x) => x.date === date);
           afterDay(pick, sl.mode ?? b.mode);
-        }, first, cfg.compact ? "days" : "");
+        }, first, "days");
         steps.append(dayFs);
-        if (cfg.compact) pager(dayFs, rows.map((x) => x.value));
+        pager(dayFs, rows.map((x) => x.value));
         if (first) {
           state.day = sl.days.find((x) => x.date === first);
           afterDay(pick, sl.mode ?? b.mode);
@@ -445,8 +467,8 @@ function setup(app: HTMLElement): void {
           cut("slot");
           if (cfg.compact) ready(mode);
           else details(mode);
-        }, undefined, cfg.compact ? "times" : ""));
-        if (cfg.compact) moreTimes(steps.lastElementChild as HTMLElement);
+        }, undefined, "times"));
+        moreTimes(steps.lastElementChild as HTMLElement);
       } else if (cfg.compact) {
         ready(mode);
       } else {
@@ -455,6 +477,7 @@ function setup(app: HTMLElement): void {
     }
 
     function details(mode: string): void {
+      mark(2);
       const fs = el("fieldset", "bk-step");
       fs.dataset.step = "details";
       fs.append(el("legend", undefined, u.details));
@@ -656,7 +679,7 @@ function setup(app: HTMLElement): void {
         acts.append(a);
       }
       if (cfg.wa) {
-        const a = el("a", "btn btn-wa", "WhatsApp");
+        const a = el("a", "btn btn-wa", cfg.waLabel ?? "WhatsApp");
         a.href = cfg.wa;
         a.rel = "noopener";
         a.target = "_blank";
@@ -664,6 +687,8 @@ function setup(app: HTMLElement): void {
       }
       if (acts.childNodes.length) box.append(acts);
       app.append(box);
+      // Booked: the floating WhatsApp prompt steps aside (the confirmation carries its own contact actions).
+      document.documentElement.classList.add("bk-booked");
       h.focus();
     }
   }

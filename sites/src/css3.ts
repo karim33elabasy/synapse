@@ -582,7 +582,21 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .bk-app .chips.rows .chip{flex-direction:row;align-items:center;justify-content:space-between;gap:.75rem;width:100%;min-height:3rem;padding:.6rem .9rem;text-align:start}
 .bk-app .chips.rows .chip-t{font-weight:600}
 .bk-app .chips.rows .chip small{color:var(--muted);text-align:end}
-@media (min-width:48rem){.chips.rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bk-app .chips.rows .chip:has(input:checked) small{color:inherit;opacity:.8}
+/* Fix round 4 (CRITIQUE4 P1-8): the doctor rows go two across only when the booking card itself is wide enough —
+   one row per doctor in a 5/7 column at 768, never names broken onto three lines. */
+.bk-app{container-type:inline-size}
+@container (min-width:36rem){.chips.rows{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.bk-app .chips.rows .chip-t{overflow-wrap:normal;word-break:keep-all}
+/* The resting state: a three-step rail and one line on what the first choice unlocks. */
+.bk-rail{display:flex;gap:.5rem 1.25rem;flex-wrap:wrap;margin:0 0 1.25rem;padding:0 0 1rem;list-style:none;border-bottom:1px solid var(--line);font-size:var(--fs-small);color:var(--muted)}
+.bk-rail li{display:inline-flex;align-items:center;gap:.5rem}
+.bk-rail b{display:inline-grid;place-items:center;width:1.6rem;height:1.6rem;border-radius:50%;border:1px solid var(--line-2);font:var(--fw-num) .8rem/1 var(--f-num);color:var(--ink-2)}
+.bk-rail li.now{color:var(--ink);font-weight:600}.bk-rail li.now b{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bk-rail li.done b{border-color:var(--ink);color:var(--ink)}
+.bk-hint{margin:1rem 0 0;padding:.8rem 1rem;border:1px dashed var(--line-2);border-radius:var(--r-sm);color:var(--ink-2);font-size:var(--fs-small)}
+/* Booked: the floating WhatsApp prompt steps aside. */
+.bk-booked .wa-fab{display:none}
 .sv-more{margin-top:1rem;font-size:var(--fs-small)}
 .sv-more a{display:inline-flex;align-items:center;min-height:44px}
 .pt{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule-strong)}
@@ -889,7 +903,7 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .bk-compact .bk-steps{grid-template-columns:minmax(0,1fr);gap:.8rem}
 .bk-compact .bk-sel select{min-height:2.9rem}
 .bk-compact .bk-sel{grid-column:1/-1}
-.bk-compact .bk-step[data-step=day]{position:relative}
+.bk-step[data-step=day]{position:relative}
 .bk-dh{position:absolute;top:-1.95rem;inset-inline-end:0;z-index:1;display:flex;align-items:center;gap:.5rem;font-size:var(--fs-small);color:var(--muted)}
 .bk-pgs{display:flex;gap:.25rem}
 .bk-pg{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin-block:-.7rem;border:0;border-radius:50%;background:none;color:var(--ink);font:500 1.35rem/1 var(--f-body);cursor:pointer}

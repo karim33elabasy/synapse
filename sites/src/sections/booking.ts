@@ -58,6 +58,7 @@ export const BOOKING_UI: Record<string, Record<string, string>> = {
     price: "السعر",
     minutes: "دقيقة",
     again: "حجز آخر",
+    pickHint: "اختر الطبيب، وتظهر لك أقرب المواعيد المتاحة.",
   },
   en: {
     title: "Book a visit",
@@ -104,6 +105,7 @@ export const BOOKING_UI: Record<string, Record<string, string>> = {
     price: "Price",
     minutes: "min",
     again: "Book another visit",
+    pickHint: "Pick a doctor to see the nearest open times.",
   },
 };
 
@@ -128,6 +130,7 @@ export function booking(s: Section, c: Ctx, anchor: string, opts: { compact?: bo
     tel: c.tel,
     phone: c.phone,
     wa: c.whatsapp ? waUrl(c.whatsapp, c.pageCode ?? undefined) : null,
+    waLabel: c.ui.whatsapp,
     days: c.ui.days,
     // Fix round 3: the day strip's cells are 56–64 px — short English names («Sat»), never «Saturda».
     daysShort: c.lang === "ar" ? c.ui.days : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
