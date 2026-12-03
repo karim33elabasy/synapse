@@ -29,6 +29,25 @@ function rangeText(hours: Hours[], day: number, c: Ctx): string | null {
   return parts.length ? parts.join("، ") : null;
 }
 
+/**
+ * One line for a closed `<details>` (fix round, critique P1-21): the longest run of days with the same hours and those
+ * hours («السبت – الخميس · 12:00 م – 10:00 م»), so the summary says something before it is opened. "" without hours.
+ */
+export function hoursSummary(hours: Hours[] | undefined, c: Ctx): string {
+  if (!hours || !hours.length) return "";
+  const perDay = WEEK.map((d) => ({ d, r: rangeText(hours, d, c) }));
+  const runs: { from: number; to: number; n: number; r: string }[] = [];
+  for (const x of perDay) {
+    const last = runs[runs.length - 1];
+    if (x.r && last && last.r === x.r && WEEK.indexOf(last.to) === WEEK.indexOf(x.d) - 1) { last.to = x.d; last.n++; }
+    else if (x.r) runs.push({ from: x.d, to: x.d, n: 1, r: x.r });
+  }
+  const best = runs.sort((a, b) => b.n - a.n)[0];
+  if (!best) return "";
+  const days = best.from === best.to ? c.ui.days[best.from] : `${c.ui.days[best.from]} – ${c.ui.days[best.to]}`;
+  return `${days} · ${best.r}`;
+}
+
 export function hoursRows(hours: Hours[] | undefined, c: Ctx): string {
   if (!hours || !hours.length) return "";
   const perDay = WEEK.map((d) => ({ d, r: rangeText(hours, d, c) }));

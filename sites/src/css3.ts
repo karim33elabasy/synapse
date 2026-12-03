@@ -873,4 +873,13 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 @media (max-width:479.98px){.sv-bento,.sv-bento.n2{grid-template-columns:minmax(0,1fr)}}
 /* Library A1: on a phone the callout sits under the photo, never over its lower third. */
 @media (max-width:639.98px){.overlap-corner,.overlap-end{margin:.75rem 0 0}}
+/* P1-21: a branch's hours say their main line before they are opened, with a chevron. */
+.br-hrs summary{display:flex;align-items:center;gap:.5rem;width:100%;cursor:pointer;list-style:none;color:var(--ink-2);font-size:var(--fs-small)}
+.br-hrs summary::-webkit-details-marker{display:none}
+.br-hrs summary>.ic:first-child{flex:none;width:1rem;height:1rem;color:var(--muted)}
+.br-hrs summary b{font-weight:600;color:var(--ink)}.br-hrs summary .hs{color:var(--muted)}
+.br-hrs summary .chev{flex:none;margin-inline-start:auto;width:1rem;height:1rem;color:var(--muted);transition:transform var(--dur) var(--ease)}
+.br-hrs[open] summary .chev{transform:rotate(180deg)}
+.br-hrs .hours{margin-top:.25rem}
+.br-card .line:has(>a){align-items:center}.br-card .line:has(>a) .ic{margin-top:0}
 `;

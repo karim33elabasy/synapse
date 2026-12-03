@@ -17,7 +17,7 @@ import { icon } from "./icons.ts";
 import { plateHtml } from "./plates.ts";
 import { formatPrice } from "./sections/services.ts";
 import { formatDate } from "./sections/offer.ts";
-import { hoursRows, mapUrl } from "./sections/hours.ts";
+import { hoursRows, hoursSummary, mapUrl } from "./sections/hours.ts";
 import { initial } from "./sections/doctors.ts";
 import { requestForm } from "./sections/form.ts";
 import { booking as bookingV1 } from "./sections/booking.ts";
@@ -566,7 +566,7 @@ function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): strin
     const photo = bp ? `<div class="br-ph">${bp.src ? imgTag(r, bp.src, dataTxt(c, b.name), 1200, 675, false, focalCls(bp.fx, bp.fy), 0.33) : stockImg(r, bp.stock!, dataTxt(c, b.name), false, 0.33, [16, 9])}</div>` : "";
     return `<li><article class="br-card${photo ? " has-ph" : ""}">${photo}${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}` +
       `${ph && tel ? `<p class="line">${icon("phone")}<a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a></p>` : ""}` +
-      `${rows ? (openHours ? rows : `<details><summary>${escHtml(L.hours)}</summary>${rows}</details>`) : ""}` +
+      `${rows ? (openHours ? rows : `<details class="br-hrs"><summary>${icon("clock")}<span><b>${escHtml(L.hours)}</b>${hoursSummary(b.hours, c) ? ` <span class="hs">${escHtml(hoursSummary(b.hours, c))}</span>` : ""}</span>${icon("caret", "ic chev")}</summary>${rows}</details>`) : ""}` +
       `<div class="acts">${dir ? `<a class="btn btn-o btn-sm" href="${escAttr(dir)}" rel="noopener" target="_blank">${icon("map-pin-line")}<span>${escHtml(c.ui.directions)}</span></a>` : ""}${wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : ""}</div></article></li>`;
   }).filter(Boolean);
   if (!cards.length) return null;
