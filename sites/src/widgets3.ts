@@ -243,12 +243,17 @@ function waAlt(r: R): string {
 
 function booking(r: R, n: Node): string | null {
   const p = P(n);
-  const v1html = bookingV1(v1(n, "booking"), r.c, anchorFor(r, n)) ?? "";
+  // Spec 026 gaps: the card (the clinical hero's booking-first card) is the compact booking: selects for doctor,
+  // branch and service, a strip of day chips, then time or period chips — the real slots, not a picture of them.
+  const compact = p.variant === "card";
+  const v1html = bookingV1(v1(n, "booking"), r.c, anchorFor(r, n), { compact }) ?? "";
   // The v1 markup holds the booking app container and the request-form fallback; re-framed as the theme's card.
   const inner = v1html.replace(/^<div class="wrap"><div class="form-card bk">/, "").replace(/<\/div><\/div>$/, "");
   const fee = txt(r.c, p.fee);
   const withFee = fee ? inner.replace(/<\/h2>/, `</h2><p class="intro">${escHtml(fee)}</p>`) : inner;
-  return `<div class="fm bk${p.variant === "wide" ? " wide" : ""}">${withFee}${waAlt(r)}</div>`;
+  const rt = compact ? proofItem(r.c, "rating") : null;
+  const rate = rt ? `<p class="bk-rate"><span class="stars" aria-hidden="true">★</span><b dir="ltr">${escHtml(rt.value)}</b><span>${escHtml(rt.label)}</span></p>` : "";
+  return `<div class="fm bk${p.variant === "wide" ? " wide" : ""}${compact ? " bk-compact" : ""}">${rate}${withFee}${waAlt(r)}</div>`;
 }
 
 function form(r: R, n: Node): string | null {

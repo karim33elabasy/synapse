@@ -72,7 +72,7 @@ function inkFor(v: unknown): "light" | "dark" | null {
   return null;
 }
 
-function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: MediaSizes): void {
+function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: MediaSizes, section = false): void {
   const c = colorCss(bg.color, true);
   if (c) o.self.push(`background-color:${c}`);
   const ink = ownColor ? null : inkFor(bg.color);
@@ -98,7 +98,14 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: Medi
     // A fixed picture only on desktop (phones repaint it badly and iOS ignores it).
     if (bg.fixed === true && bp === "desktop") o.self.push("background-attachment:fixed");
   } else if (!st && gf && gt && ang !== null) {
-    o.self.push(`background-image:linear-gradient(${ang}deg,${gf},${gt})`);
+    // Spec 026 gaps: the design language has no gradients. An older draft's owner-set gradient renders as the theme's
+    // surface role it stood for — a dark gradient as the theme's band, a light one as its sunken (section) or raised
+    // (element) surface; the draft keeps the gradient, so switching back to it is never lossy.
+    if (inkFor(g!.from) === "light") {
+      o.self.push("background-color:var(--band)", "color:var(--band-ink)", "--ink:var(--band-ink)", "--ink-2:var(--band-ink-2)", "--muted:var(--band-muted)",
+        "--line:var(--band-line)", "--line-2:var(--band-line-2)", "--hc:var(--band-ink)", "--surface:var(--band-surface)", "--sunken:var(--band-surface)",
+        "--btn-bg:var(--btn-bg-dark)", "--btn-ink:var(--btn-ink-dark)", "--btn-bg-h:var(--btn-bg-dark)", "--brand-text:var(--brand-on-dark)");
+    } else o.self.push(`background-color:var(${section ? "--sunken" : "--surface"})`);
   }
   const ov = colorCss(bg.overlay);
   const op = int(bg.ov, 0, 90);
@@ -167,7 +174,7 @@ function decls(s: StyleProps, node: Node, bp: Bp, media?: MediaSizes): Out {
   if (s.lh && LH[s.lh]) o.self.push(`line-height:${LH[s.lh]}`);
   const col = colorCss(s.color);
   if (col) o.self.push(`color:${col}`, `--fg:${col}`, `--hc:${col}`);
-  if (s.bg && typeof s.bg === "object") bgDecls(s.bg, o, bp, !!col, media);
+  if (s.bg && typeof s.bg === "object") bgDecls(s.bg, o, bp, !!col, media, kind === "section");
   const bw = int(s.bw, 0, 8);
   if (bw !== null) {
     o.self.push(`border:${bw}px ${s.bs === "dashed" ? "dashed" : "solid"} ${colorCss(s.bc) ?? "var(--line)"}`);

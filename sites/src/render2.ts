@@ -33,6 +33,7 @@ import { plateHtml } from "./plates.ts";
 import type { PlateKind } from "./themes/index.ts";
 import type { Stock } from "./stock.ts";
 import { isStock, STOCK_HOST, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
+import { dataStocks } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
 
@@ -106,8 +107,8 @@ function* nodesOf(list: (Node | null | undefined)[]): Generator<Node> {
 }
 
 /** What a page needs: scripts, frames (CSP), and the first booking / form section's anchor. */
-export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: boolean; ui: boolean; frames: Set<string> } {
-  const out = { form: false, booking: false, ui: false, frames: new Set<string>() };
+export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: boolean; ui: boolean; frames: Set<string>; dataDoctors: boolean; dataBranches: boolean } {
+  const out = { form: false, booking: false, ui: false, frames: new Set<string>(), dataDoctors: false, dataBranches: false };
   const chrome = chromeOf(page);
   for (const n of nodesOf([chrome === "none" ? null : sh.header, ...page.draft.sections, chrome === "none" ? null : sh.footer])) {
     const d = NODES[n.type];
@@ -125,6 +126,13 @@ export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: 
     const p = n.props ?? {};
     if ((n.type === "doctors" && p.variant === "carousel") || (n.type === "before_after" && p.variant === "slider") || (n.type === "services" && p.variant === "tabs")) out.ui = true;
     if (stocksIn([p, n.style ?? null]).length) out.frames.add("unsplash");
+    // Spec 026 gaps: doctor portraits and branch photos may be starter photos from the data; the doctors cards and
+    // the «أقرب ميعاد» callout fill their next free slot from the booking API (ui.js).
+    if (n.type === "doctors") out.dataDoctors = true;
+    if (n.type === "branches") out.dataBranches = true;
+    if (n.type === "doctors" && dataStocks(sh, { doctors: true, branches: false }).length) out.frames.add("unsplash");
+    if (n.type === "branches" && dataStocks(sh, { doctors: false, branches: true }).length) out.frames.add("unsplash");
+    if (n.type === "doctors" || (n.type === "callout" && liveCallout(p))) out.ui = true;
     for (const f of d.frames ?? []) {
       if (n.type === "code" && !sh.code) continue;
       if (n.type === "video") out.frames.add(n.props?.provider === "vimeo" ? "vimeo" : "youtube");
@@ -134,6 +142,15 @@ export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: 
   }
   return out;
 }
+
+/** A callout whose value is the next free slot: set explicitly (`live: "next"`) or labelled so («أقرب ميعاد»). */
+function liveCallout(p: Record<string, unknown>): boolean {
+  if (p.live === "next") return true;
+  const l = p.label && typeof p.label === "object" ? Object.values(p.label as Record<string, unknown>).join(" ") : "";
+  return /أقرب ميعاد|أقرب موعد|next free|next available/i.test(l);
+}
+
+const uniqStocks = (xs: Stock[]): Stock[] => xs.filter((x, i) => xs.findIndex((y) => y.id === x.id) === i);
 
 export function chromeOf(page: PageV2): "full" | "minimal" | "none" {
   const c = page.draft.page?.chrome;
@@ -400,7 +417,10 @@ const ELEMENTS: Record<string, El> = {
     const p = P(n);
     const l = txt(r.c, p.label), v = txt(r.c, p.value), sub = txt(r.c, p.sub);
     if (!l && !v) return null;
-    return `<div class="${classes(r, n, "e e-callout")}">${l ? `<span class="k${p.dot === true ? " dot" : ""}">${escHtml(l)}</span>` : ""}${v ? `<span class="v">${p.stars === true ? '<span class="stars" aria-hidden="true">★★★★★</span> ' : ""}${escHtml(digits(r.c, v))}</span>` : ""}${sub ? `<span class="s">${escHtml(sub)}</span>` : ""}</div>`;
+    // Spec 026 gaps: «أقرب ميعاد» is live — ui.js swaps the value for the clinic's real next free slot (any doctor);
+    // the written value stays when booking is off or nothing is free.
+    const live = liveCallout(p) ? ` data-next="any"` : "";
+    return `<div class="${classes(r, n, "e e-callout")}"${live}>${l ? `<span class="k${p.dot === true ? " dot" : ""}">${escHtml(l)}</span>` : ""}${v || live ? `<span class="v">${p.stars === true ? '<span class="stars" aria-hidden="true">★★★★★</span> ' : ""}<span class="nv">${escHtml(digits(r.c, v))}</span></span>` : ""}${sub ? `<span class="s">${escHtml(sub)}</span>` : ""}</div>`;
   },
   text: (r, n) => {
     const h = richOut(r, P(n).text);
@@ -907,12 +927,13 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
   const dock = dockItems.length ? `<nav class="dock dkn-${dockItems.length}${dockItems.length === 3 ? " n3" : ""}${float}" aria-label="${escAttr(ui.call)}">${dockItems.join("")}</nav>` : "";
   const fab = wa ? `<a class="wa-fab" href="${escAttr(wa)}" rel="noopener" target="_blank" aria-label="${escAttr(ui.whatsapp)}">${icon("whatsapp")}<span>${escHtml(ui.whatsapp)}</span></a>` : "";
   // Unsplash attribution (API terms): every starter photo of the page, linked to the photographer and to Unsplash.
-  const stocks = notFound ? [] : stocksIn([chrome === "none" ? null : sh.header, page.draft.sections, chrome === "none" ? null : sh.footer]);
+  const stocks = notFound ? [] : uniqStocks([...stocksIn([chrome === "none" ? null : sh.header, page.draft.sections, chrome === "none" ? null : sh.footer]),
+    ...dataStocks(sh, { doctors: needs.dataDoctors, branches: needs.dataBranches })]);
   const photoCredits = stocks.length ? `<p class="photo-credits">${escHtml(lang.code === "ar" ? "الصور:" : "Photos:")} ${stocks.map((x) =>
     `<a href="${escAttr(x.author_url + "?utm_source=synapse&utm_medium=referral")}" rel="noopener nofollow" target="_blank">${escHtml(x.author)}</a> / <a href="https://unsplash.com/?utm_source=synapse&utm_medium=referral" rel="noopener nofollow" target="_blank">Unsplash</a>`).join(" · ")}</p>` : "";
   const credit = photoCredits + creditHtml(sh, lang);
   const bodyCls = `v2 v3 th-${sh.theme.key} st-${sh.theme.style} k-${page.kind}${dock ? " has-dock" : ""}`;
-  return `<!doctype html><html lang="${escAttr(lang.code)}" dir="${lang.dir}">${headHtml}<body class="${escAttr(bodyCls)}">` +
+  return `<!doctype html><html lang="${escAttr(lang.code)}" dir="${lang.dir}"${sh.theme.numerals === "arab" && lang.code === "ar" ? ' data-nums="arab"' : ""}>${headHtml}<body class="${escAttr(bodyCls)}">` +
     `<a class="skip" href="#main">${escHtml(ui.skip)}</a>${header}<main id="main">${main.join("")}</main>${footer}${credit}${dock}${fab}` +
     (needs.form && !notFound ? `<script src="${escAttr(root)}assets/form.js" defer></script>` : "") +
     (needs.booking && !notFound ? `<script src="${escAttr(root)}assets/booking.js" defer></script>` : "") +

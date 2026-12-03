@@ -107,7 +107,7 @@ export const BOOKING_UI: Record<string, Record<string, string>> = {
   },
 };
 
-export function booking(s: Section, c: Ctx, anchor: string): string | null {
+export function booking(s: Section, c: Ctx, anchor: string, opts: { compact?: boolean } = {}): string | null {
   const ui = BOOKING_UI[c.lang] ?? BOOKING_UI[c.def] ?? BOOKING_UI.en;
   const consentId = typeof s.content.consent === "string" && CONSENTS[s.content.consent] ? s.content.consent : DEFAULT_CONSENT;
   const items = Array.isArray(s.content.items) ? s.content.items.filter((x): x is string => typeof x === "string") : "all";
@@ -132,6 +132,9 @@ export function booking(s: Section, c: Ctx, anchor: string): string | null {
     pm: c.ui.pm,
     currency: c.ui.currency,
     ui,
+    // Spec 026 gaps: the site's numerals for day and time labels; the compact (hero card) layout.
+    nums: c.theme?.numerals === "arab" && c.lang === "ar" ? "arab" : "latn",
+    compact: opts.compact === true,
   };
   // The fallback asks the same questions as a request form with doctor, service and day.
   const fallback: Section = {

@@ -145,3 +145,50 @@ for (const r of document.querySelectorAll<HTMLInputElement>("input[data-ba]")) {
   r.addEventListener("input", set);
   set();
 }
+
+// Spec 026 gaps: the next free slot of each doctor (and of the clinic, `data-next="any"`) from the booking API, which
+// the Worker caches for a minute. Nothing shows until a real answer arrives; booking off or no free day → stays hidden
+// (a callout keeps the value the owner wrote).
+{
+  const spots = [...document.querySelectorAll<HTMLElement>("[data-next]")];
+  if (spots.length) {
+    const html = document.documentElement;
+    const ar = html.lang === "ar";
+    const arab = ar && html.dataset.nums === "arab";
+    const num = (s: string) => (arab ? s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) : s);
+    const DAYS = ar ? ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    const hm = (t: string) => {
+      const m = /^(\d{1,2}):(\d{2})/.exec(t);
+      if (!m) return "";
+      const h = Number(m[1]);
+      return num(`${h % 12 === 0 ? 12 : h % 12}:${m[2]}`) + (ar ? (h < 12 ? " ص" : " م") : h < 12 ? " am" : " pm");
+    };
+    const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const label = (x: { day?: unknown; time?: unknown }) => {
+      if (typeof x.day !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(x.day)) return "";
+      const now = new Date();
+      const tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      const d = new Date(x.day + "T12:00:00");
+      const day = x.day === iso(now) ? (ar ? "النهارده" : "Today") : x.day === iso(tmr) ? (ar ? "بكرة" : "Tomorrow") : DAYS[d.getDay()];
+      const at = typeof x.time === "string" ? hm(x.time) : "";
+      return at ? `${day} ${at}` : day;
+    };
+    fetch("/_api/booking/next", { credentials: "same-origin", headers: { accept: "application/json" } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res: { ok?: boolean; doctors?: Record<string, { day?: string; time?: string }>; any?: { day?: string; time?: string } } | null) => {
+        if (!res || res.ok !== true) return;
+        for (const el of spots) {
+          const id = el.dataset.next ?? "";
+          const x = id === "any" ? res.any : res.doctors?.[id];
+          const t = x ? label(x) : "";
+          if (!t) continue;
+          const slot = el.querySelector<HTMLElement>(id === "any" ? ".nv" : "b");
+          if (!slot) continue;
+          slot.textContent = t;
+          el.hidden = false;
+          el.classList.add("live");
+        }
+      })
+      .catch(() => {});
+  }
+}

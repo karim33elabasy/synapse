@@ -29,6 +29,10 @@ interface Config {
   pm: string;
   currency: Record<string, string>;
   ui: Record<string, string>;
+  /** Spec 026 gaps: "arab" writes day and time labels in Arabic-Indic digits (the site's numerals setting). */
+  nums?: "arab" | "latn";
+  /** Spec 026 gaps: the hero card — doctor / branch / service as selects, the first doctor chosen, a strip of days. */
+  compact?: boolean;
 }
 type I18n = Record<string, string>;
 /** US10: an urgent visit offered today (fee from the clinic's catalog, places left, until when). */
@@ -114,18 +118,19 @@ function setup(app: HTMLElement): void {
   const card = app.parentElement;
   const fallback = card?.querySelector<HTMLElement>(".bk-fallback") ?? null;
   const u = cfg.ui;
+  const num = (s: string) => (cfg.nums === "arab" ? s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]) : s);
   const tr = (m: I18n | undefined) => (m ? m[cfg.lang] || m[cfg.def] || Object.values(m).find((x) => x) || "" : "");
   const hm = (t: string) => {
     const [h, m] = t.split(":").map(Number);
     if (cfg.lang === "en" || cfg.lang === "ar") {
       const h12 = h % 12 === 0 ? 12 : h % 12;
-      return `${h12}:${String(m).padStart(2, "0")} ${h < 12 ? cfg.am : cfg.pm}`;
+      return num(`${h12}:${String(m).padStart(2, "0")}`) + ` ${h < 12 ? cfg.am : cfg.pm}`;
     }
-    return t;
+    return num(t);
   };
   const dayLabel = (iso: string) => {
     const d = new Date(iso + "T12:00:00");
-    return `${cfg.days[d.getDay()]} ${d.getDate()} ${cfg.months[d.getMonth()]}`;
+    return `${cfg.days[d.getDay()]} ${num(String(d.getDate()))} ${cfg.months[d.getMonth()]}`;
   };
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
@@ -177,11 +182,11 @@ function setup(app: HTMLElement): void {
 
     /** A fieldset of radio chips; `onPick` runs with the chosen value. */
     const group = (step: string, legend: string, rows: { value: string; label: string; sub?: string }[],
-      onPick: (v: string) => void, chosen?: string): HTMLFieldSetElement => {
+      onPick: (v: string) => void, chosen?: string, boxCls = ""): HTMLFieldSetElement => {
       const fs = el("fieldset", "bk-step");
       fs.dataset.step = step;
       fs.append(el("legend", undefined, legend));
-      const box = el("div", "chips");
+      const box = el("div", "chips" + (boxCls ? " " + boxCls : ""));
       const name = `bk${++seq}`;
       for (const r of rows) {
         const lab = el("label", "chip");
@@ -199,6 +204,30 @@ function setup(app: HTMLElement): void {
       fs.append(box);
       return fs;
     };
+    /** Compact layout: a labelled select instead of a row of chips (doctor, branch, service). */
+    const select = (step: string, legend: string, rows: { value: string; label: string }[], onPick: (v: string) => void,
+      chosen?: string): HTMLElement => {
+      const f = el("div", "bk-step bk-sel fld");
+      f.dataset.step = step;
+      const id = `bks${++seq}`;
+      const l = el("label", undefined, legend);
+      l.htmlFor = id;
+      const sel = el("select");
+      sel.id = id;
+      for (const r of rows) {
+        const o = el("option", undefined, r.label);
+        o.value = r.value;
+        if (chosen === r.value) o.selected = true;
+        sel.append(o);
+      }
+      sel.addEventListener("change", () => onPick(sel.value));
+      f.append(l, sel);
+      return f;
+    };
+    const pickOne = cfg.compact
+      ? (step: string, legend: string, rows: { value: string; label: string; sub?: string }[], onPick: (v: string) => void, chosen?: string) =>
+        select(step, legend, rows.map((r) => ({ value: r.value, label: r.sub && step !== "service" ? `${r.label} — ${r.sub}` : r.label })), onPick, chosen)
+      : group;
     /** Removes the steps after `step` (a new choice resets what depends on it). */
     const cut = (step: string) => {
       const order = ["doctor", "branch", "service", "day", "slot", "details"];
@@ -209,23 +238,26 @@ function setup(app: HTMLElement): void {
       say("");
     };
 
-    steps.append(group("doctor", u.doctor, doctors.map((d) => ({
-      value: d.id,
-      label: tr(d.name),
-      sub: [tr(d.title), tr(d.specialty)].filter(Boolean).join(" · ") || undefined,
-    })), (id) => {
+    const onDoctor = (id: string) => {
       state.doctor = doctors.find((d) => d.id === id);
       state.branch = state.doctor?.branches[0];
       state.service = undefined;
       cut("doctor");
       afterDoctor();
-    }));
+    };
+    steps.append(pickOne("doctor", u.doctor, doctors.map((d) => ({
+      value: d.id,
+      label: tr(d.name),
+      sub: (cfg.compact ? tr(d.specialty) || tr(d.title) : [tr(d.title), tr(d.specialty)].filter(Boolean).join(" · ")) || undefined,
+    })), onDoctor, cfg.compact ? doctors[0].id : undefined));
+    // The hero card opens on the first doctor's days at once: the visitor sees real free times without a click.
+    if (cfg.compact) onDoctor(doctors[0].id);
 
     function afterDoctor(): void {
       const d = state.doctor;
       if (!d) return;
       if (d.branches.length > 1) {
-        steps.append(group("branch", u.branch, d.branches.map((b) => ({ value: b.id, label: tr(b.name) })), (id) => {
+        steps.append(pickOne("branch", u.branch, d.branches.map((b) => ({ value: b.id, label: tr(b.name) })), (id) => {
           state.branch = d.branches.find((b) => b.id === id);
           cut("branch");
           afterBranch();
@@ -238,10 +270,10 @@ function setup(app: HTMLElement): void {
       const d = state.doctor;
       if (!d) return;
       if (d.services.length) {
-        steps.append(group("service", u.service, [{ value: "", label: u.anyService }, ...d.services.map((v) => ({
+        steps.append(pickOne("service", u.service, [{ value: "", label: u.anyService }, ...d.services.map((v) => ({
           value: v.id,
           label: tr(v.name),
-          sub: [v.minutes ? `${v.minutes} ${u.minutes}` : "", typeof v.price === "number" ? `${v.price} ${sym}` : ""]
+          sub: [v.minutes ? `${num(String(v.minutes))} ${u.minutes}` : "", typeof v.price === "number" ? `${num(String(v.price))} ${sym}` : ""]
             .filter(Boolean).join(" · ") || undefined,
         }))], (id) => {
           state.service = id || undefined;
@@ -276,8 +308,14 @@ function setup(app: HTMLElement): void {
         const urgent = sl.urgent ?? null;
         if (!sl.days.length && !urgent) return say(u.noDays, "err");
         const pick = sl.pick ?? b.pick;
-        const rows: { value: string; label: string; sub?: string }[] = sl.days.map((x) => ({ value: x.date, label: dayLabel(x.date) }));
-        if (urgent) rows.unshift({ value: "urgent", label: u.urgent, sub: `${urgent.fee} ${sym} · ${u.urgentUntil} ${hm(urgent.until)}` });
+        const strip = (iso: string) => {
+          const dd = new Date(iso + "T12:00:00");
+          return { value: iso, label: num(String(dd.getDate())), sub: `${cfg.days[dd.getDay()]} · ${cfg.months[dd.getMonth()]}` };
+        };
+        const rows: { value: string; label: string; sub?: string }[] = cfg.compact
+          ? sl.days.slice(0, 14).map((x) => strip(x.date))
+          : sl.days.map((x) => ({ value: x.date, label: dayLabel(x.date) }));
+        if (urgent) rows.unshift({ value: "urgent", label: u.urgent, sub: `${num(String(urgent.fee))} ${sym} · ${u.urgentUntil} ${hm(urgent.until)}` });
         steps.append(group("day", u.day, rows, (date) => {
           state.period = undefined;
           state.time = undefined;
@@ -290,7 +328,7 @@ function setup(app: HTMLElement): void {
           state.urgent = undefined;
           state.day = sl.days!.find((x) => x.date === date);
           afterDay(pick, sl.mode ?? b.mode);
-        }));
+        }, undefined, cfg.compact ? "days" : ""));
       });
     }
 
@@ -308,7 +346,7 @@ function setup(app: HTMLElement): void {
           state.period = v.startsWith("p:") ? v.slice(2) : undefined;
           cut("slot");
           details(mode);
-        }));
+        }, undefined, cfg.compact ? "times" : ""));
       } else {
         details(mode);
       }
@@ -370,14 +408,15 @@ function setup(app: HTMLElement): void {
         consent.append(" ", a);
       }
       const btn = el("button", "btn btn-p btn-lg btn-block", state.urgent ? u.bookUrgent : mode === "instant" ? u.book : u.send);
-      const fee = state.urgent ? el("p", "bk-fee", `${u.urgentFee}: ${state.urgent.fee} ${sym}. ${u.urgentNote}`) : null;
+      const fee = state.urgent ? el("p", "bk-fee", `${u.urgentFee}: ${num(String(state.urgent.fee))} ${sym}. ${u.urgentNote}`) : null;
       btn.type = "submit";
       const form = el("form", "bk-form");
       form.noValidate = true;
       form.append(grid, hp, tsBox, consent, ...(fee ? [fee] : []), btn);
       fs.append(form);
       steps.append(fs);
-      name.focus();
+      if (!cfg.compact) name.focus();
+      else fs.scrollIntoView?.({ block: "nearest", behavior: "smooth" });
 
       fetch("/_api/state", { credentials: "same-origin", headers: { accept: "application/json" } })
         .then((r) => (r.ok ? r.json() : null))
@@ -489,9 +528,9 @@ function setup(app: HTMLElement): void {
       const when = res.day ? dayLabel(res.day) : "";
       const at = res.time ? hm(res.time) : res.period ? `${hm(res.period.starts)} – ${hm(res.period.ends)}` : "";
       row(u.when, [when, at].filter(Boolean).join(" · "));
-      if (res.number) row(u.number, String(res.number));
+      if (res.number) row(u.number, num(String(res.number)));
       if (res.est) row(u.est, hm(res.est));
-      if (res.urgent && typeof res.fee === "number") row(u.urgentFee, `${res.fee} ${sym}`);
+      if (res.urgent && typeof res.fee === "number") row(u.urgentFee, `${num(String(res.fee))} ${sym}`);
       box.append(dl);
       if (b && tr(b.address)) {
         const a = el("a", undefined, u.map);

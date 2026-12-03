@@ -448,6 +448,25 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .chip-r:has(input:focus-visible),.bk-app .chip:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:2px}
 .chip-r:has(input:disabled),.bk-app .chip:has(input:disabled){color:var(--muted);text-decoration:line-through;cursor:not-allowed}
 .chip-t{font-weight:500}
+/* Spec 026 gaps: the compact booking card (clinical hero) — selects side by side, a strip of day chips (weekday over the
+   date), a grid of times; the owner's rating rides the card's top edge. */
+.bk-compact{position:relative}
+.bk-compact .bk-steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:.9rem}
+.bk-compact .bk-step{grid-column:1/-1}
+.bk-compact .bk-sel{grid-column:auto;display:grid;gap:.35rem}
+.bk-compact .bk-sel label{font-size:var(--fs-small);color:var(--ink-2)}
+.bk-compact .bk-sel:only-of-type,.bk-compact .bk-sel:nth-last-of-type(1):nth-of-type(odd){grid-column:1/-1}
+.chips.days{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding-bottom:.15rem}
+.chips.days::-webkit-scrollbar{display:none}
+.bk-app .chips.days .chip{flex:0 0 auto;min-width:4.1rem;padding:.55rem .5rem;scroll-snap-align:start;flex-direction:column-reverse;gap:.1rem}
+.bk-app .chips.days .chip-t{font:var(--fw-num) 1.3rem/1.1 var(--f-num);font-variant-numeric:tabular-nums}
+.bk-app .chips.days .chip small{font-size:.72rem;white-space:nowrap}
+.chips.times{display:grid;grid-template-columns:repeat(auto-fill,minmax(5.6rem,1fr))}
+.bk-app .chips.times .chip{min-height:2.5rem;padding:.35rem .5rem}
+.bk-rate{position:absolute;top:0;inset-inline-end:1.5rem;transform:translateY(-50%);display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:.45rem .85rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--el-float);font-size:.8rem;color:var(--ink-2);white-space:nowrap}
+.bk-rate b{font:var(--fw-num) 1rem/1 var(--f-num);color:var(--ink)}
+.bk-rate .stars{color:var(--star)}
+@media (max-width:639.98px){.bk-compact .bk-steps{grid-template-columns:minmax(0,1fr)}.bk-rate{inset-inline-end:1rem}}
 .bk-link{margin-top:1rem;padding:0;border:0;background:none;color:var(--brand-text);font:inherit;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 .bk-done h3{font-size:var(--fs-h3)}
 .bk-sum{display:grid;margin:1rem 0;border-top:1px solid var(--line)}
@@ -590,6 +609,30 @@ body.has-dock:has(.rq input:focus) .dock{display:none}
 .wa-fab span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width var(--dur) var(--ease)}
 .wa-fab:hover span,.wa-fab:focus-visible span{max-width:10rem}
 @media (min-width:821px){.wa-fab{display:inline-flex}}
+/* Spec 026 gaps: on desktop the header already carries WhatsApp, so the button waits in the page's side gutter (never
+   over the hero picture) and comes in once the first screen has scrolled away, where scroll timelines exist. */
+@media (min-width:821px){.wa-fab{inset-inline-end:max(1.5rem,calc((100vw - var(--maxw)) / 2 - 4.75rem));padding:0 1rem}}
+@supports (animation-timeline:scroll()){@media (min-width:821px){.wa-fab{animation:fab-in linear both;animation-timeline:scroll(root);animation-range:70vh 95vh}}}
+@keyframes fab-in{from{opacity:0;visibility:hidden;transform:translateY(1rem)}to{opacity:1;visibility:visible;transform:none}}
+/* Spec 026 gaps: focal points of owner photos (doctor portraits, branch photos), steps of 10 %. */
+img[class*="fx-"]{object-position:var(--fx,50%) var(--fy,50%)}
+${Array.from({ length: 11 }, (_, i) => `.fx-${i}{--fx:${i * 10}%}.fy-${i}{--fy:${i * 10}%}`).join("")}
+/* The next free slot from the booking API (ui.js); hidden until known. */
+.nx{display:inline-flex;flex-direction:column;gap:.1rem;line-height:1.3}
+.nx[hidden]{display:none}
+.nx small{color:var(--muted);font-size:.78rem}
+.nx b{color:var(--ok);font-weight:600;font-size:var(--fs-small)}
+.nx-line{flex-direction:row;align-items:center;gap:.45rem;margin-top:.6rem;font-size:var(--fs-small)}
+.nx-line::before{content:"";flex:none;width:.45rem;height:.45rem;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px var(--ok-soft)}
+.nx-line small{font-size:inherit}
+.dr-spot .bio{margin-top:1.25rem;max-width:36rem;color:var(--ink-2)}
+.dr-spot .facts{display:flex;flex-wrap:wrap;gap:.35rem 1.5rem;margin-top:1rem;font-size:var(--fs-small);color:var(--muted)}
+.dr-spot .actions{align-items:center;gap:1.25rem}
+.br-card.has-ph{padding-top:0;overflow:hidden}
+.br-card .br-ph{margin:0 -1.5rem .35rem;aspect-ratio:16/9;overflow:hidden;background:var(--sunken)}
+.br-card .br-ph img{display:block;width:100%;height:100%;object-fit:cover}
+.ts-g.only{grid-template-columns:minmax(0,22rem)}
+.stt b .st{font-size:.36em;letter-spacing:2px;color:var(--star)}
 .nf{min-height:50vh;display:grid;place-items:center;text-align:center}
 
 /* ---------------------------------------------------------------- utility classes (STYLE cls) */
