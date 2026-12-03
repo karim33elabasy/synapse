@@ -13,7 +13,7 @@ export const heroPortrait: Design = {
   name: T("هيرو بصورة طولية أبيض وأسود", "Hero with a tall monochrome photo"),
   tags: ["هيرو", "فخم", "أبيض وأسود", "صورة طولية", "hero", "luxury", "monochrome", "portrait"],
   vertical: null,
-  section: sec({ anchor: "intro" }, d({ pad: "airy" }, undefined, { pt: 5, pb: 9 }), [
+  section: sec({ anchor: "intro" }, d({ pad: "airy" }, undefined, { pt: 11, pb: 9 }), [
     row("5-7", [
       col([pic("ySYocl8xMj4", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:3", cls: ["grain", "hero-scale"] })]),
       col([

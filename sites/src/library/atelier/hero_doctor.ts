@@ -26,7 +26,7 @@ export const heroDoctor: Design = {
         ] }, { cls: ["hairline-list"], desktop: { maxw: 560 } }),
         ctas("احجز مع الدكتور", "Book with the doctor"),
       ], d({ gap: 6, valign: "center" }, undefined, { gap: 5 }, { anim: "fade-up" })),
-      col([el("doctor", { button: false })], d({ valign: "end" })),
+      col([el("doctor", { button: false })], d({ valign: "end" }, undefined, { hide: true })),
     ], d({ gap: 11 }, undefined, { gap: 8 })),
   ]),
 };

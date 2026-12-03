@@ -12,7 +12,7 @@ export const heroPackage: Design = {
   name: T("هيرو باقة مع نموذج قصير", "Package hero with a short form"),
   tags: ["هيرو", "باقة", "ليزر", "نموذج", "تقسيط", "hero", "package", "laser", "form", "instalments"],
   vertical: "derma",
-  section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
+  section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 11 }), [
     row("7-5", [
       col([
         eyebrow("باقة إزالة الشعر بالليزر", "Laser hair removal package"),

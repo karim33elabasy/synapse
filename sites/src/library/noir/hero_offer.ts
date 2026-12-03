@@ -14,11 +14,11 @@ export const heroOffer: Design = {
   name: T("هيرو عرض ابتسامة هوليوود", "Hollywood smile offer hero"),
   tags: ["هيرو", "عرض", "هوليوود", "فينير", "تقسيط", "إعلان", "hero", "offer", "hollywood smile", "veneers", "instalments", "landing"],
   vertical: "dental",
-  section: sec({ anchor: "special" }, d({ pad: "airy" }, undefined, { pt: 6, pb: 9 }), [
+  section: sec({ anchor: "special" }, d({ pad: "airy" }, undefined, { pt: 11, pb: 9 }), [
     row("7-5", [
       col([
         eyebrow("عرض الشهر · فينير إيماكس", "This month · E.max veneers"),
-        h("h1", "ابتسامة هوليوود | **بالتقسيط {accent:المريح}.**", "A Hollywood smile | **in easy {accent:instalments}.**"),
+        h("h1", "ابتسامة هوليوود | **بالتقسيط {accent:المريح}.**", "A Hollywood smile | **in easy {accent:instalments}.**", d({ fs: "4xl" }, undefined, { fs: "3xl" })),
         lead("جلسة تصميم رقمي تشوف فيها شكل ابتسامتك قبل ما نبدأ، وبعدها الخطة والتكلفة مكتوبين.",
           "A digital design session shows your smile before we start; then the plan and the cost, in writing."),
         waFirst("ابعت صورة ابتسامتك", "Send a photo of your smile", ["احجز استشارة", "Book a consultation"]),

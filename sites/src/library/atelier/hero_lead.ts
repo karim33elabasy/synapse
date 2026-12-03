@@ -16,7 +16,7 @@ export const heroLead: Design = {
     row("7-5", [
       col([
         eyebrow("جلدية وتجميل · {branch}", "Dermatology · {branch}"),
-        h("h1", "بشرة أهدى، | بخطة {accent:مكتوبة} وسعر واضح.", "Calmer skin, | a {accent:written} plan, a clear price."),
+        h("h1", "بشرة أهدى، | بسعر {accent:واضح} من الأول.", "Calmer skin, | a {accent:clear} price up front."),
         lead("سيب رقمك ونوع الجلسة، وهنكلمك نقولك السعر والمدة وعدد الجلسات المتوقع قبل ما تيجي.",
           "Leave your number and the treatment; we call you with the price, the length and the likely number of sessions before you come."),
         p("الجلسة من 650 ج.م · باقات بالتقسيط على 6 شهور · الأسعار مثال، والنهائي بعد الكشف", "Sessions from EGP 650 · packages in 6 monthly instalments · example prices, final after the exam", d({ fs: "sm", color: "muted" })),

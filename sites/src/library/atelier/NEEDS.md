@@ -1,0 +1,47 @@
+# Atelier — needs from the integrator and the platform
+
+Written by the Atelier/Noir library agent. Each need says the exact primitive, why, and which design is waiting on it.
+Everything in the library works today without these; they are what stands between it and the mockups.
+
+## Integration (blocking a green `deno test` once merged)
+
+1. **Merge `atelier/photos.json` into `starter-photos.json`** (4 photos: `uaD-0u_DwQw`, `BiFMiJR1o2E`, `Mxy5gokl8mE`,
+   `ZSZClcM0qWQ`), then fire each photo's `download_location` once (Unsplash API guideline; not fired yet because of the
+   shared hourly quota). Until then `design.test.ts` › «every design's starter photo is in the reviewed manifest» fails
+   for these ids. `kit.ts › pic()` reads the theme file directly, so after the merge `pic()` can become `photo()`.
+2. **Regenerate the design-language SQL seed** (`deno run --allow-read build_sql.ts design`): new designs, the
+   multi-page `atelier_home` template, and the two landings.
+3. **Wire `LANDINGS` (exported from `atelier/index.ts`) into `PAGE_TEMPLATES`** in `library/index.ts`:
+   `p_atelier_whitening` (slug `whitening`, dental offer → WhatsApp) and `p_atelier_skin_price` (slug `skin`, derma price
+   request → form). Each is `{ key, name, description, kind: "landing", slug, title, theme, keys, draft }` with
+   `draft.page.chrome = "minimal"` — the same shape as the auto landing. The auto landing built from every Atelier design
+   can stay or be replaced by these.
+4. **`atelier_home` now carries six pages** (home, about, services, doctors, contact, privacy) and a custom header menu
+   (`/services`, `/doctors`, `/about`, `/contact`). The editor's «use this template» flow must create every page, not only
+   home and privacy.
+
+## Primitives that would lift the designs
+
+5. **A `testimonials` variant that does not need a Google rating** (e.g. `quote_large` already works, but a `single`
+   variant with one long quote, a first name and the treatment, start-aligned). For `atelier_trust_reviews`, which today
+   relies on `quote_large` and shows only the Google link when the clinic has no consented quotes.
+6. **A steps / process widget** (`steps` with number, title, line, optional duration). `atelier_content_steps` uses an
+   ordered `list` with `hairline-list`; it cannot set a bold title + a muted line per step, so each step is one sentence.
+7. **`{doctor}` text token** (the first doctor's name). `atelier_hero_doctor` and `atelier_doctors_letter` would name the
+   doctor in the headline («دكتورة سارة هتتابعك من الكشف للنتيجة») instead of a generic «دكتور واحد».
+8. **Payment-partners row** (`insurance` variant or a new `payments` widget: valU, Contact, Souhoola, bank instalments
+   with their logos). Every offer here says «تقسيط» but cannot show *with whom*; Egyptian patients look for the logo.
+   For `atelier_offer_card`, `atelier_offer_skin`, `atelier_hero_offer`.
+9. **`offer.price_from`** (a «من» prefix) — `atelier_hero_lead` writes «الجلسة من 650 ج.م» as a muted paragraph
+   because the offer widget always renders a fixed price.
+10. **Muted text on the sunken surface is 4.45:1** in the Atelier tokens (measured at 1440 on `atelier_services_index`):
+    a hair under AA. `atelier_services_index` was moved to the default surface to avoid it; the token should darken
+    `--muted` on sunken by ~3% so sunken sections (footer included) pass.
+11. **Image `hide` on phone for a picture inside a sticky intro.** `atelier_trust_ledger`'s texture photo shows on phone
+    too (it is harmless at 3:2, but the design would drop it); `pic()`/`photo()` accept only `cls`, not a phone style.
+12. **The single `doctor` widget on phone** renders as a one-item `grid`, which becomes the phone snap row: one card at
+    ~45% of the width, hugging the start edge. `atelier_hero_doctor` therefore hides its doctor column on phone (the
+    headline still names the promise). Needed: `doctor` rendered as one full-width portrait card at every width.
+13. **A filled WhatsApp button.** Every `@whatsapp` link renders as `.btn-wa` (outline) whatever its variant, so a
+    WhatsApp-first hero (`atelier_hero_offer`) has no filled button above the fold except the offer card's. Needed: a
+    `variant: "primary"` WhatsApp button (solid ink or brand green with a white glyph) for ad landings.

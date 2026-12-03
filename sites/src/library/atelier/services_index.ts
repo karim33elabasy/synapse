@@ -12,7 +12,7 @@ export const servicesIndex: Design = {
   name: T("قائمة أسعار حسب التخصص", "Price index by speciality"),
   tags: ["خدمات", "أسعار", "تبويبات", "تخصصات", "services", "prices", "tabs", "price list"],
   vertical: null,
-  section: sec({ anchor: "prices", menu: T("الأسعار", "Prices"), surface: "sunken" }, d({ pad: "normal" }), [
+  section: sec({ anchor: "prices", menu: T("الأسعار", "Prices") }, d({ pad: "normal", rule: "top" }), [
     splitHead(["قائمة الأسعار", "Price list"], ["كل خدمة {accent:بسعرها}، | قبل ما تحجز.", "Every treatment {accent:priced}, | before you book."],
       ["الأسعار دي بداية كل خدمة. السعر النهائي بيتحدد بعد الكشف، وبتعرفه مكتوب قبل أي خطوة.", "These are starting prices. The final price is set after the exam, in writing, before any step."]),
     row("1", [col([el("services", { variant: "tabs", installments: T("تقسيط متاح", "Instalments") })])]),
