@@ -31,16 +31,16 @@ const dentalHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 
       ex(el("offer", { variant: "band", title: T("فحص كامل وأشعة وتنظيف", "Full check and X-ray and cleaning"), price: 650, old_price: 950, note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
       hint("اكتب سعرك وتاريخ انتهاء العرض في كارت العرض، أو امسحه.", "Type your price and the offer's end date in the offer card, or delete it."),
       needs(p("أي خطة علاج بعدها ممكن تتقسّط، اسألنا عن التفاصيل.", "Any treatment plan after it can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
-      waFirst("احجز العرض على واتساب", "Book the offer on WhatsApp"),
+      waFirst("احجز الفحص على واتساب", "Book the check-up on WhatsApp"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
-    col([leadForm(["احجز مكانك في العرض", "Save your place"])], d({ valign: "center" })),
+    col([leadForm(["احجز ميعاد الفحص", "Book your check-up"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
 ]);
 export const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({ pad: "normal" }), [
   row("5-7", [
     col([pic("L_2gVd8o8WY", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "grid" })]),
     col([
-      eyebrow("إيه اللي في العرض", "What is included"),
+      eyebrow("إيه اللي في الزيارة", "What is included"),
       h("h2", "أربع حاجات، {accent:في زيارة واحدة}.", "Four things, {accent:one visit}."),
       stepsOf([
         ["الكشف: عند أخصائي الأسنان، وتقرير مكتوب بحالة كل سنة", "Check-up: with a dental specialist, and a written report on every tooth"],
