@@ -66,6 +66,10 @@ export interface SiteSettings {
   phone?: string | null;
   /** Platform kill switch of custom code (spec 025): `off` hides every custom code element. Default on. */
   custom_code?: "on" | "off";
+  /** Fix round: the clinic's short name for the phone header (≤ 24 characters). */
+  short_name?: string;
+  /** Fix round: the clinic's vertical (honesty.ts VERTICALS); absent = inferred from its specialties. */
+  vertical?: string;
 }
 
 /** The site row as the renderer needs it (from `site_publish_begin`). */
@@ -128,6 +132,10 @@ export interface Proof {
   cases?: { value: number; label?: I18n } | null;
   accreditations?: { name: I18n; logo?: string | null }[];
   insurers?: { name: string; logo?: string | null }[];
+  /** Fix round: the ways to pay the owner ticked («valU», «InstaPay», «فيزا», «كاش»…); empty = none shown. */
+  payments?: string[];
+  /** Fix round: the clinic offers instalments (the owner said so); unlocks «تقسيط» lines and chips. */
+  instalments?: boolean;
   /** Branch id → its photo (a library picture or a starter photo) and focal point. */
   branch_photos?: Record<string, { src?: string | null; stock?: Stock | null; fx?: number; fy?: number }>;
 }
@@ -195,6 +203,9 @@ export interface RenderOptions {
   /** Editor canvas (spec 025 Phase B): every node carries `.i-<id>`, empty nodes keep a placeholder, custom code is not
    * framed. Never set for a publish or a preview link. */
   editor?: boolean;
+  /** Fix round (honesty.ts): how template examples render — `hide` (default for a publish), `badge` (default in the
+   * editor and a preview), `plain` (thumbnails: shown without a badge). */
+  examples?: "hide" | "badge" | "plain";
   /** Spec 025 T303: picture sizes (`site_publish_extras.media`): file → its width, height and variant widths. */
   media?: MediaSizes;
 }

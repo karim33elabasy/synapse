@@ -36,6 +36,8 @@ import { isStock, STOCK_HOST, stocksIn, stockSrcset, stockUrl } from "./stock.ts
 import { dataStocks } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
+import type { Honesty, Marks } from "./honesty.ts";
+import { EX_LABEL, FACT_LABEL, HINT_LABEL, REQ_LABEL } from "./honesty.ts";
 
 // ------------------------------------------------------------------------------------------------ paths
 export function pagePath(slug: string, lang: string, def: string): string {
@@ -80,6 +82,8 @@ export interface Shared2 {
   footer: Node | null;
   /** Custom code: null when the platform switched it off for this site (elements render nothing). */
   code: { base: string; origin: string } | null;
+  /** The honesty layer of this render (honesty.ts). */
+  honesty: Honesty;
 }
 
 /** Content-Security-Policy base (no frames but Turnstile; fonts from our origin). */
@@ -191,7 +195,21 @@ export interface R {
   codeSlug?: string;
   /** Rendering the 404 page (links are absolute). */
   notFound?: boolean;
+  /** The section being rendered: content lost on publish, something substantive shown, an h1 shown. */
+  sec?: { lost: boolean; solid: boolean; h1: boolean };
+  /** Proof values already on this page (once per page; not in the editor canvas, which renders sections apart). */
+  seen?: Set<string>;
 }
+
+/** Once per page: true the first time a proof value (`rating`, `years`, `doctors`…) is shown on the page. */
+export function firstShow(r: R, key: string): boolean {
+  if (!r.seen) return true;
+  if (r.seen.has(key)) return false;
+  r.seen.add(key);
+  return true;
+}
+/** Whether a proof value would still show (without claiming it). */
+export const notShown = (r: R, key: string) => !r.seen?.has(key);
 
 function anchorOf(n: Node): string {
   const a = n.props?.anchor;
@@ -804,7 +822,53 @@ function placeholder(r: R, n: Node): string | null {
   return `<div class="${classes(r, n, "e ed-ph")}" data-ed-ph="${escAttr(n.type)}"></div>`;
 }
 
+/** Element types that only frame content (a section left with only these after losing its widgets collapses). */
+const FRAME_TYPES = new Set(["eyebrow", "heading", "text", "button", "buttons", "divider", "spacer", "badge", "icon", "menu", "social", "lang_switch", "call", "whatsapp", "contact"]);
+
+/** The honesty markers of a node as classes and a badge (editor and preview only; honesty.ts). */
+export function marked(r: R, n: Node, html: string): string {
+  const m = (n.props ?? {}) as Marks;
+  const lang = r.c.lang === "ar" ? "ar" : "en";
+  let out = html;
+  const add: string[] = [];
+  let attr = "";
+  if (m.__ex) {
+    add.push("is-ex");
+    attr += ` data-ex="${escAttr(EX_LABEL[lang])}"`;
+  }
+  if (m.__hint) {
+    add.push("is-hint");
+    attr += ` data-hint="${escAttr(HINT_LABEL[lang])}"`;
+  }
+  if (m.__req?.length) {
+    add.push("is-req");
+    attr += ` data-req="${escAttr(`${REQ_LABEL[lang]}: ${m.__req.map((k) => FACT_LABEL[k]?.[lang] ?? k).join("، ")}`)}"`;
+  }
+  if (add.length) out = out.replace(/^<([a-z0-9]+)([^>]*?) class="([^"]*)"/, (_m, t, a, c) => `<${t}${a} class="${c} ${add.join(" ")}"${attr}`);
+  if (m.__note) {
+    const t = pick(m.__note, r.c.lang, r.c.def).text.trim();
+    if (t) out += `<p class="ed-note" data-hint="${escAttr(HINT_LABEL[lang])}">${escHtml(t)}</p>`;
+  }
+  return out;
+}
+
 function itemHtml(r: R, n: Node, eager: boolean): string | null {
+  const h = itemHtmlRaw(r, n, eager);
+  const sec = r.sec;
+  if (sec) {
+    const d = NODES[n.type];
+    if (!h) {
+      if (d?.kind === "widget" || (n.props as Marks | undefined)?.__ex) sec.lost = true;
+    } else if (!r.sh.opts.editor || !/^<div class="[^"]*\bed-ph\b/.test(h)) {
+      if (n.type === "heading" && P(n).level === "h1") sec.h1 = true;
+      const plate = n.type === "image" && h.includes(" is-plate");
+      if (!FRAME_TYPES.has(n.type) && !plate && !(n.props as Marks | undefined)?.__hint) sec.solid = true;
+    }
+  }
+  return h ? marked(r, n, h) : h;
+}
+
+function itemHtmlRaw(r: R, n: Node, eager: boolean): string | null {
   // Custom code never runs in the editor canvas (its sandboxed preview lives in the inspector).
   if (n.type === "code" && r.sh.opts.editor) return placeholder(r, n);
   const el = ELEMENTS[n.type];
@@ -819,6 +883,7 @@ function itemHtml(r: R, n: Node, eager: boolean): string | null {
 }
 
 function columnHtml(r: R, n: Node, eager: boolean): string | null {
+  if ((n.props as Marks | undefined)?.__gone) return null;
   const kids = n.children ?? [];
   const parts = kids.map((k) => itemHtml(r, k, eager)).filter((x): x is string => !!x);
   // A column whose items all had nothing to show (empty clinic data) is left out, like a v1 section.
@@ -840,14 +905,21 @@ function rowHtml(r: R, n: Node, eager: boolean): string | null {
   if (!kept.length) return null;
   let layout = typeof n.props?.layout === "string" && LAYOUTS[n.props.layout] ? n.props.layout : "1";
   if (kept.length !== cols.length && !r.sh.opts.editor) layout = ["1", "1-1", "1-1-1", "1-1-1-1"][kept.length - 1];
-  return `<div class="${classes(r, n, `rw l-${layout}`)}">${kept.join("")}</div>`;
+  return marked(r, n, `<div class="${classes(r, n, `rw l-${layout}`)}">${kept.join("")}</div>`);
 }
 
 export function sectionHtml2(r: R, n: Node, tag = "section", extra = ""): string | null {
   const eager = r.first === n.id;
+  const outer = r.sec;
+  const sec = { lost: (n.props as Marks | undefined)?.__lost === true, solid: false, h1: false };
+  r.sec = tag === "section" ? sec : undefined;
   const rows = (n.children ?? []).map((x) => rowHtml(r, x, eager)).filter((x): x is string => !!x);
+  r.sec = outer;
   if (!rows.length && !r.sh.opts.editor) return null;
   const p = n.props ?? {};
+  // Fix round (critique P0-6, P0-9, P1-12): a section that lost its widgets / examples and keeps only a frame (eyebrow,
+  // heading, text, buttons) collapses: no orphan «حالات حقيقية من العيادة» over nothing.
+  if (tag === "section" && !r.sh.opts.editor && sec.lost && !sec.solid && !sec.h1 && p.collapse !== "never") return null;
   const cls = ["sc", extra];
   if (p.width === "wide") cls.push("wide");
   if (p.width === "full") cls.push("full");
@@ -856,7 +928,7 @@ export function sectionHtml2(r: R, n: Node, tag = "section", extra = ""): string
   if (p.cover === true && rows.length > 1) cls.push("has-cover");
   if (n.style?.sticky === true) cls.push("sticky");
   const id = tag === "section" ? ` id="${escAttr(anchorOf(n))}"` : "";
-  return `<${tag}${id} class="${classes(r, n, cls.filter(Boolean).join(" "))}"><div class="in">${rows.join("")}</div></${tag}>`;
+  return marked(r, n, `<${tag}${id} class="${classes(r, n, cls.filter(Boolean).join(" "))}"><div class="in">${rows.join("")}</div></${tag}>`);
 }
 
 // ------------------------------------------------------------------------------------------------ page
@@ -875,7 +947,7 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
   setIconWeight(sh.theme.pack.icons);
   const { c, path, root, ui, href } = makeCtx(sh, page, lang, notFound);
   const styled = sh.styled.get(notFound ? "" : page.slug) ?? new Set<string>();
-  const r: R2 = { c, sh, page, styled, first: page.draft.sections[0]?.id ?? null, anchors: new Map(), notFound };
+  const r: R2 = { c, sh, page, styled, first: page.draft.sections[0]?.id ?? null, anchors: new Map(), notFound, seen: new Set() };
   const chrome = notFound ? "full" : chromeOf(page);
   const needs = pageNeeds(sh, page);
   const main: string[] = [];

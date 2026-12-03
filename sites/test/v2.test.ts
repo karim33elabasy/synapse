@@ -396,7 +396,7 @@ Deno.test("library: every design is valid and renders; editor previews match the
     const pages = pageOf([structuredClone(e.section)]);
     assert.deepEqual(validateSite(SITE, pages).errors, [], e.key);
     const files = render(SITE, pages, DATA, { pageCodes: PAGE_CODES });
-    const pv = previewSections(SITE, pages, DATA, "", "ar", { pageCodes: PAGE_CODES });
+    const pv = previewSections(SITE, pages, DATA, "", "ar", { pageCodes: PAGE_CODES, examples: "hide" });
     const html = file(files, "index.html").replace(/ data-config="[^"]*"/g, "");
     for (const s of pv.sections) if (s.html) assert.ok(html.includes(s.html.replace(/ data-config="[^"]*"/g, "")), `${e.key}: preview = page`);
   }

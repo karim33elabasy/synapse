@@ -89,6 +89,16 @@ export function checkI18n(v: unknown, f: { max: number; multiline?: boolean }, l
   if (!isObj(v)) return errs.push({ path, code: "not_text_map" });
   for (const [lang, s] of Object.entries(v)) {
     const p = `${path}.${lang}`;
+    // Fix round (honesty.ts): `v` holds the text's variants per clinic vertical, each a text map.
+    if (lang === "v") {
+      if (!isObj(s)) errs.push({ path: p, code: "not_object" });
+      else for (const [k, m] of Object.entries(s)) {
+        if (!/^(dental|derma|pediatrics|physio|eye|ivf|general|polyclinic)$/.test(k)) errs.push({ path: `${p}.${k}`, code: "unknown_field" });
+        else if (isObj(m) && "v" in m) errs.push({ path: `${p}.${k}.v`, code: "unknown_field" });
+        else checkI18n(m, f, langs, `${p}.${k}`, errs);
+      }
+      continue;
+    }
     if (!LANG.test(lang)) errs.push({ path: p, code: "unknown_language" });
     else if (!langs.includes(lang)) continue;
     else if (typeof s !== "string") errs.push({ path: p, code: "not_string" });

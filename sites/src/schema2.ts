@@ -16,6 +16,40 @@ import { ANCHOR, isLink, parseLink } from "./links.ts";
 import { EMBEDS } from "./catalog.ts";
 import { stockError } from "./stock.ts";
 import { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, codeBytes } from "./code.ts";
+import { isFactKey, VERTICALS } from "./honesty.ts";
+
+/** Fix round (honesty.ts): props every node accepts — sample content, editor notes, data requirements, verticals. */
+export const COMMON_PROPS = ["example", "hint", "requires", "vertical", "by_vertical", "collapse"] as const;
+const VERTICAL_RE = new RegExp(`^!?(${VERTICALS.join("|")})$`);
+
+function checkCommon(def: NodeDef, props: Record<string, unknown>, w: Walk, path: string): void {
+  if (props.example !== undefined && typeof props.example !== "boolean") w.errs.push({ path: `${path}.example`, code: "not_bool" });
+  if (props.hint !== undefined && typeof props.hint !== "boolean") checkI18n(props.hint, { max: 300, multiline: true }, w.langs, `${path}.hint`, w.errs);
+  if (props.requires !== undefined) {
+    const list = typeof props.requires === "string" ? [props.requires] : props.requires;
+    if (!Array.isArray(list) || list.length > 6 || !list.every(isFactKey)) w.errs.push({ path: `${path}.requires`, code: "bad_value" });
+  }
+  if (props.vertical !== undefined) {
+    const list = typeof props.vertical === "string" ? [props.vertical] : props.vertical;
+    if (!Array.isArray(list) || list.length > 8 || !list.every((x) => typeof x === "string" && VERTICAL_RE.test(x))) w.errs.push({ path: `${path}.vertical`, code: "bad_value" });
+  }
+  if (props.by_vertical !== undefined) {
+    const bv = props.by_vertical;
+    if (!isObj(bv)) w.errs.push({ path: `${path}.by_vertical`, code: "not_object" });
+    else {
+      for (const [k, over] of Object.entries(bv)) {
+        const p = `${path}.by_vertical.${k}`;
+        if (k !== "other" && !(VERTICALS as readonly string[]).includes(k)) w.errs.push({ path: p, code: "unknown_field" });
+        else if (!isObj(over)) w.errs.push({ path: p, code: "not_object" });
+        else {
+          unknownKeys(over, Object.keys(def.props), p, w.errs);
+          for (const [kk, f] of Object.entries(def.props)) if (kk in over) checkField2(over[kk], f, w.langs, `${p}.${kk}`, w.errs);
+        }
+      }
+    }
+  }
+  if (props.collapse !== undefined && props.collapse !== "never" && props.collapse !== "auto") w.errs.push({ path: `${path}.collapse`, code: "bad_value" });
+}
 
 export const NODE_ID = /^[a-z0-9]{1,12}$/;
 const NODE_KEYS = ["id", "type", "props", "style", "children"];
@@ -98,8 +132,10 @@ export function checkField2(v: unknown, f: Field2, langs: string[], path: string
           errs.push({ path: p, code: "not_object" });
           return;
         }
-        unknownKeys(item, Object.keys(f.of), p, errs);
-        for (const [k, sub] of Object.entries(f.of)) if (k in item) checkField2(item[k], sub as Field2, langs, `${p}.${k}`, errs);
+        // Fix round: any list item may be a template example (honesty.ts).
+        unknownKeys(item, [...Object.keys(f.of), "example"], p, errs);
+        if (item.example !== undefined && typeof item.example !== "boolean") errs.push({ path: `${p}.example`, code: "not_bool" });
+        for (const [k, sub] of Object.entries(f.of)) if (k in item && k !== "example") checkField2(item[k], sub as Field2, langs, `${p}.${k}`, errs);
       });
       return;
     default:
@@ -192,8 +228,9 @@ export function checkStyle(v: unknown, path: string, errs: SchemaError[], isSect
 function checkProps(def: NodeDef, props: unknown, w: Walk, path: string): void {
   if (props === undefined) return;
   if (!isObj(props)) return void w.errs.push({ path, code: "not_object" });
-  unknownKeys(props, Object.keys(def.props), path, w.errs);
-  for (const [k, f] of Object.entries(def.props)) if (k in props) checkField2(props[k], f, w.langs, `${path}.${k}`, w.errs);
+  unknownKeys(props, [...Object.keys(def.props), ...COMMON_PROPS], path, w.errs);
+  for (const [k, f] of Object.entries(def.props)) if (k in props && !(COMMON_PROPS as readonly string[]).includes(k)) checkField2(props[k], f, w.langs, `${path}.${k}`, w.errs);
+  checkCommon(def, props, w, path);
   // Rules across fields.
   if (def.type === "video" && typeof props.vid === "string") {
     const prov = props.provider === "vimeo" ? "vimeo" : "youtube";

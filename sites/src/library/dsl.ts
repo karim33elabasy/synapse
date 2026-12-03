@@ -116,3 +116,22 @@ export const header = (o: Record<string, unknown> = {}) =>
   sec({}, { sticky: o.variant !== "overlay" }, [row("1", [col([el("header", { logo: true, menu: "auto", call: true, langs: true, cta: T("احجز موعد", "Book"), cta_link: "@book", ...o })])])]);
 export const footer = (ar: string, en: string, o: Record<string, unknown> = {}) =>
   sec({}, undefined, [row("1", [col([el("footer", { text: T(ar, en), hours: true, ...o })])])]);
+
+// ------------------------------------------------------------------------------------------------ honesty (fix round)
+// The publish-time honesty layer (src/honesty.ts, CORE-NOTES.md § 1): sample content is badged in the editor and left
+// out of the published page until the owner edits or confirms it; claims need their data; copy follows the vertical.
+type Props = Record<string, unknown>;
+const withProps = (n: Item, extra: Props): Item => ({ ...n, props: { ...(n.props ?? {}), ...extra } });
+/** Sample content of the template (a price, a quote, a stat, a claim): badged «مثال» in the editor, not published. */
+export const ex = (n: Item): Item => withProps(n, { example: true });
+/** An editor-only note (never on the page): «ضع صور حالاتك هنا». */
+export const hint = (ar: string, en: string): Item => el("text", { text: T(ar, en), hint: true });
+/** Renders only when the clinic's data has every key (honesty.ts FACT_KEYS: rating, payments, instalments, portrait…). */
+export const needs = (n: Item, keys: string | string[]): Item => withProps(n, { requires: keys });
+/** Renders only for these clinic verticals («!dental» = every vertical but dental). */
+export const forVertical = (n: Item, verticals: string[]): Item => withProps(n, { vertical: verticals });
+/** Prop overrides per clinic vertical (`other` = any vertical not listed): `byVertical(h(…), { derma: { text: T(…) } })`. */
+export const byVertical = (n: Item, over: Record<string, Props>): Item => withProps(n, { by_vertical: over });
+/** A text map with variants per vertical: `TV(["ابتسامتك", "Your smile"], { derma: ["بشرتك", "Your skin"] })`. */
+export const TV = (base: [string, string], v: Record<string, [string, string]>) =>
+  ({ ...T(base[0], base[1]), v: Object.fromEntries(Object.entries(v).map(([k, [a, e]]) => [k, T(a, e)])) }) as unknown as ReturnType<typeof T>;

@@ -18,6 +18,8 @@ import { upgradePages } from "./upgrade.ts";
 import type { PageV2, Shared2 } from "./render2.ts";
 import { canvasParts, compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
 import { codeFiles, codeOrigin } from "./code.ts";
+import { clinicVertical, prepDraft, siteFacts } from "./honesty.ts";
+import type { PageDraftV2 } from "./catalog.ts";
 
 export { clean, escAttr, escHtml, escParagraphs, jsonAttr, safeImage, safeUrl } from "./escape.ts";
 export { pagePath } from "./render2.ts";
@@ -118,7 +120,16 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   // A clinic without a usable name still gets a header and a title: its subdomain.
   if (!Object.keys(data.clinic.name).length) data.clinic.name = { [siteIn.default_lang]: siteIn.subdomain };
   const theme = resolveTheme(site.theme, data);
-  const pages = upgradePages(pagesIn.map(pickPage), theme.style) as unknown as PageV2[];
+  const upgraded = upgradePages(pagesIn.map(pickPage), theme.style) as unknown as PageV2[];
+  // The honesty layer (honesty.ts): sample content and authoring notes are badged in the editor and its preview and
+  // left out of the published page; claims need their data; copy follows the clinic's vertical.
+  const st = (site.settings ?? {}) as { vertical?: string };
+  const honesty = {
+    examples: opts.examples ?? (opts.editor || opts.preview ? "badge" : "hide"),
+    vertical: clinicVertical(data, st.vertical),
+    facts: siteFacts(data, upgraded.map((p) => p.draft as PageDraftV2)),
+  } as const;
+  const pages = upgraded.map((p) => ({ ...p, draft: prepDraft(p.draft, honesty) }));
   const def = site.default_lang;
   const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!).filter(Boolean);
   const sub = site.subdomain;
@@ -139,6 +150,7 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
     header, footer,
     codeOn,
     code: codeOn ? { base: opts.codeBase ?? `${codeOrigin(sub, root)}/0/`, origin: codeOrigin(sub, root) } : null,
+    honesty,
   };
 }
 
@@ -246,6 +258,9 @@ function pickSite(s: Site): Site {
       phone: typeof st.phone === "string" ? st.phone : null,
       whatsapp: typeof st.whatsapp === "string" ? st.whatsapp : null,
       ...(st.custom_code === "off" ? { custom_code: "off" } : {}),
+      // Fix round: the header's short name (phones) and the clinic's vertical when the owner set them.
+      ...(typeof st.short_name === "string" && st.short_name.trim() ? { short_name: st.short_name.trim().slice(0, 24) } : {}),
+      ...(typeof st.vertical === "string" ? { vertical: st.vertical } : {}),
       // Platform credit footer (spec 025): only the platform console sets it.
       ...(st.credit_footer === "off" || st.credit_footer === "light" ? { credit_footer: st.credit_footer } : {}),
     } as Site["settings"],

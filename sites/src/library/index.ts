@@ -21,17 +21,50 @@ interface ThemeFolder { DESIGNS: Design[]; home: ThemeTemplate; TEMPLATES?: Them
 const BY_THEME: Record<ThemeKey, ThemeFolder> = { atelier, clinical, warm, bold, noir } as Record<ThemeKey, ThemeFolder>;
 
 /**
- * Example values (spec 026 NEEDS): every typed offer price, patient quote and payer / way to pay of the library is the
- * template's example until the owner edits it — `example: true` on the offer and on each testimonials / insurance item
- * (the editor warns before publish; see src/examples.ts). Marked here once, for designs, templates and landings alike.
+ * Example values (spec 026 NEEDS, fix round honesty layer — src/honesty.ts): the template's sample content is marked
+ * here once, for designs, templates and landings alike, so the published page never shows it until the owner edits or
+ * confirms it (the editor badges it «مثال»):
+ *   - a typed offer price → the offer; every testimonials / insurance (payers and ways to pay) item;
+ *   - a stats item with its own number (custom value / text), a counter, a countdown;
+ *   - a callout claiming a number or stars (not the live next free slot);
+ *   - a paragraph that states a price («ج.م», «جنيه», "EGP") or says it is an example;
+ *   - a typed Google rating / count on testimonials is dropped (the proof data is the only rating);
+ *   - an authoring instruction in a text («اكتب سعر عيادتك», «ضع صور حالاتك هنا») becomes an editor-only hint;
+ *   - an offer's «الأسعار هنا مثال» note becomes the fine print «السعر يبدأ من، والنهائي بعد الكشف».
  */
-function markExamples(n: unknown): void {
+const FINE_PRINT = { ar: "السعر يبدأ من، والنهائي بعد الكشف.", en: "Starting price; the final price is set after the check-up." };
+const AUTHORING = /(مثال[^]{0,40}(اكتب|حط|ضع|غيّر|غير))|((اكتب|حط|ضع)[^]{0,30}مثال)|ضع صور|حط صور|مكان حالتك|قبل النشر|\bput your\b|before publishing|\(example\)/i;
+const SAYS_EXAMPLE = /مثال|\bexample\b/i;
+const PRICE = /\d[\d,٬.]*\s*(ج\.?\s?م|جنيه|EGP|LE\b)|(EGP|ج\.م)\s*\d/;
+const textOf = (v: unknown): string => (v && typeof v === "object" ? Object.values(v as Record<string, unknown>).filter((x) => typeof x === "string").join(" ") : "");
+const LIVE = /أقرب ميعاد|أقرب موعد|next free|next available/i;
+
+export function markExamples(n: unknown): void {
   if (!n || typeof n !== "object") return;
   const x = n as { type?: string; props?: Record<string, unknown>; children?: unknown[]; sections?: unknown[]; header?: unknown; footer?: unknown };
   const p = x.props;
-  if (p && x.type === "offer" && typeof p.price === "number") p.example = true;
-  if (p && (x.type === "testimonials" || x.type === "insurance") && Array.isArray(p.items)) {
-    for (const it of p.items) if (it && typeof it === "object") (it as Record<string, unknown>).example = true;
+  if (p && p.example !== true && p.hint === undefined) {
+    if (x.type === "offer" && typeof p.price === "number") p.example = true;
+    if (x.type === "offer" && SAYS_EXAMPLE.test(textOf(p.note))) p.note = { ...FINE_PRINT };
+    if ((x.type === "testimonials" || x.type === "insurance") && Array.isArray(p.items)) {
+      for (const it of p.items) if (it && typeof it === "object") (it as Record<string, unknown>).example = true;
+    }
+    if (x.type === "testimonials") {
+      delete p.rating;
+      delete p.count;
+    }
+    if (x.type === "stats" && Array.isArray(p.items)) {
+      for (const it of p.items as Record<string, unknown>[]) {
+        if (it && typeof it === "object" && (it.kind === "custom" || it.value !== undefined || it.text !== undefined) && !["rating", "years", "cases"].includes(String(it.kind))) it.example = true;
+      }
+    }
+    if (x.type === "counter" || x.type === "countdown") p.example = true;
+    if (x.type === "callout" && p.live !== "next" && !LIVE.test(textOf(p.label)) && (p.stars === true || /\d/.test(textOf(p.value)))) p.example = true;
+    if (x.type === "text") {
+      const t = textOf(p.text);
+      if (AUTHORING.test(t)) p.hint = true;
+      else if (PRICE.test(t) || SAYS_EXAMPLE.test(t)) p.example = true;
+    }
   }
   for (const c of [...(x.children ?? []), ...(x.sections ?? []), x.header, x.footer]) markExamples(c);
 }

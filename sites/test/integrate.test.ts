@@ -3,7 +3,7 @@
 // menu button, and the library's whole-site templates / landings carrying their example flags.
 import assert from "node:assert/strict";
 import { examplesIn, PAGE_TEMPLATES, plateHtml, render, settleExamples, THEME_TEMPLATES, validateSite } from "../src/index.ts";
-import { editorCanvas } from "../src/render.ts";
+import { editorCanvas, previewPage } from "../src/render.ts";
 import type { Node } from "../src/index.ts";
 import { DATA } from "./fixtures/elmagd.ts";
 
@@ -36,8 +36,10 @@ Deno.test("example values: listed per kind, cleared when the owner edits the val
   assert.equal((settleExamples("testimonials", q0, consent, consent).items as Record<string, unknown>[])[0].example, true);
   const typed = { items: [{ ...q0.items[0], text: { ar: "كلام المريض" } }, q0.items[1]] };
   assert.equal((settleExamples("testimonials", q0, typed, typed).items as Record<string, unknown>[])[0].example, undefined);
-  // The page still renders the values (a warning, never a block).
-  assert.ok(html("clinical", [offer]).includes(">2,400<"));
+  // Fix round (honesty layer): the published page leaves example values out; the editor preview badges them.
+  assert.ok(!html("clinical", [offer]).includes("2,400"));
+  const pv = previewPage(SITE("clinical"), page("clinical", [offer]) as never, DATA, "", "ar");
+  assert.ok(pv.html.includes("2,400") && pv.html.includes('data-ex="مثال"'));
 });
 
 Deno.test("library: every typed price, quote and payer of the templates and landings is an example", () => {
