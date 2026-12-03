@@ -130,3 +130,17 @@ Deno.test("P1-6: starter photos fit the clinic — no face in a hero, no adult-o
   }
   assert.deepEqual([...new Set(bad)].slice(0, 20), []);
 });
+
+Deno.test("P1-10: a section listing doctors speaks for the doctors listed — a specialty line only when they all share it", () => {
+  const warm = THEME_TEMPLATES.find((x) => x.theme.pack === "warm")!;
+  const heads = (mixed: boolean) => {
+    const d = structuredClone(DATA_FAMILY) as unknown as SiteData;
+    if (!mixed) d.doctors = d.doctors.filter((x) => /أطفال/.test(JSON.stringify(x)));
+    const pages = structuredClone(warm.pages) as { draft: { page?: Record<string, unknown> } }[];
+    pages[0].draft.page = { ...(pages[0].draft.page ?? {}), vertical: "pediatrics" };
+    const home = String(render(site("warm") as never, pages as never, d).find((f) => f.path === "index.html")!.body);
+    return [...mainOf(home).matchAll(/<h2[\s\S]*?<\/h2>/g)].map((m) => textOf(m[0])).join(" / ");
+  };
+  assert.match(heads(false), /دكاترة الأطفال/);
+  assert.doesNotMatch(heads(true), /دكاترة الأطفال/);
+});

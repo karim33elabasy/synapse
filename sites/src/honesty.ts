@@ -221,6 +221,15 @@ export function clinicVertical(data: SiteData, setting?: unknown): Vertical {
   return ranked[0][0];
 }
 
+/** The vertical of a list of doctors / services for copy over it: the clinic's own while every item whose words name
+ * a vertical names that one, else «polyclinic» (neutral family copy). */
+export function listVertical(items: { name?: unknown; specialty?: unknown; title?: unknown }[], mine: Vertical): Vertical {
+  const vs = new Set(items.map((x) => voteOf(`${textOf(x.specialty)} ${textOf(x.title)} ${textOf(x.name)}`)).filter((v): v is Vertical => !!v));
+  if (!vs.size || (vs.size === 1 && vs.has(mine))) return mine;
+  if (mine === "general" && [...vs].every((v) => v === "general" || v === "pediatrics")) return mine;
+  return "polyclinic";
+}
+
 // ------------------------------------------------------------------------------------------------ facts
 /** Every data key the clinic has (for `requires`): from the data snapshot and the site's own consented content. */
 export function siteFacts(data: SiteData, drafts: PageDraftV2[]): Set<string> {
@@ -382,6 +391,10 @@ export interface Honesty {
   hero?: boolean;
   /** The page's own vertical for its photos (a landing's `sells_vertical`), else the clinic's. */
   pv?: string;
+  /** Fix round 4 (CRITIQUE4 P1-10): the vertical copy of a section that lists the doctors / the services follows what
+   * is listed — the clinic's vertical when every listed one shares it, else the neutral family copy («polyclinic»). */
+  docV?: Vertical;
+  svcV?: Vertical;
   /** Starter photos already placed on the page (a fitted swap never repeats one). */
   used?: Set<string>;
 }
@@ -403,6 +416,7 @@ function hasStarter(n: Node, mine: Vertical): boolean {
   if (n.type === "image" && isStarter(pr)) return true;
   return (n.children ?? []).some((c) => hasStarter(c, mine));
 }
+const has = (n: Node, type: string): boolean => n.type === type || (n.children ?? []).some((c) => has(c, type));
 const hasH1 = (n: Node): boolean => (n.type === "heading" && (n.props as Obj | undefined)?.level === "h1") || (n.children ?? []).some(hasH1);
 /** A caption-like text that claims a picture is the clinic's own. */
 export function ownClaim(v: unknown): boolean {
@@ -575,7 +589,8 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
     if (n.type === "section") {
       const inner = { v: false };
       const h1 = hasH1(n);
-      const hs = { ...h, hero: h1, ...(!h1 && hasStarter(n, h.vertical) ? { stockSec: true } : {}) };
+      const lists = has(n, "doctors") || has(n, "doctor") ? h.docV : has(n, "services") ? h.svcV : undefined;
+      const hs = { ...h, hero: h1, ...(!h1 && hasStarter(n, h.vertical) ? { stockSec: true } : {}), ...(lists && !h1 ? { vertical: lists } : {}) };
       const kids = n.children.map((c) => prep(c, hs, inner)).filter((c): c is Node => !!c);
       if (inner.v) props.__lost = true;
       if (!kids.length) {
