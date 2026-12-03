@@ -162,5 +162,5 @@ Theme rows:
 | B2 | done (S7) |
 | B3 bento on phone | done: one column under 480 px; the tall phone doctor list is now text cards in one column |
 
-Still open for the library: Noir hollywood landing H1 «…بالتقسيط المريح» (an H1 claim the honesty layer cannot hide);
-any further adoption of `atDoctor()` in Warm / Noir / Bold heroes.
+Still open for the library: further adoption of `atDoctor()` in Warm / Noir / Bold heroes. (No H1 carries an
+instalment or limited-time claim any more.)
