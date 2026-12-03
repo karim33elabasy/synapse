@@ -16,10 +16,10 @@ export const heroPhysio: Design = {
   section: sec({ anchor: "move" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
     row("1", [col([
       eyebrow("علاج طبيعي وتأهيل · {branch}", "Physiotherapy · {branch}"),
-      h("h1", "رجّع {accent:حركتك} | خطوة بخطوة.", "Get your {accent:movement} back, | step by step.", d({ maxw: 900 })),
+      h("h1", "رجّع حركتك | {accent:خطوة} بخطوة.", "Get moving again, | {accent:step} by step.", d({ maxw: 900 })),
     ], d({ gap: 4 }, undefined, undefined, { anim: "fade-up" }))]),
     row("7-5", [
-      col([pic("m56-PAdMhM0", { ar: "3:2", mask: "round", phoneAr: "4:3", plate: "rings" })]),
+      col([pic("pSPsXo2rplI", { ar: "3:2", mask: "round", phoneAr: "4:3", plate: "rings" })]),
       col([
         lead("جلسة تقييم أولى مع أخصائي، وبعدها برنامج تمارين مكتوب بعدد الجلسات والمدة، بيتعدل مع تحسّنك.",
           "A first assessment with a specialist, then a written exercise programme with the number of sessions and duration, adjusted as you improve."),

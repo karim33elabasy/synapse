@@ -23,13 +23,6 @@ export const heroDoctor: Design = {
     ], d({ valign: "end", gap: 9 }, undefined, { gap: 5 })),
     row("1", [col([el("doctors", {
       variant: "spotlight",
-      quote: T("هقولك بصراحة إيه اللي هيفرق معاك وإيه اللي ملوش لازمة، قبل ما تدفع أي حاجة.", "I tell you plainly what will make a difference and what will not, before you pay anything."),
-      creds: [
-        { text: T("اكتب شهادتك (مثلًا: ماجستير جامعة القاهرة)", "Your degree (e.g. MSc, Cairo University)") },
-        { text: T("اكتب الزمالة أو العضوية", "Your fellowship or membership") },
-        { text: T("سنين الخبرة", "Years of practice") },
-        { text: T("الفروع اللي بتكشف فيها", "The branches you see patients in") },
-      ],
       button: true,
     })])]),
   ]),

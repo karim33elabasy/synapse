@@ -21,7 +21,7 @@ export function pageHead(eb: [string, string], title: [string, string], intro: [
   return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6, pb: 8 }), [
     row("7-5", [
       col([eyebrow(eb[0], eb[1]), h("h1", title[0], title[1]), lead(intro[0], intro[1]), ...(photoId === undefined ? [] : [ctas()])], d({ gap: 5, valign: "end" })),
-      col(photoId === undefined ? [] : [pic(photoId, { ar: "4:3", mask: "blob", plate: "rings", phoneAr: "3:2" })], d({ valign: "end" })),
+      col(photoId === undefined ? [] : [pic(photoId, { ar: "4:3", mask: "round", plate: "rings", phoneAr: "3:2" })], d({ valign: "end" })),
     ], d({ gap: 10, valign: "end" }, undefined, { gap: 6 })),
   ]);
 }

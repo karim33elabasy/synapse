@@ -16,8 +16,8 @@ import { cta } from "./cta.ts";
 export const pediatrics = siteTemplate({
   key: "warm_pediatrics", position: 13, vertical: "pediatrics",
   name: ["دافي — عيادة أطفال", "Warm — children's clinic"],
-  description: ["لعيادات الأطفال: صورة ركن أطفال حقيقي من غير وشوش، أول زيارة خطوة بخطوة، باقة متابعة السنة الأولى بالتقسيط، كلام الأهالي.",
-    "For children's clinics: a real children's corner (no faces), the first visit step by step, a first-year package with instalments, parents' words."],
+  description: ["لعيادات الأطفال: صورة رعاية دافية، أول زيارة خطوة بخطوة، لوحة الأسعار، الأطباء، وأسئلة الأهالي.",
+    "For children's clinics: a warm photo of care, the first visit step by step, the price board, the doctors and parents' questions."],
   home: [heroPediatric, services, firstVisit, testimonials, doctors, offer, statsTrust, bookingSec(undefined, "sunken"), faqRuled, contact, cta],
   pages: [],
   footer: ["عيادة أطفال بمواعيد مسبقة، وقت كافي، ومتابعة على واتساب.", "A children's clinic by appointment, with time and WhatsApp follow-up."],

@@ -16,12 +16,12 @@ export const heroPediatric: Design = {
   section: sec({ anchor: "kids" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
     row("5-7", [
       col([
-        pic("eGe_StrCPo4", { ar: "4:5", mask: "blob", phoneAr: "4:3", plate: "rings" }),
+        pic("iKCuym5Kt5o", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" }),
         el("callout", { label: T("أول زيارة", "First visit"), value: T("بنسيب له وقت يتعرف علينا", "We give them time to get to know us"), dot: true }, cls(["overlap-corner"])),
       ]),
       col([
         eyebrow("عيادة أطفال · {branch}", "Children's clinic · {branch}"),
-        h("h1", "كشف أطفال {accent:هادي}، | من غير خوف.", "A {accent:calm} check-up | without fear."),
+        h("h1", "كشف أطفال هادي، | من غير {accent:خوف}.", "A calm check-up, | without {accent:fear}."),
         lead("بنكشف على الطفل وهو مرتاح، ونشرحلك كل حاجة بالراحة: النمو، التطعيمات، والأكل.",
           "We examine your child while they are at ease, and explain everything calmly: growth, vaccines and food."),
         check([["مواعيد مظبوطة من غير انتظار طويل", "On-time appointments, no long wait"], ["متابعة على واتساب بعد الكشف", "Follow-up on WhatsApp after the visit"], ["ملف نمو وتطعيمات لكل طفل", "A growth and vaccine file for every child"]]),

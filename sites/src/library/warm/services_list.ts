@@ -13,13 +13,13 @@ export const servicesList: Design = {
   tags: ["خدمات", "أسعار", "قائمة", "تقسيط", "services", "prices", "list"],
   vertical: null,
   section: sec({ anchor: "prices", menu: T("الأسعار", "Prices") }, d({ pad: "normal" }), [
-    stackHead(["الأسعار", "Prices"], ["أسعار {accent:واضحة} من الأول.", "{accent:Clear} prices from the start."]),
+    stackHead(["الأسعار", "Prices"], ["أسعار واضحة | من {accent:الأول}.", "Clear prices | from the {accent:start}."]),
     row("7-5", [
       col([el("services", { variant: "list_ruled", installments: T("تقسيط متاح", "Instalments available") })]),
       col([
-        pic("IZSiqU7CwEA", { ar: "4:5", mask: "blob", phoneAr: "4:3", plate: "rings" }),
-        p("السعر المكتوب هو بداية الخدمة. بعد الكشف بنقولك السعر النهائي، وتقدر تقسّط العلاجات الطويلة.",
-          "The price shown is where a service starts. After the check-up we tell you the final price, and longer treatments can be paid in instalments."),
+        pic("IZSiqU7CwEA", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" }),
+        p("السعر المكتوب هو بداية الخدمة. بعد الكشف بنقولك السعر النهائي قبل أي خطوة.",
+          "The price shown is where a service starts. After the check-up we tell you the final price, before any step."),
         el("button", { label: T("اسأل عن سعر", "Ask about a price"), link: "@whatsapp", variant: "outline", size: "md", fallback: true }),
       ], d({ gap: 5 }, undefined, undefined, { cls: ["sticky-intro"] })),
     ], d({ gap: 11, mt: 8 }, undefined, { gap: 7, mt: 6 })),

@@ -14,8 +14,8 @@ import { cta } from "./cta.ts";
 export const physio = siteTemplate({
   key: "warm_physio", position: 16, vertical: "physio",
   name: ["دافي — علاج طبيعي", "Warm — physiotherapy"],
-  description: ["لمراكز العلاج الطبيعي: جملة واحدة وصورة الأجهزة، البرنامج من التقييم لآخر جلسة، أسعار الجلسات بالتقسيط، الأخصائي، كلام المرضى.",
-    "For physiotherapy centres: one statement and the equipment, the programme from assessment to last session, session prices in instalments, the specialist, patients' words."],
+  description: ["لمراكز العلاج الطبيعي: جملة واحدة وصورة جلسة، البرنامج من التقييم لآخر جلسة، أسعار الجلسات، الأخصائي.",
+    "For physiotherapy centres: one statement and a session photo, the programme from assessment to last session, session prices, the specialist."],
   home: [heroPhysio, phyProgramme, servicesList, doctorsSpotlight, phyReviews, statsTrust, bookingSec(undefined, "sunken"), phyFaq, contact, cta],
   pages: [],
   footer: ["مركز علاج طبيعي بمواعيد مسبقة، خطة مكتوبة، وتمارين للبيت.", "A physiotherapy centre by appointment, a written plan and home exercises."],

@@ -12,7 +12,7 @@ export const cta: Design = {
   tags: ["حجز", "دعوة", "واتساب", "cta", "booking", "whatsapp"],
   vertical: null,
   section: sec({ anchor: "cta", surface: "dark" }, d({ pad: "airy", align: "center" }), [row("1", [col([
-    h("h2", "مستنيينكم {accent:على راحتكم}.", "We look forward to seeing you, {accent:at your pace}.", d({ maxw: 760 })),
+    h("h2", "مستنيينكم | {accent:على راحتكم}.", "We look forward to seeing you, | {accent:at your pace}.", d({ maxw: 760 })),
     p("احجزوا أونلاين أو ابعتوا على واتساب، وإحنا نأكد الميعاد معاكم.", "Book online or message us on WhatsApp, and we confirm with you.", d({ maxw: 560 })),
     ctas("احجز زيارة", "Book a visit"),
   ], d({ gap: 6, align: "center", maxw: 880 }))])]),

@@ -12,17 +12,9 @@ export const doctorsSpotlight: Design = {
   tags: ["طبيب", "دكتور", "أطفال", "عائلي", "doctor", "spotlight", "family"],
   vertical: null,
   section: sec({ anchor: "doctor", menu: T("الدكتور", "The doctor"), surface: "sunken" }, d({ pad: "normal" }), [
-    stackHead(["هتقابل مين", "Who you will meet"], ["دكتور {accent:بيسمع} قبل ما يكتب.", "A doctor who {accent:listens} before writing."]),
+    stackHead(["هتقابل مين", "Who you will meet"], ["دكتور بيسمع | قبل ما {accent:يكتب}.", "A doctor who listens | before {accent:writing}."]),
     row("1", [col([el("doctors", {
       variant: "spotlight",
-      quote: T("أهم حاجة إن الطفل يخرج من الكشف مش خايف يرجع، والأهل يخرجوا فاهمين كل كلمة اتقالت.",
-        "What matters most is that the child leaves unafraid to come back, and the parents leave understanding every word."),
-      creds: [
-        { text: T("عضو نقابة أطباء مصر", "Member of the Egyptian Medical Syndicate") },
-        { text: T("وقت كافي لكل كشف", "Enough time for every visit") },
-        { text: T("شرح مكتوب للعلاج والجرعات", "Treatment and doses explained in writing") },
-        { text: T("رد على أسئلتك على واتساب", "Answers your questions on WhatsApp") },
-      ],
       button: true,
     })])], d({ mt: 8 }, undefined, { mt: 6 })),
   ]),

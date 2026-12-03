@@ -16,13 +16,6 @@ export const doctorsSpotlight: Design = {
     splitHead(["الطبيب", "The doctor"], ["اعرف {accent:مين} هيعالجك.", "Know {accent:who} treats you."], ["المؤهلات والخبرة مكتوبة، ومن حقك تسأل عن أي حاجة.", "Credentials and experience in writing; ask about anything."]),
     row("1", [col([el("doctors", {
       variant: "spotlight",
-      quote: T("بشرحلك الخطة والسعر بالتفصيل، وأنت اللي بتقرر.", "I explain the plan and the price in detail; you decide."),
-      creds: [
-        { text: T("اكتب شهادتك (مثلًا: ماجستير جامعة القاهرة)", "Your degree (e.g. MSc, Cairo University)") },
-        { text: T("اكتب الزمالة أو العضوية", "Your fellowship or membership") },
-        { text: T("سنين الخبرة", "Years of practice") },
-        { text: T("الفروع اللي بتكشف فيها", "The branches you see patients in") },
-      ],
       button: true,
     })])]),
   ]),

@@ -3,7 +3,7 @@
 // booking → FAQ → branches → the one centred CTA band → cream footer), plus About, Services, Doctors, Contact and the
 // privacy page. Works with no photo at all (rings plates, mono portraits).
 import { bookingSec } from "../template.ts";
-import { check, col, d, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { check, col, d, eyebrow, h, needs, p, row, sec, T } from "../dsl.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
 import { services } from "./services.ts";
@@ -23,7 +23,7 @@ export const faqRuled = { ...faq.section, style: d({ pad: "normal", rule: "top" 
 
 export const story = sec({ anchor: "story" }, d({ pad: "normal" }), [
   row("5-7", [
-    col([eyebrow("حكايتنا", "Our story"), h("h2", "عيادة {accent:تعرف} العيلة كلها.", "A clinic that {accent:knows} the whole family.")], d({ gap: 4 })),
+    col([eyebrow("حكايتنا", "Our story"), h("h2", "عيادة تعرف | العيلة {accent:كلها}.", "A clinic that knows | the whole {accent:family}.")], d({ gap: 4 })),
     col([
       p("فتحنا {clinic} علشان يبقى للعيلة دكتور واحد بيعرف تاريخها: الأطفال وهم بيكبروا، والكبار في متابعتهم. مش رقم في طابور.",
         "We opened {clinic} so a family has one doctor who knows its history: children as they grow, grown-ups in their follow-ups. Not a number in a queue."),
@@ -37,24 +37,24 @@ export const story = sec({ anchor: "story" }, d({ pad: "normal" }), [
 export const home = siteTemplate({
   key: "warm_home", position: 3,
   name: ["دافي — عائلي", "Warm — family"],
-  description: ["موقع عيادة عائلية كامل: هيرو دافي بصورة ناعمة، خدمات بكروت، أول زيارة خطوة بخطوة، كلام الأهالي، الأطباء، باقة بالتقسيط، الفروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
-    "A complete family-clinic site: a warm hero with a soft photo, service tiles, the first visit step by step, parents' words, doctors, a package with instalments, branches — plus About, Services, Doctors and Contact."],
+  description: ["موقع عيادة عائلية كامل: هيرو دافي بصورة رعاية، لوحة أسعار، أول زيارة خطوة بخطوة، كلام المرضى، الأطباء، باقة، الفروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
+    "A complete family-clinic site: a warm hero with a photo of care, a price board, the first visit step by step, patients' words, doctors, a package, branches — plus About, Services, Doctors and Contact."],
   home: [hero, services, firstVisit, testimonials, doctors, offer, statsTrust, bookingSec(undefined, "sunken"), faqRuled, contact, cta],
   pages: [
     { slug: "services", title: ["الخدمات", "Services"], sections: [
-      pageHead(["الخدمات", "Services"], ["كل اللي {accent:العيلة} محتاجاه.", "Everything {accent:the family} needs."],
-        ["كشوفات الأطفال والكبار، المتابعة، والتطعيمات — بأسعار بداية واضحة.", "Visits for children and grown-ups, follow-ups and vaccines — with clear starting prices."], "DLD5LvnFblU"),
+      pageHead(["الخدمات", "Services"], ["كل اللي العيلة | {accent:محتاجاه}.", "Everything the family | {accent:needs}."],
+        ["كشوفات الكبار والصغيرين والمتابعة — بأسعار بداية واضحة.", "Visits for grown-ups and children, and follow-ups — with clear starting prices."], "E0xu1n9yiPk"),
       servicesList, offer, faqRuled, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
-      pageHead(["الأطباء", "Doctors"], ["ناس {accent:بتحب} شغلها.", "People who {accent:love} their work."],
+      pageHead(["الأطباء", "Doctors"], ["ناس بتحب | {accent:شغلها}.", "People who love | their {accent:work}."],
         ["اتعرّف على اللي هيكشف عليكم قبل ما تيجوا.", "Meet the people who will see you before you come."]),
-      doctorsSpotlight, doctors, bookingSec(undefined, "default"), cta] },
+      doctorsSpotlight, { ...doctors, section: needs(doctors.section, "doctors2") }, bookingSec(undefined, "default"), cta] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
-      pageHead(["من نحن", "About us"], ["دكتور العيلة، {accent:قريب} منكم.", "The family doctor, {accent:close} to you."],
-        ["{clinic} في {branch}: عيادة عائلية بمواعيد مسبقة ووقت كافي لكل زيارة.", "{clinic} in {branch}: a family clinic by appointment, with time for every visit."], "bTMTggEt5s4"),
+      pageHead(["من نحن", "About us"], ["دكتور العيلة، | {accent:قريب منكم}.", "The family doctor, | {accent:close to you}."],
+        ["{clinic} في {branch}: عيادة عائلية بمواعيد مسبقة ووقت كافي لكل زيارة.", "{clinic} in {branch}: a family clinic by appointment, with time for every visit."], "aOnJSN230sA"),
       story, doctorsSpotlight, statsTrust, testimonials, cta] },
     { slug: "contact", title: ["الفروع والتواصل", "Branches & contact"], sections: [
-      pageHead(["تواصلوا معانا", "Contact us"], ["ابعتوا، اتصلوا، {accent:أو تعالوا}.", "Message, call, {accent:or drop by}."],
+      pageHead(["تواصلوا معانا", "Contact us"], ["ابعتوا، اتصلوا، | {accent:أو تعالوا}.", "Message, call, | {accent:or drop by}."],
         ["واتساب أسرع طريقة، والحجز أونلاين مفتوح طول الوقت.", "WhatsApp is fastest; online booking is always open."], null),
       contact, bookingSec(undefined, "default"), faqRuled] },
   ],

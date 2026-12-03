@@ -19,8 +19,6 @@ export const doctorsLetter: Design = {
     ], d({ gap: 4, maxw: 760 }))]),
     row("1", [col([el("doctors", {
       variant: "spotlight", button: true,
-      quote: T("بحب أشرح الخطة كاملة قبل ما نبدأ: إيه اللي هنعمله، ليه، وهيتكلف كام. لما تبقى فاهم كل خطوة، بتبقى مرتاح في كل جلسة.",
-        "I like to explain the whole plan before we start: what we will do, why, and what it costs. When you understand every step, every session feels easier."),
     })])]),
   ]),
 };

@@ -14,12 +14,12 @@ export const contact: Design = {
   vertical: null,
   section: sec({ anchor: "branches", menu: T("الفروع", "Branches"), surface: "sunken" }, d({ pad: "normal" }), [
     row("5-7", [
-      col([pic("BiFMiJR1o2E", { ar: "4:3", mask: "round", phoneAr: "16:9", plate: "rings" })]),
+      col([pic("aOnJSN230sA", { ar: "4:3", mask: "round", phoneAr: "16:9", plate: "rings" })]),
       col([
         eyebrow("الفروع والمواعيد", "Branches and hours"),
-        h("h2", "قريبين منكم، {accent:وبنستناكم}.", "Close to you, {accent:and expecting you}."),
-        p("كل فرع بمواعيده وتليفونه. لو جايين بعربية الأطفال، قولولنا وإحنا نساعدكم في الدخول.",
-          "Every branch with its hours and phone. Coming with a pram? Tell us and we help you in."),
+        h("h2", "قريبين منكم، | {accent:وبنستناكم}.", "Close to you, | {accent:and expecting you}."),
+        p("كل فرع بمواعيده وتليفونه. لو محتاجين مساعدة في الدخول أو الركنة، قولولنا قبلها.",
+          "Every branch with its hours and phone. Need help getting in or parking? Tell us beforehand."),
         el("button", { label: T("كلّمونا", "Call us"), link: "@call", variant: "outline", size: "md", fallback: true }),
       ], d({ gap: 5, valign: "center" })),
     ], d({ gap: 10, valign: "center" }, undefined, { gap: 6 })),
