@@ -2,7 +2,7 @@
 // two-weight statement head (its own H1, a thin line rule under it, no picture), then library designs of the theme in a
 // rhythm that never repeats a composition, and one centred section at most (the closing statement).
 import type { Item } from "../dsl.ts";
-import { col, d, eyebrow, h, lead, row, sec } from "../dsl.ts";
+import { col, d, eyebrow, h, lead, needs, row, sec } from "../dsl.ts";
 import { sitePage } from "./kit.ts";
 import { services } from "./services.ts";
 import { servicesLedger } from "./services_ledger.ts";
@@ -25,11 +25,11 @@ const pageHead = (anchor: string, eb: [string, string], title: [string, string],
 
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who treats you, and why you can trust us."], [
   pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة بمواعيد، | **مش {accent:بطابور}.**", "By appointment, | **never a {accent:queue}.**"],
-    ["عدد محدود من المرضى في اليوم، وكل حالة بتاخد تصميمها ووقتها قبل أي خطوة.", "A limited number of patients a day; every case gets its design and its time before any step."]),
+    ["كل حالة بتاخد وقتها وخطتها المكتوبة قبل أي خطوة.", "Every case gets its time and a written plan before any step."]),
   doctors, contentLight, trustProof, trustVoices, ctaStatement,
 ]);
 
-export const servicesPage = sitePage("services", ["العلاجات والأسعار", "Treatments and prices"], ["أسعار البداية والتقسيط لكل علاج.", "Starting prices and instalments for every treatment."], [
+export const servicesPage = sitePage("services", ["العلاجات والأسعار", "Treatments and prices"], ["أسعار البداية لكل علاج، والنهائي مكتوب بعد الكشف.", "Starting prices for every treatment; the final one in writing after the exam."], [
   pageHead("services-top", ["العلاجات والأسعار", "Treatments and prices"], ["كل علاج | **بسعره {accent:المكتوب}.**", "Every treatment | **with its {accent:written} price.**"],
     ["سعر البداية هنا، والسعر النهائي بيتحدد بعد الكشف وبتعرفه مكتوب قبل أي خطوة.", "Starting prices here; the final price is set after the exam, in writing, before any step."]),
   servicesLedger, offerBand, trustSlider, faqSplit, ctaStatement,
@@ -38,7 +38,7 @@ export const servicesPage = sitePage("services", ["العلاجات والأسع
 export const doctorsPage = sitePage("doctors", ["الأطباء", "Doctors"], ["الأطباء بأسمائهم وتخصصاتهم.", "Our doctors by name and speciality."], [
   pageHead("doctors-top", ["الفريق الطبي", "The medical team"], ["إيد ثابتة | **وعين {accent:فنان}.**", "A steady hand | **and an {accent:artist's} eye.**"],
     ["كل دكتور بتخصصه وشهادته. اختار اللي يناسب حالتك، أو اسألنا ونرشحلك.", "Each doctor with their speciality and degree. Choose, or ask us to suggest one."]),
-  doctorsCarousel, trustSlider, trustVoices, ctaStatement,
+  doctors, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, trustSlider, trustVoices, ctaStatement,
 ]);
 
 export const contactPage = sitePage("contact", ["تواصل معنا", "Contact"], ["الفروع والمواعيد والاتجاهات وواتساب كل فرع.", "Branches, hours, directions and each branch's WhatsApp."], [

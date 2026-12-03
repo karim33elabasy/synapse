@@ -12,8 +12,8 @@ export const services: Design = {
   tags: ["علاجات", "خدمات", "فخم", "treatments", "services", "luxury"],
   vertical: null,
   section: sec({ anchor: "treatments", menu: T("العلاجات", "Treatments") }, d({ pad: "normal" }), [
-    splitHead(["العلاجات", "Treatments"], ["تلات علاجات، | **نتيجة واحدة {accent:طبيعية}.**", "Three treatments, | **one {accent:natural} result.**"],
-      ["كل علاج بيبدأ بجلسة تصميم — بتشوف شكل ابتسامتك النهائي على الشاشة وتوافق عليه قبل أي خطوة.", "Every treatment starts with a design session: you see your final smile on screen and approve it first."]),
+    splitHead(["العلاجات", "Treatments"], ["علاجات مختارة، | **ونتيجة {accent:طبيعية}.**", "Chosen treatments, | **a {accent:natural} result.**"],
+      ["كل علاج بيبدأ باستشارة: بتعرف الخطة والمدة والسعر وتوافق عليهم قبل أي خطوة.", "Every treatment starts with a consultation: you know the plan, the time and the price and approve them first."]),
     row("1", [col([el("services", { variant: "photo_cards" })])]),
   ]),
 };

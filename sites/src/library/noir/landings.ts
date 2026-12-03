@@ -30,9 +30,9 @@ export const LANDINGS = [
   landing({
     key: "p_noir_hollywood", slug: "hollywood",
     name: ["هبوط — ابتسامة هوليوود (نوار)", "Landing — Hollywood smile (Noir)"],
-    description: ["إعلان فيسبوك/إنستجرام: السعر والتقسيط فوق، ابعت صورة ابتسامتك على واتساب، قبل وبعد، الدكتور، الأسئلة والفروع.",
+    description: ["إعلان فيسبوك/إنستجرام: الباقة (لما تأكد سعرها) فوق، ابعت صورة ابتسامتك على واتساب، قبل وبعد، الدكتور، الأسئلة والفروع.",
       "Meta ad: price and instalments above the fold, send a smile photo on WhatsApp, before / after, the doctor, FAQ and branches."],
-    title: ["ابتسامة هوليوود", "Hollywood smile"], seo: ["فينير إيماكس بالتقسيط — ابعت صورة ابتسامتك على واتساب.", "E.max veneers in instalments — send a photo of your smile on WhatsApp."],
+    title: ["ابتسامة هوليوود", "Hollywood smile"], seo: ["فينير إيماكس بخطة وسعر مكتوبين — ابعت صورة ابتسامتك على واتساب.", "E.max veneers with a written plan and price — send a photo of your smile on WhatsApp."],
     sections: [heroOffer, trustSlider, doctors, trustProof, trustVoices, faqSplit, contactNight,
       lastCall("مواعيد الاستشارة الشهر ده | **{accent:محدودة}.**", "Consultation slots this month | **are {accent:limited}.**",
         ["بنحجز عدد محدود من حالات التصميم كل أسبوع، وبنأكد ميعادك برسالة.", "We take a limited number of design cases each week and confirm your visit by message."])],
@@ -40,9 +40,9 @@ export const LANDINGS = [
   landing({
     key: "p_noir_laser", slug: "laser",
     name: ["هبوط — باقة ليزر (نوار)", "Landing — laser package (Noir)"],
-    description: ["إعلان جوجل/ميتا: الباقة والسعر والتقسيط ونموذج قصير فوق، الأسعار، الثقة، الأسئلة والفروع.",
+    description: ["إعلان جوجل/ميتا: الباقة ونموذج قصير فوق، الأسعار، الثقة، الأسئلة والفروع.",
       "Google/Meta ad: the package, price, instalments and a short form above the fold, prices, trust, FAQ and branches."],
-    title: ["باقة الليزر", "Laser package"], seo: ["6 جلسات إزالة شعر بالليزر بسعر مكتوب وتقسيط — اعرف سعر منطقتك.", "Six laser hair removal sessions, a written price and instalments — get your price."],
+    title: ["باقة الليزر", "Laser package"], seo: ["جلسات إزالة شعر بالليزر بسعر مكتوب — اعرف سعر منطقتك.", "Laser hair removal sessions with a written price — get your price."],
     sections: [heroPackage, contentLight, servicesLedger, trustProof, faqSplit, contactNight,
       lastCall("سعر الباقة ده | **لحد آخر {accent:الشهر}.**", "This package price | **runs to the end of the {accent:month}.**",
         ["ابعت المنطقة اللي عايزها على واتساب، ونرد بالسعر والمواعيد المتاحة.", "Send the area you want on WhatsApp; we reply with the price and open times."], true)],

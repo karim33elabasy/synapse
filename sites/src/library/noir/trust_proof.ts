@@ -4,6 +4,7 @@
 import type { Design } from "../types.ts";
 import { col, d, el, row, sec, splitHead, statBand, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
+import { vt } from "../clinical/_vert.ts";
 
 export const trustProof: Design = {
   key: "noir_trust_proof",
@@ -15,18 +16,18 @@ export const trustProof: Design = {
   vertical: null,
   section: sec({ anchor: "trust", menu: T("ليه إحنا", "Why us") }, d({ pad: "normal" }), [
     splitHead(["ليه إحنا", "Why us"], ["الفخامة | **في {accent:الدقة}.**", "Luxury | **is {accent:precision}.**"],
-      ["مفيش أرقام مش حقيقية هنا: دي العيادة زي ما هي، وطريقة شغلنا مع كل مريض.", "No invented numbers here: the clinic as it is, and how we work with every patient."]),
+      ["العيادة زي ما هي، وطريقة شغلنا مع كل مريض.", "The clinic as it is, and how we work with every patient."]),
     row("1", [col([statBand(["doctors", "services", "specialties", "branches"])])]),
     row("7-5", [
       col([pic("4pWMzaiw4ek", { ar: "16:10", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:3", cls: ["grain"] })]),
       col([
         el("list", { icon: "seal-check", items: [
           { text: T("أدوات معقّمة لكل مريض، ومستهلكات بتتفتح قدامك", "Sterilised instruments for every patient; disposables opened in front of you") },
-          { text: T("تصميم رقمي للابتسامة توافق عليه قبل أي تحضير", "A digital smile design you approve before any preparation") },
+          { text: vt("خطة مكتوبة توافق عليها قبل أي خطوة", "A written plan you approve before any step", { dental: ["تصميم رقمي للابتسامة توافق عليه قبل أي تحضير", "A digital smile design you approve before any preparation"] }) },
           { text: T("خطة وتكلفة مكتوبين، والسعر اللي اتفقنا عليه ثابت", "A written plan and cost; the agreed price holds") },
-          { text: T("متابعة بعد التركيب، وزيارة مراجعة بعد أسبوعين", "Follow-up after fitting and a check two weeks later") },
+          { text: T("متابعة بعد العلاج على واتساب", "Follow-up after treatment on WhatsApp") },
         ] }, { cls: ["hairline-list"] }),
-        el("insurance", { variant: "marquee", items: [] }),
+        el("insurance", { variant: "marquee", source: "insurers", items: [] }),
       ], d({ gap: 6, valign: "center" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]),

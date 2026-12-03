@@ -4,6 +4,7 @@
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
+import { vphoto } from "../clinical/_vert.ts";
 
 export const servicesLedger: Design = {
   key: "noir_services_ledger",
@@ -11,18 +12,18 @@ export const servicesLedger: Design = {
   category: "services",
   pattern: "list_ruled",
   name: T("العلاجات في قائمة أسعار", "Treatments as a price ledger"),
-  tags: ["علاجات", "أسعار", "قائمة", "تقسيط", "treatments", "prices", "ledger", "list"],
+  tags: ["علاجات", "أسعار", "قائمة", "treatments", "prices", "ledger", "list"],
   vertical: null,
   section: sec({ anchor: "prices", menu: T("الأسعار", "Prices") }, d({ pad: "normal" }), [
     row("4-8", [
       col([
         eyebrow("الأسعار", "Prices"),
-        h("h2", "السعر | **قبل {accent:الكرسي}.**", "The price | **before the {accent:chair}.**"),
-        p("أسعار البداية معلنة لكل علاج، والنهائي بتعرفه مكتوب بعد الكشف. التقسيط متاح على أغلب العلاجات.",
-          "Starting prices for every treatment; the final one in writing after the exam. Instalments on most treatments."),
-        pic("0H-wN7m9y0k", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", phoneAr: "16:9", cls: ["grain"] }),
+        h("h2", "السعر | **قبل {accent:الخطوة}.**", "The price | **before the {accent:step}.**"),
+        p("أسعار البداية معلنة لكل علاج، والنهائي بتعرفه مكتوب بعد الكشف.",
+          "Starting prices for every treatment; the final one in writing after the exam."),
+        vphoto(pic("4pWMzaiw4ek", { ar: "4:5", mask: "round", treat: "mono", plate: "grain", phoneAr: "16:9", cls: ["grain"] }), { dental: "0H-wN7m9y0k" }),
       ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
-      col([el("services", { variant: "list_ruled", limit: 8, installments: T("تقسيط", "Instalments") })]),
+      col([el("services", { variant: "list_ruled", limit: 8 })]),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),
 };

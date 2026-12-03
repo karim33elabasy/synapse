@@ -2,8 +2,9 @@
 // the title, the example price in Instrument Serif against the usual one, the instalments line and
 // «احجز العرض» on WhatsApp — under a stacked head. Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, payments, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, payments, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
+import { byV, stockProps, vh } from "../clinical/_vert.ts";
 
 const stock = (pic("Ecky4VA_iss") as { props: Record<string, unknown> }).props.stock;
 
@@ -13,21 +14,26 @@ export const offerBand: Design = {
   category: "offer",
   pattern: "band",
   name: T("عرض بشريط غامق وصورة", "Offer on the dark band"),
-  tags: ["عرض", "سعر", "تقسيط", "خصم", "تبييض", "offer", "price", "instalments", "whitening"],
+  tags: ["عرض", "سعر", "خصم", "باقة", "offer", "price", "package"],
   vertical: null,
   section: sec({ anchor: "offer", menu: T("العرض", "Offer") }, d({ pad: "normal" }), [
     row("1", [col([
-      eyebrow("عرض الشهر", "This month"),
-      h("h2", "تبييض بالليزر | **في {accent:جلسة} واحدة.**", "Laser whitening | **in {accent:one} visit.**"),
+      eyebrow("باقة", "Package"),
+      vh("h2", ["استشارة وخطة | **في {accent:زيارة} واحدة.**", "A consultation and a plan | **in {accent:one} visit.**"], {
+        dental: ["تبييض بالليزر | **في {accent:جلسة} واحدة.**", "Laser whitening | **in {accent:one} visit.**"],
+        derma: ["نضارة البشرة | **في {accent:جلسة} واحدة.**", "Radiant skin | **in {accent:one} session.**"],
+      }),
     ], d({ gap: 4, maxw: 820 }))]),
-    row("1", [col([el("offer", {
+    row("1", [col([byV(el("offer", {
       variant: "band",
-      title: T("تنظيف + تبييض بالليزر", "Scaling + laser whitening"),
-      body: T("كشف قبل الجلسة يتأكد إن سنانك ولثتك مناسبين، وبعدها تنظيف وتلميع وجلسة تبييض حوالي ساعة.", "An exam first to make sure your teeth and gums suit it, then scaling, polishing and a whitening session of about an hour."),
-      price: 2800, old_price: 3500,
-      installments: T("أو 470 ج.م شهريًا على 6 شهور", "or EGP 470 a month over 6 months"),
-      note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices shown are an example; the final price is set after the exam."),
-      stock, alt: T("أدوات أسنان في إضاءة خافتة", "Dental handpieces in low light"), plate: "grain",
-    }), payments()], d({ gap: 5 }))]),
+      title: T("استشارة + خطة علاج مكتوبة", "Consultation + a written plan"),
+      body: T("استشارة كاملة مع الطبيب، وخطة مكتوبة بعدد الجلسات والتكلفة.", "A full consultation with the doctor and a written plan with sessions and cost."),
+      price: 900, old_price: 1200,
+      note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up."),
+      ...stockProps("4pWMzaiw4ek"), plate: "grain",
+    }), {
+      dental: { title: T("تنظيف + تبييض بالليزر", "Scaling + laser whitening"), body: T("كشف قبل الجلسة يتأكد إن سنانك ولثتك مناسبين، وبعدها تنظيف وتلميع وجلسة تبييض حوالي ساعة.", "An exam first to make sure your teeth and gums suit it, then scaling, polishing and a whitening session of about an hour."), price: 2800, old_price: 3500, stock, alt: T("أدوات أسنان في إضاءة خافتة", "Dental handpieces in low light") },
+      derma: { title: T("تنظيف عميق + جلسة نضارة", "Deep cleansing + a radiance session"), body: T("كشف بشرة قبل الجلسة، تنظيف عميق، وجلسة نضارة مناسبة لنوع بشرتك.", "A skin check first, a deep cleanse and a radiance session suited to your skin."), price: 1800, old_price: 2400, ...stockProps("CoISJ7mQmp0") },
+    }), payments([])], d({ gap: 5 }))]),
   ]),
 };

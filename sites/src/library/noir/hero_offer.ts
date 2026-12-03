@@ -12,12 +12,12 @@ export const heroOffer: Design = {
   category: "hero",
   pattern: "hero_offer",
   name: T("هيرو عرض ابتسامة هوليوود", "Hollywood smile offer hero"),
-  tags: ["هيرو", "عرض", "هوليوود", "فينير", "تقسيط", "إعلان", "hero", "offer", "hollywood smile", "veneers", "instalments", "landing"],
+  tags: ["هيرو", "عرض", "هوليوود", "فينير", "إعلان", "hero", "offer", "hollywood smile", "veneers", "landing"],
   vertical: "dental",
   section: sec({ anchor: "special" }, d({ pad: "airy" }, undefined, { pt: 11, pb: 9 }), [
     row("1", [col([
       el("eyebrow", { tag: T("عرض الشهر", "This month"), text: T("فينير إيماكس + تصميم ابتسامة رقمي", "E.max veneers + digital smile design") }),
-      h("h1", "ابتسامة هوليوود | **بالتقسيط {accent:المريح}.**", "A Hollywood smile | **in easy {accent:instalments}.**"),
+      h("h1", "ابتسامة هوليوود | **بخطة {accent:واضحة}.**", "A Hollywood smile | **with a {accent:clear} plan.**"),
     ], d({ gap: 5 }, undefined, undefined, { anim: "fade-up" }))]),
     row("7-5", [
       col([
@@ -30,9 +30,8 @@ export const heroOffer: Design = {
         title: T("فينير إيماكس — 10 أسنان", "E.max veneers — 10 teeth"),
         body: T("تصميم ابتسامة رقمي، تجربة مؤقتة قبل التركيب، وزيارة متابعة.", "Digital smile design, a temporary try-in before fitting, and a follow-up visit."),
         price: 32000, old_price: 40000, sticker: T("-20%", "-20%"),
-        installments: T("أو 2,700 ج.م شهريًا على 12 شهر", "or EGP 2,700 a month over 12 months"),
         note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices shown are an example; the final price is set after the exam."),
-      }), payments()], d({ valign: "center", gap: 5 })),
+      }), payments([])], d({ valign: "center", gap: 5 })),
     ], d({ gap: 11, mt: 8 }, undefined, { gap: 7, mt: 6 })),
   ]),
 };

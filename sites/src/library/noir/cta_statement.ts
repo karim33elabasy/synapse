@@ -2,6 +2,7 @@
 // bold two-weight line with one champagne word, the CTA pair («ابعت صورة ابتسامتك» on WhatsApp) and a caps line.
 import type { Design } from "../types.ts";
 import { col, ctas, d, eyebrow, h, row, sec, T } from "../dsl.ts";
+import { byV, vh } from "../clinical/_vert.ts";
 
 export const ctaStatement: Design = {
   key: "noir_cta_statement",
@@ -13,7 +14,7 @@ export const ctaStatement: Design = {
   vertical: null,
   section: sec({ anchor: "next", surface: "sunken" }, d({ pad: "airy", align: "center" }), [row("1", [col([
     eyebrow("استشارة بالحجز", "By appointment"),
-    h("h2", "ابتسامتك الجاية | **تبدأ {accent:بصورة}.**", "Your next smile | **starts with a {accent:photo}.**"),
-    ctas("احجز استشارة", "Book a consultation", ["ابعت صورة ابتسامتك", "Send a photo of your smile"]),
+    vh("h2", ["الخطوة الجاية | **تبدأ {accent:باستشارة}.**", "The next step | **starts with a {accent:consultation}.**"], { dental: ["ابتسامتك الجاية | **تبدأ {accent:بصورة}.**", "Your next smile | **starts with a {accent:photo}.**"] }),
+    byV(ctas("احجز استشارة", "Book a consultation", ["اسأل على واتساب", "Ask on WhatsApp"]), { dental: { items: (ctas("احجز استشارة", "Book a consultation", ["ابعت صورة ابتسامتك", "Send a photo of your smile"]).props as { items: unknown }).items } }),
   ], d({ gap: 6, align: "center", maxw: 960 }))])]),
 };

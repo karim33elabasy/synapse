@@ -10,7 +10,7 @@ export const heroPackage: Design = {
   category: "hero",
   pattern: "hero_booking",
   name: T("هيرو باقة مع نموذج قصير", "Package hero with a short form"),
-  tags: ["هيرو", "باقة", "ليزر", "نموذج", "تقسيط", "hero", "package", "laser", "form", "instalments"],
+  tags: ["هيرو", "باقة", "ليزر", "نموذج", "hero", "package", "laser", "form"],
   vertical: "derma",
   section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 11 }), [
     row("7-5", [
@@ -23,10 +23,9 @@ export const heroPackage: Design = {
           title: T("6 جلسات — الرجلين كاملة", "6 sessions — full legs"),
           body: T("كشف وتجربة صغيرة مجانًا قبل أول جلسة، وجلسة كل 4–6 أسابيع.", "A free exam and patch test before the first session; one session every 4–6 weeks."),
           price: 9000, old_price: 12000, sticker: T("-25%", "-25%"),
-          installments: T("أو 1,500 ج.م شهريًا على 6 شهور", "or EGP 1,500 a month over 6 months"),
           note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices here are an example; the final price is set after the exam."),
         }),
-        payments(),
+        payments([]),
         proof(["doctors", "branches"]),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([el("form", {

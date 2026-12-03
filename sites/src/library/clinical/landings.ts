@@ -99,7 +99,7 @@ export const imSteps = sec({ anchor: "visit", surface: "sunken" }, d({ pad: "nor
 const imFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن التكلفة", "About the cost"), items: [
   qa(["الكشف بكام؟", "How much is the visit?"], ["سعر الكشف مكتوب في قائمة الأسعار فوق. الاستشارة خلال أسبوعين بنفس الحالة مجانًا.", "The visit price is in the list above. A follow-up within two weeks for the same complaint is free."]),
   qa(["التحاليل بتتحسب لوحدها؟", "Are tests extra?"], ["أيوه، والدكتور بيقولك تمن كل تحليل قبل ما تعمله. مش هتعمل حاجة مش محتاجها.", "Yes, and the doctor tells you each test's price first. You won't do anything you don't need."]),
-  qa(["بتقبلوا التأمين؟", "Do you accept insurance?"], ["بنتعامل مع جهات تأمين ونقابات. ابعتلنا اسم جهتك على واتساب ونرد عليك.", "We work with several insurers and syndicates. Send us yours on WhatsApp."]),
+  qa(["بتقبلوا التأمين؟", "Do you accept insurance?"], ["ابعتلنا اسم جهة التأمين على واتساب ونرد عليك بالتغطية.", "Send us your insurer on WhatsApp and we confirm the cover."]),
   qa(["أقدر أكشف أونلاين؟", "Can I consult online?"], ["المتابعة ممكن تبقى أونلاين، لكن أول كشف لازم يبقى في العيادة.", "Follow-ups can be online; the first visit is in the clinic."]),
 ] })])])]);
 
