@@ -397,7 +397,14 @@ function offerHero(r: R, n: Node): string | null {
       `${old ? `<s dir="ltr">${escHtml(formatPrice(old, c.data.currency, c))}</s>` : ""}</p>` +
       (title || name ? `<p class="of-svc">${escHtml(title || name)}</p>` : "");
   } else {
-    const cs = show ? c.data.services.find((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name))) : undefined;
+    // The check-up line names a check-up of the page's own kind: one sharing a word with the sold service, else a
+    // general one (no specialty in its name) — never «كشف أطفال» on a physiotherapy page.
+    const visits = show ? c.data.services.filter((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name))) : [];
+    const words = (t: string) => t.toLowerCase().split(/[\s·،,/()-]+/).filter((w) => w.length > 2 && !/^(كشف|استشارة|جلسة|consult|consultation|check-?up|visit|session)$/.test(w));
+    const sold = new Set(svc ? words(dataTxt(c, svc.name)) : []);
+    const cs = visits.find((x) => words(dataTxt(c, x.name)).some((w) => sold.has(w)))
+      ?? visits.find((x) => !/أطفال|طفل|أسنان|سنان|جلد|بشرة|عيون|نسا|عظام|باطن|قلب|علاج طبيعي|child|kid|dental|teeth|skin|derma|eye|gyn|ortho|internal|cardio|physio/i.test(dataTxt(c, x.name)))
+      ?? (visits.length === 1 ? visits[0] : undefined);
     if (cs) money = `<p class="of-ask">${escHtml(ar ? "اعرف السعر في الكشف" : "Get your price at the check-up")}<span aria-hidden="true"> · </span><span>${escHtml(dataTxt(c, cs.name))} <b dir="ltr">${escHtml(formatPrice(cs.price!, c.data.currency, c))}</b></span></p>`;
   }
   const extra = (inst ? `<p class="of-inst">${escHtml(inst)}</p>` : "") + (until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : "");
