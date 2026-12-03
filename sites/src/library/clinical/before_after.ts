@@ -24,12 +24,13 @@ export const beforeAfter: Design = {
       ], d({ gap: 5 })),
       col([
         el("before_after", { variant: "slider", pairs: [] }),
+        h("h3", "إزاي بنعرض الحالات", "How cases are shown"),
         el("list", { icon: "seal-check", items: [
           { text: T("كل حالة معاها نوع العلاج وعدد الجلسات", "Every case shows the treatment and the number of sessions") },
-          { text: T("الصور بتتاخد في العيادة بنفس الكاميرا", "Photos are taken in the clinic with the same camera") },
+          { text: T("الحالات من شغل العيادة نفسها وبتتحدّث كل شهر", "Cases are the clinic's own work, updated monthly") },
           { text: T("تقدر تطلب تشوف حالات شبه حالتك في الكشف", "Ask to see cases like yours at your visit") },
         ] }, cls(["hairline-list"])),
-      ], d({ valign: "center", gap: 6 })),
+      ], d({ valign: "center", gap: 4 })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),
 };

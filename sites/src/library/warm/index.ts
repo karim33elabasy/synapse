@@ -2,6 +2,7 @@
 // (home + inner pages). TEMPLATES and LANDINGS are this theme's extra templates for the integrator to wire into
 // THEME_TEMPLATES / PAGE_TEMPLATES (see NEEDS.md).
 import type { Design } from "../types.ts";
+import { tablet2 } from "./_tab.ts";
 import { hero } from "./hero.ts";
 import { heroPediatric } from "./hero_pediatric.ts";
 import { heroPhysio } from "./hero_physio.ts";
@@ -29,3 +30,5 @@ export const DESIGNS: Design[] = [
   statsTrust, faq, contact, cta, headerBar, footerSunken,
 ];
 export const TEMPLATES = [home, pediatrics, physio];
+
+for (const x of DESIGNS) tablet2(x.section);

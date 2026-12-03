@@ -8,11 +8,12 @@ import type { PageTemplate } from "../index.ts";
 import { col, ctas, d, designPrefix, eyebrow, h, lead, row, sec, T, withIds } from "../dsl.ts";
 import { themeTemplate } from "../template.ts";
 import { pic } from "./_pics.ts";
+import { tablet2 } from "./_tab.ts";
 
 const THEME = "clinical" as const;
 const ids = (xs: (Design | Item)[], prefix: string): Node[] => {
   const counter = { i: 0 };
-  return xs.map((x) => "key" in x ? withIds((x as Design).section, designPrefix((x as Design).theme, (x as Design).key)) : withIds(x as Item, prefix, counter));
+  return xs.map((x) => tablet2("key" in x ? withIds((x as Design).section, designPrefix((x as Design).theme, (x as Design).key)) : withIds(x as Item, prefix, counter)));
 };
 
 /** The head of an inner page: eyebrow, H1 and lead at the start; a photo (or its plate) or the CTA pair at the end. */
@@ -47,6 +48,7 @@ export function siteTemplate(o: { key: string; name: [string, string]; descripti
     slug: pg.slug, kind: "page" as const, title: T(pg.title[0], pg.title[1]),
     draft: { schema: 2, sections: ids(pg.sections, "s" + (i + 1).toString(36)), page: { seo_title: T(pg.title[0], pg.title[1]) } } as PageDraftV2,
   }));
+  for (const s of t.pages[0].draft.sections) tablet2(s);
   t.pages.splice(1, 0, ...inner);
   if (o.vertical !== undefined) t.vertical = o.vertical;
   return t;
