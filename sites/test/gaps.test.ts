@@ -29,10 +29,13 @@ Deno.test("doctor profiles: the starter portrait at its focal point, title, cred
   assert.ok(html.includes("دكتوراه جراحة الفم") && html.includes("بيتكلم: العربية · English"));
   // The photographer is credited at the foot of the page.
   assert.ok(html.includes("Muhammad Hicham"));
-  // No portrait at all: the text doctor card (fix round P1-1), never a stranger's photo nor a row of letter plates.
+  // No portrait at all: the text doctor card (fix round P1-1), never a stranger's photo nor a row of letter plates in
+  // the portrait slot. Fix round 4 (CRITIQUE4 P1-9): the only plate is the small monogram at the card's head.
   for (const variant of ["grid", "row", "carousel", "spotlight"]) {
     const bare = home("clinical", [{ id: "w1", type: "doctors", props: { variant } }], DATA).html;
-    assert.ok(!bare.includes("images.unsplash.com/photo-1645066928295") && !bare.includes('class="plate'), variant);
+    const plates = bare.match(/class="plate[^"]*"/g) ?? [];
+    assert.ok(!bare.includes("images.unsplash.com/photo-1645066928295") && plates.every((x) => x === 'class="plate pl-mono sm"'), variant);
+    assert.ok(!/class="ph"><span class="plate/.test(bare), variant);
     assert.ok(bare.includes(variant === "spotlight" ? "dr-spot no-ph" : 'class="dr-text'), variant);
   }
 });

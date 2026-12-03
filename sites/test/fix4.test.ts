@@ -152,3 +152,12 @@ Deno.test("P1-7: a row that loses its photo column closes up; an hours-only bran
   assert.match(visit, /class="rw l-1 [^"]*rw-n/);
   for (const card of visit.match(/<article class="br-card[\s\S]*?<\/article>/g) ?? []) assert.match(card, /class="line"/, "a full card has an address or phone");
 });
+
+Deno.test("P1-9: a doctor card without a portrait carries the monogram plate; three or more snap on phones", () => {
+  const warm = THEME_TEMPLATES.find((x) => x.theme.pack === "warm")!;
+  const html = mainOf(String(render(site("warm") as never, structuredClone(warm.pages) as never, DATA_FAMILY as never).find((f) => f.path === "index.html")!.body));
+  const cards = html.match(/<article class="dr-tc[\s\S]*?<\/article>/g) ?? [];
+  assert.ok(cards.length >= 3);
+  for (const c of cards) assert.match(c, /class="av"><span class="plate pl-mono sm"/);
+  assert.match(html, /class="dr-text dn-\d snap-m"/);
+});

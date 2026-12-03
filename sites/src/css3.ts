@@ -464,8 +464,8 @@ a.sv-row:hover .go-c,.sv-tile:hover .go-c{background:var(--ink);border-color:var
 @media (min-width:821px) and (max-width:1023.98px){.dr-grid.dn-4,.dr-rows.dn-4{gap:1rem}}
 /* One doctor: one full-width card in its column at every width (a 4/5 portrait no wider than a reading column). */
 .dr-grid.dn-1,.dr-rows.dn-1{grid-template-columns:minmax(0,1fr)}.dr-grid.dn-1>li{max-width:30rem}
-@media (max-width:820px){.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.snap{display:grid;grid-auto-flow:column;grid-auto-columns:80%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;gap:1rem;margin-inline:calc(var(--gut) * -1);padding-inline:var(--gut);scroll-padding-inline:var(--gut);scrollbar-width:none}.dr-grid.snap-m>li,.dr-rows.snap-m>li,.sv-cards.snap-m>li{scroll-snap-align:start}.sv-cards{grid-template-columns:minmax(0,1fr)}}
-@media (min-width:640px) and (max-width:820px){.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.snap{grid-auto-columns:44%}}
+@media (max-width:820px){.dr-text.snap-m,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.snap{display:grid;grid-auto-flow:column;grid-auto-columns:80%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;gap:1rem;margin-inline:calc(var(--gut) * -1);padding-inline:var(--gut);scroll-padding-inline:var(--gut);scrollbar-width:none}.dr-text.snap-m>li,.dr-grid.snap-m>li,.dr-rows.snap-m>li,.sv-cards.snap-m>li{scroll-snap-align:start}.sv-cards{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:640px) and (max-width:820px){.dr-text.snap-m,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.snap{grid-auto-columns:44%}}
 
 /* ---------------------------------------------------------------- booking and forms */
 .fm{position:relative;padding:clamp(1.25rem,3vw,1.75rem);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--el-card);color:var(--ink)}
@@ -869,6 +869,14 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .dr-tc .creds li{display:flex;gap:.5rem;align-items:flex-start}.dr-tc .creds .ic{flex:none;margin-top:.2em;width:1rem;height:1rem;color:var(--muted)}
 .dr-tc .bk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:auto;padding-top:1rem;border-top:1px solid var(--line)}
 .dr-tc .bk:not(:has(.nx)){justify-content:flex-end}
+/* Fix round 4 (CRITIQUE4 P1-9): the monogram plate at a text card's head (flat: no highlight), the quiet no-credentials
+   card, and the spotlight's monogram beside the name. */
+.dr-tc .av,.who-m .av{flex:none;display:block;width:3.25rem;height:3.25rem;border-radius:var(--r-sm);overflow:hidden;border:1px solid var(--line)}
+.dr-tc .av .pl-mono,.who-m .av .pl-mono{background:var(--plate-bg)}
+.dr-tc .av .ltr-big{font-size:1.45rem}
+.who-m{display:flex;align-items:center;gap:1rem}.who-m .av-l{width:4.5rem;height:4.5rem}.who-m .av-l .ltr-big{font-size:2rem}.who-m .who{margin:0}
+.dr-tc .tc-note{margin:0;padding:1rem 0;font-size:var(--fs-small);color:var(--ink-2);line-height:1.6}
+
 .dr-spot.no-ph{display:block;max-width:72rem;container-type:inline-size}
 .dr-spot.no-ph .who{display:grid;gap:.25rem;margin-top:1.5rem}.dr-spot.no-ph .who b{font:600 var(--fs-h3)/1.3 var(--f-head)}.dr-spot.no-ph .who span{color:var(--muted)}
 .dr-spot.no-ph>div>:first-child{margin-top:0}
@@ -989,9 +997,9 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 .menu .sheet .close{cursor:pointer}
 /* Horizontal strips with a mouse: a thin scrollbar under every snap row, and photo credits wrap instead of scrolling. */
 @media (hover:hover) and (pointer:fine){
-.snap,.snap-row,.e-slides .ss,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.chips.days,.chips.times{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.snap,.snap-row,.e-slides .ss,.dr-text.snap-m,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.chips.days,.chips.times{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
 .snap::-webkit-scrollbar,.snap-row::-webkit-scrollbar,.e-slides .ss::-webkit-scrollbar,.snap-m::-webkit-scrollbar,.chips.days::-webkit-scrollbar,.chips.times::-webkit-scrollbar{display:block;height:6px}
-.snap,.snap-row,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m{padding-bottom:.6rem}
+.snap,.snap-row,.dr-text.snap-m,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m{padding-bottom:.6rem}
 }
 .snap:focus-visible,.snap-row:focus-visible,.snap-m:focus-visible,.e-slides .ss:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
 .photo-credits{white-space:normal;overflow:visible;overflow-wrap:anywhere}

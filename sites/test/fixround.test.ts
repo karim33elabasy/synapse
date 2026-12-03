@@ -88,8 +88,8 @@ for (const [label, data] of [["thin derma", DATA_THIN_DERMA], ["full dental", DA
           const t = textOf(sec).trim();
           if (t.length < 50) problems.push(`${k.key}/${pg.slug}: thin section «${t.slice(0, 60)}»`);
         }
-        // No letter plate stands in for a doctor (the text card does).
-        if (/class="[^"]*dr-(?:card|spot)[^"]*"[\s\S]{0,400}class="plate/.test(body) && !data.doctors.some((d) => (d as { photo_url?: string }).photo_url)) problems.push(`${k.key}/${pg.slug}: doctor plate`);
+        // No letter plate stands in for a doctor's portrait (the text card does; its small head monogram is not one).
+        if (/class="[^"]*dr-(?:card|spot)[^"]*"[\s\S]{0,400}class="plate(?! pl-mono sm")/.test(body) && !data.doctors.some((d) => (d as { photo_url?: string }).photo_url)) problems.push(`${k.key}/${pg.slug}: doctor plate`);
       }
     }
     assert.deepEqual(problems.slice(0, 30), [], `${problems.length} problems`);

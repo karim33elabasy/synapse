@@ -8,7 +8,7 @@
 import type { Section } from "./types.ts";
 import type { Node } from "./catalog.ts";
 import type { R } from "./render2.ts";
-import { buttonHtml, countdownHtml, firstShow, imgTag, linkOf, mapFacade, notShown, P, richOut, stockImg } from "./render2.ts";
+import { buttonHtml, countdownHtml, cut, firstShow, imgTag, linkOf, mapFacade, notShown, P, richOut, stockImg } from "./render2.ts";
 import { FACT_LABEL, kinServices, REQ_LABEL, serviceVertical } from "./honesty.ts";
 import { monogram } from "./monogram.ts";
 import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
@@ -256,19 +256,27 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       const bio = dataTxt(c, d.bio ?? null);
       const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
       return `<div class="dr-spot no-ph" data-dr="${escAttr(d.id)}"><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
-        `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
+        `<div class="who-m"><span class="av av-l">${plateHtml("mono", seed(r, n, d.id), initial(dataTxt(c, d.name)), "sm")}</span><p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p></div>` +
         (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") + (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
         (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
         (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}${nextSlot(r, d.id)}</div>` : "") + `</div></div>`;
     }
+    // Fix round 4 (CRITIQUE4 P1-9): every text card carries the theme's monogram plate (the doctor's initial) at its
+    // head; a doctor with no credentials gets the card's quiet form — languages / a short bio line when known, the
+    // card closing up under the name instead of an empty middle; three or more become a snap row on phones.
     const tcards = list.map((d) => {
       const lines = credLines(d).slice(0, 2);
       const exp = experienceOf(c, d);
-      return `<li><article class="dr-tc" data-dr="${escAttr(d.id)}"><div class="tc-top"><div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
-        (lines.length || exp ? `<ul class="creds">${exp ? `<li>${icon("seal-check")}<span>${escHtml(exp)}</span></li>` : ""}${lines.map((x) => `<li>${icon("award")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
-        `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-o btn-sm")}</div></article></li>`;
+      const mono = `<span class="av">${plateHtml("mono", seed(r, n, d.id), initial(dataTxt(c, d.name)), "sm")}</span>`;
+      const lang = languagesOf(c, d);
+      const bio = cut(dataTxt(c, d.bio ?? null), 110);
+      const body = lines.length || exp
+        ? `<ul class="creds">${exp ? `<li>${icon("seal-check")}<span>${escHtml(exp)}</span></li>` : ""}${lines.map((x) => `<li>${icon("award")}<span>${escHtml(x)}</span></li>`).join("")}</ul>`
+        : bio || lang ? `<p class="tc-note">${escHtml(bio || lang)}</p>` : "";
+      return `<li><article class="dr-tc${lines.length || exp ? "" : " no-cred"}" data-dr="${escAttr(d.id)}"><div class="tc-top">${mono}<div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
+        body + `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-o btn-sm")}</div></article></li>`;
     }).join("");
-    return `${head(r, p, true)}<ul class="dr-text ${dn}">${tcards}</ul>`;
+    return `${head(r, p, true)}<ul class="dr-text ${dn}${list.length >= 3 ? " snap-m" : ""}" tabindex="0">${tcards}</ul>`;
   }
   if (variant === "spotlight") {
     const d = list[0];
