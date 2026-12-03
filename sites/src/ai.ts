@@ -23,7 +23,9 @@ export interface AiNote {
   path: string;
   code:
     | "unknown_type" | "unknown_field" | "html_removed" | "link_removed" | "claim_removed" | "cut" | "bad_value"
-    | "token_removed" | "too_many" | "invalid_section" | "empty";
+    | "token_removed" | "too_many" | "invalid_section" | "empty"
+    // spec 026 design lint (ai2.ts designLint)
+    | "design_gradient" | "design_glow" | "design_centred" | "design_shadow" | "design_brand_fill" | "design_icon_circle" | "design_badge_eyebrow";
 }
 
 export type AiResult<T> = { ok: true; value: T; notes: AiNote[] } | { ok: false; code: "try_again"; notes: AiNote[] };

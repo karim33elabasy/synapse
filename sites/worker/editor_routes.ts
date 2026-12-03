@@ -56,7 +56,7 @@ export interface EditorEnv {
 /** CSP of the editor page: own scripts (module chunks) and styles only (the editor sets inline style attributes for
  * positions), images from the site. */
 export const EDITOR_CSP = "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; " +
+  "img-src 'self' data: blob: https://images.unsplash.com; font-src 'self' data:; connect-src 'self'; frame-src 'self' blob:; child-src 'self' blob:; " +
   "worker-src 'none'; manifest-src 'none'; form-action 'none'; base-uri 'none'; frame-ancestors 'none'";
 
 /** The editor's CSP for a site: its custom code previews come from that site's code origin (spec 025). */

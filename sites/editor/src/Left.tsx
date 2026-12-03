@@ -257,6 +257,8 @@ export function LivePreview({ node, width, display, maxRatio = 1.6, eager = fals
 }
 
 const FAMILY_KEYS = ["clean", "bold", "soft"] as const;
+/** Spec 026: designs belong to a theme; the picker filters by theme (the site's own first). */
+const THEME_LABEL: Record<string, { ar: string; en: string }> = { atelier: { ar: "أتيليه", en: "Atelier" }, clinical: { ar: "عيادة", en: "Clinical" }, warm: { ar: "دافي", en: "Warm" }, bold: { ar: "جريء", en: "Bold" }, noir: { ar: "نوار", en: "Noir" } };
 
 /** One design in the library grid: its thumbnail (or a live preview), name, purpose and style family. */
 function LibCard({ r, mode, col, onZoom }: { r: LibraryRow; mode: "thumb" | "live" | "phone"; col: number; onZoom: (r: LibraryRow | null, el?: HTMLElement) => void }) {
@@ -329,7 +331,8 @@ function Library() {
   const [cat, setCat] = useState<string>("");
   const [q, setQ] = useState("");
   const [vertical, setVertical] = useState("");
-  const [family, setFamily] = useState("");
+  const siteTheme = useStore((s) => { const t = s.bundle?.site.theme as { pack?: string; style?: string } | undefined; return t?.pack ?? (t?.style === "bold" || t?.style === "landing" ? "bold" : "clinical"); });
+  const [family, setFamily] = useState(siteTheme);
   const [phone, setPhone] = useState(false);
   const [mine, setMine] = useState(false);
   const [zoom, setZoom] = useState<{ r: LibraryRow; top: number } | null>(null);
@@ -346,16 +349,16 @@ function Library() {
     if (rows) return;
     // Older databases list only the first sixteen: the editor's own copy fills in the rest (and the style family).
     import("../../src/library/index.ts").then((m) => {
-      const local = m.LIBRARY_ALL.map((e) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, family: e.family } as LibraryRow));
+      const local = m.LIBRARY_ALL.map((e) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, family: e.family, theme: e.theme } as LibraryRow));
       return listLibrary().then((r) => {
         const have = new Set(r.map((x) => x.key));
-        return [...r.map((x) => { const l = local.find((y) => y.key === x.key); return { ...x, tags: x.tags ?? l?.tags, family: x.family ?? l?.family }; }), ...local.filter((l) => !have.has(l.key))];
+        return [...r.map((x) => { const l = local.find((y) => y.key === x.key); return { ...x, tags: x.tags ?? l?.tags, family: x.family ?? l?.family, theme: x.theme ?? l?.theme }; }), ...local.filter((l) => !have.has(l.key))];
       }).catch(() => local);
     }).then((r) => setState({ library: r }));
   }, [rows]);
   const allowed = (rows ?? []).filter((r) => !JSON.stringify(r.section).includes('"type":"code"') || codeAllowed !== false);
   const cats = CAT_ORDER.filter((c) => allowed.some((r) => r.category === c)).concat([...new Set(allowed.map((r) => r.category))].filter((c) => !CAT_ORDER.includes(c)));
-  const list = searchLibrary(allowed, q, cat, vertical).filter((r) => !family || r.family === family);
+  const list = searchLibrary(allowed, q, cat, vertical).filter((r) => !family || r.theme === family);
   const mode = phone ? "phone" : mine ? "live" : "thumb";
   const onZoom = (r: LibraryRow | null, el?: HTMLElement) => setZoom(r && el ? { r, top: el.getBoundingClientRect().top } : null);
   return (
@@ -369,7 +372,7 @@ function Library() {
         </select></label>
         <label className="ed-mini-sel dark"><span className="sr">{tc.family}</span><select aria-label={tc.family} value={family} onChange={(e) => setFamily(e.target.value)}>
           <option value="">{tc.family_all}</option>
-          {FAMILY_KEYS.map((f) => <option key={f} value={f}>{tc[`family_${f}`]}</option>)}
+          {Object.keys(THEME_LABEL).map((f) => <option key={f} value={f}>{THEME_LABEL[f][ui as "ar" | "en"] ?? f}</option>)}
         </select></label>
         <span className="ed-hint small ed-lib-count">{list.length}</span>
       </div>

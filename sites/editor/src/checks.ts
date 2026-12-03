@@ -2,7 +2,7 @@
 // a careful owner fixes: pictures without a description, heading order, text hard to read on its background, empty or
 // dead links, testimonials / before-after without consent, the page's weight, the Google description.
 
-import { contrast, parseLink, previewPage, samplesIn } from "../../src/index.ts";
+import { contrast, parseLink, previewPage, samplesIn, stocksIn } from "../../src/index.ts";
 import { resolveTheme } from "../../src/theme.ts";
 import type { Node, PageDraftV2, SchemaError } from "../../src/index.ts";
 import type { Bundle } from "./api.ts";
@@ -169,6 +169,21 @@ export function runChecks(b: Bundle, pageId: string, working: Record<string, Pag
   if (samples.length) {
     const first = nodes.find((n) => samplesIn({ p: n.props, s: n.style }).length);
     out.push({ level: "warn", text: fill(tc.samplesLeft, { n: samples.length }), node: first?.id, key: "smp" });
+  }
+  // Spec 026: starter photos (Unsplash, hotlinked) still on the page — the doctor replaces them with the clinic's own.
+  // A photo with a person gets the clearer warning: a model must never pass for the clinic's doctor or patient.
+  const stock = stocksIn([hd?.header, d.sections, hd?.footer]);
+  if (stock.length) {
+    const ar = t.tabBuild !== "Build";
+    const first = nodes.find((n) => stocksIn({ p: n.props, s: n.style }).length);
+    out.push({ level: "warn", node: first?.id, key: "stk",
+      text: ar ? `${stock.length} صورة مبدئية من Unsplash لسه في الصفحة — بدّلها بصور العيادة الحقيقية` : `${stock.length} Unsplash starter photo(s) still on the page — replace them with the clinic's own` });
+    const people = stock.filter((x) => x.people);
+    if (people.length) {
+      const pn = nodes.find((n) => stocksIn({ p: n.props, s: n.style }).some((x) => x.people));
+      out.push({ level: "warn", node: pn?.id, key: "stkp",
+        text: ar ? `صورة مبدئية فيها أشخاص (${people.length}): ممنوع تبان كأنها دكتور أو مريض في العيادة — بدّلها بصورة حقيقية قبل النشر` : `Starter photo with people (${people.length}): it must not look like the clinic's doctor or patient — replace it before publishing` });
+    }
   }
   if (w.phone > 2.5 * 1024 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_total, { mb: (w.phone / 1048576).toFixed(1) }), key: "mt" });
   return out;

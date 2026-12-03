@@ -50,10 +50,19 @@ const fns = join(here, "..", "supabase", "functions");
 /** The library designs as compact structure examples per page kind (src/ai2.ts aiDesignExamples), computed here so
  * the library itself is not bundled into sites-ai. */
 async function aiExamples() {
+  // Spec 026: per theme and page kind (`<theme>:<kind>`) the theme's own designs of the categories AI_PAGE_EXAMPLES
+  // names; the bare kind keys are the default theme's (Clinical), for callers that do not pass a theme.
   const { LIBRARY_ALL } = await import("./src/library/index.ts");
   const { aiDesignExamples, AI_PAGE_EXAMPLES } = await import("./src/ai2.ts");
-  return Object.fromEntries(Object.entries(AI_PAGE_EXAMPLES).map(([k, keys]) =>
-    [k, aiDesignExamples(keys.map((key) => LIBRARY_ALL.find((e) => e.key === key)?.section).filter(Boolean), 7000)]));
+  const out = {};
+  for (const theme of ["atelier", "clinical", "warm", "bold", "noir"]) {
+    for (const [kind, cats] of Object.entries(AI_PAGE_EXAMPLES)) {
+      const secs = cats.flatMap((cat) => LIBRARY_ALL.filter((e) => e.theme === theme && e.category === cat).map((e) => e.section));
+      out[`${theme}:${kind}`] = aiDesignExamples(secs, 7000);
+      if (theme === "clinical") out[kind] = out[`${theme}:${kind}`];
+    }
+  }
+  return out;
 }
 await bundle(
   'export { validateSite, errorDetail } from "./src/schema.ts"; export { DEFAULT_LANGUAGES } from "./src/i18n.ts";',
@@ -67,8 +76,10 @@ await bundle(
     // spec 025: «ابنيلي سكشن» and v2 pages (node trees, the same catalogue and validator).
     'export { aiSectionUserV2, aiSystemV2, cleanAiPageV2, cleanAiSectionV2 } from "./src/ai2.ts"; export { MEDIA_PATH } from "./src/schema.ts"; ' +
     // spec 025 Phase C: restyle / phone version, and the library designs as structure examples (precomputed text).
-    'export { aiRestyleUser, aiSystemRestyle, cleanAiRestyle } from "./src/ai2.ts"; ' +
-    `export const AI_EXAMPLES = ${JSON.stringify(await aiExamples())};`,
+    'export { aiRestyleUser, aiSystemRestyle, cleanAiRestyle, designLint } from "./src/ai2.ts"; ' +
+    // spec 026: the theme's own designs as examples, chosen inside aiSectionUserV2 from THEME.pack.
+    'import { setAiExamples } from "./src/ai2.ts"; ' +
+    `export const AI_EXAMPLES = ${JSON.stringify(await aiExamples())}; setAiExamples(AI_EXAMPLES);`,
   join(fns, "sites-ai", "site_ai.js"),
   "sites/src/schema.ts and sites/src/ai.ts",
   true,

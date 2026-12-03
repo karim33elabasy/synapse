@@ -4,7 +4,7 @@
 // platform locked is read-only.
 
 import { useMemo, useState } from "react";
-import { BUTTON_STYLES, CORNERS, FONT_KEYS, MAX_SWATCHES, PALETTES, STYLES, contrast, paletteReport, tonalScale } from "../../src/index.ts";
+import { BUTTON_STYLES, CORNERS, FONT_KEYS, MAX_SWATCHES, PALETTES, STYLES, THEME_KEYS, THEMES, contrast, paletteReport, rolesOf, themeKeyOf, tonalScale } from "../../src/index.ts";
 import type { Theme } from "../../src/index.ts";
 import { fontFaces } from "../../src/css2.ts";
 import { resolveTheme } from "../../src/theme.ts";
@@ -45,14 +45,39 @@ export default function ThemePanel() {
         <span className={"ed-pill " + saveState}>{saveState === "saving" ? t.saving : saveState === "failed" ? t.failed : saveState === "locked" ? t.locked : t.themeSaved}</span></div>
       {locked ? <p className="ed-note warn"><Icon n="lock" size={14} />{t.locked}</p> : null}
       <fieldset disabled={locked} className="ed-fs">
+        {/* Spec 026: the design-language theme (restyles every page, content untouched), then the numerals. */}
+        <h3>{ui === "ar" ? "الثيم" : "Theme"}</h3>
+        <div className="ed-themes" role="radiogroup" aria-label={ui === "ar" ? "الثيم" : "Theme"}>
+          {THEME_KEYS.map((k) => {
+            const d = THEMES[k];
+            const r = rolesOf(d, theme.colors?.primary ?? b.data.clinic.brand?.primary ?? null, null);
+            const on = themeKeyOf(theme as { pack?: unknown; style?: unknown }) === k;
+            return (
+              <button type="button" role="radio" aria-checked={on} key={k} className={on ? "on" : ""} data-theme={k} onClick={() => set({ pack: k })}>
+                <span className="sw" style={{ background: r.bg, color: r.ink, borderColor: r.line }}>
+                  <b style={{ color: r.ink }}>Aa أ</b><i style={{ background: r["btn-bg"] }} /><i style={{ background: r.brand }} />
+                </span>
+                <strong>{d.name[ui] ?? d.name.ar}</strong>
+                <small>{d.tagline[ui] ?? d.tagline.ar}</small>
+              </button>
+            );
+          })}
+        </div>
+        <h3>{ui === "ar" ? "الأرقام" : "Numerals"}</h3>
+        <div className="ed-seg ed-nums">
+          {(["latn", "arab"] as const).map((k) => (
+            <button type="button" key={k} className={((theme as { numerals?: string }).numerals ?? "latn") === k ? "on" : ""} onClick={() => set({ numerals: k })}>
+              {k === "latn" ? (ui === "ar" ? "أرقام 300" : "Western 300") : (ui === "ar" ? "أرقام عربية ٣٠٠" : "Arabic-Indic ٣٠٠")}
+            </button>
+          ))}
+        </div>
         <h3>{t.presets}</h3>
         <div className="ed-presets">
           {Object.entries(PALETTES).map(([k, p]) => (
-            <button type="button" key={k} className={(theme.palette ?? "teal") === k && !theme.colors?.primary ? "on" : ""} title={valueLabel(k, ui)}
+            <button type="button" key={k} className={theme.colors?.primary === p.primary || ((theme.palette ?? "teal") === k && !theme.colors?.primary) ? "on" : ""} title={valueLabel(k, ui)}
               onClick={() => {
-                const c = { ...(theme.colors ?? {}) };
-                delete c.primary;
-                delete c.accent;
+                // Spec 026: a preset is a quick brand colour; the theme fits it into its roles.
+                const c = { ...(theme.colors ?? {}), primary: p.primary, accent: p.accent };
                 set({ palette: k, colors: c });
               }}>
               <span style={{ background: p.primary }} /><span style={{ background: p.accent }} /><em>{valueLabel(k, ui)}</em>

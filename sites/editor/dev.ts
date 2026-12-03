@@ -12,12 +12,11 @@ import { randomBytes } from "node:crypto";
 import { DEFAULT_LANGUAGES } from "../src/index.ts";
 import { DATA, PAGE_CODES, siteFor } from "../test/fixtures/elmagd.ts";
 import { EDITOR_FILES, EDITOR_HTML } from "./dist/assets.ts";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { LIBRARY_ALL, PAGE_TEMPLATES, codeDoc, editorCanvas, samplePath } from "../src/index.ts";
 import type { Node } from "../src/index.ts";
-import { existsSync } from "node:fs";
 import { cleanAiPageV2, cleanAiRestyle, cleanAiSectionV2 } from "../src/ai2.ts";
 import { checkPage, EDITOR_CSP } from "../worker/editor_routes.ts";
 import { cleanImage, MEDIA_EXT } from "../worker/media.ts";
@@ -150,7 +149,9 @@ createServer(async (req, res) => {
   const font = /^\/_fonts\/([a-z0-9-]+\.woff2)$/.exec(p)?.[1];
   if (font) {
     try {
-      return send(res, 200, readFileSync(join(here, "../fonts", font)), "font/woff2", { "cache-control": "max-age=3600" });
+      let f = join(here, "../fonts", font);
+      if (!existsSync(f)) f = join(here, "../fonts/v3", font);
+      return send(res, 200, readFileSync(f), "font/woff2", { "cache-control": "max-age=3600" });
     } catch {
       return send(res, 404, { code: "not_found" });
     }
@@ -238,7 +239,7 @@ createServer(async (req, res) => {
     return send(res, 201, row);
   }
   if (p === "/_admin/library" && req.method === "GET") {
-    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, family: e.family,
+    return send(res, 200, LIBRARY_ALL.map((e, i) => ({ key: e.key, name: e.name, category: e.category, vertical: e.vertical, section: e.section, tags: e.tags, family: e.family, theme: e.theme,
       // The Worker serves R2 thumbnails; the fixture only when THUMBS_DIR holds them (else the editor draws live ones).
       ...(process.env.THUMBS_DIR && existsSync(join(process.env.THUMBS_DIR, `${e.key}.webp`)) ? { thumb: `/_lib/${e.key}.webp` } : {}), position: i })));
   }
