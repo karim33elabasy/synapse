@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { PAGE_TEMPLATES, render, THEME_TEMPLATES } from "../src/index.ts";
 import type { SiteData } from "../src/types.ts";
 import { DATA_GAPS } from "./fixtures/gaps.ts";
+import { DATA_DERMA, DATA_FAMILY } from "./fixtures/verticals.ts";
+const FX = { derma: DATA_DERMA, family: DATA_FAMILY };
 import { unboundServiceLines } from "../src/library/audit.ts";
 
 const site = (pack: string) => ({ subdomain: "hala", default_lang: "ar", extra_langs: [], theme: { pack }, settings: { show_prices: true } });
@@ -82,4 +84,26 @@ Deno.test("P0-4: on a mixed clinic a landing sells its own service, or a same-sp
   // An unpriced physio session: no price at all — never the internal-medicine or children's check-up.
   const b = hero([...mixed, { id: "s", name: { ar: "جلسة علاج طبيعي" }, price: null }]);
   assert.doesNotMatch(b.first, /500|400|باطنة|أطفال/);
+});
+
+Deno.test("P0-5: landing H1s name the sold service by its family name — no doubled qualifiers, no dangling dash", () => {
+  // Every landing × every service of the fixtures it can sell: the H1 never holds « — », a «(» or the same word twice
+  // in a row («لكل منطقة» after «منطقة صغيرة»).
+  const rows: string[] = [];
+  const bad: string[] = [];
+  const fixtures = [DATA_GAPS, ...Object.values(FX)] as unknown as SiteData[];
+  for (const l of PAGE_TEMPLATES.filter((x) => x.kind === "landing")) {
+    const home = THEME_TEMPLATES.find((t) => t.theme.pack === l.theme)!;
+    for (const data of fixtures) for (const sv of data.services) {
+      const pg = { ...(l.draft.page as object), sells_service: sv.id };
+      const pages = structuredClone([home.pages[0], { slug: l.slug, kind: l.kind, title: l.title, draft: { ...l.draft, page: pg } }]);
+      const html = String(render(site(l.theme) as never, pages as never, data).find((f) => f.path === `${l.slug}/index.html`)!.body);
+      const h1 = textOf(html.match(/<h1[\s\S]*?<\/h1>/)![0]).trim();
+      rows.push(`${l.key} · ${sv.name.ar} → ${h1}`);
+      const w = h1.replace(/[.،,:]/g, " ").split(/\s+/).filter(Boolean);
+      if (/ [—–] |\(/.test(h1) || /منطقة.*لكل منطقة|area.*per area/.test(h1) || w.some((x, i) => i > 0 && x === w[i - 1])) bad.push(`${l.key} · ${sv.name.ar}: ${h1}`);
+    }
+  }
+  if (Deno.env.get("H1_TABLE")) console.log(rows.join("\n"));
+  assert.deepEqual(bad, []);
 });

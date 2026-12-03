@@ -95,7 +95,9 @@ export function expand(c: Ctx, s: string): string {
     if (k === "price" || k === "service" || k === "consult") {
       const show = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
       const sold = (c.page as unknown as { sold?: { name: Record<string, string>; price?: number | null } | null }).sold ?? null;
-      if (k === "service") return sold ? dataTxt(c, sold.name) : "";
+      // Fix round 4 (CRITIQUE4 P0-5): a headline takes the service's FAMILY name — «ليزر إزالة الشعر — منطقة صغيرة» reads
+      // «ليزر إزالة الشعر» — so a template sentence that carries its own qualifier («لكل منطقة») never doubles it.
+      if (k === "service") return sold ? serviceFamily(dataTxt(c, sold.name)) : "";
       const sv = k === "price" ? sold : c.data.services.find((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name)));
       return show && sv && typeof sv.price === "number" && sv.price > 0 ? formatPriceShort(c, sv.price) : "";
     }
@@ -106,6 +108,12 @@ export function expand(c: Ctx, s: string): string {
     }
     return c.data.branches.length ? dataTxt(c, c.data.branches[0].name) : "";
   });
+}
+
+/** A service name without its variant: the part before « — », « – », « - », «(» or «،» (the whole name if that is empty). */
+export function serviceFamily(name: string): string {
+  const f = name.split(/\s+[—–-]\s+|\s*[(（]|،|\s*\|\s*/)[0].trim();
+  return f.length >= 2 ? f : name.trim();
 }
 
 /** «350 ج.م» / "350 EGP" in the site's numerals. */
