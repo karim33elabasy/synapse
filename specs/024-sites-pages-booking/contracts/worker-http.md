@@ -127,6 +127,21 @@ App → editor: `window.synapseEditorHost({type: "published", number, url})` or
 `{type: "rolled_back", number, url}` / `{type: "rollback_failed", code}`. The host allows navigation only to
 `https://<subdomain>.bondxtech.com/_editor/…` and handles only these messages.
 
+Files (every upload; the editor never activates an `<input type=file>` inside the app — the macOS web view's open
+panel crashed the app). App → editor right after `ready`: `{type: "host", v: 1, caps: {pick: true, maxBytes: 26214400,
+maxFiles: 12}, platform}`; the editor may also ask `{v: 1, type: "caps"}` (the same object is the handler's return value;
+an older app answers nothing → no `caps.pick`). Editor → app: `{v: 1, type: "pick", id, accept: ["image/jpeg",
+"image/png", "image/webp"], multiple}` (`id` `[A-Za-z0-9_-]{1,64}`); the handler returns `{accepted: true}` at once and the
+app opens the device's own picker (`file_selector` on Windows / macOS / Linux, `image_picker` for pictures on Android /
+iOS). App → editor, one `evaluateJavascript` each, in order: `{type: "picked", id, index, total, name, mime, size, seq,
+chunks, last, skipped, chunk}` (`chunk`: base64 of ≤ 384 KiB of file `index`; `skipped`: files left out for size > 25 MB,
+type, count > 12 or > 100 MB in all), or `{type: "pick_cancelled", id}`, or `{type: "pick_failed", id, code}` with `code`
+`too_large` | `not_allowed` | `busy` (a picker is open, or one was cancelled < 1 s ago) | `unavailable` | `unreadable`.
+The editor turns the pieces into `File`s and uploads them as usual (resize → WebP sizes → signed upload). In a browser
+`pickFiles()` uses a transient file input. Every web view of the app also gets a guard script at document start (all
+frames) that sends any file input's activation to the app's picker through the handler `synapseFiles` (same `pick`
+request; answers to `window.__synapseHostFiles`), sets the input's files and fires `input` / `change`.
+
 ## Landing pages measured to the cash drawer (phase 2, US6)
 
 | Route | Answer |

@@ -83,6 +83,14 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
   WebView opens it → session cookie (`__Host-…`, HttpOnly, Secure, SameSite=Strict, 4 hours, that site and member) and
   `x-csrf` on every call. Routes, shapes and the JS bridge (ready / saved / publish / close, unchanged):
   `specs/024-sites-pages-booking/contracts/worker-http.md` ("Editor").
+- Files inside the app: the editor never opens an `<input type=file>` in the app's web view (on macOS the web view's
+  open panel crashed the app). Every upload goes through `pickFiles()` (`editor/src/pick.ts`): with the app's
+  `caps.pick` (bridge `host` / `caps`) the app opens the device's own picker (`file_selector`; `image_picker` on
+  Android / iOS), caps a file at 25 MB and a pick at 12 files, and sends the bytes back in base64 pieces
+  (`picked` … `last`); a browser uses a transient file input; an older app on a Mac shows "update the app". The app
+  also injects a guard script in every frame (`lib/core/widgets/app_web_view_guard.dart`) that routes any stray file
+  input to the same picker. `confirm` / `prompt` are the editor's own dialogs (`ask.tsx`). Dropped files that a web
+  view does not hand over are refused with a hint to use the Upload button.
 - Images: resized and re-encoded to WebP in the browser (`media.ts`), sent to a signed upload URL (5 minutes, bound to
   session, file, type and size); the Worker accepts JPEG / PNG / WebP by their bytes only, ≤ 5 MB, strips metadata and
   trailing bytes, stores in R2 `media/<subdomain>/<file>` and serves `/media/<file>`. Quota: the clinic's 100 MB
