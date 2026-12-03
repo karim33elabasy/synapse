@@ -3,7 +3,7 @@
 // header and footer (they live on the home page and show on every page).
 
 import { useState } from "react";
-import { newNode, PAGE_SETTINGS, PAGE_TEMPLATES, TEMPLATES, validateSite } from "../../src/index.ts";
+import { newNode, PAGE_SETTINGS, PAGE_TEMPLATES, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
 import { useTC } from "./i18n_c.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
@@ -369,8 +369,40 @@ function PageSettingsBox() {
           labels={(v) => (t as Record<string, unknown>)["chrome_" + v] as string} onChange={(v) => set("chrome", v)} />
       </Row>
       <Toggle label={t.dock} value={ps.dock !== false} onChange={(v) => set("dock", v ? undefined : false)} />
+      {page.kind === "landing" || ps.sells_match || ps.sells_service ? <SoldService ps={ps} set={set} /> : null}
       <p className="ed-hint small">{valueLabel(page.kind, ui)}</p>
     </section>
   );
 }
 
+
+/**
+ * Fix round 2 (critique P0-1): «الخدمة اللي الصفحة بتبيعها». The landing's hero shows «يبدأ من X ج.م» from this
+ * service's price (when prices are shown) and its H1 talks about the price only then. «تلقائي» = the first service whose
+ * name matches the template's keywords.
+ */
+function SoldService({ ps, set }: { ps: PageSettings; set: (k: keyof PageSettings, v: unknown) => void }) {
+  const s = useStore((x) => x);
+  const ar = s.ui !== "en";
+  const data = s.bundle!.data;
+  const def = s.bundle!.site.default_lang;
+  const sold = soldService(data, ps);
+  const auto = soldService(data, { sells_match: ps.sells_match });
+  const showPrices = data.show_prices !== false;
+  const price = (v: { price?: number | null }) => (showPrices && v.price ? ` — ${v.price.toLocaleString("en")} ${ar ? "ج.م" : "EGP"}` : "");
+  return (
+    <div className="ed-sold">
+      <Row label={ar ? "الخدمة اللي الصفحة بتبيعها" : "The service this page sells"}>
+        <select className="ed-input" value={ps.sells_service ?? ""} onChange={(e) => set("sells_service", e.target.value || undefined)}>
+          <option value="">{(ar ? "تلقائي: " : "Automatic: ") + (auto ? i18nText(auto.name, s.lang, def) : ar ? "مفيش خدمة مطابقة" : "no matching service")}</option>
+          {(data.services ?? []).map((v) => <option key={v.id} value={v.id}>{i18nText(v.name, s.lang, def) + price(v)}</option>)}
+        </select>
+      </Row>
+      <p className="ed-hint small">{!sold
+        ? (ar ? "من غير خدمة، الصفحة مش هتذكر سعر — العنوان بيتكتب من غير أرقام." : "Without a service the page states no price — the headline has no numbers.")
+        : sold.price && showPrices
+        ? (ar ? `أول الصفحة هيقول «يبدأ من ${sold.price.toLocaleString("en")} ج.م». أرقام العرض (السعر قبل، لحد إمتى، التقسيط) بتظهر بس لما تكتبها.` : `The top of the page says «from ${sold.price.toLocaleString("en")} EGP». Offer numbers show only once you type them.`)
+        : (ar ? "الخدمة دي مالهاش سعر ظاهر — الصفحة هتتكلم من غير سعر. ضيف السعر في الخدمات لو عايزه يظهر." : "This service has no shown price — the page will not state one. Add a price in services to show it.")}</p>
+    </div>
+  );
+}

@@ -7,6 +7,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import type { Doctor, I18n, Proof, Stock } from "../../src/index.ts";
+import { clinicVertical, PROMISES, promiseLabel } from "../../src/index.ts";
 import { ApiError, getProof, listProfiles, saveProfile, saveProof } from "./api.ts";
 import type { DoctorProfile, ProfileRow } from "./api.ts";
 import { I18nInput, Row, Toggle } from "./controls.tsx";
@@ -223,6 +224,11 @@ function Trust() {
   const lang = useStore((s) => s.lang);
   const def = useStore((s) => s.bundle!.site.default_lang);
   const [proof, setProof] = useState<Proof | null>(null);
+  const vertical = useStore((s) => {
+    const home = s.bundle!.pages.find((p) => p.slug === "");
+    const d = (home ? s.working[home.id] ?? home.draft : null) as { page?: { vertical?: string } } | null;
+    return clinicVertical(s.bundle!.data, d?.page?.vertical);
+  });
   const [branches, setBranches] = useState<{ id: string; name: I18n }[]>([]);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -248,6 +254,8 @@ function Trust() {
     if (proof.accreditations?.length) out.push(L(ui, `${proof.accreditations.length} اعتماد`, `${proof.accreditations.length} accreditations`));
     if (proof.payments?.length) out.push(L(ui, `${proof.payments.length} طريقة دفع`, `${proof.payments.length} ways to pay`));
     if (proof.instalments) out.push(L(ui, "تقسيط", "instalments"));
+    const np = (proof.promises?.length ?? 0) + (proof.promises_custom?.length ?? 0);
+    if (np) out.push(L(ui, `${np} وعد`, `${np} promises`));
     return out;
   }, [proof, ui]);
   if (err) return <p className="ed-note warn">{t.failed} ({err})</p>;
@@ -264,6 +272,10 @@ function Trust() {
       const seen = new Set<string>();
       clean.payments = (clean.payments ?? []).map((x) => x.trim().slice(0, 30)).filter((x) => x && !/[<>]/.test(x) && !seen.has(x.toLowerCase()) && !!seen.add(x.toLowerCase()));
       if (!clean.instalments) delete clean.instalments;
+      clean.promises = [...new Set((clean.promises ?? []).filter((k) => PROMISES.some((x) => x.key === k)))].slice(0, 16);
+      if (!clean.promises.length) delete clean.promises;
+      clean.promises_custom = (clean.promises_custom ?? []).map((x) => Object.fromEntries(Object.entries(x ?? {}).map(([k, v]) => [k, String(v).replace(/[<>]/g, "").trim().slice(0, 80)]).filter(([, v]) => v))).filter((x) => Object.keys(x).length).slice(0, 6);
+      if (!clean.promises_custom.length) delete clean.promises_custom;
       const r = await saveProof(clean);
       setProof(r.proof ?? {});
       setState((s) => (s.bundle ? { bundle: { ...s.bundle, data: { ...s.bundle.data, proof: r.proof && Object.keys(r.proof).length ? r.proof : null } } } : {}));
@@ -354,6 +366,30 @@ function Trust() {
       })()}
       <Toggle label={L(ui, "العيادة بتقسّط فعلًا (بيظهر سطر «تقسيط» في القوالب)", "The clinic really offers instalments (shows the templates' instalment lines)")}
         value={proof.instalments === true} onChange={(v) => set({ instalments: v || undefined })} />
+
+
+      <h3>{L(ui, "وعود العيادة", "The clinic's promises")}</h3>
+      <p className="ed-hint small">{L(ui, "علّم بس على اللي العيادة بتعمله فعلًا كل يوم. القوالب بتكتب الوعد ده بس لما تعلّم عليه — أي وعد مش متعلّم عليه مش هيظهر في أي صفحة.",
+        "Tick only what the clinic really does every day. Templates say a promise only once it is ticked — an unticked promise appears on no page.")}</p>
+      <div className="ed-promises">
+        {PROMISES.filter((x) => !x.v || x.v.includes(vertical) || (proof.promises ?? []).includes(x.key)).map((x) => {
+          const on = (proof.promises ?? []).includes(x.key);
+          const lab = promiseLabel(x.key, vertical) ?? x.label;
+          return (
+            <label key={x.key} className="ed-check">
+              <input type="checkbox" checked={on} onChange={(e) => set({ promises: e.target.checked ? [...(proof.promises ?? []), x.key] : (proof.promises ?? []).filter((k) => k !== x.key) })} />
+              <span>{txt(lab, ui, "ar")}</span>
+            </label>
+          );
+        })}
+      </div>
+      {(proof.promises_custom ?? []).map((x, i) => (
+        <div key={i} className="ed-cred">
+          <I18nInput value={x} max={80} onChange={(v) => set({ promises_custom: (proof.promises_custom ?? []).map((y, j) => (j === i ? v ?? {} : y)) })} label={`${i + 1}`} />
+          <button type="button" className="ed-iconbtn" aria-label={t.remove} onClick={() => set({ promises_custom: (proof.promises_custom ?? []).filter((_, j) => j !== i) })}><Icon n="close" size={13} /></button>
+        </div>
+      ))}
+      {(proof.promises_custom?.length ?? 0) < 6 ? <button type="button" className="ed-btn sm" onClick={() => set({ promises_custom: [...(proof.promises_custom ?? []), {}] })}><Icon n="plus" size={14} />{L(ui, "وعد من عندك", "Your own promise")}</button> : null}
 
       <h3>{L(ui, "الاعتمادات والعضويات", "Accreditations & memberships")}</h3>
       {(proof.accreditations ?? []).map((x, i) => (

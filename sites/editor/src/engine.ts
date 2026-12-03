@@ -426,6 +426,14 @@ class Engine implements DropProvider {
       if (this.editing) this.endEdit(true);
       if (e.button !== 0) return;
       e.preventDefault();
+      // Fix round 2: «ده عرضي — عدّل الأرقام» on a template offer makes its numbers the owner's (they publish) and selects it.
+      const own = (e.target as Element).closest?.("[data-ed-own]")?.getAttribute("data-ed-own");
+      if (own) {
+        setNodeProps(own, { offer_example: undefined, example: undefined });
+        select(own);
+        toast(getState().ui === "en" ? "The offer is yours now — edit its numbers in the panel" : "العرض بقى بتاعك — عدّل أرقامه من اللوحة", "ok");
+        return;
+      }
       (this.frame?.ownerDocument.activeElement as HTMLElement | null)?.blur?.();
       const id = this.idOfEl(e.target as Element);
       if (!id) {

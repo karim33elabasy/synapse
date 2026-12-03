@@ -5,7 +5,7 @@
 // warns about texts and clinic names that have no translation for an extra language (they show in Arabic there).
 
 import { useState } from "react";
-import { confirmExample, examplesIn, FACT_LABEL, siteFacts } from "../../src/index.ts";
+import { claimsToFix, confirmExample, examplesIn, FACT_LABEL, render, siteFacts } from "../../src/index.ts";
 import type { ExampleValue, Node, PageDraftV2 } from "../../src/index.ts";
 import { i18nText } from "./util.ts";
 import { editDraft, getState, select, setState, useStore } from "./state.ts";
@@ -68,6 +68,36 @@ export function untranslated(): Untranslated[] {
   }).filter((u) => u.pages.length || u.names.length);
 }
 
+/**
+ * Fix round 2 (critique P0-2): claims the published pages would still make without the clinic's data behind them —
+ * text the owner typed that says «واتساب» with no WhatsApp number, «معقّمة» without the «أدوات معقّمة» promise… (the
+ * template's own claims are already bound to the facts and drop by themselves). A warning, never a block.
+ */
+export interface ClaimRow { pageId: string; page: string; phrase: string; needs: string }
+export function claimRows(): ClaimRow[] {
+  const s = getState();
+  const b = s.bundle;
+  if (!b) return [];
+  const def = b.site.default_lang;
+  try {
+    const pages = b.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: s.working[p.id] ?? p.draft }));
+    const files = render({ ...b.site, extra_langs: [] } as never, pages as never, b.data, { languages: b.languages } as never);
+    const out: ClaimRow[] = [];
+    for (const p of b.pages) {
+      const f = files.find((x) => x.path === (p.slug ? `${p.slug}/index.html` : "index.html"));
+      if (!f) continue;
+      const html = String(f.body);
+      const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+      const text = main.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/&[a-z]+;|&#\d+;/g, " ").replace(/\s+/g, " ");
+      const name = i18nText(p.title, s.ui, def) || (p.slug ? "/" + p.slug : s.ui === "en" ? "Home" : "الرئيسية");
+      for (const c of claimsToFix(text, b.data, s.ui === "en" ? "en" : "ar")) out.push({ pageId: p.id, page: name, ...c });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 const L = {
   ar: {
     title: "قبل النشر: الحاجات دي مش هتظهر على موقعك",
@@ -75,6 +105,7 @@ const L = {
     kinds: { price: "سعر مثال", quote: "رأي مريض مثال", payer: "طريقة دفع مثال", sample: "محتوى مثال", item: "سطر مثال", hint: "ملاحظة للمحرر", needs: "مستني بيانات" },
     why: { price: "سعر من القالب", quote: "مش كلام مريض حقيقي", payer: "مش من طرق الدفع اللي عندك", sample: "رقم أو كلام من القالب", item: "سطر من القالب", hint: "بتظهر في المحرر بس", needs: "بيظهر لما تضيف" },
     mine: "ده بتاعي", edit: "عدّل", publish: "انشر", back: "ارجع", none: "كل اللي في الصفحات بتاعك — جاهز للنشر.", more: "و{n} كمان",
+    clTitle: "كلام محتاج بيانات العيادة", clLead: "الجمل دي بتوعد بحاجة مش موجودة في بيانات العيادة. عدّلها أو ضيف البيانات قبل ما تنشر:", clTag: "وعد", clNeeds: "محتاج",
     trTitle: "نصوص من غير ترجمة ({lang})", trLead: "الصفحات دي هتظهر بالعربي في النسخة {lang} لحد ما تكتب الترجمة:", trTexts: "{n} نص", trNames: "أسماء من غير ترجمة (من بيانات العيادة): ",
   },
   en: {
@@ -83,6 +114,7 @@ const L = {
     kinds: { price: "Example price", quote: "Example review", payer: "Example way to pay", sample: "Example content", item: "Example line", hint: "Editor note", needs: "Waiting for data" },
     why: { price: "a template price", quote: "not a real patient's words", payer: "not one of your ways to pay", sample: "a template number or claim", item: "a template line", hint: "shows in the editor only", needs: "shows once you add" },
     mine: "It's mine", edit: "Edit", publish: "Publish", back: "Go back", none: "Everything on the pages is yours — ready to publish.", more: "and {n} more",
+    clTitle: "Claims that need the clinic's data", clLead: "These lines promise something the clinic's data does not back. Edit them or add the data before publishing:", clTag: "Claim", clNeeds: "needs",
     trTitle: "Untranslated text ({lang})", trLead: "These pages will show Arabic on the {lang} version until you add the translation:", trTexts: "{n} texts", trNames: "Names without a translation (clinic data): ",
   },
 };
@@ -92,7 +124,7 @@ let resolver: ((go: boolean) => void) | null = null;
 /** Opens the panel; resolves true to publish, false to go back. Resolves true at once when nothing would be hidden. */
 export function askPublish(): Promise<boolean> {
   // Editor notes alone never stop a publish (they are never on the site); they are listed with the rest.
-  if (publishRows().every((r) => r.ex.kind === "hint") && !untranslated().length) return Promise.resolve(true);
+  if (publishRows().every((r) => r.ex.kind === "hint") && !untranslated().length && !claimRows().length) return Promise.resolve(true);
   return new Promise((resolve) => {
     resolver = resolve;
     setState({ prepub: true });
@@ -119,6 +151,7 @@ export function PublishCheck() {
   const t = L[ui === "en" ? "en" : "ar"];
   const rows = publishRows();
   const tr = untranslated();
+  const cl = claimRows();
   const finish = (go: boolean) => {
     setState({ prepub: false });
     setAll(false);
@@ -152,6 +185,20 @@ export function PublishCheck() {
           </ul>
         ) : <p>{t.none}</p>}
         {!all && rows.length > shown.length ? <button type="button" className="ed-link" onClick={() => setAll(true)}>{t.more.replace("{n}", String(rows.length - shown.length))}</button> : null}
+        {cl.length ? (
+          <div className="ed-prepub-tr" data-k="claims">
+            <h3>{t.clTitle}</h3>
+            <p className="ed-prepub-lead">{t.clLead}</p>
+            <ul className="ed-prepub-list">
+              {cl.slice(0, 12).map((c, i) => (
+                <li key={`${c.pageId}-${i}`} className="k-claim">
+                  <div className="what"><span className="tag">{t.clTag}</span><b>«{c.phrase}»</b><small>{c.page} · {t.clNeeds}: {c.needs}</small></div>
+                  <div className="acts"><button type="button" className="ed-btn ghost" onClick={() => { finish(false); setState({ pageId: c.pageId, tab: "build", editing: null }); }}>{t.edit}</button></div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
         {tr.map((u) => {
           const ln = u.lang.toUpperCase();
           return (

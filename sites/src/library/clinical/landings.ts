@@ -106,7 +106,7 @@ export const landingInternal = landing({
   description: ["لإعلانات جوجل: عنوان واضح وفورم قصير فوق، قائمة الأسعار، الزيارة خطوة بخطوة، الأطباء، الأرقام، أسئلة التكلفة.", "For Google Search ads: a clear statement and a short form above the fold, prices, the visit step by step, doctors, numbers, cost questions."],
   title: ["كشف باطنة من غير طابور", "Internal medicine, no queue"],
   sections: [imHero, imSteps, servicesList, doctors, statsTrust, imFaq, contact, cta],
-  page: sells("باطن|كشف|internal|consult|visit"),
+  page: sells("باطن|internal medicine|internist"),
 });
 
 export const LANDINGS = [landingDental, landingInternal];
