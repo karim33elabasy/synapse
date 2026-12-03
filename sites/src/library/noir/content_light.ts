@@ -1,0 +1,20 @@
+// Noir · a cinematic photo band (art-direction § 2.9 «one photo or statement band per page»): a wide 21:9 monochrome
+// photograph with grain (an arc of light; the grain plate without it) that breaks the card rhythm, with one quiet caps
+// caption under it at the start. Phone: 4:5.
+import type { Design } from "../types.ts";
+import { col, d, eyebrow, row, sec, T } from "../dsl.ts";
+import { pic } from "./kit.ts";
+
+export const contentLight: Design = {
+  key: "noir_content_light",
+  theme: "noir",
+  category: "content",
+  pattern: "photo_band",
+  name: T("شريط صورة سينمائية", "Cinematic photo band"),
+  tags: ["صورة", "شريط", "فاصل", "photo", "band", "divider", "cinematic"],
+  vertical: null,
+  section: sec({ anchor: "studio", width: "wide" }, d({ pad: "tight" }), [
+    row("1", [col([pic("z54nAaP_lu8", { ar: "21:9", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:5", cls: ["grain"] })])]),
+    row("1", [col([eyebrow("العيادة · {branch}", "The studio · {branch}")])], d({ mt: 5 })),
+  ]),
+};
