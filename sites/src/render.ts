@@ -124,9 +124,10 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   // The honesty layer (honesty.ts): sample content and authoring notes are badged in the editor and its preview and
   // left out of the published page; claims need their data; copy follows the clinic's vertical.
   const st = (site.settings ?? {}) as { vertical?: string };
+  const homeSet = upgraded.find((p) => p.slug === "")?.draft.page as { vertical?: string } | undefined;
   const honesty = {
     examples: opts.examples ?? (opts.editor || opts.preview ? "badge" : "hide"),
-    vertical: clinicVertical(data, st.vertical),
+    vertical: clinicVertical(data, st.vertical ?? homeSet?.vertical),
     facts: siteFacts(data, upgraded.map((p) => p.draft as PageDraftV2)),
   } as const;
   const pages = upgraded.map((p) => ({ ...p, draft: prepDraft(p.draft, honesty) }));

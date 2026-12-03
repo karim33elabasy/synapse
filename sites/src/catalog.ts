@@ -234,6 +234,8 @@ export interface PageSettings {
   chrome?: "full" | "minimal" | "none";
   /** The phone action bar (call / WhatsApp / book). Default on. */
   dock?: boolean;
+  /** Fix round (home page only): the clinic's specialty when the owner sets it (editor › Settings); else inferred. */
+  vertical?: string;
 }
 
 /** A v2 page draft. `header` / `footer` are the site's global blocks and live on the home page only. */
@@ -253,6 +255,7 @@ export const PAGE_SETTINGS: Record<string, Field2> = {
   noindex: b("إخفاء من محركات البحث", "Hide from search engines"),
   chrome: e(["full", "minimal", "none"], "الهيدر والفوتر", "Header and footer"),
   dock: b("شريط الاتصال في الموبايل", "Phone action bar"),
+  vertical: e(["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"], "تخصص العيادة", "Clinic specialty"),
 };
 
 /** Limits (contracts/builder-v2.md). */
@@ -544,6 +547,7 @@ export const NODES: Record<string, NodeDef> = {
       cta: t(30, "زرار الحجز", "Button label"), cta_link: link("رابط الزرار", "Button link"), call: b("زرار اتصال", "Call button"), langs: b("تبديل اللغة", "Language switch"),
       variant: e(["bar", "overlay", "centered"], "الشكل", "Design"), util: b("شريط معلومات فوق الهيدر", "Utility bar"), sub: t(40, "اسم فرعي بالإنجليزي", "Latin sub-name"),
       whatsapp: b("زرار واتساب", "WhatsApp button"),
+      short_name: t(24, "اسم مختصر للموبايل", "Short name on phones"),
     }, defaults: { logo: true, menu: "auto", call: true, langs: true } },
   footer: v1("footer", L("الفوتر", "Footer block"), "home", {}, {
     links: list(8, { label: t(40, "النص", "Label"), link: link() }, "روابط", "Links"),

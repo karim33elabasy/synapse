@@ -5,6 +5,7 @@
 // left out until the data exists. The pre-publish panel lists all three with the reason.
 
 import type { Node } from "./catalog.ts";
+import { factKey } from "./honesty.ts";
 
 export type ExampleKind = "price" | "quote" | "payer" | "sample" | "item" | "hint" | "needs";
 export interface ExampleValue {
@@ -44,7 +45,17 @@ function labelOf(p: Obj): string {
   return typeof p.price === "number" ? p.price.toLocaleString("en-US") : "";
 }
 const itemLabel = (it: Obj) => short(first(it.text) || first(it.name) || first(it.question) || first(it.label) || first(it.title) || String(it.value ?? ""));
-const requiresOf = (p: Obj): string[] => (typeof p.requires === "string" ? [p.requires] : Array.isArray(p.requires) ? p.requires.filter((x): x is string => typeof x === "string") : []);
+const requiresOf = (p: Obj): string[] => (typeof p.requires === "string" ? [p.requires] : Array.isArray(p.requires) ? p.requires.filter((x): x is string => typeof x === "string") : []).map(factKey);
+/** A section / row / column has no text of its own: it is named by its first heading or text inside. */
+function deepLabel(n: Node): string {
+  const own = labelOf((n.props ?? {}) as Obj);
+  if (own) return own;
+  for (const c of n.children ?? []) {
+    const l = deepLabel(c);
+    if (l) return l;
+  }
+  return "";
+}
 
 /**
  * Every example value still on these nodes (a page draft's header, sections and footer), in page order. With `facts`
@@ -60,13 +71,13 @@ export function examplesIn(list: (Node | undefined)[], o: { facts?: Set<string>;
       if (n.type === "offer") {
         const price = typeof p.price === "number" ? p.price.toLocaleString("en-US") : "";
         out.push({ id: n.id, kind: "price", label: [first(p.title), price].filter(Boolean).join(" — ") });
-      } else out.push({ id: n.id, kind: "sample", label: labelOf(p) });
+      } else out.push({ id: n.id, kind: "sample", label: deepLabel(n) });
       return; // the whole node is out; its items are not listed again
     }
     if (o.hints && p.hint !== undefined && p.hint !== false) out.push({ id: n.id, kind: "hint", label: labelOf(p) });
     if (o.facts) {
       const missing = requiresOf(p).filter((k) => !o.facts!.has(k));
-      if (missing.length) out.push({ id: n.id, kind: "needs", label: labelOf(p), missing });
+      if (missing.length) out.push({ id: n.id, kind: "needs", label: deepLabel(n), missing });
     }
     for (const [k, v] of Object.entries(p)) {
       if (!Array.isArray(v) || META.has(k)) continue;

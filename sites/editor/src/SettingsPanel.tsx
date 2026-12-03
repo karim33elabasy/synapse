@@ -5,7 +5,10 @@ import { useEffect } from "react";
 import { storageUsage } from "./api.ts";
 import { fill } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
-import { setState, useStore, useT } from "./state.ts";
+import { clinicVertical, VERTICALS } from "../../src/index.ts";
+import type { I18n, Node, PageDraftV2 } from "../../src/index.ts";
+import { I18nInput, Row } from "./controls.tsx";
+import { editDraft, homePage, setState, useStore, useT } from "./state.ts";
 import { fmtBytes } from "./util.ts";
 
 export function StorageMeter({ compact = false }: { compact?: boolean }) {
@@ -34,6 +37,68 @@ export function StorageMeter({ compact = false }: { compact?: boolean }) {
   );
 }
 
+const V_LABEL: Record<string, [string, string]> = {
+  dental: ["أسنان", "Dental"], derma: ["جلدية وليزر", "Dermatology & laser"], pediatrics: ["أطفال", "Paediatrics"], physio: ["علاج طبيعي", "Physiotherapy"],
+  eye: ["عيون", "Eye care"], ivf: ["خصوبة وحقن مجهري", "Fertility / IVF"], general: ["طب عام وباطنة", "General & internal medicine"], polyclinic: ["مجمع عيادات", "Polyclinic"],
+};
+
+/** The header element of the site (in the home page's header block), if any. */
+function headerEl(d: PageDraftV2 | undefined): Node | null {
+  const walk = (n: Node | undefined): Node | null => (!n ? null : n.type === "header" ? n : (n.children ?? []).map(walk).find(Boolean) ?? null);
+  return walk(d?.header);
+}
+
+/**
+ * Fix round: the clinic's specialty (template copy, pictures and claims follow it; inferred from the services and
+ * doctors when not set) and the short name the header shows on phones (kept on the header block).
+ */
+function ClinicIdentity() {
+  const ui = useStore((s) => s.ui);
+  const b = useStore((s) => s.bundle)!;
+  const working = useStore((s) => s.working);
+  const home = homePage();
+  if (!home) return null;
+  const d = working[home.id];
+  const set = (d?.page as { vertical?: string } | undefined)?.vertical;
+  const guessed = clinicVertical(b.data, undefined);
+  const hd = headerEl(d);
+  const ar = ui !== "en";
+  const setVertical = (v: string) => editDraft(home.id, (x) => {
+    const p = { ...(x.page ?? {}) } as Record<string, unknown>;
+    if (!v) delete p.vertical;
+    else p.vertical = v;
+    const out: PageDraftV2 = { ...x, page: p as PageDraftV2["page"] };
+    if (!Object.keys(p).length) delete out.page;
+    return out;
+  }, "page:vertical");
+  const setShort = (v: I18n | undefined) => editDraft(home.id, (x) => {
+    const map = (n: Node): Node => {
+      if (n.id !== hd?.id) return n.children ? { ...n, children: n.children.map(map) } : n;
+      const props = { ...(n.props ?? {}) } as Record<string, unknown>;
+      if (v) props.short_name = v;
+      else delete props.short_name;
+      return { ...n, props: props as Node["props"] };
+    };
+    return x.header ? { ...x, header: map(x.header) } : x;
+  }, "header:short_name");
+  return (
+    <section className="ed-pages ed-pad">
+      <h3>{ar ? "العيادة على الموقع" : "The clinic on the site"}</h3>
+      <Row label={ar ? "تخصص العيادة" : "Clinic specialty"} hint={ar ? "الكلام والصور والوعود في القوالب بتمشي على التخصص ده." : "Template copy, pictures and claims follow it."}>
+        <select className="ed-input" value={set ?? ""} onChange={(e) => setVertical(e.target.value)}>
+          <option value="">{(ar ? "تلقائي: " : "Automatic: ") + V_LABEL[guessed][ar ? 0 : 1]}</option>
+          {VERTICALS.map((v) => <option key={v} value={v}>{V_LABEL[v][ar ? 0 : 1]}</option>)}
+        </select>
+      </Row>
+      {hd ? (
+        <Row label={ar ? "اسم مختصر للموبايل" : "Short name on phones"} hint={ar ? "بيظهر في الهيدر على الموبايل بدل الاسم الطويل (مثلًا «هالة للجلدية»)." : "Shown in the phone header instead of the long name."}>
+          <I18nInput value={(hd.props as Record<string, unknown> | undefined)?.short_name} max={24} onChange={setShort} />
+        </Row>
+      ) : null}
+    </section>
+  );
+}
+
 export default function SettingsPanel() {
   const t = useT();
   const ui = useStore((s) => s.ui);
@@ -43,6 +108,7 @@ export default function SettingsPanel() {
   return (
     <div className="ed-panel">
       <div className="ed-left-head"><h2>{t.tabSettings}</h2></div>
+      <ClinicIdentity />
       <section className="ed-pages ed-pad">
         <h3>{t.languages}</h3>
         <ul className="ed-langs">

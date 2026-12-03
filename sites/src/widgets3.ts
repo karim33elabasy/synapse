@@ -619,7 +619,7 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
   const sub = txt(c, p.sub);
   // Fix round P0-1: the name is never cut; it wraps to two lines. Under 640 px the owner's short name (Settings) is
   // shown instead when set, and the monogram square is dropped (CSS) so the name has the room.
-  const short = (r.sh.site.settings as { short_name?: string } | undefined)?.short_name ?? "";
+  const short = txt(c, p.short_name).trim().slice(0, 24) || ((r.sh.site.settings as { short_name?: string } | undefined)?.short_name ?? "");
   const nameHtml = short && short !== clinic && c.lang === r.sh.site.default_lang
     ? `<span class="brand-name has-short"><span class="bn-full">${escHtml(clinic)}</span><span class="bn-short" aria-hidden="true">${escHtml(short)}</span></span>`
     : `<span class="brand-name">${escHtml(clinic)}</span>`;
