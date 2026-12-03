@@ -47,8 +47,12 @@ for (const r of rows) {
   await page.waitForLoadState("networkidle");
   await page.evaluate(() => document.fonts.ready);
   const box = await page.evaluate(() => {
-    const b = document.getElementById("thumb").getBoundingClientRect();
-    return { y: Math.round(b.top + scrollY), h: Math.round(b.height) };
+    const t = document.getElementById("thumb");
+    const b = t.getBoundingClientRect();
+    // An overlay header (absolute, over the hero) leaves the box empty: take what its children draw.
+    let bottom = b.bottom;
+    if (b.height <= 40) for (const el of t.querySelectorAll("*")) bottom = Math.max(bottom, el.getBoundingClientRect().bottom);
+    return { y: Math.round(b.top + scrollY), h: Math.round(bottom - b.top) };
   });
   assert(box.h > 40, `${r.key}: nothing drawn`);
   const h = Math.min(box.h, MAX_H);
