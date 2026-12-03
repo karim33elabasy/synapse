@@ -63,3 +63,23 @@ Deno.test("P0-3: a starter photo is never captioned or framed as the clinic, a b
   assert.doesNotMatch(withOwn(false), /العيادة · /);
   assert.match(withOwn(true), /العيادة · /);
 });
+
+Deno.test("P0-4: on a mixed clinic a landing sells its own service, or a same-specialty check-up price, or none", () => {
+  const l = PAGE_TEMPLATES.find((x) => x.key === "p_warm_physio_assessment")!;
+  const home = THEME_TEMPLATES.find((t) => t.theme.pack === l.theme)!;
+  const hero = (services: unknown[]) => {
+    const data = { ...(DATA_GAPS as unknown as SiteData), services } as SiteData;
+    const pages = structuredClone([home.pages[0], { slug: l.slug, kind: l.kind, title: l.title, draft: l.draft }]);
+    const html = String(render(site(l.theme) as never, pages as never, data).find((f) => f.path === `${l.slug}/index.html`)!.body);
+    return { html, first: textOf(mainOf(html).match(/<section\b[\s\S]*?<\/section>/)![0]) };
+  };
+  const mixed = [{ id: "k", name: { ar: "كشف أطفال" }, price: 400 }, { id: "b", name: { ar: "كشف باطنة" }, price: 500 }];
+  // The clinic's physio assessment: its own price, preselected in the form.
+  const a = hero([...mixed, { id: "p", name: { ar: "تقييم علاج طبيعي" }, price: 450 }]);
+  assert.match(a.first, /450/);
+  assert.doesNotMatch(a.first, /500|باطنة|400/);
+  assert.match(a.html, /<option value="p" selected/);
+  // An unpriced physio session: no price at all — never the internal-medicine or children's check-up.
+  const b = hero([...mixed, { id: "s", name: { ar: "جلسة علاج طبيعي" }, price: null }]);
+  assert.doesNotMatch(b.first, /500|400|باطنة|أطفال/);
+});
