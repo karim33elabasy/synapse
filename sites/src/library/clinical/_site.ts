@@ -5,7 +5,7 @@ import type { Node, PageDraftV2 } from "../../catalog.ts";
 import type { Item } from "../dsl.ts";
 import type { Design, ThemeTemplate } from "../types.ts";
 import type { PageTemplate } from "../index.ts";
-import { col, ctas, d, designPrefix, eyebrow, h, lead, row, sec, T, withIds } from "../dsl.ts";
+import { col, ctas, d, designPrefix, eyebrow, h, lead, own, row, sec, T, withIds } from "../dsl.ts";
 import { themeTemplate } from "../template.ts";
 import { pic } from "./_pics.ts";
 import { vh, vp } from "./_vert.ts";
@@ -19,11 +19,11 @@ const ids = (xs: (Design | Item)[], prefix: string): Node[] => {
 };
 
 /** The head of an inner page: eyebrow, H1 and lead at the start; a photo (or its plate) or the CTA pair at the end. */
-export function pageHead(eb: [string, string], title: [string, string], intro: [string, string], photoId?: string | null, v: { title?: VMap; intro?: VMap } = {}): Item {
+export function pageHead(eb: [string, string], title: [string, string], intro: [string, string], photoId?: string | null, v: { title?: VMap; intro?: VMap; own?: boolean } = {}): Item {
   return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6, pb: 8 }), [
     row("7-5", [
       col([eyebrow(eb[0], eb[1]), vh("h1", title, v.title), vp(intro, v.intro, d({ fs: "lg", maxw: 620 })), ...(photoId === undefined ? [] : [ctas()])], d({ gap: 5, valign: "end" })),
-      col(photoId === undefined || photoId === null ? [] : [pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })], d({ valign: "end" })),
+      col(photoId === undefined || photoId === null ? [] : [v.own ? own(pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })) : pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })], d({ valign: "end" })),
     ], d({ gap: 10, valign: "end" }, undefined, { gap: 6 })),
   ]);
 }

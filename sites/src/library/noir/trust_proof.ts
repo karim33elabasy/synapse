@@ -4,7 +4,7 @@
 import type { Design } from "../types.ts";
 import { col, d, el, row, sec, splitHead, statBand, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
-import { vt } from "../clinical/_vert.ts";
+import { vphoto, vt } from "../clinical/_vert.ts";
 
 export const trustProof: Design = {
   key: "noir_trust_proof",
@@ -19,7 +19,8 @@ export const trustProof: Design = {
       ["العيادة زي ما هي، وطريقة شغلنا مع كل مريض.", "The clinic as it is, and how we work with every patient."]),
     row("1", [col([statBand(["doctors", "services", "specialties", "branches"])])]),
     row("7-5", [
-      col([pic("4pWMzaiw4ek", { ar: "16:10", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:3", cls: ["grain"] })]),
+      // Fix round 2 (P1-14): the empty-armchair shot only where no vertical photo fits; dental and skin get treatment photos.
+      col([vphoto(pic("4pWMzaiw4ek", { ar: "16:10", mask: "round", treat: "mono", plate: "grain", phoneAr: "4:3", cls: ["grain"] }), { dental: "0H-wN7m9y0k", derma: "CoISJ7mQmp0" })]),
       col([
         el("list", { icon: "seal-check", items: [
           { text: T("أدوات معقّمة لكل مريض، ومستهلكات بتتفتح قدامك", "Sterilised instruments for every patient; disposables opened in front of you") },

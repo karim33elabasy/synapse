@@ -53,7 +53,7 @@ export const home = siteTemplate({
   pages: [
     { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
       pageHead(["الخدمات", "Services"], ["كل خدمة {accent:بسعرها}، قبل ما تحجز.", "Every service {accent:with its price}, before you book."],
-        ["أسعار البداية لكل خدمة. السعر النهائي بيتكتبلك بعد الكشف.", "Starting prices for every service. The final price is written for you after the check-up."], "Pk-KuizxQv8"),
+        ["أسعار البداية لكل خدمة. السعر النهائي بيتكتبلك بعد الكشف.", "Starting prices for every service. The final price is written for you after the check-up."], null),
       servicesList, offer, faq, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:بيكشفوا} بنفسهم.", "Doctors who {accent:see you} themselves."],
@@ -61,7 +61,7 @@ export const home = siteTemplate({
       doctorsSpotlight, doctors, bookingSec(undefined, "default"), cta] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
       pageHead(["من نحن", "About us"], ["زيارة طبية {accent:واضحة} من أولها.", "A medical visit that is {accent:clear} from the start."],
-        ["إحنا {clinic}: عيادات بمواعيد مسبقة وأسعار معلنة، في {branch}.", "We are {clinic}: clinics by appointment with published prices, in {branch}."], "b3pjauNTbMw"),
+        ["إحنا {clinic}: عيادات بمواعيد مسبقة وأسعار معلنة، في {branch}.", "We are {clinic}: clinics by appointment with published prices, in {branch}."], "b3pjauNTbMw", { own: true }),
       story, statsTrust, doctorsSpotlight, testimonials, cta] },
     { slug: "contact", title: ["الفروع والتواصل", "Branches & contact"], sections: [
       pageHead(["تواصل معانا", "Contact us"], ["احجز، اسأل، {accent:أو تعالى}.", "Book, ask, {accent:or drop by}."],
