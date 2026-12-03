@@ -39,3 +39,20 @@ Everything in the library works today without these; they are what stands betwee
 13. **A filled WhatsApp button.** Every `@whatsapp` link renders as `.btn-wa` (outline) whatever its variant, so the
     WhatsApp-first `noir_hero_offer` and the landings' closing statements have no filled WhatsApp button; the champagne
     fill goes to the offer card's button. Needed: a primary WhatsApp variant for ad landings.
+
+## Tablet and touch (owner rule: phone, tablet AND desktop — measured at 360, 390, 768, 1024, 1440)
+
+No horizontal scroll at any of the five widths, on every design, page and landing, with full, empty, thin and no-photo
+data. What still needs core CSS (not fixable from a library folder):
+
+- **Doctors at 768**: `.dr-grid.snap-m` turns into a snap row with 80% columns up to 820 px, so a tablet shows one
+  ~600 px-tall portrait card (art plate or photo) per screen. Needed: 2 columns (or 45% snap columns) from 640 to 820.
+- **Tap targets under 44 px on touch** (measured at 390): services `tabs` buttons are 42 px tall; branch cards'
+  «المواعيد» summary is 23 px and their `btn-sm` directions / WhatsApp buttons 42 px; the doctors carousel's
+  `btn-sm` «احجز» is 61x42. The core's touch rule (`@media (pointer:coarse)…`) covers footer links and `.btn-l`
+  but not `.btn-sm`, `.sv-tabs button` or `.br-card summary` in every state.
+- **Offer card at 768**: the card stacks its photo full width (container rule ~720 px), which makes the photo the
+  biggest thing on a tablet screen; a 16:9 crop for the stacked media would keep the price in view.
+- The pass in `kit.ts › tablet()` keeps photo | text rows (7-5, 5-7, 6-6, 1-1 with a picture-only column) side by side
+  on tablet and gives a stacked tall picture a 3:2 crop; once the core has a per-design «keep columns on tablet» rule
+  this pass can go.
