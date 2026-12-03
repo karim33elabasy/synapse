@@ -14,7 +14,7 @@ export const noir: ThemeDef = {
   bodyWeights: [300, 400],
   preload: ["alexandria-ar.woff2", "plex-ar-400.woff2"],
   scale: {
-    display: { d: 116, p: 44, w: [200, 700], lh: [1.12, 1.0] },
+    display: { d: 116, p: 44, w: [200, 700], lh: [1.22, 1.0] },
     h2: { d: 60, p: 32, w: [300, 700], lh: [1.25, 1.05] },
     h3: { d: 30, p: 24, w: 600, lh: [1.35, 1.2] },
     lead: { d: 19, p: 16, w: 300, lh: [1.75, 1.6] },

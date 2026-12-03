@@ -55,15 +55,25 @@ for (const s of INDEX.filter((x) => !ONLY || ONLY.includes(x.key) || ONLY.includ
           if (el.type === "checkbox" || el.type === "radio") { const l = el.closest("label"); if (l && l.getBoundingClientRect().height >= 44) continue; }
           if (b.height < 44 && b.width < 44 || Math.min(b.height, b.width) < 24) small.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} ${Math.round(b.width)}×${Math.round(b.height)} "${(el.textContent ?? el.value ?? "").trim().slice(0, 24)}"`);
         }
+        // Fix round 4 (CRITIQUE4 P0-1): a wrapped Arabic display / section heading needs line-height ≥ 1.18 of its size,
+        // or the hamza / dots of one line touch the line above (Alexandria 900 at 1.02 did).
+        const tight = [];
+        for (const hd of document.querySelectorAll("h1, h2")) {
+          const cs = getComputedStyle(hd);
+          const fs = parseFloat(cs.fontSize), lh = parseFloat(cs.lineHeight);
+          if (!hd.getBoundingClientRect().height || !/[\u0600-\u06ff]/.test(hd.textContent ?? "")) continue;
+          if (hd.getBoundingClientRect().height > lh * 1.5 && lh / fs < 1.18) tight.push(`${hd.tagName.toLowerCase()} ${(lh / fs).toFixed(2)} "${(hd.textContent ?? "").trim().slice(0, 24)}"`);
+        }
         const h1 = document.querySelectorAll("h1").length;
         const noAlt = [...document.querySelectorAll("img")].filter((i) => !i.hasAttribute("alt")).map((i) => i.src.slice(-40));
-        return { over, wide: wide.slice(0, 8), small: [...new Set(small)].slice(0, 12), h1, noAlt };
+        return { over, wide: wide.slice(0, 8), small: [...new Set(small)].slice(0, 12), h1, noAlt, tight };
       });
       report[s.key][`${path}@${w}`] = r;
       const at = `${s.key}${path} @${w}`;
       if (r.over > 0) fails.push(`${at}: page scrolls sideways by ${r.over}px — ${r.wide.join(", ")}`);
       if (r.small.length) fails.push(`${at}: tap targets under 44px — ${r.small.join("; ")}`);
       if (r.h1 !== 1) fails.push(`${at}: ${r.h1} h1`);
+      if (r.tight.length) fails.push(`${at}: Arabic heading lines collide — ${r.tight.join("; ")}`);
       if (r.noAlt.length) fails.push(`${at}: img without alt — ${r.noAlt.join(", ")}`);
       // Fix round 2 (critique P0-1): a landing's first screen at 390×844 holds the H1, the treatment photo, the price
       // block (or the check-up line) when the clinic prices the service, and a WhatsApp / call / form action — all inside

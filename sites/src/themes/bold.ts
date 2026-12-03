@@ -13,7 +13,7 @@ export const bold: ThemeDef = {
   bodyWeights: [400, 600],
   preload: ["alexandria-ar.woff2", "plex-ar-400.woff2"],
   scale: {
-    display: { d: 88, p: 44, w: 900, lh: [1.2, 1.0] },
+    display: { d: 88, p: 44, w: 900, lh: [1.22, 1.0] },
     h2: { d: 56, p: 32, w: 800, lh: [1.25, 1.05] },
     h3: { d: 24, p: 20, w: 800, lh: [1.35, 1.2] },
     lead: { d: 20, p: 17, w: 500, lh: [1.7, 1.55] },
@@ -60,7 +60,8 @@ export const bold: ThemeDef = {
     "--fw-brand": "900", "--fs-brand": "22px", "--fs-nav": "15px", "--hd-h": "72px", "--line-2": "#0d0d0d",
   },
   css: `
-.th-bold .poster .e-heading.lv-h1,.th-bold .poster h1{font-size:clamp(2.75rem,8.2vw,8.5rem);line-height:1.02;letter-spacing:-.015em;max-width:none}
+.th-bold .poster .e-heading.lv-h1,.th-bold .poster h1{font-size:clamp(2.75rem,8.2vw,8.5rem);line-height:1.22;max-width:none}
+html:lang(en) .th-bold .poster .e-heading.lv-h1,html:lang(en) .th-bold .poster h1{line-height:1.02;letter-spacing:-.015em}
 .th-bold .poster .of-card{box-shadow:10px 10px 0 var(--ink);border-width:3px}
 .th-bold .poster .e-image{border:3px solid var(--ink);box-shadow:-14px 14px 0 var(--accent);border-radius:0;overflow:hidden}
 .th-bold .poster .e-image img{border-radius:0}
