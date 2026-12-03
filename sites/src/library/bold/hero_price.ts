@@ -12,17 +12,16 @@ export const heroPrice: Design = {
   category: "hero",
   pattern: "hero_offer",
   name: T("هيرو السعر أولًا", "Price-first offer hero"),
-  tags: ["هيرو", "عرض", "سعر", "تقسيط", "إعلان", "تبييض", "hero", "offer", "price", "instalments", "ads", "whitening"],
+  tags: ["هيرو", "عرض", "سعر", "إعلان", "تبييض", "hero", "offer", "price", "ads", "whitening"],
   vertical: "dental",
   section: sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5, pb: 8 }), [
     row("7-5", [
       col([
-        eyebrow("عرض ديسمبر · خصم 28%", "December offer · 28% off"),
+        eyebrow("تبييض الأسنان", "Teeth whitening"),
         h("h1", "تبييض الأسنان بالليزر | {accent:بسعر واضح}.", "Laser teeth whitening, | {accent:one clear price}."),
         el("offer", {
           title: T("جلسة تبييض + تنظيف وتلميع", "Whitening session + scaling and polishing"),
           price: 1800, old_price: 2500,
-          installments: T("أو 3 دفعات × 600 ج.م بدون فوايد — valU · InstaPay · كاش", "or 3 × 600 EGP, no interest — valU · InstaPay · cash"),
           until: "2027-01-31", note: EXAMPLE_NOTE,
         }),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),

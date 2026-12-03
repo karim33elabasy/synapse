@@ -4,7 +4,7 @@
 import type { StyleProps } from "../../catalog.ts";
 import type { Stock } from "../../stock.ts";
 import type { Item } from "../dsl.ts";
-import { col, d, el, eyebrow, p, photo as dslPhoto, row, T } from "../dsl.ts";
+import { T, col, d, el, eyebrow, hint, p, photo as dslPhoto, row } from "../dsl.ts";
 import { PHOTOS } from "../photos.ts";
 import local from "./photos.json" with { type: "json" };
 
@@ -45,21 +45,24 @@ export function offerPhoto(key: string): Record<string, unknown> {
 export const fine = (ar: string, en: string) => p(ar, en, d({ fs: "sm", color: "muted", maxw: 640 }));
 
 /** The honest example marker: template prices are examples until the clinic types its own. */
-export const EXAMPLE_NOTE = T("* السعر مثال — اكتب سعر عيادتك قبل النشر.", "* Example price — type your clinic's price before publishing.");
+// Fix round: the fine print every offer carries (the price itself is the example: core hides the offer until confirmed).
+export const EXAMPLE_NOTE = T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price is set after the check-up.");
 
 /**
  * Before / after rows: per case, two labelled art plates side by side (also on phone) that the clinic replaces with
  * its own consented photos — a stock before / after would be deceptive.
  */
-export function baRows(cases: [string, string][], ar: StyleProps["ar"] = "4:5", phoneAr?: StyleProps["ar"], dark = false): Item[] {
-  const slot = (lab: [string, string], cap?: [string, string]) => col([
-    dark ? label(lab[0], lab[1]) : eyebrow(lab[0], lab[1]),
-    photo(null, { ar, plate: "stripe", ...(phoneAr ? { phoneAr } : {}) }),
-    ...(cap ? [p(cap[0], cap[1], d({ fs: "sm", fw: 600 }))] : []),
-  ], d({ gap: 3 }, undefined, { gap: 2 }));
-  return cases.map((c) => row("1-1", [slot(["قبل", "Before"]), slot(["بعد", "After"], c)], d({ gap: 4, valign: "start" }, undefined, { gap: 3, stack: false })));
+export function baRows(cases: [string, string][], _ar: StyleProps["ar"] = "4:5", _phoneAr?: StyleProps["ar"], _dark = false): Item[] {
+  // Fix round (critique P1: no giant striped placeholders): the clinic's own consented pairs or nothing — the widget
+  // renders nothing on publish without them (and the section collapses); the editor gets a hint naming the cases.
+  const names = cases.map((c) => c[0].replace(/^مكان حالتك:\s*/, "")).join(" · ");
+  const en = cases.map((c) => c[1].replace(/^Your case( here)?:\s*/, "")).join(" · ");
+  return [row("1", [col([
+    el("before_after", { variant: "pairs", pairs: [] }),
+    hint(`ضع هنا صور حالاتك قبل وبعد (${names}) بموافقة مكتوبة — من غيرها القسم مش بيظهر.`, `Add your own before / after pairs here (${en}) with written consent — without them the section is not published.`),
+  ], d({ gap: 4 }))])];
 }
 
 /** The consent line under every before / after block. */
-export const BA_CONSENT = (): Item => p("ضع صور حالاتك هنا بموافقة مكتوبة من المريض — نفس الزاوية والإضاءة، من غير فلاتر. النتايج بتختلف من شخص للتاني.",
-  "Put your own cases here with the patient's written consent — same angle and light, no filters. Results differ from person to person.", d({ fs: "sm", color: "muted", maxw: 620 }));
+export const BA_CONSENT = (): Item => p("كل الصور بموافقة مكتوبة من أصحابها، نفس الزاوية والإضاءة. النتايج بتختلف من شخص للتاني.",
+  "Every photo with its owner's written consent, same angle and light. Results differ from person to person.", { ...d({ fs: "sm", color: "muted", maxw: 620 }), }) as Item;

@@ -10,11 +10,11 @@ export const servicesBento: Design = {
   category: "services",
   pattern: "bento",
   name: T("الخدمات في مربعات بالسعر", "Services bento with prices"),
-  tags: ["خدمات", "أسعار", "تقسيط", "services", "prices", "bento"],
+  tags: ["خدمات", "أسعار", "services", "prices", "bento"],
   vertical: null,
   section: sec({ anchor: "services", menu: T("الخدمات", "Services") }, d({ pad: "normal" }), [
     splitHead(["الخدمات", "Treatments"], ["اختار، {accent:واعرف السعر}.", "Choose, {accent:see the price}."], undefined,
       btn("كل الأسعار على واتساب", "All prices on WhatsApp", "@whatsapp", "outline", "md")),
-    row("1", [col([el("services", { variant: "bento", limit: 5, installments: T("تقسيط بدون فوايد · valU · InstaPay", "No-interest instalments · valU · InstaPay") })])]),
+    row("1", [col([el("services", { variant: "bento", limit: 5, installments: T("تقسيط متاح", "Instalments available") })])]),
   ]),
 };

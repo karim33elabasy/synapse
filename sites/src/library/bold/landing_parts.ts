@@ -1,18 +1,19 @@
 // Bold · the page-own sections of the ad landing pages (recipes A, B, C of art-direction § 5): an offer hero with the
 // short form beside it, a search-intent hero, a doctor-led offer hero, the process steps, a cost FAQ and the repeat
-// form. Built from the dsl primitives and the Bold kit; every price, date and package is an EXAMPLE the clinic replaces
-// (the note says so on the page until it does).
+// form. Built from the dsl primitives and the Bold kit; every price, date and package is an EXAMPLE (core hides it on
+// publish until the clinic confirms it); no price in an H1, no instalment line without the clinic's instalments data.
 import type { Item } from "../dsl.ts";
-import { btn, col, d, el, eyebrow, h, lead, p, proof, row, sec, stepsOf, T } from "../dsl.ts";
+import { T, btn, col, d, el, ex, eyebrow, h, hint, lead, needs, p, proof, row, sec, stepsOf } from "../dsl.ts";
 import { EXAMPLE_NOTE, fine, label, offerPhoto, photo } from "./_kit.ts";
 
 type S = [string, string];
 export interface OfferCopy {
-  eyebrow: S; h1: S; title: S; price: number; old?: number; inst: S; until: string; photo?: string | null; formTitle?: S; sticker?: S;
+  eyebrow: S; h1: S; title: S; price: number; old?: number; inst?: S; until: string; photo?: string | null; formTitle?: S; sticker?: S;
 }
 
 const offerProps = (o: OfferCopy, extra: Record<string, unknown> = {}) => ({
-  title: T(o.title[0], o.title[1]), price: o.price, ...(o.old ? { old_price: o.old } : {}), installments: T(o.inst[0], o.inst[1]),
+  // Fix round: no instalment line on an offer (a claim the clinic has not made); the price is the example.
+  title: T(o.title[0], o.title[1]), price: o.price, ...(o.old ? { old_price: o.old } : {}),
   until: o.until, note: EXAMPLE_NOTE, ...(o.sticker ? { sticker: T(o.sticker[0], o.sticker[1]) } : {}), ...extra,
 });
 
@@ -35,17 +36,17 @@ export function offerHero(o: OfferCopy): Item {
 }
 
 /** Recipe B hero (search intent «… سعر»): a statement with the «from» price line and the payment words, the form beside. */
-export function priceHero(o: { eyebrow: S; h1: S; lead: S; from: S; pay: S }): Item {
+export function priceHero(o: { eyebrow: S; h1: S; lead: S; from: S; pay?: S }): Item {
   return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 4, pb: 8 }), [
     row("7-5", [
       col([
         eyebrow(o.eyebrow[0], o.eyebrow[1]),
         h("h1", o.h1[0], o.h1[1]),
         lead(o.lead[0], o.lead[1]),
-        h("h3", o.from[0], o.from[1], d({ fs: "2xl" })),
-        p(o.pay[0], o.pay[1], d({ fw: 600 })),
+        ex(h("h3", o.from[0], o.from[1], d({ fs: "2xl" }))),
+        hint("اكتب سعر البداية بتاعك في السطر الكبير، أو امسحه.", "Type your own starting price in the large line, or delete it."),
+        needs(p("ممكن تقسّط العلاجات الطويلة، اسألنا عن التفاصيل.", "Longer treatments can be paid in instalments; ask us for details.", d({ fw: 600 })), "instalments"),
         el("buttons", { items: [btn("اسأل على واتساب", "Ask on WhatsApp", "@whatsapp", "whatsapp_fill"), btn("اتصل بينا", "Call us", "@call", "outline")], fallback: true }),
-        p("* السعر مثال — اكتب سعر عيادتك قبل النشر.", "* Example price — type your clinic's price before publishing.", d({ fs: "sm", color: "muted" })),
       ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })),
       col([shortForm(["اعرف السعر لحالتك", "Get the price for your case"]), proof(["doctors", "branches"])], d({ gap: 6, valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),

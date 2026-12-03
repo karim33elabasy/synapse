@@ -11,14 +11,14 @@ export const offerTable: Design = {
   category: "offer",
   pattern: "price_table",
   name: T("جدول أسعار وطرق الدفع", "Price table with payment methods"),
-  tags: ["أسعار", "جدول", "تقسيط", "دفع", "valU", "InstaPay", "prices", "table", "payment"],
+  tags: ["أسعار", "جدول", "دفع", "prices", "table", "payment"],
   vertical: null,
   section: sec({ anchor: "prices", menu: T("الأسعار", "Prices") }, d({ pad: "normal" }), [
     row("4-8", [
       col([
         eyebrow("الأسعار", "Prices"),
         h("h2", "كل الأسعار، {accent:قبل} الكشف.", "Every price, {accent:before} the check-up."),
-        el("insurance", { variant: "payments", items: [{ name: T("valU", "valU") }, { name: T("InstaPay", "InstaPay") }, { name: T("بطاقات بنكية", "Bank cards") }, { name: T("كاش", "Cash") }] }),
+        el("insurance", { variant: "payments", items: [] }),
         ctas("احجز كشف", "Book a check-up", ["اسأل على واتساب", "Ask on WhatsApp"]),
         fine("الأسعار «تبدأ من» وبتتحدد بعد الكشف، وبتعرفها قبل أي خطوة.", "Prices are «from» and set after the check-up — you know them before any step."),
       ], d({ gap: 5 }, undefined, undefined, { cls: ["sticky-intro"] })),

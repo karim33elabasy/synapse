@@ -20,7 +20,6 @@ export const trustReviews: Design = {
       col([
         eyebrow("آراء المرضى", "Patients' words"),
         h("h2", "اسمع من {accent:اللي جرّبوا}.", "Hear it from {accent:those who came}."),
-        statBand(["doctors", "services", "branches"]),
       ], d({ gap: 6 })),
       col([el("testimonials", {
         variant: "google_strip",

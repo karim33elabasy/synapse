@@ -11,6 +11,6 @@ export const footerOffer: Design = {
   name: T("فوتر أسود بشروط العروض", "Black footer with offer terms"),
   tags: ["فوتر", "شروط", "عروض", "footer", "terms", "offers"],
   vertical: null,
-  section: footer("العروض لفترة محدودة وبتخضع لتقييم الطبيب بعد الكشف. النتايج بتختلف من شخص للتاني. الأسعار بالجنيه المصري.",
+  section: footer("العروض بتخضع لتقييم الطبيب بعد الكشف. النتايج بتختلف من شخص للتاني. الأسعار بالجنيه المصري.",
     "Offers are for a limited time and subject to the doctor's assessment. Results differ from person to person. Prices in EGP.", { variant: "dark" }),
 };

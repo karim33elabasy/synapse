@@ -14,10 +14,10 @@ import { contactWhatsapp } from "./contact_whatsapp.ts";
 export const homeNext = themeTemplate({
   theme: "bold", key: "bold_home", position: 4,
   name: ["جريء — عروض وإعلانات", "Bold — offers and ads"],
-  description: ["تباين عالي: السعر هو العنوان، قبل وبعد بدري، واتساب أولًا، أسعار وتقسيط واضحين.", "High contrast: the price is the headline, before / after early, WhatsApp first, clear prices and instalments."],
+  description: ["تباين عالي: العرض في أول شاشة بسعر كبير، واتساب أولًا، أسعار واضحة، والحالات لما تضيفها.", "High contrast: the offer first with a big price, WhatsApp first, clear prices, and your cases once you add them."],
   header: { whatsapp: true },
   sections: [hero, trustBand, servicesBento, baPairs, doctorsRows, trustReviews, bookingSec(), faqObjections, contactWhatsapp,
     ctaBand("dark", "سعر واضح، وخطة مكتوبة. {accent:احجز النهارده}.", "A clear price, a written plan. {accent:Book today}.")],
-  footer: ["العروض لفترة محدودة وبتخضع لتقييم الطبيب بعد الكشف. النتايج بتختلف من شخص للتاني.", "Offers are for a limited time and subject to the doctor's assessment. Results differ from person to person."],
+  footer: ["العروض بتخضع لتقييم الطبيب بعد الكشف. النتايج بتختلف من شخص للتاني.", "Offers are subject to the doctor's assessment. Results differ from person to person."],
   footerOpts: { variant: "dark" },
 });

@@ -11,7 +11,7 @@ export const trustBand: Design = {
   category: "trust",
   pattern: "band",
   name: T("شريط الثقة: ضمانات ودفع وفروع", "Trust band: promises, payment, branches"),
-  tags: ["ثقة", "دفع", "تقسيط", "فروع", "تعقيم", "trust", "payment", "branches", "credentials"],
+  tags: ["ثقة", "دفع", "فروع", "تعقيم", "trust", "payment", "branches", "credentials"],
   vertical: null,
   section: sec({ anchor: "why", surface: "dark" }, d({ pad: "tight" }, undefined, { pt: 8, pb: 8 }), [
     row("4-8", [
@@ -25,9 +25,9 @@ export const trustBand: Design = {
           { text: T("سعر مكتوب قبل أي خطوة", "A written price before any step") },
           { text: T("أدوات معقّمة ومغلّفة لكل مريض", "Sterilised, sealed tools for every patient") },
           { text: T("الطبيب نفسه من الكشف للمتابعة", "The same doctor from check-up to follow-up") },
-          { text: T("تقسيط بدون فوايد عن طريق valU", "No-interest instalments through valU") },
+          { text: T("تقسيط متاح على العلاجات الطويلة", "Instalments on longer treatments"), example: true },
         ] }, { cls: ["hairline-list", "cols-2"] }),
-        el("insurance", { variant: "payments", items: [{ name: T("valU", "valU") }, { name: T("InstaPay", "InstaPay") }, { name: T("بطاقات بنكية", "Bank cards") }, { name: T("كاش", "Cash") }] }),
+        el("insurance", { variant: "payments", items: [] }),
       ], d({ gap: 5, valign: "center" })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),

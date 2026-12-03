@@ -2,7 +2,7 @@
 // each under a sticker label (trial · most chosen · full course); phone: the cards stack (no snap row for offers —
 // see NEEDS.md). Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, row, sec, T } from "../dsl.ts";
+import { T, col, d, el, eyebrow, h, hint, row, sec } from "../dsl.ts";
 import { fine } from "./_kit.ts";
 
 const pack = (tag: [string, string], title: [string, string], price: number, old: number | null, body: [string, string], extra: Record<string, unknown> = {}) =>
@@ -23,9 +23,9 @@ export const offerPackages: Design = {
     ], d({ valign: "end", gap: 9 }, undefined, { gap: 4 })),
     row("1-1-1", [
       pack(["تجربة", "Trial"], ["1 جلسة", "1 session"], 350, null, ["- جلسة تجربة\n- مناسبة لو عايز تشوف الجهاز الأول", "- A trial session\n- To try the device first"]),
-      pack(["الأكتر طلبًا", "Most chosen"], ["3 جلسات", "3 sessions"], 900, 1050, ["- الأكتر طلبًا\n- جلسة كل 4–6 أسابيع\n- الباقي تقسيط على 3 شهور", "- Most chosen\n- One every 4–6 weeks\n- Pay over 3 months"], { installments: T("أو 300 ج.م × 3 شهور", "or 300 EGP × 3 months") }),
-      pack(["كورس كامل", "Full course"], ["6 جلسات", "6 sessions"], 1600, 2100, ["- كورس كامل للمنطقة\n- متابعة مع الأخصائية", "- A full course for the area\n- Follow-up with the specialist"], { installments: T("أو 400 ج.م × 4 شهور", "or 400 EGP × 4 months") }),
+      pack(["الأكتر طلبًا", "Most chosen"], ["3 جلسات", "3 sessions"], 900, 1050, ["- الأكتر طلبًا\n- جلسة كل 4–6 أسابيع\n- متابعة مع الأخصائية", "- Most chosen\n- One every 4–6 weeks\n- Follow-up with the specialist"]),
+      pack(["كورس كامل", "Full course"], ["6 جلسات", "6 sessions"], 1600, 2100, ["- كورس كامل للمنطقة\n- متابعة مع الأخصائية", "- A full course for the area\n- Follow-up with the specialist"]),
     ], d({ gap: 5 }, { gap: 3, stack: false }, { gap: 4, stack: true })),
-    row("1", [col([fine("* الأسعار مثال — اكتب أسعار باقاتك. valU · InstaPay · فيزا · كاش.", "* Example prices — type your packages. valU · InstaPay · card · cash.")])]),
+    row("1", [col([hint("اكتب أسعار باقاتك في الكروت، أو امسح القسم.", "Type your packages' prices in the cards, or delete the section.")])]),
   ]),
 };

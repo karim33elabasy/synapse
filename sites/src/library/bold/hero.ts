@@ -3,6 +3,7 @@
 // square photo at the end. Phone: the offer before the photo, CTA in the thumb zone.
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, lead, photo, proof, row, sec, T } from "../dsl.ts";
+import { vh, vphoto } from "../clinical/_vert.ts";
 
 export const hero: Design = {
   key: "bold_hero_offer",
@@ -15,13 +16,16 @@ export const hero: Design = {
   section: sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
     row("7-5", [
       col([
-        eyebrow("عرض لفترة محدودة", "Limited offer"),
-        h("h1", "ابتسامة أفتح | {accent:من أول زيارة}.", "A brighter smile | {accent:from the first visit}."),
+        eyebrow("{clinic} · {branch}", "{clinic} · {branch}"),
+        vh("h1", ["سعر واضح | {accent:من أول زيارة}.", "A clear price | {accent:from the first visit}."], {
+          dental: ["ابتسامة أفتح | {accent:من أول زيارة}.", "A brighter smile | {accent:from the first visit}."],
+          derma: ["بشرة أنضف | {accent:من أول جلسة}.", "Clearer skin | {accent:from the first session}."],
+        }),
         lead("كشف وخطة مكتوبة وسعر واضح قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, a written plan and a clear price before any step. Book on WhatsApp in a minute."),
-        el("offer", { variant: "card", sticker: T("عرض", "Offer"), installments: T("تقسيط متاح — اسأل على واتساب", "Instalments available — ask on WhatsApp") }),
+        el("offer", { variant: "card", sticker: T("عرض", "Offer") }),
         proof(["doctors", "services", "branches"]),
       ], d({ gap: 6 }, undefined, undefined, { anim: "fade-up" })),
-      col([photo("44jaETSVX2I", { ar: "1:1", mask: "none" })], d({ valign: "start" })),
+      col([vphoto(photo("44jaETSVX2I", { ar: "4:5", mask: "none", phoneAr: "4:3", tabletAr: "16:9" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]),
 };
