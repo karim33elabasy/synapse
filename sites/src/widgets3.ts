@@ -423,7 +423,8 @@ function offerHero(r: R, n: Node): string | null {
     const soldW = new Set(svc ? words(dataTxt(c, svc.name)) : []);
     const cs = visits.find((x) => words(dataTxt(c, x.name)).some((w) => soldW.has(w))) ?? visits.find((x) => !serviceVertical(x)) ?? visits[0];
     const inc = bundle && title ? `<p class="of-inc">${icon("check-circle")}<span>${escHtml(title)}</span></p>` : "";
-    if (bundle) money = inc || `<p class="of-ask"><span class="k">${escHtml(ar ? "اسأل عن سعر الباقة" : "Ask about the package price")}</span></p>`;
+    // A bundle without the owner's price says so in the first screen (the ask line), then what it includes.
+    if (bundle) money = `<p class="of-ask"><span class="k">${escHtml(ar ? "اسأل عن سعر الباقة" : "Ask about the package price")}</span></p>${inc}`;
     else if (cs) money = `<p class="of-ask"><span class="k">${escHtml(ar ? "السعر بيتحدد في الكشف" : "Your price is set at the check-up")}</span>` +
       `<span class="v"><span class="nm">${escHtml(dataTxt(c, cs.name))}</span>${amount(cs.price!)}</span></p>${inc}`;
     else if (inc) money = inc;
