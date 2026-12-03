@@ -174,7 +174,25 @@ function setup(app: HTMLElement): void {
     const other = el("button", "bk-link", u.request);
     other.type = "button";
     other.addEventListener("click", showFallback);
-    app.append(steps, msg, other);
+    // Compact card (fix round P0-7): one full-width «تأكيد الحجز», disabled until a time is picked; it then opens the
+    // details step. The request form stays a quiet secondary link under it.
+    const go = el("button", "btn btn-p btn-lg btn-block bk-go", u.book);
+    go.type = "button";
+    go.disabled = true;
+    let goMode = "";
+    go.addEventListener("click", () => {
+      if (go.disabled) return;
+      go.hidden = true;
+      details(goMode);
+    });
+    app.append(steps, msg, ...(cfg.compact ? [go] : []), other);
+    const ready = (mode: string | null) => {
+      if (!cfg.compact) return;
+      goMode = mode ?? "";
+      go.disabled = mode === null;
+      go.hidden = false;
+      go.textContent = mode === "instant" || mode === null ? u.book : u.send;
+    };
     const say = (text: string, kind: "ok" | "err" | "" = "") => {
       msg.textContent = text;
       msg.className = "f-msg" + (kind ? " " + kind : "");
@@ -226,7 +244,8 @@ function setup(app: HTMLElement): void {
     };
     const pickOne = cfg.compact
       ? (step: string, legend: string, rows: { value: string; label: string; sub?: string }[], onPick: (v: string) => void, chosen?: string) =>
-        select(step, legend, rows.map((r) => ({ value: r.value, label: r.sub && step !== "service" ? `${r.label} — ${r.sub}` : r.label })), onPick, chosen)
+        // Fix round P0-7: the option is the name alone (no «— specialty», which left a trailing dash when empty).
+        select(step, legend, rows.map((r) => ({ value: r.value, label: r.label.trim() })), onPick, chosen)
       : group;
     /** Removes the steps after `step` (a new choice resets what depends on it). */
     const cut = (step: string) => {
@@ -235,6 +254,7 @@ function setup(app: HTMLElement): void {
       steps.querySelectorAll<HTMLElement>(".bk-step").forEach((f) => {
         if (order.indexOf(f.dataset.step ?? "") > at) f.remove();
       });
+      if (at < order.indexOf("details")) ready(null);
       say("");
     };
 
@@ -252,6 +272,47 @@ function setup(app: HTMLElement): void {
     })), onDoctor, cfg.compact ? doctors[0].id : undefined));
     // The hero card opens on the first doctor's days at once: the visitor sees real free times without a click.
     if (cfg.compact) onDoctor(doctors[0].id);
+
+    /** Compact card: five day chips at a time, a ‹ › pager, the month of the first shown day at the legend's end. */
+    function pager(fs: HTMLElement, values: string[]): void {
+      const per = 5;
+      const labels = Array.from(fs.querySelectorAll<HTMLElement>(".chips .chip"));
+      if (!labels.length) return;
+      const legend = fs.querySelector("legend")!;
+      const head = el("div", "bk-dh");
+      const month = el("span", "bk-month");
+      const prev = el("button", "bk-pg", "‹");
+      const next = el("button", "bk-pg", "›");
+      prev.type = next.type = "button";
+      prev.setAttribute("aria-label", cfg.lang === "ar" ? "الأيام السابقة" : "Earlier days");
+      next.setAttribute("aria-label", cfg.lang === "ar" ? "الأيام التالية" : "Later days");
+      const nav = el("span", "bk-pgs");
+      if (labels.length > per) nav.append(prev, next);
+      legend.after(head); // the legend stays the fieldset's first child (its accessible name)
+      head.append(month, nav);
+      let page = 0;
+      const show = () => {
+        labels.forEach((l, i) => (l.hidden = i < page * per || i >= (page + 1) * per));
+        prev.disabled = page === 0;
+        next.disabled = (page + 1) * per >= labels.length;
+        const v = values[page * per];
+        const d = v && v !== "urgent" ? new Date(v + "T12:00:00") : null;
+        month.textContent = d ? cfg.months[d.getMonth()] : "";
+      };
+      prev.addEventListener("click", () => { page = Math.max(0, page - 1); show(); });
+      next.addEventListener("click", () => { page++; show(); });
+      show();
+    }
+    /** Compact card: the first eight times, the rest behind «مواعيد أكتر». */
+    function moreTimes(fs: HTMLElement): void {
+      const labels = Array.from(fs.querySelectorAll<HTMLElement>(".chips .chip"));
+      if (labels.length <= 8) return;
+      labels.slice(8).forEach((l) => (l.hidden = true));
+      const b = el("button", "bk-more", cfg.lang === "ar" ? "مواعيد أكتر" : "More times");
+      b.type = "button";
+      b.addEventListener("click", () => { labels.forEach((l) => (l.hidden = false)); b.remove(); });
+      fs.append(b);
+    }
 
     function afterDoctor(): void {
       const d = state.doctor;
@@ -310,7 +371,7 @@ function setup(app: HTMLElement): void {
         const pick = sl.pick ?? b.pick;
         const strip = (iso: string) => {
           const dd = new Date(iso + "T12:00:00");
-          return { value: iso, label: num(String(dd.getDate())), sub: `${cfg.days[dd.getDay()]} · ${cfg.months[dd.getMonth()]}` };
+          return { value: iso, label: num(String(dd.getDate())), sub: cfg.days[dd.getDay()] };
         };
         const rows: { value: string; label: string; sub?: string }[] = cfg.compact
           ? sl.days.slice(0, 14).map((x) => strip(x.date))
@@ -318,7 +379,7 @@ function setup(app: HTMLElement): void {
         if (urgent) rows.unshift({ value: "urgent", label: u.urgent, sub: `${num(String(urgent.fee))} ${sym} · ${u.urgentUntil} ${hm(urgent.until)}` });
         // Compact card (booking-first hero): the first open day is chosen, so its times show at once (one tap less).
         const first = cfg.compact && !urgent ? sl.days[0]?.date : undefined;
-        steps.append(group("day", u.day, rows, (date) => {
+        const dayFs = group("day", u.day, rows, (date) => {
           state.period = undefined;
           state.time = undefined;
           cut("day");
@@ -330,7 +391,9 @@ function setup(app: HTMLElement): void {
           state.urgent = undefined;
           state.day = sl.days!.find((x) => x.date === date);
           afterDay(pick, sl.mode ?? b.mode);
-        }, first, cfg.compact ? "days" : ""));
+        }, first, cfg.compact ? "days" : "");
+        steps.append(dayFs);
+        if (cfg.compact) pager(dayFs, rows.map((x) => x.value));
         if (first) {
           state.day = sl.days.find((x) => x.date === first);
           afterDay(pick, sl.mode ?? b.mode);
@@ -351,8 +414,12 @@ function setup(app: HTMLElement): void {
           state.time = v.startsWith("t:") ? v.slice(2) : undefined;
           state.period = v.startsWith("p:") ? v.slice(2) : undefined;
           cut("slot");
-          details(mode);
+          if (cfg.compact) ready(mode);
+          else details(mode);
         }, undefined, cfg.compact ? "times" : ""));
+        if (cfg.compact) moreTimes(steps.lastElementChild as HTMLElement);
+      } else if (cfg.compact) {
+        ready(mode);
       } else {
         details(mode);
       }
@@ -519,7 +586,10 @@ function setup(app: HTMLElement): void {
       const b = state.branch;
       app.textContent = "";
       const box = el("div", "bk-done");
-      const h = el("h3", undefined, res.urgent && res.kind === "booked" ? u.urgentBooked : res.kind === "booked" ? u.booked : u.requested);
+      // Fix round: one message per mode — booked and confirmed at once: «تم الحجز»; anything the clinic still confirms:
+      // «وصل طلبك» + when they will call. Never «confirmed» next to «we will call to confirm».
+      const sure = res.kind === "booked" && (res.confirm === undefined || res.confirm === "instant");
+      const h = el("h3", undefined, res.urgent && sure ? u.urgentBooked : sure ? u.booked : u.requested);
       h.tabIndex = -1;
       box.append(h);
       const dl = el("dl", "bk-sum");
@@ -547,8 +617,7 @@ function setup(app: HTMLElement): void {
         p.append(a);
         box.append(p);
       }
-      if (res.kind !== "booked") box.append(el("p", undefined, u.callBack));
-      else if (res.confirm !== "instant") box.append(el("p", undefined, u.receptionConfirms));
+      if (!sure) box.append(el("p", undefined, u.callBack));
       box.append(el("p", "consent", u.change));
       const acts = el("div", "actions");
       if (cfg.tel) {

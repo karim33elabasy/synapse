@@ -119,6 +119,23 @@ export function phoneText(input: unknown): string | null {
   return s;
 }
 
+/**
+ * A phone as an Egyptian visitor reads it (fix round P1-20): +20 10 0123 4567 → «010 0123 4567», +20 2 3305 1122 →
+ * «02 3305 1122», a hotline stays «19555»; other countries keep the international form. Display only: `tel:` and
+ * WhatsApp links keep E.164.
+ */
+export function phoneShow(input: unknown): string | null {
+  const p = phoneText(input);
+  if (!p) return null;
+  const d = p.replace(/[^0-9+]/g, "");
+  const eg = d.startsWith("+20") ? "0" + d.slice(3) : d.startsWith("0020") ? "0" + d.slice(4) : /^0\d{8,10}$/.test(d) ? d : null;
+  if (!eg) return p;
+  if (/^01\d{9}$/.test(eg)) return `${eg.slice(0, 3)} ${eg.slice(3, 7)} ${eg.slice(7)}`;
+  if (/^0[23]\d{8}$/.test(eg)) return `${eg.slice(0, 2)} ${eg.slice(2, 6)} ${eg.slice(6)}`;
+  if (/^0\d{8,9}$/.test(eg)) return `${eg.slice(0, eg.length - 7)} ${eg.slice(-7, -4)} ${eg.slice(-4)}`;
+  return p;
+}
+
 /** `tel:` link for a phone accepted by `phoneText`. */
 export function telUrl(input: unknown): string | null {
   const p = phoneText(input);

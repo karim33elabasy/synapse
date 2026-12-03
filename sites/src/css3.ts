@@ -508,7 +508,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .bk-rate{position:absolute;top:0;inset-inline-end:1.5rem;transform:translateY(-50%);display:inline-flex;align-items:center;gap:.4rem;margin:0;padding:.45rem .85rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:var(--el-float);font-size:.8rem;color:var(--ink-2);white-space:nowrap}
 .bk-rate b{font:var(--fw-num) 1rem/1 var(--f-num);color:var(--ink)}
 .bk-rate .stars{color:var(--star)}
-@media (max-width:639.98px){.bk-compact .bk-steps{grid-template-columns:minmax(0,1fr)}.bk-rate{inset-inline-end:1rem}}
+@media (max-width:639.98px){.bk-compact .bk-steps{grid-template-columns:minmax(0,1fr);gap:.8rem}
+.bk-compact .bk-sel select{min-height:2.9rem}.bk-rate{inset-inline-end:1rem}}
 .bk-link{margin-top:1rem;padding:0;border:0;background:none;color:var(--brand-text);font:inherit;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
 .bk-done h3{font-size:var(--fs-h3)}
 .bk-sum{display:grid;margin:1rem 0;border-top:1px solid var(--line)}
@@ -818,4 +819,29 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .photo-credits a{color:inherit}
 /* P1-28: a closed day is quiet, never alarm-red. */
 .hours .off dd,.hours .off dt{color:var(--muted)}
+
+/* P0-7 the booking card (Clinical hero, reusable): title + price, stacked selects, five day chips with a pager, a time
+   grid, one full-width confirm, the request form as a quiet link. */
+.bk-compact{width:min(420px,100%);margin-inline:auto;overflow:visible}
+.bk-compact .bk-hd{margin-bottom:1.1rem}.bk-compact .bk-hd h2{font-size:calc(var(--fs-h3) * 1.05)}.bk-compact .bk-hd .intro{margin-top:.25rem}
+.bk-compact .bk-steps{grid-template-columns:minmax(0,1fr);gap:.8rem}
+.bk-compact .bk-sel select{min-height:2.9rem}
+.bk-compact .bk-sel{grid-column:1/-1}
+.bk-compact .bk-step[data-step=day]{position:relative}
+.bk-dh{position:absolute;top:-1.95rem;inset-inline-end:0;z-index:1;display:flex;align-items:center;gap:.5rem;font-size:var(--fs-small);color:var(--muted)}
+.bk-pgs{display:flex;gap:.25rem}
+.bk-pg{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin-block:-.7rem;border:0;border-radius:50%;background:none;color:var(--ink);font:500 1.35rem/1 var(--f-body);cursor:pointer}
+.bk-pg:disabled{color:var(--line-2);cursor:default}
+.bk-app .chip[hidden]{display:none!important}
+.chips.days{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.45rem;overflow:visible;flex-wrap:wrap}
+.bk-app .chips.days .chip{min-width:0;padding:.5rem .2rem;flex-direction:column-reverse}
+.bk-app .chips.days .chip small{font-size:.7rem;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.chips.times{display:grid;grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,minmax(4.1rem,1fr));grid-auto-columns:auto;gap:.45rem;overflow:visible}
+.bk-app .chips.times .chip{justify-content:center;border-radius:999px;padding-inline:.3rem;font-size:.86rem;white-space:nowrap}
+.bk-more{margin-top:.5rem;min-height:44px;padding:0;border:0;background:none;color:var(--brand-text);font:inherit;font-size:var(--fs-small);cursor:pointer}
+.bk-go{margin-top:1.1rem}
+.bk-go:disabled{opacity:.45;cursor:not-allowed}
+.bk-compact .bk-link{display:block;margin:.75rem auto 0;min-height:44px;color:var(--muted);font-size:var(--fs-small)}
+.bk-compact .f-msg:empty{display:none}
+.bk-compact:has(.bk-done) .bk-hd{display:none}
 `;

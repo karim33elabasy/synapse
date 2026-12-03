@@ -4,7 +4,7 @@
 import type { Branch, Hours, Section } from "../types.ts";
 import type { Ctx } from "./common.ts";
 import { dataHtml, dataTxt, digits, head } from "./common.ts";
-import { escAttr, escHtml, phoneText, safeUrl, telUrl } from "../escape.ts";
+import { escAttr, escHtml, phoneShow, safeUrl, telUrl } from "../escape.ts";
 import { icon } from "../icons.ts";
 
 const TIME = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -59,7 +59,7 @@ export function mapUrl(b: Branch, c: Ctx): string | null {
 function branchCard(b: Branch, c: Ctx, showMap: boolean): string {
   const name = dataHtml(c, b.name);
   const addr = dataHtml(c, b.address);
-  const ph = phoneText(b.phone);
+  const ph = phoneShow(b.phone);
   const tel = telUrl(b.phone);
   const rows = hoursRows(b.hours, c);
   const map = showMap ? mapUrl(b, c) : null;

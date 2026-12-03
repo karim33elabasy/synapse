@@ -12,7 +12,7 @@ import { buttonHtml, countdownHtml, firstShow, imgTag, linkOf, mapFacade, P, ric
 import { FACT_LABEL, REQ_LABEL } from "./honesty.ts";
 import { monogram } from "./monogram.ts";
 import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
-import { escAttr, escHtml, phoneText, safeImage, telUrl, waUrl } from "./escape.ts";
+import { escAttr, escHtml, phoneShow, safeImage, telUrl, waUrl } from "./escape.ts";
 import { icon } from "./icons.ts";
 import { plateHtml } from "./plates.ts";
 import { formatPrice } from "./sections/services.ts";
@@ -305,9 +305,19 @@ function booking(r: R, n: Node): string | null {
   const inner = v1html.replace(/^<div class="wrap"><div class="form-card bk">/, "").replace(/<\/div><\/div>$/, "");
   const fee = txt(r.c, p.fee);
   const withFee = fee ? inner.replace(/<\/h2>/, `</h2><p class="intro">${escHtml(fee)}</p>`) : inner;
+  // Fix round P0-7 (the mock): the card says what it is — «احجز زيارتك» — and the consultation price from the clinic's
+  // own data when prices are shown (a «كشف» / consultation service), never a typed number.
+  let cardHead = "";
+  if (compact && !/<h2/.test(withFee.slice(0, withFee.indexOf("bk-app")))) {
+    const c = r.c;
+    const show = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
+    const visit = c.data.services.find((x) => typeof x.price === "number" && x.price > 0 && /كشف|استشار|consult|check-?up|visit/i.test(dataTxt(c, x.name)));
+    const price = show && visit ? `${dataTxt(c, visit.name)} ${formatPrice(visit.price!, c.data.currency, c)}` : "";
+    cardHead = `<div class="head bk-hd"><h2>${escHtml(c.lang === "ar" ? "احجز زيارتك" : "Book your visit")}</h2>${price || fee ? `<p class="intro">${escHtml([price, fee].filter(Boolean).join(" · "))}</p>` : ""}</div>`;
+  }
   const rt = compact && firstShow(r, "rating") ? proofItem(r.c, "rating") : null;
   const rate = rt ? `<p class="bk-rate"><span class="stars" aria-hidden="true">★</span><b dir="ltr">${escHtml(rt.value)}</b><span>${escHtml(rt.label)}</span></p>` : "";
-  return `<div class="fm bk${p.variant === "wide" ? " wide" : ""}${compact ? " bk-compact" : ""}">${rate}${withFee}${waAlt(r)}</div>`;
+  return `<div class="fm bk${p.variant === "wide" ? " wide" : ""}${compact ? " bk-compact" : ""}">${rate}${cardHead}${cardHead ? inner : withFee}${waAlt(r)}</div>`;
 }
 
 function form(r: R, n: Node): string | null {
@@ -544,7 +554,7 @@ function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): strin
   const cards = c.data.branches.map((b) => {
     const name = dataHtml(c, b.name);
     const addr = dataHtml(c, b.address);
-    const ph = phoneText(b.phone), tel = telUrl(b.phone);
+    const ph = phoneShow(b.phone), tel = telUrl(b.phone);
     const rows = hoursRows(b.hours, c);
     const dir = mapUrl(b, c);
     if (!addr && !ph && !rows && !dir) return "";
@@ -666,7 +676,7 @@ function footer(r: R, n: Node): string {
   const svc = c.data.services.slice(0, 6).map((x) => dataHtml(c, x.name)).filter(Boolean);
   const br = c.data.branches.map((b) => {
     const nm = dataHtml(c, b.name);
-    const ph = phoneText(b.phone), tel = telUrl(b.phone);
+    const ph = phoneShow(b.phone), tel = telUrl(b.phone);
     return nm ? `<li>${nm}${ph && tel ? `<br><a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a>` : ""}</li>` : "";
   }).filter(Boolean);
   const hrs = p.hours !== false && c.data.branches[0] ? hoursRows(c.data.branches[0].hours, c) : "";

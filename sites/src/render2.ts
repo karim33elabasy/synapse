@@ -10,7 +10,7 @@ import type { Node, PageDraftV2 } from "./catalog.ts";
 import { EMBEDS, LAYOUTS, NODES } from "./catalog.ts";
 import type { Ui } from "./i18n.ts";
 import { pick, uiFor } from "./i18n.ts";
-import { e164, escAttr, escHtml, phoneText, safeImage, safeUrl, telUrl, waUrl } from "./escape.ts";
+import { e164, escAttr, escHtml, phoneShow, phoneText, safeImage, safeUrl, telUrl, waUrl } from "./escape.ts";
 import type { ResolvedTheme } from "./theme.ts";
 import { resolveTheme } from "./theme.ts";
 import { icon } from "./icons.ts";
@@ -245,7 +245,7 @@ export function makeCtx(sh: Shared2, page: PageV2, lang: Language, notFound: boo
   const c: Ctx = {
     site, data, page: page as unknown as Page, pages: sh.pages as unknown as Page[], lang: lang.code, def, dir: lang.dir, langs: sh.langs, ui,
     theme: sh.theme, href, root,
-    phone: phoneText(phoneRaw), tel: telUrl(phoneRaw),
+    phone: phoneShow(phoneRaw), tel: telUrl(phoneRaw),
     whatsapp: e164(data.whatsapp) ?? e164(site.settings?.whatsapp ?? null),
     pageCode: sh.opts.pageCodes?.[page.slug] && /^SP-[A-Z0-9]{4,10}$/.test(sh.opts.pageCodes[page.slug]) ? sh.opts.pageCodes[page.slug] : null,
     preview: !!sh.opts.preview,
@@ -715,7 +715,7 @@ const WIDGETS: Record<string, El> = {
     const cards = r.c.data.branches.map((b) => {
       const name = dataHtml(r.c, b.name);
       const addr = dataHtml(r.c, b.address);
-      const ph = phoneText(b.phone), tel = telUrl(b.phone);
+      const ph = phoneShow(b.phone), tel = telUrl(b.phone);
       const rows = hoursRows(b.hours, r.c);
       const q = [dataTxt(r.c, r.c.data.clinic.name), dataTxt(r.c, b.address)].filter(Boolean).join(" ");
       const map = P(n).map !== false && dataTxt(r.c, b.address) ? mapFacade(r, q, 15) : "";

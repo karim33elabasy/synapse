@@ -156,3 +156,14 @@ Deno.test("phone bar: opaque and full width on every theme", () => {
   assert.ok(!/\.dock\{[^}]*backdrop-filter/.test(CSS3));
   assert.match(CSS3, /body\.has-dock\{padding-bottom:calc\(4\.5rem \+ env\(safe-area-inset-bottom\)\)\}/);
 });
+
+Deno.test("P1-20: phones are shown nationally, links keep E.164", async () => {
+  const { phoneShow, telUrl } = await import("../src/escape.ts");
+  assert.equal(phoneShow("+201001234567"), "010 0123 4567");
+  assert.equal(phoneShow("+20 2 3305 1122"), "02 3305 1122");
+  assert.equal(phoneShow("19555"), "19555");
+  assert.equal(phoneShow("+966501234567"), "+966501234567");
+  assert.equal(telUrl("+201001234567"), "tel:+201001234567");
+  const h = hdr("clinical", DATA_THIN_DERMA);
+  assert.ok(h.includes("010 0123 4567") && !/>\+201001234567</.test(h));
+});
