@@ -844,4 +844,24 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .bk-compact .bk-link{display:block;margin:.75rem auto 0;min-height:44px;color:var(--muted);font-size:var(--fs-small)}
 .bk-compact .f-msg:empty{display:none}
 .bk-compact:has(.bk-done) .bk-hd{display:none}
+
+/* Phone first screen (fix round): the hero's proof row becomes ONE chip above the CTAs (the first proof: the rating,
+   else the years, else the cases — the stats widget orders them so). */
+@media (max-width:639.98px){
+main>.sc:first-child .cl:has(>.lv-h1):has(>.e-buttons)>.w-stats{order:1}
+main>.sc:first-child .cl:has(>.lv-h1):has(>.e-buttons)>.e-buttons{order:2}
+main>.sc:first-child .cl:has(>.lv-h1):has(>.e-buttons)>.e-buttons~:not(.w-stats){order:3}
+main>.sc:first-child .cl:has(>.lv-h1)>.w-stats .pf{display:flex;border:0;padding:0;margin:0}
+main>.sc:first-child .cl:has(>.lv-h1)>.w-stats .pf li:not(:first-child){display:none}
+main>.sc:first-child .cl:has(>.lv-h1)>.w-stats .pf li{display:inline-flex;align-items:center;gap:.45rem;margin:0;padding:.4rem .85rem;border:1px solid var(--line-2);border-radius:999px;background:var(--surface)}
+main>.sc:first-child .cl:has(>.lv-h1)>.w-stats .pf b{font-size:1.05rem;line-height:1}
+main>.sc:first-child .cl:has(>.lv-h1)>.w-stats .pf b .st{font-size:.7em}
+main>.sc:first-child .cl:has(>.lv-h1)>.w-stats .pf li>span{margin:0;font-size:.8rem;white-space:nowrap}
+/* A cover hero (Noir) keeps its proof in its own row under the CTAs: on a phone it is the same single chip. */
+main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt{display:flex;gap:0;border:0;padding:0}
+main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li:not(:first-child){display:none}
+main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li{display:inline-flex;align-items:center;gap:.45rem;margin:0;padding:.4rem .85rem;border:1px solid var(--line-2);border-radius:999px}
+main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt b{display:inline-flex;align-items:center;gap:.35rem;font-size:1.05rem;line-height:1;white-space:nowrap}main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt b .st{display:inline;font-size:.7em;margin:0}
+main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-size:.8rem;white-space:nowrap}
+}
 `;
