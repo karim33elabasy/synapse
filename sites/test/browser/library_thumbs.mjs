@@ -1,9 +1,11 @@
-// Library thumbnails (spec 025 T203, refreshed): every ready section drawn alone by the renderer at 1200 px in the
-// platform's neutral palette (fixture clinic data, platform sample pictures, sample reviews only in the picture), then
+// Library thumbnails (spec 025 T203; spec 026: per theme): every ready section drawn alone by the renderer at 1200 px
+// in its own theme (the design's `theme`: atelier / clinical / warm / bold / noir; a design without one in the
+// platform's neutral palette) (fixture clinic data, platform sample pictures, sample reviews only in the picture), then
 // ONLY the section's own box is kept (its real aspect ratio; a very tall one is cut at 1.3 × its width with a soft
 // fade) and saved as a 640 px WebP for R2 `platform/library/<key>.webp` (platform files, not in any clinic's quota).
 // Then a contact sheet of all of them (1440 px wide). Run after the fixture server (`node editor/dev.ts`):
-//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/library_thumbs.mjs <outdir>
+//   PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/library_thumbs.mjs <outdir> [theme,theme…]
+// (the optional list limits the run to designs of those themes, e.g. `noir,atelier` after their library changed)
 // then restart the fixture with THUMBS_DIR=<outdir> for the editor to show them, and upload each with
 //   wrangler r2 object put synapse-sites/platform/library/<key>.webp --file <outdir>/<key>.webp --content-type image/webp --remote
 import assert from "node:assert/strict";
@@ -34,8 +36,10 @@ im = im.resize((w, round(im.height * w / im.width)), Image.LANCZOS)
 im.save(dst, "WEBP", quality=80, method=6)
 print(im.width, im.height)`;
 
-const rows = await (await fetch(`${BASE}/_admin/library`, { headers: { "x-csrf": "dev" } })).json();
-assert(rows.length >= 50, `${rows.length} designs`);
+const ONLY = process.argv[3]?.split(",").filter(Boolean);
+const all = await (await fetch(`${BASE}/_admin/library`, { headers: { "x-csrf": "dev" } })).json();
+assert(all.length >= 50, `${all.length} designs`);
+const rows = ONLY ? all.filter((r) => ONLY.includes(r.theme)) : all;
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: WIDTH, height: 900 } });
 for (const r of rows) {

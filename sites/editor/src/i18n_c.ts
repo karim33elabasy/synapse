@@ -26,7 +26,7 @@ const AR = {
   pickUpdateApp: "حدّث تطبيق SYNAPSE عشان ترفع صور من الماك، أو افتح المحرر في المتصفح.",
   // library
   family: "الستايل", family_all: "كل الستايلات", family_clean: "نظيف وبسيط", family_bold: "جريء وملوّن", family_soft: "ناعم ومدوّر",
-  libDesktop: "كمبيوتر", libPhone: "موبايل", libPhonePreview: "شوف على الموبايل", libMyColors: "بألوان عيادتي",
+  libDesktop: "كمبيوتر", libPhone: "موبايل", libPhonePreview: "شوف على الموبايل", libMyColors: "بثيم موقعي",
   libPreview: "معاينة", libPreviewHint: "المعاينة بألوان عيادتك. اسحب الكارت للصفحة أو دوس «أضف».",
   sampleHint: "صورة نموذجية · بدّلها بصورتك", samplesLeft: "صور نموذجية لسه في الصفحة ({n}): بدّلها بصور عيادتك قبل النشر",
   libSearch: "دوّر: هيرو، أسعار، أطباء، أسنان…", purpose: "الغرض", vertical: "التخصص", templatesPages: "قوالب صفحات",
@@ -91,7 +91,7 @@ const EN: typeof AR = {
   pickFailed: "Could not open pictures on this device ({code}). Try again.",
   pickUpdateApp: "Update the SYNAPSE app to upload pictures on a Mac, or open the editor in the browser.",
   family: "Style", family_all: "All styles", family_clean: "Clean & minimal", family_bold: "Bold & colourful", family_soft: "Soft & rounded",
-  libDesktop: "Desktop", libPhone: "Phone", libPhonePreview: "Preview on phone", libMyColors: "In my colours",
+  libDesktop: "Desktop", libPhone: "Phone", libPhonePreview: "Preview on phone", libMyColors: "In my site's theme",
   libPreview: "Preview", libPreviewHint: "Preview in your clinic's colours. Drag the card onto the page or press Add.",
   sampleHint: "Sample picture · replace it with yours", samplesLeft: "Sample pictures still on the page ({n}): replace them with your clinic's before publishing",
   libSearch: "Search: hero, prices, doctors, dental…", purpose: "Purpose", vertical: "Specialty", templatesPages: "Page templates",

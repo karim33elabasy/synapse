@@ -220,7 +220,8 @@ function setGlobalChrome(slot: "header" | "footer", node: Node): void {
 
 /** A section drawn live by the renderer at `width` (1200 desktop, 390 phone) in the clinic's own palette, scaled to
  * `display` px and as tall as the section (capped at `maxRatio` × its width); drawn only once it scrolls into view. */
-export function LivePreview({ node, width, display, maxRatio = 1.6, eager = false }: { node: Node; width: number; display: number; maxRatio?: number; eager?: boolean }) {
+/** `pack`: the design drawn in its own theme (the library default); without it, in the site's theme and colours. */
+export function LivePreview({ node, width, display, maxRatio = 1.6, eager = false, pack }: { node: Node; width: number; display: number; maxRatio?: number; eager?: boolean; pack?: string | null }) {
   const b = useStore((s) => s.bundle)!;
   const lang = useStore((s) => s.lang);
   const box = useRef<HTMLDivElement>(null);
@@ -237,14 +238,14 @@ export function LivePreview({ node, width, display, maxRatio = 1.6, eager = fals
     try {
       const chrome = node.type === "section" && JSON.stringify(node).includes('"type":"header"') ? "header" : JSON.stringify(node).includes('"type":"footer"') ? "footer" : null;
       const pages = b.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: { schema: 2 as const, sections: p.slug === "" && !chrome ? [node] : [], ...(p.slug === "" && chrome ? { [chrome]: node } : {}) } }));
-      const r = previewSections(b.site, pages, b.data, "", lang, { languages: b.languages, rootDomain: b.site.root_domain });
+      const r = previewSections(pack ? { ...b.site, theme: { pack } as typeof b.site.theme } : b.site, pages, b.data, "", lang, { languages: b.languages, rootDomain: b.site.root_domain });
       const sec = chrome ? (chrome === "header" ? r.header : r.footer) ?? "" : r.sections.find((x) => x.id === node.id)?.html ?? "";
       const body = sec.replace(/<iframe\b[^>]*>(?:<\/iframe>)?/g, '<div style="height:260px;background:linear-gradient(135deg,#e7eef0,#d4e0e3);border-radius:12px"></div>');
       return `<!doctype html><html lang="${r.lang}" dir="${r.dir}"><head><meta charset="utf-8"><style>${r.css.replace(/<\/style/gi, "")}body{margin:0;overflow:hidden}.an{opacity:1!important;transform:none!important}#pv{display:flow-root}</style></head><body class="${r.bodyClass}"><div id="pv">${body}</div></body></html>`;
     } catch {
       return "";
     }
-  }, [visible, node, b.site.theme, lang]);
+  }, [visible, node, b.site.theme, lang, pack]);
   const scale = display / width;
   const cap = Math.round(width * maxRatio);
   const shown = Math.min(h, cap);
@@ -296,7 +297,8 @@ function LibCard({ r, mode, col, onZoom }: { r: LibraryRow; mode: "thumb" | "liv
       }}>
       <div className="ed-libthumb">
         {mode === "phone" ? <LivePreview node={node} width={390} display={col} maxRatio={2.2} /> :
-          mode === "live" || img === "no" ? <LivePreview node={node} width={1200} display={col} maxRatio={1.3} /> :
+          mode === "live" ? <LivePreview node={node} width={1200} display={col} maxRatio={1.3} /> :
+          img === "no" ? <LivePreview node={node} width={1200} display={col} maxRatio={1.3} pack={r.theme ?? null} /> :
           <img src={r.thumb} alt="" loading="lazy" onLoad={() => setImg("ok")} onError={() => setImg("no")} />}
       </div>
       <div className="ed-card-foot">
@@ -308,7 +310,7 @@ function LibCard({ r, mode, col, onZoom }: { r: LibraryRow; mode: "thumb" | "liv
 }
 
 /** The larger preview beside the panel: the design live in the clinic's palette, on a desktop or a phone. */
-function LibZoom({ r, top, phone }: { r: LibraryRow; top: number; phone: boolean }) {
+function LibZoom({ r, top, phone, mine }: { r: LibraryRow; top: number; phone: boolean; mine: boolean }) {
   const tc = useTC();
   const ui = useStore((s) => s.ui);
   const fam = r.family && (FAMILY_KEYS as readonly string[]).includes(r.family) ? r.family : null;
@@ -318,7 +320,9 @@ function LibZoom({ r, top, phone }: { r: LibraryRow; top: number; phone: boolean
     <div className={"ed-libzoom" + (phone ? " phone" : "")} role="dialog" aria-label={`${tc.libPreview}: ${r.name[ui] ?? r.key}`}
       style={{ top: phone ? Math.max(64, Math.min(top - 120, window.innerHeight - 860)) : 64, maxHeight: maxH }}>
       <div className="ed-libzoom-h"><b>{r.name[ui] ?? r.key}</b><span>{CATS[r.category]?.[ui] ?? r.category}{fam ? ` · ${tc[`family_${fam}`]}` : ""}</span></div>
-      <div className="ed-libzoom-b"><LivePreview node={r.section} width={phone ? 390 : 1200} display={w} maxRatio={phone ? 2.6 : 1.2} eager /></div>
+      <div className="ed-libzoom-b"><LivePreview node={r.section} width={phone ? 390 : 1200} display={w} maxRatio={phone ? 2.6 : 1.2} eager pack={mine || phone ? null : r.theme ?? null} /></div>
+      {r.theme ? <p className="ed-hint small ed-libzoom-th">{mine || phone ? (ui === "ar" ? "متعرض بثيم موقعك وألوانه — زي ما هيظهر عندك." : "Shown in your site's theme and colours — as it will look on your site.")
+        : (ui === "ar" ? `متعرض بثيمه الأصلي «${THEME_LABEL[r.theme]?.ar ?? r.theme}». علّم «بثيم موقعي» تشوفه زي ما هيظهر عندك.` : `Shown in its own theme «${THEME_LABEL[r.theme]?.en ?? r.theme}». Tick «In my site's theme» to see it as on your site.`)}</p> : null}
       <p className="ed-hint small">{tc.libPreviewHint}</p>
     </div>
   );
@@ -396,7 +400,7 @@ function Library() {
         )}
       </div>
       <p className="ed-hint ed-pad small">{t.libraryHint}</p>
-      {zoom ? <LibZoom r={zoom.r} top={zoom.top} phone={phone} /> : null}
+      {zoom ? <LibZoom r={zoom.r} top={zoom.top} phone={phone} mine={mine} /> : null}
     </>
   );
 }

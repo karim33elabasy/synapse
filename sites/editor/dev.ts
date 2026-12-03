@@ -112,7 +112,9 @@ function thumbDoc(key: string, mode = ""): string {
   const sections = slot ? [] : e ? [sampleFill(e.section)] : t ? t.draft.sections.map(sampleFill) : [];
   const pages = state.pages.map((x) => ({ slug: x.slug, kind: x.kind, title: x.title,
     draft: { schema: 2, sections: x.slug === "" ? sections : [], ...(slot && x.slug === "" ? { [slot]: e!.section } : {}) } }));
-  const site = mode === "clinic" ? state.site : { ...state.site, theme: THUMB_THEME };
+  // Spec 026: a design is drawn in its own theme (its `theme` key), else the neutral thumbnail theme.
+  const own = e?.theme ?? (t as { theme?: { pack?: string } } | undefined)?.theme?.pack;
+  const site = mode === "clinic" ? state.site : own ? { ...state.site, theme: { pack: own } } : { ...state.site, theme: THUMB_THEME };
   const r = editorCanvas(site as never, pages as never, DATA, "", "ar", { languages: DEFAULT_LANGUAGES, rootDomain: "bondxtech.com" });
   const body = (slot === "header" ? r.header ?? "" : slot === "footer" ? r.footer ?? "" : r.sections.map((x) => x.html).join(""))
     .replace(/<iframe\b[^>]*>(?:<\/iframe>)?/g, "");

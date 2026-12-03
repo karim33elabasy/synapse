@@ -51,7 +51,7 @@ await page.evaluate(() => document.querySelector(".ed-left")?.scrollTo(0, 0));
 await snap("03-theme-panel-brand-colour");
 
 // 2. Doctors on the site: a starter photo from «صور جاهزة» (stubbed search) on the first doctor, saved, on the canvas.
-await page.click('.ed-tabbar button[role="tab"]:has-text("الدكاترة")');
+await page.click('.ed-tabbar button[role="tab"]:has-text("العيادة")');
 await page.waitForSelector(".ed-docs li");
 await page.click(".ed-docs li:first-child .ed-doc-main");
 await page.click('.ed-doc-form .ed-photo-slot button:has-text("اختار صورة")');

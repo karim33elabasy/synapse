@@ -558,7 +558,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .ba-sl:has(input:focus-visible){outline:2px solid var(--focus);outline-offset:3px}
 @media (max-width:820px){.bas{grid-template-columns:minmax(0,1fr)}}
 .stt{display:grid;grid-template-columns:repeat(var(--stn,4),minmax(0,1fr));margin:0;padding:0;list-style:none;border-top:1px solid var(--line)}
-.stt li{padding-top:1.5rem;padding-inline-start:1.75rem;border-inline-start:1px solid var(--line)}
+.stt li{min-width:0;padding-top:1.5rem;padding-inline-start:1.75rem;border-inline-start:1px solid var(--line)}
 .stt li:first-child{border:0;padding-inline-start:0}
 .stt b{display:inline-flex;align-items:baseline;gap:.3rem;font:var(--fw-num) var(--fs-stat)/1 var(--f-num);font-size:min(var(--fs-stat),8cqi);color:var(--ink);letter-spacing:-.02em}
 .stt b small{font:400 var(--fs-small)/1 var(--f-body);color:var(--brand-text)}
@@ -567,7 +567,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 /* Container-driven: a stat band in a narrow column (a hero side, a 1/3 column) steps 4 → 2 → 1 by its own width, and
    the numbers scale with it, so «12,000» never runs into its neighbour. */
 .w-stats{container-type:inline-size}
-@container (max-width:36rem){.stt{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:1.5rem}.stt li{border:0;padding-inline-start:0}.stt li:nth-child(even){border-inline-start:1px solid var(--line);padding-inline-start:1.25rem}.stt b{font-size:min(var(--fs-stat),15cqi)}}
+@container (max-width:36rem){.stt{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:1.5rem}.stt li{border:0;padding-inline-start:0}.stt li:nth-child(even){border-inline-start:1px solid var(--line);padding-inline-start:1.25rem}.stt b{flex-wrap:wrap;font-size:min(var(--fs-stat),14cqi)}.stt b .st{flex-basis:100%;font-size:.3em;line-height:1.6}}
 @container (max-width:15rem){.stt{grid-template-columns:minmax(0,1fr)}.stt li:nth-child(even){border:0;padding-inline-start:0}.stt b{font-size:min(var(--fs-stat),24cqi)}}
 .st-logo{display:block;width:72px;height:72px;margin-bottom:1rem;object-fit:contain}
 
