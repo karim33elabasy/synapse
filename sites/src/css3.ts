@@ -460,7 +460,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .of-card{position:relative;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:clamp(1.5rem,4vw,3rem);align-items:center;padding:clamp(1.5rem,4vw,3rem);border:1px solid var(--line);border-radius:var(--r-md);background:var(--surface);overflow:hidden}
 .of-card.no-media{grid-template-columns:minmax(0,1fr)}
 .of-card .media{position:relative;aspect-ratio:4/3;border-radius:var(--r-lg);overflow:hidden}
-.of-card h2,.of-card h3{font-size:calc(var(--fs-h3) * 1.35)}.of-card.no-media{padding:clamp(1.25rem,3vw,2rem)}.of-card.no-media .sticker{top:-1.1rem;inset-inline-end:1rem}
+.of-card h2,.of-card h3{font-size:calc(var(--fs-h3) * 1.35)}.of-card.no-media{padding:clamp(1.25rem,3vw,2rem)}.of-card.no-media .sticker{position:static;display:inline-grid;min-width:0;height:auto;margin-bottom:.75rem;padding:.35rem .8rem;border-radius:8px}
 .of-card .body{color:var(--ink-2);margin-top:.75rem}
 .of-price{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem 1rem;margin-top:1.5rem}
 .of-price .from{flex-basis:100%;font-size:var(--fs-small);color:var(--muted)}

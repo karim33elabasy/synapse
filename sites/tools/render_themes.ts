@@ -35,6 +35,6 @@ for (const t of THEME_TEMPLATES) {
   }
 }
 // The clinic's existing (v1 template) home in the default theme: the migration path.
-const legacy = siteFor("dental");
+const legacy = siteFor("general");
 await write(`${out}/legacy-clinical`, render({ ...legacy.site, theme: { ...legacy.site.theme } }, legacy.pages, DATA, { origin: "http://localhost" }));
 console.log("legacy ok");

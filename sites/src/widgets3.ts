@@ -289,7 +289,7 @@ function offer(r: R, n: Node, eager: boolean): string | null {
   const cur = c.data.currency ? (c.ui.currency[c.data.currency] ?? c.data.currency) : "";
   const priceRow = price ? `<div class="of-price"><span class="from">${escHtml(L.from)}</span><b dir="ltr">${escHtml(digits(c, price.toLocaleString("en-US")))}</b><span>${escHtml(cur)}</span>${old ? `<s dir="ltr">${escHtml(formatPrice(old, c.data.currency, c))}</s>` : ""}</div>` : "";
   return `<article class="of-card${media ? "" : " no-media"}${p.variant === "band" ? " sf-dark" : ""}">${sticker ? `<span class="sticker" dir="ltr">${escHtml(sticker)}</span>` : ""}<div>` +
-    `${t ? `<h3>${t}</h3>` : ""}${body ? `<div class="body">${body}</div>` : ""}${priceRow}${inst ? `<p class="of-inst">${escHtml(inst)}</p>` : ""}` +
+    `${t ? `<h2>${t}</h2>` : ""}${body ? `<div class="body">${body}</div>` : ""}${priceRow}${inst ? `<p class="of-inst">${escHtml(inst)}</p>` : ""}` +
     `${until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : ""}${cd}${note ? `<p class="note">${note}</p>` : ""}` +
     `${acts ? `<div class="actions">${acts}</div>` : ""}</div>${media ? `<div class="media">${media}</div>` : ""}</article>`;
 }
