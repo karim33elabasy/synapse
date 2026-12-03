@@ -65,6 +65,26 @@ for (const s of INDEX.filter((x) => !ONLY || ONLY.includes(x.key) || ONLY.includ
       if (r.small.length) fails.push(`${at}: tap targets under 44px — ${r.small.join("; ")}`);
       if (r.h1 !== 1) fails.push(`${at}: ${r.h1} h1`);
       if (r.noAlt.length) fails.push(`${at}: img without alt — ${r.noAlt.join(", ")}`);
+      // Fix round 2 (critique P0-1): a landing's first screen at 390×844 holds the H1, the treatment photo, the price
+      // block (or the check-up line) when the clinic prices the service, and a WhatsApp / call / form action — all inside
+      // the hero, above the fold (the sticky dock does not count).
+      if (s.kind === "landing" && w === 390) {
+        const f = await page.evaluate(() => {
+          const hero = document.querySelector("main section");
+          const top = (el) => (el ? el.getBoundingClientRect().top : Infinity);
+          const vis = (sel) => [...(hero?.querySelectorAll(sel) ?? [])].filter((x) => x.getBoundingClientRect().height > 0);
+          return {
+            h1: top(hero?.querySelector("h1")),
+            photo: Math.min(...vis("img").map(top)),
+            act: Math.min(...vis('a[href*="wa.me"], a[href^="tel:"], form, button[type=submit], a[href^="#"]').map(top)),
+            money: !!hero?.querySelector(".of-big, .of-ask"),
+          };
+        });
+        if (!(f.h1 < 844)) fails.push(`${at}: fold — no h1 in the first screen`);
+        if (!(f.photo < 844)) fails.push(`${at}: fold — the treatment photo is below the first screen (${Math.round(f.photo)})`);
+        if (!(f.act < 844)) fails.push(`${at}: fold — no WhatsApp / call / form in the first screen (${Math.round(f.act)})`);
+        if (!f.money) fails.push(`${at}: fold — the hero has no price block`);
+      }
       if (i === 0) {
         await page.screenshot({ path: join(OUT, "shots", `${s.key}-${w}.png`) });
         if (w === 390 || w === 1440) await page.screenshot({ path: join(OUT, "shots", `${s.key}-${w}-full.png`), fullPage: true });
