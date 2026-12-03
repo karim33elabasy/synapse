@@ -1,6 +1,6 @@
 # Spec 026 · Art direction: a design language for clinic sites
 
-**Status**: proposal for the owner (2026-12-03). Built on `research.md`. Implementation in `redesign-plan.md`.
+**Status**: accepted and implemented as the foundation (2026-12-03; owner decisions: five themes, Clinical default, Western digits default with a per-site switch, old library and templates retired, AI hard-blocked from gradients / glows / centred-everything, art plates for empty slots, Unsplash starter photos via the API). Built on `research.md`. Implementation in `redesign-plan.md`.
 **Constraint**: the builder has no free CSS for owners and the AI. Everything below is a **token, a named theme, a
 fixed class, or a widget variant** that the renderer (`sites/src`) compiles. Owners choose; they never type CSS.
 

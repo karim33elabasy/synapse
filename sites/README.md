@@ -210,3 +210,15 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
   in the clinic's own colours, «شوف على الموبايل» (live phone-width previews) and «بألوان عيادتي».
 - **After changing designs**: `deno run --allow-read build_sql.ts refresh` is the body of a new migration (the test keeps
   `20270404010100` in sync), `node build_schema.mjs` (redeploy `sites-ai`, `platform-admin`), regenerate thumbnails.
+
+## Design language (spec 026, 2026-12-03)
+
+- **Themes** (`src/themes/<theme>.ts`, engine `src/themes/index.ts`): atelier, clinical (default), warm, bold, noir — fonts,
+  type scale, rhythm, radius, elevation, colour roles (the clinic's brand fitted in OKLCH), image grade, plates, icon weight,
+  motion, composition notes and a small scoped stylesheet. `theme.pack` / `theme.numerals` on the site; old `style` maps.
+- **Stylesheet** `src/css3.ts` (tokens only, logical properties), **widgets** `src/widgets3.ts`, **art plates** `src/plates.ts`,
+  **starter photos** `src/stock.ts` (Unsplash, hotlinked, credited, per-page CSP), **icons** Phosphor (`src/icons_ph.ts`).
+- **Fonts** `fonts/v3/` (subset OFL WOFF2 + licences; `tools/fonts_subset.py`), uploaded to R2 `fonts/`.
+- **Library** `src/library/<theme>/` + authoring guide `src/library/README.md`; seed `deno run --allow-read build_sql.ts design`.
+- **Look at it**: `deno run -A tools/render_themes.ts <dir>/site && PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/design_shots.mjs <dir>`.
+- **Tests**: `test/design.test.ts` (themes, budgets, every widget × theme × data, escaping, numerals, photos, AI pass, seed).

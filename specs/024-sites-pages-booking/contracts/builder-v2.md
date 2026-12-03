@@ -62,3 +62,16 @@ header, headerAuto, footer, credit, sections: [{id, html}]}`: the published rend
 carries `.i-<id>`; an element / widget with nothing to show, an empty column, row or section keeps a placeholder
 `data-ed-ph="<type>"`; custom code is never framed). Never used for a publish or a preview link. The editor saves only
 what `validateDraftV2` accepts; its tree operations keep nesting, layouts, unique ids and unique anchors.
+
+## Spec 026 design language (2026-12-03)
+
+- Theme: `sites.theme.pack` ∈ `atelier | clinical | warm | bold | noir` (absent → from `style`: classic → clinical, bold /
+  landing → bold), `sites.theme.numerals` ∈ `latn | arab`. Tokens, fonts and the theme stylesheet are compiled into
+  `assets/site.css`; body class `th-<pack>`.
+- Catalogue: elements `eyebrow`, `callout`; layouts `7-5`, `5-7`, `8-4`, `4-8`; style keys `ff ls tw nums ar mask treat pad
+  rule`; section props `surface`, `cover`; widget `variant` props; classes of `CLASSES` (deprecated: `glass glow dots grid
+  split carousel`). Field kind `stock` (Unsplash reference `{provider, id, url, author, author_url, source_url, w?, h?, people?}`)
+  on `image.stock`, `card.stock`, `offer.stock`, `bg.stock`.
+- Pages with a starter photo: R2 metadata `frames` holds `unsplash`; the Worker's page CSP adds `img-src https://images.unsplash.com`
+  for that page only. Fonts: `/_fonts/<family>-<ar|la>[-<w>][-italic].woff2`.
+- SQL: `site_library.theme`, `site_library.state`, `site_templates.theme_key`, `site_templates.state` (`live | retired`).

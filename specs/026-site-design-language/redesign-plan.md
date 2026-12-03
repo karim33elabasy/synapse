@@ -1,6 +1,6 @@
 # Spec 026 · Redesign plan: implementing the design language in the builder
 
-**Status**: plan (2026-12-03), not started. Inputs: `research.md` (what the best Egyptian clinics do, why ours looks
+**Status**: Phase 1 (foundation) built 2026-12-03 — theme engine (`sites/src/themes/`), fonts and icons, composition primitives, every widget rebuilt (`sites/src/widgets3.ts`, `css3.ts`), art plates, Unsplash starter photos, migration (`20270501010000/010100`), AI design pass, library skeleton with 15 reference designs + 5 home templates (`sites/src/library/<theme>/`, guide `sites/src/library/README.md`). Next: library fill per theme (12 designs each), thumbnails per theme, editor theme UX (Phase 5), Unsplash search in the editor. Inputs: `research.md` (what the best Egyptian clinics do, why ours looks
 AI-made) and `art-direction.md` (themes, tokens, components, landing recipes). Target code: `sites/src` (renderer,
 style compiler, themes, catalogue, library, templates, AI), `sites/editor` (owner UI), `sites/worker` (fonts, assets).
 
