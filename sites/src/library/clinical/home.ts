@@ -4,6 +4,7 @@
 import { bookingSec } from "../template.ts";
 import { check, col, d, eyebrow, h, p, row, sec, T } from "../dsl.ts";
 import { pic } from "./_pics.ts";
+import { vphoto } from "./_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
 import { services } from "./services.ts";
@@ -18,8 +19,10 @@ import { contact } from "./contact.ts";
 import { cta } from "./cta.ts";
 
 /** A wide photo band (rule: one photo or statement band per page breaks the card rhythm). */
-export const band = (id: string, anchor = "place") =>
-  sec({ anchor, width: "wide" }, d({ pad: "tight" }), [row("1", [col([pic(id, { ar: "21:9", mask: "round", phoneAr: "4:3", plate: "grid" })])])]);
+export const band = (id: string, anchor = "place", v: Parameters<typeof vphoto>[1] = {}) =>
+  sec({ anchor, width: "wide" }, d({ pad: "tight" }), [row("1", [col([vphoto(pic(id, { ar: "21:9", mask: "round", phoneAr: "4:3", plate: "grid" }), v)])])]);
+/** The home's care band (fix round): a moment of care with people, following the clinic's vertical. */
+export const careBand = () => band("BsboLMESZg8", "care", { dental: "rRgjO2Y1g1E", derma: "HtXyytr9304", pediatrics: "kinSYGfBSzc", physio: "uLWW09LLG04" });
 
 const story = sec({ anchor: "story" }, d({ pad: "normal", rule: "top" }), [
   row("5-7", [
@@ -37,14 +40,14 @@ const story = sec({ anchor: "story" }, d({ pad: "normal", rule: "top" }), [
 export const home = siteTemplate({
   key: "clinical_home", position: 2,
   name: ["عيادة — نظيف وواضح", "Clinical — clean and clear"],
-  description: ["موقع كامل منظّم: الحجز في أول الصفحة، خدمات بأسعارها، أطباء بأقرب ميعاد، عرض بالتقسيط، آراء، فروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
-    "A complete, systematic site: booking first, services with prices, doctors with the next slot, an offer with instalments, reviews, branches — plus About, Services, Doctors and Contact pages."],
-  home: [hero, services, doctors, band("VBzRklOb7JA"), statsTrust, offer, testimonials, faq, contact,
+  description: ["موقع كامل منظّم: الحجز في أول الصفحة، خدمات بأسعارها، أطباء بأقرب ميعاد، صورة رعاية، معايير الزيارة، باقة، فروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
+    "A complete, systematic site: booking first, services with prices, doctors with the next slot, a photo of care, visit standards, a package, branches — plus About, Services, Doctors and Contact pages."],
+  home: [hero, services, doctors, careBand(), statsTrust, offer, testimonials, faq, contact,
     cta],
   pages: [
     { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
       pageHead(["الخدمات", "Services"], ["كل خدمة {accent:بسعرها}، قبل ما تحجز.", "Every service {accent:with its price}, before you book."],
-        ["أسعار البداية لكل خدمة، وطرق الدفع والتقسيط. السعر النهائي بيتكتبلك بعد الكشف.", "Starting prices for every service, with payment and instalment options. The final price is written for you after the check-up."], "Pk-KuizxQv8"),
+        ["أسعار البداية لكل خدمة. السعر النهائي بيتكتبلك بعد الكشف.", "Starting prices for every service. The final price is written for you after the check-up."], "Pk-KuizxQv8"),
       servicesList, offer, faq, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:بيكشفوا} بنفسهم.", "Doctors who {accent:see you} themselves."],

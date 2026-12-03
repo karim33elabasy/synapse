@@ -18,16 +18,16 @@ export const heroPolyclinic: Design = {
       col([
         eyebrow("مجمع عيادات · {branch}", "Polyclinic · {branch}"),
         h("h1", "كل التخصصات، | {accent:وملف واحد} ليك.", "Every specialty, | {accent:one file} for you."),
-        lead("باطنة وأطفال وأسنان وجلدية وعظام في مبنى واحد. دكتورك بيشوف تاريخك كله، وإنت بتحجز في دقيقة.",
-          "Internal medicine, children, dental, skin and bones in one building. Your doctor sees your whole history; you book in a minute."),
+        lead("تخصصات كتير في مكان واحد. دكتورك بيشوف تاريخك كله، وإنت بتحجز في دقيقة.",
+          "Many specialties in one place. Your doctor sees your whole history; you book in a minute."),
         ctas(),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([
         el("list", { icon: "check-circle", items: [
           { text: T("مواعيد بالحجز المسبق، من غير طابور", "Appointments, no queue") },
           { text: T("أسعار الكشف معلنة قبل ما تيجي", "Visit prices shown before you come") },
-          { text: T("تحاليل وأشعة في نفس المكان", "Lab and imaging in the same place") },
-          { text: T("تقسيط للعلاج والعمليات", "Instalments for treatments") },
+          { text: T("تحاليل وأشعة في نفس المكان", "Lab and imaging in the same place"), example: true },
+          { text: T("ملف طبي واحد بين كل العيادات", "One medical file across every clinic") },
         ] }, cls(["hairline-list"])),
       ], d({ valign: "end" })),
     ], d({ gap: 10, valign: "end" }, undefined, { gap: 7 })),

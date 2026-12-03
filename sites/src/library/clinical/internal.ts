@@ -16,8 +16,8 @@ import { cta } from "./cta.ts";
 export const internal = siteTemplate({
   key: "clinical_internal", position: 15, vertical: "general",
   name: ["عيادة — باطنة وكشف عام", "Clinical — internal medicine"],
-  description: ["لعيادات الباطنة والكشف العام: حجز في أول الصفحة، الزيارة خطوة بخطوة بمدتها، أسعار معلنة، باقة كشف بالتقسيط، الاستشاري.",
-    "For internal medicine and GP clinics: booking first, the visit step by step with durations, published prices, a check-up package in instalments, the consultant."],
+  description: ["لعيادات الباطنة والكشف العام: حجز في أول الصفحة، الزيارة خطوة بخطوة بمدتها، أسعار معلنة، باقة كشف، الاستشاري.",
+    "For internal medicine and GP clinics: booking first, the visit step by step with durations, published prices, a check-up package, the consultant."],
   home: [hero, imSteps, servicesList, offer, doctorsSpotlight, doctors, testimonials, faq, contact, cta],
   pages: [],
   footer: ["عيادة باطنة بمواعيد مسبقة، تحاليل في نفس المكان، ومتابعة على واتساب.", "An internal medicine clinic by appointment, on-site tests and WhatsApp follow-up."],

@@ -3,8 +3,8 @@
 //    first, a 3-field form beside it; what the offer includes; doctors; reviews; FAQ; branches; CTA band.
 //  · internal medicine «كشف من غير طابور» (recipe B): statement + short form above the fold, the price list, how the
 //    visit goes (steps with durations), doctors, numbers and standards, cost FAQ, branches, CTA band.
-// Prices are EXAMPLES the clinic replaces; the page says they are confirmed when booking.
-import { cls, col, d, el, eyebrow, h, lead, p, row, sec, stepsOf, T } from "../dsl.ts";
+// Fix round: no price in an H1 or a sentence; prices live in example offer cards (hidden on publish until confirmed).
+import { T, cls, col, d, el, ex, eyebrow, h, hint, lead, needs, p, row, sec, stepsOf } from "../dsl.ts";
 import { landing } from "./_site.ts";
 import { pic } from "./_pics.ts";
 import { doctors } from "./doctors.ts";
@@ -25,11 +25,12 @@ const leadForm = (title: [string, string]) => el("form", { variant: "short_lead"
 const dentalHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
   row("7-5", [
     col([
-      eyebrow("عرض أول زيارة · {branch}", "First-visit offer · {branch}"),
-      h("h1", "فحص أسنان كامل | {accent:بـ 650 جنيه}.", "A full dental check | {accent:for EGP 650}."),
+      eyebrow("فحص أسنان · {branch}", "Dental check · {branch}"),
+      h("h1", "فحص أسنان كامل، | {accent:في زيارة واحدة}.", "A full dental check, | {accent:in one visit}."),
       lead("كشف عند أخصائي، أشعة بانوراما رقمية، وجلسة تنظيف وتلميع — في زيارة واحدة.", "A specialist check-up, a digital panoramic X-ray and a scale and polish — in one visit."),
-      p("بدل 950 جنيه · أي علاج بعده يتقسّط على 6 شهور · العرض لآخر الشهر · الأسعار أمثلة وبتتأكد عند الحجز",
-        "Instead of EGP 950 · any treatment after it in 6 monthly instalments · until the end of the month · example prices, confirmed when booking", d({ fs: "sm" })),
+      ex(el("offer", { variant: "band", title: T("فحص كامل + أشعة + تنظيف", "Full check + X-ray + cleaning"), price: 650, old_price: 950, note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
+      hint("اكتب سعرك وتاريخ انتهاء العرض في كارت العرض، أو امسحه.", "Type your price and the offer's end date in the offer card, or delete it."),
+      needs(p("أي خطة علاج بعدها ممكن تتقسّط، اسألنا عن التفاصيل.", "Any treatment plan after it can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
       waFirst("احجز العرض على واتساب", "Book the offer on WhatsApp"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجز مكانك في العرض", "Save your place"])], d({ valign: "center" })),
@@ -47,23 +48,21 @@ export const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({
         ["التنظيف: جلسة إزالة جير وتلميع", "Cleaning: a scale and polish session"],
         ["الخطة: علاج بالتكلفة لو محتاج أي حاجة بعدها", "The plan: costed treatment if you need anything after"],
       ]),
-      p("العرض لأول زيارة بس، ومش بيتجمع مع عروض تانية. أي علاج إضافي بيتعمل بعد موافقتك على السعر.",
-        "First visit only; not combined with other offers. Any extra treatment is done only after you agree to its price.", d({ fs: "sm" })),
+      p("أي علاج إضافي بيتعمل بعد موافقتك على السعر.", "Any extra treatment is done only after you agree to its price.", d({ fs: "sm" })),
     ], d({ gap: 5, valign: "center" })),
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
-const dentalFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن العرض", "About the offer"), items: [
+const dentalFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن الفحص", "About the check"), items: [
   qa(["التنضيف بيوجع؟", "Does cleaning hurt?"], ["أغلب الناس بتحس بحساسية خفيفة بس. لو أسنانك حساسة قول للدكتور وهيستخدم مخدر موضعي.", "Most people feel only mild sensitivity. If your teeth are sensitive, tell the doctor and a local anaesthetic is used."]),
   qa(["الزيارة بتاخد قد إيه؟", "How long is the visit?"], ["حوالي ساعة: الكشف والأشعة ربع ساعة، والتنضيف نص ساعة.", "About an hour: check-up and X-ray 15 minutes, cleaning 30 minutes."]),
   qa(["لو طلع عندي علاج، لازم أعمله عندكم؟", "Must I be treated here?"], ["لأ. التقرير والأشعة بتوعك، وتقدر تاخدهم لأي دكتور.", "No. The report and X-ray are yours to take to any dentist."]),
-  qa(["التقسيط إزاي؟", "How do instalments work?"], ["أي خطة علاج بعد العرض تقدر تقسّطها على 6 شهور. اسألنا على واتساب عن الشروط.", "Any treatment plan after the offer can be split over 6 months. Ask us on WhatsApp for the terms."]),
-  qa(["العرض في أنهي فرع؟", "Which branch?"], ["في كل الفروع اللي تحت. اختار الأقرب ليك وإنت بتحجز.", "All the branches below. Pick the nearest when you book."]),
+  qa(["في أنهي فرع؟", "Which branch?"], ["اختار الفرع الأقرب ليك وإنت بتحجز.", "Pick the nearest branch when you book."]),
 ] })])])]);
 
 export const landingDental = landing({
   key: "p_clinical_dental_offer", slug: "dental-offer",
   name: ["هبوط — عرض أسنان (واتساب)", "Landing — dental offer (WhatsApp)"],
-  description: ["لإعلانات فيسبوك وإنستجرام: السعر في العنوان، التقسيط والمدة فوق، واتساب أولًا، فورم من 3 خانات.", "For Meta ads: the price in the headline, instalments and validity above the fold, WhatsApp first, a 3-field form."],
+  description: ["لإعلانات فيسبوك وإنستجرام: الفحص في العنوان، كارت السعر (لما تأكده) فوق، واتساب أولًا، فورم من 3 خانات.", "For Meta ads: the check in the headline, the price card (once confirmed) above the fold, WhatsApp first, a 3-field form."],
   title: ["عرض فحص الأسنان الكامل", "Full dental check offer"],
   sections: [dentalHero, dentalIncluded, testimonials, doctors, dentalFaq, contact, cta],
 });

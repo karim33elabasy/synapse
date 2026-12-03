@@ -15,10 +15,10 @@ import { cta } from "./cta.ts";
 export const dental = siteTemplate({
   key: "clinical_dental", position: 14, vertical: "dental",
   name: ["عيادة — عيادة أسنان", "Clinical — dental practice"],
-  description: ["لعيادة أسنان باستشاري مسؤول: الدكتور في أول الصفحة، قائمة أسعار بالتقسيط، قبل وبعد بموافقة المرضى، حجز، فروع.",
-    "For a consultant-led dental practice: the doctor first, a price list with instalments, consented before/after, booking, branches."],
+  description: ["لعيادة أسنان باستشاري مسؤول: الدكتور في أول الصفحة، قائمة أسعار، قبل وبعد بموافقة المرضى، حجز، فروع.",
+    "For a consultant-led dental practice: the doctor first, a price list, consented before/after, booking, branches."],
   home: [heroDoctor, servicesList, doctors, beforeAfter, bookingSec(undefined, "sunken"), testimonials, faq, contact, cta],
   pages: [],
-  footer: ["عيادة أسنان بمواعيد مسبقة، خطة علاج مكتوبة، وتقسيط على 6 شهور.", "A dental practice by appointment, written plans and 6-month instalments."],
+  footer: ["عيادة أسنان بمواعيد مسبقة وخطة علاج مكتوبة قبل أي خطوة.", "A dental practice by appointment, with a written plan before any step."],
   header: { util: true, whatsapp: true },
 });
