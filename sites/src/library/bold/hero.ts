@@ -2,7 +2,8 @@
 // (price from the clinic's own service list, old price struck, validity, instalments line, WhatsApp first) and a
 // square photo at the end. Phone: the offer before the photo, CTA in the thumb zone.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, lead, photo, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
+import { photo } from "./_kit.ts";
 import { vh, vphoto } from "../clinical/_vert.ts";
 
 export const hero: Design = {
