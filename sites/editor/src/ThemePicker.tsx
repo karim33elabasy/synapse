@@ -43,18 +43,23 @@ function useHomeDoc(pack: string | null): string {
   }, [pack, b.site.theme, b.data, working, lang]);
 }
 
-function Shot({ pack, width, height }: { pack: string; width: number; height: number }) {
+function Shot({ pack, ratio }: { pack: string; ratio: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [seen, setSeen] = useState(false);
+  const [w, setW] = useState(400);
   useEffect(() => {
+    const el = box.current!;
     const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setSeen(true), { rootMargin: "200px" });
-    io.observe(box.current!);
-    return () => io.disconnect();
+    io.observe(el);
+    const ro = new ResizeObserver(() => setW(el.clientWidth || 400));
+    ro.observe(el);
+    return () => { io.disconnect(); ro.disconnect(); };
   }, []);
   const doc = useHomeDoc(seen ? pack : null);
-  const scale = width / 1280;
+  const scale = w / 1280;
+  const height = Math.round(w * ratio);
   return (
-    <div className="ed-tp-shot" ref={box} style={{ width, height }}>
+    <div className="ed-tp-shot" ref={box} style={{ height }}>
       {doc ? <iframe title="" tabIndex={-1} aria-hidden="true" sandbox="allow-same-origin" srcDoc={doc} style={{ width: 1280, height: height / scale, transform: `scale(${scale})` }} /> : <span className="ed-spin" />}
     </div>
   );
@@ -75,13 +80,10 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
   const ui = useStore((s) => s.ui) as Lang;
   const theme = useStore((s) => s.bundle!.site.theme) as Theme;
   const cur = themeKeyOf(theme as { pack?: unknown; style?: unknown });
-  const [w, setW] = useState(Math.min(420, Math.floor((window.innerWidth - 160) / 3)));
   useEffect(() => {
-    const on = () => setW(Math.min(420, Math.floor((window.innerWidth - 160) / 3)));
-    addEventListener("resize", on);
     const esc = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     addEventListener("keydown", esc);
-    return () => { removeEventListener("resize", on); removeEventListener("keydown", esc); };
+    return () => removeEventListener("keydown", esc);
   }, []);
   return createPortal(
     <div className="ed-dialog ed-tp" role="dialog" aria-modal="true" aria-label={L(ui, "اختار ثيم الموقع", "Choose the site's theme")}>
@@ -99,7 +101,7 @@ export function ThemePicker({ onClose }: { onClose: () => void }) {
             return (
               <article key={k} className={"ed-tp-item" + (on ? " on" : "")} data-theme={k}>
                 <button type="button" role="radio" aria-checked={on} className="ed-tp-prev" onClick={() => applyTheme(k, ui)} aria-label={`${d.name[ui]} — ${n?.char[ui] ?? ""}`}>
-                  <Shot pack={k} width={w} height={Math.round(w * 0.78)} />
+                  <Shot pack={k} ratio={0.72} />
                   {on ? <span className="ed-tp-cur"><Icon n="check" size={14} />{L(ui, "الثيم الحالي", "Current theme")}</span> : null}
                 </button>
                 <div className="ed-tp-meta">

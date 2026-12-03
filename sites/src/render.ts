@@ -2,7 +2,8 @@
 // (`/` for the default language, `/<lang>/` for the others). Every page is a builder v2 tree; v1 drafts are upgraded
 // on read (upgrade.ts) and render with the same meaning. Pure function: no dates, no random values, no I/O.
 
-import type { I18n, Language, OutputFile, Page, RenderOptions, SchemaError, Site, SiteData } from "./types.ts";
+import type { Doctor, I18n, Language, OutputFile, Page, RenderOptions, SchemaError, Site, SiteData } from "./types.ts";
+import { isStock } from "./stock.ts";
 import type { Node } from "./catalog.ts";
 import { DEFAULT_LANGUAGES } from "./i18n.ts";
 import { clean, escAttr, escHtml, safeUrl } from "./escape.ts";
@@ -330,8 +331,9 @@ export function normaliseData(d: SiteData): SiteData {
   const doctors = unique(named(rows(src.doctors).map((x) => ({
     id: String(x.id),
     name: dataText(x.name),
-    title: textOrNull(x.title, 40),
+    title: textOrNull(x.title, 80),
     specialty: textOrNull(x.specialty),
+    ...profileOf(x),
   }))));
   seen.clear();
   const services = unique(named(rows(src.services).map((x) => {
@@ -358,5 +360,25 @@ export function normaliseData(d: SiteData): SiteData {
     branches,
     doctors,
     services,
+    ...(src.proof && typeof src.proof === "object" && !Array.isArray(src.proof) ? { proof: src.proof as SiteData["proof"] } : {}),
   };
+}
+
+/** The doctor's website profile (spec 026 gaps), kept only where well-formed; the widgets re-check each part. */
+function profileOf(x: Record<string, unknown>): Partial<Doctor> {
+  const out: Partial<Doctor> = {};
+  const pct = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? Math.round(v) : undefined);
+  if (typeof x.photo === "string" && x.photo) out.photo = x.photo;
+  if (isStock(x.stock)) out.stock = x.stock;
+  if (pct(x.fx) !== undefined) out.fx = pct(x.fx);
+  if (pct(x.fy) !== undefined) out.fy = pct(x.fy);
+  const creds = (Array.isArray(x.creds) ? x.creds : []).map((c) => dataText(c, 120)).filter((t) => Object.keys(t).length).slice(0, 8);
+  if (creds.length) out.creds = creds;
+  const langs = (Array.isArray(x.langs) ? x.langs : []).filter((v): v is string => typeof v === "string" && !!v.trim()).map((v) => v.trim().slice(0, 24)).slice(0, 6);
+  if (langs.length) out.langs = langs;
+  const bio = textOrNull(x.bio, 600);
+  if (bio) out.bio = bio;
+  if (x.featured === true) out.featured = true;
+  if (typeof x.since === "number" && Number.isInteger(x.since) && x.since >= 1950 && x.since <= 2100) out.since = x.since;
+  return out;
 }

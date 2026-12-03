@@ -2,6 +2,7 @@
 // toast line.
 
 import { useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { BP_DEVICE, previewPage } from "../../src/index.ts";
 import type { PageDraftV2 } from "../../src/index.ts";
 import { saveSelectedAsBlock } from "./actions.ts";
@@ -189,10 +190,12 @@ export function Conflict() {
 
 export function ToastLine() {
   const toast = useStore((s) => s.toast);
-  return (
-    <div className={"ed-toast" + (toast ? " on " + toast.kind : "")} role="status" aria-live="polite">
+  // On top of every dialog (an undo must stay reachable over the theme picker): rendered at the end of <body>.
+  return createPortal(
+    <div className={"ed-toast" + (toast ? " on " + toast.kind : "")} role="status" aria-live="polite" dir={document.documentElement.dir || undefined}>
       {toast?.text}
       {toast?.action ? <button type="button" className="ed-toast-act" onClick={() => { const a = toast.action!; setState({ toast: null }); a.run(); }}>{toast.action.label}</button> : null}
-    </div>
+    </div>,
+    document.body,
   );
 }

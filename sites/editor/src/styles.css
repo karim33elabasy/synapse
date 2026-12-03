@@ -542,7 +542,7 @@ kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cb
 @media (prefers-reduced-motion:reduce){.ed-libzoom{animation:none}}
 
 /* ---------------------------------------------------------------- spec 026 gaps */
-.ed-toast-act{margin-inline-start:12px;border:0;background:rgba(255,255,255,.16);color:inherit;font:inherit;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer}
+.ed-toast-act{pointer-events:auto;margin-inline-start:12px;border:0;background:rgba(255,255,255,.16);color:inherit;font:inherit;font-weight:700;padding:4px 10px;border-radius:6px;cursor:pointer}
 .ed-toast-act:hover{background:rgba(255,255,255,.28)}
 .ed-themes .ed-tp-best-s{grid-column:2;color:var(--ed-muted);font-size:11.5px;line-height:1.45}
 .ed-tp-open{margin:2px 0 10px}
@@ -551,10 +551,10 @@ kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cb
 .ed-tp .ed-dialog-head .ed-hint{flex:1}
 .ed-tp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;padding:18px 4px 6px}
 .ed-tp-item{display:flex;flex-direction:column;gap:10px}
-.ed-tp-prev{position:relative;padding:0;border:1px solid var(--ed-line);border-radius:12px;overflow:hidden;background:#f8fafc;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.06);transition:box-shadow .15s,transform .15s}
+.ed-tp-prev{position:relative;display:block;width:100%;padding:0;border:1px solid var(--ed-line);border-radius:12px;overflow:hidden;background:#f8fafc;cursor:pointer;box-shadow:0 1px 2px rgba(15,23,42,.06);transition:box-shadow .15s,transform .15s}
 .ed-tp-prev:hover{box-shadow:0 12px 30px -12px rgba(15,23,42,.35);transform:translateY(-2px)}
 .ed-tp-item.on .ed-tp-prev{border-color:var(--ed-blue);box-shadow:0 0 0 2px var(--ed-blue)}
-.ed-tp-shot{position:relative;overflow:hidden;display:grid;place-items:center;max-width:100%}
+.ed-tp-shot{position:relative;overflow:hidden;display:grid;place-items:center;width:100%}
 .ed-tp-shot iframe{position:absolute;inset-block-start:0;inset-inline-start:0;border:0;transform-origin:top left;pointer-events:none}
 [dir=rtl] .ed-tp-shot iframe{transform-origin:top right}
 .ed-tp-cur{position:absolute;top:10px;inset-inline-start:10px;display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:var(--ed-blue);color:#fff;font-size:12px;font-weight:700}

@@ -10,7 +10,10 @@ const AI_SECTION = JSON.parse(readFileSync(join(here, "../test/fixtures/ai_live_
 import { createServer } from "node:http";
 import { randomBytes } from "node:crypto";
 import { DEFAULT_LANGUAGES } from "../src/index.ts";
-import { DATA, PAGE_CODES, siteFor } from "../test/fixtures/elmagd.ts";
+import { DATA as DATA0, PAGE_CODES, siteFor } from "../test/fixtures/elmagd.ts";
+import { DATA_GAPS, PORTRAITS } from "../test/fixtures/gaps.ts";
+// Spec 026 gaps: `GAPS=1` starts with the doctors' profiles and the proof data filled in; the routes below edit it.
+const DATA = structuredClone(process.env.GAPS === "1" ? DATA_GAPS : DATA0);
 import { EDITOR_FILES, EDITOR_HTML } from "./dist/assets.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -176,6 +179,35 @@ createServer(async (req, res) => {
   if (p === "/_thumbs") return send(res, 200, contactSheet(), "text/html; charset=utf-8");
   if (p.startsWith("/media/") && files.has(p)) return send(res, 200, files.get(p)!.body, files.get(p)!.type);
   if (p.startsWith("/_admin/") && req.headers["x-csrf"] !== "dev") return send(res, 403, { code: "csrf" });
+  // Spec 026 gaps: doctors' website profiles, proof data, and a stubbed photo search (no Unsplash call here).
+  if (p === "/_admin/profiles" && req.method === "GET") {
+    return send(res, 200, { doctors: DATA.doctors.map((d) => {
+      const x = d as typeof d & Record<string, unknown>;
+      const has = ["photo", "stock", "creds", "langs", "bio", "featured", "since"].some((k) => x[k] !== undefined);
+      return { id: d.id, name: d.name, title_app: d.title, shown_online: true, profile: has ? { photo: x.photo ?? null, stock: x.stock ?? null, fx: x.fx ?? 50, fy: x.fy ?? 35,
+        title: d.title ?? {}, creds: x.creds ?? [], langs: x.langs ?? [], bio: x.bio ?? {}, featured: x.featured === true, since: x.since ?? null, sort: 100 } : null };
+    }) });
+  }
+  const pf = /^\/_admin\/profiles\/([a-z0-9-]{1,36})$/.exec(p);
+  if (pf && req.method === "PUT") {
+    const d = DATA.doctors.find((x) => x.id === pf[1]) as (typeof DATA.doctors)[number] & Record<string, unknown> | undefined;
+    if (!d) return send(res, 404, { code: "not_found" });
+    const pr = b.profile ?? {};
+    for (const k of ["photo", "stock", "fx", "fy", "creds", "langs", "bio", "featured", "since"]) d[k] = pr[k] ?? undefined;
+    if (pr.title && Object.values(pr.title).some(Boolean)) d.title = pr.title;
+    return send(res, 200, { doctor: d.id, ...pr });
+  }
+  if (p === "/_admin/proof" && req.method === "GET") return send(res, 200, { proof: DATA.proof ?? {}, branches: DATA.branches.map((x) => ({ id: x.id, name: x.name })) });
+  if (p === "/_admin/proof" && req.method === "PUT") {
+    DATA.proof = b.proof ?? {};
+    return send(res, 200, { proof: DATA.proof });
+  }
+  if (p === "/_admin/photos/search" && req.method === "GET") {
+    if (url.searchParams.get("q") === "limit") return send(res, 429, { code: "try_later" });
+    const hits = Object.values(PORTRAITS).map((x) => ({ ...x, people: false, thumb: `${x.url}?w=400&fit=max&auto=format&q=60`, color: "#d8d2c8", alt: "stub" }));
+    return send(res, 200, { ok: true, q: url.searchParams.get("q"), en: "stub", results: hits, hidden: 0, total_pages: 1 });
+  }
+  if (p === "/_admin/photos/use" && req.method === "POST") return send(res, 200, { ok: true, tracked: false });
   if (p === "/_admin/pages" && req.method === "GET") {
     const refs = refsOf();
     const media = state.media.map((m) => ({ ...m, refs: refs.get(m.file) ?? [], usage: (refs.get(m.file) ?? []).filter((r) => r.src === "draft").length }));
