@@ -4,7 +4,7 @@
     {
       "id": "ySYocl8xMj4",
       "theme": "noir",
-      "used_for": "noir_hero_split (tall photo), Hollywood smile landing",
+      "used_for": "noir_hero_portrait (tall photo)",
       "people": false,
       "description": "A steel dental explorer with a curved tip on a black surface",
       "alt_ar": "أداة كشف أسنان معدن على خلفية سودا",
@@ -21,7 +21,7 @@
     {
       "id": "Ecky4VA_iss",
       "theme": "noir",
-      "used_for": "noir_offer_card (offer picture)",
+      "used_for": "noir_offer_band (offer picture); home, services page",
       "people": false,
       "description": "Dental handpieces hanging in low light",
       "alt_ar": "أدوات أسنان متعلّقة في إضاءة خافتة",
@@ -38,7 +38,7 @@
     {
       "id": "0H-wN7m9y0k",
       "theme": "noir",
-      "used_for": "noir_services_ledger (side photo)",
+      "used_for": "noir_services_ledger (side photo); services page, laser landing",
       "people": false,
       "description": "Dental mirrors and instruments arranged on a steel tray",
       "alt_ar": "مرايات وأدوات أسنان على صينية معدن",
@@ -55,7 +55,7 @@
     {
       "id": "p5z1v8RWEpM",
       "theme": "noir",
-      "used_for": "noir_ba_slider (side photo)",
+      "used_for": "noir_trust_slider (side photo); home, services and doctors pages, Hollywood landing",
       "people": false,
       "description": "A dental mirror reflecting a tooth model against a dark background",
       "alt_ar": "مراية أسنان ونموذج ضرس على خلفية غامقة",
@@ -70,26 +70,9 @@
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
-      "id": "b2DoargT_lk",
-      "theme": "noir",
-      "used_for": "noir_cta_marble (backdrop texture)",
-      "people": false,
-      "description": "Black marble tiles with white veins",
-      "alt_ar": "رخام أسود بعروق بيضا",
-      "alt_en": "Black marble with white veins",
-      "author": "elisadventure photographe",
-      "author_url": "https://unsplash.com/@elisadventurephoto",
-      "source_url": "https://unsplash.com/photos/a-black-marble-tile-with-white-lines-on-it-b2DoargT_lk",
-      "url": "https://images.unsplash.com/photo-1680169296968-f1079bf1f342",
-      "w": 5799,
-      "h": 3866,
-      "download_location": "https://api.unsplash.com/photos/b2DoargT_lk/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8YmxhY2slMjBtYXJibGUlMjB0ZXh0dXJlfGVufDF8fHx8MTc5NjI5MTIwMXww",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
       "id": "PclViERjVHU",
       "theme": "noir",
-      "used_for": "noir_contact_night (side photo)",
+      "used_for": "noir_contact_night (tall photo); home, contact page, both landings",
       "people": false,
       "description": "A cube wall light casting hard shadows in a dark corridor",
       "alt_ar": "إضاءة حيطة مكعّبة بضل حاد في ممر غامق",
@@ -104,26 +87,9 @@
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
-      "id": "GuCqUuFrOIk",
-      "theme": "noir",
-      "used_for": "noir_hero_statement (picture), laser landing",
-      "people": false,
-      "description": "Bands of sunlight crossing a dark room with a single chair",
-      "alt_ar": "خطوط نور شمس في أوضة غامقة وكرسي واحد",
-      "alt_en": "Bands of sunlight across a dark room with one chair",
-      "author": "Ryunosuke Kikuno",
-      "author_url": "https://unsplash.com/@ryunosuke_kikuno",
-      "source_url": "https://unsplash.com/photos/black-chair-on-brown-wooden-floor-GuCqUuFrOIk",
-      "url": "https://images.unsplash.com/photo-1596252452206-eb6e2395fe25",
-      "w": 3806,
-      "h": 5701,
-      "download_location": "https://api.unsplash.com/photos/GuCqUuFrOIk/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyNnx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
       "id": "4pWMzaiw4ek",
       "theme": "noir",
-      "used_for": "noir_trust_proof (wide photo), about page",
+      "used_for": "noir_trust_proof (wide photo); about page, both landings",
       "people": false,
       "description": "A modern armchair and a plant by a large window, in black and white",
       "alt_ar": "كرسي حديث وزرعة جنب شباك كبير",
@@ -140,7 +106,7 @@
     {
       "id": "z54nAaP_lu8",
       "theme": "noir",
-      "used_for": "noir_content_light_band (wide band)",
+      "used_for": "noir_content_light (21:9 band); home, about page, laser landing",
       "people": false,
       "description": "An arc of light along a curved concrete ceiling in a dark space",
       "alt_ar": "قوس نور على سقف خرسانة منحني",
@@ -152,23 +118,6 @@
       "w": 5761,
       "h": 3840,
       "download_location": "https://api.unsplash.com/photos/z54nAaP_lu8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
-      "id": "YuxUjTDMKv0",
-      "theme": "noir",
-      "used_for": "noir_doctors_carousel side / laser landing",
-      "people": false,
-      "description": "A single wedge of light falling down a dark wall",
-      "alt_ar": "شعاع نور نازل على حيطة غامقة",
-      "alt_en": "A wedge of light on a dark wall",
-      "author": "Benedict Han",
-      "author_url": "https://unsplash.com/@pineapple945",
-      "source_url": "https://unsplash.com/photos/a-light-in-the-dark-YuxUjTDMKv0",
-      "url": "https://images.unsplash.com/photo-1669002344341-e9d152c88773",
-      "w": 3024,
-      "h": 4032,
-      "download_location": "https://api.unsplash.com/photos/YuxUjTDMKv0/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMnx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA",
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     }
   ]

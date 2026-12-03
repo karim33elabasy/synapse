@@ -4,7 +4,7 @@
     {
       "id": "uaD-0u_DwQw",
       "theme": "atelier",
-      "used_for": "atelier_hero_gallery (tall photo), about page",
+      "used_for": "atelier_content_quote (arched photo); about page",
       "people": false,
       "description": "A calm hallway with an arched doorway, a textured plaster wall and shelves of skincare products",
       "alt_ar": "ممر هادي بباب مقوّس وحيطة جبس ورفوف",
@@ -19,26 +19,9 @@
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
-      "id": "1BeIqdYh68w",
-      "theme": "atelier",
-      "used_for": "atelier_cta_letter (side photo), atelier_hero_statement",
-      "people": false,
-      "description": "The shadow of a potted plant cast on a white wall by afternoon sun",
-      "alt_ar": "ضل نبات على حيطة بيضا في شمس العصر",
-      "alt_en": "The shadow of a plant on a white wall in afternoon sun",
-      "author": "Anna Khromova",
-      "author_url": "https://unsplash.com/@anna_khromova",
-      "source_url": "https://unsplash.com/photos/plant-shadow-on-white-wall-1BeIqdYh68w",
-      "url": "https://images.unsplash.com/photo-1790891035380-d5b5499d42bc",
-      "w": 3670,
-      "h": 5228,
-      "download_location": "https://api.unsplash.com/photos/1BeIqdYh68w/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMXx8cGxhbnQlMjB3aW5kb3clMjBzb2Z0JTIwbGlnaHR8ZW58MXx8fHwxNzk2MjkxMDQ0fDA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
       "id": "Mxy5gokl8mE",
       "theme": "atelier",
-      "used_for": "atelier_offer_card (offer picture), derma landing",
+      "used_for": "atelier_offer_skin (package photo); skin landing",
       "people": false,
       "description": "An amber glass dropper bottle on a small wooden pedestal with palm-leaf shadows",
       "alt_ar": "إزازة سيرم كهرماني على قاعدة خشب وضل ورق نخل",
@@ -55,7 +38,7 @@
     {
       "id": "BiFMiJR1o2E",
       "theme": "atelier",
-      "used_for": "atelier_contact_letter (side photo), about page",
+      "used_for": "atelier_content_steps (arched side photo); home, services page, skin landing",
       "people": false,
       "description": "A small potted plant on a deep windowsill in soft daylight",
       "alt_ar": "زرعة صغيرة على شباك في نور النهار",
@@ -70,26 +53,9 @@
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
-      "id": "WdJ4WnLxyDs",
-      "theme": "atelier",
-      "used_for": "atelier_services_tabs (side photo), derma landing",
-      "people": false,
-      "description": "A white dropper bottle with a gold collar on a marble slab",
-      "alt_ar": "إزازة بيضا بغطا دهبي على رخامة",
-      "alt_en": "A white dropper bottle on a marble slab",
-      "author": "Content Pixie",
-      "author_url": "https://unsplash.com/@contentpixie",
-      "source_url": "https://unsplash.com/photos/white-drop-bottle-on-white-surface-WdJ4WnLxyDs",
-      "url": "https://images.unsplash.com/photo-1576426863848-c21f53c60b19",
-      "w": 6000,
-      "h": 4000,
-      "download_location": "https://api.unsplash.com/photos/WdJ4WnLxyDs/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMHx8c2tpbmNhcmUlMjBzZXJ1bSUyMGRyb3BwZXJ8ZW58MXx8fHwxNzk2MjkxMDQzfDA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
       "id": "ZSZClcM0qWQ",
       "theme": "atelier",
-      "used_for": "atelier_trust_ledger (tall texture)",
+      "used_for": "atelier_trust_ledger (texture under the proof); about page, skin landing",
       "people": false,
       "description": "Close-up of pale travertine stone texture (vertical)",
       "alt_ar": "ملمس حجر ترافرتين فاتح",
@@ -101,23 +67,6 @@
       "w": 3609,
       "h": 5413,
       "download_location": "https://api.unsplash.com/photos/ZSZClcM0qWQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw3fHxiZWlnZSUyMHRyYXZlcnRpbmUlMjBzdG9uZSUyMHRleHR1cmV8ZW58MXx8fHwxNzk2MjkxMjAwfDA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
-      "id": "j0r4ixzg77E",
-      "theme": "atelier",
-      "used_for": "atelier_ba_journal (wide texture band)",
-      "people": false,
-      "description": "Close-up of warm travertine stone texture (horizontal)",
-      "alt_ar": "ملمس حجر ترافرتين دافي",
-      "alt_en": "Warm travertine stone texture",
-      "author": "Virginia Marinova",
-      "author_url": "https://unsplash.com/@virginiaphotostories",
-      "source_url": "https://unsplash.com/photos/a-close-up-of-a-white-surface-j0r4ixzg77E",
-      "url": "https://images.unsplash.com/photo-1670361824761-33769068a341",
-      "w": 6048,
-      "h": 4024,
-      "download_location": "https://api.unsplash.com/photos/j0r4ixzg77E/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNnx8YmVpZ2UlMjB0cmF2ZXJ0aW5lJTIwc3RvbmUlMjB0ZXh0dXJlfGVufDF8fHx8MTc5NjI5MTIwMHww",
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     }
   ]

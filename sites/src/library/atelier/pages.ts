@@ -15,6 +15,7 @@ import { trustLedger } from "./trust_ledger.ts";
 import { faqSplit } from "./faq_split.ts";
 import { contactVisit } from "./contact_visit.ts";
 import { contentSteps } from "./content_steps.ts";
+import { contentQuote } from "./content_quote.ts";
 import { ctaBand } from "./cta_band.ts";
 
 /** The head of an inner page: eyebrow, the page's H1 with one accent word, one lead line. Start-aligned, no picture. */
@@ -26,7 +27,7 @@ const pageHead = (anchor: string, eb: [string, string], title: [string, string],
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who will care for you, and why you can trust us."], [
   pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة {accent:صغيرة} بقصد.", "A {accent:small} clinic, on purpose."],
     ["بنشوف عدد محدود من المرضى في اليوم، علشان كل زيارة تاخد وقتها، وكل سؤال ياخد إجابته.", "We see a limited number of patients a day, so every visit gets its time and every question its answer."]),
-  doctorsLetter, trustLedger, contentSteps, trustReviews, ctaBand,
+  contentQuote, doctorsLetter, trustLedger, contentSteps, trustReviews, ctaBand,
 ]);
 
 export const servicesPage = sitePage("services", ["الخدمات والأسعار", "Services and prices"], ["أسعار البداية لكل خدمة، والتقسيط، وخطوات العلاج.", "Starting prices, instalments and the treatment steps."], [

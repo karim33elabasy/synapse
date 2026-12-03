@@ -15,6 +15,7 @@ import { contactVisit } from "./contact_visit.ts";
 import { servicesIndex } from "./services_index.ts";
 import { contentSteps } from "./content_steps.ts";
 import { doctors } from "./doctors.ts";
+import { offerSkin } from "./offer_skin.ts";
 import { trustLedger } from "./trust_ledger.ts";
 import { col, ctas, d, h, p, row, sec } from "../dsl.ts";
 import { landing, waFirst } from "./kit.ts";
@@ -43,7 +44,7 @@ export const LANDINGS = [
     description: ["إعلان بحث جوجل: فورم طلب سعر فوق، قائمة الأسعار، الخطوات، الأطباء، ليه تطمن، الأسئلة والفروع.",
       "Google search ad: a price request form above the fold, the price list, the steps, the doctors, trust, FAQ and branches."],
     title: ["أسعار جلسات البشرة", "Skin treatment prices"], seo: ["اعرف سعر جلستك قبل ما تيجي: كشف بالجهاز وخطة مكتوبة.", "Know your price before you come: a device skin check and a written plan."],
-    sections: [heroLead, servicesIndex, contentSteps, doctors, trustLedger, faqSplit, contactVisit,
+    sections: [heroLead, offerSkin, servicesIndex, contentSteps, doctors, trustLedger, faqSplit, contactVisit,
       lastCall("سعر جلستك {accent:مكتوب} قبل ما تبدأ.", "Your price {accent:in writing} before you start.",
         ["سيب رقمك وهنكلمك في نفس اليوم في مواعيد العيادة.", "Leave your number and we call the same day during clinic hours."], false)],
   }),

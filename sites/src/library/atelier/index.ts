@@ -18,6 +18,8 @@ import { trustLedger } from "./trust_ledger.ts";
 import { faqSplit } from "./faq_split.ts";
 import { contactVisit } from "./contact_visit.ts";
 import { contentSteps } from "./content_steps.ts";
+import { contentQuote } from "./content_quote.ts";
+import { offerSkin } from "./offer_skin.ts";
 import { ctaBand } from "./cta_band.ts";
 import { headerBar } from "./header_bar.ts";
 import { footerPaper } from "./footer_paper.ts";
@@ -25,6 +27,6 @@ export { home } from "./home.ts";
 export { LANDINGS } from "./landings.ts";
 
 export const DESIGNS: Design[] = [
-  hero, heroStatement, heroDoctor, heroOffer, heroLead, services, servicesIndex, doctors, doctorsLetter, offerCard,
-  trustReviews, trustResults, trustLedger, faqSplit, contactVisit, contentSteps, ctaBand, headerBar, footerPaper,
+  hero, heroStatement, heroDoctor, heroOffer, heroLead, services, servicesIndex, doctors, doctorsLetter, offerCard, offerSkin,
+  trustReviews, trustResults, trustLedger, faqSplit, contactVisit, contentSteps, contentQuote, ctaBand, headerBar, footerPaper,
 ];
