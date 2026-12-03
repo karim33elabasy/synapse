@@ -1,6 +1,6 @@
 // Atelier · testimonials as one large quote (art-direction § 4.7 `quote_large`): a stacked head, then one patient's
-// words set in Naskh at quote size (only items the clinic marked as consented are shown), and a quiet line sending
-// people to the clinic's Google reviews on the map. With no reviews yet, the head and the Google line stand alone.
+// words set in Naskh at quote size (only items the clinic marked as consented are shown), and the widget's one link to
+// the clinic's reviews (from the owner's rating link).
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
 
@@ -20,8 +20,8 @@ export const trustReviews: Design = {
       ], d({ gap: 4 })),
       col([
         el("testimonials", { variant: "single", items: [] }),
-        p("بننشر الكلام بموافقة صاحبه، وباسمه الأول بس. وتقدر تقرا كل تقييماتنا على جوجل.", "We publish words only with the person's consent, with a first name only. All our reviews are on Google.", d({ fs: "sm", color: "muted" })),
-        el("button", { label: T("اقرا التقييمات على خرائط جوجل", "Read our reviews on Google Maps"), link: "@map", variant: "link", size: "md", fallback: false }),
+        // Fix round 3 (CRITIQUE3 P2-20): one Google link — the widget's own (from the owner's rating link), not a second button.
+        p("بننشر الكلام بموافقة صاحبه، وباسمه الأول بس.", "We publish words only with the person's consent, with a first name only.", d({ fs: "sm", color: "muted" })),
       ], d({ gap: 5 })),
     ], d({ gap: 11 }, undefined, { gap: 6 })),
   ]),

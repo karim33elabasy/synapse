@@ -86,7 +86,7 @@ export const CLAIM_PATTERNS: { what: string; re: RegExp }[] = [
   { what: "waiting area / reception", re: /انتظار|استقبال|waiting|reception/i },
   { what: "follow-up", re: /متابعة|بنتابع|بيتابع|هنتابع|بنطمن|بنكلمك|follow[- ]?s? ?up|follows up|check (?:in|on) you|we call you after/i },
   { what: "the doctor's own words / manner", re: /بنفسه|بنفسها|كلمة من الدكتور|بيسمع|بتسمع|بيشرح|بتشرح|بيشوفك|in person|himself|herself|\blistens?\b|explains? every/i },
-  { what: "same doctor / on time / limited", re: /نفس الدكتور|نفس الطبيب|نفس الدكتورة|same doctor|بنلتزم|في ميعادك|بالدقيقة|\bon time\b|punctual|عدد محدود|limited number/i },
+  { what: "same doctor / on time / limited", re: /نفس الدكتور|نفس الطبيب|نفس الدكتورة|same doctor|اللي بيكشف هو اللي|examines you treats|بنلتزم|في ميعادك|بالدقيقة|\bon time\b|punctual|عدد محدود|limited number/i },
   { what: "outcome / safety", re: /من غير ألم|بدون ألم|مفيش ألم|من غير وجع|painless|pain-free|without pain|آمن|آمنة|\bsafe(?:ly)?\b|نتيجة مضمونة|100\s*[%٪]|الأفضل|أفضل عيادة|أفضل نتيجة|أحسن نتيجة|\bbest\b|number one|#1|leading/i },
   { what: "unhurried", re: /استعجال|وقت كافي|unhurried|no rush|without rushing|enough time/i },
   { what: "patch test", re: /تجربة على جزء|اختبار حساسية|اختبار صغير|تجربة صغيرة|patch test/i },

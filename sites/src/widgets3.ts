@@ -351,14 +351,15 @@ function form(r: R, n: Node): string | null {
   const c = r.c;
   const L = s(r);
   if (variant === "whatsapp_handoff") {
-    // Fix round 2 (P2-26): the first five services, then one «كل الخدمات» chip — not a wall of chips.
+    // Fix round 2 (P2-26) / round 3 (CRITIQUE3 P2-25): the first four services, then one «كل الخدمات» chip — five chips
+    // that sit as an even 2+2+1 on phones, not a wall of chips.
     const all = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name));
-    const list: (typeof all[number] | null)[] = all.length > 6 ? [...all.slice(0, 5), null] : all;
+    const list: (typeof all[number] | null)[] = all.length > 5 ? [...all.slice(0, 4), null] : all;
     if (!c.whatsapp) return null;
     const links = (list.length ? list : [null]).map((sv) => {
       const name = sv ? dataTxt(c, sv.name) : "";
       const h = waFor(r, name || undefined)!;
-      return `<li><a href="${escAttr(h)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${sv ? dataHtml(c, sv.name) : escHtml(all.length > 6 ? L.all : c.ui.whatsapp)}</span></a></li>`;
+      return `<li><a href="${escAttr(h)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${sv ? dataHtml(c, sv.name) : escHtml(all.length > 5 ? L.all : c.ui.whatsapp)}</span></a></li>`;
     }).join("");
     return `<div class="fm fm-wa">${head(r, p) || `<div class="head"><h3>${escHtml(L.waPick)}</h3></div>`}<ul class="sv-chips">${links}</ul></div>`;
   }
@@ -665,7 +666,7 @@ function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): strin
   }).filter(Boolean);
   if (!cards.length) return null;
   const first = c.data.branches.find((b) => dataTxt(c, b.address));
-  const map = withMap && first ? `<div class="br-map">${mapFacade(r, [dataTxt(c, c.data.clinic.name), dataTxt(c, first.address)].filter(Boolean).join(" "), 15)}</div>` : "";
+  const map = withMap && first ? `<div class="br-map">${mapFacade(r, [dataTxt(c, c.data.clinic.name), dataTxt(c, first.address)].filter(Boolean).join(" "), 15, false)}</div>` : "";
   const list = `<ul class="br brn-${Math.min(3, cards.length)}">${cards.join("")}</ul>`;
   // One branch with a map: the card and the map sit side by side in a wide column (stacked when narrow).
   if (map && cards.length === 1) return `${head(r, P(n))}<div class="br-pair"><div class="br-pair-in">${list}${map}</div></div>`;

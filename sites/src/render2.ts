@@ -717,11 +717,11 @@ export function countdownHtml(r: R, cls: string, until: string, label: string, e
   }</div><p class="cd-date">${escHtml(r.c.ui.until)} ${escHtml(date ?? d)} ${escHtml(t)}</p><p class="cd-end" hidden>${escHtml(ended || r.c.ui.until + " " + (date ?? d))}</p></div>`;
 }
 
-export function mapFacade(r: R, q: string, zoom: number): string {
+export function mapFacade(r: R, q: string, zoom: number, addr = true): string {
   const search = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
   return `<div class="emb map" data-emb="gm" data-id="${escAttr(cut(q, 200))}" data-z="${Math.min(20, Math.max(3, zoom))}" data-title="${escAttr(r.c.ui.map)}">` +
-    plateHtml("grid", `${r.c.site.subdomain}/map/${q.length}`) +
-    `<a class="emb-f" href="${escAttr(search)}" rel="noopener" target="_blank"><span class="emb-play">${icon("pin")}</span><span class="emb-t">${escHtml(r.c.ui.map)}</span></a></div>`;
+    // Fix round 3 (CRITIQUE3 P2-19): a compact address card, not a fake map illustration; the real map loads on tap.
+    `<a class="emb-f" href="${escAttr(search)}" rel="noopener" target="_blank"><span class="emb-play">${icon("pin")}</span>${addr ? `<span class="emb-a">${escHtml(cut(q, 200))}</span>` : ""}<span class="emb-t">${escHtml(r.c.ui.map)}</span></a></div>`;
 }
 
 // ------------------------------------------------------------------------------------------------ widgets
@@ -766,7 +766,7 @@ const WIDGETS: Record<string, El> = {
       const ph = phoneShow(b.phone), tel = telUrl(b.phone);
       const rows = hoursRows(b.hours, r.c);
       const q = [dataTxt(r.c, r.c.data.clinic.name), dataTxt(r.c, b.address)].filter(Boolean).join(" ");
-      const map = P(n).map !== false && dataTxt(r.c, b.address) ? mapFacade(r, q, 15) : "";
+      const map = P(n).map !== false && dataTxt(r.c, b.address) ? mapFacade(r, q, 15, false) : "";
       if (!addr && !ph && !rows && !map) return "";
       return `<article class="branch card${map ? " has-map" : ""}"><div>${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}${
         ph && tel ? `<p class="line">${icon("phone")}<a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a></p>` : ""
