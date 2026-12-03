@@ -73,6 +73,27 @@ export function photo(key: string | null, o: { ar?: StyleProps["ar"]; mask?: Sty
   return el("image", props, { desktop: desk, ...(o.phoneAr ? { phone: { ar: o.phoneAr } } : {}), ...(o.cls ? { cls: o.cls } : {}) });
 }
 
+/**
+ * The `steps` element (a visit or a treatment, step by step) from «Title: line (duration)» or «Title — line» pairs in
+ * Arabic and English: a number, a bold title, a muted line and an optional duration. A pair without a separator is a
+ * title only.
+ */
+export function stepsOf(items: [string, string][], layout: "vertical" | "horizontal" = "vertical", style?: Style): Item {
+  const part = (s: string) => {
+    const m = s.match(/^(.{1,70}?)(?:[:：]\s*| — )(.*?)(?:\s*\(([^()]{1,30})\))?$/);
+    if (!m) return { t: s.trim(), x: "", d: "" };
+    return { t: m[1].trim(), x: m[2].trim(), d: (m[3] ?? "").trim() };
+  };
+  return el("steps", { layout, items: items.map(([a, e]) => {
+    const A = part(a), E = part(e);
+    return { title: T(A.t, E.t), ...(A.x ? { text: T(A.x, E.x || A.x) } : {}), ...(A.d ? { time: T(A.d, E.d || A.d) } : {}) };
+  }) }, style);
+}
+
+/** Ways to pay under an offer (text chips, no logos): valU, InstaPay, bank cards, cash — the clinic edits the list. */
+export const payments = (items: [string, string][] = [["valU", "valU"], ["InstaPay", "InstaPay"], ["بطاقات بنكية", "Bank cards"], ["كاش", "Cash"]]) =>
+  el("insurance", { variant: "payments", items: items.map(([a, e]) => ({ name: T(a, e) })) });
+
 // ------------------------------------------------------------------------------------------------ clinic data
 /** A proof row from real clinic data (doctors, services, branches); never invented numbers. */
 export const proof = (kinds: string[] = ["doctors", "services", "branches"]) => el("stats", { variant: "proof", items: kinds.map((kind) => ({ kind })) });

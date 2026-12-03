@@ -3,7 +3,7 @@
 // the offer card — example price in Instrument Serif against the usual one, the sticker, the instalments line.
 // Prices are EXAMPLES the clinic replaces (the card's note says so).
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, h, lead, payments, proof, row, sec, T } from "../dsl.ts";
 import { waFirst } from "./kit.ts";
 
 export const heroOffer: Design = {
@@ -16,7 +16,7 @@ export const heroOffer: Design = {
   vertical: "dental",
   section: sec({ anchor: "special" }, d({ pad: "airy" }, undefined, { pt: 11, pb: 9 }), [
     row("1", [col([
-      eyebrow("عرض الشهر · فينير إيماكس", "This month · E.max veneers"),
+      el("eyebrow", { tag: T("عرض الشهر", "This month"), text: T("فينير إيماكس + تصميم ابتسامة رقمي", "E.max veneers + digital smile design") }),
       h("h1", "ابتسامة هوليوود | **بالتقسيط {accent:المريح}.**", "A Hollywood smile | **in easy {accent:instalments}.**"),
     ], d({ gap: 5 }, undefined, undefined, { anim: "fade-up" }))]),
     row("7-5", [
@@ -32,7 +32,7 @@ export const heroOffer: Design = {
         price: 32000, old_price: 40000, sticker: T("-20%", "-20%"),
         installments: T("أو 2,700 ج.م شهريًا على 12 شهر", "or EGP 2,700 a month over 12 months"),
         note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices shown are an example; the final price is set after the exam."),
-      })], d({ valign: "center" })),
+      }), payments()], d({ valign: "center", gap: 5 })),
     ], d({ gap: 11, mt: 8 }, undefined, { gap: 7, mt: 6 })),
   ]),
 };

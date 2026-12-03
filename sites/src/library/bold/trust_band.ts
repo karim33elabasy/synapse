@@ -27,7 +27,7 @@ export const trustBand: Design = {
           { text: T("الطبيب نفسه من الكشف للمتابعة", "The same doctor from check-up to follow-up") },
           { text: T("تقسيط بدون فوايد عن طريق valU", "No-interest instalments through valU") },
         ] }, { cls: ["hairline-list", "cols-2"] }),
-        el("insurance", { variant: "inline", items: [{ name: T("valU", "valU") }, { name: T("InstaPay", "InstaPay") }, { name: T("فيزا", "Card") }, { name: T("كاش", "Cash") }] }),
+        el("insurance", { variant: "payments", items: [{ name: T("valU", "valU") }, { name: T("InstaPay", "InstaPay") }, { name: T("بطاقات بنكية", "Bank cards") }, { name: T("كاش", "Cash") }] }),
       ], d({ gap: 5, valign: "center" })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),

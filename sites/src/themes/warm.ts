@@ -66,5 +66,10 @@ export const warm: ThemeDef = {
 .th-warm .sv-bento .feat .sv-tile{background:var(--brand);border-color:var(--brand)}
 .th-warm .dr-card .ph{border-radius:var(--r-lg)}
 .th-warm .fm{border-radius:var(--r-md)}
+.th-warm .ts-list .tst{border:0;border-radius:var(--r-lg);background:var(--sunken);padding:clamp(1.5rem,3vw,2rem)}
+.th-warm .sf-sunken .ts-list .tst,.th-warm .sf-soft .ts-list .tst{background:var(--bg)}
+.th-warm .ts-list .tst blockquote::before{content:"\\201D";height:.6em;font:700 3em/1 var(--f-head);color:var(--accent)}
+.th-warm .tst figcaption{display:flex;flex-wrap:wrap;align-items:baseline;gap:.15rem .6rem;padding-top:.85rem;border-top:1px dashed var(--line-2)}
+.th-warm .tst figcaption b{font-weight:700;color:var(--ink)}.th-warm .tst figcaption .tr{display:inline;margin:0}
 `,
 };

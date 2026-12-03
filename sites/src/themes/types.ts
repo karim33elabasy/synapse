@@ -21,7 +21,7 @@ export interface TypeStep {
   lh: [number, number];
 }
 
-export type PlateKind = "arch" | "rings" | "grid" | "mono" | "grain" | "stripe";
+export type PlateKind = "arch" | "rings" | "grid" | "mono" | "grain" | "stripe" | "frame";
 
 export interface ThemeDef {
   key: ThemeKey;

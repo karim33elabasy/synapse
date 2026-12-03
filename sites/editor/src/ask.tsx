@@ -10,13 +10,18 @@ export interface Ask {
   /** A text answer is asked for when set (its starting value). */
   value?: string;
   danger?: boolean;
+  /** Lines listed under the question (what the confirm is about). */
+  list?: string[];
+  /** Labels of the confirm / cancel buttons (default OK / Cancel). */
+  ok?: string;
+  cancel?: string;
   done: (answer: string | boolean | null) => void;
 }
 
 /** Resolves true when the member confirms (Enter / the button), false otherwise (Escape, Cancel). */
-export function askConfirm(text: string, opts: { danger?: boolean } = {}): Promise<boolean> {
+export function askConfirm(text: string, opts: { danger?: boolean; list?: string[]; ok?: string; cancel?: string } = {}): Promise<boolean> {
   return new Promise((resolve) => {
-    setState({ ask: { text, danger: opts.danger, done: (a) => resolve(a === true) } });
+    setState({ ask: { text, ...opts, done: (a) => resolve(a === true) } });
   });
 }
 
@@ -44,10 +49,11 @@ export function AskDialog() {
       onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); finish(text ? null : false); } }}>
       <form className="ed-dialog-card narrow ed-ask" onSubmit={(e) => { e.preventDefault(); finish(text ? cur : true); }}>
         <p>{ask.text}</p>
+        {ask.list?.length ? <ul className="ed-ask-list">{ask.list.map((x, i) => <li key={i}>{x}</li>)}</ul> : null}
         {text ? <input className="ed-input" dir="ltr" autoFocus value={cur} maxLength={500} aria-label={ask.text} onChange={(e) => setVal(e.target.value)} /> : null}
         <div className="ed-row">
-          <button type="submit" className={"ed-btn " + (ask.danger ? "danger" : "primary")} autoFocus={!text}>{t.ok}</button>
-          <button type="button" className="ed-btn" onClick={() => finish(text ? null : false)}>{t.cancel}</button>
+          <button type="submit" className={"ed-btn " + (ask.danger ? "danger" : "primary")} autoFocus={!text}>{ask.ok ?? t.ok}</button>
+          <button type="button" className="ed-btn" onClick={() => finish(text ? null : false)}>{ask.cancel ?? t.cancel}</button>
         </div>
       </form>
     </div>

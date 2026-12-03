@@ -9,6 +9,7 @@
 
 import { BREAKPOINTS, LAYOUTS, LIMITS, NODES, STYLE_KEYS } from "../../src/catalog.ts";
 import type { Bp, Node, Style, StyleProps } from "../../src/catalog.ts";
+import { settleExamples } from "../../src/examples.ts";
 
 export type Kind = "root" | "section" | "row" | "column" | "item";
 export type Where = "header" | "footer" | "sections";
@@ -426,8 +427,10 @@ export function setProps(f: Forest, id: string, patch: Record<string, unknown>):
       if (v === undefined || v === null || v === "") delete props[k];
       else props[k] = v;
     }
-    const out: Node = { ...n, props };
-    if (!Object.keys(props).length) delete out.props;
+    // An edited example value (template price, quote, payer) becomes the owner's own: its `example` flag goes.
+    const settled = settleExamples(n.type, (n.props ?? {}) as Record<string, unknown>, props, patch);
+    const out: Node = { ...n, props: settled };
+    if (!Object.keys(settled).length) delete out.props;
     return out;
   });
 }

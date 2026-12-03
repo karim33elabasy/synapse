@@ -2,7 +2,7 @@
 // plate, title, example price against the usual one, instalments line, WhatsApp «احجز العرض») and, beside it, a ruled
 // list of what the offer includes and its conditions in small print. Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, p, payments, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 
 const stock = (pic("44jaETSVX2I") as { props: Record<string, unknown> }).props.stock;
@@ -38,6 +38,7 @@ export const offerCard: Design = {
           { text: T("زيارة متابعة بعد أسبوعين", "A follow-up visit two weeks later") },
         ] }, { cls: ["hairline-list"] }),
         p("العرض لمريض واحد ولزيارة واحدة. التبييض مش مناسب لكل الحالات، والكشف بيحدد ده.", "One patient, one visit. Whitening does not suit every case; the exam decides.", d({ fs: "sm", color: "muted" })),
+        payments(),
       ], d({ gap: 4, valign: "center" })),
     ], d({ gap: 9 }, undefined, { gap: 7 })),
   ]),

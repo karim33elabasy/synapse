@@ -411,6 +411,9 @@ const ELEMENTS: Record<string, El> = {
     const t = textHtml(r.c, P(n).text);
     if (!t) return null;
     const num = typeof P(n).number === "number" && Number.isInteger(P(n).number) && (P(n).number as number) > 0 ? digits(r.c, String(P(n).number).padStart(2, "0")) : "";
+    // An offer pill (Noir mockup): a short filled tag («عرض ديسمبر») and the line, in one hairline capsule above the H1.
+    const tag = num ? "" : txt(r.c, P(n).tag);
+    if (tag) return `<p class="${classes(r, n, "e eb tagged")}"><span class="tag">${escHtml(tag)}</span><span>${t}</span></p>`;
     return `<p class="${classes(r, n, `e eb${num ? " num" : ""}`)}">${num ? `<span class="n">${escHtml(num)}</span><span aria-hidden="true">—</span>` : ""}<span>${t}</span></p>`;
   },
   callout: (r, n) => {

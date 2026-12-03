@@ -360,7 +360,15 @@ function beforeAfter(r: R, n: Node): string | null {
     return src && src.startsWith("/media/") ? src : null;
   };
   const pairs = arr(p.pairs).filter((it) => typeof it.consent === "string" && it.consent && ok(it.before) && ok(it.after));
-  if (!pairs.length) return null;
+  if (!pairs.length) {
+    // Empty: nothing on the published page (a stock before / after would deceive); in the editor a calm labelled
+    // pair of frame plates says what goes here and on what condition.
+    if (!r.sh.opts.editor) return null;
+    const slot = (lab: string, k: string) => `<figure>${plateHtml("frame", `${c.site.subdomain}/${n.id}/${k}`)}<figcaption>${escHtml(lab)}</figcaption></figure>`;
+    const hint = c.lang === "ar" ? "حط هنا صور حالات حقيقية بموافقة مكتوبة من المريض — نفس الزاوية والإضاءة. مش هتظهر في الموقع لحد ما تضيفها."
+      : "Add real cases here with the patient's written consent — same angle and light. Nothing shows on the site until you do.";
+    return `${head(r, p)}<ul class="bas ban-1 ba-empty"><li class="ba">${slot(c.ui.before, "b")}${slot(c.ui.after, "a")}<p class="ba-cap">${escHtml(hint)}</p></li></ul>`;
+  }
   const im = (src: string, alt: string, cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(src)}" alt="${escAttr(alt)}" width="800" height="800" loading="lazy" decoding="async">`;
   if (p.variant === "slider") {
     return `${head(r, p)}<ul class="bas ban-${Math.min(2, pairs.length)}">${pairs.map((it) => {
@@ -445,6 +453,13 @@ function insurance(r: R, n: Node): string | null {
     const logo = isImagePath(it?.logo) ? it.logo as string : null;
     return name || logo ? [{ name, logo }] : [];
   });
+  // Ways to pay (valU, InstaPay, cards, cash…): text chips only, never third-party logos, and never the insurers.
+  if (p.variant === "payments") {
+    const names = own.map((x) => x.name).filter(Boolean).slice(0, 8);
+    if (!names.length) return null;
+    const lbl = txt(r.c, p.label).replace(/[:：]\s*$/, "") || (r.c.lang === "ar" ? "طرق الدفع" : "Ways to pay");
+    return `<div class="pay"><span class="lbl">${icon("wallet")}${escHtml(lbl)}</span><ul>${names.map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul></div>`;
+  }
   // Spec 026 gaps: a design with no names of its own lists the clinic's insurers (or accreditations) from «بيانات الثقة».
   const items = own.length ? own : payersOf(r.c, p.source === "accreditations" ? "accreditations" : "insurers");
   if (!items.length) return null;
@@ -538,8 +553,9 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
   const sheetBtns = [cta.replace("btn-sm", "btn-lg btn-block"), wa ? `<a class="btn btn-wa btn-lg btn-block" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : "",
     c.tel && c.phone ? `<a class="btn btn-o btn-lg btn-block" href="${escAttr(c.tel)}">${icon("phone")}<span class="ltr">${escHtml(c.phone)}</span></a>` : ""].join("");
   const branches = c.data.branches.map((b) => dataTxt(c, b.name)).filter(Boolean).slice(0, 4).join(" · ");
-  // No links and no other language: no menu button (a minimal-chrome landing; the phone dock carries call / WhatsApp / book).
-  const menu = nav.length || switcher ? `<details class="menu"><summary aria-label="${escAttr(c.ui.menu)}">${icon("menu")}</summary><div class="sheet"><div class="sheet-top">${brand}` +
+  // No links (a minimal-chrome landing): no menu button at all; the language switch stays in the bar on every width and
+  // the phone dock carries call / WhatsApp / book.
+  const menu = nav.length ? `<details class="menu"><summary aria-label="${escAttr(c.ui.menu)}">${icon("menu")}</summary><div class="sheet"><div class="sheet-top">${brand}` +
     `<span class="close" aria-hidden="true">${icon("close")}</span></div>${nav.length ? `<nav aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav>` : ""}<div class="sheet-end">${branches ? `<p class="sheet-info">${escHtml(branches)}</p>` : ""}${sheetBtns}${switcher}</div></div></details>` : "";
   const util = p.util === true ? (() => {
     const parts = [branches ? `<span>${icon("pin")}${escHtml(branches)}</span>` : ""].filter(Boolean).join("");
@@ -547,7 +563,7 @@ export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: stri
     return parts || end ? `<div class="util"><div class="wrap">${parts}<div class="end">${end}</div></div></div>` : "";
   })() : "";
   const variant = p.variant === "overlay" ? " hd-overlay" : p.variant === "centered" ? " hd-centered" : "";
-  return `<div class="hd${variant}">${util}<header class="top${nav.length ? " has-nav" : ""}"><div class="wrap top-in">${brand}${nav.length ? `<nav class="nav" aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav>` : ""}` +
+  return `<div class="hd${variant}">${util}<header class="top${nav.length ? " has-nav" : " no-menu"}"><div class="wrap top-in">${brand}${nav.length ? `<nav class="nav" aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav>` : ""}` +
     `<div class="top-end">${tel}${p.util === true ? "" : switcher}${waBtn}${cta}${menu}</div></div></header></div>`;
 }
 

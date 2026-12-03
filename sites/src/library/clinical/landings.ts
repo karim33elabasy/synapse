@@ -4,7 +4,7 @@
 //  · internal medicine «كشف من غير طابور» (recipe B): statement + short form above the fold, the price list, how the
 //    visit goes (steps with durations), doctors, numbers and standards, cost FAQ, branches, CTA band.
 // Prices are EXAMPLES the clinic replaces; the page says they are confirmed when booking.
-import { cls, col, d, el, eyebrow, h, lead, p, row, sec, T } from "../dsl.ts";
+import { cls, col, d, el, eyebrow, h, lead, p, row, sec, stepsOf, T } from "../dsl.ts";
 import { landing } from "./_site.ts";
 import { pic } from "./_pics.ts";
 import { doctors } from "./doctors.ts";
@@ -16,7 +16,7 @@ import { cta } from "./cta.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
 const waFirst = (ar: string, en: string) => el("buttons", { fallback: true, items: [
-  { label: T(ar, en), link: "@whatsapp", variant: "primary", size: "lg", icon: "whatsapp" },
+  { label: T(ar, en), link: "@whatsapp", variant: "whatsapp_fill", size: "lg", icon: "whatsapp" },
   { label: T("اتصل بينا", "Call us"), link: "@call", variant: "outline", size: "lg" },
 ] });
 const leadForm = (title: [string, string]) => el("form", { variant: "short_lead", title: T(title[0], title[1]), intro: T("سيب اسمك ورقمك ونكلمك خلال ساعات العمل.", "Leave your name and number; we call you during opening hours.") });
@@ -40,13 +40,13 @@ export const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({
     col([pic("L_2gVd8o8WY", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "grid" })]),
     col([
       eyebrow("إيه اللي في العرض", "What is included"),
-      h("h2", "تلات خطوات، {accent:وزيارة واحدة}.", "Three steps, {accent:one visit}."),
-      el("list", { ordered: true, items: [
-        { text: T("كشف عند أخصائي الأسنان وتقرير مكتوب بحالة كل سنة", "A specialist check-up with a written report on every tooth") },
-        { text: T("أشعة بانوراما رقمية بتتبعتلك على واتساب", "A digital panoramic X-ray sent to you on WhatsApp") },
-        { text: T("جلسة تنظيف جير وتلميع", "A scale and polish session") },
-        { text: T("خطة علاج بالتكلفة لو محتاج أي حاجة بعدها", "A costed treatment plan if you need anything after") },
-      ] }, cls(["hairline-list"])),
+      h("h2", "أربع حاجات، {accent:في زيارة واحدة}.", "Four things, {accent:one visit}."),
+      stepsOf([
+        ["الكشف: عند أخصائي الأسنان، وتقرير مكتوب بحالة كل سنة", "Check-up: with a dental specialist, and a written report on every tooth"],
+        ["الأشعة: بانوراما رقمية بتتبعتلك على واتساب", "X-ray: a digital panoramic, sent to you on WhatsApp"],
+        ["التنظيف: جلسة إزالة جير وتلميع", "Cleaning: a scale and polish session"],
+        ["الخطة: علاج بالتكلفة لو محتاج أي حاجة بعدها", "The plan: costed treatment if you need anything after"],
+      ]),
       p("العرض لأول زيارة بس، ومش بيتجمع مع عروض تانية. أي علاج إضافي بيتعمل بعد موافقتك على السعر.",
         "First visit only; not combined with other offers. Any extra treatment is done only after you agree to its price.", d({ fs: "sm" })),
     ], d({ gap: 5, valign: "center" })),
@@ -89,12 +89,12 @@ const imHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 })
 export const imSteps = sec({ anchor: "visit", surface: "sunken" }, d({ pad: "normal" }), [
   row("4-8", [
     col([eyebrow("الزيارة خطوة بخطوة", "The visit, step by step"), h("h2", "هتعرف كل حاجة {accent:قبل} ما تحصل.", "You know each step {accent:before} it happens.")], d({ gap: 4 })),
-    col([el("list", { ordered: true, items: [
-      { text: T("الحجز: تختار الميعاد والاستقبال بيأكد معاك (دقيقة)", "Booking: pick a time, reception confirms (1 minute)") },
-      { text: T("الكشف: تاريخ مرضي وفحص كامل مع الاستشاري (20–30 دقيقة)", "Visit: history and full examination with the consultant (20–30 minutes)") },
-      { text: T("التحاليل: في نفس المكان لو محتاجها، بسعر معلن (15 دقيقة)", "Tests: on site if needed, at a published price (15 minutes)") },
-      { text: T("المتابعة: النتايج والخطة مع الدكتور، حضوري أو أونلاين", "Follow-up: results and the plan with the doctor, in person or online") },
-    ] }, cls(["hairline-list"]))]),
+    col([stepsOf([
+      ["الحجز: تختار الميعاد والاستقبال بيأكد معاك (دقيقة)", "Booking: pick a time, reception confirms (1 minute)"],
+      ["الكشف: تاريخ مرضي وفحص كامل مع الاستشاري (20–30 دقيقة)", "Visit: history and full examination with the consultant (20–30 minutes)"],
+      ["التحاليل: في نفس المكان لو محتاجها، بسعر معلن (15 دقيقة)", "Tests: on site if needed, at a published price (15 minutes)"],
+      ["المتابعة: النتايج والخطة مع الدكتور، حضوري أو أونلاين", "Follow-up: results and the plan with the doctor, in person or online"],
+    ])]),
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
 const imFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن التكلفة", "About the cost"), items: [

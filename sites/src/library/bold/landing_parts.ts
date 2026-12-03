@@ -3,7 +3,7 @@
 // form. Built from the dsl primitives and the Bold kit; every price, date and package is an EXAMPLE the clinic replaces
 // (the note says so on the page until it does).
 import type { Item } from "../dsl.ts";
-import { btn, col, d, el, eyebrow, h, lead, p, proof, row, sec, T } from "../dsl.ts";
+import { btn, col, d, el, eyebrow, h, lead, p, proof, row, sec, stepsOf, T } from "../dsl.ts";
 import { EXAMPLE_NOTE, fine, label, offerPhoto, photo } from "./_kit.ts";
 
 type S = [string, string];
@@ -44,7 +44,7 @@ export function priceHero(o: { eyebrow: S; h1: S; lead: S; from: S; pay: S }): I
         lead(o.lead[0], o.lead[1]),
         h("h3", o.from[0], o.from[1], d({ fs: "2xl" })),
         p(o.pay[0], o.pay[1], d({ fw: 600 })),
-        el("buttons", { items: [btn("اسأل على واتساب", "Ask on WhatsApp", "@whatsapp", "primary"), btn("اتصل بينا", "Call us", "@call", "outline")], fallback: true }),
+        el("buttons", { items: [btn("اسأل على واتساب", "Ask on WhatsApp", "@whatsapp", "whatsapp_fill"), btn("اتصل بينا", "Call us", "@call", "outline")], fallback: true }),
         p("* السعر مثال — اكتب سعر عيادتك قبل النشر.", "* Example price — type your clinic's price before publishing.", d({ fs: "sm", color: "muted" })),
       ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })),
       col([shortForm(["اعرف السعر لحالتك", "Get the price for your case"]), proof(["doctors", "branches"])], d({ gap: 6, valign: "start" })),
@@ -72,7 +72,7 @@ export function steps(title: S, items: S[]): Item {
   return sec({ anchor: "steps" }, d({ pad: "normal" }), [
     row("5-7", [
       col([eyebrow("الخطوات", "The steps"), h("h2", title[0], title[1])], d({ gap: 4 }, undefined, undefined, { cls: ["sticky-intro"] })),
-      col([el("list", { ordered: true, items: items.map(([a, e]) => ({ text: T(a, e) })) }, { cls: ["hairline-list"], desktop: { fs: "lg" } })]),
+      col([stepsOf(items as [string, string][])]),
     ], d({ gap: 11 }, undefined, { gap: 5 })),
   ]);
 }
@@ -105,14 +105,14 @@ export const thanks = (): Item => sec({ anchor: "thanks" }, d({ pad: "airy" }), 
       eyebrow("تم", "Done"),
       h("h1", "وصلنا طلبك. {accent:شكرًا}.", "We have your request. {accent:Thank you}."),
       lead("هنكلمك في مواعيد العمل نأكد الميعاد والسعر. لو مستعجل، ابعتلنا واتساب.", "We call you during opening hours to confirm the time and price. In a hurry? Message us on WhatsApp."),
-      el("buttons", { items: [btn("كلّمنا واتساب", "WhatsApp us", "@whatsapp", "primary"), btn("الرئيسية", "Home", "/", "outline")], fallback: true }),
+      el("buttons", { items: [btn("كلّمنا واتساب", "WhatsApp us", "@whatsapp", "whatsapp_fill"), btn("الرئيسية", "Home", "/", "outline")], fallback: true }),
     ], d({ gap: 6 })),
     col([
-      el("list", { ordered: true, items: [
-        { text: T("هنتصل بيك أو نبعتلك واتساب", "We call or message you on WhatsApp") },
-        { text: T("نأكد الميعاد والفرع", "We confirm the time and the branch") },
-        { text: T("تيجي الكشف وتعرف السعر قبل أي خطوة", "You come for the check-up and know the price before any step") },
-      ] }, { cls: ["hairline-list"] }),
+      stepsOf([
+        ["هنتصل بيك أو نبعتلك واتساب", "We call or message you on WhatsApp"],
+        ["نأكد الميعاد والفرع", "We confirm the time and the branch"],
+        ["تيجي الكشف وتعرف السعر قبل أي خطوة", "You come for the check-up and know the price before any step"],
+      ]),
     ], d({ valign: "end" })),
   ], d({ gap: 11, valign: "end" }, undefined, { gap: 7 })),
   row("1", [col([el("branches", { map: false })])]),

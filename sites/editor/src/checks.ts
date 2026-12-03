@@ -2,7 +2,7 @@
 // a careful owner fixes: pictures without a description, heading order, text hard to read on its background, empty or
 // dead links, testimonials / before-after without consent, the page's weight, the Google description.
 
-import { contrast, parseLink, previewPage, samplesIn, stocksIn } from "../../src/index.ts";
+import { contrast, examplesIn, parseLink, previewPage, samplesIn, stocksIn } from "../../src/index.ts";
 import { resolveTheme } from "../../src/theme.ts";
 import type { Node, PageDraftV2, SchemaError } from "../../src/index.ts";
 import type { Bundle } from "./api.ts";
@@ -184,6 +184,13 @@ export function runChecks(b: Bundle, pageId: string, working: Record<string, Pag
       out.push({ level: "warn", node: pn?.id, key: "stkp",
         text: ar ? `صورة مبدئية فيها أشخاص (${people.length}): ممنوع تبان كأنها دكتور أو مريض في العيادة — بدّلها بصورة حقيقية قبل النشر` : `Starter photo with people (${people.length}): it must not look like the clinic's doctor or patient — replace it before publishing` });
     }
+  }
+  // Spec 026: example values from a template (offer prices, patient quotes, payers) the owner has not edited yet.
+  const ex = examplesIn([hd?.header, ...d.sections, hd?.footer]);
+  if (ex.length) {
+    const ar = t.tabBuild !== "Build";
+    out.push({ level: "warn", node: ex[0].id, key: "ex",
+      text: ar ? `${ex.length} قيمة مثال من القالب (أسعار / آراء / طرق دفع) — عدّلها أو أكّد قبل النشر` : `${ex.length} example value(s) from the template (prices / reviews / payers) — edit them or confirm before publishing` });
   }
   if (w.phone > 2.5 * 1024 * 1024) out.push({ level: "warn", text: fill(tc.chk_img_total, { mb: (w.phone / 1048576).toFixed(1) }), key: "mt" });
   return out;

@@ -2,7 +2,7 @@
 // two-weight H1, one line and the package as a text-only offer card (price, old price, instalments, the example note);
 // at the end a short call-back form (name, phone) under a quiet title. No photo: the type and the offer are the hero.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, lead, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, h, lead, payments, proof, row, sec, T } from "../dsl.ts";
 
 export const heroPackage: Design = {
   key: "noir_hero_package",
@@ -15,7 +15,7 @@ export const heroPackage: Design = {
   section: sec({ anchor: "package" }, d({ pad: "normal" }, undefined, { pt: 11 }), [
     row("7-5", [
       col([
-        eyebrow("باقة إزالة الشعر بالليزر", "Laser hair removal package"),
+        el("eyebrow", { tag: T("باقة", "Package"), text: T("إزالة الشعر بالليزر", "Laser hair removal") }),
         h("h1", "6 جلسات ليزر، | **بسعر {accent:مكتوب} من الأول.**", "Six laser sessions, | **a price {accent:written} up front.**"),
         lead("جهاز ديود بتبريد، وإعدادات بتتظبط على لون بشرتك وشعرك بعد كشف وتجربة صغيرة.", "A cooled diode device, set for your skin and hair colour after an exam and a patch test."),
         el("offer", {
@@ -26,6 +26,7 @@ export const heroPackage: Design = {
           installments: T("أو 1,500 ج.م شهريًا على 6 شهور", "or EGP 1,500 a month over 6 months"),
           note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices here are an example; the final price is set after the exam."),
         }),
+        payments(),
         proof(["doctors", "branches"]),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([el("form", {

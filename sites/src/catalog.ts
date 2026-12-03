@@ -77,7 +77,7 @@ export const ANIMATIONS = ["none", "fade", "fade-up", "fade-start", "zoom"] as c
 /** Spec 026: aspect ratios of image slots and frames. */
 export const ASPECTS = ["1:1", "4:5", "3:4", "3:2", "4:3", "16:9", "16:10", "9:16", "5:4", "21:9"] as const;
 /** Spec 026: art plates (generated SVG compositions shown in an empty image slot); `auto` = the theme's. */
-export const PLATES = ["auto", "arch", "rings", "grid", "mono", "grain", "stripe"] as const;
+export const PLATES = ["auto", "arch", "rings", "grid", "mono", "grain", "stripe", "frame"] as const;
 /** Extra classes a node may carry (fixed list, defined in css2.ts). */
 export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-links", "underline-links", "uppercase", "carousel",
   /** Decorative backgrounds drawn from the palette (library refresh): dot / line pattern, soft glow, a colour band at the end. */
@@ -447,7 +447,7 @@ export const NODES: Record<string, NodeDef> = {
   // Spec 026: the label over a heading (a rule, a section number «01 — الخدمات», caps or a sticker, by theme) and a small
   // floating card (next free slot, a rating, a fact) that may overlap a picture's corner.
   eyebrow: { type: "eyebrow", kind: "element", palette: "build", label: L("عنوان صغير فوق العنوان", "Eyebrow"), icon: "menu", ai: true,
-    props: { text: t(60, "النص", "Text"), number: n(0, 99, "رقم السكشن", "Section number") }, defaults: { text: { ar: "عنوان صغير", en: "Eyebrow" } } },
+    props: { text: t(60, "النص", "Text"), number: n(0, 99, "رقم السكشن", "Section number"), tag: t(20, "ستيكر العرض قبله (مثلا «عرض ديسمبر»)", "Offer tag before it (e.g. «December offer»)") }, defaults: { text: { ar: "عنوان صغير", en: "Eyebrow" } } },
   callout: { type: "callout", kind: "element", palette: "build", label: L("كارت صغير عائم", "Floating card"), icon: "card", ai: true,
     props: {
       label: t(40, "العنوان الصغير", "Label"), value: t(60, "القيمة", "Value"), sub: t(60, "سطر تحتها", "Line under"),
@@ -504,6 +504,7 @@ export const NODES: Record<string, NodeDef> = {
     price: n(1, 10_000_000, "السعر الجديد", "Price"), old_price: n(1, 10_000_000, "السعر القديم", "Old price"),
     sticker: t(12, "الستيكر (مثلا ‎-40%)", "Sticker (e.g. -40%)"), installments: t(80, "سطر التقسيط", "Instalments line"),
     image: img("الصورة", "Picture"), stock: stock(), alt: t(160, "وصف الصورة", "Alt text"), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"),
+    example: b("السعر ده مثال (من القالب)", "This price is an example (from the template)"),
   }),
   gallery: v1("gallery", L("معرض صور", "Gallery"), "grid", { ai: false, kind: "element", palette: "build", group: "media" }),
   slideshow: { type: "slideshow", kind: "element", palette: "build", group: "media", label: L("عرض شرائح", "Slideshow"), icon: "slides",
@@ -528,7 +529,7 @@ export const NODES: Record<string, NodeDef> = {
     props: { name: b("اسم العيادة بجانبه", "Clinic name next to it"), size: n(24, 200, "الحجم", "Size"), link: b("يفتح الرئيسية", "Links to home") },
     defaults: { name: true, size: 48, link: true } },
   insurance: { type: "insurance", kind: "widget", palette: "clinic", label: L("شركات التأمين", "Insurance / payers"), icon: "shield",
-    props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo") }, "الشركات", "Payers"), variant: e(["grid", "marquee", "inline"], "الشكل", "Design"),
+    props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo"), example: b("مثال (من القالب)", "Example (from the template)") }, "الشركات", "Payers"), variant: e(["grid", "marquee", "inline", "payments"], "الشكل", "Design"),
       label: t(30, "العنوان القصير (مثلا «طرق الدفع»)", "Short label (e.g. «Ways to pay»)"), source: e(["insurers", "accreditations"], "من بيانات الثقة", "From the trust data") }, defaults: { items: [] } },
   qr: { type: "qr", kind: "widget", palette: "clinic", label: L("QR / رابط قصير", "QR / short link"), icon: "card",
     props: { code: { k: "code", label: L("الكود", "Code") }, label: t(80, "الوصف", "Label"), size: n(96, 320, "الحجم", "Size") }, defaults: { size: 160 } },

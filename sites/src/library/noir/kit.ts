@@ -27,7 +27,7 @@ export function pic(key: string | null, o: Opts = {}): Item {
 
 /** Ad landings: WhatsApp is the filled button, booking the outline one (falls back to call / book without WhatsApp). */
 export const waFirst = (ar = "كلّمنا واتساب", en = "WhatsApp us", second: [string, string] = ["احجز موعد", "Book a visit"]) =>
-  el("buttons", { items: [btn(ar, en, "@whatsapp"), btn(second[0], second[1], "@book", "outline")], fallback: true });
+  el("buttons", { items: [btn(ar, en, "@whatsapp", "whatsapp_fill"), btn(second[0], second[1], "@book", "outline")], fallback: true });
 
 /** One page of the whole-site template: library designs keep their ids, the page's own sections get `s…`. */
 export function sitePage(slug: string, title: [string, string], seo: [string, string], sections: (Design | Item)[]): Page {

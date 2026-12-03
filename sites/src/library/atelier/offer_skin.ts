@@ -2,7 +2,7 @@
 // amber dropper at the start (the arch plate without it), and at the end the eyebrow, a Naskh H2, a text-only offer
 // card (package price, old price, instalments, the example note) and a short «what's included» hairline list.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, payments, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 
 export const offerSkin: Design = {
@@ -27,6 +27,7 @@ export const offerSkin: Design = {
           installments: T("أو 800 ج.م شهريًا على 6 شهور", "or EGP 800 a month over 6 months"),
           note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices here are an example; the final price is set after the exam."),
         }),
+        payments(),
         el("list", { icon: "check", items: [
           { text: T("المنتجات المستخدمة بتتقالك بالاسم", "The products used are named for you") },
           { text: T("لو بشرتك مش مناسبة للتقشير بنغيّر الخطة قبل ما تدفع", "If your skin is not ready for a peel, we change the plan before you pay") },

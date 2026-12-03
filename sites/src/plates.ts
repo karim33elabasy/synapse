@@ -1,13 +1,13 @@
 // Art plates (spec 026 art-direction § 3.2): what an image slot shows when it has no picture — generated abstract
 // compositions drawn from the theme's colour roles (arches, rings, a grid with a soft mesh, a large initial letter,
-// a grainy dark mesh, a bold diagonal band with a numeral). Never a cartoon, never a person. Deterministic: the same
+// a grainy dark mesh, a bold diagonal band with a numeral, a calm framed slot for a photo still to come). Never a cartoon, never a person. Deterministic: the same
 // seed (site + node) gives the same plate, so thumbnails and the live page agree. Inline SVG with classes only (CSP
 // `style-src 'self'`: no style attributes); colours come from CSS variables (`--plate-*`) in css3.ts. < 2 KB each.
 
 import type { PlateKind } from "./themes/index.ts";
 import { escHtml } from "./escape.ts";
 
-export const PLATE_KINDS: PlateKind[] = ["arch", "rings", "grid", "mono", "grain", "stripe"];
+export const PLATE_KINDS: PlateKind[] = ["arch", "rings", "grid", "mono", "grain", "stripe", "frame"];
 
 /** FNV-1a of a string → 0..1 values. */
 function rand(seed: string): () => number {
@@ -64,7 +64,15 @@ export function plateHtml(kind: PlateKind, seed: string, letter = "", extra = ""
   const rnd = rand(seed + kind);
   const cls = `plate pl-${kind}${extra ? " " + extra : ""}`;
   if (kind === "mono") return `<span class="${cls}" aria-hidden="true"><span class="ltr-big">${escHtml([...letter][0] ?? "")}</span></span>`;
+  // A slot waiting for the clinic's own photo (before / after): a hairline frame and a small picture glyph, no noise.
+  if (kind === "frame") {
+    return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMid meet" focusable="false"><g class="gl">` +
+      `<rect class="s1" x="160" y="215" width="80" height="64" rx="6"/><path class="s1" d="M166 271l22-24 16 16 12-10 18 18"/><circle class="s1" cx="219" cy="233" r="6"/></g></svg>` +
+      `${letter ? `<span class="lbl">${escHtml([...letter].slice(0, 12).join(""))}</span>` : ""}</span>`;
+  }
   const body = kind === "arch" ? arches(rnd) : kind === "rings" ? rings(rnd) : kind === "grid" ? gridArcs(rnd) : kind === "grain" ? grainArcs(rnd) : stripe(rnd);
-  const num = kind === "stripe" && letter ? `<span class="ltr-big">${escHtml([...letter].slice(0, 4).join(""))}</span>` : "";
+  // The stripe numeral holds a price up to «1,000,000» (shrinking from five characters on, so «16,000» stays whole).
+  const chars = [...letter].slice(0, 9);
+  const num = kind === "stripe" && letter ? `<span class="ltr-big${chars.length > 6 ? " n7" : chars.length > 4 ? " n5" : ""}">${escHtml(chars.join(""))}</span>` : "";
   return `<span class="${cls}" aria-hidden="true"><svg viewBox="0 0 400 500" preserveAspectRatio="xMidYMax slice" focusable="false">${body}</svg>${num}</span>`;
 }

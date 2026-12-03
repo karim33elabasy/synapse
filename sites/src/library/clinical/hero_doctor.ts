@@ -19,7 +19,7 @@ export const heroDoctor: Design = {
         h("h1", "كشف واحد، {accent:وخطة مكتوبة} | تمشي بيها.", "One visit, {accent:a written plan} | you leave with."),
         lead("الاستشاري بيكشف بنفسه، بيشرحلك التشخيص بهدوء، وتعرف الخطة والتكلفة كاملة قبل أي خطوة.",
           "The consultant sees you in person, explains the diagnosis calmly, and you know the full plan and cost before any step."),
-        ctas("احجز مع الدكتور", "Book with the doctor"),
+        ctas("احجز مع {doctor}", "Book with {doctor}"),
         proof(["services", "specialties", "branches"]),
       ], d({ valign: "center", gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([

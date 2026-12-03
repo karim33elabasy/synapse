@@ -2,7 +2,7 @@
 // offer is in one Naskh line, why it is safe, WhatsApp first; end: the offer card with the example price struck
 // against the usual one and the instalments line. The prices are EXAMPLES the clinic replaces (the note says so).
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, lead, p, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, lead, p, payments, row, sec, T } from "../dsl.ts";
 import { waFirst } from "./kit.ts";
 
 export const heroOffer: Design = {
@@ -29,7 +29,7 @@ export const heroOffer: Design = {
         price: 2400, old_price: 3200, sticker: T("-25%", "-25%"),
         installments: T("أو 400 ج.م شهريًا على 6 شهور", "or EGP 400 a month over 6 months"),
         note: T("الأسعار هنا مثال؛ السعر النهائي بيتحدد بعد الكشف.", "Prices shown are an example; the final price is set after the exam."),
-      })], d({ valign: "center" })),
+      }), payments()], d({ valign: "center", gap: 5 })),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),
 };

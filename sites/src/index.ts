@@ -64,6 +64,8 @@ export { DEFAULT_THEME, FAMILY_TO_THEME, fontBytes, fontPlan, rolesOf, STYLE_TO_
 export type { ThemeDef, ThemeKey } from "./themes/index.ts";
 export { FAMILIES as FONT_FAMILIES } from "./themes/fonts.ts";
 export { isStock, STOCK_HOST, stockError, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
+export { examplesIn, settleExamples } from "./examples.ts";
+export type { ExampleKind, ExampleValue } from "./examples.ts";
 export type { Stock } from "./stock.ts";
 export type { Proof } from "./types.ts";
 export { PLATE_KINDS, plateHtml } from "./plates.ts";

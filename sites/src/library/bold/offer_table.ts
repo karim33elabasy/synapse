@@ -18,7 +18,7 @@ export const offerTable: Design = {
       col([
         eyebrow("الأسعار", "Prices"),
         h("h2", "كل الأسعار، {accent:قبل} الكشف.", "Every price, {accent:before} the check-up."),
-        el("insurance", { variant: "inline", items: [{ name: T("valU", "valU") }, { name: T("InstaPay", "InstaPay") }, { name: T("فيزا", "Card") }, { name: T("كاش", "Cash") }] }),
+        el("insurance", { variant: "payments", items: [{ name: T("valU", "valU") }, { name: T("InstaPay", "InstaPay") }, { name: T("بطاقات بنكية", "Bank cards") }, { name: T("كاش", "Cash") }] }),
         ctas("احجز كشف", "Book a check-up", ["اسأل على واتساب", "Ask on WhatsApp"]),
         fine("الأسعار «تبدأ من» وبتتحدد بعد الكشف، وبتعرفها قبل أي خطوة.", "Prices are «from» and set after the check-up — you know them before any step."),
       ], d({ gap: 5 }, undefined, undefined, { cls: ["sticky-intro"] })),

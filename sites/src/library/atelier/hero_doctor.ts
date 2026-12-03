@@ -16,7 +16,7 @@ export const heroDoctor: Design = {
     row("7-5", [
       col([
         eyebrow("عيادة بمواعيد مسبقة · {branch}", "By appointment · {branch}"),
-        h("h1", "دكتور واحد يتابعك | من {accent:الكشف} للنتيجة.", "One doctor with you | from {accent:exam} to result."),
+        h("h1", "{doctor} معاك | من {accent:الكشف} للنتيجة.", "{doctor}, with you | from {accent:exam} to result."),
         lead("مش هتتنقل بين أطباء. نفس الدكتور اللي كشف عليك هو اللي بيعمل الخطة وبيتابع كل جلسة.",
           "No passing between doctors: the one who examines you writes the plan and follows every session."),
         el("list", { icon: "check", items: [
@@ -24,7 +24,7 @@ export const heroDoctor: Design = {
           { text: T("نفس الدكتور في كل جلسة، بمواعيد ثابتة", "The same doctor at every session, at fixed times") },
           { text: T("متابعة بعد العلاج برسالة على واتساب", "Follow-up after treatment by WhatsApp") },
         ] }, { cls: ["hairline-list"], desktop: { maxw: 560 } }),
-        ctas("احجز مع الدكتور", "Book with the doctor"),
+        ctas("احجز مع {doctor}", "Book with {doctor}"),
       ], d({ gap: 6, valign: "center" }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([el("doctor", { button: false })], d({ valign: "end" }, undefined, { hide: true })),
     ], d({ gap: 11 }, undefined, { gap: 8 })),

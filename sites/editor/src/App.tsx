@@ -2,13 +2,13 @@
 // the dialogs. Keyboard shortcuts and the bridge to the SYNAPSE app live here.
 
 import { lazy, Suspense, useEffect, useState } from "react";
-import { BP_DEVICE } from "../../src/index.ts";
+import { BP_DEVICE, examplesIn } from "../../src/index.ts";
 import type { Bp } from "../../src/index.ts";
 import { copySelected, duplicateSelected, nudgeSelected, paste, removeSelected, selectRelative } from "./actions.ts";
 import { endSession } from "./api.ts";
 import { inHost, onHost, toHost } from "./bridge.ts";
 import { Canvas } from "./Canvas.tsx";
-import { AskDialog } from "./ask.tsx";
+import { AskDialog, askConfirm } from "./ask.tsx";
 import { BlockDialog, Conflict, Preview, Templates, ToastLine } from "./Dialogs.tsx";
 import { engine } from "./engine.ts";
 import { fill } from "./i18n.ts";
@@ -21,6 +21,24 @@ import type { Tab } from "./state.ts";
 import { forestOf, getState, redo, select, setState, toast, undo, useStore, useT } from "./state.ts";
 import { find } from "./tree.ts";
 import { i18nText, isTyping } from "./util.ts";
+
+/** Every example value still on the site, one line each: «page — price: title — 2,400». */
+function examplesOnSite(): string[] {
+  const s = getState();
+  const b = s.bundle;
+  if (!b) return [];
+  const t = s.ui === "en";
+  const kind = { price: t ? "Price" : "سعر", quote: t ? "Review" : "رأي", payer: t ? "Payer / way to pay" : "جهة دفع" };
+  const home = b.pages.find((p) => p.slug === "");
+  const hd = home ? s.working[home.id] : undefined;
+  return b.pages.flatMap((p) => {
+    const d = s.working[p.id];
+    if (!d) return [];
+    const name = i18nText(p.title, s.ui, "ar") || (p.slug ? "/" + p.slug : t ? "Home" : "الرئيسية");
+    const chrome = p.slug === "" ? [hd?.header, hd?.footer] : [];
+    return [...new Set(examplesIn([chrome[0], ...(d.sections ?? []), chrome[1]]).map((x) => `${name} — ${kind[x.kind]}${x.label ? ": " + x.label : ""}`))];
+  });
+}
 
 const MediaDialog = lazy(() => import("./MediaDialog.tsx"));
 const AiDialog = lazy(() => import("./ai.tsx"));
@@ -67,6 +85,9 @@ function TopBar() {
       toast(fill(t.invalid, { n: Object.values(getState().errors).reduce((a, e) => a + e.length, 0) }), "warn");
       return;
     }
+    // Example values from a template (prices, quotes, payers) still unchanged: a warning with the list, never a block.
+    const ex = examplesOnSite();
+    if (ex.length && !(await askConfirm(t.examplesLeft, { list: ex, ok: t.examplesPublish, cancel: t.examplesEdit }))) return;
     setPub(t.publishing);
     toHost({ type: "publish" });
     if (!inHost()) {

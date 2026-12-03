@@ -654,3 +654,4 @@ kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cb
 .sw-type-editorial b::before{content:"Aa";font:italic 400 15px Georgia,serif}.sw-type-label b::before{content:"AA";font-size:9px;letter-spacing:1.5px}
 .sw-pad b{width:26px;background:#94a3b8}
 .sw-pad-tight b{height:16px}.sw-pad-normal b{height:10px}.sw-pad-airy b{height:5px}.sw-pad-bleed b{width:34px;height:20px}
+.ed-ask-list{margin:.25rem 0 1rem;padding-inline-start:1.1rem;max-height:40vh;overflow:auto;font-size:.875rem;line-height:1.6}.ed-ask-list li{margin:.15rem 0}

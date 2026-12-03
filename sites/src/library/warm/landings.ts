@@ -4,7 +4,7 @@
 //  · physiotherapy «جلسة تقييم» (recipe A/C): the assessment price and a 10-session package in instalments above the
 //    fold; the studio; the programme step by step; the specialist; patients' words; FAQ; branches; CTA band.
 // Prices are EXAMPLES the clinic replaces; the page says they are confirmed when booking.
-import { cls, col, d, el, eyebrow, h, lead, p, row, sec, stackHead, T } from "../dsl.ts";
+import { col, d, el, eyebrow, h, lead, p, row, sec, stackHead, stepsOf, T } from "../dsl.ts";
 import { landing } from "./_site.ts";
 import { pic } from "./_pics.ts";
 import { firstVisit } from "./first_visit.ts";
@@ -17,7 +17,7 @@ import { cta } from "./cta.ts";
 
 const qa = (q: [string, string], a: [string, string]) => ({ question: T(q[0], q[1]), answer: T(a[0], a[1]) });
 const waFirst = (ar: string, en: string) => el("buttons", { fallback: true, items: [
-  { label: T(ar, en), link: "@whatsapp", variant: "primary", size: "lg", icon: "whatsapp" },
+  { label: T(ar, en), link: "@whatsapp", variant: "whatsapp_fill", size: "lg", icon: "whatsapp" },
   { label: T("اتصل بينا", "Call us"), link: "@call", variant: "outline", size: "lg" },
 ] });
 const leadForm = (title: [string, string]) => el("form", { variant: "short_lead", title: T(title[0], title[1]), intro: T("سيبوا الاسم والرقم ونكلمكم نأكد الميعاد.", "Leave a name and number; we call to confirm.") });
@@ -72,12 +72,12 @@ export const phyProgramme = sec({ anchor: "programme", surface: "sunken" }, d({ 
     col([
       eyebrow("البرنامج", "The programme"),
       h("h2", "من أول تقييم {accent:لحد} آخر جلسة.", "From the first assessment {accent:to} the last session."),
-      el("list", { ordered: true, items: [
-        { text: T("التقييم: الألم، الحركة، والأشعة لو موجودة (45 دقيقة)", "Assessment: pain, movement and any scans (45 minutes)") },
-        { text: T("الخطة: عدد الجلسات والمدة والتكلفة مكتوبين", "The plan: sessions, duration and cost in writing") },
-        { text: T("الجلسات: علاج يدوي وتمارين وأجهزة حسب الحالة (45–60 دقيقة)", "Sessions: manual therapy, exercise and devices as needed (45–60 minutes)") },
-        { text: T("المتابعة: إعادة تقييم كل 5 جلسات وتمارين للبيت", "Review: reassessment every 5 sessions, home exercises") },
-      ] }, cls(["hairline-list"])),
+      stepsOf([
+        ["التقييم: الألم، الحركة، والأشعة لو موجودة (45 دقيقة)", "Assessment: pain, movement and any scans (45 minutes)"],
+        ["الخطة: عدد الجلسات والمدة والتكلفة مكتوبين", "The plan: sessions, duration and cost in writing"],
+        ["الجلسات: علاج يدوي وتمارين وأجهزة حسب الحالة (45–60 دقيقة)", "Sessions: manual therapy, exercise and devices as needed (45–60 minutes)"],
+        ["المتابعة: إعادة تقييم كل 5 جلسات وتمارين للبيت", "Review: reassessment every 5 sessions, home exercises"],
+      ]),
     ], d({ gap: 5, valign: "center" })),
     col([pic("oaJaBFVMUQ4", { ar: "4:5", mask: "blob", phoneAr: "4:3", plate: "rings" })]),
   ], d({ gap: 11, valign: "center" }, undefined, { gap: 6 })),

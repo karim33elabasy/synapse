@@ -18,7 +18,7 @@ export const ctaStrip: Design = {
         h("h2", "العرض لحد 31 يناير. {accent:احجز مكانك}.", "The offer runs to 31 January. {accent:Claim your place}."),
         p("* التاريخ مثال — اكتب تاريخ عرضك.", "* Example date — type your offer's end date.", d({ fs: "sm", color: "muted" })),
       ], d({ gap: 3 })),
-      col([el("buttons", { items: [btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "primary"), btn("اتصل", "Call", "@call", "outline")], fallback: true })], d({ valign: "center", align: "end" }, undefined, { align: "start" })),
+      col([el("buttons", { items: [btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "whatsapp_fill"), btn("اتصل", "Call", "@call", "outline")], fallback: true })], d({ valign: "center", align: "end" }, undefined, { align: "start" })),
     ], d({ gap: 7, valign: "center" }, undefined, { gap: 5 })),
   ]),
 };

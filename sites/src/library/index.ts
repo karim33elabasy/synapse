@@ -20,6 +20,27 @@ export { CATEGORIES } from "./types.ts";
 interface ThemeFolder { DESIGNS: Design[]; home: ThemeTemplate; TEMPLATES?: ThemeTemplate[]; LANDINGS: unknown[] }
 const BY_THEME: Record<ThemeKey, ThemeFolder> = { atelier, clinical, warm, bold, noir } as Record<ThemeKey, ThemeFolder>;
 
+/**
+ * Example values (spec 026 NEEDS): every typed offer price, patient quote and payer / way to pay of the library is the
+ * template's example until the owner edits it — `example: true` on the offer and on each testimonials / insurance item
+ * (the editor warns before publish; see src/examples.ts). Marked here once, for designs, templates and landings alike.
+ */
+function markExamples(n: unknown): void {
+  if (!n || typeof n !== "object") return;
+  const x = n as { type?: string; props?: Record<string, unknown>; children?: unknown[]; sections?: unknown[]; header?: unknown; footer?: unknown };
+  const p = x.props;
+  if (p && x.type === "offer" && typeof p.price === "number") p.example = true;
+  if (p && (x.type === "testimonials" || x.type === "insurance") && Array.isArray(p.items)) {
+    for (const it of p.items) if (it && typeof it === "object") (it as Record<string, unknown>).example = true;
+  }
+  for (const c of [...(x.children ?? []), ...(x.sections ?? []), x.header, x.footer]) markExamples(c);
+}
+for (const t of Object.values(BY_THEME)) {
+  for (const d of t.DESIGNS) markExamples(d.section);
+  for (const tpl of [t.home, ...(t.TEMPLATES ?? [])]) for (const pg of tpl.pages) markExamples(pg.draft);
+  for (const l of t.LANDINGS as { draft: unknown }[]) markExamples(l.draft);
+}
+
 /** Every design, theme by theme (atelier, clinical, warm, bold, noir), in folder order. */
 export const DESIGNS: Design[] = Object.values(BY_THEME).flatMap((t) => t.DESIGNS);
 
@@ -74,7 +95,7 @@ export interface PageTemplate {
 const thanks = sec({ anchor: "thanks" }, d({ pad: "airy" }), [row("1", [col([
   h("h1", "وصلنا طلبك، {accent:شكرًا}.", "We have your request, {accent:thank you}."),
   p("هنكلمك قريب نأكد الميعاد. لو مستعجل كلّمنا على واتساب.", "We will call you soon to confirm. In a hurry? Message us on WhatsApp."),
-  el("buttons", { items: [{ label: T("كلّمنا واتساب", "WhatsApp us"), link: "@whatsapp", variant: "primary" }, { label: T("الرئيسية", "Home"), link: "/", variant: "outline" }], fallback: true }),
+  el("buttons", { items: [{ label: T("كلّمنا واتساب", "WhatsApp us"), link: "@whatsapp", variant: "whatsapp_fill" }, { label: T("الرئيسية", "Home"), link: "/", variant: "outline" }], fallback: true }),
 ], d({ gap: 5, maxw: 720 }))])]);
 
 /** Page templates (the editor's Pages tab): each theme's ad landing pages (curated, `chrome: "minimal"`), then the
