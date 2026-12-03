@@ -57,7 +57,7 @@ for (const t of THEMES) {
       const small = [];
       for (const el of document.querySelectorAll("a[href], button, summary, input, select")) {
         const b = el.getBoundingClientRect();
-        if (!b.width || getComputedStyle(el).visibility === "hidden") continue;
+        if (!b.width || getComputedStyle(el).visibility === "hidden" || getComputedStyle(el).pointerEvents === "none") continue;
         if (el.closest("p, li > span, .prose, .lede, figcaption, .credits, .ft-legal, small")) continue; // links in running text
         if (b.height < 44 && b.width < 44 || Math.min(b.height, b.width) < 24) small.push(`${el.tagName.toLowerCase()}.${String(el.className).split(" ")[0]} ${Math.round(b.width)}×${Math.round(b.height)} "${(el.textContent ?? "").trim().slice(0, 24)}"`);
       }

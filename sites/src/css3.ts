@@ -83,8 +83,12 @@ img{max-width:100%;height:auto}
 .l-5-7{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
 .l-8-4{grid-template-columns:minmax(0,8fr) minmax(0,4fr)}
 .l-4-8{grid-template-columns:minmax(0,4fr) minmax(0,8fr)}
-@media (max-width:1023.98px){.l-1-1-1,.l-1-1-1-1{grid-template-columns:repeat(2,minmax(0,1fr))}.l-1-2-1{grid-template-columns:minmax(0,1fr)}}
-@media (max-width:820px){.l-7-5,.l-5-7,.l-8-4,.l-4-8,.l-2-1,.l-1-2,.l-3-1,.l-1-3{grid-template-columns:minmax(0,1fr)}}
+/* Tablet: four across become two; three across stay three down to 640 (no orphan card at 768). */
+@media (max-width:1023.98px){.l-1-1-1-1{grid-template-columns:repeat(2,minmax(0,1fr))}.l-1-2-1{grid-template-columns:minmax(0,1fr)}}
+/* Uneven splits stay side by side on a portrait tablet (photo | text at 768) and stack on phones; the strongly
+   uneven 2-1 / 3-1 stack from 820 where their narrow column would be too thin. */
+@media (max-width:820px){.l-2-1,.l-1-2,.l-3-1,.l-1-3{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:639.98px){.l-7-5,.l-5-7,.l-8-4,.l-4-8{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639.98px){.rw{grid-template-columns:minmax(0,1fr)}}
 .cl{position:relative;display:flex;flex-direction:column;gap:var(--gap,1.1rem);min-width:0;align-items:stretch}
 .cl>*{margin-block:0}
@@ -311,7 +315,7 @@ img{max-width:100%;height:auto}
 .menu .sheet .sheet-end{margin-top:auto;display:grid;gap:.6rem}
 .menu .close{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--line-2);color:var(--ink)}
 .menu .sheet-info{color:var(--muted);font-size:var(--fs-small)}
-@media (min-width:821px){.top-tel{display:inline-flex}.top .btn-wa{display:inline-flex}}
+@media (min-width:821px){.top-tel{display:inline-flex}}@media (min-width:640px){.top .btn-wa{display:inline-flex}}
 @media (min-width:1140px){.nav{display:flex}.menu{display:none}}
 @media (max-width:820px){.top-end>.langs{display:none}.top-in{gap:.75rem;min-height:calc(var(--hd-h) - 16px)}.brand-sub{display:none}.top .top-end .btn-p{padding-inline:1.05em}}
 .hd-overlay .top{position:absolute;inset-inline:0;top:0;background:transparent;border-color:transparent}
@@ -414,17 +418,21 @@ a.sv-row:hover .go-c,.sv-tile:hover .go-c{background:var(--ink);border-color:var
 .dr-spot .who b{display:block;font:var(--fw-h3) calc(var(--fs-h3) * .95)/1.3 var(--f-head);color:var(--ink)}
 .dr-spot .who span{color:var(--muted);font-size:var(--fs-small)}
 .dr-spot .creds{margin-top:2rem}
-@media (max-width:820px){.dr-spot{grid-template-columns:minmax(0,1fr);gap:2.5rem}.dr-spot .ph{max-width:26rem}.dr-spot .e-quote blockquote::before{height:auto;margin-bottom:.1em;line-height:.8}}
+@media (max-width:820px){.dr-spot{grid-template-columns:minmax(0,1fr);gap:2.5rem}.dr-spot .ph{max-width:26rem;max-height:70vh}.dr-spot .e-quote blockquote::before{height:auto;margin-bottom:.1em;line-height:.8}}
 .snap{display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - (var(--dn,3) - 1) * 1.5rem) / var(--dn,3));gap:1.5rem;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:0;padding:0;list-style:none}
 .snap::-webkit-scrollbar{display:none}
 .snap>li{scroll-snap-align:start}
 .snap-nav{display:flex;gap:.5rem}
 .snap-nav button{display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:50%;border:1px solid var(--line-2);background:none;color:var(--ink);cursor:pointer}
 .snap-nav{display:none}.js .snap-nav{display:flex}
-@media (max-width:1023.98px){.dr-grid:not(.dn-1),.dr-rows:not(.dn-1){grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Doctors on a tablet: 821–1023 keeps three or four across (cards stay a sensible height); 640–820 two across, or a
+   snap row showing two and a bit; phones one and a bit. */
+@media (max-width:820px){.dr-grid:not(.dn-1),.dr-rows:not(.dn-1){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:821px) and (max-width:1023.98px){.dr-grid.dn-4,.dr-rows.dn-4{gap:1rem}}
 /* One doctor: one full-width card in its column at every width (a 4/5 portrait no wider than a reading column). */
 .dr-grid.dn-1,.dr-rows.dn-1{grid-template-columns:minmax(0,1fr)}.dr-grid.dn-1>li{max-width:30rem}
 @media (max-width:820px){.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.snap{display:grid;grid-auto-flow:column;grid-auto-columns:80%;grid-template-columns:none;overflow-x:auto;scroll-snap-type:x mandatory;gap:1rem;margin-inline:calc(var(--gut) * -1);padding-inline:var(--gut);scroll-padding-inline:var(--gut);scrollbar-width:none}.dr-grid.snap-m>li,.dr-rows.snap-m>li,.sv-cards.snap-m>li{scroll-snap-align:start}.sv-cards{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:640px) and (max-width:820px){.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.snap{grid-auto-columns:44%}}
 
 /* ---------------------------------------------------------------- booking and forms */
 .fm{position:relative;padding:clamp(1.25rem,3vw,1.75rem);background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);box-shadow:var(--el-card);color:var(--ink)}
@@ -510,6 +518,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
    scales to its column so «16,000» never runs under the photo. */
 .w-offer{container-type:inline-size}
 @container (max-width:45rem){.of-card{grid-template-columns:minmax(0,1fr)}.of-card .media{order:-1}}
+@container (min-width:30rem) and (max-width:45rem){.of-card .media{aspect-ratio:16/9}}
 .w-offer .of-price b{font-size:min(var(--fs-offer),16cqi)}
 .pt{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule-strong)}
 .pt li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1rem;align-items:baseline;padding:1rem 0;border-bottom:1px solid var(--line)}
@@ -631,7 +640,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .credit a:hover{color:var(--ft-ink);text-decoration:underline}
 .credit.light{background:transparent;border-top:1px solid var(--line)}.credit.light a{color:var(--muted)}
 /* Touch screens (phones and tablets): every link and toggle outside running text is at least 44 px tall. */
-@media (pointer:coarse),(max-width:1023.98px){.ft ul{gap:0}.ft ul a,.ft-bot a,.credit a,.ft a[href^="tel:"],.br-card a[href^="tel:"]{display:inline-flex;align-items:center;min-height:44px}.br-card summary,.hours summary{display:flex;align-items:center;min-height:44px}.btn-l{min-height:44px;display:inline-flex;align-items:center}.ft .soc a{width:2.75rem;height:2.75rem}}
+@media (pointer:coarse),(max-width:1023.98px){.ft ul{gap:0}.ft ul a,.ft-bot a,.credit a,.ft a[href^="tel:"],.br-card a[href^="tel:"]{display:inline-flex;align-items:center;min-height:44px}.br-card summary,.hours summary{display:flex;align-items:center;min-height:44px}.btn-l{min-height:44px;display:inline-flex;align-items:center}.ft .soc a{width:2.75rem;height:2.75rem}.btn-sm{min-height:44px}.sv-tabs button,.sv-tabs [role=tab]{min-height:44px}.br-card a,.br-card summary{min-height:44px;display:inline-flex;align-items:center}.top-tel,.langs a{min-height:44px;align-items:center}}
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--dkn,3),minmax(0,1fr));gap:.5rem;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom));background:var(--dock-bg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .dock.n3{grid-template-columns:1fr 1fr 1.35fr}
 .dock .btn{min-height:3rem;padding-inline:.5em;gap:.4em;font-size:.94rem;border-radius:var(--r-dock)}
@@ -639,7 +648,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .dock.float{inset-inline:.75rem;bottom:.75rem;padding:.5rem;border:1px solid var(--line);border-radius:calc(var(--r-dock) + .5rem);box-shadow:var(--el-float)}
 body.has-dock{padding-bottom:4.75rem}
 body.has-dock:has(.rq input:focus) .dock{display:none}
-@media (min-width:821px){.dock{display:none}body.has-dock{padding-bottom:0}}
+/* The action bar is for phones: from 640 the header carries book and WhatsApp. */
+@media (min-width:640px){.dock{display:none}body.has-dock{padding-bottom:0}}
 .wa-fab{position:fixed;z-index:40;inset-inline-end:1.5rem;bottom:1.5rem;display:none;align-items:center;gap:.6rem;height:3.5rem;padding:0 1.1rem 0 1rem;border-radius:999px;background:var(--wa);color:#fff;text-decoration:none;box-shadow:0 18px 36px -18px rgb(0 0 0/.45);font-weight:500}
 .wa-fab .ic{width:1.6rem;height:1.6rem}
 .wa-fab span{max-width:0;overflow:hidden;white-space:nowrap;transition:max-width var(--dur) var(--ease)}
