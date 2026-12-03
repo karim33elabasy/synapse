@@ -910,11 +910,12 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 .br-card .line:has(>a){align-items:center}.br-card .line:has(>a) .ic{margin-top:0}
 /* ---------------------------------------------------------------- fix round 2 (CRITIQUE2 §4) */
 /* P1-8 Clinical booking hero: a 460 px card, the ring plate clipped by its panel, the copy centred on the card from
-   1100; below 1100 the copy then the card (at most 560 px) — beside it at 1024 the day labels were cut. */
+   1240; below 1240 the copy then the card (at most 560 px) — beside it at 1024 the day labels were cut. */
 .bk-compact{width:min(460px,100%)}
-.cl:has(>.backdrop){overflow:hidden;align-items:center;padding-inline-start:clamp(1rem,3vw,2.25rem)}
-@media (min-width:1100px){.rw:has(>.cl>.backdrop)>.cl:not(:has(>.backdrop)){align-self:center;padding-top:0}}
-@media (max-width:1099.98px){.rw:has(>.cl>.backdrop){grid-template-columns:minmax(0,1fr)}.rw>.cl:has(>.backdrop){width:min(560px,100%);margin-inline:auto}}
+.cl:has(>.backdrop){overflow:hidden;padding-inline-start:clamp(1rem,3vw,2.25rem)}
+.cl:has(>.backdrop)>*:not(.backdrop){width:100%}
+@media (min-width:1240px){.rw:has(>.cl>.backdrop)>.cl:not(:has(>.backdrop)){align-self:center;padding-top:0}}
+@media (max-width:1239.98px){.rw:has(>.cl>.backdrop){grid-template-columns:minmax(0,1fr)}.rw>.cl:has(>.backdrop){width:min(560px,100%);margin-inline:auto}}
 .bk-app .chips.days .chip small{font-size:max(.78rem,12.5px);white-space:nowrap;text-overflow:clip}
 /* P1-12 Bold header at 1024: the phone link goes before it can overprint the nav. */
 @media (max-width:1179.98px){.th-bold .top-tel{display:none!important}}

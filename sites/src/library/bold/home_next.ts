@@ -36,7 +36,7 @@ const poster: Design = {
         lead("كشف وخطة مكتوبة وسعر واضح قبل أي خطوة. احجز على واتساب في دقيقة.", "A check-up, a written plan and a clear price before any step. Book on WhatsApp in a minute."),
         proof(["doctors", "services", "branches"]),
       ], d({ gap: 6 })),
-      col([vphoto(photo("fyD9fsd5gs4", { ar: "16:9", mask: "none", phoneAr: "4:3" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
+      col([vphoto(photo("fyD9fsd5gs4", { ar: "1:1", mask: "none", phoneAr: "4:3" }), { dental: "Vx71zsOqtSU", derma: "aZliw_XDfUU" })], d({ valign: "start" })),
     ], d({ gap: 9 }, { stack: true, gap: 7 }, { gap: 6 })),
   ]),
 };

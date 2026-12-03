@@ -12,7 +12,7 @@ export const hero: Design = {
   tags: ["هيرو", "حجز", "مواعيد", "hero", "booking", "appointments"],
   vertical: null,
   section: sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
-    row("7-5", [
+    row("1-1", [
       col([
         eyebrow("حجز أونلاين · {branch}", "Online booking · {branch}"),
         h("h1", "احجز دكتورك المناسب | {accent:في دقيقة}.", "Book the right doctor | {accent:in a minute}."),
