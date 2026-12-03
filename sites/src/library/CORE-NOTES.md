@@ -23,14 +23,24 @@ DSL helpers (`src/library/dsl.ts`): `ex(item)` marks an item `example: true`; `h
 (a text element with `hint: true`); `needs(item, keys)` adds `requires`; `forVertical(item, ["dental"])` adds
 `vertical`; `byVertical(item, { derma: {...}, general: {...} })` adds `by_vertical`.
 
-**`requires` keys** (all from clinic data, never from template text):
-`rating` (proof rating with source), `years` (founding year), `cases` (treated cases), `insurers`, `accreditations`,
-`payments` (proof.payments: ways to pay the owner ticked), `instalments` (proof.instalments === true),
-`whatsapp`, `phone`, `prices` (show_prices on and ≥ 1 priced service), `doctor_photo` (≥ 1 doctor portrait),
-`doctors` (≥ 1 doctor), `doctors2` (≥ 2 doctors), `branches2` (≥ 2 branches), `logo`.
+**`requires` keys** (honesty.ts `FACT_KEYS`; all from clinic data, never from template text):
+`rating` (proof rating with source), `years` (founding year), `treated` (proof.cases: treated-cases count),
+`cases` (≥ 1 consented before / after pair on the site — the `before_after` widget's own pairs), `reviews` (≥ 1
+confirmed patient quote), `insurers`, `accreditations`, `payments` (proof.payments), `instalments`
+(proof.instalments === true), `offer` (an offer with the owner's `until`), `whatsapp`, `phone`, `prices`
+(show_prices on and ≥ 1 priced service), `portrait` (≥ 1 doctor portrait), `doctors`, `doctors:2`, `branches:2`,
+`hours`, `logo`. Aliases: `doctor_photo` → `portrait`, `doctors2` → `doctors:2`, `branches2` → `branches:2`,
+`installments` → `instalments`.
 
-**Clinic vertical**: `site.settings.vertical` when the owner set it (editor › Settings), else inferred from the services'
-and doctors' specialties and the clinic name: `dental | derma | pediatrics | physio | eye | ivf | general`.
+**proof.payments / proof.instalments cannot be saved yet**: SQL `_site_proof_check`
+(supabase/migrations/20270502010000_design_gaps_profiles.sql) only accepts rating, founded, cases, accreditations,
+insurers, branch_photos. Until a migration adds `payments` (text[]) and `instalments` (boolean) — and the editor's
+«بيانات الثقة» gets the two fields — payment chips and instalment lines simply stay hidden (honest, not broken).
+
+**Clinic vertical**: the home page's `page.vertical` (editor › Settings › «تخصص العيادة»), else inferred from the
+services' and doctors' specialties and the clinic name: `dental | derma | pediatrics | physio | eye | ivf | general |
+polyclinic`. Text maps take per-vertical variants in a `v` map (`{ar, en, v: {derma: {ar, en}}}`), the DSL's `TV()`;
+a text the owner types replaces its variants.
 
 ### What core already marks automatically (library/index.ts `markExamples`, at load)
 
@@ -39,7 +49,11 @@ You do not need to mark these yourself (doing so is harmless):
 - every `offer` with a typed `price` → `example: true` (the whole offer hides on publish until confirmed);
 - every `testimonials` item and every `insurance` item (payers and `payments` chips) → `example: true`;
 - every `stats` item that carries its own number (`kind: "custom"`, a `value` or a `text`) → `example: true`
-  (counted kinds `doctors|services|branches|specialties` and proof kinds `rating|years|cases` read real data);
+  (counted kinds read real data and show only when they say something: doctors ≥ 3, services ≥ 8, branches ≥ 2,
+  specialties ≥ 4; proof kinds `rating|years|cases` read trust data);
+- «لفترة محدودة / العرض ينتهي / limited time» in an eyebrow, text or badge → `requires: "offer"`;
+- «valU / InstaPay / تقسيط / instalments» in a list item → `example: true`; in a text or a non-h1 heading →
+  `requires: "instalments"` (an H1 cannot be hidden: write H1s without these claims);
 - a `callout` with `stars: true` or a numeric value that is not the live next slot → `example: true`;
 - an `eyebrow` `tag` («عرض ديسمبر», «لفترة محدودة») → the eyebrow gets `example: true`;
 - a `services` widget's `installments` line → shown only when `instalments` data exists (renderer rule);
@@ -70,8 +84,11 @@ chips with the same value are dropped (and their section may collapse). Put the 
 ## 2. Empty states (core widgets)
 
 - Doctors with no portrait at all → the **text doctor card** (`.dr-text`): name, title · specialty, two credentials,
-  next free slot, book. No letter plates. Mixed (some portraits) → portrait cards, the missing ones get a small
-  monogram tile. The single `doctor` widget is one full-width text card when there is no portrait.
+  next free slot, book. No letter plates or letter tiles anywhere. Mixed (some portraits) → portrait cards, a doctor
+  without one gets the same card without the picture (`.dr-card.no-ph`); `row` shows an avatar only for a real
+  portrait. The text cards follow the column's width (`auto-fit`, ≥ 15.5 rem each: two in an 8/12 column at 1024).
+  `spotlight` without a portrait: one column, and two (who / bio / book · credentials) when its column is ≥ 44 rem.
+  The single `doctor` widget is one full-width text card when there is no portrait.
 - Monogram: `monogram(name)` (src/monogram.ts) skips «ال», «مركز», «عيادة/عيادات», «مجمع», «د.», «دكتور/ة», «Dr.»,
   «Clinic», «The»; «ه» is written «هـ» (never reads as «٥»).
 - Testimonials with no confirmed quote → one compact line «★ 4.9 · 312 تقييم على Google ←» when a rating exists,
@@ -81,8 +98,8 @@ chips with the same value are dropped (and their section may collapse). Put the 
 ## 3. Header and phone first screen
 
 - The clinic name is never truncated: it wraps to 2 lines; under 640 px the header CTA is icon-only (aria-label);
-  the monogram square is dropped under 640 px when there is no logo. `site.settings.short_name` (editor field) is used
-  in the header under 640 px when set.
+  the monogram square is dropped under 640 px when there is no logo. The header element's `short_name` prop (editor ›
+  Settings › «اسم مختصر للموبايل»; `site.settings.short_name` is read as a fallback) replaces the name under 640 px.
 - Overlay header (`variant: "overlay"`): only over a first section that is a cover photo (`cover: true` or a
   full-bleed image row). Every other first section (inner pages) gets the header's height as top padding.
 - Phone first screen: a hero (first section with an h1 and a buttons element) shows **one** proof chip above the CTAs
@@ -101,11 +118,49 @@ details step. The request-form link and WhatsApp line are secondary. Warm / Bold
 
 - `.js .e-tabs .tp > h3` is the only heading hidden in tabs (service names in tabbed lists show).
 - Phones are displayed nationally («010 0123 4567»); `tel:` / `wa.me` keep E.164.
-- Branch hours: today's line open, the week behind a chevron toggle; no label when a branch has no hours.
+- Branch hours: the summary says the main line («المواعيد السبت – الخميس · 12:00 م – 10:00 م») with a chevron; the
+  week opens under it; no label when a branch has no hours. (Not «today»: the page is static and cached.)
+- Image elements: `source: "doctor"` (DSL `atDoctor(photo(…))`) leads with the first doctor's uploaded portrait, else
+  the slot's own photo; `fx` / `fy` (0–100) set the focal point at every ratio / mask / phone crop.
+- Services: `icons: false` drops the icon tiles; `bento` is one column under 480 px.
+- Insurance `grid`: the `label` prop shows as a small caption above the names.
+- On a phone, `overlap-corner` / `overlap-end` callouts sit under their photo, never over it.
 - Footer: two columns from 640 px; no white stripe above the platform bar; photo credits as one line.
 - Header nav shows from 960 px (phone number becomes an icon first).
 - English pages: a service / doctor name without English is wrapped `lang="ar" dir="rtl"`.
 
-## Status
+## Status (final, 2026-12-03)
 
-(updated by the core agent as each part lands)
+Shared asks (every theme's NEEDS.md):
+
+| Ask | Status |
+| --- | --- |
+| S1 examples / S2 hints / S3 requires / S4 vertical | done → §1 (pre-publish panel lists them; «ده بتاعي» confirms) |
+| S5 hero portrait slot | done → `source: "doctor"` / `atDoctor()`; used by the Atelier arch (A2). Others may adopt it |
+| S6 services | `icons:false` ✔, category hide ✔, instalments gate ✔; Warm `menu` variant **won't this round** (library `list_ruled` board stands) |
+| S7 offer honesty | done: sticker, «لفترة محدودة» and countdown render only with the owner's `until` (widgets3 `offer`) |
+| S8 / S9 | done (used by the library) |
+| S10 | see the theme rows below |
+| S11 spotlight quote | done: the library ships no quote / signature / creds; a quote the owner types is the owner's; the card fills from `bio` and credentials |
+
+Theme rows:
+
+| Ask | Status |
+| --- | --- |
+| C1 booking chips at 390, rating chip | done: five-day pager + time grid fit at 360/390; the chip sits on the card edge, clear of the title |
+| C2 / W4 letter tiles, 8/12 text cards | done → §2 |
+| C3 insurance grid caption | done → §5 |
+| N1 focal point | done (catalog `fx`/`fy` on image) |
+| N2 sticky lazy image | checked: a full-page capture artifact; lazy images load on a real scroll |
+| N3 two-column spotlight | done → §2 (container query) |
+| A1 phone hero order | done: H1 → proof chip → CTAs → arch, callout under the arch (library hero + CSS) |
+| A2 | done (S5) |
+| W1 underline | done: headings with an accent word get line-height ≥ 1.4, squiggle inside the descender |
+| W2 menu variant | won't this round (see S6) |
+| W3 item-level vertical | won't this round (nice to have; `by_vertical` on the list stands) |
+| B1 before/after requires | done: `requires: "cases"`; `bold_hero_ba` H1/lead rewritten to hold without cases, its cases eyebrow and consent line require them |
+| B2 | done (S7) |
+| B3 bento on phone | done: one column under 480 px; the tall phone doctor list is now text cards in one column |
+
+Still open for the library: Noir hollywood landing H1 «…بالتقسيط المريح» (an H1 claim the honesty layer cannot hide);
+any further adoption of `atDoctor()` in Warm / Noir / Bold heroes.
