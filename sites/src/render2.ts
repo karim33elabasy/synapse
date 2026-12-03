@@ -908,7 +908,7 @@ function itemHtml(r: R, n: Node, eager: boolean): string | null {
     } else if (!r.sh.opts.editor || !/^<div class="[^"]*\bed-ph\b/.test(h)) {
       if (n.type === "heading" && P(n).level === "h1") sec.h1 = true;
       const plate = n.type === "image" && h.includes(" is-plate");
-      if (!FRAME_TYPES.has(n.type) && !plate && !(n.props as Marks | undefined)?.__hint) sec.solid = true;
+      if (!FRAME_TYPES.has(n.type) && !(n.type === "insurance" && (n.props as Record<string, unknown> | undefined)?.variant === "payments") && !plate && !(n.props as Marks | undefined)?.__hint) sec.solid = true;
     }
   }
   return h ? marked(r, n, h) : h;

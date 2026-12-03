@@ -62,6 +62,7 @@ export const noir: ThemeDef = {
     "--glow": "radial-gradient(circle,rgb(215 181 122/.28),transparent 65%)", "--feat-line": "rgb(215 181 122/.35)",
   },
   css: `
+.th-noir .e-image img,.th-noir .e-card>img,.th-noir .gal-it img,.th-noir .e-slides img{filter:var(--grade)!important}
 .th-noir .eb{font-family:var(--f-latin);letter-spacing:.2em;text-transform:uppercase;color:var(--brand-text)}
 html:lang(ar) .th-noir .eb{letter-spacing:.02em;font-family:var(--f-body);font-weight:300}
 .th-noir .eb .n{letter-spacing:.1em}

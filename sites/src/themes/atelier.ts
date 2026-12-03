@@ -57,6 +57,7 @@ export const atelier: ThemeDef = {
   },
   vars: { "--fs-pf": "30px", "--fs-stat": "clamp(40px,4vw,60px)", "--ghost": "rgb(29 27 24/.06)", "--rule-strong": "var(--ink)", "--fw-brand": "700", "--fs-brand": "28px", "--fs-nav": "15px", "--hd-h": "84px" },
   css: `
+.th-atelier .e-image img,.th-atelier .e-card>img,.th-atelier .gal-it img,.th-atelier .e-slides img{filter:var(--grade)!important}
 .th-atelier .eb::before{content:"";flex:none;width:28px;height:1px;background:var(--ink-2)}
 .th-atelier .eb.num::before{display:none}
 .th-atelier .eb.num{gap:.5rem;font:italic 400 18px/1 var(--f-latin);color:var(--accent-text)}

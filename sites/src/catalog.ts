@@ -90,7 +90,9 @@ export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-lin
   "hairline-list", "cols-2", "numbered", "overlap-corner", "overlap-end", "overlap-top", "bleed-start", "bleed-end", "sticky-intro",
   "grain", "snap-row", "tabular", "split-head", "dark", "vcap", "pretty", "hero-scale", "backdrop",
   /** Fix round 2: a landing hero's treatment photo (a 220 px band on phones); Clinical's ruled schedule / price ledger. */
-  "sell-photo", "ledger"] as const;
+  "sell-photo", "ledger",
+  /** Fix round 2: Bold's home poster — oversized type, hard blocks (the theme draws it). */
+  "poster"] as const;
 /** Spec 026: classes kept only so old pages render; the editor hides them and the AI may not use them. */
 export const DEPRECATED_CLASSES = ["glass", "glow", "dots", "grid", "split", "carousel"] as const;
 /** Theme colour tokens (CSS variables of the site stylesheet). */

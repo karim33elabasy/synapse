@@ -344,12 +344,14 @@ function form(r: R, n: Node): string | null {
   const c = r.c;
   const L = s(r);
   if (variant === "whatsapp_handoff") {
-    const list = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name)).slice(0, 12);
+    // Fix round 2 (P2-26): the first five services, then one «كل الخدمات» chip — not a wall of chips.
+    const all = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name));
+    const list: (typeof all[number] | null)[] = all.length > 6 ? [...all.slice(0, 5), null] : all;
     if (!c.whatsapp) return null;
     const links = (list.length ? list : [null]).map((sv) => {
       const name = sv ? dataTxt(c, sv.name) : "";
       const h = waFor(r, name || undefined)!;
-      return `<li><a href="${escAttr(h)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${sv ? dataHtml(c, sv.name) : escHtml(c.ui.whatsapp)}</span></a></li>`;
+      return `<li><a href="${escAttr(h)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${sv ? dataHtml(c, sv.name) : escHtml(all.length > 6 ? L.all : c.ui.whatsapp)}</span></a></li>`;
     }).join("");
     return `<div class="fm fm-wa">${head(r, p) || `<div class="head"><h3>${escHtml(L.waPick)}</h3></div>`}<ul class="sv-chips">${links}</ul></div>`;
   }

@@ -67,5 +67,11 @@ export const clinical: ThemeDef = {
 .th-clinical .dr-row .av .ltr-big{font-size:1.6rem;transform:none}
 .th-clinical .chips2 li{border-radius:8px;background:var(--surface);font-family:var(--f-head);font-weight:500;color:var(--muted)}
 .th-clinical .fm{border-radius:20px}
+.th-clinical .ledger .sv-list{border-top:2px solid var(--ink);border-bottom:2px solid var(--ink)}
+.th-clinical .ledger .sv-list li:nth-child(even){background:color-mix(in srgb,var(--brand) 5%,transparent)}
+.th-clinical .ledger .sv-row{padding-inline:.9rem;padding-block:1.15rem}
+.th-clinical .ledger .sv-row .n{align-self:stretch;display:grid;place-items:center;border-inline-end:1px solid var(--line);font:600 .95rem/1 var(--f-num);color:var(--brand-text);font-variant-numeric:tabular-nums}
+.th-clinical .ledger .sv-row .price b{font-variant-numeric:tabular-nums}
+.th-clinical .ledger .sv-row h3{font-size:18px}
 `,
 };

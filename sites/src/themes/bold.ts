@@ -60,6 +60,17 @@ export const bold: ThemeDef = {
     "--fw-brand": "900", "--fs-brand": "22px", "--fs-nav": "15px", "--hd-h": "72px", "--line-2": "#0d0d0d",
   },
   css: `
+.th-bold .poster .e-heading.lv-h1,.th-bold .poster h1{font-size:clamp(2.75rem,8.2vw,8.5rem);line-height:1.02;letter-spacing:-.015em;max-width:none}
+.th-bold .poster .of-card{box-shadow:10px 10px 0 var(--ink);border-width:3px}
+.th-bold .poster .e-image{border:3px solid var(--ink);box-shadow:-14px 14px 0 var(--accent);border-radius:0;overflow:hidden}
+.th-bold .poster .e-image img{border-radius:0}
+.th-bold .poster .sv-list{border-top:3px solid var(--ink)}
+.th-bold .poster .sv-list li{border-bottom:2px solid var(--ink)}
+.th-bold .poster .sv-row{grid-template-columns:3rem minmax(0,1fr) auto 3rem;padding-block:1.35rem}
+.th-bold .poster .sv-row h3{font-size:clamp(1.25rem,2.1vw,1.85rem);font-weight:900}
+.th-bold .poster .sv-row .price b{font-size:clamp(1.7rem,3.4vw,3rem);font-weight:900;line-height:1}
+.th-bold .poster .sv-row .n{font-weight:900;color:var(--ink)}
+.th-bold .poster .sv-row .go-c{width:3rem;height:3rem;background:var(--accent);border:2px solid var(--ink);color:#0d0d0d}
 .th-bold .eb{align-self:flex-start;padding:.3rem .65rem;border-radius:4px;background:var(--ink);color:var(--bg);font-weight:800}
 html:lang(en) .th-bold .eb{text-transform:uppercase;letter-spacing:.06em}
 .th-bold .eb.num .n{color:var(--accent)}

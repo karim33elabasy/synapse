@@ -908,4 +908,28 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 .br-hrs[open] summary .chev{transform:rotate(180deg)}
 .br-hrs .hours{margin-top:.25rem}
 .br-card .line:has(>a){align-items:center}.br-card .line:has(>a) .ic{margin-top:0}
+/* ---------------------------------------------------------------- fix round 2 (CRITIQUE2 §4) */
+/* P1-8 Clinical booking hero: a 460 px card, the ring plate clipped by its panel, the copy centred on the card from
+   1100; below 1100 the copy then the card (at most 560 px) — beside it at 1024 the day labels were cut. */
+.bk-compact{width:min(460px,100%)}
+.cl:has(>.backdrop){overflow:hidden;align-items:center;padding-inline-start:clamp(1rem,3vw,2.25rem)}
+@media (min-width:1100px){.rw:has(>.cl>.backdrop)>.cl:not(:has(>.backdrop)){align-self:center;padding-top:0}}
+@media (max-width:1099.98px){.rw:has(>.cl>.backdrop){grid-template-columns:minmax(0,1fr)}.rw>.cl:has(>.backdrop){width:min(560px,100%);margin-inline:auto}}
+.bk-app .chips.days .chip small{font-size:max(.78rem,12.5px);white-space:nowrap;text-overflow:clip}
+/* P1-12 Bold header at 1024: the phone link goes before it can overprint the nav. */
+@media (max-width:1179.98px){.th-bold .top-tel{display:none!important}}
+/* P1-21 stars: the star colour darkened towards the ink so it holds 3:1 on light surfaces. */
+.stars{color:color-mix(in srgb,var(--star,#f5a524) 72%,var(--ink))}
+.sf-dark .stars,.sf-ink .stars,.th-noir .stars{color:var(--star,#f5a524)}
+/* P2-22 small text: «يبدأ من», day labels, review counts at least 12.5 px. */
+.price small,.of-big small,.of-money small,.sv-row .price small,.score small,.bk-rate span{font-size:max(.8rem,12.5px)}
+/* P2-23 inline links in the booking card / form at least 44 px tall. */
+.bk-link,.f-alt a,.bk-compact .f-alt a{display:inline-flex;align-items:center;min-height:44px}
+/* P2-24 the credits row wraps instead of running off a phone. */
+.credit{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:.6rem;row-gap:0}
+/* P0-1 a landing hero's treatment photo: at most 220 px tall on a phone. */
+@media (max-width:639.98px){.sell-photo img,.sell-photo .pic{max-height:220px;object-fit:cover}}
+/* Bold home poster on phones (theme rules stay unscoped by media). */
+@media (max-width:639.98px){.th-bold .poster .e-image{box-shadow:-8px 8px 0 var(--accent);margin-inline-start:8px}}
+@media (max-width:639.98px){.th-bold .poster .sv-row{grid-template-columns:2rem minmax(0,1fr) 2.4rem}.th-bold .poster .sv-row .go-c{width:2.4rem;height:2.4rem}}
 `;

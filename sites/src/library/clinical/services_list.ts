@@ -3,7 +3,6 @@
 // row — number, name, specialty, «يبدأ من» price, arrow. Phone: intro, then the rows (price under the name).
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
-import { pic } from "./_pics.ts";
 
 export const servicesList: Design = {
   key: "clinical_services_prices",
@@ -21,9 +20,10 @@ export const servicesList: Design = {
         p("الأسعار دي بداية كل خدمة. السعر النهائي بيتحدد بعد الكشف، وبيتكتبلك قبل أي خطوة.",
           "These are starting prices. The final price is set after the check-up and written down for you before any step."),
         el("button", { label: T("اسأل عن سعر خدمة", "Ask about a price"), link: "@whatsapp", variant: "outline", size: "md", fallback: true }),
-        pic("Wk1iiNtYAvE", { ar: "4:3", mask: "round", plate: "grid" }),
       ], d({ gap: 5 }, undefined, undefined, { cls: ["sticky-intro"] })),
-      col([el("services", { variant: "list_ruled", installments: T("تقسيط متاح", "Instalments available") })]),
+      // Fix round 2: Clinical's signature «ledger» — the price list as a ruled ledger (heavy rules, numbered column, faint
+      // alternate rows, tabular prices); no stock photo beside it (the BP-monitor shot read wrong for dental / derma).
+      col([el("services", { variant: "list_ruled", installments: T("تقسيط متاح", "Instalments available") }, { cls: ["ledger"] })]),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),
 };
