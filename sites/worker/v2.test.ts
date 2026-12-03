@@ -56,6 +56,8 @@ test("code origin: host and path patterns; a clinic label can never be a code ho
   assert.equal(codePath("/3/../x.html"), null);
   assert.equal(codePath("/0/index-k1.html"), null);
   assert.ok(FONT_FILE.test("/_fonts/cairo-arabic-700-normal.woff2") && !FONT_FILE.test("/_fonts/../x.woff2"));
+  assert.ok(FONT_FILE.test("/_fonts/readex-ar.woff2") && FONT_FILE.test("/_fonts/plex-la-500.woff2") && FONT_FILE.test("/_fonts/instrument-la-italic.woff2"));
+  assert.ok(!FONT_FILE.test("/_fonts/readex-ar.woff2/x") && !FONT_FILE.test("/_fonts/..-ar.woff2"));
 });
 
 test("code origin serves the live version's code document with its own sandboxing headers", async () => {

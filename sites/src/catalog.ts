@@ -492,7 +492,7 @@ export const FONT_KEYS = ["sans", "serif", "rounded", ...Object.keys(WEB_FONTS)]
 export const BUTTON_STYLES = ["solid", "soft", "outline"] as const;
 
 /** Theme keys of a v2 site (`sites.theme`): v1 keys + design tokens changed in one place. */
-export const THEME_V2_KEYS = ["palette", "font", "corners", "style", "colors", "swatches", "font_heading", "buttons"] as const;
+export const THEME_V2_KEYS = ["palette", "font", "corners", "style", "colors", "swatches", "font_heading", "buttons", "pack", "numerals"] as const;
 /** The clinic's brand tokens (`theme.colors`, `#rrggbb`); `palette` stays the preset they started from. */
 export const THEME_COLOR_KEYS = ["primary", "accent", "text", "muted", "bg", "surface", "soft", "success", "danger"] as const;
 export const MAX_SWATCHES = 6;

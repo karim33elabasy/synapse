@@ -3,9 +3,10 @@
 
 import type { Language, SchemaError, ValidationResult } from "./types.ts";
 import { DEFAULT_LANGUAGES, CONSENTS } from "./i18n.ts";
-import { CORNERS, FONTS, PALETTES, STYLES } from "./theme.ts";
+import { CORNERS, FONTS, NUMERALS, PALETTES, STYLES } from "./theme.ts";
 import { validateDraftV2, walkNodes } from "./schema2.ts";
 import { BUTTON_STYLES, FONT_KEYS, HEX, MAX_SWATCHES, THEME_COLOR_KEYS } from "./catalog.ts";
+import { THEME_KEYS as THEME_PACKS } from "./themes/types.ts";
 
 export const SCHEMA_VERSION = 1;
 export const MAX_PAGES = 20;
@@ -61,6 +62,9 @@ const THEME_KEYS: Record<string, readonly string[]> = {
   corners: Object.keys(CORNERS),
   style: STYLES,
   buttons: BUTTON_STYLES,
+  // Spec 026: the design-language theme and the numerals of the site.
+  pack: THEME_PACKS,
+  numerals: NUMERALS,
 };
 
 export function isObj(v: unknown): v is Record<string, unknown> {

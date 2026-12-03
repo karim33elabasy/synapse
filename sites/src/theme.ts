@@ -3,6 +3,8 @@
 
 import type { SiteData, Theme } from "./types.ts";
 import { HEX, WEB_FONTS } from "./catalog.ts";
+import type { Roles, ThemeDef, ThemeKey } from "./themes/index.ts";
+import { rolesOf, themeKeyOf, THEMES } from "./themes/index.ts";
 
 export interface Palette {
   /** Main colour (buttons, links). */
@@ -72,7 +74,15 @@ export interface ResolvedTheme {
   buttons: "solid" | "soft" | "outline";
   /** Self-hosted font families in use (`@font-face` from `/_fonts/`), body and heading keys. */
   webFonts: string[];
+  /** Spec 026: the design-language theme of the site (`theme.pack`, old `style` mapped), its colour roles for the
+   * clinic's brand colour, and the numerals of the site (`latn` 300 by default, `arab` ٣٠٠). */
+  key: ThemeKey;
+  pack: ThemeDef;
+  roles: Roles;
+  numerals: "latn" | "arab";
 }
+
+export const NUMERALS = ["latn", "arab"] as const;
 
 
 function luminance(hex: string): number {
@@ -141,7 +151,22 @@ export function resolveTheme(theme: Theme | undefined, data: SiteData): Resolved
     font.headingArabic = baseFont.headingArabic;
   }
   const btn = (t as { buttons?: string }).buttons;
+  // Spec 026: the theme. The brand comes from the owner's colour, else the clinic's, else (an old site that never chose
+  // a theme) its old palette preset, else the theme's own; it is fitted into the theme's roles (never a pastel tint).
+  const key = themeKeyOf(t as { pack?: unknown; style?: unknown });
+  const pack = THEMES[key];
+  const legacy = typeof (t as { pack?: unknown }).pack !== "string";
+  const ownBrand = typeof c.primary === "string" && HEX.test(c.primary) ? c.primary.toLowerCase()
+    : typeof brand === "string" && HEX.test(brand) ? brand.toLowerCase()
+    : legacy && PALETTES[t.palette ?? ""] ? PALETTES[t.palette!].primary : null;
+  const ownAccent = typeof c.accent === "string" && HEX.test(c.accent) ? c.accent.toLowerCase()
+    : typeof accent === "string" && HEX.test(accent) ? accent.toLowerCase() : null;
+  const roles = rolesOf(pack, ownBrand, ownAccent);
+  palette.primary = roles.brand;
+  palette.accent = roles.accent;
+  const numerals = (t as { numerals?: unknown }).numerals === "arab" ? "arab" : "latn";
   return {
+    key, pack, roles, numerals,
     palette,
     font,
     corners: CORNERS[t.corners ?? ""] ?? CORNERS.soft,

@@ -43,8 +43,9 @@ export function codePath(path: string): { version: number; file: string } | { to
   return p ? { token: p[1], file: p[2] } : null;
 }
 
-/** A self-hosted font file of the catalogue (`/_fonts/<name>-<subset>-<weight>-normal.woff2`). */
-export const FONT_FILE = /^\/_fonts\/([a-z0-9-]{3,40}-(?:arabic|latin)-[47]00-normal\.woff2)$/;
+/** A self-hosted font file: the spec 025 catalogue (`/_fonts/<name>-<subset>-<weight>-normal.woff2`) or a design-language
+ * theme file of spec 026 (`/_fonts/<family>-<ar|la>[-<weight>][-italic].woff2`, src/themes/fonts.ts). */
+export const FONT_FILE = /^\/_fonts\/([a-z0-9-]{3,40}-(?:arabic|latin)-[47]00-normal\.woff2|[a-z]{3,12}-(?:ar|la)(?:-[1-9]00)?(?:-italic)?\.woff2)$/;
 
 /** A path inside a site: only safe characters, no `..`, no double slashes. */
 const SAFE_PATH = /^\/(?:[a-z0-9._-]+\/)*[a-z0-9._-]*$/;

@@ -52,6 +52,10 @@ export interface Theme {
   font_heading?: string;
   /** v2: button style `solid` | `soft` | `outline`. */
   buttons?: string;
+  /** Spec 026: the design-language theme (`atelier` | `clinical` | `warm` | `bold` | `noir`); absent = mapped from `style`. */
+  pack?: string;
+  /** Spec 026: numerals of the site, `latn` (300, default) or `arab` (٣٠٠). */
+  numerals?: string;
 }
 
 export interface SiteSettings {

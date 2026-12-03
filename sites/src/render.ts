@@ -130,7 +130,7 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   const codeOn = (site.settings as { custom_code?: string } | undefined)?.custom_code !== "off";
   return {
     site, pages, data, langs, def, origin, opts, theme,
-    css: buildCss2(theme, sheets.chrome),
+    css: buildCss2(theme, sheets.chrome, typeof (site.theme as { pack?: unknown } | undefined)?.pack === "string"),
     pageCss: sheets.pages,
     styled: sheets.styled,
     px: opts.preview ? null : pixelOf(opts.pixel),
