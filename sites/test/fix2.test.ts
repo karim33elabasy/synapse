@@ -131,3 +131,22 @@ Deno.test("thin data (#4): one doctor → no /doctors/ page, no menu link to it,
   }
   assert.deepEqual(problems.slice(0, 40), [], `${problems.length} problems`);
 });
+
+Deno.test("server-side check (fix round 2): what the editor saves — the sold service, its keywords, an example offer — passes validateSite (editor save and the Worker's publish check)", async () => {
+  const { validateSite } = await import("../src/index.ts");
+  const svc = DATA_GAPS.services[0].id;
+  for (const k of cases()) {
+    if (k.kind !== "landing") continue;
+    const pages = structuredClone(k.pages);
+    const pg = pages[pages.length - 1];
+    pg.draft.page = { ...(pg.draft.page ?? {}), sells_service: svc, sells_match: "زراعة|implant" };
+    const offers = JSON.stringify(pg.draft).includes('"type":"offer"');
+    const v = validateSite(site(k.pack), pages);
+    assert.ok(v.ok, `${k.key}: ${JSON.stringify(!v.ok && v.errors.slice(0, 3))}`);
+    if (offers) assert.ok(JSON.stringify(pg.draft).includes('"offer_example":true') || JSON.stringify(pg.draft).includes('"sells":true'), `${k.key} offer`);
+    render(site(k.pack), pages as never, DATA_GAPS);
+  }
+  const bad = structuredClone([...cases()].find((x) => x.kind === "landing")!.pages);
+  bad[bad.length - 1].draft.page = { sells_service: 42 };
+  assert.equal(validateSite(site("clinical"), bad).ok, false, "a sold service that is not an id is refused");
+});
