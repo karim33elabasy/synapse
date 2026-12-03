@@ -2,7 +2,8 @@
 // the start, the clinic's checkable promises as a ruled two-column list, the payment methods as text and the branch
 // count from its own data. Lines, not boxes; no logos it has not uploaded.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, proof, row, sec, T } from "../dsl.ts";
+import { col, d, el, h, proof, row, sec, T } from "../dsl.ts";
+import { label } from "./_kit.ts";
 
 export const trustBand: Design = {
   key: "bold_trust_band",
@@ -15,7 +16,7 @@ export const trustBand: Design = {
   section: sec({ anchor: "why", surface: "dark" }, d({ pad: "tight" }, undefined, { pt: 8, pb: 8 }), [
     row("4-8", [
       col([
-        eyebrow("ليه {clinic}", "Why {clinic}"),
+        label("ليه {clinic}", "Why {clinic}"),
         h("h2", "من غير {accent:مفاجآت}.", "No {accent:surprises}."),
         proof(["doctors", "branches"]),
       ], d({ gap: 5 })),

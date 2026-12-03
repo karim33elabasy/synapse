@@ -2,7 +2,8 @@
 // page, then the doctor spotlight (portrait or a mono plate with the initial, name, title, credentials as a ruled
 // two-column list, the doctor's own line, «احجز» filled). In Egypt the doctor is the brand; never a stock face.
 import type { Design } from "../types.ts";
-import { col, d, el, eyebrow, h, row, sec, T } from "../dsl.ts";
+import { col, d, el, h, row, sec, T } from "../dsl.ts";
+import { label } from "./_kit.ts";
 
 export const heroDoctor: Design = {
   key: "bold_hero_doctor",
@@ -15,7 +16,7 @@ export const heroDoctor: Design = {
   section: sec({ anchor: "top", surface: "dark" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
     row("8-4", [
       col([
-        eyebrow("استشارة مع الطبيب", "A consultation with the doctor"),
+        label("استشارة مع الطبيب", "A consultation with the doctor"),
         h("h1", "الاستشارة مع {accent:الدكتور} نفسه.", "Your consultation with {accent:the doctor} himself."),
       ], d({ gap: 5 })),
       col([el("text", { text: T("كشف وخطة مكتوبة وسعر قبل أي خطوة. الطبيب اللي بيكشف هو اللي بيعالج.", "A check-up, a written plan and a price before any step. The doctor who examines you treats you.") })], d({ valign: "end" })),

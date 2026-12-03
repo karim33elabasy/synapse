@@ -4,7 +4,7 @@
 // (the note says so on the page until it does).
 import type { Item } from "../dsl.ts";
 import { btn, col, d, el, eyebrow, h, lead, p, proof, row, sec, T } from "../dsl.ts";
-import { EXAMPLE_NOTE, fine, photo } from "./_kit.ts";
+import { EXAMPLE_NOTE, fine, label, offerPhoto, photo } from "./_kit.ts";
 
 type S = [string, string];
 export interface OfferCopy {
@@ -27,9 +27,9 @@ export function offerHero(o: OfferCopy): Item {
       col([
         eyebrow(o.eyebrow[0], o.eyebrow[1]),
         h("h1", o.h1[0], o.h1[1]),
-        el("offer", offerProps(o, o.photo ? {} : { plate: "stripe" })),
+        el("offer", offerProps(o, o.photo ? offerPhoto(o.photo) : {})),
       ], d({ gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
-      col([shortForm(o.formTitle), ...(o.photo ? [photo(o.photo, { ar: "4:3" })] : [])], d({ gap: 6, valign: "start" }, undefined, undefined)),
+      col([shortForm(o.formTitle)], d({ valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 6 })),
   ]);
 }
@@ -57,7 +57,7 @@ export function doctorHero(o: OfferCopy & { lead: S }): Item {
   return sec({ anchor: "top", surface: "dark" }, d({ pad: "normal" }, undefined, { pt: 4, pb: 8 }), [
     row("7-5", [
       col([
-        eyebrow(o.eyebrow[0], o.eyebrow[1]),
+        label(o.eyebrow[0], o.eyebrow[1]),
         h("h1", o.h1[0], o.h1[1]),
         lead(o.lead[0], o.lead[1]),
         el("offer", offerProps(o)),

@@ -1,9 +1,9 @@
 // Bold · offer card (art-direction § 4.6) for the instalments headline the Egyptian ads run («خصم … والباقي تقسيط بدون
 // فوايد»): 5/7 — the promise and what the price includes as a ruled list at the start, the offer card at the end
-// with the stripe plate carrying the price numeral when there is no photo. Prices are EXAMPLES the clinic replaces.
+// with the implant photo and the −% sticker. Prices are EXAMPLES the clinic replaces.
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, row, sec, T } from "../dsl.ts";
-import { EXAMPLE_NOTE, fine } from "./_kit.ts";
+import { EXAMPLE_NOTE, fine, offerPhoto } from "./_kit.ts";
 
 export const offerSingle: Design = {
   key: "bold_offer_instalments",
@@ -30,7 +30,7 @@ export const offerSingle: Design = {
         title: T("زراعة سن كاملة", "A complete dental implant"),
         price: 16000, old_price: 20000, sticker: T("-20%", "-20%"),
         installments: T("مقدم 4,000 ج.م والباقي على 12 شهر بدون فوايد", "4,000 EGP down, the rest over 12 months, no interest"),
-        until: "2027-01-31", plate: "stripe", note: EXAMPLE_NOTE,
+        until: "2027-01-31", note: EXAMPLE_NOTE, ...offerPhoto("q1KLbswF70Y"),
       })], d({ valign: "start" })),
     ], d({ gap: 9 }, undefined, { gap: 7 })),
   ]),

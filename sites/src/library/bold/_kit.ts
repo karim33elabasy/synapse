@@ -21,6 +21,16 @@ export function photo(key: string | null, o: Parameters<typeof dslPhoto>[1] = {}
   return el("image", { stock: st, alt, fit: "cover", ...(o.plate ? { plate: o.plate } : {}) }, { desktop: desk, ...(o.phoneAr ? { phone: { ar: o.phoneAr } } : {}), ...(o.cls ? { cls: o.cls } : {}) });
 }
 
+/** The label over a heading on the dark band (the theme's sticker eyebrow is ink-on-ink there; see NEEDS.md). */
+export const label = (ar: string, en: string) => p(ar, en, d({ fs: "sm", fw: 800 }));
+
+/** A Bold starter photo as an offer's own picture (`stock` + `alt` props of the offer widget). */
+export function offerPhoto(key: string): Record<string, unknown> {
+  const x = LOCAL.get(key);
+  if (!x) throw new Error("bold photo " + key);
+  return { stock: { provider: "unsplash", id: x.id, url: x.url, author: x.author, author_url: x.author_url, source_url: x.source_url, w: x.w, h: x.h, ...(x.people ? { people: true } : {}) }, alt: T(x.alt.ar, x.alt.en) };
+}
+
 /** Small print under an offer (conditions, «السعر بيتحدد بعد الكشف»). */
 export const fine = (ar: string, en: string) => p(ar, en, d({ fs: "sm", color: "muted", maxw: 640 }));
 
@@ -31,10 +41,10 @@ export const EXAMPLE_NOTE = T("* السعر مثال — اكتب سعر عيا�
  * Before / after rows: per case, two labelled art plates side by side (also on phone) that the clinic replaces with
  * its own consented photos — a stock before / after would be deceptive.
  */
-export function baRows(cases: [string, string][], ar: StyleProps["ar"] = "4:5"): Item[] {
+export function baRows(cases: [string, string][], ar: StyleProps["ar"] = "4:5", phoneAr?: StyleProps["ar"], dark = false): Item[] {
   const slot = (lab: [string, string], cap?: [string, string]) => col([
-    eyebrow(lab[0], lab[1]),
-    photo(null, { ar, plate: "stripe" }),
+    dark ? label(lab[0], lab[1]) : eyebrow(lab[0], lab[1]),
+    photo(null, { ar, plate: "stripe", ...(phoneAr ? { phoneAr } : {}) }),
     ...(cap ? [p(cap[0], cap[1], d({ fs: "sm", fw: 600 }))] : []),
   ], d({ gap: 3 }, undefined, { gap: 2 }));
   return cases.map((c) => row("1-1", [slot(["قبل", "Before"]), slot(["بعد", "After"], c)], d({ gap: 4, valign: "start" }, undefined, { gap: 3, stack: false })));

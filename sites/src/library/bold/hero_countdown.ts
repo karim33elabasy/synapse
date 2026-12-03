@@ -20,7 +20,7 @@ export const heroCountdown: Design = {
         h("h1", "3 جلسات ليزر | {accent:بـ 900} جنيه.", "3 laser sessions | {accent:for 900} EGP."),
         el("text", { text: T("لمنطقة صغيرة: تحت الدراع، الشنب أو الدقن. جهاز ديود، والجلسة مع أخصائية.", "One small area: underarms, upper lip or chin. Diode laser, with a specialist.") }, d({ fs: "lg", maxw: 560 })),
         el("countdown", { until: "2027-01-31T23:59", label: T("العرض بيخلص بعد", "The offer ends in"), ended: T("العرض خلص — اسألنا على العروض الجديدة", "This offer has ended — ask us about the next one") }),
-        el("buttons", { items: [btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "primary"), btn("اتصل بينا", "Call us", "@call", "outline")], fallback: true }),
+        el("buttons", { items: [btn("احجز العرض", "Book the offer", "@book", "primary"), btn("احجز على واتساب", "Book on WhatsApp", "@whatsapp", "outline")], fallback: true }),
         fine("* السعر والتاريخ مثال — اكتب عرض عيادتك. عدد الجلسات بيتحدد بعد الكشف.", "* Example price and date — type your clinic's offer. The number of sessions is set after the check-up."),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([photo("IgAa6frsVyQ", { ar: "4:5", phoneAr: "16:9" })], d({ valign: "start" })),
