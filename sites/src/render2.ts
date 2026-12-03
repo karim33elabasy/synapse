@@ -139,6 +139,9 @@ export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: 
     if (n.type === "doctors" && dataStocks(sh, { doctors: true, branches: false }).length) out.frames.add("unsplash");
     if (n.type === "branches" && dataStocks(sh, { doctors: false, branches: true }).length) out.frames.add("unsplash");
     if (n.type === "doctors" || (n.type === "callout" && liveCallout(p))) out.ui = true;
+    // Scroll fix S2: a header with a menu needs ui.js, which closes the phone menu sheet on a link, Esc, an outside
+    // tap or a hash change (a minimal-chrome page has no menu).
+    if (n.type === "header" && chrome === "full" && p.menu !== "none") out.ui = true;
     for (const f of d.frames ?? []) {
       if (n.type === "code" && !sh.code) continue;
       if (n.type === "video") out.frames.add(n.props?.provider === "vimeo" ? "vimeo" : "youtube");

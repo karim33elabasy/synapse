@@ -3,8 +3,32 @@
 // end date, and animated blocks are visible. Reads only our own `data-*` attributes; writes with DOM APIs (no HTML
 // strings); builds frame addresses from fixed templates after checking the id again.
 
+import { wireMenu } from "./menu.ts";
+
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 document.documentElement.classList.add("js");
+wireMenu();
+
+// Horizontal strips (snap rows, day / time chips): a strip that actually overflows takes the keyboard focus, so the
+// arrow keys scroll it (a mouse gets a thin scrollbar from the stylesheet).
+const strips = () => {
+  for (const el of document.querySelectorAll<HTMLElement>(".snap, .snap-m, .snap-row, .e-slides .ss")) {
+    const over = el.scrollWidth > el.clientWidth + 2;
+    if (over && !el.hasAttribute("tabindex")) {
+      el.tabIndex = 0;
+      el.dataset.strip = "1";
+    } else if (!over && el.dataset.strip) {
+      el.removeAttribute("tabindex");
+      delete el.dataset.strip;
+    }
+  }
+};
+strips();
+let stripT = 0;
+addEventListener("resize", () => {
+  clearTimeout(stripT);
+  stripT = setTimeout(strips, 200);
+});
 
 // Embeds: click to load, sandboxed, privacy-enhanced hosts only.
 const EMB: Record<string, { re: RegExp; src: (id: string, z?: string) => string; allow: string }> = {

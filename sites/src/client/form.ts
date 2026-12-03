@@ -7,6 +7,10 @@
 // `website` (honeypot, must stay empty), `elapsed_ms` (time since the page was
 // loaded) and `turnstile` (token). The Worker and SQL decide; this script only helps.
 
+import { wireMenu } from "./menu.ts";
+
+wireMenu();
+
 interface Config {
   page: string;
   consent: string;

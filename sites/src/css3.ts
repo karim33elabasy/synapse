@@ -306,7 +306,11 @@ img{max-width:100%;height:auto}
 .util .langs a{min-height:2.4rem;padding-block:0;color:inherit;font-size:inherit}
 @media (max-width:820px){.util{display:none}}
 .top{position:relative;z-index:30;background:var(--hd-bg);border-bottom:1px solid var(--line)}
-.sticky .top,.top.is-sticky{-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px)}
+/* The frosted glass sits on a pseudo-element: a backdrop-filter on .top itself would make the header the containing
+   block of the fixed phone menu sheet (it opened as a 60 px strip). Nothing above the sheet may carry backdrop-filter,
+   filter or transform. */
+.top{isolation:isolate}
+.sticky .top::before,.top.is-sticky::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px)}
 .top-in{display:flex;align-items:center;gap:2.25rem;min-height:var(--hd-h)}
 .brand{display:flex;align-items:center;gap:.65rem;min-width:0;flex:0 1 auto;color:var(--ink);text-decoration:none}
 .brand-name{min-width:0;overflow-wrap:anywhere;text-wrap:balance;font:var(--fw-brand) var(--fs-brand)/1.15 var(--f-head)}
@@ -327,7 +331,7 @@ img{max-width:100%;height:auto}
 .menu{position:static}
 .menu summary{list-style:none;display:grid;place-items:center;width:2.75rem;height:2.75rem;border-radius:var(--r-btn);border:1px solid var(--line-2);cursor:pointer;color:var(--ink)}
 .menu summary::-webkit-details-marker{display:none}
-.menu .sheet{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;gap:2rem;padding:1.25rem var(--gut) calc(2rem + env(safe-area-inset-bottom));background:var(--bg);overflow-y:auto}
+.menu .sheet{position:fixed;inset:0;z-index:70;display:flex;flex-direction:column;gap:2rem;height:100vh;height:100dvh;padding:1.25rem var(--gut) calc(2rem + env(safe-area-inset-bottom));background:var(--bg);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .menu .sheet-top{display:flex;align-items:center;justify-content:space-between;min-height:3rem}
 .menu .sheet nav{display:grid}
 .menu .sheet nav a{padding:.9rem 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;font:var(--fw-h2) var(--fs-h3)/1.3 var(--f-head)}
@@ -933,4 +937,25 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 /* Bold home poster on phones (theme rules stay unscoped by media). */
 @media (max-width:639.98px){.th-bold .poster .e-image{box-shadow:-8px 8px 0 var(--accent);margin-inline-start:8px}}
 @media (max-width:639.98px){.th-bold .poster .sv-row{grid-template-columns:2rem minmax(0,1fr) 2.4rem}.th-bold .poster .sv-row .go-c{width:2.4rem;height:2.4rem}}
+/* Scroll fixes (S1–S4). The open phone menu lifts its whole header section above every later section, the dock and
+   the WhatsApp button (a section's .in is a stacking context: z-index 1), and the page does not scroll behind it. */
+.sc:has(details.menu[open]){z-index:80}
+@media (max-width:959.98px){html:has(details.menu[open]){overflow:hidden}html:has(details.menu[open]) body{overflow:hidden}}
+.menu .sheet .close{cursor:pointer}
+/* Horizontal strips with a mouse: a thin scrollbar under every snap row, and photo credits wrap instead of scrolling. */
+@media (hover:hover) and (pointer:fine){
+.snap,.snap-row,.e-slides .ss,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m,.chips.days,.chips.times{scrollbar-width:thin;scrollbar-color:var(--line-2) transparent}
+.snap::-webkit-scrollbar,.snap-row::-webkit-scrollbar,.e-slides .ss::-webkit-scrollbar,.snap-m::-webkit-scrollbar,.chips.days::-webkit-scrollbar,.chips.times::-webkit-scrollbar{display:block;height:6px}
+.snap,.snap-row,.dr-grid.snap-m,.dr-rows.snap-m,.sv-cards.snap-m{padding-bottom:.6rem}
+}
+.snap:focus-visible,.snap-row:focus-visible,.snap-m:focus-visible,.e-slides .ss:focus-visible{outline:2px solid var(--ink);outline-offset:4px}
+.photo-credits{white-space:normal;overflow:visible;overflow-wrap:anywhere}
+/* S5: nothing runs past the page edge (the body clips it). Proof strip: the stars wrap under the number and the
+   number shrinks with its column; overlapping callouts stay inside the page gutter. */
+.pf li,.pf b{min-width:0}
+.pf b{flex-wrap:wrap}
+.pf b .st{white-space:nowrap}
+.w-stats .pf b{font-size:min(var(--fs-pf),9cqi)}
+@media (max-width:639.98px){.w-stats .pf b{font-size:min(calc(var(--fs-pf) * .8),9cqi)}}
+@media (min-width:821px){.overlap-corner{inset-inline-start:max(-2.75rem,calc(.5rem - var(--gut)))}.overlap-end{inset-inline-end:max(-1.25rem,calc(.5rem - var(--gut)))}}
 `;
