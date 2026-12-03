@@ -16,7 +16,7 @@ const browser = await chromium.launch();
 const THEMES = ["atelier", "clinical", "warm", "bold", "noir"];
 const W = { 390: 844, 768: 1024, 1440: 900 };
 
-async function open(site, path, w, dsf) {
+async function open(site, path, w, dsf, full = false) {
   srv.state.site = site;
   const phone = w < 640;
   const ctx = await browser.newContext({ viewport: { width: w, height: W[w] }, deviceScaleFactor: dsf, isMobile: phone, hasTouch: w < 1100, locale: "ar-EG" });
@@ -24,8 +24,8 @@ async function open(site, path, w, dsf) {
   await page.goto(`http://localhost:${srv.port()}${path}`, { waitUntil: "networkidle" });
   await page.evaluate(() => document.fonts.ready);
   // Lazy images: scroll through once so the full page has every photo.
-  await page.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 600) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 60)); } scrollTo(0, 0); });
-  await page.waitForTimeout(700);
+  if (full) await page.evaluate(async () => { document.documentElement.style.scrollBehavior = "auto"; for (let y = 0; y < document.body.scrollHeight; y += 400) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 140)); } scrollTo(0, 0); });
+  await page.waitForTimeout(1200);
   return { ctx, page };
 }
 
@@ -34,7 +34,7 @@ for (const t of THEMES) {
     let { ctx, page } = await open(`${t}_home`, "/", w, 2);
     await page.screenshot({ path: join(SHOTS, `${t}-home-${w}-fold.png`) });
     await ctx.close();
-    ({ ctx, page } = await open(`${t}_home`, "/", w, 1));
+    ({ ctx, page } = await open(`${t}_home`, "/", w, 1, true));
     await page.screenshot({ path: join(SHOTS, `${t}-home-${w}-full.png`), fullPage: true });
     const dr = page.locator(".w-doctors").first();
     if (await dr.count()) { await dr.scrollIntoViewIfNeeded(); await page.waitForTimeout(200); await dr.screenshot({ path: join(SHOTS, `${t}-doctors-${w}.png`) }); }
@@ -49,7 +49,7 @@ for (const key of LANDINGS) {
   let { ctx, page } = await open(key, s.pages[0], 390, 2);
   await page.screenshot({ path: join(SHOTS, `${key}-390-fold.png`) });
   await ctx.close();
-  ({ ctx, page } = await open(key, s.pages[0], 390, 1));
+  ({ ctx, page } = await open(key, s.pages[0], 390, 1, true));
   await page.screenshot({ path: join(SHOTS, `${key}-390-full.png`), fullPage: true });
   await ctx.close();
   console.log(key);

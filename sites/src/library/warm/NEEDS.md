@@ -44,3 +44,16 @@ Everything here renders and validates today without these; they are the gap betw
     fills the screen). Wanted: three columns, or a 1:1 plate on tablet. Affects `warm_doctors_grid`.
 15. **Phone action bar shows at 768 / 1024** (it is a ≤1023 px rule). On a tablet the header already carries the
     book / WhatsApp buttons, so the bar duplicates them; wanted: show it ≤639 px only (body bottom padding follows).
+
+## Integrator status (2026-12-03)
+
+Done: photos merged into `starter-photos.json` (alt texts, downloads fired once); seed regenerated
+(`20270503010100_design_library_seed.sql`); `TEMPLATES` / `LANDINGS` wired into `THEME_TEMPLATES` / `PAGE_TEMPLATES`;
+«use this template» creates every page with its menu; `whatsapp_fill`, `steps` (`stepsOf`), `{doctor}`, testimonials
+`single`, insurance `label` / `payments` used where designs worked around them; `example: true` on typed prices, quotes and
+payers with a pre-publish warning; offer pill (eyebrow `tag`); calm before / after frames (editor only); no menu button
+in minimal chrome; 5-digit price plates; 44 px targets at every width; letter plates composed per theme.
+Not done (needs a primitive or a decision): Noir `surface: "spot"` light (glow is forbidden — needs a token rule),
+Noir centred-wordmark overlay header, Bold per-page dock offer and phone offer snap row, Warm child-safe photo filter,
+Warm RTL `reverse` row flag, phone-only hiding of a photo in a sticky intro, an accent word in FAQ titles. Kits still read
+their own `photos.json` copies (works; optional cleanup).

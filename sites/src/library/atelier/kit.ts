@@ -56,7 +56,7 @@ export function landing(o: { key: string; slug: string; name: [string, string]; 
 // ------------------------------------------------------------------------------------------------ tablet pass
 // Owner rule: phone, tablet AND desktop. The core stacks every two-column row below 820 px, so at 768 a photo beside
 // text became one stretched column with a full-width portrait picture. This pass (idempotent, only where a design did
-// not set its own tablet style) keeps a balanced photo | text row side by side on tablet (`stack: false`, a tighter gap)
+// not set its own tablet style) keeps a balanced photo (+ its overlapping callout) | text row side by side on tablet (`stack: false`, a tighter gap)
 // and stacks it again on phone; and a tall picture that does stack on tablet takes a 3:2 crop there instead of 4:5.
 const KEEP = new Set(["7-5", "5-7", "6-6", "1-1"]);
 const MEDIA = new Set(["image", "doctor"]);
@@ -68,7 +68,7 @@ export function tablet<X>(root: X): X {
     if (Array.isArray(v)) { v.forEach(walk); return; }
     if (!v || typeof v !== "object") return;
     const n = v as TN;
-    if (n.type === "row" && KEEP.has(String(n.props?.layout)) && (n.children ?? []).some((c) => (c.children ?? []).length > 0 && (c.children ?? []).every((x) => MEDIA.has(String(x.type))))) {
+    if (n.type === "row" && KEEP.has(String(n.props?.layout)) && (n.children ?? []).some((c) => (c.children ?? []).some((x) => MEDIA.has(String(x.type))) && (c.children ?? []).every((x) => MEDIA.has(String(x.type)) || x.type === "callout"))) {
       const st = (n.style ??= {});
       const t = (st.tablet ??= {}), ph = (st.phone ??= {});
       if (t.stack === undefined) t.stack = false;

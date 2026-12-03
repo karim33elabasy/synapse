@@ -56,3 +56,16 @@ data. What still needs core CSS (not fixable from a library folder):
 - The pass in `kit.ts › tablet()` keeps photo | text rows (7-5, 5-7, 6-6, 1-1 with a picture-only column) side by side
   on tablet and gives a stacked tall picture a 3:2 crop; once the core has a per-design «keep columns on tablet» rule
   this pass can go.
+
+## Integrator status (2026-12-03)
+
+Done: photos merged into `starter-photos.json` (alt texts, downloads fired once); seed regenerated
+(`20270503010100_design_library_seed.sql`); `TEMPLATES` / `LANDINGS` wired into `THEME_TEMPLATES` / `PAGE_TEMPLATES`;
+«use this template» creates every page with its menu; `whatsapp_fill`, `steps` (`stepsOf`), `{doctor}`, testimonials
+`single`, insurance `label` / `payments` used where designs worked around them; `example: true` on typed prices, quotes and
+payers with a pre-publish warning; offer pill (eyebrow `tag`); calm before / after frames (editor only); no menu button
+in minimal chrome; 5-digit price plates; 44 px targets at every width; letter plates composed per theme.
+Not done (needs a primitive or a decision): Noir `surface: "spot"` light (glow is forbidden — needs a token rule),
+Noir centred-wordmark overlay header, Bold per-page dock offer and phone offer snap row, Warm child-safe photo filter,
+Warm RTL `reverse` row flag, phone-only hiding of a photo in a sticky intro, an accent word in FAQ titles. Kits still read
+their own `photos.json` copies (works; optional cleanup).

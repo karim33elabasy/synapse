@@ -26,6 +26,7 @@ export const hero: Design = {
         photo(null, { plate: "rings", cls: ["backdrop"] }),
         el("booking", { variant: "card" }),
       ]),
-    ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
+    // Tablet: the card under the text at full width (beside it, 5/12 of 768 px truncates the doctor and branch names).
+    ], d({ gap: 10, valign: "center" }, { stack: true, gap: 8 }, { gap: 7 })),
   ]),
 };

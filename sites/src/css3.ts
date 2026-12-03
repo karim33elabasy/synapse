@@ -662,6 +662,10 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 /* Touch screens (phones and tablets): every link and toggle outside running text is at least 44 px tall. */
 /* Tap targets of 44 px at every width (owner rule: phone, tablet and desktop alike). */
 .ft ul{gap:0}.ft ul a,.ft-bot a,.credit a,.ft a[href^="tel:"],.br-card a[href^="tel:"]{display:inline-flex;align-items:center;min-height:44px}.br-card summary,.hours summary{display:flex;align-items:center;min-height:44px}.btn-l{min-height:44px;display:inline-flex;align-items:center}.ft .soc a{width:2.75rem;height:2.75rem}.btn-sm{min-height:44px}.sv-tabs button,.sv-tabs [role=tab]{min-height:44px}.br-card a,.br-card summary{min-height:44px;display:inline-flex;align-items:center}.top-tel,.langs a{min-height:44px;align-items:center}
+/* Noir sets stats in a wide light numeral: on a phone three of them must still fit one row without touching. */
+@media (max-width:639.98px){.th-noir .pf b{font-size:min(calc(var(--fs-pf) * .8),8.2vw)}.th-noir .pf li{padding-inline-end:.6rem;margin-inline-end:.6rem}}
+/* Bold display type is 88 px on desktop: on a tablet a 7/12 column would set the H1 one word per line. */
+@media (min-width:640px) and (max-width:1023.98px){.th-bold h1,.th-bold .e-heading.lv-h1{font-size:min(var(--fs-display),3.4rem);line-height:1.25}}
 .nav a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px}.ft .hot{align-items:center;min-height:44px}
 .dock{position:fixed;inset-inline:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(var(--dkn,3),minmax(0,1fr));gap:.5rem;padding:.6rem .75rem calc(.6rem + env(safe-area-inset-bottom));background:var(--dock-bg);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .dock.n3{grid-template-columns:1fr 1fr 1.35fr}

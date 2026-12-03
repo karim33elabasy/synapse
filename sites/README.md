@@ -249,3 +249,24 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
   `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/library_thumbs.mjs <outdir> [atelier,clinical,…]` and upload
   each `<key>.webp` to R2 `platform/library/` as in the script header.
 - **Browser check**: `GAPS=1 PORT=8791 node editor/dev.ts &` then `EDITOR_URL=http://localhost:8791 PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/editor_gaps.mjs <outdir>`.
+
+## Library integration (spec 026, 2026-12-03, migration 20270503010100)
+
+- **Wired**: every theme's `DESIGNS` (Bold's new set replaces the old one), its home and vertical `TEMPLATES` →
+  `THEME_TEMPLATES` (10), its `LANDINGS` → `PAGE_TEMPLATES` (14 landings + 2 thanks pages). «Use this template» on the
+  home page adds the template's other pages and its menu header (`PagesPanel.addTemplatePages`). Theme `photos.json`
+  are merged into `starter-photos.json` with alt texts; each new photo's Unsplash download was fired once.
+- **Example values**: typed prices (offers), quotes (testimonials) and payers (insurance / payments) of the library
+  carry `example: true` (`src/examples.ts`); editing the value clears it. Before publishing the editor lists what is
+  still an example («لسه فيه أسعار/آراء أمثلة — عدّلها أو أكّد») — a warning with «انشر كده», never a block.
+- **New primitives**: insurance `variant: "payments"` (text chips, own label «طرق الدفع», `payments()` in the DSL),
+  eyebrow `tag` (the offer pill above an H1), plate `frame` (calm before / after frames in the editor; a published
+  before / after without pairs renders nothing), `stepsOf()` in the DSL, five-digit stripe numerals, no menu button
+  when a header has no links (minimal chrome). Tap targets are ≥ 44 px at every width.
+- **Render everything**: `deno run -A tools/render_all.ts <dir>/site` (every template page and landing with the fitting
+  fixture: dental `test/fixtures/gaps.ts`, derma / family `test/fixtures/verticals.ts`; no portraits → letter plates).
+  `test/browser/serve.mjs` serves it with a booking stub (online booking ON). Checks:
+  `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/responsive.mjs <dir>` (360/390/768/1024/1440: sideways
+  scroll, tap targets < 44 px, one h1, alt), `test/browser/booking_hero.mjs <dir>` (the booking-first hero books against
+  the stub), `test/browser/final_shots.mjs <dir>` (proof shots), and with `node editor/dev.ts &`:
+  `test/browser/template_pages.mjs` (a whole-site template adds its pages).

@@ -54,7 +54,7 @@ export const EXAMPLE_NOTE = T("* السعر مثال — اكتب سعر عيا�
 export function baRows(cases: [string, string][], ar: StyleProps["ar"] = "4:5", phoneAr?: StyleProps["ar"], dark = false): Item[] {
   const slot = (lab: [string, string], cap?: [string, string]) => col([
     dark ? label(lab[0], lab[1]) : eyebrow(lab[0], lab[1]),
-    photo(null, { ar, plate: "frame", ...(phoneAr ? { phoneAr } : {}) }),
+    photo(null, { ar, plate: "stripe", ...(phoneAr ? { phoneAr } : {}) }),
     ...(cap ? [p(cap[0], cap[1], d({ fs: "sm", fw: 600 }))] : []),
   ], d({ gap: 3 }, undefined, { gap: 2 }));
   return cases.map((c) => row("1-1", [slot(["قبل", "Before"]), slot(["بعد", "After"], c)], d({ gap: 4, valign: "start" }, undefined, { gap: 3, stack: false })));
