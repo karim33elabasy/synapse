@@ -222,3 +222,30 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
 - **Library** `src/library/<theme>/` + authoring guide `src/library/README.md`; seed `deno run --allow-read build_sql.ts design`.
 - **Look at it**: `deno run -A tools/render_themes.ts <dir>/site && PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/design_shots.mjs <dir>`.
 - **Tests**: `test/design.test.ts` (themes, budgets, every widget × theme × data, escaping, numerals, photos, AI pass, seed).
+
+## Design gaps and responsive tiers (spec 026, 2026-12-03)
+
+- **Doctors on the site** (editor tab «العيادة» › «الدكاترة على الموقع»): portrait from the library or a starter photo
+  with its focal point, title, credentials, languages, bio, featured, order (`site_doctor_profiles`, `sites.edit`). Every
+  doctors variant reads them; without a photo the theme's art plate. **Trust data** («بيانات الثقة», `sites.proof`):
+  rating with count and source, founding year, treated cases, accreditations, insurers, branch photos; empty parts hide.
+- **Live next free slot**: `GET /_api/booking/next` (edge-cached 60 s) fills doctor cards and «أقرب ميعاد» callouts.
+- **Photo search «صور جاهزة»**: `GET /_admin/photos/search?q=&orientation=&page=&people=1` and `POST /_admin/photos/use`
+  (`worker/photos.ts`). The Worker holds the Unsplash key as the secret `UNSPLASH_ACCESS_KEY`
+  (`npx wrangler secret put UNSPLASH_ACCESS_KEY`); Arabic clinic words become English terms, results are cached 6 h,
+  each site has 20 searches per 10 min, and when Unsplash's hourly allowance is nearly used a platform-wide cool-down
+  answers `try_later` («جرّب بعد شوية»). "No people" is on by default. Photos are hotlinked references (not in the
+  100 MB) credited on the page; choosing one fires Unsplash download tracking.
+  **Production step**: the key is a *demo* app (50 requests/hour for the whole platform). Apply for production at
+  unsplash.com/oauth/applications (screenshots of the search with credits and of a published page footer) to get
+  5,000/hour; no code change after approval.
+- **Primitives**: `steps` element, `whatsapp_fill` button, `{doctor}` token, testimonials `single` (+ `treatment`),
+  insurance `label`, `stats` kinds rating / years / cases.
+- **Responsive**: phone < 640, tablet 640–1023 (portrait ≈768 stacks splits under 820), desktop ≥ 1024; header menu
+  below 1140; stat bands, offer cards and steps are container-driven; touch targets ≥ 44 px under 1024 / coarse pointers.
+  Check: `deno run -A tools/render_themes.ts <dir>/site --gaps && PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/responsive.mjs <dir>`
+  (fails on sideways scroll at 360/390/768/1024/1440; screenshots in `<dir>/shots`).
+- **Thumbnails per theme** (not run automatically): `node editor/dev.ts &` then
+  `PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/library_thumbs.mjs <outdir> [atelier,clinical,…]` and upload
+  each `<key>.webp` to R2 `platform/library/` as in the script header.
+- **Browser check**: `GAPS=1 PORT=8791 node editor/dev.ts &` then `EDITOR_URL=http://localhost:8791 PLAYWRIGHT_BROWSERS_PATH=/opt/pw-browsers node test/browser/editor_gaps.mjs <outdir>`.
