@@ -20,12 +20,14 @@ export const hero: Design = {
           "Choose the service, branch and time that suit you; we confirm by a call or a WhatsApp message."),
         check([["أسعار معلنة قبل الحجز", "Prices shown before you book"], ["تأكيد بمكالمة أو واتساب", "Confirmed by a call or WhatsApp"],
           ["خطة وسعر مكتوبين قبل البدء", "A written plan and price first"], ["مواعيد الفروع واضحة", "Clear hours at every branch"]], true),
-      ], d({ valign: "center", gap: 6 }, undefined, undefined, { anim: "fade-up" })),
+      // The text stands level with the card's title (P1-27): the full card is taller than the first screen, so a
+      // centred column left the top half of the hero empty at 1440.
+      ], d({ valign: "start", gap: 6, pt: 4 }, { pt: 0 }, { pt: 0 }, { anim: "fade-up" })),
       col([
         photo(null, { plate: "rings", cls: ["backdrop"] }),
         el("booking", { variant: "card" }),
       ]),
     // Tablet: the card under the text at full width (beside it, 5/12 of 768 px truncates the doctor and branch names).
-    ], d({ gap: 10, valign: "center" }, { stack: true, gap: 8 }, { gap: 7 })),
+    ], d({ gap: 10, valign: "start" }, { stack: true, gap: 8 }, { gap: 7 })),
   ]),
 };
