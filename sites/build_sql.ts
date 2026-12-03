@@ -57,9 +57,23 @@ export function generatedSqlDesign(): string {
   for (const t of Object.values(TEMPLATES)) {
     const ok = validateSite({ ...site, theme: t.theme as Record<string, string> }, t.pages);
     if (!ok.ok) throw new Error("template " + t.key + " " + JSON.stringify(ok.errors.slice(0, 3)));
+    // Sections that are library designs are referenced (their row's JSON is put back in SQL) instead of repeated.
+    const libJson = new Map(LIBRARY_ALL.map((e) => [JSON.stringify(e.section), e.key]));
+    const used: string[] = [];
+    const pages = t.pages.map((pg) => {
+      const dr = pg.draft as { sections?: unknown[] };
+      return { ...pg, draft: { ...dr, sections: (dr.sections ?? []).map((sec) => {
+        const key = libJson.get(JSON.stringify(sec));
+        if (!key) return sec;
+        used.push(key);
+        return `@@lib:${key}@@`;
+      }) } };
+    });
+    let expr = j(pages).replace(/::jsonb$/, "");
+    for (const key of [...new Set(used)]) expr = `replace(${expr}, '"@@lib:${key}@@"', (select l.section::text from public.site_library l where l.key = ${q(key)}))`;
     out.push(`insert into public.site_templates (key, name, description, kind, vertical, position, theme, pages, theme_key, state, is_active)
 values (${q(t.key)}, ${j(t.name)}, ${j(t.description ?? {})}, ${q(t.kind)}, ${t.vertical ? q(t.vertical) : "null"}, ${t.position}, ${j(t.theme)},
-  ${j(t.pages)}, ${q(String(t.theme.pack))}, 'live', true)
+  (${expr})::jsonb, ${q(String(t.theme.pack))}, 'live', true)
 on conflict (key) do update set name = excluded.name, description = excluded.description, kind = excluded.kind, vertical = excluded.vertical,
   position = excluded.position, theme = excluded.theme, pages = excluded.pages, theme_key = excluded.theme_key, state = 'live', is_active = true, updated_at = now();`);
   }

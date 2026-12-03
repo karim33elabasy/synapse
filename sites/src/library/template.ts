@@ -6,7 +6,7 @@ import type { Node, PageDraftV2 } from "../catalog.ts";
 import type { ThemeKey } from "../themes/index.ts";
 import type { Item } from "./dsl.ts";
 import type { Design, ThemeTemplate } from "./types.ts";
-import { col, ctas, d, el, eyebrow, footer, h, header, p, row, sec, T, withIds } from "./dsl.ts";
+import { col, ctas, d, designPrefix, el, eyebrow, footer, h, header, p, row, sec, T, withIds } from "./dsl.ts";
 import v1general from "../templates/v1/general.json" with { type: "json" };
 
 const privacyBody = (v1general as unknown as { pages: { slug: string; draft: { sections: { type: string; content: { body: Record<string, string> } }[] } }[] })
@@ -70,7 +70,8 @@ export function themeTemplate(o: {
   const draft: PageDraftV2 = {
     schema: 2,
     header: withIds(header(o.header ?? {}), "h", { i: 0 }),
-    sections: o.sections.map((x) => withIds("section" in x && "key" in x ? (x as Design).section : x as Item, "s", counter)) as Node[],
+    // A library design keeps its library ids (the seed references the library row); the page's own sections get `s…`.
+    sections: o.sections.map((x) => "key" in x ? withIds((x as Design).section, designPrefix((x as Design).theme, (x as Design).key)) : withIds(x as Item, "s", counter)) as Node[],
     footer: withIds(footer(o.footer[0], o.footer[1], o.footerOpts ?? {}), "f", { i: 0 }),
   };
   return {

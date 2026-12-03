@@ -7,7 +7,7 @@ import type { I18n } from "../types.ts";
 import type { PageDraftV2 } from "../catalog.ts";
 import type { ThemeKey } from "../themes/index.ts";
 import type { Design, LibraryEntry, ThemeTemplate } from "./types.ts";
-import { col, d, el, h, p, row, sec, T, withIds } from "./dsl.ts";
+import { col, d, designPrefix, el, h, p, row, sec, T, withIds } from "./dsl.ts";
 import * as atelier from "./atelier/index.ts";
 import * as clinical from "./clinical/index.ts";
 import * as warm from "./warm/index.ts";
@@ -25,9 +25,9 @@ export const DESIGNS: Design[] = Object.values(BY_THEME).flatMap((t) => t.DESIGN
 const FAMILY: Record<ThemeKey, LibraryEntry["family"]> = { atelier: "clean", clinical: "clean", warm: "soft", bold: "bold", noir: "bold" };
 
 /** The library as rows (ids assigned: `<theme initial><n>x…`, unique across the library). */
-export const LIBRARY_ALL: LibraryEntry[] = DESIGNS.map((e, i) => ({
+export const LIBRARY_ALL: LibraryEntry[] = DESIGNS.map((e) => ({
   key: e.key, name: e.name, category: e.category, vertical: e.vertical, tags: e.tags, theme: e.theme, pattern: e.pattern, family: FAMILY[e.theme],
-  section: withIds(e.section, e.theme[0] + i.toString(36) + "x"),
+  section: withIds(e.section, designPrefix(e.theme, e.key)),
 }));
 
 /** One whole-site template per theme (`site_templates`). */

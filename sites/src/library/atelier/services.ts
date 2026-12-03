@@ -19,7 +19,7 @@ export const services: Design = {
         p("كل خدمة ليها سعر بداية معلن، وخطة مكتوبة بتاخدها معاك قبل أي خطوة.", "Every service has a published starting price and a written plan you take home before any step."),
         photo("Fdku_oMrDvk", { ar: "3:2", mask: "round" }),
       ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
-      col([el("services", { variant: "list_ruled", installments: T("تقسيط", "Instalments") })]),
+      col([el("services", { variant: "list_ruled", limit: 6, installments: T("تقسيط", "Instalments") })]),
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]),
 };

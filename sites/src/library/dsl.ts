@@ -23,6 +23,14 @@ export const d = (p: StyleProps, t?: StyleProps, ph?: StyleProps, extra: Omit<St
   ({ desktop: p, ...(t ? { tablet: t } : {}), ...(ph ? { phone: ph } : {}), ...extra });
 export const cls = (c: Style["cls"], s: Style = {}): Style => ({ ...s, cls: c });
 
+/** The id prefix of a library design (theme initial + 3 characters of its key's hash + `x`): the same in the library
+ * and in a template that uses the design, so the SQL seed can reference the library row instead of repeating it. */
+export function designPrefix(theme: string, key: string): string {
+  let h = 2166136261;
+  for (let i = 0; i < key.length; i++) h = Math.imul(h ^ key.charCodeAt(i), 16777619);
+  return theme[0] + ((h >>> 0) % 46656).toString(36).padStart(3, "0") + "x";
+}
+
 /** Assigns ids `<prefix><n>` (base 36) depth first; ≤ 12 characters for prefixes up to 8. */
 export function withIds(n: Item, prefix: string, counter = { i: 0 }): Node {
   const id = (prefix + (counter.i++).toString(36)).slice(0, 12);
