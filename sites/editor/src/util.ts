@@ -77,7 +77,7 @@ export const isTyping = (t: EventTarget | null) => {
 export const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** Types edited in place on the canvas (double-click). */
-export const INLINE_TYPES = new Set(["heading", "text", "button", "quote", "badge"]);
+export const INLINE_TYPES = new Set(["heading", "text", "button", "quote", "badge", "eyebrow"]);
 /** Elements whose texts are edited in place part by part (the canvas marks each with `data-ed-f="<prop path>"`). */
 export const PART_TYPES = new Set(["card", "list", "accordion", "tabs"]);
 /** Parts that hold rich text (bold, links, lists): the others are one line of plain text. */

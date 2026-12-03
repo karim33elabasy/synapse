@@ -160,8 +160,8 @@ assert.notEqual((await state()).selected[0], undefined, "arrow moves the selecti
 await page.locator(".ed-quiet button", { hasText: "الطبقات" }).click();
 await page.waitForSelector(".ed-layer");
 const s0 = await page.evaluate(() => { const s = window.__synapseEditor.state(); return s.working[s.pageId].sections.map((x) => x.id); });
-const a = await page.locator(".ed-layer", { hasText: "سكشن · عن العيادة" }).boundingBox();
-const bbox = await page.locator(".ed-layer", { hasText: "سكشن · الخدمات" }).boundingBox();
+const a = await page.locator(".ed-layer", { hasText: "سكشن · الخدمات" }).boundingBox();
+const bbox = await page.locator(".ed-layer", { hasText: "سكشن · الأطباء" }).boundingBox();
 await page.mouse.move(a.x + 60, a.y + 14);
 await page.mouse.down();
 for (let i = 1; i <= 10; i++) await page.mouse.move(a.x + 60, a.y + 14 + (bbox.y + 25 - a.y - 14) * i / 10);
@@ -181,7 +181,7 @@ await page.locator(".ed-preview-bar button", { hasText: "إغلاق" }).click();
 // Per-language editing: English, typed in place; the Arabic text is the placeholder until there is an English one.
 await page.locator(".ed-top .ed-seg button", { hasText: "EN" }).click();
 await page.waitForTimeout(400);
-const badge = frame().locator("main#main .badge2").first();
+const badge = frame().locator("main#main .eb").first();
 await badge.dblclick();
 await page.keyboard.press("Control+A");
 await page.keyboard.press("Delete");

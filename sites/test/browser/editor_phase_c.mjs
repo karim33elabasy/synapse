@@ -145,7 +145,8 @@ if (step("library")) {
   await page.waitForTimeout(800);
   await snap("library-by-purpose");
   const before = (await st()).sections;
-  for (const [q, name] of [["أسعار", "جدول أسعار باقات"], ["carousel", "الأطباء في شريط يتحرك"], ["خطوات", "خطوات زيارتك"]]) {
+  await page.locator(".ed-left select").filter({ has: page.locator('option[value="noir"]') }).first().selectOption("");
+  for (const [q, name] of [["أسعار", "قائمة أسعار جريئة"], ["spotlight", "الطبيب في الضوء"], ["بنتو", "الخدمات بنتو بكارت مميز"]]) {
     await page.locator(".ed-left .ed-search input").fill(q);
     await page.waitForTimeout(250);
     await page.locator(".ed-card", { hasText: name }).first().locator(".ed-btn.sm").click();
@@ -185,7 +186,7 @@ if (step("pages")) {
   await page.locator(".ed-tabbar button", { hasText: "الصفحات" }).click();
   await page.waitForSelector(".ed-ptpl-item");
   const n0 = (await st()).pages.length;
-  await page.locator(".ed-ptpl-item", { hasText: "عرض باقات" }).locator(".ed-btn").click();
+  await page.locator(".ed-ptpl-item", { hasText: "صفحة هبوط — أتيليه" }).locator(".ed-btn").click();
   await page.waitForFunction((n) => window.__synapseEditor.state().bundle.pages.length === n + 1, n0, { timeout: 10000 });
   await page.waitForTimeout(800);
   await snap("page-template-packages");
@@ -234,21 +235,23 @@ if (step("history")) {
 if (step("polish")) {
   await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
   await page.evaluate(() => window.__synapseEditor.setState({ left: "library", selected: [] }));
-  await page.locator(".ed-left .ed-search input").fill("شهادات");
-  await page.locator(".ed-card", { hasText: "شهادات واعتمادات" }).first().locator(".ed-btn.sm").click();
+  // Spec 026: designs are per theme (the picker opens on the site's theme); show all, insert the Atelier hero.
+  await page.locator(".ed-left select").filter({ has: page.locator('option[value="noir"]') }).first().selectOption("");
+  await page.locator(".ed-left .ed-search input").fill("قوس");
+  await page.locator(".ed-card", { hasText: "هيرو تحريري بصورة مقوّسة" }).first().locator(".ed-btn.sm").click();
   await page.waitForTimeout(600);
-  // The design's platform sample picture is marked «replace it» on the canvas, and the checks warn about it.
-  assert.ok(await page.frameLocator("iframe.ed-frame").locator('[data-ed-sample] img[src^="/_lib/samples/"]').count() > 0, "sample picture marked on the canvas");
+  // Its Unsplash starter photo is hotlinked and marked on the canvas, and the checks before publish list it.
+  assert.ok(await page.frameLocator("iframe.ed-frame").locator('[data-ed-stock] img[src^="https://images.unsplash.com/"]').count() > 0, "starter photo on the canvas");
   await page.evaluate(() => window.__synapseEditor.setState({ selected: [] }));
   await page.waitForTimeout(300);
-  assert.ok(await page.locator(".ed-right", { hasText: "صور نموذجية لسه في الصفحة" }).count() > 0, "checks before publish warn about sample pictures");
+  assert.ok(await page.locator(".ed-right", { hasText: "صورة مبدئية من Unsplash" }).count() > 0, "checks before publish list starter photos");
   const card = await page.evaluate(() => {
     const s = window.__synapseEditor.state();
     const all = []; const walk = (l) => { for (const n of l) { all.push(n); walk(n.children ?? []); } };
     walk(s.working[s.pageId].sections);
-    return all.filter((n) => n.type === "card").pop().id;
+    return all.filter((n) => n.type === "eyebrow").pop().id;
   });
-  const h3 = page.frameLocator("iframe.ed-frame").locator(`.i-${card} [data-ed-f="title"]`);
+  const h3 = page.frameLocator("iframe.ed-frame").locator(`.i-${card}`);
   await h3.scrollIntoViewIfNeeded();
   await h3.dblclick();
   await page.keyboard.press("Control+A");
@@ -259,10 +262,10 @@ if (step("polish")) {
     const s = window.__synapseEditor.state();
     const all = []; const walk = (l) => { for (const n of l) { all.push(n); walk(n.children ?? []); } };
     walk(s.working[s.pageId].sections);
-    return all.find((n) => n.id === id).props.title.ar;
+    return all.find((n) => n.id === id).props.text.ar;
   }, card);
-  assert.equal(title, "زمالات دولية", "card title edited in place");
-  await snap("inline-card-title");
+  assert.equal(title, "زمالات دولية", "eyebrow edited in place");
+  await snap("inline-eyebrow");
   // Keyboard: Ctrl+K focuses the element search; arrows move between tiles; "?" opens the help.
   await page.evaluate(() => window.__synapseEditor.setState({ selected: [] }));
   await page.locator("body").click({ position: { x: 700, y: 30 } }).catch(() => null);

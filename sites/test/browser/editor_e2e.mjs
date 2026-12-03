@@ -172,6 +172,14 @@ await page.locator(".ed-tabbar button", { hasText: "الشكل" }).click();
 await page.locator(".ed-presets button").nth(4).click();
 await page.waitForTimeout(500);
 await snap("theme-palette");
+// Spec 026: the theme tab lists the five design-language themes; picking one restyles the canvas.
+assert.equal(await page.locator(".ed-themes button[data-theme]").count(), 5, "five themes listed");
+for (const k of ["noir", "atelier"]) {
+  await page.locator(`.ed-themes button[data-theme=${k}]`).click();
+  await page.waitForFunction((th) => document.querySelector("iframe.ed-frame")?.contentDocument?.body?.className.includes("th-" + th), k, { timeout: 10000 });
+  assert.equal(await page.locator(`.ed-themes button[data-theme=${k}]`).getAttribute("aria-checked"), "true");
+  await snap(`theme-${k}`);
+}
 await page.locator(".ed-tabbar button", { hasText: "بناء" }).click();
 
 // 8. Phone: hide the new heading there only.

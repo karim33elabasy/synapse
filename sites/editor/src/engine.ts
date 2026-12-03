@@ -251,7 +251,7 @@ class Engine implements DropProvider {
     for (const el of doc.querySelectorAll<HTMLElement>("[data-ed-ph]")) {
       const type = el.dataset.edPh!;
       const label = type === "image" ? t.phImage : type === "code" ? t.phCode : type === "spacer" ? "" :
-        ["heading", "text", "button", "buttons", "quote", "list", "badge"].includes(type) ? `${typeLabel(type, s.ui)} · ${t.phText}` :
+        ["heading", "text", "button", "buttons", "quote", "list", "badge", "eyebrow"].includes(type) ? `${typeLabel(type, s.ui)} · ${t.phText}` :
         `${typeLabel(type, s.ui)} · ${t.phData}`;
       el.setAttribute("data-ed-label", label);
     }
@@ -690,7 +690,7 @@ class Engine implements DropProvider {
     } else if (n.type === "button") {
       target = el.querySelector<HTMLElement>(".btn span:last-child");
       field = "label";
-    } else if (n.type === "badge") {
+    } else if (n.type === "badge" || n.type === "eyebrow") {
       target = el.querySelector<HTMLElement>("span:last-child") ?? el;
     }
     if (el.classList.contains("ed-ph")) target = el;
