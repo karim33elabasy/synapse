@@ -59,7 +59,10 @@ Deno.test("payments row: text chips only (no logos), its own label, never the cl
 });
 
 Deno.test("offer pill, five-digit price plate, before / after frame in the editor only, no menu button without links", () => {
-  assert.match(html("noir", [{ id: "e1", type: "eyebrow", props: { tag: { ar: "عرض الشهر" }, text: { ar: "فينير" } } } as Node]), /class="[^"]*eb tagged[^"]*"><span class="tag">عرض الشهر<\/span><span>فينير<\/span>/);
+  // The pill needs an owner offer with an end date on the site (fix round honesty layer); without one, the plain eyebrow.
+  const owned = { id: "o9", type: "offer", props: { title: { ar: "فينير" }, until: "2027-01-31" } } as Node;
+  assert.match(html("noir", [{ id: "e1", type: "eyebrow", props: { tag: { ar: "عرض الشهر" }, text: { ar: "فينير" } } } as Node, owned]), /class="[^"]*eb tagged[^"]*"><span class="tag">عرض الشهر<\/span><span>فينير<\/span>/);
+  assert.ok(!html("noir", [{ id: "e1", type: "eyebrow", props: { tag: { ar: "عرض الشهر" }, text: { ar: "فينير" } } } as Node]).includes("عرض الشهر"));
   assert.ok(plateHtml("stripe", "x", "16000").includes('class="ltr-big n5">16000<'));
   assert.ok(plateHtml("frame", "x").includes("pl-frame"));
   const ba = { id: "b1", type: "before_after", props: { variant: "pairs", pairs: [] } } as Node;

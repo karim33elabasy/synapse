@@ -379,6 +379,8 @@ export const NODES: Record<string, NodeDef> = {
       fy: n(0, 100, "نقطة التركيز رأسيًا", "Focal Y"), link: link(), caption: t(160, "تعليق", "Caption"),
       // Spec 026: an empty slot shows an art plate (never a cartoon); stock photos keep their attribution.
       stock: stock(), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"), letter: t(2, "حرف الرسمة", "Plate letter"),
+      // Fix round (library S5): «صورة الدكتور» — the first doctor's portrait when there is one, else this slot's own picture.
+      source: e(["doctor"], "صورة من بيانات العيادة", "Picture from the clinic's data"),
     }, defaults: { ratio: "auto", fit: "cover" } },
   button: { type: "button", kind: "element", palette: "build", label: L("زرار", "Button"), icon: "arrow", ai: true,
     props: { ...buttonProps, fallback: b("لو مش متاح جرّب غيره", "Fall back to another action") },
@@ -460,6 +462,7 @@ export const NODES: Record<string, NodeDef> = {
     variant: e(["list_ruled", "bento", "photo_cards", "chips", "tabs"], "الشكل", "Design"),
     feature: { k: "ref", of: "services", label: L("الخدمة المميزة", "Feature service") },
     installments: t(80, "سطر التقسيط", "Instalments line"), limit: n(1, 40, "أقصى عدد", "Show at most"),
+    icons: b("أيقونة لكل خدمة", "An icon per service"),
   }),
   doctors: v1("doctors", L("الأطباء", "Doctors"), "user", { reads: ["doctors"] }, {
     variant: e(["grid", "row", "spotlight", "carousel"], "الشكل", "Design"),

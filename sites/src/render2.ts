@@ -19,6 +19,7 @@ import { bookHref, dataHtml, dataTxt, expand, html as textHtml, txt } from "./se
 import { RENDERERS } from "./sections/index.ts";
 import { formatDate } from "./sections/offer.ts";
 import { initial } from "./sections/doctors.ts";
+import { monogram } from "./monogram.ts";
 import { hoursRows, mapUrl } from "./sections/hours.ts";
 import { formatPrice } from "./sections/services.ts";
 import { richEscape, richHtml, richPlain } from "./rich.ts";
@@ -33,7 +34,7 @@ import { plateHtml } from "./plates.ts";
 import type { PlateKind } from "./themes/index.ts";
 import type { Stock } from "./stock.ts";
 import { isStock, STOCK_HOST, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
-import { dataStocks } from "./proof.ts";
+import { dataStocks, doctorPhoto } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
 import type { Honesty, Marks } from "./honesty.ts";
@@ -132,7 +133,8 @@ export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: 
     if (stocksIn([p, n.style ?? null]).length) out.frames.add("unsplash");
     // Spec 026 gaps: doctor portraits and branch photos may be starter photos from the data; the doctors cards and
     // the «أقرب ميعاد» callout fill their next free slot from the booking API (ui.js).
-    if (n.type === "doctors") out.dataDoctors = true;
+    if (n.type === "doctors" || (n.type === "image" && p.source === "doctor")) out.dataDoctors = true;
+    if (n.type === "image" && p.source === "doctor" && dataStocks(sh, { doctors: true, branches: false }).length) out.frames.add("unsplash");
     if (n.type === "branches") out.dataBranches = true;
     if (n.type === "doctors" && dataStocks(sh, { doctors: true, branches: false }).length) out.frames.add("unsplash");
     if (n.type === "branches" && dataStocks(sh, { doctors: false, branches: true }).length) out.frames.add("unsplash");
@@ -430,7 +432,10 @@ const ELEMENTS: Record<string, El> = {
     if (!t) return null;
     const num = typeof P(n).number === "number" && Number.isInteger(P(n).number) && (P(n).number as number) > 0 ? digits(r.c, String(P(n).number).padStart(2, "0")) : "";
     // An offer pill (Noir mockup): a short filled tag («عرض ديسمبر») and the line, in one hairline capsule above the H1.
-    const tag = num ? "" : txt(r.c, P(n).tag);
+    // Fix round (critique P0-4): the offer pill («عرض ديسمبر», «لفترة محدودة») only when the site has an owner offer
+    // with an end date; badged in the editor until then.
+    const tagClaim = r.sh.honesty.facts.has("offer") || r.sh.honesty.examples !== "hide";
+    const tag = num || !tagClaim ? "" : txt(r.c, P(n).tag);
     if (tag) return `<p class="${classes(r, n, "e eb tagged")}"><span class="tag">${escHtml(tag)}</span><span>${t}</span></p>`;
     return `<p class="${classes(r, n, `e eb${num ? " num" : ""}`)}">${num ? `<span class="n">${escHtml(num)}</span><span aria-hidden="true">—</span>` : ""}<span>${t}</span></p>`;
   },
@@ -448,7 +453,13 @@ const ELEMENTS: Record<string, El> = {
     return h ? `<div class="${classes(r, n, "e e-text")}">${h}</div>` : null;
   },
   image: (r, n, eager) => {
-    const p = P(n);
+    let p = P(n);
+    // Fix round (library S5): a slot that takes the clinic's own doctor (the first one with a portrait).
+    if (p.source === "doctor") {
+      const d = r.c.data.doctors.find((x) => doctorPhoto(x));
+      const ph = d ? doctorPhoto(d) : null;
+      if (d && ph) p = { ...p, src: ph.src ?? undefined, stock: ph.stock ?? undefined, alt: d.name, decorative: false, w: undefined, h: undefined };
+    }
     const src = media(p.src);
     const st = !src && isStock(p.stock) ? p.stock : null;
     const alt = p.decorative === true ? "" : txt(r.c, p.alt);
@@ -642,8 +653,8 @@ const ELEMENTS: Record<string, El> = {
   logo: (r, n) => {
     const name = dataHtml(r.c, r.c.data.clinic.name);
     const logo = safeImage(r.c.data.clinic.logo_url);
-    const ini = [...dataTxt(r.c, r.c.data.clinic.name).replace(/^\s*(عيادة|عيادات|مركز|مجمع|Clinic|The)\s+/i, "")][0] ?? "";
-    const mark = logo ? `<img src="${escAttr(logo)}" alt="" width="96" height="96">` : `<span class="mono" aria-hidden="true">${escHtml(ini.toUpperCase())}</span>`;
+    const ini = monogram(dataTxt(r.c, r.c.data.clinic.name));
+    const mark = logo ? `<img src="${escAttr(logo)}" alt="" width="96" height="96">` : `<span class="mono" aria-hidden="true">${escHtml(ini)}</span>`;
     const inner = `${mark}${P(n).name !== false && name ? `<span>${name}</span>` : ""}`;
     return `<div class="${classes(r, n, "e e-logo")}">${P(n).link !== false ? `<a href="${escAttr(r.c.href(""))}">${inner}</a>` : `<span>${inner}</span>`}</div>`;
   },

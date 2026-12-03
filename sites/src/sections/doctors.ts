@@ -4,12 +4,11 @@ import type { Section } from "../types.ts";
 import type { Ctx } from "./common.ts";
 import { chosen, dataHtml, dataTxt, head } from "./common.ts";
 import { escHtml } from "../escape.ts";
+import { monogram } from "../monogram.ts";
 
 /** First letter of a name after a doctor prefix, for the avatar. */
 export function initial(name: string): string {
-  const n = name.replace(/^\s*(د\s*\.|دكتورة?|الدكتورة?|Dr\.?|Prof\.?)\s*/i, "").trim();
-  const first = [...n][0] ?? "";
-  return first.toUpperCase();
+  return monogram(name);
 }
 
 export function doctors(s: Section, c: Ctx): string | null {

@@ -29,9 +29,12 @@ Deno.test("doctor profiles: the starter portrait at its focal point, title, cred
   assert.ok(html.includes("دكتوراه جراحة الفم") && html.includes("بيتكلم: العربية · English"));
   // The photographer is credited at the foot of the page.
   assert.ok(html.includes("Muhammad Hicham"));
-  // No profile: the theme's art plate (the initial), never a stranger's photo.
-  const bare = home("clinical", [{ id: "w1", type: "doctors", props: { variant: "grid" } }], DATA).html;
-  assert.ok(!bare.includes("images.unsplash.com/photo-1645066928295") && bare.includes('class="plate'));
+  // No portrait at all: the text doctor card (fix round P1-1), never a stranger's photo nor a row of letter plates.
+  for (const variant of ["grid", "row", "carousel", "spotlight"]) {
+    const bare = home("clinical", [{ id: "w1", type: "doctors", props: { variant } }], DATA).html;
+    assert.ok(!bare.includes("images.unsplash.com/photo-1645066928295") && !bare.includes('class="plate'), variant);
+    assert.ok(bare.includes(variant === "spotlight" ? "dr-spot no-ph" : 'class="dr-text'), variant);
+  }
 });
 
 Deno.test("proof: rating with its source, years, cases from the owner's data; nothing invented when empty", () => {

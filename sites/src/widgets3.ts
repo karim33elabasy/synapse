@@ -8,7 +8,9 @@
 import type { Section } from "./types.ts";
 import type { Node } from "./catalog.ts";
 import type { R } from "./render2.ts";
-import { buttonHtml, countdownHtml, imgTag, linkOf, mapFacade, P, richOut, stockImg } from "./render2.ts";
+import { buttonHtml, countdownHtml, firstShow, imgTag, linkOf, mapFacade, P, richOut, stockImg } from "./render2.ts";
+import { FACT_LABEL, REQ_LABEL } from "./honesty.ts";
+import { monogram } from "./monogram.ts";
 import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
 import { escAttr, escHtml, phoneText, safeImage, telUrl, waUrl } from "./escape.ts";
 import { icon } from "./icons.ts";
@@ -54,6 +56,26 @@ const int = (v: unknown, d: number) => (typeof v === "number" && Number.isIntege
 const v1 = (n: Node, type: string): Section & { v2: true } => ({ id: n.id, type, version: 1, content: (n.props ?? {}) as Record<string, unknown>, v2: true });
 const seed = (r: R, n: Node, i: number | string = "") => `${r.c.site.subdomain}/${n.id}/${i}`;
 const pad2 = (i: number) => String(i + 1).padStart(2, "0");
+
+/** A claim bound to clinic data (honesty.ts): shown when the data has it; badged in the editor / preview; else hidden. */
+function claim(r: R, key: string): "show" | "badge" | "hide" {
+  const h = r.sh.honesty;
+  if (h.facts.has(key) || h.examples === "plain") return "show";
+  return h.examples === "hide" ? "hide" : "badge";
+}
+/** The badge attributes of a claim the data does not back yet (editor / preview). */
+const reqAttrs = (r: R, key: string) => {
+  const l = r.c.lang === "ar" ? "ar" : "en";
+  return ` data-req="${escAttr(`${REQ_LABEL[l]}: ${FACT_LABEL[key]?.[l] ?? key}`)}"`;
+};
+/** Badge of a template example item (editor / preview); `""` on a published page (examples are gone there). */
+const exItem = (r: R, it: Record<string, unknown> | undefined) =>
+  it && it.example === true && r.sh.honesty.examples === "badge" ? ` data-ex="${r.c.lang === "ar" ? "مثال" : "Example"}"` : "";
+/** A specialty worth printing under a service: not «عام» / "General", and not the one every service shares. */
+const catFilter = (names: string[]) => {
+  const uniq = new Set(names.filter(Boolean));
+  return (t: string) => !!t && !/^(عام|عامة|general|other|أخرى)$/i.test(t.trim()) && uniq.size > 1;
+};
 
 /** WhatsApp link with a prefilled message («أهلاً، عايز أحجز تبييض — من موقع العيادة») and the page code. */
 export function waFor(r: R, what?: string): string | null {
@@ -104,26 +126,32 @@ function services(r: R, n: Node): string | null {
   const hrefOf = (name: string) => book ?? waFor(r, name) ?? null;
   const go = `<span class="go-c" aria-hidden="true">${icon("arrow-up-left", "ic flip-l")}</span>`;
   const priceOr = (price: number | null | undefined, cls = "") => priceOf(r, price, L.from) || `<span class="price-ask${cls}"><span class="ask">${escHtml(L.ask)}</span></span>`;
-  const inst = txt(c, p.installments);
+  // Fix round (critique P0-4): «تقسيط» only when the clinic said it offers instalments (proof data).
+  const instClaim = claim(r, "instalments");
+  const inst = instClaim === "hide" ? "" : txt(c, p.installments);
+  const instReq = instClaim === "badge" ? reqAttrs(r, "instalments") : "";
+  const catOk = catFilter(list.map((x) => dataTxt(c, x.specialty)));
+  const cat = (sv: typeof list[number]) => (catOk(dataTxt(c, sv.specialty)) ? dataHtml(c, sv.specialty) : "");
+  const icons = p.icons !== false;
   let body = "";
   if (variant === "bento") {
     const tiles = list.map((sv, i) => {
       const name = dataTxt(c, sv.name);
       const h = hrefOf(name);
-      const sub = i === 0 && inst ? "" : dataHtml(c, sv.specialty);
-      const chips = i === 0 && inst ? `<ul class="chips2">${inst.split(/\s*[·•|]\s*/).filter(Boolean).slice(0, 4).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>` : "";
-      const inner = `<span class="ti">${icon(iconFor(r, name))}</span><h3>${dataHtml(c, sv.name)}</h3>${sub ? `<p>${sub}</p>` : ""}${chips}` +
+      const sub = i === 0 && inst ? "" : cat(sv);
+      const chips = i === 0 && inst ? `<ul class="chips2${instReq ? " is-req" : ""}"${instReq}>${inst.split(/\s*[·•|]\s*/).filter(Boolean).slice(0, 4).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>` : "";
+      const inner = `${icons ? `<span class="ti">${icon(iconFor(r, name))}</span>` : ""}<h3>${dataHtml(c, sv.name)}</h3>${sub ? `<p>${sub}</p>` : ""}${chips}` +
         `<span class="pr">${priceOr(sv.price)}${h ? go : ""}</span>${i === 0 ? '<span class="ring" aria-hidden="true"></span>' : ""}`;
       const tile = h ? `<a class="sv-tile" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<div class="sv-tile">${inner}</div>`;
       return `<li${i === 0 && list.length > 2 ? ' class="feat"' : ""}>${tile}</li>`;
     }).join("");
-    body = `<ul class="sv-bento${list.length < 3 ? ` n${list.length}` : ""}">${tiles}</ul>`;
+    body = `<ul class="sv-bento${list.length < 3 ? ` n${list.length}` : ""}${icons ? "" : " no-ic"}">${tiles}</ul>`;
   } else if (variant === "photo_cards") {
     body = `<ul class="sv-cards${list.length >= 3 ? " snap-m" : ""}">${list.map((sv, i) => {
       const name = dataTxt(c, sv.name);
       const pr = priceOf(r, sv.price);
-      return `<li><article class="sv-card${i === 0 ? " feat" : ""}"><span class="no" aria-hidden="true">${digits(c, pad2(i))}</span><span class="ti">${icon(iconFor(r, name))}</span>` +
-        `<h3>${dataHtml(c, sv.name)}</h3>${sv.specialty ? `<p>${dataHtml(c, sv.specialty)}</p>` : ""}` +
+      return `<li><article class="sv-card${i === 0 ? " feat" : ""}"><span class="no" aria-hidden="true">${digits(c, pad2(i))}</span>${icons ? `<span class="ti">${icon(iconFor(r, name))}</span>` : ""}` +
+        `<h3>${dataHtml(c, sv.name)}</h3>${cat(sv) ? `<p>${cat(sv)}</p>` : ""}` +
         `<div class="pr"><span>${escHtml(pr ? L.from : "")}</span>${pr ? pr.replace('class="price"', 'class="price pc"') : `<span class="ask">${escHtml(L.ask)}</span>`}</div></article></li>`;
     }).join("")}</ul>`;
   } else if (variant === "chips") {
@@ -136,8 +164,8 @@ function services(r: R, n: Node): string | null {
     const rows = (items: typeof list) => `<ul class="sv-list">${items.map((sv, i) => {
       const name = dataTxt(c, sv.name);
       const h = hrefOf(name);
-      const tag = i === 0 && inst ? ` <span class="tag">${escHtml(inst.split(/\s*[·•|]\s*/)[0])}</span>` : "";
-      const inner = `<span class="n">${digits(c, pad2(i))}</span><span><h3>${dataHtml(c, sv.name)}${tag}</h3>${sv.specialty ? `<p>${dataHtml(c, sv.specialty)}</p>` : ""}</span>${priceOr(sv.price)}${h ? go : "<span></span>"}`;
+      const tag = i === 0 && inst ? ` <span class="tag${instReq ? " is-req" : ""}"${instReq}>${escHtml(inst.split(/\s*[·•|]\s*/)[0])}</span>` : "";
+      const inner = `<span class="n">${digits(c, pad2(i))}</span><span><h3>${dataHtml(c, sv.name)}${tag}</h3>${variant !== "tabs" && cat(sv) ? `<p>${cat(sv)}</p>` : ""}</span>${priceOr(sv.price)}${h ? go : "<span></span>"}`;
       return `<li>${h ? `<a class="sv-row" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<div class="sv-row">${inner}</div>`}</li>`;
     }).join("")}</ul>`;
     if (variant === "tabs") {
@@ -192,6 +220,32 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     return h ? `<a class="${cls}" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}><span>${escHtml(L.book)}</span></a>` : "";
   };
   const dn = `dn-${Math.min(4, list.length === 4 ? 4 : Math.min(3, list.length))}`;
+  // Fix round (critique P1-1): no portrait for any doctor → the text doctor card (name, title, two credentials, the
+  // next free slot, book), never a row of giant letter plates. A small monogram tile is the only mark.
+  const hasPic = (d: typeof list[number]) => { const ph = photos.get(d.id); return !!(ph && isImagePath(ph.src)) || !!doctorPhoto(d); };
+  if (!list.some(hasPic)) {
+    if (variant === "spotlight") {
+      const d = list[0];
+      const quote = txt(c, p.quote);
+      const creds = arr(p.creds).map((x) => txt(c, x.text)).filter(Boolean);
+      const lines = creds.length ? creds : credLines(d);
+      const bio = dataTxt(c, d.bio ?? null);
+      const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
+      return `<div class="dr-spot no-ph"><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
+        `<p class="who"><span class="mono" aria-hidden="true">${escHtml(monogram(dataTxt(c, d.name)))}</span><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
+        (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") + (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
+        (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
+        (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}${nextSlot(r, d.id)}</div>` : "") + `</div></div>`;
+    }
+    const tcards = list.map((d) => {
+      const lines = credLines(d).slice(0, 2);
+      const exp = experienceOf(c, d);
+      return `<li><article class="dr-tc"><div class="tc-top"><span class="mono" aria-hidden="true">${escHtml(monogram(dataTxt(c, d.name)))}</span><div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
+        (lines.length || exp ? `<ul class="creds">${exp ? `<li>${icon("seal-check")}<span>${escHtml(exp)}</span></li>` : ""}${lines.map((x) => `<li>${icon("award")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
+        `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-o btn-sm")}</div></article></li>`;
+    }).join("");
+    return `${head(r, p, true)}<ul class="dr-text ${dn}">${tcards}</ul>`;
+  }
   if (variant === "spotlight") {
     const d = list[0];
     const quote = txt(c, p.quote);
@@ -251,7 +305,7 @@ function booking(r: R, n: Node): string | null {
   const inner = v1html.replace(/^<div class="wrap"><div class="form-card bk">/, "").replace(/<\/div><\/div>$/, "");
   const fee = txt(r.c, p.fee);
   const withFee = fee ? inner.replace(/<\/h2>/, `</h2><p class="intro">${escHtml(fee)}</p>`) : inner;
-  const rt = compact ? proofItem(r.c, "rating") : null;
+  const rt = compact && firstShow(r, "rating") ? proofItem(r.c, "rating") : null;
   const rate = rt ? `<p class="bk-rate"><span class="stars" aria-hidden="true">★</span><b dir="ltr">${escHtml(rt.value)}</b><span>${escHtml(rt.label)}</span></p>` : "";
   return `<div class="fm bk${p.variant === "wide" ? " wide" : ""}${compact ? " bk-compact" : ""}">${rate}${withFee}${waAlt(r)}</div>`;
 }
@@ -298,8 +352,11 @@ function offer(r: R, n: Node, eager: boolean): string | null {
   const price = typeof p.price === "number" && p.price > 0 ? p.price : shown && svc && typeof svc.price === "number" && svc.price > 0 ? svc.price : null;
   const old = typeof p.old_price === "number" && p.old_price > (price ?? 0) ? p.old_price : null;
   const until = typeof p.until === "string" ? formatDate(p.until, c) : null;
-  const inst = txt(c, p.installments);
-  const sticker = txt(c, p.sticker);
+  // Fix round (critique P0-4): «تقسيط» only when the clinic offers it; a sticker («-25%», «لفترة محدودة») and a
+  // countdown only on an offer with the owner's end date.
+  const instClaim = claim(r, "instalments");
+  const inst = instClaim === "hide" ? "" : txt(c, p.installments);
+  const sticker = until ? txt(c, p.sticker) : "";
   const note = textHtml(c, p.note);
   const img = isImagePath(p.image) ? imgTag(r, p.image, txt(c, p.alt), 1200, 900, eager, "", 0.45) : isStock(p.stock) ? stockImg(r, p.stock, txt(c, p.alt), eager, 0.45, [4, 3]) : "";
   // No picture: an art plate only when the design asks for one (`plate`), else a text-only card.
@@ -307,6 +364,7 @@ function offer(r: R, n: Node, eager: boolean): string | null {
   const media = img || (plateKind ? plateHtml(plateKind as never, seed(r, n), price ? digits(c, String(price)) : "") : "");
   const cd = p.countdown === true && typeof p.until === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.until) ? countdownHtml(r, "e-countdown", `${p.until}T23:59`, "", "") : "";
   const wa = waFor(r, txt(c, p.title));
+  const instAttr = instClaim === "badge" ? ` is-req"${reqAttrs(r, "instalments")}` : `"`;
   const book = bookHref(c);
   const acts = [wa ? `<a class="btn btn-p btn-lg" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(L.offerBook)}</span></a>` : "",
     book ? `<a class="btn btn-o btn-lg" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(c.ui.book)}</span></a>` : "",
@@ -314,7 +372,7 @@ function offer(r: R, n: Node, eager: boolean): string | null {
   const cur = c.data.currency ? (c.ui.currency[c.data.currency] ?? c.data.currency) : "";
   const priceRow = price ? `<div class="of-price"><span class="from">${escHtml(L.from)}</span><b dir="ltr">${escHtml(digits(c, price.toLocaleString("en-US")))}</b><span>${escHtml(cur)}</span>${old ? `<s dir="ltr">${escHtml(formatPrice(old, c.data.currency, c))}</s>` : ""}</div>` : "";
   return `<article class="of-card${media ? "" : " no-media"}${p.variant === "band" ? " sf-dark" : ""}">${sticker ? `<span class="sticker" dir="ltr">${escHtml(sticker)}</span>` : ""}<div>` +
-    `${t ? `<h2>${t}</h2>` : ""}${body ? `<div class="body">${body}</div>` : ""}${priceRow}${inst ? `<p class="of-inst">${escHtml(inst)}</p>` : ""}` +
+    `${t ? `<h2>${t}</h2>` : ""}${body ? `<div class="body">${body}</div>` : ""}${priceRow}${inst ? `<p class="of-inst${instAttr}>${escHtml(inst)}</p>` : ""}` +
     `${until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : ""}${cd}${note ? `<p class="note">${note}</p>` : ""}` +
     `${acts ? `<div class="actions">${acts}</div>` : ""}</div>${media ? `<div class="media">${media}</div>` : ""}</article>`;
 }
@@ -324,28 +382,30 @@ function testimonials(r: R, n: Node): string | null {
   const p = P(n);
   const c = r.c;
   const items = arr(p.items).filter((it) => it.consented === true && txt(c, it.text)).map((it) => ({
-    text: txt(c, it.text), name: typeof it.name === "string" ? it.name.trim().slice(0, 20) : "", treatment: txt(c, it.treatment).slice(0, 40),
+    text: txt(c, it.text), name: typeof it.name === "string" ? it.name.trim().slice(0, 20) : "", treatment: txt(c, it.treatment).slice(0, 40), ex: exItem(r, it),
   }));
   const who = (x: (typeof items)[number]) => (x.name ? `<b>${escHtml(x.name)}</b>` : "") + (x.treatment ? `<span class="tr">${escHtml(x.treatment)}</span>` : "");
   const own = ratingOf(c);
   const rating = typeof p.rating === "string" && /^[0-5](\.[0-9])?$/.test(p.rating) ? digits(c, p.rating) : own?.value ?? "";
   const variant = String(p.variant ?? "google_strip");
-  // No quotes yet: the strip still shows the owner's rating with its source (never a made-up quote).
+  // No confirmed quote (fix round, critique P0-9 / P1-12): one quiet line with the owner's rating and a link to the
+  // reviews, at most once per page; nothing at all without a rating (the section then collapses).
   if (!items.length) {
-    if (variant !== "google_strip" || !own) return null;
-    return `${head(r, p)}<div class="ts-g only"><div class="score"><b dir="ltr">${escHtml(own.value)}</b><span class="stars" aria-hidden="true">★★★★★</span><small>${escHtml(proofItem(c, "rating")!.label)}</small></div></div>`;
+    if (!own || !firstShow(r, "rating")) return null;
+    const link = own.url ? ` <a class="ts-go" href="${escAttr(own.url)}" rel="noopener" target="_blank">${escHtml(c.lang === "ar" ? `اقرا التقييمات على ${own.source}` : `Read the reviews on ${own.source}`)}${icon("arrow", "ic flip")}</a>` : "";
+    return `<p class="ts-line"><span class="stars" aria-hidden="true">★</span><b dir="ltr">${escHtml(own.value)}</b><span>${escHtml(proofItem(c, "rating")!.label)}</span>${link}</p>`;
   }
-  const fig = (x: (typeof items)[number]) => `<figure class="tst"><blockquote>${escHtml(x.text)}</blockquote>${who(x) ? `<figcaption>${who(x)}</figcaption>` : ""}</figure>`;
+  const fig = (x: (typeof items)[number]) => `<figure class="tst"${x.ex}><blockquote>${escHtml(x.text)}</blockquote>${who(x) ? `<figcaption>${who(x)}</figcaption>` : ""}</figure>`;
   // One long quote, start-aligned, with the first name and the treatment; no rating needed (library NEEDS).
   if (variant === "single") {
     const x = items[0];
-    return `${head(r, p)}<figure class="ts-1"><blockquote>${escHtml(x.text)}</blockquote>${who(x) ? `<figcaption>${who(x)}</figcaption>` : ""}</figure>`;
+    return `${head(r, p)}<figure class="ts-1"${x.ex}><blockquote>${escHtml(x.text)}</blockquote>${who(x) ? `<figcaption>${who(x)}</figcaption>` : ""}</figure>`;
   }
   if (variant === "quote_large") {
     const x = items[0];
-    return `${head(r, p)}<figure class="ts-q"><blockquote>${escHtml(x.text)}</blockquote>${x.name ? `<figcaption>${escHtml(x.name)}</figcaption>` : ""}</figure>`;
+    return `${head(r, p)}<figure class="ts-q"${x.ex}><blockquote>${escHtml(x.text)}</blockquote>${x.name ? `<figcaption>${escHtml(x.name)}</figcaption>` : ""}</figure>`;
   }
-  if (variant === "google_strip" && rating) {
+  if (variant === "google_strip" && rating && firstShow(r, "rating")) {
     const count = txt(c, p.count) || (!p.rating && own ? proofItem(c, "rating")!.label : "");
     return `${head(r, p)}<div class="ts-g"><div class="score"><b dir="ltr">${escHtml(rating)}</b><span class="stars" aria-hidden="true">★★★★★</span>${count ? `<small>${escHtml(count)}</small>` : ""}</div>${items.slice(0, 3).map(fig).join("")}</div>`;
   }
@@ -390,15 +450,17 @@ function stats(r: R, n: Node): string | null {
   const d = c.data;
   const specs = new Set([...d.services, ...d.doctors].map((x) => dataTxt(c, x.specialty)).filter(Boolean)).size;
   const variant = String(p.variant ?? "band");
-  const li = (num: string, label: string, opts: { count?: number; suffix?: string; stars?: boolean; kind?: string } = {}) =>
-    `<li${opts.kind ? ` data-k="${opts.kind}"` : ""}><b dir="ltr"><span${opts.count !== undefined ? ` data-count="${opts.count}"` : ""}>${escHtml(num)}</span>${opts.suffix ? `<small>${escHtml(opts.suffix)}</small>` : ""}${opts.stars ? ` <span class="st" aria-hidden="true">★★★★★</span>` : ""}</b><span>${escHtml(label)}</span></li>`;
+  const li = (num: string, label: string, opts: { count?: number; suffix?: string; stars?: boolean; kind?: string; ex?: string } = {}) =>
+    `<li${opts.kind ? ` data-k="${opts.kind}"` : ""}${opts.ex ?? ""}><b dir="ltr"><span${opts.count !== undefined ? ` data-count="${opts.count}"` : ""}>${escHtml(num)}</span>${opts.suffix ? `<small>${escHtml(opts.suffix)}</small>` : ""}${opts.stars ? ` <span class="st" aria-hidden="true">★★★★★</span>` : ""}</b><span>${escHtml(label)}</span></li>`;
   const asked = arr(p.items).map((it) => String(it?.kind ?? ""));
-  const items = arr(p.items).flatMap((it) => {
+  // Each item keeps its proof key (rating, years, treated, doctors…): a value shows once per page (fix round P0-9).
+  const keyOf = (kind: string) => (kind === "cases" ? "treated" : kind);
+  const items: { key: string; html: string }[] = arr(p.items).flatMap((it) => {
     const kind = String(it?.kind ?? "");
     // Spec 026 gaps: the owner's proof (rating with its source, years since founding, treated cases); empty → hidden.
     if (kind === "rating" || kind === "years" || kind === "cases") {
       const pi = proofItem(c, kind);
-      return pi ? [li(pi.value, txt(c, it?.label) || pi.label, { stars: pi.stars, kind })] : [];
+      return pi ? [{ key: keyOf(kind), html: li(pi.value, txt(c, it?.label) || pi.label, { stars: pi.stars, kind }) }] : [];
     }
     const tv = txt(c, it?.text);
     // A count of one reads as thin («1 الأطباء»): counted stats show from two up (bold NEEDS § 4).
@@ -409,24 +471,26 @@ function stats(r: R, n: Node): string | null {
     const label = txt(c, it?.label) ||
       (kind === "doctors" ? c.ui.doctorsLabel : kind === "services" ? c.ui.servicesLabel : kind === "branches" ? c.ui.branchesLabel : kind === "specialties" ? (c.lang === "ar" ? "تخصصات" : "Specialties") : "");
     const num = tv || String(v);
-    return [li(digits(c, num), label, { count: p.animate === true && !tv ? v : undefined, suffix: txt(c, it?.suffix), stars: it?.stars === true, kind })];
+    const counted = ["doctors", "services", "branches", "specialties"].includes(kind);
+    return [{ key: counted ? kind : `custom:${num}`, html: li(digits(c, num), label, { count: p.animate === true && !tv ? v : undefined, suffix: txt(c, it?.suffix), stars: it?.stars === true, kind, ex: exItem(r, it) }) }];
   });
   // The hero's proof row and the stat band lead with the owner's proof when there is some (art-direction § 4.9: the
   // rating, the years, the cases — real numbers only), then the clinic's own counts; `trust: false` keeps the list as set.
   if ((variant === "proof" || variant === "band") && p.trust !== false) {
-    const lead = proofItems(c).filter((x) => !asked.includes(x.kind)).map((x) => li(x.value, x.label, { stars: x.stars, kind: x.kind }));
+    const lead = proofItems(c).filter((x) => !asked.includes(x.kind)).map((x) => ({ key: keyOf(x.kind), html: li(x.value, x.label, { stars: x.stars, kind: x.kind }) }));
     if (lead.length) {
       const cap = variant === "proof" ? Math.max(3, Math.min(4, items.length)) : 4;
       items.unshift(...lead);
       items.splice(cap);
     }
   }
+  const shown = items.filter((x) => firstShow(r, x.key)).map((x) => x.html);
   const logo = p.logo === true ? safeImage(d.clinic.logo_url) : null;
-  if (!items.length && !logo) return null;
+  if (!shown.length && !logo) return null;
   const lg = logo ? `<img class="st-logo" src="${escAttr(logo)}" alt="" width="72" height="72">` : "";
-  if (!items.length) return lg;
-  if (variant === "proof") return `${lg}<ul class="pf pfn-${Math.min(4, items.length)}">${items.slice(0, 4).join("")}</ul>`;
-  return `${lg}<ul class="stt stn-${Math.min(6, Math.max(2, items.length))}">${items.join("")}</ul>`;
+  if (!shown.length) return lg;
+  if (variant === "proof") return `${lg}<ul class="pf pfn-${Math.min(4, shown.length)}">${shown.slice(0, 4).join("")}</ul>`;
+  return `${lg}<ul class="stt stn-${Math.min(6, Math.max(2, shown.length))}">${shown.join("")}</ul>`;
 }
 
 function faq(r: R, n: Node): string | null {
@@ -455,10 +519,13 @@ function insurance(r: R, n: Node): string | null {
   });
   // Ways to pay (valU, InstaPay, cards, cash…): text chips only, never third-party logos, and never the insurers.
   if (p.variant === "payments") {
-    const names = own.map((x) => x.name).filter(Boolean).slice(0, 8);
+    // Fix round (critique P0-4): the owner's own list, else the ways to pay ticked in «بيانات الثقة»; never the template's.
+    const fromProof = (Array.isArray(r.c.data.proof?.payments) ? r.c.data.proof!.payments! : []).filter((x): x is string => typeof x === "string" && !!x.trim()).map((x) => x.trim().slice(0, 30));
+    const names = (own.length ? own.map((x) => x.name) : fromProof).filter(Boolean).slice(0, 8);
     if (!names.length) return null;
     const lbl = txt(r.c, p.label).replace(/[:：]\s*$/, "") || (r.c.lang === "ar" ? "طرق الدفع" : "Ways to pay");
-    return `<div class="pay"><span class="lbl">${icon("wallet")}${escHtml(lbl)}</span><ul>${names.map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul></div>`;
+    const exs = own.length ? arr(p.items).filter((it) => txt(r.c, it?.name) || isImagePath(it?.logo)).map((it) => exItem(r, it)) : [];
+    return `<div class="pay"><span class="lbl">${icon("wallet")}${escHtml(lbl)}</span><ul>${names.map((x, i) => `<li${exs[i] ?? ""}>${escHtml(x)}</li>`).join("")}</ul></div>`;
   }
   // Spec 026 gaps: a design with no names of its own lists the clinic's insurers (or accreditations) from «بيانات الثقة».
   const items = own.length ? own : payersOf(r.c, p.source === "accreditations" ? "accreditations" : "insurers");
