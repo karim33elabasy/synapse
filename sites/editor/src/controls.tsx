@@ -3,7 +3,7 @@
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { CONSENTS, COLOR_TOKENS, ICON_NAMES, parseLink } from "../../src/index.ts";
-import type { Field2, I18n } from "../../src/index.ts";
+import type { Field2, I18n, Stock } from "../../src/index.ts";
 import { resolveTheme } from "../../src/theme.ts";
 import { addConsent, listConsents } from "./api.ts";
 import { fill, valueLabel } from "./i18n.ts";
@@ -164,7 +164,7 @@ export function ColorPick({ value, onChange, label, allowNone = true }: { value:
 }
 
 // ------------------------------------------------------------------------------------------------ pictures
-export function ImagePick({ value, onChange, focal, onFocal }: { value: string | undefined; onChange: On<string | undefined>; focal?: { x?: number; y?: number }; onFocal?: (x: number, y: number) => void }) {
+export function ImagePick({ value, onChange, focal, onFocal, onStock }: { value: string | undefined; onChange: On<string | undefined>; focal?: { x?: number; y?: number }; onFocal?: (x: number, y: number) => void; onStock?: (s: Stock) => void }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   return (
@@ -181,7 +181,7 @@ export function ImagePick({ value, onChange, focal, onFocal }: { value: string |
         </div>
       ) : <div className="ed-imgpick-empty"><Icon n="image" size={28} /></div>}
       <div className="ed-row wrap">
-        <button type="button" className="ed-btn sm primary" onClick={() => openMedia((m) => onChange(m.url))}><Icon n="upload" size={15} />{value ? t.replace : t.chooseImage}</button>
+        <button type="button" className="ed-btn sm primary" onClick={() => openMedia((m) => onChange(m.url), onStock ?? null)}><Icon n="upload" size={15} />{value ? t.replace : t.chooseImage}</button>
         {value ? <button type="button" className="ed-btn sm ghost" onClick={() => onChange(undefined)}>{t.remove}</button> : null}
       </div>
       {value && onFocal ? <p className="ed-hint small">{t.focalHint}</p> : null}

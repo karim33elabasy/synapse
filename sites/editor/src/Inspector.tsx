@@ -6,7 +6,7 @@
 import { lazy, Suspense, useMemo, useState } from "react";
 
 const CodePanel = lazy(() => import("./CodeEditor.tsx").then((m) => ({ default: m.CodePanel })));
-import { ANIMATIONS, BG_SIZES, CLASSES, FONT_SIZES, FONT_WEIGHTS, LAYOUTS, NODES, RADII, SHADOWS, SPACE, STYLE_KEYS } from "../../src/index.ts";
+import { isStock, ANIMATIONS, BG_SIZES, CLASSES, FONT_SIZES, FONT_WEIGHTS, LAYOUTS, NODES, RADII, SHADOWS, SPACE, STYLE_KEYS } from "../../src/index.ts";
 import type { Background, Bp, Node, StyleProps } from "../../src/index.ts";
 import {
   addNode, duplicateSelected, removeSelected, resetNodeBp, setNodeProps, setNodeStyle, setRowLayout, toggleHidden,
@@ -14,6 +14,7 @@ import {
 import { LayoutIcon } from "./Canvas.tsx";
 import { errorsByNode, runChecks } from "./checks.ts";
 import { ColorPick, FieldControl, ImagePick, Row, Seg, Slider, Stepper, Toggle } from "./controls.tsx";
+import { PhotoSlot } from "./PhotoSlot.tsx";
 import { fill, valueLabel } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { currentPage, edit, forestOf, getState, homePage, select, setState, useStore, useT } from "./state.ts";
@@ -108,10 +109,20 @@ function Content({ n }: { n: Node }) {
       ) : null}
       {n.type === "image" ? (
         <Row label={d.props.src.label?.[ui] ?? "src"} err={altMissing ? t.altMissing : null}>
+          {isStock(p.stock) && !p.src ? (
+            <PhotoSlot label="" src={null} stock={p.stock} fx={(p.fx as number) ?? 50} fy={(p.fy as number) ?? 50} ratio={p.stock.w && p.stock.h ? `${p.stock.w}/${p.stock.h}` : "4/3"}
+              onPick={(src, st) => {
+                const m = src ? getState().bundle?.media.find((x) => x.url === src) : undefined;
+                setNodeProps(n.id, src ? { src, w: m?.width, h: m?.height, stock: undefined } : { stock: st ?? undefined, src: undefined, w: st?.w, h: st?.h });
+              }}
+              onFocal={(x, y) => setNodeProps(n.id, { fx: x, fy: y }, "focal")} onClear={() => setNodeProps(n.id, { stock: undefined })} />
+          ) : (
           <ImagePick value={p.src as string | undefined} onChange={(v) => {
             const m = v ? getState().bundle?.media.find((x) => x.url === v) : undefined;
             setNodeProps(n.id, { src: v, w: m?.width, h: m?.height });
-          }} focal={{ x: p.fx as number, y: p.fy as number }} onFocal={(x, y) => setNodeProps(n.id, { fx: x, fy: y }, "focal")} />
+          }} onStock={(st) => setNodeProps(n.id, { stock: st, src: undefined, w: st.w, h: st.h })}
+            focal={{ x: p.fx as number, y: p.fy as number }} onFocal={(x, y) => setNodeProps(n.id, { fx: x, fy: y }, "focal")} />
+          )}
         </Row>
       ) : null}
       {Object.entries(d.props).filter(([key]) => !skip.has(key) && !(n.type === "image" && key === "src")).map(([key, f]) => (
@@ -245,6 +256,7 @@ function StyleTab({ n }: { n: Node }) {
         <span>{fill(t.editingFor, { bp: t[bp] })}</span>
         {bpOverrides ? <button type="button" className="ed-link xs" onClick={() => resetNodeBp(n.id, bp)}>{fill(t.resetBp, { bp: t[bp] })}</button> : null}
       </div>
+      <Composition n={n} eff={eff} set={set} />
       <details open className="ed-group-st">
         <summary>{t.spacing}</summary>
         <div className="ed-box-model">
@@ -312,6 +324,93 @@ function StyleTab({ n }: { n: Node }) {
         <Row label={lab("sh")} dot={dot("sh")} onReset={reset("sh")}><Seg label={lab("sh")} value={eff.sh} values={SHADOWS} onChange={set("sh")} /></Row>
       </details>
     </>
+  );
+}
+
+// Spec 026 gaps: the design language's composition keys for designers — picture frame, grade and grain, offset /
+// overlap, hairline, type role, section rhythm — as visual swatches (each sets the theme role, never a raw value).
+const IMG_TYPES = new Set(["image", "gallery", "before_after", "video"]);
+const TEXT_TYPES = new Set(["heading", "text", "eyebrow", "callout", "list", "quote"]);
+type Sw = { v: string; ar: string; en: string };
+function Swatches({ label, items, value, onPick, kind }: { label: string; items: Sw[]; value: string | undefined; onPick: (v: string | undefined) => void; kind: string }) {
+  const ui = useStore((s) => s.ui);
+  return (
+    <div className="ed-f">
+      <div className="ed-f-l"><span>{label}</span></div>
+      <div className={"ed-sws ed-sws-" + kind} role="radiogroup" aria-label={label}>
+        {items.map((x) => {
+          const on = (value ?? "none") === x.v;
+          return (
+            <button type="button" key={x.v} role="radio" aria-checked={on} className={on ? "on" : ""} onClick={() => onPick(x.v === "none" ? undefined : x.v)}>
+              <i className={`sw-${kind} sw-${kind}-${x.v}`} aria-hidden="true"><b /></i><span>{ui === "ar" ? x.ar : x.en}</span>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function Composition({ n, eff, set }: { n: Node; eff: StyleProps; set: (k: string) => (v: unknown) => void }) {
+  const ui = useStore((s) => s.ui);
+  const k = kindOf(n.type);
+  const cls = n.style?.cls ?? [];
+  const setCls = (drop: readonly string[], add: string | undefined) =>
+    setNodeStyle(n.id, "cls", [...cls.filter((c) => !drop.includes(c)), ...(add ? [add] : [])].slice(0, 4));
+  const img = IMG_TYPES.has(n.type);
+  const txt = TEXT_TYPES.has(n.type);
+  const L = (ar: string, en: string) => (ui === "ar" ? ar : en);
+  const BLEED = ["bleed-start", "bleed-end"] as const;
+  const OVER = ["overlap-corner", "overlap-end", "overlap-top"] as const;
+  const frame = BLEED.some((c) => cls.includes(c)) ? "bleed" : eff.mask === "arch" ? "arch" : eff.mask === "round" ? "soft" : eff.ar === "4:5" || eff.ar === "3:4" ? "tall" : "none";
+  const grade = eff.treat ?? "none";
+  const offset = OVER.find((c) => cls.includes(c)) ?? "none";
+  const role = cls.includes("uppercase") ? "label" : eff.ff === "head" ? "display" : eff.ff === "body" ? "editorial" : "none";
+  if (k === "root") return null;
+  return (
+    <details open className="ed-group-st ed-compose">
+      <summary>{L("التكوين", "Composition")}</summary>
+      {img ? (
+        <>
+          <Swatches kind="frame" label={L("إطار الصورة", "Picture frame")} value={frame} items={[
+            { v: "none", ar: "طبيعي", en: "Plain" }, { v: "arch", ar: "قوس", en: "Arch" }, { v: "soft", ar: "ناعم", en: "Soft" },
+            { v: "tall", ar: "طولي", en: "Tall" }, { v: "bleed", ar: "لحد الحافة", en: "Bleed" }]}
+            onPick={(v) => {
+              set("mask")(v === "arch" ? "arch" : v === "soft" ? "round" : undefined);
+              set("ar")(v === "tall" ? "4:5" : undefined);
+              setCls(BLEED, v === "bleed" ? (document.dir === "rtl" ? "bleed-start" : "bleed-end") : undefined);
+            }} />
+          <Swatches kind="grade" label={L("درجة الصورة", "Picture grade")} value={grade} items={[
+            { v: "none", ar: "زي ما هي", en: "As is" }, { v: "natural", ar: "طبيعي دافي", en: "Natural" }, { v: "mono", ar: "أبيض وأسود", en: "Mono" },
+            { v: "duotone", ar: "لونين", en: "Duotone" }, { v: "cinematic", ar: "سينمائي", en: "Cinematic" }]}
+            onPick={(v) => set("treat")(v)} />
+          <Toggle label={L("حبيبات فيلم خفيفة", "Fine film grain")} value={cls.includes("grain")} onChange={(v) => setCls(["grain"], v ? "grain" : undefined)} />
+        </>
+      ) : null}
+      {k !== "section" ? (
+        <Swatches kind="offset" label={L("الإزاحة والتداخل", "Offset & overlap")} value={offset} items={[
+          { v: "none", ar: "في مكانه", en: "In place" }, { v: "overlap-corner", ar: "على الركن", en: "Over corner" },
+          { v: "overlap-end", ar: "على الطرف", en: "Over edge" }, { v: "overlap-top", ar: "طالع لفوق", en: "Lifted" }]}
+          onPick={(v) => setCls(OVER, v)} />
+      ) : null}
+      <Swatches kind="rule" label={L("الخط الرفيع", "Hairline")} value={eff.rule} items={[
+        { v: "none", ar: "من غير", en: "None" }, { v: "top", ar: "فوق", en: "Top" }, { v: "bottom", ar: "تحت", en: "Bottom" }, { v: "both", ar: "الاتنين", en: "Both" }]}
+        onPick={(v) => set("rule")(v)} />
+      {txt ? (
+        <Swatches kind="type" label={L("دور الخط", "Type role")} value={role} items={[
+          { v: "none", ar: "زي التصميم", en: "As designed" }, { v: "display", ar: "عنوان كبير", en: "Display" },
+          { v: "editorial", ar: "تحريري", en: "Editorial" }, { v: "label", ar: "تسمية صغيرة", en: "Label" }]}
+          onPick={(v) => {
+            set("ff")(v === "display" ? "head" : v === "editorial" ? "body" : undefined);
+            setCls(["uppercase"], v === "label" ? "uppercase" : undefined);
+          }} />
+      ) : null}
+      {k === "section" ? (
+        <Swatches kind="pad" label={L("إيقاع السكشن", "Section rhythm")} value={eff.pad ?? "normal"} items={[
+          { v: "tight", ar: "مضغوط", en: "Tight" }, { v: "normal", ar: "عادي", en: "Normal" }, { v: "airy", ar: "واسع", en: "Airy" }, { v: "bleed", ar: "من غير هوامش", en: "Bleed" }]}
+          onPick={(v) => set("pad")(v === "normal" ? undefined : v)} />
+      ) : null}
+    </details>
   );
 }
 

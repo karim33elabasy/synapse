@@ -51,7 +51,7 @@ function TopBar() {
   const b = s.bundle!;
   const [pub, setPub] = useState<string | null>(null);
   useEffect(() => onHost((m) => setPub(m.type === "published" ? t.published : `${t.publishFailed} (${m.code})`)), [t]);
-  const tabs: [Tab, string, string][] = [["build", t.tabBuild, "blocks"], ["pages", t.tabPages, "pages"], ["theme", t.tabTheme, "palette"], ["settings", t.tabSettings, "gear"]];
+  const tabs: [Tab, string, string][] = [["build", t.tabBuild, "blocks"], ["pages", t.tabPages, "pages"], ["theme", t.tabTheme, "palette"], ["clinic", s.ui === "ar" ? "الدكاترة والثقة" : "Doctors & trust", "doctor"], ["settings", t.tabSettings, "gear"]];
   const device = (d: Bp) => setState({ device: d, width: null });
   const close = async () => {
     await flush();

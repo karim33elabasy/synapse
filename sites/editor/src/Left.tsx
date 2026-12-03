@@ -38,6 +38,7 @@ export function LeftPanel() {
 const ThemePanel = lazy(() => import("./ThemePanel.tsx"));
 const PagesPanel = lazy(() => import("./PagesPanel.tsx"));
 const SettingsPanel = lazy(() => import("./SettingsPanel.tsx"));
+const ClinicPanel = lazy(() => import("./ClinicPanel.tsx"));
 
 /** The Pages / Theme / Settings tabs use the same column (the canvas stays visible and restyles live). */
 function SidePanel() {
@@ -46,7 +47,7 @@ function SidePanel() {
   return (
     <aside className="ed-left light wide" aria-label={tab}>
       <Suspense fallback={<p className="ed-pad ed-hint">{t.loading}</p>}>
-        {tab === "theme" ? <ThemePanel /> : tab === "pages" ? <PagesPanel /> : <SettingsPanel />}
+        {tab === "theme" ? <ThemePanel /> : tab === "pages" ? <PagesPanel /> : tab === "clinic" ? <ClinicPanel /> : <SettingsPanel />}
       </Suspense>
     </aside>
   );

@@ -5,7 +5,7 @@
 
 import { useSyncExternalStore } from "react";
 import { BP_DEVICE, isV2, upgradePages } from "../../src/index.ts";
-import type { Bp, Node, PageDraftV2, SchemaError } from "../../src/index.ts";
+import type { Bp, Node, PageDraftV2, SchemaError, Stock } from "../../src/index.ts";
 import type { AiQuota, BlockRow, Bundle, LibraryRow, MediaRow, PageRow, StorageUsage } from "./api.ts";
 import type { UiLang } from "./i18n.ts";
 import { STRINGS } from "./i18n.ts";
@@ -13,11 +13,11 @@ import type { Forest } from "./tree.ts";
 import { find, forestIds, reMint } from "./tree.ts";
 
 export type SaveState = "saved" | "saving" | "failed" | "invalid" | "dirty" | "offline";
-export type Tab = "build" | "pages" | "theme" | "settings";
+export type Tab = "build" | "pages" | "theme" | "clinic" | "settings";
 export type LeftView = "palette" | "library" | "blocks" | "layers";
 export type Dialog = null | "media" | "ai" | "preview" | "templates" | "block" | "shortcuts" | "history" | "help";
 
-export interface Toast { text: string; kind: "info" | "ok" | "warn"; at: number }
+export interface Toast { text: string; kind: "info" | "ok" | "warn"; at: number; action?: { label: string; run: () => void } }
 
 export interface State {
   bundle: Bundle | null;
@@ -44,6 +44,8 @@ export interface State {
   dialog: Dialog;
   /** What the media dialog picks for (a callback receives the chosen picture). */
   mediaPick: ((m: MediaRow) => void) | null;
+  /** Spec 026 gaps: where a starter photo from «صور جاهزة» goes (null: the slot takes only the clinic's pictures). */
+  stockPick: ((s: Stock) => void) | null;
   aiTarget: { index: number } | null;
   /** Which form the AI dialog opens with (Phase C: one section or a whole page). */
   aiMode?: "section" | "page";
@@ -68,7 +70,7 @@ export interface State {
 let state: State = {
   bundle: null, pageId: null, working: {}, saved: {}, lang: "ar", ui: "ar", tab: "build", left: "palette", palette: "build",
   device: "desktop", width: null, selected: [], editing: null, save: "saved", savedAt: null, errors: {}, conflict: false,
-  dialog: null, mediaPick: null, aiTarget: null, toast: null, ended: false, notice: null, quota: null, storage: null, library: null,
+  dialog: null, mediaPick: null, stockPick: null, aiTarget: null, toast: null, ended: false, notice: null, quota: null, storage: null, library: null,
   blocks: null, themeSave: "saved", uploading: {}, consents: null, history: { past: 0, future: 0 },
   ask: null,
 };
@@ -244,10 +246,11 @@ export const selectedNode = (s = state): Node | null => (s.selected.length ? fin
 
 // ------------------------------------------------------------------------------------------------ toast
 let toastTimer: ReturnType<typeof setTimeout> | null = null;
-export function toast(text: string, kind: Toast["kind"] = "info"): void {
-  setState({ toast: { text, kind, at: Date.now() } });
+export function toast(text: string, kind: Toast["kind"] = "info", action?: Toast["action"]): void {
+  setState({ toast: { text, kind, at: Date.now(), action } });
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => setState({ toast: null }), kind === "warn" ? 5200 : 2600);
+  // A toast with an action (undo) stays long enough to reach it.
+  toastTimer = setTimeout(() => setState({ toast: null }), action ? 9000 : kind === "warn" ? 5200 : 2600);
 }
 
 // ------------------------------------------------------------------------------------------------ clipboard
@@ -286,6 +289,6 @@ export function patchMedia(file: string, patch: Partial<MediaRow>): void {
   setState((s) => (s.bundle ? { bundle: { ...s.bundle, media: s.bundle.media.map((x) => (x.file === file ? { ...x, ...patch } : x)) } } : {}));
 }
 
-export function openMedia(pick: ((m: MediaRow) => void) | null): void {
-  setState({ dialog: "media", mediaPick: pick });
+export function openMedia(pick: ((m: MediaRow) => void) | null, stock: ((s: Stock) => void) | null = null): void {
+  setState({ dialog: "media", mediaPick: pick, stockPick: stock });
 }

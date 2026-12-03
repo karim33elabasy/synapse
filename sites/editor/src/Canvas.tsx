@@ -51,7 +51,7 @@ export function Canvas() {
     engine.onMenu = (x, y, id) => setMenu({ x, y, id });
     engine.onDouble = (id) => {
       const n = find(forestOf(), id)?.node;
-      if (n?.type === "image") openMedia((m) => import("./actions.ts").then((a) => a.setNodeProps(id, { src: m.url, w: m.width, h: m.height })));
+      if (n?.type === "image") openMedia((m) => import("./actions.ts").then((a) => a.setNodeProps(id, { src: m.url, w: m.width, h: m.height, stock: undefined })), (st) => import("./actions.ts").then((a) => a.setNodeProps(id, { stock: st, src: undefined, w: st.w, h: st.h })));
     };
     return () => engine.unmount();
   }, []);
@@ -206,7 +206,7 @@ function Toolbar({ node, rect, stage }: { node: Node; rect: DOMRect; stage: DOMR
       {INLINE_TYPES.has(node.type) ? <button type="button" title={t.editText} aria-label={t.editText} onClick={() => engine.startEdit(node.id)}><Icon n="text" /></button> : null}
       {node.type === "image" ? (
         <button type="button" title={t.changeImage} aria-label={t.changeImage}
-          onClick={() => openMedia((m) => import("./actions.ts").then((a) => a.setNodeProps(node.id, { src: m.url, w: m.width, h: m.height })))}><Icon n="image" /></button>
+          onClick={() => openMedia((m) => import("./actions.ts").then((a) => a.setNodeProps(node.id, { src: m.url, w: m.width, h: m.height, stock: undefined })), (st) => import("./actions.ts").then((a) => a.setNodeProps(node.id, { stock: st, src: undefined, w: st.w, h: st.h })))}><Icon n="image" /></button>
       ) : null}
       {kind === "section" ? (
         <button type="button" className="ed-tb-txt" title={t.uploadBg}

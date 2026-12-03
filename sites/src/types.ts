@@ -1,3 +1,4 @@
+import type { Stock } from "./stock.ts";
 // Shared types of the sites module (spec 024, contracts/section-schema.md).
 // Pure data: no DOM, no Node or Worker APIs.
 
@@ -102,7 +103,7 @@ export interface Doctor {
   // Spec 026 gaps: the doctor's website profile (`site_doctor_profiles`), all optional.
   /** Portrait from the picture library (`/media/<file>`), else a hotlinked starter photo (`stock`, src/stock.ts). */
   photo?: string | null;
-  stock?: Record<string, unknown> | null;
+  stock?: Stock | null;
   /** Focal point of the portrait, 0–100. */
   fx?: number;
   fy?: number;
@@ -128,7 +129,7 @@ export interface Proof {
   accreditations?: { name: I18n; logo?: string | null }[];
   insurers?: { name: string; logo?: string | null }[];
   /** Branch id → its photo (a library picture or a starter photo) and focal point. */
-  branch_photos?: Record<string, { src?: string | null; stock?: Record<string, unknown> | null; fx?: number; fy?: number }>;
+  branch_photos?: Record<string, { src?: string | null; stock?: Stock | null; fx?: number; fy?: number }>;
 }
 
 export interface Service {

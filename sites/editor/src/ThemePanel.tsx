@@ -12,6 +12,7 @@ import { WEB_FONTS } from "../../src/catalog.ts";
 import { valueLabel } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { setTheme } from "./save.ts";
+import { applyTheme, BrandColor, THEME_NOTES, ThemePicker } from "./ThemePicker.tsx";
 import { openMedia, useStore, useT } from "./state.ts";
 
 type Colors = Record<string, string>;
@@ -38,6 +39,7 @@ export default function ThemePanel() {
   const dark = contrast(colors.bg, "#000000") < contrast(colors.bg, "#ffffff");
   const swatches = theme.swatches ?? [];
   const faces = useMemo(() => fontFaces(Object.keys(WEB_FONTS)), []);
+  const [picker, setPicker] = useState(false);
   return (
     <div className="ed-panel">
       <style>{faces}</style>
@@ -47,22 +49,28 @@ export default function ThemePanel() {
       <fieldset disabled={locked} className="ed-fs">
         {/* Spec 026: the design-language theme (restyles every page, content untouched), then the numerals. */}
         <h3>{ui === "ar" ? "الثيم" : "Theme"}</h3>
+        <button type="button" className="ed-btn block primary ed-tp-open" onClick={() => setPicker(true)}>
+          <Icon n="eye" size={15} />{ui === "ar" ? "شوف صفحتك في الخمس ثيمات" : "See your page in all five themes"}</button>
+        {picker ? <ThemePicker onClose={() => setPicker(false)} /> : null}
         <div className="ed-themes" role="radiogroup" aria-label={ui === "ar" ? "الثيم" : "Theme"}>
           {THEME_KEYS.map((k) => {
             const d = THEMES[k];
             const r = rolesOf(d, theme.colors?.primary ?? b.data.clinic.brand?.primary ?? null, null);
             const on = themeKeyOf(theme as { pack?: unknown; style?: unknown }) === k;
             return (
-              <button type="button" role="radio" aria-checked={on} key={k} className={on ? "on" : ""} data-theme={k} onClick={() => set({ pack: k })}>
+              <button type="button" role="radio" aria-checked={on} key={k} className={on ? "on" : ""} data-theme={k} onClick={() => !locked && applyTheme(k, ui)}>
                 <span className="sw" style={{ background: r.bg, color: r.ink, borderColor: r.line }}>
                   <b style={{ color: r.ink }}>Aa أ</b><i style={{ background: r["btn-bg"] }} /><i style={{ background: r.brand }} />
                 </span>
                 <strong>{d.name[ui] ?? d.name.ar}</strong>
                 <small>{d.tagline[ui] ?? d.tagline.ar}</small>
+                {THEME_NOTES[k] ? <small className="ed-tp-best-s">{(ui === "ar" ? "مناسب لـ: " : "Best for: ") + THEME_NOTES[k].best[ui]}</small> : null}
               </button>
             );
           })}
         </div>
+        <h3>{ui === "ar" ? "لون البراند في الثيم" : "Brand colour in the theme"}</h3>
+        <BrandColor value={colors.primary} onChange={(v) => setColor("primary", v)} onReset={theme.colors?.primary ? () => setColor("primary", undefined) : undefined} />
         <h3>{ui === "ar" ? "الأرقام" : "Numerals"}</h3>
         <div className="ed-seg ed-nums">
           {(["latn", "arab"] as const).map((k) => (

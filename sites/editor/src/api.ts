@@ -1,6 +1,6 @@
 // Calls to the Worker's editor routes (same origin; the session cookie is HttpOnly; `x-csrf` from the page's meta).
 
-import type { I18n, Language, Node, PageDraft, PageDraftV2, SchemaError, Section, SiteData, Theme } from "../../src/index.ts";
+import type { I18n, Language, Node, PageDraft, PageDraftV2, SchemaError, Section, SiteData, Stock, Proof, Theme } from "../../src/index.ts";
 
 export interface PageRow {
   id: string;
@@ -165,3 +165,19 @@ export const aiPageV2 = (b: { kind: "page" | "landing" | "home"; prompt: string;
   api<{ ok: true; title: I18n; draft: PageDraftV2; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "draft_page", v2: true, ...b });
 export const aiRestyle = (b: { mode: "style" | "mobile"; prompt: string; section: Node }) =>
   api<{ ok: true; section: Node; notes: AiNote[]; quota: AiQuota }>("POST", "/_admin/ai", { action: "restyle_section", ...b });
+
+// Spec 026 gaps: the doctors' website profiles, the clinic's proof data and the photo search (Unsplash via the Worker).
+export interface DoctorProfile {
+  photo?: string | null; stock?: Stock | null; fx?: number; fy?: number; title?: I18n; creds?: I18n[]; langs?: string[]; bio?: I18n;
+  featured?: boolean; sort?: number; since?: number | null;
+}
+export interface ProfileRow { id: string; name: I18n; title_app?: I18n | null; shown_online?: boolean; profile: DoctorProfile | null }
+export const listProfiles = () => api<{ doctors: ProfileRow[] }>("GET", "/_admin/profiles");
+export const saveProfile = (doctor: string, profile: DoctorProfile) => api<{ profile: DoctorProfile }>("PUT", `/_admin/profiles/${doctor}`, { profile });
+export const getProof = () => api<{ proof: Proof; branches: { id: string; name: I18n }[] }>("GET", "/_admin/proof");
+export const saveProof = (proof: Proof) => api<{ proof: Proof }>("PUT", "/_admin/proof", { proof });
+export interface PhotoHit extends Stock { thumb: string; color: string | null; alt: string }
+export const searchPhotos = (q: string, o: { orientation?: string; page?: number; people?: boolean } = {}) =>
+  api<{ ok: true; results: PhotoHit[]; hidden: number; total_pages: number; en: string }>("GET",
+    `/_admin/photos/search?q=${encodeURIComponent(q)}${o.orientation ? `&orientation=${o.orientation}` : ""}&page=${o.page ?? 1}${o.people ? "&people=1" : ""}`);
+export const usePhoto = (id: string) => api<{ ok: boolean }>("POST", "/_admin/photos/use", { id });

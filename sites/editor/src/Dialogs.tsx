@@ -189,5 +189,10 @@ export function Conflict() {
 
 export function ToastLine() {
   const toast = useStore((s) => s.toast);
-  return <div className={"ed-toast" + (toast ? " on " + toast.kind : "")} role="status" aria-live="polite">{toast?.text}</div>;
+  return (
+    <div className={"ed-toast" + (toast ? " on " + toast.kind : "")} role="status" aria-live="polite">
+      {toast?.text}
+      {toast?.action ? <button type="button" className="ed-toast-act" onClick={() => { const a = toast.action!; setState({ toast: null }); a.run(); }}>{toast.action.label}</button> : null}
+    </div>
+  );
 }

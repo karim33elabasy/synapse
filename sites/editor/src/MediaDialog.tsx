@@ -17,6 +17,7 @@ import type { Crop } from "./media.ts";
 import { dropHasNoFiles, IMAGE_TYPES, pickFiles } from "./pick.ts";
 import { flush } from "./save.ts";
 import { StorageMeter } from "./SettingsPanel.tsx";
+import { StockSearch } from "./StockSearch.tsx";
 import { editDraft, getState, patchMedia, setState, toast, useStore, useT } from "./state.ts";
 import { clamp, fmtBytes } from "./util.ts";
 import { draftUses, NO_FOLDER, usesOf, viewOf } from "./medialib.ts";
@@ -45,6 +46,9 @@ export default function MediaDialog() {
   const theme = useStore((s) => s.bundle?.site.theme);
   const working = useStore((s) => s.working);
   const pick = useStore((s) => s.mediaPick);
+  const stockPick = useStore((s) => s.stockPick);
+  // Spec 026 gaps: «صور جاهزة» (starter photos from Unsplash) next to the clinic's library, when the slot takes one.
+  const [source, setSource] = useState<"lib" | "stock">("lib");
   const lang = useStore((s) => s.lang);
   const [q, setQ] = useState("");
   const [sel, setSel] = useState<string | null>(null);
@@ -73,7 +77,7 @@ export default function MediaDialog() {
   const used = (m: MediaRow) => usesOf(m, working, theme).length > 0;
   const list = useMemo(() => viewOf(media, { q, folder, filter, sort, used }), [media, q, folder, filter, sort, working, theme]);
 
-  const close = () => setState({ dialog: null, mediaPick: null });
+  const close = () => setState({ dialog: null, mediaPick: null, stockPick: null });
   const upload = async (files: File[]) => {
     const imgs = files.filter((f) => /^image\/(jpeg|png|webp)$/.test(f.type)).slice(0, 12);
     if (!imgs.length) return toast(t.imageHint, "warn");
@@ -157,7 +161,7 @@ export default function MediaDialog() {
   if (cropping) return <CropDialog m={cropping} onDone={(m) => { setCropping(null); if (m) setSel(m.file); }} />;
   return (
     <div className="ed-dialog" role="dialog" aria-modal="true" aria-label={t.media} onKeyDown={(e) => e.key === "Escape" && close()}>
-      <div className={"ed-dialog-card media" + (over ? " drop" : "")}
+      <div className={"ed-dialog-card media" + (over ? " drop" : "") + (source === "stock" && stockPick ? " src-stock" : "")}
         onDragOver={(e) => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => {
@@ -169,6 +173,12 @@ export default function MediaDialog() {
         }}>
         <div className="ed-dialog-head">
           <h2><Icon n="image" />{replacing ? t.replaceEverywhere : t.media}</h2>
+          {stockPick && !replacing ? (
+            <div className="ed-seg ed-media-src" role="tablist">
+              <button type="button" role="tab" aria-selected={source === "lib"} className={source === "lib" ? "on" : ""} onClick={() => setSource("lib")}>{ui === "ar" ? "صور العيادة" : "Clinic photos"}</button>
+              <button type="button" role="tab" aria-selected={source === "stock"} className={source === "stock" ? "on" : ""} onClick={() => setSource("stock")}>{ui === "ar" ? "صور جاهزة" : "Stock photos"}</button>
+            </div>
+          ) : null}
           <label className="ed-search light"><Icon n="search" size={16} /><input type="search" value={q} placeholder={t.mediaSearch} aria-label={t.mediaSearch} onChange={(e) => setQ(e.target.value)} /></label>
           <label className="ed-mini-sel"><Icon n="sort" size={15} /><select aria-label={tc.sort} value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
             {(["new", "old", "big", "small"] as const).map((k) => <option key={k} value={k}>{tc[`sort_${k}`]}</option>)}
@@ -181,6 +191,7 @@ export default function MediaDialog() {
           <button type="button" className="ed-iconbtn" aria-label={t.close} onClick={close}><Icon n="close" /></button>
         </div>
         {replacing ? <p className="ed-note"><Icon n="info" size={14} />{tc.replaceHint}</p> : null}
+        {source === "stock" && stockPick ? <StockSearch onPick={(st) => { stockPick(st); close(); }} /> : (
         <div className="ed-media-body three">
           <Folders names={allFolders} counts={folders} media={media} cur={folder} onPick={setFolder} onAction={folderAction} />
           <div className="ed-media-main">
@@ -242,6 +253,7 @@ export default function MediaDialog() {
             <StorageMeter />
           </aside>
         </div>
+        )}
       </div>
     </div>
   );
