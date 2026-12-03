@@ -16,7 +16,7 @@ export const firstVisit: Design = {
   vertical: null,
   section: sec({ anchor: "first-visit", menu: T("أول زيارة", "First visit") }, d({ pad: "normal" }), [
     row("5-7", [
-      col([vphoto(pic("E0xu1n9yiPk", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "rings" }), {
+      col([vphoto(pic("E0xu1n9yiPk", { ar: "4:3", mask: "round", phoneAr: "3:2", plate: "rings" }), {
         pediatrics: "kinSYGfBSzc", dental: "QA9fRIi6sFw", physio: "uLWW09LLG04", derma: "hCNMZ0F9XtE",
       })]),
       col([

@@ -27,7 +27,7 @@ export const hero: Design = {
         proof(["doctors", "services", "branches"]),
       ], d({ valign: "end", gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
       col([
-        vphoto(photo("E0xu1n9yiPk", { ar: "4:5", mask: "arch", phoneAr: "3:2", cls: ["hero-scale"] }), { dental: "4lxmfcXKWc4", derma: "tsf9tVO8-Nw" }),
+        vphoto(photo("E0xu1n9yiPk", { ar: "4:5", mask: "arch", phoneAr: "3:2", cls: ["hero-scale"] }), { dental: "QA9fRIi6sFw", derma: "tsf9tVO8-Nw" }),
         el("callout", { label: T("أقرب ميعاد متاح", "Next free slot"), value: T("احجز في دقيقة", "Book in a minute"), sub: T("{branch}", "{branch}"), dot: true }, cls(["overlap-corner"])),
       ]),
     ], d({ gap: 11, valign: "end" }, undefined, { reverse: true, gap: 7 })),
