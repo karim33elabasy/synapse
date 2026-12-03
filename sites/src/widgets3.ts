@@ -464,9 +464,10 @@ function stats(r: R, n: Node): string | null {
     }
     const tv = txt(c, it?.text);
     // A count of one reads as thin («1 الأطباء»): counted stats show from two up (bold NEEDS § 4).
-    const many = (x: number) => (x > 1 ? x : 0);
-    const v = kind === "doctors" ? many(d.doctors.length) : kind === "services" ? many(d.services.length) : kind === "branches" ? many(d.branches.length)
-      : kind === "specialties" ? many(specs) : int(it?.value, 0);
+    // Fix round: a count is proof only when it is big enough to say something (3 services or 2 specialties do not).
+    const many = (x: number, min: number) => (x >= min ? x : 0);
+    const v = kind === "doctors" ? many(d.doctors.length, 3) : kind === "services" ? many(d.services.length, 8) : kind === "branches" ? many(d.branches.length, 2)
+      : kind === "specialties" ? many(specs, 4) : int(it?.value, 0);
     if (!v && !tv) return [];
     const label = txt(c, it?.label) ||
       (kind === "doctors" ? c.ui.doctorsLabel : kind === "services" ? c.ui.servicesLabel : kind === "branches" ? c.ui.branchesLabel : kind === "specialties" ? (c.lang === "ar" ? "تخصصات" : "Specialties") : "");

@@ -39,6 +39,7 @@ const PRICE = /\d[\d,٬.]*\s*(ج\.?\s?م|جنيه|EGP|LE\b)|(EGP|ج\.م)\s*\d/;
 const textOf = (v: unknown): string => (v && typeof v === "object" ? Object.values(v as Record<string, unknown>).filter((x) => typeof x === "string").join(" ") : "");
 const LIVE = /أقرب ميعاد|أقرب موعد|next free|next available/i;
 
+const LIMITED = /لفترة محدودة|لمدة محدودة|العرض ينتهي|limited[- ]time|limited offer/i;
 const PAYS = /valU|InstaPay|إنستاباي|انستاباي|تقسيط|instalment|installment/i;
 export function markExamples(n: unknown): void {
   if (!n || typeof n !== "object") return;
@@ -67,6 +68,8 @@ export function markExamples(n: unknown): void {
         for (const it of v) if (it && typeof it === "object" && !Array.isArray(it) && PAYS.test(JSON.stringify(it))) (it as Record<string, unknown>).example = true;
       }
     }
+    // «لفترة محدودة» / "limited offer" is true only while the owner runs an offer with an end date.
+    if ((x.type === "eyebrow" || x.type === "text" || x.type === "badge") && p.requires === undefined && LIMITED.test(textOf(p.text) + " " + textOf(p.tag) + " " + textOf(p.label))) p.requires = "offer";
     if (x.type === "counter" || x.type === "countdown") p.example = true;
     if (x.type === "callout" && p.live !== "next" && !LIVE.test(textOf(p.label)) && (p.stars === true || /\d/.test(textOf(p.value)))) p.example = true;
     if (x.type === "text") {
@@ -75,6 +78,8 @@ export function markExamples(n: unknown): void {
       else if (PRICE.test(t) || SAYS_EXAMPLE.test(t)) p.example = true;
       else if (PAYS.test(t) && p.requires === undefined) p.requires = "instalments";
     }
+    // A section heading that promises instalments (never the page's H1: a page keeps its one H1; the library rewrites it).
+    if (x.type === "heading" && p.level !== "h1" && p.requires === undefined && PAYS.test(textOf(p.text))) p.requires = "instalments";
   }
   for (const c of [...(x.children ?? []), ...(x.sections ?? []), x.header, x.footer]) markExamples(c);
 }

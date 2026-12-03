@@ -73,6 +73,10 @@ for (const [label, data] of [["thin derma", DATA_THIN_DERMA], ["full dental", DA
         for (const m of [/data-ex=/, /data-req=/, /data-hint=/, /class="[^"]*\bis-(?:ex|hint|req)\b/, /class="ed-note"/]) if (m.test(body)) problems.push(`${k.key}/${pg.slug}: ${m}`);
         for (const s of ex) if (text.includes(s) && !s.includes("السعر يبدأ من")) problems.push(`${k.key}/${pg.slug}: example «${s.slice(0, 40)}»`);
         for (const s of hint) if (text.includes(s)) problems.push(`${k.key}/${pg.slug}: hint «${s.slice(0, 40)}»`);
+        // Claims the clinic's data has not backed: «limited offer», instalments / valU / InstaPay (no proof in fixtures).
+        // (An H1 is never hidden by core; the library rewrites claim H1s, CORE-NOTES § 6.)
+        const noH1 = textOf(body.slice(body.indexOf("<main"), body.indexOf("</main>")).replace(/<h1[\s\S]*?<\/h1>/g, ""));
+        for (const m of [/لفترة محدودة/, /valU/, /InstaPay/, /تقسيط/]) if (m.test(noH1)) problems.push(`${k.key}/${pg.slug}: claim ${m}`);
         // No empty frames: a section always says more than a heading.
         for (const sec of body.match(/<section\b[\s\S]*?<\/section>/g) ?? []) {
           if (/<(img|svg|iframe|form|video|ul|ol|dl|table|figure|details|a)\b/.test(sec.replace(/^<section[^>]*>/, ""))) continue;
