@@ -17,7 +17,7 @@ import { trustReviews } from "./trust_reviews.ts";
 import { trustResults } from "./trust_results.ts";
 import { trustLedger } from "./trust_ledger.ts";
 import { faqSplit } from "./faq_split.ts";
-import { contactVisit } from "./contact_visit.ts";
+import { contactBranches, contactVisit } from "./contact_visit.ts";
 import { contentSteps } from "./content_steps.ts";
 import { contentQuote } from "./content_quote.ts";
 import { offerSkin } from "./offer_skin.ts";
@@ -29,6 +29,6 @@ export { LANDINGS } from "./landings.ts";
 
 export const DESIGNS: Design[] = [
   hero, heroStatement, heroDoctor, heroOffer, heroLead, services, servicesIndex, doctors, doctorsLetter, offerCard, offerSkin,
-  trustReviews, trustResults, trustLedger, faqSplit, contactVisit, contentSteps, contentQuote, ctaBand, headerBar, footerPaper,
+  trustReviews, trustResults, trustLedger, faqSplit, contactVisit, contactBranches, contentSteps, contentQuote, ctaBand, headerBar, footerPaper,
 ];
 for (const x of DESIGNS) tablet(x.section);

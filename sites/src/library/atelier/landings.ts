@@ -11,7 +11,7 @@ import { offerCard } from "./offer_card.ts";
 import { doctorsLetter } from "./doctors_letter.ts";
 import { trustReviews } from "./trust_reviews.ts";
 import { faqSplit } from "./faq_split.ts";
-import { contactVisit } from "./contact_visit.ts";
+import { contactBranches } from "./contact_visit.ts";
 import { servicesIndex } from "./services_index.ts";
 import { contentSteps } from "./content_steps.ts";
 import { doctors } from "./doctors.ts";
@@ -35,7 +35,7 @@ export const LANDINGS = [
     description: ["إعلان فيسبوك/إنستجرام: العرض والسعر (لما تأكده) فوق، واتساب أولاً، قبل وبعد، الدكتور، الأسئلة والفروع.",
       "Meta ad: the offer and its price (once confirmed) above the fold, WhatsApp first, before / after, the doctor, FAQ and branches."],
     title: ["عرض التبييض", "Whitening offer"], seo: ["تنظيف وتبييض في زيارة واحدة — احجز على واتساب.", "Scaling and whitening in one visit — book on WhatsApp."],
-    sections: [heroOffer, trustResults, doctorsLetter, trustReviews, faqSplit, contactVisit,
+    sections: [heroOffer, trustResults, doctorsLetter, trustReviews, faqSplit, contactBranches,
       lastCall("ابتسامة أفتح تبدأ بكشف — {accent:احجز} مكانك.", "A brighter smile starts with a check-up — {accent:book} your place.",
         ["الاستقبال بيأكد الميعاد معاك قبل ما تيجي.", "Reception confirms your visit before you come."])],
     page: sells("تبييض|whiten", "dental"),
@@ -46,7 +46,7 @@ export const LANDINGS = [
     description: ["إعلان بحث جوجل: فورم طلب سعر فوق، قائمة الأسعار، الخطوات، الأطباء، ليه تطمن، الأسئلة والفروع.",
       "Google search ad: a price request form above the fold, the price list, the steps, the doctors, trust, FAQ and branches."],
     title: ["أسعار جلسات البشرة", "Skin treatment prices"], seo: ["اعرف سعر جلستك قبل ما تيجي — سيب رقمك ونكلمك.", "Know your price before you come — leave your number and we call."],
-    sections: [heroLead, offerSkin, servicesIndex, contentSteps, doctors, trustLedger, faqSplit, contactVisit,
+    sections: [heroLead, offerSkin, servicesIndex, contentSteps, doctors, trustLedger, faqSplit, contactBranches,
       lastCall("اعرف سعر جلستك {accent:قبل} ما تبدأ.", "Know your session's price {accent:before} you start.",
         ["سيب رقمك وهنكلمك في مواعيد العيادة.", "Leave your number and we call you during clinic hours."], false)],
     page: sells("بشر|تقشير|تنظيف|ميزو|فيشيال|skin|peel|facial|meso", "derma"),

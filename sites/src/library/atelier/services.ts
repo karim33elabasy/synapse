@@ -21,6 +21,8 @@ export const services: Design = {
         vphoto(photo("uaD-0u_DwQw", { ar: "3:2", mask: "round" }), { dental: "EyOml1yugrM", derma: "hCNMZ0F9XtE" }),
       ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
       col([el("services", { variant: "list_ruled", limit: 6, installments: T("تقسيط", "Instalments") })]),
-    ], d({ gap: 11 }, undefined, { gap: 7 })),
+      // Fix round 4 (CRITIQUE4 P1-17): below 1024 the intro sits above the ledger (one column), so the service names
+      // keep their line at 768.
+    ], d({ gap: 11 }, { stack: true, gap: 7 }, { gap: 7 })),
   ]),
 };
