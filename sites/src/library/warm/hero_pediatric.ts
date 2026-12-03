@@ -16,7 +16,7 @@ export const heroPediatric: Design = {
   section: sec({ anchor: "kids" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
     row("5-7", [
       col([
-        pic("iKCuym5Kt5o", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" }),
+        pic("ibZ2QiKkEsg", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" }),
         el("callout", { label: T("أول زيارة", "First visit"), value: T("بنسيب له وقت يتعرف علينا", "We give them time to get to know us"), dot: true }, cls(["overlap-corner"])),
       ]),
       col([

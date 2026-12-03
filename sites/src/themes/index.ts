@@ -77,7 +77,9 @@ export function rolesOf(def: ThemeDef, brandIn: string | null, accentIn: string 
     accent, "accent-ink": onAccent, "accent-text": onAll(accent),
     wa: "#1fa855", "wa-ic": dark ? "#3ccf7a" : "#1f9d55", "wa-text": clampContrast("#1f9d55", surface, 4.5),
     ok: dark ? "#5ccf8f" : "#13804b", "ok-soft": dark ? "#5ccf8f26" : "#13804b24", err: dark ? "#ff8a80" : "#b42318",
-    "price-old": muted, star: def.key === "atelier" ? def.brand.accent : dark ? brand : "#e8a317",
+    "price-old": muted,
+    // Fix round 3 (CRITIQUE3 P2-18): the star holds 3:1 on the page and on cards (the gold darkens just enough).
+    star: dark ? brand : clampContrast(clampContrast(def.key === "atelier" ? def.brand.accent : "#e8a317", bg, 3.1), surface, 3.1),
     focus: dark ? brand : brandText,
     "btn-bg": btnBg, "btn-ink": btnInk, "btn-bg-h": btnHover,
     "btn-bg-dark": dark ? btnBg : bandInk, "btn-ink-dark": dark ? btnInk : band,

@@ -3,7 +3,7 @@
 // rhythm that never repeats a composition, and one centred section at most (the closing statement).
 import { factH1 } from "../sell.ts";
 import type { Item } from "../dsl.ts";
-import { col, d, eyebrow, h, lead, needs, row, sec } from "../dsl.ts";
+import { col, d, el, eyebrow, h, lead, needs, p, row, sec, T } from "../dsl.ts";
 import { sitePage } from "./kit.ts";
 import { services } from "./services.ts";
 import { servicesLedger } from "./services_ledger.ts";
@@ -18,6 +18,19 @@ import { contactNight } from "./contact_night.ts";
 import { contentLight } from "./content_light.ts";
 import { ctaStatement } from "./cta_statement.ts";
 
+/** Fix round 3 (CRITIQUE3 T5): Noir takes appointments — the core booking card in Noir's skin (dark sunken band, thin /
+ * bold heading). Its anchor gives the phone bar and the menu their «احجز» button. */
+export const noirBooking: Item = sec({ anchor: "book", menu: T("احجز", "Book"), surface: "sunken" }, d({ pad: "normal" }), [
+  row("5-7", [
+    col([
+      eyebrow("الحجز", "Booking"),
+      h("h2", "احجز | **{accent:استشارتك}.**", "Book | **your {accent:consultation}.**"),
+      p("اختار العلاج واليوم. الاستقبال بيأكد معاك الميعاد بمكالمة أو على واتساب.", "Pick the treatment and a day. Reception confirms by a call or on WhatsApp.", d({ color: "muted" })),
+    ], d({ gap: 5 }, undefined, { gap: 4 })),
+    col([el("booking", {})]),
+  ], d({ gap: 11 }, undefined, { gap: 7 })),
+]);
+
 /** The head of an inner page: caps label, the page's thin / bold H1 with one champagne word, one lead line. */
 const pageHead = (anchor: string, eb: [string, string], title: [string, string], intro: [string, string]): Item =>
   sec({ anchor }, d({ pad: "normal", rule: "bottom" }, undefined, { pt: 6, pb: 6 }), [row("8-4", [col([
@@ -30,7 +43,7 @@ export const about = sitePage("about", ["عن العيادة", "About"], ["إز�
   doctors, contentLight, trustProof, trustVoices, ctaStatement,
 ]);
 
-export const servicesPage = sitePage("services", ["العلاجات والأسعار", "Treatments and prices"], ["أسعار البداية لكل علاج، والنهائي مكتوب بعد الكشف.", "Starting prices for every treatment; the final one in writing after the exam."], [
+export const servicesPage = sitePage("services", ["العلاجات والأسعار", "Treatments and prices"], ["العلاجات وأسعار البداية، والسعر النهائي بعد الكشف.", "Starting prices for every treatment; the final one in writing after the exam."], [
   factH1(pageHead("services-top", ["العلاجات والأسعار", "Treatments and prices"], ["كل علاج | **بسعره {accent:المكتوب}.**", "Every treatment | **with its {accent:written} price.**"],
     ["سعر البداية هنا، والسعر النهائي بيتحدد بعد الكشف قبل أي خطوة.", "Starting prices here; the final price is set after the exam, before any step."]),
     ["العلاجات | **بخطواتها {accent:كاملة}.**", "Treatments, | **step {accent:by} step.**"], "prices", ["كل علاج | **بسعر {accent:البداية}.**", "Every treatment | **with its {accent:starting} price.**"]),
@@ -40,7 +53,7 @@ export const servicesPage = sitePage("services", ["العلاجات والأسع
 export const doctorsPage = sitePage("doctors", ["الأطباء", "Doctors"], ["الأطباء بأسمائهم وتخصصاتهم.", "Our doctors by name and speciality."], [
   pageHead("doctors-top", ["الفريق الطبي", "The medical team"], ["إيد ثابتة | **وعين {accent:فنان}.**", "A steady hand | **and an {accent:artist's} eye.**"],
     ["كل دكتور بتخصصه وشهادته. اختار اللي يناسب حالتك، أو اسألنا ونرشحلك.", "Each doctor with their speciality and degree. Choose, or ask us to suggest one."]),
-  doctors, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, trustSlider, trustVoices, ctaStatement,
+  doctors, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, noirBooking, trustSlider, ctaStatement,
 ]);
 
 export const contactPage = sitePage("contact", ["تواصل معنا", "Contact"], ["الفروع والمواعيد والاتجاهات وواتساب كل فرع.", "Branches, hours, directions and each branch's WhatsApp."], [

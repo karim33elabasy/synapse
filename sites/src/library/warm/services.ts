@@ -30,6 +30,7 @@ export const services: Design = {
         el("services", { variant: "list_ruled", limit: 7 }),
         el("button", { label: T("كل الخدمات والأسعار", "All services and prices"), link: "/services", variant: "link", size: "md" }),
       ], d({ bg: { color: "surface" }, r: "xl", pt: 7, pb: 6, ps: 8, pe: 8, gap: 4 }, { ps: 6, pe: 6 }, { pt: 5, pb: 4, ps: 5, pe: 5 })),
-    ], d({ gap: 11, valign: "start" }, { gap: 7 }, { gap: 7 })),
+    // Fix round 3 (CRITIQUE3 P1-13): on a tablet the head sits above the full-width list card (it was cramped at 768).
+    ], d({ gap: 11, valign: "start" }, { gap: 7, stack: true }, { gap: 7 })),
   ]),
 };

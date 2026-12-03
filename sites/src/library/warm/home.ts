@@ -3,7 +3,7 @@
 // booking → FAQ → branches → the one centred CTA band → cream footer), plus About, Services, Doctors, Contact and the
 // privacy page. Works with no photo at all (rings plates, mono portraits).
 import { bookingSec } from "../template.ts";
-import { check, cls, col, d, el, eyebrow, h, needs, own, p, row, sec, T } from "../dsl.ts";
+import { check, cls, col, d, el, eyebrow, h, headless, needs, own, p, row, sec, T } from "../dsl.ts";
 import { ex, vh, vp } from "../clinical/_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
@@ -52,12 +52,12 @@ export const home = siteTemplate({
   home: [hero, services, firstVisit, testimonials, doctors, offer, statsTrust, bookingSec(undefined, "sunken"), faqRuled, contact, cta],
   pages: [
     { slug: "services", title: ["الخدمات", "Services"], sections: [
-      pageHead(["الخدمات", "Services"], ["كل خدماتنا، | {accent:بأسعارها}.", "All our services, | {accent:with prices}."],
+      pageHead(["الخدمات", "Services"], ["كل خدماتنا، | {accent:في مكان واحد}.", "All our services, | {accent:in one place}."],
         ["الكشوفات والجلسات والمتابعة.", "Visits, sessions and follow-ups."], null, {
           title: { pediatrics: ["كل اللي الأطفال | {accent:محتاجينه}.", "Everything children | {accent:need}."], general: ["كل اللي العيلة | {accent:محتاجاه}.", "Everything the family | {accent:needs}."] },
           intro: { pediatrics: ["الكشوفات والتطعيمات والمتابعة.", "Visits, vaccines and follow-ups."], general: ["كشوفات الكبار والصغيرين والمتابعة.", "Visits for grown-ups and children, and follow-ups."] },
         }),
-      servicesList, offer, faqRuled, cta] },
+      { ...servicesList, section: headless(servicesList.section) }, offer, faqRuled, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["ناس بتحب | {accent:شغلها}.", "People who love | their {accent:work}."],
         ["اتعرّف على اللي هيكشف عليكم قبل ما تيجوا.", "Meet the people who will see you before you come."]),
@@ -74,5 +74,5 @@ export const home = siteTemplate({
         ["اختاروا الأسهل ليكم: مكالمة، حجز، أو زيارة للفرع.", "Pick what suits you: a call, a booking or a visit to the branch."], null),
       contact, bookingSec(undefined, "default"), faqRuled] },
   ],
-  footer: ["عيادة بمواعيد مسبقة، وشرح هادي لكل خطوة.", "A clinic by appointment, with a calm explanation of every step."],
+  footer: ["عيادة بمواعيد مسبقة.", "A clinic by appointment."],
 });

@@ -14,6 +14,7 @@ import { contactNight } from "./contact_night.ts";
 import { ctaStatement } from "./cta_statement.ts";
 import { PAGES } from "./pages.ts";
 import { tablet } from "./kit.ts";
+import { noirBooking } from "./pages.ts";
 
 const base = themeTemplate({
   theme: "noir", key: "noir_home", position: 5,
@@ -27,8 +28,8 @@ const base = themeTemplate({
       { label: T("العيادة", "The clinic"), link: "/about" }, { label: T("تواصل", "Contact"), link: "/contact" },
     ],
   },
-  sections: [hero, services, contentLight, doctors, offerBand, trustSlider, faqSplit, contactNight, ctaStatement],
-  footer: ["عيادة تجميل بمواعيد مسبقة: تصميم قبل التنفيذ، وسعر بيتقال قبل أي خطوة.", "Aesthetic care by appointment: design before treatment, the price said before any step."],
+  sections: [hero, services, contentLight, doctors, noirBooking, offerBand, trustSlider, faqSplit, contactNight, ctaStatement],
+  footer: ["عيادة تجميل بمواعيد مسبقة.", "Aesthetic care by appointment."],
   footerOpts: { links: [{ label: T("الأسعار", "Prices"), link: "/services" }, { label: T("تواصل", "Contact"), link: "/contact" }] },
 });
 

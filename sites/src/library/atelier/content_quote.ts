@@ -2,7 +2,7 @@
 // arched photograph of an arched hallway at the start (the arch plate without it), and at the end one large Naskh
 // statement of how the clinic works, a short paragraph and a quiet signature line. Breaks the list rhythm of a page.
 import type { Design } from "../types.ts";
-import { col, d, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { col, d, eyebrow, h, own, p, row, sec, T } from "../dsl.ts";
 import { pic } from "./kit.ts";
 
 export const contentQuote: Design = {
@@ -15,7 +15,8 @@ export const contentQuote: Design = {
   vertical: null,
   section: sec({ anchor: "approach" }, d({ pad: "airy" }), [
     row("5-7", [
-      col([pic("uaD-0u_DwQw", { ar: "4:5", mask: "arch", plate: "arch", phoneAr: "4:3" })]),
+      // Fix round 3 (CRITIQUE3 P1-15): the clinic's own photo only (a stock hallway read as «our clinic»); the arch plate without it.
+      col([own(pic("uaD-0u_DwQw", { ar: "4:5", mask: "arch", plate: "arch", phoneAr: "4:3" }))]),
       col([
         eyebrow("طريقتنا", "Our approach"),
         h("h2", "مش بنبيعلك جلسات. | بنقولك {accent:محتاج} إيه، | وإيه اللي مش محتاجه.", "We don't sell sessions. | We tell you what you {accent:need}, | and what you don't."),

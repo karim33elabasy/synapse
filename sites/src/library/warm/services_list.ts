@@ -22,6 +22,6 @@ export const servicesList: Design = {
           "The price shown is where the service starts; the final price is set after the check-up."),
         el("button", { label: T("اسأل عن سعر", "Ask about a price"), link: "@whatsapp", variant: "outline", size: "md", fallback: true }),
       ], d({ gap: 5 }, undefined, undefined, { cls: ["sticky-intro"] })),
-    ], d({ gap: 11, mt: 8 }, undefined, { gap: 7, mt: 6 })),
+    ], d({ gap: 11, mt: 8 }, { gap: 8, stack: true }, { gap: 7, mt: 6 })),
   ]),
 };

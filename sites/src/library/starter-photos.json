@@ -1315,6 +1315,86 @@
         "en": "A red dental chair in a dark room"
       },
       "download_location": "https://api.unsplash.com/photos/fyD9fsd5gs4/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyN3x8bW9ub2Nocm9tZSUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk4fDA"
+    },
+    {
+      "id": "z8BIWPwV3zo",
+      "theme": "clinical",
+      "used_for": "هبوط عرض الأسنان (هيرو)",
+      "people": true,
+      "description": "a woman getting her teeth checked by a dentist",
+      "author": "SoyBreno",
+      "author_url": "https://unsplash.com/@soybrenofotografia",
+      "source_url": "https://unsplash.com/photos/a-woman-getting-her-teeth-checked-by-a-dentist-z8BIWPwV3zo",
+      "url": "https://images.unsplash.com/photo-1681939282781-341ac4f61996",
+      "w": 6000,
+      "h": 4000,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتورة أسنان بتكشف على سنان ست",
+        "en": "A dentist checking a woman's teeth"
+      },
+      "download_location": "https://api.unsplash.com/photos/z8BIWPwV3zo/download",
+      "vertical": "dental"
+    },
+    {
+      "id": "BiknMFl7iOw",
+      "theme": "clinical",
+      "used_for": "هبوط عرض الأسنان (اللي في الزيارة)",
+      "people": true,
+      "description": "A dentist in blue gloves examining a man's teeth in a dental office",
+      "author": "D Dental Office",
+      "author_url": "https://unsplash.com/@ddentalof1",
+      "source_url": "https://unsplash.com/photos/dentist-examining-teeth-in-dental-office-BiknMFl7iOw",
+      "url": "https://images.unsplash.com/photo-1663755489920-5e09f66d011a",
+      "w": 5455,
+      "h": 3637,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتور أسنان بجوانتي أزرق بيكشف على مريض",
+        "en": "A dentist in blue gloves examining a patient's teeth"
+      },
+      "download_location": "https://api.unsplash.com/photos/BiknMFl7iOw/download",
+      "vertical": "dental"
+    },
+    {
+      "id": "tl447mekwuQ",
+      "theme": "clinical",
+      "used_for": "هبوط كشف الباطنة (هيرو)",
+      "people": true,
+      "description": "A smiling doctor in a white coat talking to a patient in a clinic",
+      "author": "National Cancer Institute",
+      "author_url": "https://unsplash.com/@nci",
+      "source_url": "https://unsplash.com/photos/doctor-talking-to-patient-in-clinic-tl447mekwuQ",
+      "url": "https://images.unsplash.com/photo-1631217868264-e5b90bb7e133",
+      "w": 6000,
+      "h": 3910,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "دكتور بيتكلم مع مريض في العيادة",
+        "en": "A doctor talking with a patient in the clinic"
+      },
+      "download_location": "https://api.unsplash.com/photos/tl447mekwuQ/download",
+      "vertical": "general"
+    },
+    {
+      "id": "pbUWW-CBoqY",
+      "theme": "warm",
+      "used_for": "هبوط تقييم العلاج الطبيعي (هيرو)",
+      "people": true,
+      "description": "a man getting his leg examined by a doctor",
+      "author": "yury kirillov",
+      "author_url": "https://unsplash.com/@relievemassage",
+      "source_url": "https://unsplash.com/photos/a-man-getting-his-leg-examined-by-a-doctor-pbUWW-CBoqY",
+      "url": "https://images.unsplash.com/photo-1649751361457-01d3a696c7e6",
+      "w": 3701,
+      "h": 2468,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "alt": {
+        "ar": "أخصائي بيكشف على رجل مريض",
+        "en": "A specialist examining a patient's leg"
+      },
+      "download_location": "https://api.unsplash.com/photos/pbUWW-CBoqY/download",
+      "vertical": "physio"
     }
   ]
 }

@@ -29,6 +29,13 @@ export function wireMenu(): void {
     if (ev.key !== "Escape") return;
     for (const d of menus()) close(d, true);
   });
+  // Fix round 3 (CRITIQUE3 P2-22): opening the sheet moves the focus into it (the current page's link, else the first).
+  document.addEventListener("toggle", (ev) => {
+    const d = ev.target as HTMLDetailsElement | null;
+    if (!d || !d.matches?.("details.menu") || !d.open) return;
+    const to = d.querySelector<HTMLElement>(".sheet nav a[aria-current]") ?? d.querySelector<HTMLElement>(".sheet nav a, .sheet a[href]");
+    to?.focus({ preventScroll: true });
+  }, true);
   addEventListener("hashchange", () => {
     for (const d of menus()) close(d, false);
   });

@@ -145,6 +145,26 @@ export function splitHead(eb: [string, string, number?], title: [string, string]
     col([...(intro ? [p(intro[0], intro[1])] : []), ...(button ? [el("button", button)] : [])], d({ valign: "end", gap: 4 })),
   ], d({ valign: "end", gap: 9 }));
 }
+/**
+ * Fix round 3 (CRITIQUE3 P1-10, «services stutter»): a section without its own head — on an inner page whose page head
+ * already says it. Columns holding only head pieces (eyebrow, heading, text) go; a row left with none goes; a row
+ * that lost its head column becomes one column. Buttons in a head column move into the body.
+ */
+export function headless(x: Item): Item {
+  const HEAD = new Set(["eyebrow", "heading", "text"]);
+  const isHead = (c: Node) => c.type === "column" && (c.children ?? []).length > 0 && (c.children ?? []).every((k) => (HEAD.has(String(k.type)) && !(k.props as { requires?: unknown } | undefined)?.requires) || k.type === "button");
+  const rows = (x.children ?? []).flatMap((r) => {
+    if (r.type !== "row") return [r];
+    const cols = r.children ?? [];
+    const keep = cols.filter((c) => !isHead(c));
+    if (keep.length === cols.length) return [r];
+    if (!keep.length) return [];
+    const btns = cols.filter(isHead).flatMap((c) => (c.children ?? []).filter((k) => k.type === "button"));
+    const body = keep.length === 1 && btns.length ? [{ ...keep[0], children: [...(keep[0].children ?? []), ...btns] }] : keep;
+    return [{ ...r, props: { ...(r.props ?? {}), layout: body.length === 1 ? "1" : (r.props as { layout?: string })?.layout }, children: body }];
+  });
+  return { ...x, children: rows as Node[] };
+}
 /** Stacked start header: eyebrow → title → lead. */
 export const stackHead = (eb: [string, string, number?], title: [string, string], intro?: [string, string]) =>
   row("1", [col([eyebrow(eb[0], eb[1], eb[2]), h("h2", title[0], title[1]), ...(intro ? [lead(intro[0], intro[1])] : [])], d({ gap: 4, maxw: 760 }))]);

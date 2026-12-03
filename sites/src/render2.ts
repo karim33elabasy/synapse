@@ -486,7 +486,9 @@ const ELEMENTS: Record<string, El> = {
       const chip = r.sh.opts.editor ? `<span class="chip chip-ph">${escHtml(r.c.lang === "ar" ? "حط صورتك هنا — صورة حقيقية بتفرق" : "Add your own photo")}</span>` : "";
       return `<figure class="${classes(r, n, cls + " is-plate")}">${plateHtml(kind, `${r.c.site.subdomain}/${n.id}`, txt(r.c, p.letter))}${ov}${chip}</figure>`;
     }
-    const inner = st ? stockImg(r, st, alt, eager, undefined, ratio) : imgTag(r, src!, alt, int(p.w, 1200), int(p.h, 800), eager, focal);
+    // Fix round 3: a focal point on any photo (fx / fy, 0–100), e.g. a face kept in a tall phone crop.
+    if (!focal && (typeof p.fx === "number" || typeof p.fy === "number")) focal = focalCls(typeof p.fx === "number" ? p.fx : 50, typeof p.fy === "number" ? p.fy : 50);
+    const inner = st ? stockImg(r, st, alt, eager, undefined, ratio, focal) : imgTag(r, src!, alt, int(p.w, 1200), int(p.h, 800), eager, focal);
     const to = p.link !== undefined ? linkOf(r, p.link) : null;
     const cap = txt(r.c, p.caption);
     const body = to ? `<a href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : inner;

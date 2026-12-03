@@ -19,7 +19,7 @@ export const heroPhysio: Design = {
       h("h1", "رجّع حركتك | {accent:خطوة} بخطوة.", "Get moving again, | {accent:step} by step.", d({ maxw: 900 })),
     ], d({ gap: 4 }, undefined, undefined, { anim: "fade-up" }))]),
     row("7-5", [
-      col([pic("pSPsXo2rplI", { ar: "3:2", mask: "round", phoneAr: "4:3", plate: "rings" })]),
+      col([pic("pbUWW-CBoqY", { ar: "3:2", mask: "round", phoneAr: "4:3", plate: "rings" })]),
       col([
         lead("جلسة تقييم أولى، وبعدها برنامج تمارين بعدد الجلسات والمدة، بيتعدل مع تحسّنك.",
           "A first assessment, then an exercise programme with the number of sessions and duration, adjusted as you improve."),

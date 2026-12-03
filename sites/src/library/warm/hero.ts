@@ -24,7 +24,7 @@ export const heroCopy = {
 };
 
 export const heroPhoto = () => vphoto(atDoctor(pic("Ey-IxmbZ5TQ", { ar: "4:5", mask: "round", phoneAr: "4:3", plate: "rings" })), {
-  pediatrics: "iKCuym5Kt5o", dental: "Y_D9bmeX1V0", physio: "pSPsXo2rplI", derma: "Xxs9WvkUPLo",
+  pediatrics: "ibZ2QiKkEsg", dental: "Y_D9bmeX1V0", physio: "uLWW09LLG04", derma: "Xxs9WvkUPLo",
 });
 
 export const hero: Design = {

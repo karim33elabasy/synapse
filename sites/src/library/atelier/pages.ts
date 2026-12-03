@@ -3,7 +3,7 @@
 // composition, and at most one centred section (the closing band).
 import { factH1 } from "../sell.ts";
 import type { Item } from "../dsl.ts";
-import { col, d, eyebrow, h, lead, row, sec } from "../dsl.ts";
+import { col, d, eyebrow, h, headless, lead, row, sec } from "../dsl.ts";
 import { sitePage } from "./kit.ts";
 import { services } from "./services.ts";
 import { servicesIndex } from "./services_index.ts";
@@ -35,7 +35,7 @@ export const servicesPage = sitePage("services", ["الخدمات والأسعا
   factH1(pageHead("services-top", ["الخدمات والأسعار", "Services and prices"], ["اعرف {accent:السعر} قبل ما تحجز.", "Know the {accent:price} before you book."],
     ["كل خدمة وخطواتها. السعر النهائي بيتحدد بعد الكشف، قبل أي خطوة.", "Our treatments and their steps. The final price is set after the exam, before any step."]),
     ["كل خدمة | {accent:بخطواتها}.", "Our treatments, | {accent:step} by step."], "prices", ["اعرف {accent:السعر} قبل ما تحجز.", "Know the {accent:price} before you book."]),
-  servicesIndex, offerCard, contentSteps, faqSplit, ctaBand,
+  { ...servicesIndex, section: headless(servicesIndex.section) }, offerCard, contentSteps, faqSplit, ctaBand,
 ]);
 
 export const doctorsPage = sitePage("doctors", ["الأطباء", "Doctors"], ["الأطباء بأسمائهم وتخصصاتهم، واحجز مع اللي يناسبك.", "Our doctors by name and speciality; book with the one who suits you."], [

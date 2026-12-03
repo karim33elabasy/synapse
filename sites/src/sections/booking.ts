@@ -129,6 +129,8 @@ export function booking(s: Section, c: Ctx, anchor: string, opts: { compact?: bo
     phone: c.phone,
     wa: c.whatsapp ? waUrl(c.whatsapp, c.pageCode ?? undefined) : null,
     days: c.ui.days,
+    // Fix round 3: the day strip's cells are 56–64 px — short English names («Sat»), never «Saturda».
+    daysShort: c.lang === "ar" ? c.ui.days : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
     months: c.ui.months,
     am: c.ui.am,
     pm: c.ui.pm,

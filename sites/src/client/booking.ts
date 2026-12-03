@@ -24,6 +24,7 @@ interface Config {
   phone: string | null;
   wa: string | null;
   days: string[];
+  daysShort?: string[];
   months: string[];
   am: string;
   pm: string;
@@ -399,7 +400,7 @@ function setup(app: HTMLElement): void {
         const strip = (iso: string) => {
           const dd = new Date(iso + "T12:00:00");
           // Fix round 2 (Clinical 1024 clip): the day name is shortened to its first word, never wrapped or cut.
-          return { value: iso, label: num(String(dd.getDate())), sub: (cfg.days[dd.getDay()] ?? "").split(" ")[0] };
+          return { value: iso, label: num(String(dd.getDate())), sub: ((cfg.daysShort ?? cfg.days)[dd.getDay()] ?? "").split(" ")[0] };
         };
         const rows: { value: string; label: string; sub?: string }[] = cfg.compact
           ? sl.days.slice(0, 14).map((x) => strip(x.date))

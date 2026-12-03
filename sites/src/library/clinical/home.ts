@@ -2,7 +2,7 @@
 // photo band → numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
 // pages About, Services, Doctors, Contact and the privacy page. Works with no clinic photo at all (art plates).
 import { bookingSec } from "../template.ts";
-import { check, cls, col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { check, cls, col, d, el, eyebrow, h, headless, p, row, sec, T } from "../dsl.ts";
 import { pic } from "./_pics.ts";
 import { ex, vphoto } from "./_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
@@ -54,7 +54,7 @@ export const home = siteTemplate({
     { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
       pageHead(["الخدمات", "Services"], ["كل خدمة {accent:بسعرها}، قبل ما تحجز.", "Every service {accent:with its price}, before you book."],
         ["أسعار البداية اللي العيادة نشرتها. السعر النهائي بيتحدد بعد الكشف.", "The starting prices the clinic publishes. The final price is set after the check-up."], null),
-      servicesList, offer, faq, cta] },
+      { ...servicesList, section: headless(servicesList.section) }, offer, faq, cta] },
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:تعرفهم} قبل ما تحجز.", "Doctors {accent:you know} before you book."],
         ["اختار الدكتور حسب التخصص والفرع، واحجز معاه مباشرة. كل طبيب بمؤهلاته ومواعيده.", "Choose by specialty and branch and book directly. Every doctor with their degrees and hours."]),
@@ -68,5 +68,5 @@ export const home = siteTemplate({
         ["ابعت على واتساب أو احجز أونلاين؛ الاستقبال بيرد في مواعيد العمل.", "Message on WhatsApp or book online; reception replies during opening hours."], null),
       contact, bookingSec(undefined, "sunken"), faq] },
   ],
-  footer: ["مواعيد بالحجز المسبق، أسعار معلنة، وفروع قريبة منك.", "By appointment, with published prices and branches near you."],
+  footer: ["مواعيد بالحجز المسبق، وفروع قريبة منك.", "By appointment, with branches near you."],
 });

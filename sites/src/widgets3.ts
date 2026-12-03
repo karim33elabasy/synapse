@@ -195,7 +195,12 @@ function services(r: R, n: Node): string | null {
         keys.map((k, i) => `<div class="tp" role="tabpanel" id="${tid(i)}" aria-labelledby="${tid(i)}b"><h3>${escHtml(k)}</h3>${rows(groups.get(k)!)}</div>`).join("") + `</div>`;
     } else body = rows(list);
   }
-  const more = untranslated ? `<p class="sv-more"><a href="${escAttr(c.href(r.page.slug, c.def))}" lang="${escAttr(c.def)}" dir="${c.def === "ar" ? "rtl" : "ltr"}">${escHtml(c.def === "ar" ? `+${untranslated} ${untranslated > 10 || untranslated < 3 ? "خدمة" : "خدمات"} بالعربي` : `+${untranslated} more`)}</a></p>` : "";
+  // Fix round 3: the link reads in the page's own language («+3 services in Arabic» on an English page); it goes to the
+  // same page in the site's language.
+  const defName = c.def === "ar" ? (c.lang === "ar" ? "بالعربي" : "in Arabic") : c.lang === "ar" ? "بالإنجليزي" : "in English";
+  const more = untranslated ? `<p class="sv-more"><a href="${escAttr(c.href(r.page.slug, c.def))}" hreflang="${escAttr(c.def)}">${escHtml(c.lang === "ar"
+    ? `+${untranslated} ${untranslated > 10 || untranslated < 3 ? "خدمة" : "خدمات"} ${defName}`
+    : `+${untranslated} ${untranslated === 1 ? "service" : "services"} ${defName}`)}</a></p>` : "";
   return `${head(r, p, true)}${body}${more}`;
 }
 

@@ -321,6 +321,10 @@ img{max-width:100%;height:auto}
 .nav a{position:relative;color:var(--ink-2);text-decoration:none;font-size:var(--fs-nav);white-space:nowrap;padding-block:.35rem}
 .nav a:hover,.nav a[aria-current]{color:var(--ink)}
 .nav a[aria-current]{box-shadow:inset 0 -1px var(--ink)}
+/* Fix round 3 (P2-22): the current page in the phone sheet; small print never under 12.5 px (P2-18). */
+.sheet nav a[aria-current]{color:var(--brand-text);font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.3em}
+.stars{font-size:max(1em,12.5px)}
+form label small,.fld small,.e-form label small{font-size:max(.8em,12.5px)}
 .top-end{display:flex;align-items:center;gap:.6rem;margin-inline-start:auto;flex:none}
 .top-tel{display:none;align-items:center;gap:.45rem;color:var(--ink-2);text-decoration:none;font-size:var(--fs-nav);direction:ltr;font-variant-numeric:tabular-nums}
 .top-tel .ic{color:var(--muted)}
@@ -931,8 +935,9 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 /* P1-12 Bold header at 1024: the phone link goes before it can overprint the nav. */
 @media (max-width:1179.98px){.th-bold .top-tel{display:none!important}}
 /* P1-21 stars: the star colour darkened towards the ink so it holds 3:1 on light surfaces. */
-.stars{color:color-mix(in srgb,var(--star,#f5a524) 72%,var(--ink))}
-.sf-dark .stars,.sf-ink .stars,.th-noir .stars{color:var(--star,#f5a524)}
+.sf-dark .stars,.sf-ink .stars{color:#f2c14e}
+/* Fix round 3: the decorative ring plate behind the booking card keeps its lines, not its filled dots. */
+.cl>.backdrop .plate .f2{display:none}
 /* P2-22 small text: «يبدأ من», day labels, review counts at least 12.5 px. */
 .price small,.of-big small,.of-money small,.sv-row .price small,.score small,.bk-rate span{font-size:max(.8rem,12.5px)}
 /* P2-23 inline links in the booking card / form at least 44 px tall. */

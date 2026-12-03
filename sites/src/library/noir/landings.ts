@@ -19,6 +19,7 @@ import { faqSplit } from "./faq_split.ts";
 import { contactNight } from "./contact_night.ts";
 import { contentLight } from "./content_light.ts";
 import { servicesLedger } from "./services_ledger.ts";
+import { noirBooking } from "./pages.ts";
 
 /** The closing statement of a landing: the urgency in one line (no invented date), WhatsApp first, a caps note. */
 const lastCall = (ar: string, en: string, small: [string, string], form = false) => sec({ anchor: "last", surface: "sunken" }, d({ pad: "airy", align: "center" }), [row("1", [col([
@@ -44,7 +45,7 @@ export const LANDINGS = [
       "Meta ad: price and instalments above the fold, send a smile photo on WhatsApp, before / after, the doctor, FAQ and branches."],
     title: ["ابتسامة هوليوود", "Hollywood smile"], seo: ["ابتسامة هوليوود — ابعت صورة ابتسامتك على واتساب واحجز استشارة.", "Hollywood smile — send a photo of your smile on WhatsApp and book a consultation."],
     // P2-25: no insurers block on a cosmetic page (trust proof without its marquee).
-    sections: [heroOffer, trustSlider, doctors, noInsurers(trustProof), trustVoices, faqSplit, contactNight,
+    sections: [heroOffer, trustSlider, doctors, noirBooking, noInsurers(trustProof), trustVoices, faqSplit, contactNight,
       lastCall("شوف ابتسامتك | **قبل ما {accent:تبدأ}.**", "See your smile | **before you {accent:start}.**",
         ["بنأكد ميعادك بمكالمة قبل ما تيجي.", "We confirm your visit by phone before you come."])],
     page: sells("هوليو|فينير|لومينير|hollywood|veneer|lumineer", "dental"),
