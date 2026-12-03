@@ -48,7 +48,8 @@ Deno.test("library: every typed price, quote and payer of the templates and land
   }
   const bold = PAGE_TEMPLATES.find((x) => x.key === "p_bold_whitening")!;
   const kinds = new Set(examplesIn(bold.draft.sections).map((x) => x.kind));
-  assert.deepEqual([...kinds].sort(), ["payer", "price", "quote"]);
+  // Fix round: payment chips now come from the clinic's own list (proof.payments), so the template has no payer samples.
+  assert.ok(kinds.has("price") && kinds.has("quote"), [...kinds].join());
 });
 
 Deno.test("payments row: text chips only (no logos), its own label, never the clinic's insurers", () => {

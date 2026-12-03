@@ -430,13 +430,18 @@ export { cleanText };
  * styles, every text replaced by "…". The model imitates the look of designed sections instead of inventing one.
  */
 export function aiDesignExamples(sections: Node[], maxChars = 9000): string {
-  const textual = (v: unknown) => isObj(v) && Object.values(v).every((x) => typeof x === "string");
+  // Any I18n (with a fix-round per-vertical `v` map too) and any string holding Arabic becomes «…», at any depth (list
+  // items, stock pictures' alt texts); per-vertical overrides and editor hints are left out of the examples.
+  const textual = (v: unknown) => isObj(v) && Object.entries(v).every(([k, x]) => typeof x === "string" || (k === "v" && isObj(x)));
+  const blank = (v: unknown, depth = 0): unknown =>
+    textual(v) ? "…" : typeof v === "string" && /[\u0600-\u06ff]/.test(v) ? "…"
+      : Array.isArray(v) ? (depth ? v : v.slice(0, 2)).map((x) => blank(x, depth + 1))
+      : isObj(v) ? Object.fromEntries(Object.entries(v).filter(([k]) => k !== "by_vertical" && k !== "hint").map(([k, x]) => [k, blank(x, depth + 1)])) : v;
   const strip2 = (n: Node): Record<string, unknown> => {
     const props: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(n.props ?? {})) {
-      if (textual(v)) props[k] = "…";
-      else if (Array.isArray(v)) props[k] = v.slice(0, 2).map((it) => (isObj(it) ? Object.fromEntries(Object.entries(it).map(([a, b]) => [a, textual(b) ? "…" : b])) : it));
-      else props[k] = v;
+      if (k === "by_vertical" || k === "hint") continue;
+      props[k] = blank(v);
     }
     return { type: n.type, ...(Object.keys(props).length ? { props } : {}), ...(n.style ? { style: n.style } : {}), ...(n.children ? { children: n.children.map(strip2) } : {}) };
   };

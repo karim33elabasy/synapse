@@ -512,11 +512,12 @@ const ELEMENTS: Record<string, El> = {
   spacer: (r, n) => `<div class="${classes(r, n, "e e-spacer")}" aria-hidden="true"></div>`,
   list: (r, n) => {
     const p = P(n);
-    const items = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it, i) => ({ t: textHtml(r.c, it?.text), i })).filter((x) => x.t);
+    const items = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it, i) => ({ t: textHtml(r.c, it?.text), i, ex: it?.example === true && r.sh.honesty.examples === "badge" })).filter((x) => x.t);
     if (!items.length) return null;
     const ol = p.ordered === true;
     const ic = ol ? "" : icon(typeof p.icon === "string" ? p.icon : "check");
-    return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((x) => `<li>${ic}<span${ef(r, `items.${x.i}.text`)}>${x.t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
+    const exA = ` data-ex="${r.c.lang === "ar" ? "مثال" : "Example"}"`;
+    return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((x) => `<li${x.ex ? exA : ""}>${ic}<span${ef(r, `items.${x.i}.text`)}>${x.t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
   },
   steps: (r, n) => {
     const p = P(n);
