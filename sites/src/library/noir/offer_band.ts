@@ -19,9 +19,9 @@ export const offerBand: Design = {
   section: sec({ anchor: "offer", menu: T("العرض", "Offer") }, d({ pad: "normal" }), [
     row("1", [col([
       eyebrow("باقة", "Package"),
-      vh("h2", ["استشارة وخطة | **في {accent:زيارة} واحدة.**", "A consultation and a plan | **in {accent:one} visit.**"], {
-        dental: ["تبييض بالليزر | **في {accent:جلسة} واحدة.**", "Laser whitening | **in {accent:one} visit.**"],
-        derma: ["نضارة البشرة | **في {accent:جلسة} واحدة.**", "Radiant skin | **in {accent:one} session.**"],
+      vh("h2", ["استشارة وخطة | **قبل أي {accent:خطوة}.**", "A consultation and a plan | **before any {accent:step}.**"], {
+        dental: ["تبييض الأسنان | **بعد {accent:كشف}.**", "Teeth whitening, | **after a {accent:check-up}.**"],
+        derma: ["نضارة البشرة | **بخطة {accent:على مقاسك}.**", "Radiant skin, | **a plan {accent:made for you}.**"],
       }),
     ], d({ gap: 4, maxw: 820 }))]),
     row("1", [col([byV(el("offer", {

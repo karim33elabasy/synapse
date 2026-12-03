@@ -14,7 +14,7 @@ export const offer: Design = {
   tags: ["عرض", "باقة", "سعر", "خصم", "offer", "package", "price"],
   vertical: null,
   section: sec({ anchor: "offer", menu: T("العروض", "Offers"), surface: "sunken" }, d({ pad: "normal" }), [
-    splitHead(["باقة", "Package"], ["زيارة واحدة، | {accent:بسعر واحد}.", "One visit, | {accent:one price}."],
+    splitHead(["باقة", "Package"], ["باقة واحدة، | {accent:بسعر واحد}.", "One package, | {accent:one price}."],
       ["اللي في الباقة قدامك هنا، والسعر النهائي بيتأكد عند الحجز.", "What the package includes is right here; the final price is confirmed when you book."]),
     row("1", [col([byV(el("offer", {
       title: T("كشف استشاري وزيارة متابعة", "Consultant visit and a follow-up visit"),

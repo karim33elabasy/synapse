@@ -36,7 +36,7 @@ export const LANDINGS = [
       "Meta ad: the offer and its price (once confirmed) above the fold, WhatsApp first, before / after, the doctor, FAQ and branches."],
     title: ["عرض التبييض", "Whitening offer"], seo: ["تنظيف وتبييض في زيارة واحدة — احجز على واتساب.", "Scaling and whitening in one visit — book on WhatsApp."],
     sections: [heroOffer, trustResults, doctorsLetter, trustReviews, faqSplit, contactVisit,
-      lastCall("ابتسامة أفتح في جلسة — {accent:احجز} مكانك.", "A brighter smile in one visit — {accent:book} your place.",
+      lastCall("ابتسامة أفتح تبدأ بكشف — {accent:احجز} مكانك.", "A brighter smile starts with a check-up — {accent:book} your place.",
         ["الاستقبال بيأكد الميعاد معاك قبل ما تيجي.", "Reception confirms your visit before you come."])],
     page: sells("تبييض|whiten", "dental"),
   }),

@@ -21,7 +21,7 @@ export const heroOffer: Design = {
     row("7-5", [
       col([
         eyebrow("تبييض الأسنان · {branch}", "Teeth whitening · {branch}"),
-        sellH1(["ابتسامة أفتح | في {accent:جلسة} واحدة.", "A brighter smile | in {accent:one} visit."], ["{service}: | ابتسامة أفتح في {accent:جلسة}.", "{service}: | a brighter smile in {accent:one} visit."]),
+        sellH1(["ابتسامة أفتح، | {accent:بعد} كشف.", "A brighter smile, | {accent:after} a check-up."], ["{service}: | ابتسامة أفتح {accent:بعد} كشف.", "{service}: | a brighter smile {accent:after} a check-up."]),
         sellPhoto(pic("QA9fRIi6sFw", { ar: "16:9", mask: "round" })),
         sellOffer({ title: ["تنظيف وتبييض", "Scaling and whitening"], price: 2400, old: 3200 }),
         lead("كشف، تنظيف وتلميع، وبعدهم جلسة تبييض — لو الدكتور شاف إن سنانك ولثتك مناسبين.",

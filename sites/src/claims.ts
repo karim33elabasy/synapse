@@ -77,7 +77,7 @@ export const CLAIM_PATTERNS: { what: string; re: RegExp }[] = [
   { what: "guarantee", re: /ضمان|بنضمن|نضمن|مضمون|guarantee/i },
   { what: "device / technology", re: /جهاز|أجهزة|اجهزة|ديود|ألكسندرايت|بانوراما|بانورامي|رقمي|رقمية|ديجيتال|ثلاثي الأبعاد|\b3D\b|CBCT|سكانر|ميكروسكوب|مجهر|ألماني|سويسري|تقنية|تكنولوجيا|أحدث|\bdevice|machine|diode|alexandrite|panoram|digital|scanner|microscope|technolog|latest\b|state-of-the-art|cutting-edge/i },
   { what: "staff attribute", re: /أخصائية|أخصائيه|طبيبة|دكتورة|ستات|سيدات|\bfemale|woman doctor|women doctors|board-certified|بورد|زمالة|معتمد|معتمدة|accredited/i },
-  { what: "duration", re: /جلسة واحدة|جلسة وحدة|في جلسة\b|نفس اليوم|في يوم واحد|في يوم\b|دقيقة|دقايق|دقائق|\d+\s*(ساعة|ساعات|يوم|أيام|أسبوع|أسابيع|شهور)|أسبوعين|خلال\s|one session|single session|in a session|same[- ]day|in a day|\bminutes?\b|\bwithin\b|\d+\s*(hours?|days?|weeks?|months?)|two weeks/i },
+  { what: "duration", re: /جلسة واحدة|جلسة وحدة|زيارة واحدة|في جلسة(?![\u0600-\u06FF])|نفس اليوم|في يوم واحد|في يوم(?![\u0600-\u06FF])|دقيقة|دقايق|دقائق|\d+\s*(ساعة|ساعات|يوم|أيام|أسبوع|أسابيع|شهور)|أسبوعين|خلال\s|one session|single session|in a session|one visit|single visit|same[- ]day|in a day|\bminutes?\b|\bwithin\b|\d+\s*(hours?|days?|weeks?|months?)|two weeks/i },
   { what: "every patient / always", re: /كل مريض|لكل مريض|مع كل مريض|كل زيارة|كل جلسة|كل علاج|كل حالة|دايمًا|دايما|دائمًا|دائما|أبدًا|أبدا|عمرنا ما|استثناء|every patient|each patient|every visit|every session|every treatment|every case|\balways\b|\bnever\b|without exception|no exceptions/i },
   { what: "sterilisation / hygiene", re: /معقم|معقّم|تعقيم|بتتعقم|مغلّف|مغلف|(?<!ت)نضيف|(?<!ت)نظيف|نضافة|نظافة|sterili|single-use|hygien|\bclean\b(?! ?(?:and|&) polish)|spotless/i },
   { what: "records", re: /ملف|محفوظ|بنحفظ|سجل طبي|\brecords?\b|on file|kept in your/i },
@@ -112,7 +112,7 @@ export const REVIEWED_NEUTRAL: RegExp[] = [
   /بموافقة مكتوبة من أصحابها|(?:with|by) (?:[a-z' ]{0,20})?written consent|agreed in writing/i,
   /المؤهلات والخبرة مكتوبة|(?:qualifications|credentials) and experience (?:are )?(?:listed|written|in writing)/i,
   // «دقيقة» meaning precise, not a minute.
-  /بتفاصيل \{accent:دقيقة\}/,
+  /بتفاصيل دقيقة/,
   // A services page naming what the clinic offers (follow-up visits as a service, not a promise).
   /^(?:الكشوفات|كشوفات)[^.]{0,40}والمتابعة\.$|^Visits[^.]{0,50}follow-ups\.$/i,
   // The WhatsApp form fills its own message.
@@ -123,7 +123,8 @@ export const REVIEWED_NEUTRAL: RegExp[] = [
 
 /** The claim patterns a line hits that the reviewed allow-list does not cover. */
 export function claimHits(line: string): string[] {
-  let t = line;
+  // The text as read: accent marks, line breaks («|») and bold marks out («في {accent:جلسة} واحدة» is «في جلسة واحدة»).
+  let t = line.replace(/\{[a-z]+:([^}]*)\}/g, "$1").replace(/\s*\|\s*/g, " ").replace(/\*\*/g, "");
   for (const re of REVIEWED_NEUTRAL) t = t.replace(new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"), " ");
   return CLAIM_PATTERNS.filter((p) => p.re.test(t)).map((p) => p.what);
 }

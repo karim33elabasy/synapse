@@ -23,10 +23,10 @@ const dentalHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 
   row("7-5", [
     col([
       eyebrow("فحص أسنان · {branch}", "Dental check · {branch}"),
-      sellH1(["فحص أسنان كامل، | {accent:في زيارة واحدة}.", "A full dental check, | {accent:in one visit}."]),
+      sellH1(["فحص أسنان كامل، | {accent:بميعاد}.", "A full dental check, | {accent:by appointment}."]),
       sellPhoto(pic("z8BIWPwV3zo", { ar: "16:9", mask: "round", plate: "grid" })),
       sellOffer({ title: ["فحص كامل وأشعة وتنظيف", "Full check, X-ray and cleaning"], price: 650, old: 950 }),
-      lead("كشف، أشعة، وجلسة تنظيف وتلميع — في زيارة واحدة.", "A check-up, an X-ray and a scale and polish — in one visit.", d({ fs: "md", maxw: 560 })),
+      lead("كشف، أشعة، وجلسة تنظيف وتلميع.", "A check-up, an X-ray and a scale and polish.", d({ fs: "md", maxw: 560 })),
       needs(p("أي خطة علاج بعدها ممكن تتقسّط، اسألنا عن التفاصيل.", "Any treatment plan after it can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
     ], d({ gap: 5, valign: "center" }, undefined, { gap: 4 }, { anim: "fade-up" })),
     col([leadForm(["احجز ميعاد الفحص", "Book your check-up"])], d({ valign: "center" })),
@@ -37,7 +37,7 @@ export const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({
     col([pic("BiknMFl7iOw", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "grid" })]),
     col([
       eyebrow("إيه اللي في الزيارة", "What is included"),
-      h("h2", "أربع حاجات، {accent:في زيارة واحدة}.", "Four things, {accent:one visit}."),
+      h("h2", "أربع حاجات، {accent:في باقة واحدة}.", "Four things, {accent:one package}."),
       stepsOf([
         ["الكشف: الدكتور بيبص على كل سنة ويقولك حالتها", "Check-up: the dentist looks at every tooth and tells you where it stands"],
         ["الأشعة: صورة لفكك كله تتشاف مع الدكتور", "X-ray: a picture of your whole jaw, read with the dentist"],

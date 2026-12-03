@@ -87,7 +87,7 @@ export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-lin
   /** Spec 026 composition primitives: ruled lists, a two-column list, overlaps (a small card over an image's corner, end
    * or top), bleeds to the page edge, a sticky intro column, film grain, a horizontal snap row, tabular numbers, a split
    * header row, a dark surface, a vertical Latin caption, pretty wrapping, the hero picture's quiet zoom on load. */
-  "hairline-list", "cols-2", "numbered", "overlap-corner", "overlap-end", "overlap-top", "bleed-start", "bleed-end", "sticky-intro",
+  "hairline-list", "cols-2", "nx-strip", "numbered", "overlap-corner", "overlap-end", "overlap-top", "bleed-start", "bleed-end", "sticky-intro",
   "grain", "snap-row", "tabular", "split-head", "dark", "vcap", "pretty", "hero-scale", "backdrop",
   /** Fix round 2: a landing hero's treatment photo (a 220 px band on phones); Clinical's ruled schedule / price ledger. */
   "sell-photo", "ledger",

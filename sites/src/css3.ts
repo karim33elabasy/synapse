@@ -937,7 +937,9 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 /* P1-21 stars: the star colour darkened towards the ink so it holds 3:1 on light surfaces. */
 .sf-dark .stars,.sf-ink .stars{color:#f2c14e}
 /* Fix round 3: the decorative ring plate behind the booking card keeps its lines, not its filled dots. */
-.cl>.backdrop .plate .f2{display:none}
+.backdrop .plate .f1,.backdrop .plate .f2{display:none}
+.e-callout.nx-strip{display:none}
+@media (min-width:821px) and (max-width:1239.98px){.e-callout.nx-strip{display:inline-flex;align-self:flex-start}}
 /* P2-22 small text: «يبدأ من», day labels, review counts at least 12.5 px. */
 .price small,.of-big small,.of-money small,.sv-row .price small,.score small,.bk-rate span{font-size:max(.8rem,12.5px)}
 /* P2-23 inline links in the booking card / form at least 44 px tall. */
