@@ -99,6 +99,36 @@ export interface Doctor {
   name: I18n;
   title?: I18n | null;
   specialty?: I18n | null;
+  // Spec 026 gaps: the doctor's website profile (`site_doctor_profiles`), all optional.
+  /** Portrait from the picture library (`/media/<file>`), else a hotlinked starter photo (`stock`, src/stock.ts). */
+  photo?: string | null;
+  stock?: Record<string, unknown> | null;
+  /** Focal point of the portrait, 0–100. */
+  fx?: number;
+  fy?: number;
+  /** Credentials lines (degree, university, fellowships), one I18n per line. */
+  creds?: I18n[];
+  /** Languages the doctor speaks, as the owner wrote them. */
+  langs?: string[];
+  /** Short bio. */
+  bio?: I18n | null;
+  featured?: boolean;
+  /** Practising since (year). */
+  since?: number | null;
+}
+
+/** Spec 026 gaps: clinic-level proof entered by the owner (`sites.proof`); widgets hide every empty part. */
+export interface Proof {
+  /** Rating with its source («Google»); never invented. */
+  rating?: { value: number; count?: number; source: string; url?: string } | null;
+  /** Founding year (years since are computed at render). */
+  founded?: number | null;
+  /** Treated cases, owner-entered. */
+  cases?: { value: number; label?: I18n } | null;
+  accreditations?: { name: I18n; logo?: string | null }[];
+  insurers?: { name: string; logo?: string | null }[];
+  /** Branch id → its photo (a library picture or a starter photo) and focal point. */
+  branch_photos?: Record<string, { src?: string | null; stock?: Record<string, unknown> | null; fx?: number; fy?: number }>;
 }
 
 export interface Service {
@@ -129,6 +159,8 @@ export interface SiteData {
   branches: Branch[];
   doctors: Doctor[];
   services: Service[];
+  /** Spec 026 gaps: the owner's proof data (absent = none). */
+  proof?: Proof | null;
 }
 
 export interface Language {

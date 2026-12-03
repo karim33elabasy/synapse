@@ -444,6 +444,7 @@ export const NODES: Record<string, NodeDef> = {
     props: {
       label: t(40, "العنوان الصغير", "Label"), value: t(60, "القيمة", "Value"), sub: t(60, "سطر تحتها", "Line under"),
       dot: b("نقطة خضرا (متاح)", "Green dot"), stars: b("نجوم", "Stars"),
+      live: e(["next"], "قيمة حية من الحجز", "Live value from booking"),
     }, defaults: { label: { ar: "أقرب ميعاد متاح", en: "Next free slot" }, value: { ar: "احجز في دقيقة", en: "Book in a minute" }, dot: true } },
 
   // ---------------------------------------------------------------- clinic widgets ("ويدجتس العيادة")
@@ -466,8 +467,8 @@ export const NODES: Record<string, NodeDef> = {
   branches: { type: "branches", kind: "widget", palette: "clinic", label: L("الفروع والخريطة", "Branches + map"), icon: "pin", reads: ["branches"], frames: ["gmaps"], script: ["ui"], ai: true,
     props: { title: t(80, "العنوان", "Title"), map: b("خريطة لكل فرع", "Map per branch") }, defaults: { map: true } },
   stats: { type: "stats", kind: "widget", palette: "clinic", label: L("أرقام العيادة", "Clinic numbers"), icon: "award", reads: ["doctors", "services", "branches"], script: ["ui"], ai: true,
-    props: { logo: b("شعار العيادة فوق الأرقام", "Clinic logo above"), card: b("داخل كارت", "In a card"), items: list(6, { kind: e(["doctors", "services", "branches", "specialties", "custom"], "الرقم", "Number"), value: n(0, 1_000_000_000, "قيمة (للمخصص)", "Value (custom)"), text: t(12, "قيمة كنص (مثلا 4.9)", "Value as text (e.g. 4.9)"), stars: b("نجوم", "Stars"), label: t(60, "الوصف", "Label"), suffix: t(8, "بعد الرقم", "Suffix") }, "الأرقام", "Numbers"), animate: b("عدّ متحرك", "Count up"),
-      variant: e(["proof", "band", "cards"], "الشكل", "Design") },
+    props: { logo: b("شعار العيادة فوق الأرقام", "Clinic logo above"), card: b("داخل كارت", "In a card"), items: list(6, { kind: e(["doctors", "services", "branches", "specialties", "rating", "years", "cases", "custom"], "الرقم", "Number"), value: n(0, 1_000_000_000, "قيمة (للمخصص)", "Value (custom)"), text: t(12, "قيمة كنص (مثلا 4.9)", "Value as text (e.g. 4.9)"), stars: b("نجوم", "Stars"), label: t(60, "الوصف", "Label"), suffix: t(8, "بعد الرقم", "Suffix") }, "الأرقام", "Numbers"), animate: b("عدّ متحرك", "Count up"),
+      variant: e(["proof", "band", "cards"], "الشكل", "Design"), trust: b("بيانات الثقة الأول (تقييم، سنين، حالات)", "Trust data first (rating, years, cases)") },
     defaults: { items: [{ kind: "doctors" }, { kind: "services" }], animate: true } },
   booking: v1("booking", L("الحجز أونلاين", "Online booking"), "calendar", { reads: ["doctors"], script: ["form", "booking"] }, {
     variant: e(["card", "wide"], "الشكل", "Design"), fee: t(80, "سطر الرسوم", "Fee line"),
@@ -519,7 +520,8 @@ export const NODES: Record<string, NodeDef> = {
     props: { name: b("اسم العيادة بجانبه", "Clinic name next to it"), size: n(24, 200, "الحجم", "Size"), link: b("يفتح الرئيسية", "Links to home") },
     defaults: { name: true, size: 48, link: true } },
   insurance: { type: "insurance", kind: "widget", palette: "clinic", label: L("شركات التأمين", "Insurance / payers"), icon: "shield",
-    props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo") }, "الشركات", "Payers"), variant: e(["grid", "marquee", "inline"], "الشكل", "Design") }, defaults: { items: [] } },
+    props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo") }, "الشركات", "Payers"), variant: e(["grid", "marquee", "inline"], "الشكل", "Design"),
+      source: e(["insurers", "accreditations"], "من بيانات الثقة", "From the trust data") }, defaults: { items: [] } },
   qr: { type: "qr", kind: "widget", palette: "clinic", label: L("QR / رابط قصير", "QR / short link"), icon: "card",
     props: { code: { k: "code", label: L("الكود", "Code") }, label: t(80, "الوصف", "Label"), size: n(96, 320, "الحجم", "Size") }, defaults: { size: 160 } },
   lang_switch: { type: "lang_switch", kind: "widget", palette: "clinic", label: L("تبديل اللغة", "Language switch"), icon: "globe", props: {}, defaults: {} },

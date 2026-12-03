@@ -23,6 +23,7 @@ import { isImagePath as isPath } from "./schema.ts";
 import { sampleOf } from "./samples.ts";
 import { isStock } from "./stock.ts";
 import { RENDERERS } from "./sections/index.ts";
+import { branchPhoto, credsOf, doctorPhoto, experienceOf, focalCls, languagesOf, payersOf, proofItem, proofItems, ratingOf } from "./proof.ts";
 
 /** A picture of the site; spec 025 cartoon samples count as no picture. */
 const isImagePath = (v: unknown): v is string => isPath(v) && !sampleOf(v);
@@ -156,6 +157,10 @@ function services(r: R, n: Node): string | null {
 }
 
 // ------------------------------------------------------------------------------------------------ doctors
+/** The live «next free slot» line: empty and hidden in the page; `ui.js` fills it from `/_api/booking/next` when the
+ * booking API knows one (never a made-up time). */
+const nextSlot = (r: R, id: string, cls = "nx") => `<span class="${cls}" data-next="${escAttr(id)}" hidden><small>${escHtml(s(r).next)}</small><b></b></span>`;
+
 function doctors(r: R, n: Node, eager: boolean): string | null {
   const p = P(n);
   const c = r.c;
@@ -165,13 +170,23 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
   const photos = new Map(arr(p.photos).filter((x) => typeof x.doctor === "string").map((x) => [String(x.doctor), x]));
   const L = s(r);
   const role = (d: typeof list[number]) => [dataHtml(c, d.title), dataHtml(c, d.specialty)].filter(Boolean).join(" · ");
+  // The portrait: a picture the design set for this doctor, else the doctor's website profile (library picture or
+  // starter photo, at its focal point), else the theme's art plate (a large initial).
   const pic = (d: typeof list[number], i: number, cls = "", small = false) => {
     const ph = photos.get(d.id);
     const name = dataTxt(c, d.name);
     if (ph && isImagePath(ph.src)) return imgTag(r, ph.src as string, name, 800, 1000, eager && i === 0, cls, small ? 0.08 : 0.33);
+    const pr = doctorPhoto(d);
+    if (pr?.src) return imgTag(r, pr.src, name, 800, 1000, eager && i === 0, [cls, focalCls(pr.fx, pr.fy)].filter(Boolean).join(" "), small ? 0.08 : 0.33);
+    if (pr?.stock) return stockImg(r, pr.stock, name, eager && i === 0, small ? 0.08 : 0.33, undefined, [cls, focalCls(pr.fx, pr.fy)].filter(Boolean).join(" "));
     return plateHtml(small ? "mono" : r.sh.theme.pack.plates.doctor, seed(r, n, d.id), initial(name), small ? "sm" : "");
   };
-  const cred = (d: typeof list[number]) => txt(c, photos.get(d.id)?.cred);
+  /** Credentials: the design's line for this doctor, else the profile's lines. */
+  const credLines = (d: typeof list[number]) => {
+    const own = txt(c, photos.get(d.id)?.cred);
+    return own ? own.split(/\s*[·•|]\s*/).filter(Boolean) : credsOf(c, d);
+  };
+  const cred = (d: typeof list[number]) => credLines(d).slice(0, 2).join(" · ");
   const bookBtn = (d: typeof list[number], cls = "btn btn-o btn-sm") => {
     const h = bookHref(c) ?? waFor(r, dataTxt(c, d.name));
     return h ? `<a class="${cls}" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}><span>${escHtml(L.book)}</span></a>` : "";
@@ -182,24 +197,29 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     const quote = txt(c, p.quote);
     const sig = txt(c, p.signature);
     const creds = arr(p.creds).map((x) => txt(c, x.text)).filter(Boolean);
-    const extra = cred(d);
-    const lines = creds.length ? creds : extra ? extra.split(/\s*[·•|]\s*/) : [];
+    const lines = creds.length ? creds : credLines(d);
+    const bio = dataTxt(c, d.bio ?? null);
+    const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
     return `<div class="dr-spot"><div class="ph">${pic(d, 0)}${sig ? `<span class="sig" lang="en" dir="ltr">${escHtml(sig)}</span>` : ""}</div><div>` +
       (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
       `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
+      (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") +
+      (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
       (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
-      (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}</div>` : "") + `</div></div>`;
+      (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}${nextSlot(r, d.id)}</div>` : "") + `</div></div>`;
   }
   if (variant === "row") {
     return `${head(r, p, true)}<ul class="dr-rows ${dn}${list.length >= 3 ? " snap-m" : ""}">${list.map((d, i) => {
-      const meta = [d.specialty ? `<span>${icon("stethoscope")}${dataHtml(c, d.specialty)}</span>` : "", cred(d) ? `<span>${icon("seal-check")}${escHtml(cred(d))}</span>` : ""].filter(Boolean).join("");
+      const exp = experienceOf(c, d);
+      const meta = [d.specialty ? `<span>${icon("stethoscope")}${dataHtml(c, d.specialty)}</span>` : "", exp ? `<span>${icon("seal-check")}${escHtml(exp)}</span>` : "",
+        cred(d) ? `<span>${icon("award")}${escHtml(cred(d))}</span>` : ""].filter(Boolean).join("");
       return `<li><article class="dr-row"><div class="top2"><span class="av">${pic(d, i, "", true)}</span><div><h3>${dataHtml(c, d.name)}</h3>${d.title ? `<p class="role">${dataHtml(c, d.title)}</p>` : ""}</div></div>` +
         (meta ? `<div class="meta">${meta}</div>` : "") +
-        `<div class="bk"><span><small>${escHtml(L.next)}</small><b>${escHtml(L.nextVal)}</b></span>${p.button === false ? "" : bookBtn(d, "btn btn-p btn-sm")}</div></article></li>`;
+        `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-p btn-sm")}</div></article></li>`;
     }).join("")}</ul>`;
   }
   const cards = list.map((d, i) => `<li><article class="dr-card"><div class="ph">${pic(d, i)}</div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}` +
-    `${cred(d) ? `<p class="cred">${escHtml(cred(d))}</p>` : ""}${p.button === true ? `<div class="act">${bookBtn(d)}</div>` : ""}</article></li>`).join("");
+    `${cred(d) ? `<p class="cred">${escHtml(cred(d))}</p>` : ""}${nextSlot(r, d.id, "nx nx-line")}${p.button === true ? `<div class="act">${bookBtn(d)}</div>` : ""}</article></li>`).join("");
   if (variant === "carousel") {
     const id = `dc-${n.id}`;
     return `${head(r, p, true)}<div class="snap-nav" data-snap="${id}"><button type="button" data-dir="-1" aria-label="${escAttr(L.prev)}">${icon("arrow", "ic flip")}</button><button type="button" data-dir="1" aria-label="${escAttr(L.nextBtn)}">${icon("arrow-left", "ic flip")}</button></div>` +
@@ -301,17 +321,22 @@ function testimonials(r: R, n: Node): string | null {
   const items = arr(p.items).filter((it) => it.consented === true && txt(c, it.text)).map((it) => ({
     text: txt(c, it.text), name: typeof it.name === "string" ? it.name.trim().slice(0, 20) : "",
   }));
-  const rating = typeof p.rating === "string" && /^[0-5](\.[0-9])?$/.test(p.rating) ? p.rating : "";
-  if (!items.length) return null;
+  const own = ratingOf(c);
+  const rating = typeof p.rating === "string" && /^[0-5](\.[0-9])?$/.test(p.rating) ? digits(c, p.rating) : own?.value ?? "";
   const variant = String(p.variant ?? "google_strip");
+  // No quotes yet: the strip still shows the owner's rating with its source (never a made-up quote).
+  if (!items.length) {
+    if (variant !== "google_strip" || !own) return null;
+    return `${head(r, p)}<div class="ts-g only"><div class="score"><b dir="ltr">${escHtml(own.value)}</b><span class="stars" aria-hidden="true">★★★★★</span><small>${escHtml(proofItem(c, "rating")!.label)}</small></div></div>`;
+  }
   const fig = (x: (typeof items)[number]) => `<figure class="tst"><blockquote>${escHtml(x.text)}</blockquote>${x.name ? `<figcaption><b>${escHtml(x.name)}</b></figcaption>` : ""}</figure>`;
   if (variant === "quote_large") {
     const x = items[0];
     return `${head(r, p)}<figure class="ts-q"><blockquote>${escHtml(x.text)}</blockquote>${x.name ? `<figcaption>${escHtml(x.name)}</figcaption>` : ""}</figure>`;
   }
   if (variant === "google_strip" && rating) {
-    const count = txt(c, p.count);
-    return `${head(r, p)}<div class="ts-g"><div class="score"><b dir="ltr">${escHtml(digits(c, rating))}</b><span class="stars" aria-hidden="true">★★★★★</span>${count ? `<small>${escHtml(count)}</small>` : ""}</div>${items.slice(0, 3).map(fig).join("")}</div>`;
+    const count = txt(c, p.count) || (!p.rating && own ? proofItem(c, "rating")!.label : "");
+    return `${head(r, p)}<div class="ts-g"><div class="score"><b dir="ltr">${escHtml(rating)}</b><span class="stars" aria-hidden="true">★★★★★</span>${count ? `<small>${escHtml(count)}</small>` : ""}</div>${items.slice(0, 3).map(fig).join("")}</div>`;
   }
   return `${head(r, p)}<ul class="ts-list">${items.slice(0, 6).map((x) => `<li>${fig(x)}</li>`).join("")}</ul>`;
 }
@@ -345,8 +370,17 @@ function stats(r: R, n: Node): string | null {
   const c = r.c;
   const d = c.data;
   const specs = new Set([...d.services, ...d.doctors].map((x) => dataTxt(c, x.specialty)).filter(Boolean)).size;
+  const variant = String(p.variant ?? "band");
+  const li = (num: string, label: string, opts: { count?: number; suffix?: string; stars?: boolean; kind?: string } = {}) =>
+    `<li${opts.kind ? ` data-k="${opts.kind}"` : ""}><b dir="ltr"><span${opts.count !== undefined ? ` data-count="${opts.count}"` : ""}>${escHtml(num)}</span>${opts.suffix ? `<small>${escHtml(opts.suffix)}</small>` : ""}${opts.stars ? ` <span class="st" aria-hidden="true">★★★★★</span>` : ""}</b><span>${escHtml(label)}</span></li>`;
+  const asked = arr(p.items).map((it) => String(it?.kind ?? ""));
   const items = arr(p.items).flatMap((it) => {
     const kind = String(it?.kind ?? "");
+    // Spec 026 gaps: the owner's proof (rating with its source, years since founding, treated cases); empty → hidden.
+    if (kind === "rating" || kind === "years" || kind === "cases") {
+      const pi = proofItem(c, kind);
+      return pi ? [li(pi.value, txt(c, it?.label) || pi.label, { stars: pi.stars, kind })] : [];
+    }
     const tv = txt(c, it?.text);
     const v = kind === "doctors" ? d.doctors.length : kind === "services" ? d.services.length : kind === "branches" ? (d.branches.length > 1 ? d.branches.length : 0)
       : kind === "specialties" ? specs : int(it?.value, 0);
@@ -354,13 +388,20 @@ function stats(r: R, n: Node): string | null {
     const label = txt(c, it?.label) ||
       (kind === "doctors" ? c.ui.doctorsLabel : kind === "services" ? c.ui.servicesLabel : kind === "branches" ? c.ui.branchesLabel : kind === "specialties" ? (c.lang === "ar" ? "تخصصات" : "Specialties") : "");
     const num = tv || String(v);
-    const suf = txt(c, it?.suffix);
-    const stars = it?.stars === true ? ` <span class="st" aria-hidden="true">★★★★★</span>` : "";
-    return [`<li><b dir="ltr"><span${p.animate === true && !tv ? ` data-count="${v}"` : ""}>${escHtml(digits(c, num))}</span>${suf ? `<small>${escHtml(suf)}</small>` : ""}${stars}</b><span>${escHtml(label)}</span></li>`];
+    return [li(digits(c, num), label, { count: p.animate === true && !tv ? v : undefined, suffix: txt(c, it?.suffix), stars: it?.stars === true, kind })];
   });
+  // The hero's proof row and the stat band lead with the owner's proof when there is some (art-direction § 4.9: the
+  // rating, the years, the cases — real numbers only), then the clinic's own counts; `trust: false` keeps the list as set.
+  if ((variant === "proof" || variant === "band") && p.trust !== false) {
+    const lead = proofItems(c).filter((x) => !asked.includes(x.kind)).map((x) => li(x.value, x.label, { stars: x.stars, kind: x.kind }));
+    if (lead.length) {
+      const cap = variant === "proof" ? Math.max(3, Math.min(4, items.length)) : 4;
+      items.unshift(...lead);
+      items.splice(cap);
+    }
+  }
   const logo = p.logo === true ? safeImage(d.clinic.logo_url) : null;
   if (!items.length && !logo) return null;
-  const variant = String(p.variant ?? "band");
   const lg = logo ? `<img class="st-logo" src="${escAttr(logo)}" alt="" width="72" height="72">` : "";
   if (!items.length) return lg;
   if (variant === "proof") return `${lg}<ul class="pf pfn-${Math.min(4, items.length)}">${items.slice(0, 4).join("")}</ul>`;
@@ -386,11 +427,13 @@ function faq(r: R, n: Node): string | null {
 
 function insurance(r: R, n: Node): string | null {
   const p = P(n);
-  const items = arr(p.items).flatMap((it) => {
+  const own = arr(p.items).flatMap((it) => {
     const name = txt(r.c, it?.name);
     const logo = isImagePath(it?.logo) ? it.logo as string : null;
     return name || logo ? [{ name, logo }] : [];
   });
+  // Spec 026 gaps: a design with no names of its own lists the clinic's insurers (or accreditations) from «بيانات الثقة».
+  const items = own.length ? own : payersOf(r.c, p.source === "accreditations" ? "accreditations" : "insurers");
   if (!items.length) return null;
   const li = (x: (typeof items)[number], hidden = false) => `<li${hidden ? ' aria-hidden="true"' : ""}>${x.logo ? imgTag(r, x.logo, hidden ? "" : x.name, 240, 96, false, "", 0.15) : ""}${!x.logo && x.name ? `<span>${escHtml(x.name)}</span>` : ""}</li>`;
   if (p.variant === "inline") return `<p class="chips2 ins-inline"><span class="lbl">${escHtml(s(r).insurers)}:</span>${items.slice(0, 5).map((x) => `<span class="chip">${escHtml(x.name)}</span>`).join("")}${items.length > 5 ? `<span>+${digits(r.c, String(items.length - 5))}</span>` : ""}</p>`;
@@ -410,7 +453,9 @@ function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): strin
     const dir = mapUrl(b, c);
     if (!addr && !ph && !rows && !dir) return "";
     const wa = waFor(r);
-    return `<li><article class="br-card">${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}` +
+    const bp = branchPhoto(c, b.id);
+    const photo = bp ? `<div class="br-ph">${bp.src ? imgTag(r, bp.src, dataTxt(c, b.name), 1200, 675, false, focalCls(bp.fx, bp.fy), 0.33) : stockImg(r, bp.stock!, dataTxt(c, b.name), false, 0.33, [16, 9])}</div>` : "";
+    return `<li><article class="br-card${photo ? " has-ph" : ""}">${photo}${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}` +
       `${ph && tel ? `<p class="line">${icon("phone")}<a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a></p>` : ""}` +
       `${rows ? (openHours ? rows : `<details><summary>${escHtml(L.hours)}</summary>${rows}</details>`) : ""}` +
       `<div class="acts">${dir ? `<a class="btn btn-o btn-sm" href="${escAttr(dir)}" rel="noopener" target="_blank">${icon("map-pin-line")}<span>${escHtml(c.ui.directions)}</span></a>` : ""}${wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : ""}</div></article></li>`;
