@@ -326,3 +326,33 @@ export function viewCapOver(vo: boolean | undefined, vl: number | null | undefin
   if (typeof vl !== "number") return false;
   return vl - localN <= 0;
 }
+
+// ------------------------------------------------------------------------------------------------ next free slot (spec 026 gaps)
+/** One doctor's first free moment in a `booking_slots` answer: the first day with a time (or a period, or the day
+ * itself when the doctor books by day). Null when nothing is free. */
+export function firstFree(slots: unknown): { day: string; time?: string } | null {
+  const s = slots as { ok?: unknown; days?: unknown } | null;
+  if (!s || s.ok !== true || !Array.isArray(s.days)) return null;
+  for (const d of s.days as { date?: unknown; times?: unknown; periods?: unknown }[]) {
+    if (!d || typeof d.date !== "string" || !DAY.test(d.date)) continue;
+    const times = Array.isArray(d.times) ? d.times.filter((t): t is string => typeof t === "string" && /^\d{2}:\d{2}/.test(t)) : [];
+    if (times.length) return { day: d.date, time: times[0].slice(0, 5) };
+    const periods = Array.isArray(d.periods) ? d.periods as { starts?: unknown }[] : [];
+    const p = periods.find((x) => x && typeof x.starts === "string" && /^\d{2}:\d{2}/.test(x.starts));
+    if (p) return { day: d.date, time: (p.starts as string).slice(0, 5) };
+    if (!Array.isArray(d.times) && !Array.isArray(d.periods)) return { day: d.date };
+  }
+  return null;
+}
+
+/** The `/_api/booking/next` answer from each doctor's first free moment: per doctor, and the earliest of all (`any`). */
+export function nextAnswer(per: [string, { day: string; time?: string } | null][]): { ok: true; doctors: Record<string, { day: string; time?: string }>; any: { day: string; time?: string } | null } {
+  const doctors: Record<string, { day: string; time?: string }> = {};
+  let any: { day: string; time?: string } | null = null;
+  for (const [id, x] of per) {
+    if (!x) continue;
+    doctors[id] = x;
+    if (!any || `${x.day} ${x.time ?? "99:99"}` < `${any.day} ${any.time ?? "99:99"}`) any = x;
+  }
+  return { ok: true, doctors, any };
+}

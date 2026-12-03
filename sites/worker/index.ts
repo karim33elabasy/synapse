@@ -29,6 +29,8 @@ import {
   sha256Hex,
   siteLabel,
   slotsQuery,
+  firstFree,
+  nextAnswer,
   splitPage,
   viewCapOver,
 } from "./guards.ts";
@@ -69,6 +71,7 @@ interface Env {
   TURNSTILE_SITE_KEY: string;
   MIN_SECONDS?: string;
   ADMIN_ORIGINS?: string;
+  UNSPLASH_ACCESS_KEY?: string;
   SITES_SECRET: string;
   TURNSTILE_SECRET: string;
   IP_SALT: string;
@@ -507,6 +510,7 @@ async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: st
 // can only lead to a polite "just taken". The write is never cached.
 const OPTIONS_TTL = 60;
 const SLOTS_TTL = 15;
+const NEXT_TTL = 60;
 const readHits = new Map<string, number[]>();
 
 /** Per-IP read limit: the data centre's rate limiter when bound (shared by its isolates), else this isolate's memory. */
@@ -560,6 +564,29 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
     const k = [q.doctor_id, q.branch_id ?? "", q.item_id ?? "", q.from ?? "", q.to ?? ""].join("|");
     return cachedRead(ctx, `https://${host}/__booking/slots?k=${encodeURIComponent(k)}`, SLOTS_TTL, () =>
       sitesPublic(env, { action: "booking_slots", host, ...q }));
+  }
+
+  // Spec 026 gaps: each doctor's next free slot for the doctors cards and the hero's «أقرب ميعاد», one minute at the
+  // edge per site: one options call and one slots call per doctor (at most 12, in parallel) a minute, whatever the traffic.
+  if (path === "/_api/booking/next") {
+    if (req.method !== "GET") return notFound();
+    if (!open) return json(200, { ok: true, doctors: {}, any: null });
+    if (await readsOver(env, ipHash)) return json(429, { ok: false, code: "limited" });
+    return cachedRead(ctx, `https://${host}/__booking/v${p!.v}/next`, NEXT_TTL, async () => {
+      const o = await sitesPublic(env, { action: "booking_options", host });
+      const ds = o.status === 200 && o.data.ok === true && o.data.open === true && Array.isArray(o.data.doctors)
+        ? (o.data.doctors as { id?: unknown; branches?: { id?: unknown; ahead?: unknown }[] }[]).filter((d) => typeof d.id === "string" && Array.isArray(d.branches) && d.branches.length).slice(0, 12)
+        : [];
+      const today = new Date();
+      const day = (n: number) => new Date(today.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+      const per = await Promise.all(ds.map(async (d) => {
+        const b = d.branches![0];
+        const ahead = Math.min(Math.max(typeof b.ahead === "number" ? b.ahead : 14, 1), 30);
+        const s = await sitesPublic(env, { action: "booking_slots", host, doctor_id: d.id, branch_id: b.id, from: day(0), to: day(ahead) });
+        return [d.id as string, s.status === 200 ? firstFree(s.data) : null] as [string, { day: string; time?: string } | null];
+      }));
+      return { status: 200, data: nextAnswer(per) };
+    });
   }
 
   if (path !== "/_api/booking/book" || req.method !== "POST") return notFound();

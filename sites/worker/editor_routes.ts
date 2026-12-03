@@ -34,6 +34,7 @@ import { EDITOR_PAGE, isUuid, readLimited } from "./guards.ts";
 import { cleanImage, MEDIA_EXT, MEDIA_FILE, MEDIA_MAX_BYTES, MEDIA_PUBLIC, MEDIA_TYPES, MEDIA_VARIANT } from "./media.ts";
 import type { MediaType } from "./media.ts";
 import { checkUpload, clearCookie, csrfFor, csrfOk, readCookie, sameSite, sessionCookie, signUpload, TOKEN } from "./session.ts";
+import { photoSearch, photoUse } from "./photos.ts";
 import { EDITOR_BUILD, EDITOR_FILES, EDITOR_HTML } from "../editor/dist/assets.ts";
 
 interface R2Obj {
@@ -51,6 +52,8 @@ export interface EditorEnv {
   SUPABASE_ANON_KEY: string;
   SITES_SECRET: string;
   ADMIN_ORIGINS?: string;
+  /** Spec 026 gaps: Unsplash access key for the editor's photo search (Worker secret). */
+  UNSPLASH_ACCESS_KEY?: string;
 }
 
 /** CSP of the editor page: own scripts (module chunks) and styles only (the editor sets inline style attributes for
@@ -287,6 +290,11 @@ const JWT_FN: Record<string, (org: string, a: Record<string, unknown>) => [strin
   theme_save: (o, a) => ["site_theme_save", { p_org: o, p_site_rev: a.site_rev, p_theme: a.theme }],
   media_list: (o) => ["site_media_list", { p_org: o }],
   consent_list: (o) => ["site_consent_list", { p_org: o }],
+  // Spec 026 gaps: doctors' website profiles and the clinic's proof data (member functions, sites.edit / sites.view).
+  profiles_list: (o) => ["site_doctor_profiles_list", { p_org: o }],
+  profile_save: (o, a) => ["site_doctor_profile_save", { p_org: o, p_doctor: a.doctor, p_profile: a.profile }],
+  proof_get: (o) => ["site_proof_get", { p_org: o }],
+  proof_save: (o, a) => ["site_proof_save", { p_org: o, p_proof: a.proof }],
   consent_add: (o, a) => ["site_consent_add", { p_org: o, p_kind: a.kind, p_label: a.subject_label, p_what: a.what, p_how: a.how }],
 };
 
@@ -296,9 +304,12 @@ const MORE_ACTIONS = new Set(["consent_list", "consent_add", "block_list", "bloc
 const C_ACTIONS = new Set(["media_delete", "media_folder", "media_move", "media_variant_add", "media_derive",
   "history_list", "history_save", "history_get", "version_get"]);
 
+/** Spec 026 gaps actions served by SQL `site_editor_gaps` (doctor profiles, proof data). */
+const GAPS_ACTIONS = new Set(["profiles_list", "profile_save", "proof_get", "proof_save"]);
+
 async function call<T>(env: EditorEnv, host: string, c: Caller, action: string, args: Record<string, unknown>): Promise<T> {
   if (c.kind === "session") {
-    const fn = C_ACTIONS.has(action) ? "site_editor_c" : MORE_ACTIONS.has(action) ? "site_editor_more" : "site_editor_call";
+    const fn = GAPS_ACTIONS.has(action) ? "site_editor_gaps" : C_ACTIONS.has(action) ? "site_editor_c" : MORE_ACTIONS.has(action) ? "site_editor_more" : "site_editor_call";
     return postgrest<T>(env, fn, { p_session: c.token, p_host: host, p_action: action, p_args: args }, null);
   }
   const f = JWT_FN[action];
@@ -422,6 +433,29 @@ async function adminApi(req: Request, env: EditorEnv, host: string, label: strin
       return jsonRes(r.status >= 200 && r.status < 600 ? r.status : 502, data && typeof data === "object" ? data : { code: "server_error" });
     }
     if (path === "/_admin/consents" && m === "GET") return jsonRes(200, await call(env, host, c, "consent_list", {}), cors);
+    // Spec 026 gaps: the doctors' website profiles and the clinic's proof data.
+    if (path === "/_admin/profiles" && m === "GET") return jsonRes(200, await call(env, host, c, "profiles_list", {}), cors);
+    const docId = /^\/_admin\/profiles\/([0-9a-f-]{36})$/.exec(path)?.[1];
+    if (docId && m === "PUT") {
+      if (!b.profile || typeof b.profile !== "object" || Array.isArray(b.profile)) throw new Refusal(400, "invalid_value");
+      return jsonRes(200, await call(env, host, c, "profile_save", { doctor: docId, profile: b.profile }), cors);
+    }
+    if (path === "/_admin/proof" && m === "GET") return jsonRes(200, await call(env, host, c, "proof_get", {}), cors);
+    if (path === "/_admin/proof" && m === "PUT") {
+      if (!b.proof || typeof b.proof !== "object" || Array.isArray(b.proof)) throw new Refusal(400, "invalid_value");
+      return jsonRes(200, await call(env, host, c, "proof_save", { proof: b.proof }), cors);
+    }
+    // Spec 026 gaps: photo search (editor session only; the session is checked against the database first).
+    if (path === "/_admin/photos/search" || path === "/_admin/photos/use") {
+      if (c.kind !== "session" || !(await sessionValid(env, host, c.token))) throw new Refusal(401, "unauthorized");
+      const pending: Promise<unknown>[] = [];
+      const wait = (p: Promise<unknown>) => void pending.push(p.catch(() => null));
+      let out: { status: number; data: Record<string, unknown> } | null = null;
+      if (path === "/_admin/photos/search" && m === "GET") out = await photoSearch(env, host, url.searchParams, wait);
+      if (path === "/_admin/photos/use" && m === "POST") out = await photoUse(env, b.id);
+      await Promise.all(pending);
+      if (out) return jsonRes(out.status, out.data);
+    }
     // Spec 025 (editor session): saved blocks, the section library, media details, storage, custom code preview.
     if (path.startsWith("/_admin/blocks") || path === "/_admin/library" || path === "/_admin/storage" || path === "/_admin/code-preview" ||
       path === "/_admin/code-check" || (path.startsWith("/_admin/media/") && m === "PATCH")) {
@@ -676,7 +710,8 @@ export async function editorRoutes(req: Request, env: EditorEnv, host: string, l
     path === "/_admin/theme" || path === "/_admin/media" || path.startsWith("/_admin/media/") || path === "/_admin/consents" ||
     path === "/_admin/ai" || path === "/_admin/ai/quota" || path.startsWith("/_admin/blocks") || path === "/_admin/library" ||
     path === "/_admin/storage" || path === "/_admin/code-preview" || path === "/_admin/code-check" ||
-    path === "/_admin/history" || path.startsWith("/_admin/history/") || path.startsWith("/_admin/versions/")) {
+    path === "/_admin/history" || path.startsWith("/_admin/history/") || path.startsWith("/_admin/versions/") ||
+    path === "/_admin/profiles" || path.startsWith("/_admin/profiles/") || path === "/_admin/proof" || path.startsWith("/_admin/photos/")) {
     return adminApi(req, env, host, label, path);
   }
   return null;
