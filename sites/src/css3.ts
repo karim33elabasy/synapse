@@ -771,6 +771,7 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .brand-name{font-size:clamp(15px,4.2vw,18px);line-height:1.15;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .brand-name.has-short .bn-full{display:none}.brand-name.has-short .bn-short{display:inline}
 .brand:not(.has-logo) .mk{display:none}
+.top .brand{min-height:44px;align-items:center}
 .brand img{width:2rem;height:2rem}
 .top .hd-cta:has(.ic){width:2.75rem;min-width:2.75rem;padding:0;justify-content:center}
 .top .hd-cta:has(.ic) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -778,7 +779,7 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 }
 /* Nav from 960 px; between 960 and 1140 the phone number becomes its icon so the links fit. */
 @media (min-width:960px){.nav{display:flex;gap:1.25rem}.menu{display:none}}
-@media (min-width:960px) and (max-width:1139.98px){.top-tel span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top-in{gap:1.25rem}}
+@media (min-width:960px) and (max-width:1139.98px){.top-tel{min-width:44px;justify-content:center}.top-tel span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top-in{gap:1.25rem}}
 @media (min-width:1140px){.nav{gap:1.85rem}}
 
 /* Phone action bar: opaque, full width, never floating; Noir keeps its rounder buttons. */
