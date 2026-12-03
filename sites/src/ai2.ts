@@ -530,10 +530,13 @@ export function cleanAiRestyle(raw: unknown, section: Node, mode: RestyleMode, l
   let changed = 0;
   const visit = (n: Node, path: string) => {
     const isSec = n.type === "section";
-    const keepImg = (st: Node["style"]) => {
+    const keepImg = (stIn: Node["style"]) => {
+      let st = stIn;
       for (const bp of ["desktop", "tablet", "phone"] as const) {
         const img = n.style?.[bp]?.bg?.img;
-        if (img && st?.[bp]?.bg && !st[bp]!.bg!.img) st[bp]!.bg!.img = img;
+        if (!img) continue;
+        st = st ?? {};
+        st[bp] = { ...(st[bp] ?? {}), bg: { ...(st[bp]?.bg ?? {}), img } };
       }
       return st;
     };

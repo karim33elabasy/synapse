@@ -91,14 +91,16 @@ function services(r: R, n: Node): string | null {
   const c = r.c;
   let list = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name));
   if (!list.length) return null;
-  const variant = String(p.variant ?? r.sh.theme.pack.compose.services);
-  const lim = int(p.limit, variant === "bento" ? 5 : variant === "photo_cards" ? 3 : variant === "chips" ? 40 : 8);
+  // A widget without a variant (old pages, upgraded v1 sections) keeps the full list as ruled rows.
+  const variant = String(p.variant ?? "list_ruled");
+  const lim = int(p.limit, variant === "bento" ? 5 : variant === "photo_cards" ? 3 : 40);
   const feat = typeof p.feature === "string" ? list.find((x) => x.id === p.feature) : undefined;
   if (feat) list = [feat, ...list.filter((x) => x !== feat)];
   list = list.slice(0, lim);
   const L = s(r);
   const book = bookHref(c);
-  const hrefOf = (name: string) => waFor(r, name) ?? book ?? null;
+  // A row leads to the booking on the page; without one, to WhatsApp with the service prefilled.
+  const hrefOf = (name: string) => book ?? waFor(r, name) ?? null;
   const go = `<span class="go-c" aria-hidden="true">${icon("arrow-up-left", "ic flip-l")}</span>`;
   const priceOr = (price: number | null | undefined, cls = "") => priceOf(r, price, L.from) || `<span class="price-ask${cls}"><span class="ask">${escHtml(L.ask)}</span></span>`;
   const inst = txt(c, p.installments);

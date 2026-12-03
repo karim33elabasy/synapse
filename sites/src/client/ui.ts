@@ -124,3 +124,24 @@ addEventListener("message", (e) => {
     if (f.contentWindow === e.source) f.style.height = Math.min(4000, Math.max(40, Math.ceil(d.h))) + "px";
   }
 });
+
+// Spec 026: carousel arrows (CSS scroll-snap does the rest) and the before / after slider (a range input; the
+// picture is clipped through a CSS variable set with the CSSOM, never a style attribute in the markup).
+for (const nav of document.querySelectorAll<HTMLElement>(".snap-nav[data-snap]")) {
+  const list = document.getElementById(nav.dataset.snap ?? "");
+  if (!list) continue;
+  for (const b of nav.querySelectorAll<HTMLButtonElement>("button[data-dir]")) {
+    b.addEventListener("click", () => {
+      const card = list.querySelector<HTMLElement>(":scope > li");
+      const step = (card?.offsetWidth ?? list.clientWidth) + 24;
+      const rtl = getComputedStyle(list).direction === "rtl";
+      list.scrollBy({ left: Number(b.dataset.dir) * step * (rtl ? -1 : 1), behavior: reduce ? "auto" : "smooth" });
+    });
+  }
+}
+for (const r of document.querySelectorAll<HTMLInputElement>("input[data-ba]")) {
+  const box = r.closest<HTMLElement>(".ba-sl");
+  const set = () => box?.style.setProperty("--pos", `${Math.min(100, Math.max(0, Number(r.value)))}%`);
+  r.addEventListener("input", set);
+  set();
+}

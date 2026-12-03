@@ -102,7 +102,7 @@ const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg'
 const SQUIGGLE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 20' preserveAspectRatio='none'%3E%3Cpath d='M2 14C30 6 58 5 88 9s62 8 108-3' fill='none' stroke='%23000' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E")`;
 
 /** The theme's tokens as CSS custom properties (one `:root` rule). */
-export function themeVars(def: ThemeDef, roles: Roles): string {
+export function themeVars(def: ThemeDef, roles: Roles, swatches: { name: string; hex: string }[] = []): string {
   const s = def.scale;
   const btnH = def.buttons === "soft-rect" ? 46 : 50;
   const field = { atelier: "12px", clinical: "12px", warm: "16px", bold: "8px", noir: "14px" }[def.key];
@@ -137,6 +137,8 @@ export function themeVars(def: ThemeDef, roles: Roles): string {
     "--ghost": "rgb(0 0 0/.06)", "--glow": "none", "--feat-line": "var(--line-2)", "--rule-strong": "var(--line)",
   };
   for (const [k, x] of Object.entries(roles)) v[`--${k}`] = x;
+  // The owner's named swatches (spec 025) stay available to nodes as `sw-<name>`.
+  for (const x of swatches) v[`--sw-${x.name}`] = x.hex;
   Object.assign(v, def.vars ?? {});
   // Spec 025 names kept for old trees and widgets: --p, --a, --fg, --card, --soft and the page's own copies (--*0).
   Object.assign(v, {

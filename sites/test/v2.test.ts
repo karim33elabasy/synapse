@@ -3,7 +3,7 @@
 
 import assert from "node:assert/strict";
 import {
-  CODE_MAX_BYTES, CODE_SANDBOX, codeCsp, codeDoc, consentGaps, CSP, LIBRARY_V2, LIMITS, NODES, newNode, paletteOf, paletteReport,
+  CODE_MAX_BYTES, CODE_SANDBOX, codeCsp, codeDoc, consentGaps, CSP, LIBRARY_ALL, LIMITS, NODES, newNode, paletteOf, paletteReport,
   previewPage, previewSections, render, richHtml, TEMPLATES, TEMPLATES_V1, upgradeDraft, upgradePages, validateSite,
 } from "../src/index.ts";
 import type { Node, OutputFile, Page, PageDraftV2 } from "../src/index.ts";
@@ -178,7 +178,7 @@ Deno.test("escaping: hostile text in every v2 element and widget comes out as te
       assert.ok(!/<img[^>]*onerror/i.test(b.replace(/"[^"]*"/g, '""')), "attribute injection");
       assert.ok(!/<[a-z][^>]*\son\w+\s*=/i.test(b.replace(/"[^"]*"/g, '""')), "event handler");
       assert.ok(!/(href|src)="\s*javascript:/i.test(b), "javascript url");
-      for (const sc of b.match(/<script\b[^>]*>/g) ?? []) assert.match(sc, /^<script src="(\.\.\/)*assets\/(form|booking|ui)\.js" defer>$/);
+      for (const sc of b.match(/<script\b[^>]*>/g) ?? []) assert.match(sc, /^<script (src="(\.\.\/)*assets\/(form|booking|ui)\.js" defer|type="application\/ld\+json")>$/);
       assert.ok(!/<style\b/.test(b) && !/\sstyle="/.test(b), "no inline style");
     }
   }
@@ -286,7 +286,7 @@ Deno.test("renderer v2: per-breakpoint styles compile to classes and media queri
   assert.match(css, new RegExp(`^\\.i-${h}\\{[^}]*padding-top:32px[^}]*text-align:center[^}]*font-size:`));
   assert.match(css, new RegExp(`@media \\(max-width:1023\\.98px\\)\\{\\.i-${h}\\{font-size:`));
   assert.match(css, new RegExp(`@media \\(max-width:639\\.98px\\)\\{\\.i-${h}\\{display:none!important;font-size:`));
-  assert.ok(file(files, "index.html").includes(`class="e e-heading i-${h}"`));
+  assert.ok(file(files, "index.html").includes(`class="e e-heading lv-h2 i-${h}"`));
   assert.ok(file(files, "index.html").includes('<link rel="stylesheet" href="assets/pg.css">'));
   // Rows stack on phone, 3+ columns go two per line on tablet (site.css).
   const site = file(files, "assets/site.css");
@@ -355,7 +355,7 @@ Deno.test("custom code: never in the page; a sandboxed frame on the code origin;
 
 // ------------------------------------------------------------------------------------------------ credit, palette, consent, library
 Deno.test("platform credit: outside the tree, on every page, only the platform switch hides it", () => {
-  const t = TEMPLATES.general;
+  const t = TEMPLATES.clinical_home;
   for (const mode of [undefined, "light", "off"]) {
     const files = render({ ...SITE, theme: t.theme, settings: { credit_footer: mode } } as never, structuredClone(t.pages), DATA);
     for (const f of files.filter((x) => x.path.endsWith(".html") && !x.path.startsWith("_code/"))) {
@@ -370,11 +370,13 @@ Deno.test("platform credit: outside the tree, on every page, only the platform s
 
 Deno.test("palette: tokens, swatches, contrast report with fixes", () => {
   const theme = { palette: "teal", colors: { primary: "#ffe066", text: "#999999", bg: "#ffffff" }, swatches: [{ name: "gold", hex: "#c9a227" }] };
-  assert.deepEqual(validateSite({ ...SITE, theme }, TEMPLATES.general.pages).errors, []);
-  assert.ok(!validateSite({ ...SITE, theme: { colors: { primary: "red" } } }, TEMPLATES.general.pages).ok);
-  assert.ok(!validateSite({ ...SITE, theme: { swatches: Array(7).fill({ name: "a", hex: "#000000" }) } }, TEMPLATES.general.pages).ok);
-  const css = file(render({ ...SITE, theme } as never, structuredClone(TEMPLATES.general.pages), DATA), "assets/site.css");
-  assert.ok(css.includes("--p:#ffe066") && css.includes("--onp:#0f172a") && css.includes("--sw-gold:#c9a227") && css.includes("--p-900:"));
+  assert.deepEqual(validateSite({ ...SITE, theme }, TEMPLATES.clinical_home.pages).errors, []);
+  assert.ok(!validateSite({ ...SITE, theme: { colors: { primary: "red" } } }, TEMPLATES.clinical_home.pages).ok);
+  assert.ok(!validateSite({ ...SITE, theme: { swatches: Array(7).fill({ name: "a", hex: "#000000" }) } }, TEMPLATES.clinical_home.pages).ok);
+  const css = file(render({ ...SITE, theme } as never, structuredClone(TEMPLATES.clinical_home.pages), DATA), "assets/site.css");
+  // Spec 026: the owner's colour is the brand, fitted into the theme's roles (a pale yellow becomes a readable one).
+  assert.ok(css.includes("--sw-gold:#c9a227") && css.includes("--p:var(--brand)") && /--brand:#[0-9a-f]{6}/.test(css));
+  assert.ok(!css.includes("--brand:#ffe066"), "never used raw when it cannot carry white text");
   const rep = paletteReport(theme.colors);
   const text = rep.find((x) => x.pair === "text/bg")!;
   assert.equal(text.ok, false);
@@ -388,11 +390,9 @@ Deno.test("consent: v2 widgets anywhere in the tree are checked like v1 sections
   assert.deepEqual(gaps.map((g) => `${g.section}#${g.item}:${g.code}`), [`${w.id}#2:consent_missing`]);
 });
 
-Deno.test("library: 12+ ready sections, all valid, all render; editor previews match the page", () => {
-  assert.ok(LIBRARY_V2.length >= 12);
-  for (const cat of ["hero", "services", "doctors", "stats", "offer", "trust", "faq", "contact", "cta"]) assert.ok(LIBRARY_V2.some((e) => e.category === cat), cat);
-  assert.ok(LIBRARY_V2.filter((e) => e.category === "hero").length >= 3);
-  for (const e of LIBRARY_V2) {
+Deno.test("library: every design is valid and renders; editor previews match the page", () => {
+  assert.ok(LIBRARY_ALL.length >= 15);
+  for (const e of LIBRARY_ALL) {
     const pages = pageOf([structuredClone(e.section)]);
     assert.deepEqual(validateSite(SITE, pages).errors, [], e.key);
     const files = render(SITE, pages, DATA, { pageCodes: PAGE_CODES });
@@ -400,20 +400,20 @@ Deno.test("library: 12+ ready sections, all valid, all render; editor previews m
     const html = file(files, "index.html").replace(/ data-config="[^"]*"/g, "");
     for (const s of pv.sections) if (s.html) assert.ok(html.includes(s.html.replace(/ data-config="[^"]*"/g, "")), `${e.key}: preview = page`);
   }
-  const pp = previewPage(SITE, TEMPLATES.dental.pages, DATA, "", "en");
+  const pp = previewPage(SITE, TEMPLATES.atelier_home.pages, DATA, "", "en");
   assert.ok(pp.html.includes('lang="en" dir="ltr"') && pp.html.includes("noindex"));
 });
 
 Deno.test("AI never gets custom code; upgrade of a single draft keeps v2 drafts as they are", () => {
   assert.equal(NODES.code.ai, false);
-  const v2 = TEMPLATES.general.pages[0].draft as PageDraftV2;
+  const v2 = TEMPLATES.clinical_home.pages[0].draft as PageDraftV2;
   assert.equal(upgradeDraft(v2 as never, { home: true }), v2);
 });
 
-Deno.test("SQL mirrors the catalogue: the seed migration holds build_sql.ts's node types and layouts", async () => {
-  // The library and templates of that seed were refreshed later (20270404010100, checked in phase_c.test.ts).
+Deno.test("SQL mirrors the catalogue: the latest seed migration holds build_sql.ts's node types and layouts", async () => {
+  // Spec 026: the design-language seed carries the current catalogue (test/design.test.ts checks the whole body).
   const { catalogSql } = await import("../build_sql.ts");
-  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270401010050_builder_v2_seed.sql", import.meta.url));
+  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270501010100_design_language_seed.sql", import.meta.url));
   assert.ok(mig.includes(catalogSql()), "the catalogue changed: ship build_sql.ts catalogSql() in a new migration");
   for (const t of Object.keys(NODES)) assert.ok(mig.includes(`'${t}'`), t);
 });

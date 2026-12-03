@@ -1,7 +1,7 @@
 // T018: renderer safety and behaviour. Run: `deno test sites/test`.
 
 import assert from "node:assert/strict";
-import { render, validateSite, PAGE_BUDGET_BYTES, TEMPLATES, CSP, safeUrl, escHtml, LIBRARY } from "../src/index.ts";
+import { render, validateSite, PAGE_BUDGET_BYTES, TEMPLATES, TEMPLATES_V1, CSP, safeUrl, escHtml, LIBRARY } from "../src/index.ts";
 import type { Field } from "../src/schema.ts";
 import type { OutputFile, Page, Section } from "../src/index.ts";
 import { DATA, PAGE_CODES, siteFor } from "./fixtures/elmagd.ts";
@@ -54,7 +54,7 @@ function poison(pages: Page[], payload: string): Page[] {
 }
 
 Deno.test("schema: the three templates are valid", () => {
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     const { site, pages } = siteFor(key);
     const r = validateSite(site, pages);
     assert.deepEqual(r.errors, [], key);
@@ -87,7 +87,7 @@ Deno.test("schema: refuses unknown types, fields, languages, long text, bad ids 
 });
 
 Deno.test("escaping: script in every text field comes out as text", () => {
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     const { site, pages } = siteFor(key);
     for (const payload of XSS) {
       const data = structuredClone(DATA);
@@ -111,7 +111,7 @@ Deno.test("escaping: script in every text field comes out as text", () => {
         assert.ok(!b.includes("‮"), `${key} ${f.path}: bidi override kept`);
         // The only scripts are our own file and nothing inline.
         const scripts = b.match(/<script\b[^>]*>/g) ?? [];
-        for (const sc of scripts) assert.match(sc, /^<script src="(\.\.\/)*assets\/(form|booking|ui)\.js" defer>$/);
+        for (const sc of scripts) assert.match(sc, /^<script (src="(\.\.\/)*assets\/(form|booking|ui)\.js" defer|type="application\/ld\+json")>$/);
         assert.ok(!/<style\b/.test(b) && !/\sstyle="/.test(b), `${key} ${f.path}: inline style`);
       }
       if (payload.startsWith("<script")) {
@@ -168,7 +168,7 @@ Deno.test("empty clinic data: blocks are left out and nothing blocks the render"
   const files = render(site, pages, DATA);
   const ar = file(files, "index.html");
   // Branch 2 has no address and no phone: its card has hours only.
-  const b2 = ar.slice(ar.indexOf("فرع التجمع الخامس"));
+  const b2 = ar.slice(ar.indexOf("<h3>فرع التجمع الخامس"));
   const card = b2.slice(0, b2.indexOf("</article>"));
   assert.ok(!card.includes('class="line"'), "no address / phone lines for branch 2");
   assert.ok(card.includes('class="hours"'));
@@ -181,7 +181,7 @@ Deno.test("empty clinic data: blocks are left out and nothing blocks the render"
   empty.doctors = [];
   empty.services = [];
   const site2 = { ...site, settings: { show_prices: false } };
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     const t = siteFor(key);
     const out = file(render({ ...t.site, settings: {} }, t.pages, empty), "index.html");
     for (const type of ["services", "doctors", "hours", "contact", "whatsapp"]) {
@@ -214,7 +214,7 @@ Deno.test("form and WhatsApp: own script, data attribute config, honeypot, conse
 });
 
 Deno.test("same input gives the same bytes; size budget per page", () => {
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     const { site, pages } = siteFor(key);
     const a = render(site, pages, DATA, { pageCodes: PAGE_CODES });
     const b = render(structuredClone(site), structuredClone(pages), structuredClone(DATA), { pageCodes: { ...PAGE_CODES } });
@@ -237,7 +237,7 @@ Deno.test("render refuses an invalid site", () => {
 // (row columns on site and pages, only the site's languages, Arabic-only template texts in ar + en,
 // no phone, a branch without hours), was refused with 36 errors (`unknown_field`, `unknown_language`).
 Deno.test("real Elmagd snapshot from site_publish_begin renders in every template (ar, ar+en)", () => {
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     for (const [site, langs] of [[BEGIN_SITE, BEGIN_LANGUAGES], [BEGIN_SITE_EN, BEGIN_LANGUAGES_EN]] as const) {
       const pages = beginPages(key) as unknown as Page[];
       const r = validateSite(site, pages, langs);
@@ -285,14 +285,14 @@ Deno.test("messy clinic data is cleaned, never refused", () => {
   assert.equal(n.services.length, 200);
   assert.deepEqual(n.services.slice(0, 6).map((x) => x.price), [null, null, null, 250, null, null]);
   assert.equal(n.currency, null);
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     for (const extra of [[], ["en"]]) {
       const { site, pages } = siteFor(key, extra);
       const files = render({ ...site, settings: { show_prices: true, phone: "bad", whatsapp: "+1" } }, pages, messy);
       const ar = file(files, "index.html");
       assert.ok(ar.includes("elmagd"), `${key}: subdomain stands in for a missing clinic name`);
       assert.ok(!ar.includes("\u202E") && !ar.includes("wa.me"), key);
-      const prices = [...ar.matchAll(/class="price" dir="ltr">([^<]*)</g)].map((m) => m[1]);
+      const prices = [...ar.matchAll(/class="price">(?:<small>[^<]*<\/small> )?<b dir="ltr">([^<]*)</g)].map((m) => m[1]);
       if (key !== "landing_offer") assert.deepEqual([...new Set(prices)], ["250"], `${key}: only usable prices`);
     }
   }
@@ -358,7 +358,7 @@ Deno.test("editor preview: section HTML is the published page's own markup", () 
 });
 
 Deno.test("booking: own script, config in a data attribute, the request form as fallback, book buttons lead to it", () => {
-  for (const key of Object.keys(TEMPLATES)) {
+  for (const key of Object.keys(TEMPLATES_V1)) {
     const { site, pages } = siteFor(key);
     const files = render(site, pages, DATA, { pageCodes: PAGE_CODES, minSeconds: 3 });
     const ar = file(files, "index.html");

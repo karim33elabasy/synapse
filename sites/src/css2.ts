@@ -39,5 +39,5 @@ export function buildCss2(t: ResolvedTheme, chromeCss = "", explicit = false): s
     const head = t.webFonts[t.webFonts.length - 1] ? fam(t.webFonts[t.webFonts.length - 1]) : null;
     if (body || head) over = `:root{${body ? `--f-body:${body};` : ""}${head ? `--f-head:${head}` : ""}}`;
   }
-  return minifyCss(themeFaces(t.pack) + (explicit ? fontFaces(t.webFonts) : "") + themeVars(t.pack, t.roles) + over + CSS3 + t.pack.css) + chromeCss;
+  return minifyCss(themeFaces(t.pack) + (explicit ? fontFaces(t.webFonts) : "") + themeVars(t.pack, t.roles, t.swatches) + over + CSS3 + t.pack.css) + chromeCss;
 }
