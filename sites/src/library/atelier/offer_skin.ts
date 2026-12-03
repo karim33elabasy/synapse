@@ -21,7 +21,7 @@ export const offerSkin: Design = {
         h("h2", "4 جلسات نضارة، | {accent:بخطة} من أول جلسة.", "Four glow sessions, | {accent:planned} from the first."),
         el("offer", {
           variant: "card",
-          title: T("هيدرافيشال + تقشير خفيف — 4 جلسات", "HydraFacial + light peel — 4 sessions"),
+          title: T("هيدرافيشال وتقشير خفيف — 4 جلسات", "HydraFacial and light peel — 4 sessions"),
           body: T("كشف بالجهاز قبل أول جلسة، وجلسة كل أسبوعين، ومتابعة على واتساب بين الجلسات.", "A device skin check first, a session every two weeks and WhatsApp follow-up in between."),
           price: 4800, old_price: 6000, sticker: T("-20%", "-20%"),
           note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up."),

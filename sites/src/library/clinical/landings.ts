@@ -28,7 +28,7 @@ const dentalHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 
       eyebrow("فحص أسنان · {branch}", "Dental check · {branch}"),
       h("h1", "فحص أسنان كامل، | {accent:في زيارة واحدة}.", "A full dental check, | {accent:in one visit}."),
       lead("كشف عند أخصائي، أشعة بانوراما رقمية، وجلسة تنظيف وتلميع — في زيارة واحدة.", "A specialist check-up, a digital panoramic X-ray and a scale and polish — in one visit."),
-      ex(el("offer", { variant: "band", title: T("فحص كامل + أشعة + تنظيف", "Full check + X-ray + cleaning"), price: 650, old_price: 950, note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
+      ex(el("offer", { variant: "band", title: T("فحص كامل وأشعة وتنظيف", "Full check and X-ray and cleaning"), price: 650, old_price: 950, note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up.") })),
       hint("اكتب سعرك وتاريخ انتهاء العرض في كارت العرض، أو امسحه.", "Type your price and the offer's end date in the offer card, or delete it."),
       needs(p("أي خطة علاج بعدها ممكن تتقسّط، اسألنا عن التفاصيل.", "Any treatment plan after it can be paid in instalments; ask us for details.", d({ fs: "sm" })), "instalments"),
       waFirst("احجز العرض على واتساب", "Book the offer on WhatsApp"),

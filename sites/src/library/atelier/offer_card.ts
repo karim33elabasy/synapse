@@ -23,14 +23,14 @@ export const offerCard: Design = {
     ], d({ gap: 4, maxw: 760 }))]),
     row("8-4", [
       col([byV(el("offer", {
-        title: T("كشف + خطة علاج مكتوبة", "A check-up + a written plan"),
+        title: T("كشف وخطة علاج مكتوبة", "A check-up and a written plan"),
         body: T("كشف كامل مع الطبيب، وخطة مكتوبة بالخطوات والتكلفة، وزيارة متابعة.", "A full check-up with the doctor, a written plan with steps and cost, and a follow-up visit."),
         price: 900, old_price: 1200,
         note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up."),
         ...stockProps("E0xu1n9yiPk"), plate: "auto",
       }), {
-        dental: { title: T("تنظيف وتلميع + جلسة تبييض", "Scaling and polishing + whitening"), body: T("جلسة واحدة حوالي ساعة ونص، بعد كشف بيأكد إن التبييض مناسب ليك.", "One visit of about ninety minutes, after an exam confirms whitening suits you."), price: 2400, old_price: 3200, stock, alt: T("كرسي أسنان أبيض جنب شباك", "A white dental chair by a window") },
-        derma: { title: T("تنظيف بشرة عميق + جلسة نضارة", "Deep cleansing + a radiance session"), body: T("كشف بشرة قبل الجلسة، وبعدها تنظيف عميق وجلسة نضارة مناسبة لنوعها.", "A skin check first, then a deep cleanse and a radiance session suited to your skin."), price: 1600, old_price: 2100, ...stockProps("hCNMZ0F9XtE") },
+        dental: { title: T("تنظيف وتلميع وجلسة تبييض", "Scaling and polishing and whitening"), body: T("جلسة واحدة حوالي ساعة ونص، بعد كشف بيأكد إن التبييض مناسب ليك.", "One visit of about ninety minutes, after an exam confirms whitening suits you."), price: 2400, old_price: 3200, stock, alt: T("كرسي أسنان أبيض جنب شباك", "A white dental chair by a window") },
+        derma: { title: T("تنظيف بشرة عميق وجلسة نضارة", "Deep cleansing and a radiance session"), body: T("كشف بشرة قبل الجلسة، وبعدها تنظيف عميق وجلسة نضارة مناسبة لنوعها.", "A skin check first, then a deep cleanse and a radiance session suited to your skin."), price: 1600, old_price: 2100, ...stockProps("hCNMZ0F9XtE") },
       })]),
       ex(col([
         p("إيه اللي في العرض", "What is included", d({ fw: 500, color: "text" })),

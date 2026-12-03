@@ -26,14 +26,14 @@ export const offerBand: Design = {
     ], d({ gap: 4, maxw: 820 }))]),
     row("1", [col([byV(el("offer", {
       variant: "band",
-      title: T("استشارة + خطة علاج مكتوبة", "Consultation + a written plan"),
+      title: T("استشارة وخطة علاج مكتوبة", "Consultation and a written plan"),
       body: T("استشارة كاملة مع الطبيب، وخطة مكتوبة بعدد الجلسات والتكلفة.", "A full consultation with the doctor and a written plan with sessions and cost."),
       price: 900, old_price: 1200,
       note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up."),
       ...stockProps("4pWMzaiw4ek"), plate: "grain",
     }), {
-      dental: { title: T("تنظيف + تبييض بالليزر", "Scaling + laser whitening"), body: T("كشف قبل الجلسة يتأكد إن سنانك ولثتك مناسبين، وبعدها تنظيف وتلميع وجلسة تبييض حوالي ساعة.", "An exam first to make sure your teeth and gums suit it, then scaling, polishing and a whitening session of about an hour."), price: 2800, old_price: 3500, stock, alt: T("أدوات أسنان في إضاءة خافتة", "Dental handpieces in low light") },
-      derma: { title: T("تنظيف عميق + جلسة نضارة", "Deep cleansing + a radiance session"), body: T("كشف بشرة قبل الجلسة، تنظيف عميق، وجلسة نضارة مناسبة لنوع بشرتك.", "A skin check first, a deep cleanse and a radiance session suited to your skin."), price: 1800, old_price: 2400, ...stockProps("CoISJ7mQmp0") },
+      dental: { title: T("تنظيف وتبييض بالليزر", "Scaling and laser whitening"), body: T("كشف قبل الجلسة يتأكد إن سنانك ولثتك مناسبين، وبعدها تنظيف وتلميع وجلسة تبييض حوالي ساعة.", "An exam first to make sure your teeth and gums suit it, then scaling, polishing and a whitening session of about an hour."), price: 2800, old_price: 3500, stock, alt: T("أدوات أسنان في إضاءة خافتة", "Dental handpieces in low light") },
+      derma: { title: T("تنظيف عميق وجلسة نضارة", "Deep cleansing and a radiance session"), body: T("كشف بشرة قبل الجلسة، تنظيف عميق، وجلسة نضارة مناسبة لنوع بشرتك.", "A skin check first, a deep cleanse and a radiance session suited to your skin."), price: 1800, old_price: 2400, ...stockProps("CoISJ7mQmp0") },
     }), payments([])], d({ gap: 5 }))]),
   ]),
 };

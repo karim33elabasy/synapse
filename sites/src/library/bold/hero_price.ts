@@ -20,7 +20,7 @@ export const heroPrice: Design = {
         eyebrow("تبييض الأسنان", "Teeth whitening"),
         h("h1", "تبييض الأسنان بالليزر | {accent:بسعر واضح}.", "Laser teeth whitening, | {accent:one clear price}."),
         el("offer", {
-          title: T("جلسة تبييض + تنظيف وتلميع", "Whitening session + scaling and polishing"),
+          title: T("جلسة تبييض وتنظيف وتلميع", "Whitening session and scaling and polishing"),
           price: 1800, old_price: 2500,
           until: "2027-01-31", note: EXAMPLE_NOTE,
         }),

@@ -24,7 +24,7 @@ export const heroOffer: Design = {
         p("بنرد على الرسايل في مواعيد العيادة، وبنأكد الميعاد معاك قبل ما تيجي.", "We answer messages during clinic hours and confirm the visit before you come.", d({ fs: "sm", color: "muted" })),
       ], d({ gap: 6 }, undefined, { gap: 5 }, { anim: "fade-up" })),
       col([el("offer", {
-        title: T("تنظيف + تبييض بالليزر", "Scaling + laser whitening"),
+        title: T("تنظيف وتبييض بالليزر", "Scaling and laser whitening"),
         body: T("كشف وصور، تنظيف وتلميع، وجلسة تبييض في نفس اليوم.", "Exam and photos, scaling and polishing, and a whitening session the same day."),
         price: 2400, old_price: 3200, sticker: T("-25%", "-25%"),
         note: T("السعر يبدأ من، والنهائي بعد الكشف.", "Starting price; the final price after the check-up."),
