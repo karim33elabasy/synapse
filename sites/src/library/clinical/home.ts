@@ -1,19 +1,63 @@
-// Clinical · home page template: booking-first hero → bento services → doctor rows → photo band → numbers → FAQ →
-// branches → centred CTA band on the dark band → footer. Works with no clinic photo at all (art plates).
-import { themeTemplate, branchesSec, ctaBand, faqSec } from "../template.ts";
-import { col, d, photo, row, sec, statBand } from "../dsl.ts";
+// Clinical · the whole-site template «عيادة — نظيف وواضح»: home (booking-first hero → bento services → doctor rows →
+// photo band → numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
+// pages About, Services, Doctors, Contact and the privacy page. Works with no clinic photo at all (art plates).
+import { bookingSec } from "../template.ts";
+import { check, col, d, eyebrow, h, p, row, sec, T } from "../dsl.ts";
+import { pic } from "./_pics.ts";
+import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
 import { services } from "./services.ts";
+import { servicesList } from "./services_list.ts";
 import { doctors } from "./doctors.ts";
+import { doctorsSpotlight } from "./doctors_spotlight.ts";
+import { offer } from "./offer.ts";
+import { testimonials } from "./testimonials.ts";
+import { statsTrust } from "./stats_trust.ts";
+import { faq } from "./faq.ts";
+import { contact } from "./contact.ts";
+import { cta } from "./cta.ts";
 
-const band = sec({ anchor: "place", width: "wide" }, d({ pad: "tight" }), [row("1", [col([photo("VBzRklOb7JA", { ar: "21:9", mask: "round", phoneAr: "4:3" })])])]);
-const numbers = sec({ anchor: "numbers" }, d({ pad: "tight" }), [row("1", [col([statBand()])])]);
+/** A wide photo band (rule: one photo or statement band per page breaks the card rhythm). */
+export const band = (id: string, anchor = "place") =>
+  sec({ anchor, width: "wide" }, d({ pad: "tight" }), [row("1", [col([pic(id, { ar: "21:9", mask: "round", phoneAr: "4:3", plate: "grid" })])])]);
 
-export const home = themeTemplate({
-  theme: "clinical", key: "clinical_home", position: 2,
+const story = sec({ anchor: "story" }, d({ pad: "normal", rule: "top" }), [
+  row("5-7", [
+    col([eyebrow("ليه بدأنا", "Why we started"), h("h2", "عيادة {accent:بتحترم} وقتك.", "A clinic that {accent:respects} your time.")], d({ gap: 4 })),
+    col([
+      p("بدأنا {clinic} علشان الزيارة الطبية تبقى واضحة من أولها: تعرف هتكشف عند مين، وهتدفع كام، وهتستنى قد إيه. كل حاجة بتتقال قبل ما تحصل.",
+        "We started {clinic} so a medical visit is clear from the start: who you will see, what you will pay and how long you will wait. Everything is said before it happens."),
+      p("الدكاترة عندنا بيكشفوا بأنفسهم، والاستقبال بيأكد كل ميعاد، والملف الطبي بتاعك محفوظ ومتاح لدكتورك في أي فرع.",
+        "Our doctors see you in person, reception confirms every appointment, and your file is kept and available to your doctor at any branch."),
+      check([["ميعاد بيتأكد معاك", "A confirmed appointment"], ["سعر معلن قبل الكشف", "A price shown before the visit"], ["خطة مكتوبة قبل العلاج", "A written plan before treatment"], ["متابعة بعد الزيارة", "Follow-up after the visit"]], true),
+    ], d({ gap: 5 })),
+  ], d({ gap: 11 }, undefined, { gap: 6 })),
+]);
+
+export const home = siteTemplate({
+  key: "clinical_home", position: 2,
   name: ["عيادة — نظيف وواضح", "Clinical — clean and clear"],
-  description: ["منظّم: الحجز في أول الصفحة، خدمات بنتو بأسعارها، كروت أطباء بالحجز، أرقام العيادة، الفروع.", "Systematic: booking first, bento services with prices, doctor cards with booking, numbers, branches."],
-  header: { util: true, whatsapp: true },
-  sections: [hero, services, doctors, band, numbers, faqSec(), branchesSec(), ctaBand("dark", "محتاج تسأل قبل ما تحجز؟ {accent:كلّمنا}.", "A question before you book? {accent:Talk to us}.")],
-  footer: ["مركز متعدد التخصصات بمواعيد مسبقة وأسعار معلنة.", "A multi-specialty centre with appointments and published prices."],
+  description: ["موقع كامل منظّم: الحجز في أول الصفحة، خدمات بأسعارها، أطباء بأقرب ميعاد، عرض بالتقسيط، آراء، فروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
+    "A complete, systematic site: booking first, services with prices, doctors with the next slot, an offer with instalments, reviews, branches — plus About, Services, Doctors and Contact pages."],
+  home: [hero, services, doctors, band("VBzRklOb7JA"), statsTrust, offer, testimonials, faq, contact,
+    cta],
+  pages: [
+    { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
+      pageHead(["الخدمات", "Services"], ["كل خدمة {accent:بسعرها}، قبل ما تحجز.", "Every service {accent:with its price}, before you book."],
+        ["أسعار البداية لكل خدمة، وطرق الدفع والتقسيط. السعر النهائي بيتكتبلك بعد الكشف.", "Starting prices for every service, with payment and instalment options. The final price is written for you after the check-up."], "Pk-KuizxQv8"),
+      servicesList, offer, faq, cta] },
+    { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
+      pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:بيكشفوا} بنفسهم.", "Doctors who {accent:see you} themselves."],
+        ["اختار الدكتور حسب التخصص والفرع، واحجز معاه مباشرة. كل طبيب بمؤهلاته ومواعيده.", "Choose by specialty and branch and book directly. Every doctor with their degrees and hours."]),
+      doctorsSpotlight, doctors, bookingSec(undefined, "default"), cta] },
+    { slug: "about", title: ["من نحن", "About us"], sections: [
+      pageHead(["من نحن", "About us"], ["زيارة طبية {accent:واضحة} من أولها.", "A medical visit that is {accent:clear} from the start."],
+        ["إحنا {clinic}: عيادات بمواعيد مسبقة وأسعار معلنة، في {branch}.", "We are {clinic}: clinics by appointment with published prices, in {branch}."], "b3pjauNTbMw"),
+      story, statsTrust, doctorsSpotlight, testimonials, cta] },
+    { slug: "contact", title: ["الفروع والتواصل", "Branches & contact"], sections: [
+      pageHead(["تواصل معانا", "Contact us"], ["احجز، اسأل، {accent:أو تعالى}.", "Book, ask, {accent:or drop by}."],
+        ["واتساب أسرع طريقة. الاستقبال بيرد في مواعيد العمل، والحجز أونلاين مفتوح طول الوقت.", "WhatsApp is fastest. Reception answers during opening hours; online booking is always open."], null),
+      contact, bookingSec(undefined, "sunken"), faq] },
+  ],
+  footer: ["مواعيد بالحجز المسبق، أسعار معلنة، وفروع قريبة منك.", "By appointment, with published prices and branches near you."],
 });

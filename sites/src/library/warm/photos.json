@@ -1,0 +1,245 @@
+{
+  "about": "Starter photos chosen for the warm library designs (spec 026). Chosen through the official Unsplash API; to be merged into ../starter-photos.json (and alt texts into ../photos.ts) by the integrator. `download_fired` says whether the API download event was sent.",
+  "photos": [
+    {
+      "id": "eGe_StrCPo4",
+      "theme": "warm",
+      "used_for": "هيرو الأطفال، صفحة هبوط الأطفال",
+      "people": false,
+      "description": "a child's playroom corner: small wooden desk, blue bins and a pegboard",
+      "alt": {
+        "ar": "ركن لعب أطفال بمكتب خشب صغير وصناديق زرقا",
+        "en": "A children's corner with a small wooden desk and blue bins"
+      },
+      "author": "Kailun Zhang",
+      "author_url": "https://unsplash.com/@kailun2019",
+      "source_url": "https://unsplash.com/photos/childs-playroom-with-wooden-desk-eGe_StrCPo4",
+      "url": "https://images.unsplash.com/photo-1793653768474-443d0df51914",
+      "w": 5344,
+      "h": 9504,
+      "download_location": "https://api.unsplash.com/photos/eGe_StrCPo4/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "IZSiqU7CwEA",
+      "theme": "warm",
+      "used_for": "خدمات بقائمة الأسعار (صورة جانبية)",
+      "people": false,
+      "description": "a colourful shelf with plants, books and lamps",
+      "alt": {
+        "ar": "رف ملوّن عليه نباتات وكتب ولمبات",
+        "en": "A colourful shelf with plants, books and lamps"
+      },
+      "author": "Kamara Rahmat",
+      "author_url": "https://unsplash.com/@iyaniyan",
+      "source_url": "https://unsplash.com/photos/a-vibrant-colorful-shelf-unit-with-plants-and-lamps-IZSiqU7CwEA",
+      "url": "https://images.unsplash.com/photo-1781227920993-38c22007e2d0",
+      "w": 2048,
+      "h": 2731,
+      "download_location": "https://api.unsplash.com/photos/IZSiqU7CwEA/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "1BeIqdYh68w",
+      "theme": "warm",
+      "used_for": "اقتباس الطبيب، صفحة من نحن",
+      "people": false,
+      "description": "the shadow of a potted plant on a white wall in sunlight",
+      "alt": {
+        "ar": "ضل نبتة على حيطة بيضا في الشمس",
+        "en": "The shadow of a plant on a sunny white wall"
+      },
+      "author": "Anna Khromova",
+      "author_url": "https://unsplash.com/@anna_khromova",
+      "source_url": "https://unsplash.com/photos/plant-shadow-on-white-wall-1BeIqdYh68w",
+      "url": "https://images.unsplash.com/photo-1790891035380-d5b5499d42bc",
+      "w": 3670,
+      "h": 5228,
+      "download_location": "https://api.unsplash.com/photos/1BeIqdYh68w/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "BiFMiJR1o2E",
+      "theme": "warm",
+      "used_for": "الفروع والمواعيد",
+      "people": false,
+      "description": "a small potted plant on a bright windowsill",
+      "alt": {
+        "ar": "نبتة صغيرة على شباك منوّر",
+        "en": "A small plant on a bright windowsill"
+      },
+      "author": "Peter Mollner",
+      "author_url": "https://unsplash.com/@pete_m",
+      "source_url": "https://unsplash.com/photos/a-small-potted-plant-on-a-windowsill-with-sunlight-BiFMiJR1o2E",
+      "url": "https://images.unsplash.com/photo-1775728601622-9068ca103cc3",
+      "w": 3935,
+      "h": 2736,
+      "download_location": "https://api.unsplash.com/photos/BiFMiJR1o2E/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "plo9YNiyBho",
+      "theme": "warm",
+      "used_for": "هيرو طب الأسرة",
+      "people": false,
+      "description": "a potted plant on a light table seen through a window",
+      "alt": {
+        "ar": "نبتة على ترابيزة فاتحة ورا الشباك",
+        "en": "A plant on a light table seen through a window"
+      },
+      "author": "Ruben Mavarez",
+      "author_url": "https://unsplash.com/@justalifein",
+      "source_url": "https://unsplash.com/photos/potted-green-plant-on-a-table-viewed-through-a-window-plo9YNiyBho",
+      "url": "https://images.unsplash.com/photo-1784807796488-328cbdf792e0",
+      "w": 4154,
+      "h": 6264,
+      "download_location": "https://api.unsplash.com/photos/plo9YNiyBho/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "3lyDYaYj3pQ",
+      "theme": "warm",
+      "used_for": "أول زيارة (خطوات)",
+      "people": false,
+      "description": "a stack of plain wooden blocks on a wooden table",
+      "alt": {
+        "ar": "مكعبات خشب فوق بعض على ترابيزة",
+        "en": "A stack of wooden blocks on a table"
+      },
+      "author": "Random Thinking",
+      "author_url": "https://unsplash.com/@randomthinking",
+      "source_url": "https://unsplash.com/photos/a-stack-of-wooden-blocks-sitting-on-top-of-a-wooden-table-3lyDYaYj3pQ",
+      "url": "https://images.unsplash.com/photo-1712771155644-9ce7c22790d8",
+      "w": 3464,
+      "h": 4330,
+      "download_location": "https://api.unsplash.com/photos/3lyDYaYj3pQ/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "V2UzEUfMo2M",
+      "theme": "warm",
+      "used_for": "عرض متابعة الطفل",
+      "people": true,
+      "description": "a small child's hand reaching for wooden blocks (no face)",
+      "alt": {
+        "ar": "إيد طفل صغير بتلعب بمكعبات خشب",
+        "en": "A small child's hand reaching for wooden blocks"
+      },
+      "author": "Seiya Maeda",
+      "author_url": "https://unsplash.com/@seiya_maeda",
+      "source_url": "https://unsplash.com/photos/child-playing-with-wooden-blocks-V2UzEUfMo2M",
+      "url": "https://images.unsplash.com/photo-1790074600374-7152221873d2",
+      "w": 4160,
+      "h": 6240,
+      "download_location": "https://api.unsplash.com/photos/V2UzEUfMo2M/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "bTMTggEt5s4",
+      "theme": "warm",
+      "used_for": "صفحة من نحن",
+      "people": true,
+      "description": "an adult hand placing a wooden block on a small stack",
+      "alt": {
+        "ar": "إيد بتحط مكعب خشب على كومة مكعبات",
+        "en": "A hand placing a wooden block on a stack"
+      },
+      "author": "Imagine Buddy",
+      "author_url": "https://unsplash.com/@imaginebuddy",
+      "source_url": "https://unsplash.com/photos/a-person-placing-a-block-into-a-pile-of-wooden-blocks-bTMTggEt5s4",
+      "url": "https://images.unsplash.com/photo-1730382625230-3756013c515c",
+      "w": 5796,
+      "h": 4000,
+      "download_location": "https://api.unsplash.com/photos/bTMTggEt5s4/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "m56-PAdMhM0",
+      "theme": "warm",
+      "used_for": "هيرو العلاج الطبيعي، صفحة هبوط العلاج الطبيعي",
+      "people": false,
+      "description": "exercise and pilates equipment neatly hung on a wooden wall",
+      "alt": {
+        "ar": "أدوات تمارين متعلقة بنظام على حيطة خشب",
+        "en": "Exercise equipment neatly hung on a wooden wall"
+      },
+      "author": "Caroline Badran",
+      "author_url": "https://unsplash.com/@___atmos",
+      "source_url": "https://unsplash.com/photos/gym-equipment-neatly-organized-on-a-wooden-wall-m56-PAdMhM0",
+      "url": "https://images.unsplash.com/photo-1771270786606-f5a0e57db762",
+      "w": 4160,
+      "h": 6240,
+      "download_location": "https://api.unsplash.com/photos/m56-PAdMhM0/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "oaJaBFVMUQ4",
+      "theme": "warm",
+      "used_for": "عرض العلاج الطبيعي",
+      "people": false,
+      "description": "a calm, bright exercise studio with mats and big windows",
+      "alt": {
+        "ar": "صالة تمارين واسعة ومنوّرة بمراتب",
+        "en": "A bright exercise studio with mats and big windows"
+      },
+      "author": "eran design",
+      "author_url": "https://unsplash.com/@erandesign",
+      "source_url": "https://unsplash.com/photos/modern-yoga-studio-with-large-windows-and-mats-oaJaBFVMUQ4",
+      "url": "https://images.unsplash.com/photo-1761971975962-9cc397e2ba2a",
+      "w": 8256,
+      "h": 5504,
+      "download_location": "https://api.unsplash.com/photos/oaJaBFVMUQ4/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "p5MLLRApwFI",
+      "theme": "warm",
+      "used_for": "شريط صورة الصفحة الرئيسية",
+      "people": false,
+      "description": "a bright room with a doorway and a pendant lamp",
+      "alt": {
+        "ar": "أوضة منوّرة بباب مفتوح ولمبة متعلقة",
+        "en": "A bright room with an open doorway and a pendant lamp"
+      },
+      "author": "Sven Brandsma",
+      "author_url": "https://unsplash.com/@seffen99",
+      "source_url": "https://unsplash.com/photos/black-and-white-pendant-lamp-p5MLLRApwFI",
+      "url": "https://images.unsplash.com/photo-1595678816704-9c82fbe792ea",
+      "w": 5184,
+      "h": 2920,
+      "download_location": "https://api.unsplash.com/photos/p5MLLRApwFI/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "DLD5LvnFblU",
+      "theme": "warm",
+      "used_for": "صفحة الأطباء (شريط صورة)",
+      "people": false,
+      "description": "a light, empty room with a plant and a white stool",
+      "alt": {
+        "ar": "أوضة فاضية منوّرة فيها نبتة وكرسي أبيض",
+        "en": "A light, empty room with a plant and a white stool"
+      },
+      "author": "Andrew Neel",
+      "author_url": "https://unsplash.com/@andrewtneel",
+      "source_url": "https://unsplash.com/photos/ladder-stool-and-snake-plant-DLD5LvnFblU",
+      "url": "https://images.unsplash.com/photo-1625585598750-3535fe40efb3",
+      "w": 5748,
+      "h": 3832,
+      "download_location": "https://api.unsplash.com/photos/DLD5LvnFblU/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    }
+  ]
+}

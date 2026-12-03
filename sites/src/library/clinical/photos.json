@@ -1,0 +1,185 @@
+{
+  "about": "Starter photos chosen for the clinical library designs (spec 026). Chosen through the official Unsplash API; to be merged into ../starter-photos.json (and alt texts into ../photos.ts) by the integrator. `download_fired` says whether the API download event was sent.",
+  "photos": [
+    {
+      "id": "b3pjauNTbMw",
+      "theme": "clinical",
+      "used_for": "هيرو المجمع الطبي، صفحة من نحن",
+      "people": false,
+      "description": "a bright clinic reception with a white counter, wood details and plants",
+      "alt": {
+        "ar": "استقبال عيادة واسع بكاونتر أبيض وخشب ونباتات",
+        "en": "A bright clinic reception with a white counter, wood and plants"
+      },
+      "author": "mahmoud azmy",
+      "author_url": "https://unsplash.com/@mahmoud_azmy",
+      "source_url": "https://unsplash.com/photos/a-room-with-a-desk-and-a-chair-in-it-b3pjauNTbMw",
+      "url": "https://images.unsplash.com/photo-1705909772639-69d68969ab00",
+      "w": 3600,
+      "h": 3600,
+      "download_location": "https://api.unsplash.com/photos/b3pjauNTbMw/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "oSvU6uLkXPI",
+      "theme": "clinical",
+      "used_for": "صفحة التواصل، الفروع",
+      "people": false,
+      "description": "a waiting lounge behind glass partitions with grey armchairs",
+      "alt": {
+        "ar": "صالة انتظار ورا حيطان إزاز بكراسي رمادي",
+        "en": "A waiting lounge behind glass with grey armchairs"
+      },
+      "author": "mahmoud azmy",
+      "author_url": "https://unsplash.com/@mahmoud_azmy",
+      "source_url": "https://unsplash.com/photos/a-large-room-with-a-tv-and-a-lot-of-chairs-oSvU6uLkXPI",
+      "url": "https://images.unsplash.com/photo-1705909773229-411dab40e09b",
+      "w": 3575,
+      "h": 5207,
+      "download_location": "https://api.unsplash.com/photos/oSvU6uLkXPI/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "EKPk2Z9G6CU",
+      "theme": "clinical",
+      "used_for": "عرض كشف الباطنة، صفحة الهبوط الباطنة",
+      "people": false,
+      "description": "a stethoscope, a reflex hammer and a blood-pressure cuff on white",
+      "alt": {
+        "ar": "سماعة كشف وجهاز ضغط ومطرقة انعكاسات على خلفية بيضا",
+        "en": "A stethoscope, a reflex hammer and a blood-pressure cuff on white"
+      },
+      "author": "Markus Spiske",
+      "author_url": "https://unsplash.com/@markusspiske",
+      "source_url": "https://unsplash.com/photos/a-set-of-glasses-EKPk2Z9G6CU",
+      "url": "https://images.unsplash.com/photo-1657028310103-f53dd49a856a",
+      "w": 3500,
+      "h": 2333,
+      "download_location": "https://api.unsplash.com/photos/EKPk2Z9G6CU/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "Wk1iiNtYAvE",
+      "theme": "clinical",
+      "used_for": "خدمات بقائمة الأسعار (صورة جانبية)",
+      "people": false,
+      "description": "a wall-mounted otoscope, ophthalmoscope and blood-pressure gauge in an exam room",
+      "alt": {
+        "ar": "أدوات كشف متعلقة على حيطة غرفة الكشف",
+        "en": "Diagnostic instruments mounted on an exam-room wall"
+      },
+      "author": "fr0ggy5",
+      "author_url": "https://unsplash.com/@fr0ggy5",
+      "source_url": "https://unsplash.com/photos/a-white-wall-with-a-bunch-of-electrical-equipment-on-it-Wk1iiNtYAvE",
+      "url": "https://images.unsplash.com/photo-1682365114794-14b870355d21",
+      "w": 5037,
+      "h": 3296,
+      "download_location": "https://api.unsplash.com/photos/Wk1iiNtYAvE/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "L_2gVd8o8WY",
+      "theme": "clinical",
+      "used_for": "عرض الأسنان، صفحة هبوط الأسنان",
+      "people": false,
+      "description": "black dental / surgical loupes on a white surface",
+      "alt": {
+        "ar": "نظارة تكبير طبية سودا على خلفية بيضا",
+        "en": "Black medical magnifying loupes on white"
+      },
+      "author": "Spencer Liao",
+      "author_url": "https://unsplash.com/@spencerliao",
+      "source_url": "https://unsplash.com/photos/surgical-loupe-with-black-head-strap-L_2gVd8o8WY",
+      "url": "https://images.unsplash.com/photo-1786840084759-d0d4a0c55645",
+      "w": 6000,
+      "h": 4000,
+      "download_location": "https://api.unsplash.com/photos/L_2gVd8o8WY/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "iYI6enoUEZg",
+      "theme": "clinical",
+      "used_for": "الفروع والعنوان، صفحة من نحن",
+      "people": false,
+      "description": "a white modern building facade under a blue sky",
+      "alt": {
+        "ar": "واجهة مبنى أبيض حديث",
+        "en": "A white modern building facade"
+      },
+      "author": "Anatolii Nesterov",
+      "author_url": "https://unsplash.com/@monadiform",
+      "source_url": "https://unsplash.com/photos/white-concrete-building-during-daytime-iYI6enoUEZg",
+      "url": "https://images.unsplash.com/photo-1587410198315-1f277736e66d",
+      "w": 5040,
+      "h": 3367,
+      "download_location": "https://api.unsplash.com/photos/iYI6enoUEZg/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "GYL--gnjtAE",
+      "theme": "clinical",
+      "used_for": "شريط الدعوة للحجز (اختياري)، فوتر صفحة الأطباء",
+      "people": false,
+      "description": "a curved white facade against a teal sky",
+      "alt": {
+        "ar": "واجهة بيضا منحنية تحت سما صافية",
+        "en": "A curved white facade under a clear sky"
+      },
+      "author": "Pierre Châtel-Innocenti",
+      "author_url": "https://unsplash.com/@chatelp",
+      "source_url": "https://unsplash.com/photos/white-concrete-building-GYL--gnjtAE",
+      "url": "https://images.unsplash.com/photo-1519480118404-6a48078a7e91",
+      "w": 6000,
+      "h": 4000,
+      "download_location": "https://api.unsplash.com/photos/GYL--gnjtAE/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "Pk-KuizxQv8",
+      "theme": "clinical",
+      "used_for": "صفحة الخدمات (شريط صورة)",
+      "people": false,
+      "description": "an empty, clean clinic corridor with benches and doors",
+      "alt": {
+        "ar": "طرقة عيادات نضيفة بكراسي انتظار",
+        "en": "A clean clinic corridor with waiting benches"
+      },
+      "author": "Tasha Kostyuk",
+      "author_url": "https://unsplash.com/@tashakostyuk",
+      "source_url": "https://unsplash.com/photos/empty-hospital-corridor-with-benches-and-doors-Pk-KuizxQv8",
+      "url": "https://images.unsplash.com/photo-1777269749032-d8d458ae594d",
+      "w": 5552,
+      "h": 4164,
+      "download_location": "https://api.unsplash.com/photos/Pk-KuizxQv8/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "0U1UsmQYTDw",
+      "theme": "clinical",
+      "used_for": "خلفية هادية لاقتباس الطبيب",
+      "people": false,
+      "description": "a patch of sunlight on a white wall over a wooden floor (calm texture)",
+      "alt": {
+        "ar": "بقعة نور شمس على حيطة بيضا",
+        "en": "Sunlight on a white wall"
+      },
+      "author": "Bree Anne",
+      "author_url": "https://unsplash.com/@breebuddy",
+      "source_url": "https://unsplash.com/photos/a-room-with-a-wooden-floor-and-a-white-wall-0U1UsmQYTDw",
+      "url": "https://images.unsplash.com/photo-1639690355531-88c0be941611",
+      "w": 5760,
+      "h": 3840,
+      "download_location": "https://api.unsplash.com/photos/0U1UsmQYTDw/download",
+      "download_fired": false,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    }
+  ]
+}
