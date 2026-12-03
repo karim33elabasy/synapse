@@ -59,7 +59,9 @@ Deno.test("design language CSS: logical properties only (RTL-first), no brand gr
 });
 
 Deno.test("templates: one per theme, valid, deterministic, under the page budget, with a phone action bar and one centred section", () => {
-  assert.equal(THEME_TEMPLATES.length, 5);
+  assert.equal(THEME_TEMPLATES.length, 10);
+  assert.deepEqual(THEME_TEMPLATES.slice(0, 5).map((t) => t.theme.pack), [...THEME_KEYS], "each theme's home template first");
+  assert.equal(new Set(THEME_TEMPLATES.map((t) => t.key)).size, THEME_TEMPLATES.length);
   for (const t of THEME_TEMPLATES) {
     const site = SITE(String(t.theme.pack));
     assert.deepEqual(validateSite(site, t.pages).errors, [], t.key);
@@ -181,9 +183,10 @@ Deno.test("AI hard design pass: gradients, glows, centred-everything, badge abov
 Deno.test("SQL: the design-language seed is in sync with the library and templates, and non-destructive", async () => {
   const { generatedSqlDesign } = await import("../build_sql.ts");
   const dir = new URL("../../supabase/migrations/", import.meta.url);
-  const seed = await Deno.readTextFile(new URL("20270501010100_design_language_seed.sql", dir));
+  // The latest design seed (a new migration per library batch; applied ones are never edited).
+  const seed = await Deno.readTextFile(new URL("20270503010100_design_library_seed.sql", dir));
   assert.ok(seed.trimEnd().endsWith(generatedSqlDesign().trimEnd()), "regenerate: deno run --allow-read build_sql.ts design");
-  for (const f of ["20270501010000_design_language_schema.sql", "20270501010100_design_language_seed.sql"]) {
+  for (const f of ["20270501010000_design_language_schema.sql", "20270501010100_design_language_seed.sql", "20270503010100_design_library_seed.sql"]) {
     const sql = (await Deno.readTextFile(new URL(f, dir))).replace(/^--.*$/gm, "").replace(/\$j\$[^]*?\$j\$/g, "");
     assert.ok(!/\b(delete|drop|truncate)\b/i.test(sql), `${f} is non-destructive`);
   }

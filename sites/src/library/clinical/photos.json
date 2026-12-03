@@ -18,7 +18,7 @@
       "w": 3600,
       "h": 3600,
       "download_location": "https://api.unsplash.com/photos/b3pjauNTbMw/download",
-      "download_fired": false,
+      "download_fired": true,
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
@@ -58,7 +58,7 @@
       "w": 3500,
       "h": 2333,
       "download_location": "https://api.unsplash.com/photos/EKPk2Z9G6CU/download",
-      "download_fired": false,
+      "download_fired": true,
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
@@ -78,7 +78,7 @@
       "w": 5037,
       "h": 3296,
       "download_location": "https://api.unsplash.com/photos/Wk1iiNtYAvE/download",
-      "download_fired": false,
+      "download_fired": true,
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
@@ -98,7 +98,7 @@
       "w": 6000,
       "h": 4000,
       "download_location": "https://api.unsplash.com/photos/L_2gVd8o8WY/download",
-      "download_fired": false,
+      "download_fired": true,
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
@@ -158,7 +158,7 @@
       "w": 5552,
       "h": 4164,
       "download_location": "https://api.unsplash.com/photos/Pk-KuizxQv8/download",
-      "download_fired": false,
+      "download_fired": true,
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {

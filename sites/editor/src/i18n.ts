@@ -81,7 +81,7 @@ const AR = {
   seo: "جوجل والمشاركة", seoTitle: "العنوان في جوجل", seoDesc: "الوصف في جوجل", ogImage: "صورة المشاركة", noindex: "اخفيها من جوجل",
   chrome: "الهيدر والفوتر", chrome_full: "كامل", chrome_minimal: "مختصر", chrome_none: "بدون", dock: "شريط الاتصال في الموبايل",
   globalChrome: "الهيدر والفوتر بتوع الموقع", editHeader: "عدّل الهيدر", editFooter: "عدّل الفوتر", addHeader: "أضف هيدر", addFooter: "أضف فوتر",
-  templates: "قوالب", templateFrom: "ابدأ من قالب", blank: "فاضية", createPage: "اعمل الصفحة", newPageTitle: "صفحة جديدة",
+  templates: "قوالب", templatePagesAdded: "اتضافت {n} صفحات من القالب ومعاها المنيو", templateFrom: "ابدأ من قالب", blank: "فاضية", createPage: "اعمل الصفحة", newPageTitle: "صفحة جديدة",
   pageSaved: "اتحفظت", snippet: "شكلها في جوجل",
   // settings
   languages: "اللغات", langNote: "لغات الموقع بتتغير من التطبيق (الإعدادات › الموقع).", storage: "المساحة",
@@ -186,7 +186,7 @@ const EN: typeof AR = {
   seo: "Google and sharing", seoTitle: "Title in Google", seoDesc: "Description in Google", ogImage: "Social image", noindex: "Hide from Google",
   chrome: "Header and footer", chrome_full: "Full", chrome_minimal: "Minimal", chrome_none: "None", dock: "Phone action bar",
   globalChrome: "Site header and footer", editHeader: "Edit header", editFooter: "Edit footer", addHeader: "Add header", addFooter: "Add footer",
-  templates: "Templates", templateFrom: "Start from a template", blank: "Blank", createPage: "Create page", newPageTitle: "New page",
+  templates: "Templates", templatePagesAdded: "{n} pages of the template were added, with its menu", templateFrom: "Start from a template", blank: "Blank", createPage: "Create page", newPageTitle: "New page",
   pageSaved: "Saved", snippet: "Google preview",
   languages: "Languages", langNote: "Site languages are changed in the app (Settings › Site).", storage: "Storage",
   storageOf: "{used} of {limit}", storage_site_media: "Site pictures", storage_bill_photos: "Bill photos", storage_brand: "Brand files",

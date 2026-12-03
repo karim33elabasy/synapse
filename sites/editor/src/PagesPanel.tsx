@@ -168,14 +168,37 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
   );
 }
 
-function addLocal(r: { id: string; slug: string; kind: string; title: I18n; position: number; rev: number; site_rev: number }, draft: PageDraftV2) {
+function addLocal(r: { id: string; slug: string; kind: string; title: I18n; position: number; rev: number; site_rev: number }, draft: PageDraftV2, open = true) {
   setState((s) => ({
     bundle: { ...s.bundle!, site: { ...s.bundle!.site, draft_rev: r.site_rev },
       pages: [...s.bundle!.pages, { id: r.id, slug: r.slug, kind: r.kind as "page", title: r.title, position: r.position, draft, rev: r.rev }] },
     working: { ...s.working, [r.id]: draft },
     saved: { ...s.saved, [r.id]: draft },
-    pageId: r.id, selected: [],
+    ...(open ? { pageId: r.id, selected: [] } : {}),
   }));
+}
+
+/**
+ * The inner pages of a whole-site template (every page but home: about, services, doctors, contact, privacy…), each
+ * added as a new page with fresh ids where the site has no page at that address yet, so the template's menu leads
+ * somewhere. The open page stays open. Returns the number of pages added.
+ */
+export async function addTemplatePages(key: string): Promise<number> {
+  const tpl = TEMPLATES[key];
+  if (!tpl) return 0;
+  await flush();
+  let n = 0;
+  for (const pg of tpl.pages.slice(1)) {
+    const st = getState();
+    if (!pg.slug || st.bundle!.pages.some((x) => x.slug === pg.slug)) continue;
+    const d = pg.draft as unknown as PageDraftV2;
+    const used = new Set<string>();
+    const draft: PageDraftV2 = { schema: 2, sections: d.sections.map((x) => reMint(x, used)), ...(d.page ? { page: structuredClone(d.page) } : {}) };
+    const r = await addPage({ site_rev: st.bundle!.site.draft_rev, kind: pg.kind === "landing" ? "landing" : "page", slug: pg.slug, title: pg.title, draft });
+    addLocal(r, draft, false);
+    n++;
+  }
+  return n;
 }
 
 /** Whole-page templates (Phase C): each is added as a new page with fresh ids; nothing else changes. */

@@ -135,8 +135,12 @@ Deno.test("library: search by words in Arabic or English and purpose", () => {
   assertEquals(searchLibrary(rows, "zzzz", "", ""), []);
 });
 
-Deno.test("page templates: one landing per theme and a thank-you page hidden from Google, all valid", () => {
-  assertEquals(PAGE_TEMPLATES.filter((t) => t.kind === "landing").length, 5);
+Deno.test("page templates: curated landings for every theme and a thank-you page hidden from Google, all valid", () => {
+  const landings = PAGE_TEMPLATES.filter((t) => t.kind === "landing");
+  assertEquals(landings.length, 14);
+  for (const t of THEME_KEYS) assert(landings.filter((x) => x.theme === t).length >= 2, `${t}: two landings or more`);
+  for (const x of landings) assertEquals(x.draft.page?.chrome, "minimal", x.key);
+  assertEquals(new Set(PAGE_TEMPLATES.map((x) => x.key)).size, PAGE_TEMPLATES.length);
   assertEquals(PAGE_TEMPLATES.find((t) => t.key === "p_thanks")?.draft.page?.noindex, true);
   for (const t of PAGE_TEMPLATES) {
     const r = validateSite({ subdomain: "check", default_lang: "ar", extra_langs: ["en"] }, [
@@ -152,7 +156,9 @@ import { MEDIA_PATH, isImagePath } from "../src/schema.ts";
 
 Deno.test("library follows the design rules: no gradients, glows, patterns, cartoon samples, raw colours or pill badges", () => {
   const all = JSON.stringify(LIBRARY_ALL.map((e) => e.section));
-  for (const bad of ['"grad":', '"glow"', '"dots"', '"glass"', '"split"', '"/_lib/samples/', '"type":"badge"', '"sh":"lg"', '"sh":"xl"']) assert(!all.includes(bad), bad);
+  for (const bad of ['"grad":', '"glow"', '"dots"', '"glass"', '"/_lib/samples/', '"type":"badge"', '"sh":"lg"', '"sh":"xl"']) assert(!all.includes(bad), bad);
+  // `split` is a deprecated background class (the FAQ widget's own `variant: "split"` is fine).
+  for (const m of all.matchAll(/"cls":\[([^\]]*)\]/g)) assert(!m[1].includes('"split"'), m[0]);
   assertEquals([...all.matchAll(/"#[0-9a-fA-F]{6}"/g)].length, 0, "only theme roles");
 });
 

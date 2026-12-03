@@ -17,7 +17,8 @@ import * as noir from "./noir/index.ts";
 export type { Design, LibraryEntry, ThemeTemplate } from "./types.ts";
 export { CATEGORIES } from "./types.ts";
 
-const BY_THEME: Record<ThemeKey, { DESIGNS: Design[]; home: ThemeTemplate }> = { atelier, clinical, warm, bold, noir };
+interface ThemeFolder { DESIGNS: Design[]; home: ThemeTemplate; TEMPLATES?: ThemeTemplate[]; LANDINGS: unknown[] }
+const BY_THEME: Record<ThemeKey, ThemeFolder> = { atelier, clinical, warm, bold, noir } as Record<ThemeKey, ThemeFolder>;
 
 /** Every design, theme by theme (atelier, clinical, warm, bold, noir), in folder order. */
 export const DESIGNS: Design[] = Object.values(BY_THEME).flatMap((t) => t.DESIGNS);
@@ -30,8 +31,12 @@ export const LIBRARY_ALL: LibraryEntry[] = DESIGNS.map((e) => ({
   section: withIds(e.section, designPrefix(e.theme, e.key)),
 }));
 
-/** One whole-site template per theme (`site_templates`). */
-export const THEME_TEMPLATES: ThemeTemplate[] = Object.values(BY_THEME).map((t) => t.home);
+/** The whole-site templates (`site_templates`): each theme's home template first (in theme order), then its vertical
+ * templates (dental, internal medicine, pediatrics, physio…). Every template is multi-page; applying one creates every page. */
+export const THEME_TEMPLATES: ThemeTemplate[] = [
+  ...Object.values(BY_THEME).map((t) => t.home),
+  ...Object.values(BY_THEME).flatMap((t) => (t.TEMPLATES ?? []).filter((x) => x.key !== t.home.key)),
+];
 
 /** Spec 025 library keys (retired) → the theme whose designs replace them (via their style family). */
 export const LEGACY_LIBRARY_THEME: Record<string, ThemeKey> = {
@@ -72,18 +77,10 @@ const thanks = sec({ anchor: "thanks" }, d({ pad: "airy" }), [row("1", [col([
   el("buttons", { items: [{ label: T("كلّمنا واتساب", "WhatsApp us"), link: "@whatsapp", variant: "primary" }, { label: T("الرئيسية", "Home"), link: "/", variant: "outline" }], fallback: true }),
 ], d({ gap: 5, maxw: 720 }))])]);
 
+/** Page templates (the editor's Pages tab): each theme's ad landing pages (curated, `chrome: "minimal"`), then the
+ * thank-you page. */
 export const PAGE_TEMPLATES: PageTemplate[] = [
-  ...(Object.keys(BY_THEME) as ThemeKey[]).map((theme, i) => {
-    const ds = BY_THEME[theme].DESIGNS;
-    const counter = { i: 0 };
-    return {
-      key: `p_${theme}_landing`, theme, kind: "landing" as const, slug: "offer",
-      name: T(`صفحة هبوط — ${BY_THEME[theme].home.name.ar.split(" — ")[0]}`, `Landing page — ${BY_THEME[theme].home.name.en.split(" — ")[0]}`),
-      description: T("هيرو، خدمات بأسعارها، أطباء — بتصميم الثيم.", "Hero, services with prices, doctors — in the theme's design."),
-      title: T("عرض خاص", "Special offer"), keys: ds.map((x) => x.key),
-      draft: { schema: 2 as const, sections: ds.map((x) => withIds(x.section, "q" + i.toString(36), counter)), page: { chrome: "minimal" as const } },
-    };
-  }),
+  ...Object.values(BY_THEME).flatMap((t) => t.LANDINGS as PageTemplate[]),
   {
     key: "p_thanks", theme: "clinical", kind: "page", slug: "thanks", name: T("صفحة شكرًا", "Thank-you page"),
     description: T("بعد الطلب: تأكيد وواتساب.", "After a request: confirmation and WhatsApp."), title: T("شكرًا", "Thank you"), keys: [],

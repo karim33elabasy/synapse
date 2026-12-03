@@ -8,7 +8,7 @@ import type { PageDraftV2 } from "../../src/index.ts";
 import { saveSelectedAsBlock } from "./actions.ts";
 import { addPage, load } from "./api.ts";
 import { Icon } from "./icons.tsx";
-import { currentPage, editDraft, forestOf, getState, loadBundle, setState, useStore, useT } from "./state.ts";
+import { currentPage, editDraft, forestOf, getState, loadBundle, setState, toast, useStore, useT } from "./state.ts";
 import { setTheme } from "./save.ts";
 import { find } from "./tree.ts";
 import { mediaSizes } from "./medialib.ts";
@@ -86,14 +86,25 @@ export function Templates() {
     import("../../src/templates/index.ts").then((m) => setTpls(m.TEMPLATES as never));
   }, []);
   const close = () => setState({ dialog: null });
-  const use = (key: string) => {
+  const use = async (key: string) => {
     const s = getState();
     const page = currentPage(s)!;
-    const d = mod!.templateDraft(key, page.slug === "");
-    editDraft(page.id, (x) => ({ ...x, sections: [...x.sections, ...d.sections], ...(page.slug === "" && !x.header && d.header ? { header: d.header } : {}),
-      ...(page.slug === "" && !x.footer && d.footer ? { footer: d.footer } : {}), ...(d.page && !x.page ? { page: d.page } : {}) }), undefined);
+    const home = page.slug === "";
+    const d = mod!.templateDraft(key, home);
+    // A whole-site template brings its menu (links to its own pages): on the home page its header replaces the site's.
+    const menu = home && !!d.header && JSON.stringify(d.header).includes('"menu":"custom"');
+    editDraft(page.id, (x) => ({ ...x, sections: [...x.sections, ...d.sections], ...(home && d.header && (!x.header || menu) ? { header: d.header } : {}),
+      ...(home && !x.footer && d.footer ? { footer: d.footer } : {}), ...(d.page && !x.page ? { page: d.page } : {}) }), undefined);
     if (withTheme && tpls) setTheme({ ...(s.bundle!.site.theme ?? {}), ...(tpls[key].theme as object) });
     close();
+    if (home && (tpls?.[key]?.pages.length ?? 0) > 1) {
+      try {
+        const n = await mod!.addTemplatePages(key);
+        if (n) toast(t.templatePagesAdded.replace("{n}", String(n)), "ok");
+      } catch {
+        toast(t.failed, "warn");
+      }
+    }
   };
   return (
     <div className="ed-dialog" role="dialog" aria-modal="true" aria-label={t.templates} onKeyDown={(e) => e.key === "Escape" && close()}>
@@ -103,7 +114,7 @@ export function Templates() {
         <label className="ed-inline"><input type="checkbox" checked={withTheme} onChange={(e) => setWithTheme(e.target.checked)} /><span>{t.tabTheme}</span></label>
         <div className="ed-tpl-grid">
           {!tpls || !mod ? <p className="ed-hint">{t.loading}</p> : Object.entries(tpls).map(([k, x]) => (
-            <TemplateCard key={k} name={x.name[ui] ?? k} draft={x.pages[0].draft as PageDraftV2} onUse={() => use(k)} />
+            <TemplateCard key={k} name={x.name[ui] ?? k} draft={x.pages[0].draft as PageDraftV2} onUse={() => void use(k)} />
           ))}
         </div>
       </div>
