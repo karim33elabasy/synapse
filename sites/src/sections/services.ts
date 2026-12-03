@@ -2,7 +2,7 @@
 
 import type { Section, Service } from "../types.ts";
 import type { Ctx } from "./common.ts";
-import { chosen, dataHtml, dataTxt, head } from "./common.ts";
+import { chosen, dataHtml, dataTxt, digits, head } from "./common.ts";
 import { escHtml } from "../escape.ts";
 import { icon } from "../icons.ts";
 
@@ -12,7 +12,7 @@ export function formatPrice(n: number, currency: string | null | undefined, c: C
   const grouped = i.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   const num = f ? `${grouped}.${f}` : grouped;
   const cur = currency ? (c.ui.currency[currency] ?? currency) : "";
-  return cur ? `${num} ${cur}` : num;
+  return digits(c, cur ? `${num} ${cur}` : num);
 }
 
 function item(c: Ctx, sv: Service, prices: boolean): string {

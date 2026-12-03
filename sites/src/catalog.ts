@@ -39,6 +39,8 @@ export type Field2 = (
   | { k: "anchor" }
   /** Free plain string (not translated) with a pattern, e.g. a map query is a text map instead. */
   | { k: "plain"; max: number; pattern?: string }
+  /** Spec 026: a hotlinked starter photo of the official Unsplash API with its attribution (src/stock.ts). */
+  | { k: "stock" }
 ) & { label?: I18n };
 
 const L = (ar: string, en: string): I18n => ({ ar, en });
@@ -50,6 +52,7 @@ const n = (min: number, max: number, ar: string, en: string): Field2 => ({ k: "i
 const img = (ar = "صورة", en = "Image"): Field2 => ({ k: "image", label: L(ar, en) });
 const link = (ar = "الرابط", en = "Link"): Field2 => ({ k: "link", label: L(ar, en) });
 const ic = (ar = "أيقونة", en = "Icon"): Field2 => ({ k: "icon", label: L(ar, en) });
+const stock = (ar = "صورة مبدئية (Unsplash)", en = "Starter photo (Unsplash)"): Field2 => ({ k: "stock", label: L(ar, en) });
 const list = (max: number, of: Record<string, Field2>, ar: string, en: string): Field2 =>
   ({ k: "list", max, of: of as Record<string, FieldV1>, label: L(ar, en) });
 
@@ -71,12 +74,23 @@ export const FONT_WEIGHTS = [400, 500, 600, 700, 800] as const;
 export const RADII = ["none", "sm", "md", "lg", "xl", "full"] as const;
 export const SHADOWS = ["none", "sm", "md", "lg", "xl"] as const;
 export const ANIMATIONS = ["none", "fade", "fade-up", "fade-start", "zoom"] as const;
+/** Spec 026: aspect ratios of image slots and frames. */
+export const ASPECTS = ["1:1", "4:5", "3:4", "3:2", "4:3", "16:9", "16:10", "9:16", "5:4"] as const;
+/** Spec 026: art plates (generated SVG compositions shown in an empty image slot); `auto` = the theme's. */
+export const PLATES = ["auto", "arch", "rings", "grid", "mono", "grain", "stripe"] as const;
 /** Extra classes a node may carry (fixed list, defined in css2.ts). */
 export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-links", "underline-links", "uppercase", "carousel",
   /** Decorative backgrounds drawn from the palette (library refresh): dot / line pattern, soft glow, a colour band at the end. */
   "dots", "grid", "glow", "split",
   /** Card looks: no frame (flat) or a soft shadow without a frame (raised). */
-  "flat", "raised"] as const;
+  "flat", "raised",
+  /** Spec 026 composition primitives: ruled lists, a two-column list, overlaps (a small card over an image's corner, end
+   * or top), bleeds to the page edge, a sticky intro column, film grain, a horizontal snap row, tabular numbers, a split
+   * header row, a dark surface, a vertical Latin caption, pretty wrapping, the hero picture's quiet zoom on load. */
+  "hairline-list", "cols-2", "numbered", "overlap-corner", "overlap-end", "overlap-top", "bleed-start", "bleed-end", "sticky-intro",
+  "grain", "snap-row", "tabular", "split-head", "dark", "vcap", "pretty", "hero-scale"] as const;
+/** Spec 026: classes kept only so old pages render; the editor hides them and the AI may not use them. */
+export const DEPRECATED_CLASSES = ["glass", "glow", "dots", "grid", "split", "carousel"] as const;
 /** Theme colour tokens (CSS variables of the site stylesheet). */
 export const COLOR_TOKENS = ["primary", "accent", "text", "muted", "bg", "surface", "soft", "line", "on-primary", "success", "danger", "white", "black"] as const;
 /** A named brand swatch of the site (`theme.swatches`), referenced as `sw-<name>`. */
@@ -94,6 +108,11 @@ export const LAYOUTS: Record<string, number[]> = {
   "3-1": [3, 1],
   "1-3": [1, 3],
   "1-2-1": [1, 2, 1],
+  // Spec 026: the asymmetric splits of the 12-column grid (7/5, 5/7, 8/4, 4/8).
+  "7-5": [7, 5],
+  "5-7": [5, 7],
+  "8-4": [8, 4],
+  "4-8": [4, 8],
 };
 
 // ------------------------------------------------------------------------------------------------ style model
@@ -138,10 +157,20 @@ export const STYLE_KEYS: Record<string, StyleCheck & { group: string; label: I18
   bs: { k: "enum", values: ["solid", "dashed"], group: "border", label: L("نوع الإطار", "Border style") },
   r: { k: "enum", values: RADII, group: "border", label: L("استدارة الأركان", "Corner radius") },
   sh: { k: "enum", values: SHADOWS, group: "border", label: L("الظل", "Shadow") },
+  // Spec 026 design language: roles of the theme, never values.
+  ff: { k: "enum", values: ["head", "body", "num"], group: "type", label: L("خط", "Font role") },
+  ls: { k: "enum", values: ["tight", "normal", "wide"], group: "type", label: L("تباعد الحروف (لاتيني)", "Letter spacing (Latin)") },
+  tw: { k: "enum", values: ["balance", "pretty"], group: "type", label: L("توزيع السطور", "Line wrapping") },
+  nums: { k: "enum", values: ["tabular"], group: "type", label: L("أرقام جدولية", "Tabular numbers") },
+  ar: { k: "enum", values: ASPECTS, group: "size", label: L("النسبة", "Aspect ratio") },
+  mask: { k: "enum", values: ["none", "arch", "round", "blob"], group: "border", label: L("إطار الصورة", "Image frame") },
+  treat: { k: "enum", values: ["none", "natural", "mono", "duotone", "cinematic"], group: "background", label: L("معالجة الصورة", "Image treatment") },
+  pad: { k: "enum", values: ["tight", "normal", "airy", "bleed"], group: "spacing", label: L("إيقاع السكشن", "Section rhythm") },
+  rule: { k: "enum", values: ["top", "bottom", "both"], group: "border", label: L("خط رفيع", "Hairline") },
 };
 
 /** The background object (`bg`): colour, gradient, picture of the site's media with focal point and overlay. */
-export const BG_KEYS = ["color", "grad", "img", "fx", "fy", "size", "fixed", "overlay", "ov"] as const;
+export const BG_KEYS = ["color", "grad", "img", "stock", "fx", "fy", "size", "fixed", "overlay", "ov"] as const;
 export const BG_SIZES = ["cover", "contain", "auto"] as const;
 
 /** Keys of `style` itself (besides the three breakpoints). */
@@ -153,6 +182,9 @@ export interface StyleProps {
   stack?: boolean; reverse?: boolean; order?: number; hide?: boolean; cols?: number;
   fs?: (typeof FONT_SIZES)[number]; fw?: (typeof FONT_WEIGHTS)[number]; lh?: "tight" | "normal" | "loose"; color?: string;
   bg?: Background; bw?: number; bc?: string; bs?: "solid" | "dashed"; r?: (typeof RADII)[number]; sh?: (typeof SHADOWS)[number];
+  ff?: "head" | "body" | "num"; ls?: "tight" | "normal" | "wide"; tw?: "balance" | "pretty"; nums?: "tabular";
+  ar?: (typeof ASPECTS)[number]; mask?: "none" | "arch" | "round" | "blob"; treat?: "none" | "natural" | "mono" | "duotone" | "cinematic";
+  pad?: "tight" | "normal" | "airy" | "bleed"; rule?: "top" | "bottom" | "both";
 }
 export interface Background {
   color?: string;
@@ -160,6 +192,8 @@ export interface Background {
   grad?: { from: string; to: string; angle: number };
   /** A media path of the site (`/media/<32 hex>.<ext>`). */
   img?: string;
+  /** Spec 026: a hotlinked Unsplash starter photo (used when `img` is not set). */
+  stock?: import("./stock.ts").Stock;
   /** Focal point in percent (0–100), default 50 / 50. */
   fx?: number;
   fy?: number;
@@ -317,6 +351,10 @@ export const NODES: Record<string, NodeDef> = {
     menu: t(28, "اسمه في القائمة", "Menu label"),
     width: e(["boxed", "wide", "full"], "عرض المحتوى", "Content width"),
     tone: e(["light", "dark"], "لون النص", "Text tone"),
+    // Spec 026: the surface of the section from the theme (page, sunken, raised or the dark band) and a cover row (the
+    // first row becomes the full-bleed picture behind the others: cinematic heroes).
+    surface: e(["default", "sunken", "surface", "dark"], "الخلفية من الثيم", "Theme surface"),
+    cover: b("أول صف خلفية للسكشن", "First row is the cover"),
   }, { width: "boxed" }, "section", "build"),
   row: sec("row", L("صف", "Row"), "menu", {
     layout: e(Object.keys(LAYOUTS), "توزيع الأعمدة", "Columns"),
@@ -336,6 +374,8 @@ export const NODES: Record<string, NodeDef> = {
       ratio: e(["auto", "1:1", "4:3", "3:2", "16:9", "3:4", "4:5"], "النسبة", "Aspect ratio"),
       fit: e(["cover", "contain"], "الملاءمة", "Fit"), fx: n(0, 100, "نقطة التركيز أفقيًا", "Focal X"),
       fy: n(0, 100, "نقطة التركيز رأسيًا", "Focal Y"), link: link(), caption: t(160, "تعليق", "Caption"),
+      // Spec 026: an empty slot shows an art plate (never a cartoon); stock photos keep their attribution.
+      stock: stock(), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"), letter: t(2, "حرف الرسمة", "Plate letter"),
     }, defaults: { ratio: "auto", fit: "cover" } },
   button: { type: "button", kind: "element", palette: "build", label: L("زرار", "Button"), icon: "arrow", ai: true,
     props: { ...buttonProps, fallback: b("لو مش متاح جرّب غيره", "Fall back to another action") },
@@ -381,7 +421,7 @@ export const NODES: Record<string, NodeDef> = {
     props: { items: list(8, { label: t(40, "اسم التبويب", "Tab"), body: rich(2000, "المحتوى", "Content") }, "التبويبات", "Tabs") },
     defaults: { items: [] } },
   card: { type: "card", kind: "element", palette: "build", label: L("كارت صورة ونص", "Image + text card"), icon: "card", ai: true,
-    props: { image: img(), alt: t(160, "وصف الصورة", "Alt text"), icon: ic(), title: t(120, "العنوان", "Title"), text: rich(600, "النص", "Text"), link: link(), cta: t(30, "نص الرابط", "Link label") },
+    props: { image: img(), stock: stock(), alt: t(160, "وصف الصورة", "Alt text"), icon: ic(), title: t(120, "العنوان", "Title"), text: rich(600, "النص", "Text"), link: link(), cta: t(30, "نص الرابط", "Link label") },
     defaults: { title: { ar: "عنوان", en: "Title" } } },
   logos: { type: "logos", kind: "element", palette: "build", label: L("شريط شعارات", "Logo strip"), icon: "award",
     props: { items: list(16, { src: img("الشعار", "Logo"), alt: t(80, "الاسم", "Name"), link: link() }, "الشعارات", "Logos"), gray: b("رمادي", "Greyscale") },
@@ -393,9 +433,28 @@ export const NODES: Record<string, NodeDef> = {
     props: { items: list(10, { label: t(40, "النص", "Label"), link: link() }, "الروابط", "Links"), layout: e(["row", "column"], "الاتجاه", "Direction") },
     defaults: { items: [], layout: "row" } },
 
+  // Spec 026: the label over a heading (a rule, a section number «01 — الخدمات», caps or a sticker, by theme) and a small
+  // floating card (next free slot, a rating, a fact) that may overlap a picture's corner.
+  eyebrow: { type: "eyebrow", kind: "element", palette: "build", label: L("عنوان صغير فوق العنوان", "Eyebrow"), icon: "menu", ai: true,
+    props: { text: t(60, "النص", "Text"), number: n(0, 99, "رقم السكشن", "Section number") }, defaults: { text: { ar: "عنوان صغير", en: "Eyebrow" } } },
+  callout: { type: "callout", kind: "element", palette: "build", label: L("كارت صغير عائم", "Floating card"), icon: "card", ai: true,
+    props: {
+      label: t(40, "العنوان الصغير", "Label"), value: t(60, "القيمة", "Value"), sub: t(60, "سطر تحتها", "Line under"),
+      dot: b("نقطة خضرا (متاح)", "Green dot"), stars: b("نجوم", "Stars"),
+    }, defaults: { label: { ar: "أقرب ميعاد متاح", en: "Next free slot" }, value: { ar: "احجز في دقيقة", en: "Book in a minute" }, dot: true } },
+
   // ---------------------------------------------------------------- clinic widgets ("ويدجتس العيادة")
-  services: v1("services", L("الخدمات والأسعار", "Services & prices"), "check", { reads: ["services"] }),
-  doctors: v1("doctors", L("الأطباء", "Doctors"), "user", { reads: ["doctors"] }),
+  services: v1("services", L("الخدمات والأسعار", "Services & prices"), "check", { reads: ["services"] }, {
+    variant: e(["list_ruled", "bento", "photo_cards", "chips", "tabs"], "الشكل", "Design"),
+    feature: { k: "ref", of: "services", label: L("الخدمة المميزة", "Feature service") },
+    installments: t(80, "سطر التقسيط", "Instalments line"), limit: n(1, 40, "أقصى عدد", "Show at most"),
+  }),
+  doctors: v1("doctors", L("الأطباء", "Doctors"), "user", { reads: ["doctors"] }, {
+    variant: e(["grid", "row", "spotlight", "carousel"], "الشكل", "Design"),
+    photos: list(30, { doctor: { k: "ref", of: "doctors", label: L("الطبيب", "Doctor") }, src: img("الصورة", "Photo"), cred: t(120, "المؤهلات", "Credentials") }, "صور ومؤهلات الأطباء", "Doctors' photos and credentials"),
+    quote: t(400, "اقتباس (للعرض المميز)", "Quote (spotlight)", true), signature: t(40, "التوقيع بالإنجليزي", "Signature (Latin)"),
+    creds: list(8, { text: t(120, "المؤهل", "Credential") }, "قائمة المؤهلات", "Credentials list"), button: b("زرار حجز", "Book button"),
+  }),
   doctor: { type: "doctor", kind: "widget", palette: "clinic", label: L("كارت طبيب", "Doctor card"), icon: "stethoscope", reads: ["doctors"],
     props: { doctor: { k: "ref", of: "doctors", label: L("الطبيب", "Doctor") }, button: b("زرار حجز", "Book button") }, defaults: { button: true } },
   specialties: { type: "specialties", kind: "widget", palette: "clinic", label: L("التخصصات", "Specialties"), icon: "heart", reads: ["services", "doctors"], ai: true,
@@ -404,18 +463,35 @@ export const NODES: Record<string, NodeDef> = {
   branches: { type: "branches", kind: "widget", palette: "clinic", label: L("الفروع والخريطة", "Branches + map"), icon: "pin", reads: ["branches"], frames: ["gmaps"], script: ["ui"], ai: true,
     props: { title: t(80, "العنوان", "Title"), map: b("خريطة لكل فرع", "Map per branch") }, defaults: { map: true } },
   stats: { type: "stats", kind: "widget", palette: "clinic", label: L("أرقام العيادة", "Clinic numbers"), icon: "award", reads: ["doctors", "services", "branches"], script: ["ui"], ai: true,
-    props: { logo: b("شعار العيادة فوق الأرقام", "Clinic logo above"), card: b("داخل كارت", "In a card"), items: list(6, { kind: e(["doctors", "services", "branches", "specialties", "custom"], "الرقم", "Number"), value: n(0, 1_000_000_000, "قيمة (للمخصص)", "Value (custom)"), label: t(60, "الوصف", "Label"), suffix: t(8, "بعد الرقم", "Suffix") }, "الأرقام", "Numbers"), animate: b("عدّ متحرك", "Count up") },
+    props: { logo: b("شعار العيادة فوق الأرقام", "Clinic logo above"), card: b("داخل كارت", "In a card"), items: list(6, { kind: e(["doctors", "services", "branches", "specialties", "custom"], "الرقم", "Number"), value: n(0, 1_000_000_000, "قيمة (للمخصص)", "Value (custom)"), text: t(12, "قيمة كنص (مثلا 4.9)", "Value as text (e.g. 4.9)"), stars: b("نجوم", "Stars"), label: t(60, "الوصف", "Label"), suffix: t(8, "بعد الرقم", "Suffix") }, "الأرقام", "Numbers"), animate: b("عدّ متحرك", "Count up"),
+      variant: e(["proof", "band", "cards"], "الشكل", "Design") },
     defaults: { items: [{ kind: "doctors" }, { kind: "services" }], animate: true } },
-  booking: v1("booking", L("الحجز أونلاين", "Online booking"), "calendar", { reads: ["doctors"], script: ["form", "booking"] }),
-  form: v1("form", L("فورم طلب موعد", "Request form"), "mail", { reads: ["doctors", "services"], script: ["form"] }),
+  booking: v1("booking", L("الحجز أونلاين", "Online booking"), "calendar", { reads: ["doctors"], script: ["form", "booking"] }, {
+    variant: e(["card", "wide"], "الشكل", "Design"), fee: t(80, "سطر الرسوم", "Fee line"),
+  }),
+  form: v1("form", L("فورم طلب موعد", "Request form"), "mail", { reads: ["doctors", "services"], script: ["form"] }, {
+    variant: e(["card", "short_lead", "whatsapp_handoff"], "الشكل", "Design"),
+  }),
   whatsapp: v1("whatsapp", L("زرار واتساب", "WhatsApp button"), "whatsapp"),
   call: { type: "call", kind: "widget", palette: "clinic", label: L("زرار اتصال", "Call button"), icon: "phone", ai: true,
     props: { label: t(30, "النص", "Label"), variant: e(BUTTON_VARIANTS, "الشكل", "Style"), number: b("اظهار الرقم", "Show the number") }, defaults: { number: true } },
   contact: v1("contact", L("اتصال واتجاهات", "Call & directions"), "map"),
-  testimonials: v1("testimonials", L("آراء المرضى", "Testimonials"), "quote", { consent: true, ai: false }),
-  before_after: v1("before_after", L("قبل وبعد", "Before / after"), "sparkle", { consent: true, ai: false }),
-  faq: v1("faq", L("أسئلة شائعة", "FAQ"), "info"),
-  offer: v1("offer", L("عرض", "Offer"), "star", { script: ["ui"] }, { countdown: b("عدّ تنازلي حتى نهاية العرض", "Countdown to the end") }),
+  testimonials: v1("testimonials", L("آراء المرضى", "Testimonials"), "quote", { consent: true, ai: false }, {
+    variant: e(["google_strip", "quote_large", "cards"], "الشكل", "Design"),
+    rating: { k: "plain", max: 4, pattern: "^[0-5](\\.[0-9])?$", label: L("التقييم (مثلا 4.9)", "Rating (e.g. 4.9)") }, count: t(30, "عدد التقييمات", "Number of reviews"),
+  }),
+  before_after: v1("before_after", L("قبل وبعد", "Before / after"), "sparkle", { consent: true, ai: false }, {
+    variant: e(["pairs", "slider"], "الشكل", "Design"),
+  }),
+  faq: v1("faq", L("أسئلة شائعة", "FAQ"), "info", {}, {
+    variant: e(["split", "plain"], "الشكل", "Design"), aside: t(120, "سطر جنب العنوان", "Aside line"),
+  }),
+  offer: v1("offer", L("عرض", "Offer"), "star", { script: ["ui"] }, {
+    countdown: b("عدّ تنازلي حتى نهاية العرض", "Countdown to the end"),
+    variant: e(["card", "band"], "الشكل", "Design"), price: n(1, 10_000_000, "السعر الجديد", "Price"), old_price: n(1, 10_000_000, "السعر القديم", "Old price"),
+    sticker: t(12, "الستيكر (مثلا ‎-40%)", "Sticker (e.g. -40%)"), installments: t(80, "سطر التقسيط", "Instalments line"),
+    image: img("الصورة", "Picture"), stock: stock(), alt: t(160, "وصف الصورة", "Alt text"), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"),
+  }),
   gallery: v1("gallery", L("معرض صور", "Gallery"), "grid", { ai: false, kind: "element", palette: "build", group: "media" }),
   slideshow: { type: "slideshow", kind: "element", palette: "build", group: "media", label: L("عرض شرائح", "Slideshow"), icon: "slides",
     props: {
@@ -439,7 +515,7 @@ export const NODES: Record<string, NodeDef> = {
     props: { name: b("اسم العيادة بجانبه", "Clinic name next to it"), size: n(24, 200, "الحجم", "Size"), link: b("يفتح الرئيسية", "Links to home") },
     defaults: { name: true, size: 48, link: true } },
   insurance: { type: "insurance", kind: "widget", palette: "clinic", label: L("شركات التأمين", "Insurance / payers"), icon: "shield",
-    props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo") }, "الشركات", "Payers") }, defaults: { items: [] } },
+    props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo") }, "الشركات", "Payers"), variant: e(["grid", "marquee", "inline"], "الشكل", "Design") }, defaults: { items: [] } },
   qr: { type: "qr", kind: "widget", palette: "clinic", label: L("QR / رابط قصير", "QR / short link"), icon: "card",
     props: { code: { k: "code", label: L("الكود", "Code") }, label: t(80, "الوصف", "Label"), size: n(96, 320, "الحجم", "Size") }, defaults: { size: 160 } },
   lang_switch: { type: "lang_switch", kind: "widget", palette: "clinic", label: L("تبديل اللغة", "Language switch"), icon: "globe", props: {}, defaults: {} },
@@ -448,17 +524,21 @@ export const NODES: Record<string, NodeDef> = {
       logo: b("الشعار واسم العيادة", "Logo and name"), menu: e(["auto", "custom", "none"], "القائمة", "Menu"),
       items: list(8, { label: t(40, "النص", "Label"), link: link() }, "روابط القائمة", "Menu links"),
       cta: t(30, "زرار الحجز", "Button label"), cta_link: link("رابط الزرار", "Button link"), call: b("زرار اتصال", "Call button"), langs: b("تبديل اللغة", "Language switch"),
+      variant: e(["bar", "overlay", "centered"], "الشكل", "Design"), util: b("شريط معلومات فوق الهيدر", "Utility bar"), sub: t(40, "اسم فرعي بالإنجليزي", "Latin sub-name"),
+      whatsapp: b("زرار واتساب", "WhatsApp button"),
     }, defaults: { logo: true, menu: "auto", call: true, langs: true } },
   footer: v1("footer", L("الفوتر", "Footer block"), "home", {}, {
     links: list(8, { label: t(40, "النص", "Label"), link: link() }, "روابط", "Links"),
     social: list(8, { network: e(SOCIAL, "الشبكة", "Network"), url: link("الرابط", "URL") }, "السوشيال", "Social"),
     hours: b("المواعيد", "Opening hours"),
+    variant: e(["dark", "sunken"], "الشكل", "Design"),
   }),
 };
 
 // Tile groups (spec 025 UI direction): every element and widget sits in one group of its palette.
 const GROUP_OF: Record<string, Group> = {
   heading: "basic", text: "basic", image: "basic", button: "basic", buttons: "basic", list: "basic", quote: "basic", badge: "basic", icon: "basic",
+  eyebrow: "basic", callout: "interactive",
   divider: "structure", spacer: "structure", menu: "structure",
   video: "media", logos: "media", map: "media",
   accordion: "interactive", tabs: "interactive", countdown: "interactive", counter: "interactive", card: "interactive", social: "interactive",

@@ -314,7 +314,7 @@ async function fromStore(
 }
 
 /** Spec 025: allow-listed frame keys of a page (R2 metadata written at publish); anything else is dropped. */
-const FRAME_KEYS = ["youtube", "vimeo", "gmaps", "code"];
+const FRAME_KEYS = ["youtube", "vimeo", "gmaps", "code", "unsplash"];
 function framesOf(v: string | null | undefined): string[] {
   return typeof v === "string" ? v.split(",").filter((k) => FRAME_KEYS.includes(k)) : [];
 }

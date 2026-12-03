@@ -3,7 +3,7 @@
 
 import type { Branch, Hours, Section } from "../types.ts";
 import type { Ctx } from "./common.ts";
-import { dataHtml, dataTxt, head } from "./common.ts";
+import { dataHtml, dataTxt, digits, head } from "./common.ts";
 import { escAttr, escHtml, phoneText, safeUrl, telUrl } from "../escape.ts";
 import { icon } from "../icons.ts";
 
@@ -16,7 +16,7 @@ export function formatTime(t: string, c: Ctx): string | null {
   if (!m) return null;
   const h = Number(m[1]);
   const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${m[2]} ${h < 12 ? c.ui.am : c.ui.pm}`;
+  return digits(c, `${h12}:${m[2]} ${h < 12 ? c.ui.am : c.ui.pm}`);
 }
 
 function rangeText(hours: Hours[], day: number, c: Ctx): string | null {

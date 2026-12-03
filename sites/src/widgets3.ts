@@ -1,0 +1,523 @@
+// Clinic widgets of the design language (spec 026 art-direction § 4): header with a phone sheet, services (ruled list,
+// bento with one feature tile, numbered photo cards, chips, tabs), doctors (portrait grid, rows with the next step,
+// spotlight, carousel), booking and request forms, offers, testimonials, before / after, stats, FAQ, insurance,
+// branches, contact, WhatsApp, footer. Pure functions of the clinic data snapshot + the node's props + the theme; every
+// text escaped; every widget renders well with thin data (no photos, two services, no phone) and returns null when it
+// has nothing honest to show. Markup classes are the contract of css3.ts.
+
+import type { Section } from "./types.ts";
+import type { Node } from "./catalog.ts";
+import type { R } from "./render2.ts";
+import { buttonHtml, countdownHtml, imgTag, linkOf, mapFacade, P, richOut, stockImg } from "./render2.ts";
+import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
+import { escAttr, escHtml, phoneText, safeImage, telUrl, waUrl } from "./escape.ts";
+import { icon } from "./icons.ts";
+import { plateHtml } from "./plates.ts";
+import { formatPrice } from "./sections/services.ts";
+import { formatDate } from "./sections/offer.ts";
+import { hoursRows, mapUrl } from "./sections/hours.ts";
+import { initial } from "./sections/doctors.ts";
+import { requestForm } from "./sections/form.ts";
+import { booking as bookingV1 } from "./sections/booking.ts";
+import { isImagePath } from "./schema.ts";
+import { isStock } from "./stock.ts";
+import { RENDERERS } from "./sections/index.ts";
+
+type W = (r: R, n: Node, eager: boolean) => string | null;
+
+const S: Record<string, Record<string, string>> = {
+  ar: {
+    from: "يبدأ من", ask: "اسأل عن السعر", all: "كل الخدمات", book: "احجز", bookWith: "احجز مع", next: "أقرب ميعاد",
+    nextVal: "احجز في دقيقة", faq: "أسئلة بتتسأل كتير", faqAsk: "لسه عندك سؤال؟", faqWa: "كلّمنا واتساب", insurers: "بنتعامل مع",
+    hours: "المواعيد", branches: "الفروع", services: "الخدمات", follow: "تابعنا", rights: "كل الحقوق محفوظة",
+    waAlt: "أو ابعتلنا على واتساب واحنا نحجزلك", waPick: "اختار الخدمة وكمّل معانا على واتساب", hello: "أهلاً، عايز أحجز",
+    fromSite: "من موقع العيادة", monthly: "شهريًا", reviews: "تقييم", offerBook: "احجز العرض", photo: "صورة", close: "إغلاق",
+    prev: "السابق", nextBtn: "التالي", drag: "اسحب للمقارنة", years: "سنة",
+  },
+  en: {
+    from: "From", ask: "Ask for the price", all: "All services", book: "Book", bookWith: "Book with", next: "Next free slot",
+    nextVal: "Book in a minute", faq: "Common questions", faqAsk: "Still have a question?", faqWa: "Message us on WhatsApp", insurers: "We work with",
+    hours: "Hours", branches: "Branches", services: "Services", follow: "Follow us", rights: "All rights reserved",
+    waAlt: "or message us on WhatsApp and we book for you", waPick: "Pick a service and continue on WhatsApp", hello: "Hello, I would like to book",
+    fromSite: "from the clinic's website", monthly: "a month", reviews: "reviews", offerBook: "Book the offer", photo: "Photo", close: "Close",
+    prev: "Previous", nextBtn: "Next", drag: "Drag to compare", years: "years",
+  },
+};
+const s = (r: R) => S[r.c.lang] ?? S.en;
+const arr = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
+const v1 = (n: Node, type: string): Section & { v2: true } => ({ id: n.id, type, version: 1, content: (n.props ?? {}) as Record<string, unknown>, v2: true });
+const seed = (r: R, n: Node, i: number | string = "") => `${r.c.site.subdomain}/${n.id}/${i}`;
+const pad2 = (i: number) => String(i + 1).padStart(2, "0");
+
+/** WhatsApp link with a prefilled message («أهلاً، عايز أحجز تبييض — من موقع العيادة») and the page code. */
+export function waFor(r: R, what?: string): string | null {
+  if (!r.c.whatsapp) return null;
+  const msg = [what ? `${s(r).hello} ${what} — ${s(r).fromSite}` : "", r.c.pageCode ?? ""].filter(Boolean).join(" ");
+  return waUrl(r.c.whatsapp, msg || undefined);
+}
+
+/** The optional head of a widget (title / intro only when the owner wrote them; sections carry their own headings). */
+function head(r: R, p: Record<string, unknown>, split = false): string {
+  const t = textHtml(r.c, p.title);
+  const i = txt(r.c, p.intro);
+  if (!t && !i) return "";
+  return `<div class="head${split && t && i ? " split" : ""}">${t ? `<h2>${t}</h2>` : ""}${i ? `<p class="intro">${escHtml(i)}</p>` : ""}</div>`;
+}
+
+function priceOf(r: R, price: number | null | undefined, label?: string): string {
+  const show = r.c.site.settings?.show_prices ?? r.c.data.show_prices ?? false;
+  if (!show || typeof price !== "number" || !(price > 0)) return "";
+  return `<span class="price">${label ? `<small>${escHtml(label)}</small> ` : ""}<b dir="ltr">${escHtml(formatPrice(price, r.c.data.currency, r.c))}</b></span>`;
+}
+
+const ICON_WORDS: [RegExp, string][] = [
+  [/زراع|implant/i, "tooth"], [/تقويم|brace|align/i, "smile"], [/تبييض|whiten|فينير|veneer|ابتسام/i, "sparkle"], [/عصب|root|جذور/i, "first-aid"],
+  [/أطفال|طفل|child|paediatric|pediatric|kid/i, "baby"], [/جلد|بشر|derma|skin|ليزر|laser/i, "drop"], [/عيون|عين|eye|lasik/i, "eye"],
+  [/طبيعي|physio|عظام|bone/i, "walk"], [/حشو|filling|تنظيف|scal|clean/i, "shield"], [/كشف|check|استشار|consult/i, "stethoscope"],
+];
+function iconFor(r: R, name: string): string {
+  for (const [re, ic] of ICON_WORDS) if (re.test(name)) return ic;
+  return /أسنان|dent/i.test(dataTxt(r.c, r.c.data.clinic.name)) ? "tooth" : "seal-check";
+}
+
+// ------------------------------------------------------------------------------------------------ services
+function services(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  let list = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name));
+  if (!list.length) return null;
+  const variant = String(p.variant ?? r.sh.theme.pack.compose.services);
+  const lim = int(p.limit, variant === "bento" ? 5 : variant === "photo_cards" ? 3 : variant === "chips" ? 40 : 8);
+  const feat = typeof p.feature === "string" ? list.find((x) => x.id === p.feature) : undefined;
+  if (feat) list = [feat, ...list.filter((x) => x !== feat)];
+  list = list.slice(0, lim);
+  const L = s(r);
+  const book = bookHref(c);
+  const hrefOf = (name: string) => waFor(r, name) ?? book ?? null;
+  const go = `<span class="go-c" aria-hidden="true">${icon("arrow-up-left", "ic flip-l")}</span>`;
+  const priceOr = (price: number | null | undefined, cls = "") => priceOf(r, price, L.from) || `<span class="price-ask${cls}"><span class="ask">${escHtml(L.ask)}</span></span>`;
+  const inst = txt(c, p.installments);
+  let body = "";
+  if (variant === "bento") {
+    const tiles = list.map((sv, i) => {
+      const name = dataTxt(c, sv.name);
+      const h = hrefOf(name);
+      const sub = i === 0 && inst ? "" : dataHtml(c, sv.specialty);
+      const chips = i === 0 && inst ? `<ul class="chips2">${inst.split(/\s*[·•|]\s*/).filter(Boolean).slice(0, 4).map((x) => `<li>${escHtml(x)}</li>`).join("")}</ul>` : "";
+      const inner = `<span class="ti">${icon(iconFor(r, name))}</span><h3>${dataHtml(c, sv.name)}</h3>${sub ? `<p>${sub}</p>` : ""}${chips}` +
+        `<span class="pr">${priceOr(sv.price)}${h ? go : ""}</span>${i === 0 ? '<span class="ring" aria-hidden="true"></span>' : ""}`;
+      const tile = h ? `<a class="sv-tile" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<div class="sv-tile">${inner}</div>`;
+      return `<li${i === 0 && list.length > 2 ? ' class="feat"' : ""}>${tile}</li>`;
+    }).join("");
+    body = `<ul class="sv-bento${list.length < 3 ? ` n${list.length}` : ""}">${tiles}</ul>`;
+  } else if (variant === "photo_cards") {
+    body = `<ul class="sv-cards${list.length >= 3 ? " snap-m" : ""}">${list.map((sv, i) => {
+      const name = dataTxt(c, sv.name);
+      const pr = priceOf(r, sv.price);
+      return `<li><article class="sv-card${i === 0 ? " feat" : ""}"><span class="no" aria-hidden="true">${digits(c, pad2(i))}</span><span class="ti">${icon(iconFor(r, name))}</span>` +
+        `<h3>${dataHtml(c, sv.name)}</h3>${sv.specialty ? `<p>${dataHtml(c, sv.specialty)}</p>` : ""}` +
+        `<div class="pr"><span>${escHtml(pr ? L.from : "")}</span>${pr ? pr.replace('class="price"', 'class="price pc"') : `<span class="ask">${escHtml(L.ask)}</span>`}</div></article></li>`;
+    }).join("")}</ul>`;
+  } else if (variant === "chips") {
+    body = `<ul class="sv-chips">${list.map((sv) => {
+      const h = hrefOf(dataTxt(c, sv.name));
+      const inner = `${dataHtml(c, sv.name)}${priceOf(r, sv.price)}`;
+      return `<li>${h ? `<a href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<span>${inner}</span>`}</li>`;
+    }).join("")}</ul>`;
+  } else {
+    const rows = (items: typeof list) => `<ul class="sv-list">${items.map((sv, i) => {
+      const name = dataTxt(c, sv.name);
+      const h = hrefOf(name);
+      const tag = i === 0 && inst ? ` <span class="tag">${escHtml(inst.split(/\s*[·•|]\s*/)[0])}</span>` : "";
+      const inner = `<span class="n">${digits(c, pad2(i))}</span><span><h3>${dataHtml(c, sv.name)}${tag}</h3>${sv.specialty ? `<p>${dataHtml(c, sv.specialty)}</p>` : ""}</span>${priceOr(sv.price)}${h ? go : "<span></span>"}`;
+      return `<li>${h ? `<a class="sv-row" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : `<div class="sv-row">${inner}</div>`}</li>`;
+    }).join("")}</ul>`;
+    if (variant === "tabs") {
+      const groups = new Map<string, typeof list>();
+      for (const sv of list) {
+        const k = dataTxt(c, sv.specialty) || c.ui.other;
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k)!.push(sv);
+      }
+      const keys = [...groups.keys()].slice(0, 8);
+      const tid = (i: number) => `t-${n.id}-${i}`;
+      body = `<div class="e-tabs sv-tabs"><div class="tl" role="tablist">${keys.map((k, i) => `<button type="button" role="tab" id="${tid(i)}b" aria-controls="${tid(i)}" aria-selected="${i === 0}">${escHtml(k)}</button>`).join("")}</div>` +
+        keys.map((k, i) => `<div class="tp" role="tabpanel" id="${tid(i)}" aria-labelledby="${tid(i)}b"><h3>${escHtml(k)}</h3>${rows(groups.get(k)!)}</div>`).join("") + `</div>`;
+    } else body = rows(list);
+  }
+  return `${head(r, p, true)}${body}`;
+}
+
+// ------------------------------------------------------------------------------------------------ doctors
+function doctors(r: R, n: Node, eager: boolean): string | null {
+  const p = P(n);
+  const c = r.c;
+  const list = chosen(c.data.doctors, p.items).filter((d) => dataTxt(c, d.name));
+  if (!list.length) return null;
+  const variant = String(p.variant ?? r.sh.theme.pack.compose.doctors);
+  const photos = new Map(arr(p.photos).filter((x) => typeof x.doctor === "string").map((x) => [String(x.doctor), x]));
+  const L = s(r);
+  const role = (d: typeof list[number]) => [dataHtml(c, d.title), dataHtml(c, d.specialty)].filter(Boolean).join(" · ");
+  const pic = (d: typeof list[number], i: number, cls = "", small = false) => {
+    const ph = photos.get(d.id);
+    const name = dataTxt(c, d.name);
+    if (ph && isImagePath(ph.src)) return imgTag(r, ph.src as string, name, 800, 1000, eager && i === 0, cls, small ? 0.08 : 0.33);
+    return plateHtml(small ? "mono" : r.sh.theme.pack.plates.doctor, seed(r, n, d.id), initial(name), small ? "sm" : "");
+  };
+  const cred = (d: typeof list[number]) => txt(c, photos.get(d.id)?.cred);
+  const bookBtn = (d: typeof list[number], cls = "btn btn-o btn-sm") => {
+    const h = bookHref(c) ?? waFor(r, dataTxt(c, d.name));
+    return h ? `<a class="${cls}" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}><span>${escHtml(L.book)}</span></a>` : "";
+  };
+  const dn = `dn-${Math.min(4, list.length === 4 ? 4 : Math.min(3, list.length))}`;
+  if (variant === "spotlight") {
+    const d = list[0];
+    const quote = txt(c, p.quote);
+    const sig = txt(c, p.signature);
+    const creds = arr(p.creds).map((x) => txt(c, x.text)).filter(Boolean);
+    const extra = cred(d);
+    const lines = creds.length ? creds : extra ? extra.split(/\s*[·•|]\s*/) : [];
+    return `<div class="dr-spot"><div class="ph">${pic(d, 0)}${sig ? `<span class="sig" lang="en" dir="ltr">${escHtml(sig)}</span>` : ""}</div><div>` +
+      (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
+      `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
+      (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
+      (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}</div>` : "") + `</div></div>`;
+  }
+  if (variant === "row") {
+    return `${head(r, p, true)}<ul class="dr-rows ${dn}${list.length >= 3 ? " snap-m" : ""}">${list.map((d, i) => {
+      const meta = [d.specialty ? `<span>${icon("stethoscope")}${dataHtml(c, d.specialty)}</span>` : "", cred(d) ? `<span>${icon("seal-check")}${escHtml(cred(d))}</span>` : ""].filter(Boolean).join("");
+      return `<li><article class="dr-row"><div class="top2"><span class="av">${pic(d, i, "", true)}</span><div><h3>${dataHtml(c, d.name)}</h3>${d.title ? `<p class="role">${dataHtml(c, d.title)}</p>` : ""}</div></div>` +
+        (meta ? `<div class="meta">${meta}</div>` : "") +
+        `<div class="bk"><span><small>${escHtml(L.next)}</small><b>${escHtml(L.nextVal)}</b></span>${p.button === false ? "" : bookBtn(d, "btn btn-p btn-sm")}</div></article></li>`;
+    }).join("")}</ul>`;
+  }
+  const cards = list.map((d, i) => `<li><article class="dr-card"><div class="ph">${pic(d, i)}</div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}` +
+    `${cred(d) ? `<p class="cred">${escHtml(cred(d))}</p>` : ""}${p.button === true ? `<div class="act">${bookBtn(d)}</div>` : ""}</article></li>`).join("");
+  if (variant === "carousel") {
+    const id = `dc-${n.id}`;
+    return `${head(r, p, true)}<div class="snap-nav" data-snap="${id}"><button type="button" data-dir="-1" aria-label="${escAttr(L.prev)}">${icon("arrow", "ic flip")}</button><button type="button" data-dir="1" aria-label="${escAttr(L.nextBtn)}">${icon("arrow-left", "ic flip")}</button></div>` +
+      `<ul class="snap dr-grid ${dn}" id="${id}" tabindex="0">${cards}</ul>`;
+  }
+  return `${head(r, p, true)}<ul class="dr-grid ${dn}${list.length >= 3 ? " snap-m" : ""}">${cards}</ul>`;
+}
+
+function doctor(r: R, n: Node, eager: boolean): string | null {
+  const d = r.c.data.doctors.find((x) => x.id === P(n).doctor) ?? (P(n).doctor ? null : r.c.data.doctors[0] ?? null);
+  if (!d) return null;
+  const fake: Node = { id: n.id, type: "doctors", props: { items: [d.id], variant: "grid", button: P(n).button !== false } };
+  return doctors(r, fake, eager);
+}
+
+// ------------------------------------------------------------------------------------------------ booking / forms
+function waAlt(r: R): string {
+  const h = waFor(r);
+  return h ? `<p class="f-alt">${escHtml(s(r).waAlt.split(" ").slice(0, 2).join(" "))} <a href="${escAttr(h)}" rel="noopener" target="_blank">${escHtml(s(r).waAlt.split(" ").slice(2).join(" "))}</a></p>` : "";
+}
+
+function booking(r: R, n: Node): string | null {
+  const p = P(n);
+  const v1html = bookingV1(v1(n, "booking"), r.c, anchorFor(r, n)) ?? "";
+  // The v1 markup holds the booking app container and the request-form fallback; re-framed as the theme's card.
+  const inner = v1html.replace(/^<div class="wrap"><div class="form-card bk">/, "").replace(/<\/div><\/div>$/, "");
+  const fee = txt(r.c, p.fee);
+  const withFee = fee ? inner.replace(/<\/h2>/, `</h2><p class="intro">${escHtml(fee)}</p>`) : inner;
+  return `<div class="fm bk${p.variant === "wide" ? " wide" : ""}">${withFee}${waAlt(r)}</div>`;
+}
+
+function form(r: R, n: Node): string | null {
+  const p = P(n);
+  const variant = String(p.variant ?? "card");
+  const c = r.c;
+  const L = s(r);
+  if (variant === "whatsapp_handoff") {
+    const list = chosen(c.data.services, p.items).filter((x) => dataTxt(c, x.name)).slice(0, 12);
+    if (!c.whatsapp) return null;
+    const links = (list.length ? list : [null]).map((sv) => {
+      const name = sv ? dataTxt(c, sv.name) : "";
+      const h = waFor(r, name || undefined)!;
+      return `<li><a href="${escAttr(h)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${sv ? dataHtml(c, sv.name) : escHtml(c.ui.whatsapp)}</span></a></li>`;
+    }).join("");
+    return `<div class="fm fm-wa">${head(r, p) || `<div class="head"><h3>${escHtml(L.waPick)}</h3></div>`}<ul class="sv-chips">${links}</ul></div>`;
+  }
+  const short = variant === "short_lead";
+  const sec: Section = { id: n.id, type: "form", version: 1, content: short ? { ...p, ask_service: true, ask_doctor: false, ask_day: false } : (p as Record<string, unknown>) };
+  const t = textHtml(c, p.title, short ? "" : c.ui.book);
+  const i = txt(c, p.intro);
+  const hd = t || i ? `<div class="head">${t ? `<h3>${t}</h3>` : ""}${i ? `<p class="intro">${escHtml(i)}</p>` : ""}</div>` : "";
+  return `<div class="fm${short ? "" : " wide"}">${hd}${requestForm(sec, c, anchorFor(r, n), { note: !short })}${waAlt(r)}</div>`;
+}
+
+/** The anchor ids of a form's fields (unique on the page: the node id). */
+const anchorFor = (_r: R, n: Node) => `f-${n.id}`;
+
+// ------------------------------------------------------------------------------------------------ offer
+function offer(r: R, n: Node, eager: boolean): string | null {
+  const p = P(n);
+  const c = r.c;
+  const t = textHtml(c, p.title);
+  const body = richOut(r, p.body === undefined ? undefined : p.body);
+  if (!t && !body) return null;
+  const L = s(r);
+  const price = typeof p.price === "number" && p.price > 0 ? p.price : null;
+  const old = typeof p.old_price === "number" && p.old_price > (price ?? 0) ? p.old_price : null;
+  const until = typeof p.until === "string" ? formatDate(p.until, c) : null;
+  const inst = txt(c, p.installments);
+  const sticker = txt(c, p.sticker);
+  const note = textHtml(c, p.note);
+  const img = isImagePath(p.image) ? imgTag(r, p.image, txt(c, p.alt), 1200, 900, eager, "", 0.45) : isStock(p.stock) ? stockImg(r, p.stock, txt(c, p.alt), eager, 0.45, [4, 3]) : "";
+  const plateKind = typeof p.plate === "string" && p.plate !== "auto" ? p.plate : r.sh.theme.key === "bold" ? "stripe" : r.sh.theme.pack.plates.default;
+  const media = img || (plateKind ? plateHtml(plateKind as never, seed(r, n), price ? digits(c, String(price)) : "") : "");
+  const cd = p.countdown === true && typeof p.until === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.until) ? countdownHtml(r, "e-countdown", `${p.until}T23:59`, "", "") : "";
+  const wa = waFor(r, txt(c, p.title));
+  const book = bookHref(c);
+  const acts = [wa ? `<a class="btn btn-p btn-lg" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(L.offerBook)}</span></a>` : "",
+    book ? `<a class="btn btn-o btn-lg" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(c.ui.book)}</span></a>` : "",
+    !wa && !book && c.tel ? `<a class="btn btn-p btn-lg" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.ui.call)}</span></a>` : ""].join("");
+  const cur = c.data.currency ? (c.ui.currency[c.data.currency] ?? c.data.currency) : "";
+  const priceRow = price ? `<div class="of-price"><span class="from">${escHtml(L.from)}</span><b dir="ltr">${escHtml(digits(c, price.toLocaleString("en-US")))}</b><span>${escHtml(cur)}</span>${old ? `<s dir="ltr">${escHtml(formatPrice(old, c.data.currency, c))}</s>` : ""}</div>` : "";
+  return `<article class="of-card${media ? "" : " no-media"}${p.variant === "band" ? " sf-dark" : ""}">${sticker ? `<span class="sticker" dir="ltr">${escHtml(sticker)}</span>` : ""}<div>` +
+    `${t ? `<h3>${t}</h3>` : ""}${body ? `<div class="body">${body}</div>` : ""}${priceRow}${inst ? `<p class="of-inst">${escHtml(inst)}</p>` : ""}` +
+    `${until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : ""}${cd}${note ? `<p class="note">${note}</p>` : ""}` +
+    `${acts ? `<div class="actions">${acts}</div>` : ""}</div>${media ? `<div class="media">${media}</div>` : ""}</article>`;
+}
+
+// ------------------------------------------------------------------------------------------------ trust
+function testimonials(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  const items = arr(p.items).filter((it) => it.consented === true && txt(c, it.text)).map((it) => ({
+    text: txt(c, it.text), name: typeof it.name === "string" ? it.name.trim().slice(0, 20) : "",
+  }));
+  const rating = typeof p.rating === "string" && /^[0-5](\.[0-9])?$/.test(p.rating) ? p.rating : "";
+  if (!items.length) return null;
+  const variant = String(p.variant ?? "google_strip");
+  const fig = (x: (typeof items)[number]) => `<figure class="tst"><blockquote>${escHtml(x.text)}</blockquote>${x.name ? `<figcaption><b>${escHtml(x.name)}</b></figcaption>` : ""}</figure>`;
+  if (variant === "quote_large") {
+    const x = items[0];
+    return `${head(r, p)}<figure class="ts-q"><blockquote>${escHtml(x.text)}</blockquote>${x.name ? `<figcaption>${escHtml(x.name)}</figcaption>` : ""}</figure>`;
+  }
+  if (variant === "google_strip" && rating) {
+    const count = txt(c, p.count);
+    return `${head(r, p)}<div class="ts-g"><div class="score"><b dir="ltr">${escHtml(digits(c, rating))}</b><span class="stars" aria-hidden="true">★★★★★</span>${count ? `<small>${escHtml(count)}</small>` : ""}</div>${items.slice(0, 3).map(fig).join("")}</div>`;
+  }
+  return `${head(r, p)}<ul class="ts-list">${items.slice(0, 6).map((x) => `<li>${fig(x)}</li>`).join("")}</ul>`;
+}
+
+function beforeAfter(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  const ok = (v: unknown) => {
+    const src = safeImage(v);
+    return src && (src.startsWith("/media/") || src.startsWith("/_lib/samples/")) ? src : null;
+  };
+  const pairs = arr(p.pairs).filter((it) => typeof it.consent === "string" && it.consent && ok(it.before) && ok(it.after));
+  if (!pairs.length) return null;
+  const im = (src: string, alt: string, cls = "") => `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(src)}" alt="${escAttr(alt)}" width="800" height="800" loading="lazy" decoding="async">`;
+  if (p.variant === "slider") {
+    return `${head(r, p)}<ul class="bas ban-${Math.min(2, pairs.length)}">${pairs.map((it) => {
+      const cap = txt(c, it.caption);
+      return `<li><div class="ba-sl"><img src="${escAttr(ok(it.before)!)}" alt="${escAttr(c.ui.before + (cap ? " — " + cap : ""))}" width="800" height="600" loading="lazy" decoding="async">${im(ok(it.after)!, c.ui.after + (cap ? " — " + cap : ""), "af")}` +
+        `<span class="bar" aria-hidden="true"></span><span class="lb">${escHtml(c.ui.before)}</span><span class="lb r">${escHtml(c.ui.after)}</span>` +
+        `<input type="range" min="0" max="100" value="50" aria-label="${escAttr(s(r).drag)}" data-ba></div>${cap ? `<p class="ba-cap">${escHtml(cap)}</p>` : ""}</li>`;
+    }).join("")}</ul>`;
+  }
+  return `${head(r, p)}<ul class="bas ban-${Math.min(2, pairs.length)}">${pairs.map((it) => {
+    const cap = txt(c, it.caption);
+    return `<li class="ba"><figure>${im(ok(it.before)!, c.ui.before)}<figcaption>${escHtml(c.ui.before)}</figcaption></figure><figure>${im(ok(it.after)!, c.ui.after)}<figcaption>${escHtml(c.ui.after)}</figcaption></figure>${cap ? `<p class="ba-cap">${escHtml(cap)}</p>` : ""}</li>`;
+  }).join("")}</ul>`;
+}
+
+function stats(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  const d = c.data;
+  const specs = new Set([...d.services, ...d.doctors].map((x) => dataTxt(c, x.specialty)).filter(Boolean)).size;
+  const items = arr(p.items).flatMap((it) => {
+    const kind = String(it?.kind ?? "");
+    const tv = txt(c, it?.text);
+    const v = kind === "doctors" ? d.doctors.length : kind === "services" ? d.services.length : kind === "branches" ? (d.branches.length > 1 ? d.branches.length : 0)
+      : kind === "specialties" ? specs : int(it?.value, 0);
+    if (!v && !tv) return [];
+    const label = txt(c, it?.label) ||
+      (kind === "doctors" ? c.ui.doctorsLabel : kind === "services" ? c.ui.servicesLabel : kind === "branches" ? c.ui.branchesLabel : kind === "specialties" ? (c.lang === "ar" ? "تخصصات" : "Specialties") : "");
+    const num = tv || String(v);
+    const suf = txt(c, it?.suffix);
+    const stars = it?.stars === true ? ` <span class="st" aria-hidden="true">★★★★★</span>` : "";
+    return [`<li><b dir="ltr"><span${p.animate === true && !tv ? ` data-count="${v}"` : ""}>${escHtml(digits(c, num))}</span>${suf ? `<small>${escHtml(suf)}</small>` : ""}${stars}</b><span>${escHtml(label)}</span></li>`];
+  });
+  const logo = p.logo === true ? safeImage(d.clinic.logo_url) : null;
+  if (!items.length && !logo) return null;
+  const variant = String(p.variant ?? "band");
+  const lg = logo ? `<img class="st-logo" src="${escAttr(logo)}" alt="" width="72" height="72">` : "";
+  if (!items.length) return lg;
+  if (variant === "proof") return `${lg}<ul class="pf pfn-${Math.min(4, items.length)}">${items.slice(0, 4).join("")}</ul>`;
+  return `${lg}<ul class="stt stn-${Math.min(6, Math.max(2, items.length))}">${items.join("")}</ul>`;
+}
+
+function faq(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  const items = arr(p.items).map((it) => ({ q: textHtml(c, it.question), qt: txt(c, it.question), a: txt(c, it.answer), ah: richOut(r, it.answer) })).filter((x) => x.q && x.a);
+  if (!items.length) return null;
+  const L = s(r);
+  const list = `<div class="fq-list">${items.slice(0, 12).map((x) => `<details class="qa"><summary>${x.q}</summary><div class="ans">${x.ah}</div></details>`).join("")}</div>`;
+  const ld = JSON.stringify({ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: items.slice(0, 12).map((x) => ({ "@type": "Question", name: x.qt, acceptedAnswer: { "@type": "Answer", text: x.a } })) })
+    .replace(/</g, "\\u003c").replace(/>/g, "\\u003e").replace(/&/g, "\\u0026");
+  const script = r.sh.opts.editor ? "" : `<script type="application/ld+json">${ld}</script>`;
+  if (p.variant === "plain") return `${head(r, p)}${list}${script}`;
+  const wa = waFor(r);
+  const title = textHtml(c, p.title) || escHtml(L.faq);
+  const aside = txt(c, p.aside) || txt(c, p.intro);
+  return `<div class="fq"><div class="aside"><h2>${title}</h2>${aside ? `<p>${escHtml(aside)}</p>` : ""}${wa ? `<p>${escHtml(L.faqAsk)}</p><div class="actions"><a class="btn btn-wa" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(L.faqWa)}</span></a></div>` : ""}</div>${list}</div>${script}`;
+}
+
+function insurance(r: R, n: Node): string | null {
+  const p = P(n);
+  const items = arr(p.items).flatMap((it) => {
+    const name = txt(r.c, it?.name);
+    const logo = isImagePath(it?.logo) ? it.logo as string : null;
+    return name || logo ? [{ name, logo }] : [];
+  });
+  if (!items.length) return null;
+  const li = (x: (typeof items)[number], hidden = false) => `<li${hidden ? ' aria-hidden="true"' : ""}>${x.logo ? imgTag(r, x.logo, hidden ? "" : x.name, 240, 96, false, "", 0.15) : ""}${!x.logo && x.name ? `<span>${escHtml(x.name)}</span>` : ""}</li>`;
+  if (p.variant === "inline") return `<p class="chips2 ins-inline"><span class="lbl">${escHtml(s(r).insurers)}:</span>${items.slice(0, 5).map((x) => `<span class="chip">${escHtml(x.name)}</span>`).join("")}${items.length > 5 ? `<span>+${digits(r.c, String(items.length - 5))}</span>` : ""}</p>`;
+  if (p.variant === "marquee") return `${head(r, p)}<div class="mq"><ul>${items.map((x) => li(x)).join("")}${items.map((x) => li(x, true)).join("")}</ul></div>`;
+  return `${head(r, p)}<ul class="ins">${items.map((x) => li(x)).join("")}</ul>`;
+}
+
+// ------------------------------------------------------------------------------------------------ places
+function branchCards(r: R, n: Node, withMap: boolean, openHours: boolean): string | null {
+  const c = r.c;
+  const L = s(r);
+  const cards = c.data.branches.map((b) => {
+    const name = dataHtml(c, b.name);
+    const addr = dataHtml(c, b.address);
+    const ph = phoneText(b.phone), tel = telUrl(b.phone);
+    const rows = hoursRows(b.hours, c);
+    const dir = mapUrl(b, c);
+    if (!addr && !ph && !rows && !dir) return "";
+    const wa = waFor(r);
+    return `<li><article class="br-card">${name ? `<h3>${name}</h3>` : ""}${addr ? `<p class="line">${icon("pin")}<span>${addr}</span></p>` : ""}` +
+      `${ph && tel ? `<p class="line">${icon("phone")}<a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a></p>` : ""}` +
+      `${rows ? (openHours ? rows : `<details><summary>${escHtml(L.hours)}</summary>${rows}</details>`) : ""}` +
+      `<div class="acts">${dir ? `<a class="btn btn-o btn-sm" href="${escAttr(dir)}" rel="noopener" target="_blank">${icon("map-pin-line")}<span>${escHtml(c.ui.directions)}</span></a>` : ""}${wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : ""}</div></article></li>`;
+  }).filter(Boolean);
+  if (!cards.length) return null;
+  const first = c.data.branches.find((b) => dataTxt(c, b.address));
+  const map = withMap && first ? `<div class="br-map">${mapFacade(r, [dataTxt(c, c.data.clinic.name), dataTxt(c, first.address)].filter(Boolean).join(" "), 15)}</div>` : "";
+  return `${head(r, P(n))}<ul class="br brn-${Math.min(3, cards.length)}">${cards.join("")}</ul>${map}`;
+}
+
+function contact(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  const btns: string[] = [];
+  if (p.call !== false && c.tel) btns.push(`<a class="btn btn-p btn-lg" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.ui.call)}</span>${c.phone ? ` <span class="ltr">${escHtml(c.phone)}</span>` : ""}</a>`);
+  if (p.directions !== false) {
+    const br = c.data.branches.find((b) => mapUrl(b, c));
+    const url = br ? mapUrl(br, c) : null;
+    if (url) btns.push(`<a class="btn btn-o btn-lg" href="${escAttr(url)}" rel="noopener" target="_blank">${icon("pin")}<span>${escHtml(c.ui.directions)}</span></a>`);
+  }
+  if (!btns.length) return null;
+  const t = textHtml(c, p.title);
+  return `<div class="band">${t ? `<h2>${t}</h2>` : ""}<div class="actions">${btns.join("")}</div></div>`;
+}
+
+function whatsapp(r: R, n: Node): string | null {
+  const p = P(n);
+  const c = r.c;
+  if (!c.whatsapp) return null;
+  const pre = txt(c, p.text);
+  const url = waUrl(c.whatsapp, [pre, c.pageCode ?? ""].filter(Boolean).join(" ") || undefined);
+  if (!url) return null;
+  const t = textHtml(c, p.title);
+  return `<div class="band wa">${t ? `<h2>${t}</h2>` : ""}<div class="actions"><a class="btn btn-wa btn-lg" href="${escAttr(url)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(txt(c, p.label) || c.ui.whatsapp)}</span></a></div></div>`;
+}
+
+function specialties(r: R, n: Node): string | null {
+  const seen = new Map<string, string>();
+  for (const row of [...r.c.data.services, ...r.c.data.doctors]) {
+    const k = dataTxt(r.c, row.specialty);
+    if (k && !seen.has(k)) seen.set(k, dataHtml(r.c, row.specialty));
+  }
+  if (!seen.size) return null;
+  return `${head(r, P(n))}<ul class="chips2">${[...seen.values()].slice(0, 40).map((h) => `<li><span>${h}</span></li>`).join("")}</ul>`;
+}
+
+// ------------------------------------------------------------------------------------------------ site chrome
+/** The site header: utility bar, brand, menu, phone, WhatsApp, the one filled button, and the phone menu sheet. */
+export function headerHtml(r: R, p: Record<string, unknown>, navIn: { href: string; label: string }[]): string {
+  const c = r.c;
+  const L = s(r);
+  const clinic = dataTxt(c, c.data.clinic.name);
+  const logo = safeImage(c.data.clinic.logo_url);
+  const ini = [...clinic.replace(/^\s*(عيادة|عيادات|مركز|مجمع|Clinic|The)\s+/i, "")][0] ?? "";
+  const sub = txt(c, p.sub);
+  const brand = p.logo === false ? "" : `<a class="brand" href="${escAttr(c.href(""))}">${logo ? `<img src="${escAttr(logo)}" alt="" width="40" height="40">` : `<span class="mk" aria-hidden="true">${escHtml(ini.toUpperCase())}</span>`}` +
+    `<span class="brand-name">${escHtml(clinic)}</span>${sub ? `<span class="brand-sub" lang="en" dir="ltr">${escHtml(sub)}</span>` : ""}</a>`;
+  const nav = navIn.slice(0, 6);
+  const navLinks = nav.map((x) => `<a href="${escAttr(x.href)}">${escHtml(x.label)}</a>`).join("");
+  const others = p.langs === false ? [] : c.langs.filter((l) => l.code !== c.lang);
+  const switcher = others.length ? `<nav class="langs" aria-label="${escAttr(c.ui.language)}">${others.map((l) => `<a href="${escAttr(c.href(r.notFound ? "" : r.page.slug, l.code))}" hreflang="${escAttr(l.code)}" lang="${escAttr(l.code)}" dir="${l.dir}">${escHtml(l.name)}</a>`).join("")}</nav>` : "";
+  const tel = p.call !== false && c.tel && c.phone ? `<a class="top-tel" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(c.phone)}</span></a>` : "";
+  const wa = p.whatsapp !== false ? waFor(r) : null;
+  const waBtn = wa ? `<a class="btn btn-wa btn-sm" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : "";
+  const ctaLabel = txt(c, p.cta);
+  const cta = ctaLabel ? buttonHtml(r, { label: p.cta, link: p.cta_link ?? "@book", size: "sm" }) : "";
+  const sheetBtns = [cta.replace("btn-sm", "btn-lg btn-block"), wa ? `<a class="btn btn-wa btn-lg btn-block" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(c.ui.whatsapp)}</span></a>` : "",
+    c.tel && c.phone ? `<a class="btn btn-o btn-lg btn-block" href="${escAttr(c.tel)}">${icon("phone")}<span class="ltr">${escHtml(c.phone)}</span></a>` : ""].join("");
+  const branches = c.data.branches.map((b) => dataTxt(c, b.name)).filter(Boolean).slice(0, 4).join(" · ");
+  const menu = nav.length || sheetBtns ? `<details class="menu"><summary aria-label="${escAttr(c.ui.menu)}">${icon("menu")}</summary><div class="sheet"><div class="sheet-top">${brand}` +
+    `<span class="close" aria-hidden="true">${icon("close")}</span></div>${nav.length ? `<nav aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav>` : ""}<div class="sheet-end">${branches ? `<p class="sheet-info">${escHtml(branches)}</p>` : ""}${sheetBtns}${switcher}</div></div></details>` : "";
+  const util = p.util === true ? (() => {
+    const parts = [branches ? `<span>${icon("pin")}${escHtml(branches)}</span>` : ""].filter(Boolean).join("");
+    const end = [c.tel && c.phone ? `<a href="${escAttr(c.tel)}">${icon("phone")}<span class="ltr">${escHtml(c.phone)}</span></a>` : "", others.length ? switcher : ""].join("");
+    return parts || end ? `<div class="util"><div class="wrap">${parts}<div class="end">${end}</div></div></div>` : "";
+  })() : "";
+  const variant = p.variant === "overlay" ? " hd-overlay" : p.variant === "centered" ? " hd-centered" : "";
+  return `<div class="hd${variant}">${util}<header class="top${nav.length ? " has-nav" : ""}"><div class="wrap top-in">${brand}${nav.length ? `<nav class="nav" aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav>` : ""}` +
+    `<div class="top-end">${tel}${p.util === true ? "" : switcher}${waBtn}${cta}${menu}</div></div></header></div>`;
+}
+
+/** The site footer: wordmark, positioning, hotline; services, branches, hours, social; legal line. Phone: accordions. */
+function footer(r: R, n: Node): string {
+  const p = P(n);
+  const c = r.c;
+  const L = s(r);
+  const name = dataHtml(c, c.data.clinic.name);
+  const pos = txt(c, p.text);
+  const links: string[] = [];
+  if (c.pages.some((x) => x.slug === "privacy") && c.page.slug !== "privacy") links.push(`<a href="${escAttr(c.href("privacy"))}">${escHtml(c.ui.privacy)}</a>`);
+  for (const it of arr(p.links)) {
+    const to = linkOf(r, it?.link);
+    const l = txt(c, it?.label);
+    if (to && l) links.push(`<a href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${escHtml(l)}</a>`);
+  }
+  links.push(`<a href="${escAttr(c.report)}" rel="nofollow noopener" target="_blank">${escHtml(c.ui.report)}</a>`);
+  const soc = arr(p.social).flatMap((it) => {
+    const l = linkOf(r, it?.url);
+    const net = typeof it?.network === "string" ? it.network : "";
+    return l?.ext && icon(net) ? [`<a href="${escAttr(l.href)}" rel="noopener" target="_blank" aria-label="${escAttr(net)}">${icon(net)}</a>`] : [];
+  });
+  const col = (title: string, body: string) => body ? `<details class="ft-col" open><summary>${escHtml(title)}</summary>${body}</details>` : "";
+  const svc = c.data.services.slice(0, 6).map((x) => dataHtml(c, x.name)).filter(Boolean);
+  const br = c.data.branches.map((b) => {
+    const nm = dataHtml(c, b.name);
+    const ph = phoneText(b.phone), tel = telUrl(b.phone);
+    return nm ? `<li>${nm}${ph && tel ? `<br><a href="${escAttr(tel)}" dir="ltr">${escHtml(ph)}</a>` : ""}</li>` : "";
+  }).filter(Boolean);
+  const hrs = p.hours !== false && c.data.branches[0] ? hoursRows(c.data.branches[0].hours, c) : "";
+  const hot = c.tel && c.phone ? `<a class="hot" href="${escAttr(c.tel)}">${escHtml(c.phone)}</a>` : "";
+  return `<footer class="ft${p.variant === "sunken" ? " ft-sunken" : ""}"><div class="wrap"><div class="ft-top"><div>${name ? `<p class="wm">${name}</p>` : ""}${pos ? `<p class="pos">${escHtml(pos)}</p>` : ""}${hot}${soc.length ? `<div class="soc">${soc.join("")}</div>` : ""}</div>` +
+    col(L.services, svc.length ? `<ul>${svc.map((x) => `<li>${x}</li>`).join("")}</ul>` : "") + col(L.branches, br.length ? `<ul>${br.join("")}</ul>` : "") + col(L.hours, hrs) +
+    `</div><div class="ft-bot"><span>© ${name}</span><nav class="foot-links">${links.join("")}</nav></div></div></footer>`;
+}
+
+export const WIDGETS3: Record<string, W> = {
+  services, doctors, doctor, booking, form, offer, testimonials, before_after: beforeAfter, stats, faq, insurance, specialties, contact, whatsapp,
+  branches: (r, n) => branchCards(r, n, P(n).map !== false, false),
+  hours: (r, n) => branchCards(r, n, false, true),
+  footer: (r, n) => footer(r, n),
+  gallery: (r, n) => RENDERERS.gallery(v1(n, "gallery"), r.c, n.id),
+};

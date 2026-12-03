@@ -180,7 +180,7 @@ export function previewSections(siteIn: Site, pagesIn: Page[], dataIn: SiteData,
       return { id: n.id, html: null };
     }
   });
-  return { css: sh.css + (sh.pageCss.get(page.slug) ?? ""), bodyClass: `v2 st-${sh.theme.style} k-${page.kind} bs-${sh.theme.buttons}`, lang: lang.code, dir: lang.dir, sections };
+  return { css: sh.css + (sh.pageCss.get(page.slug) ?? ""), bodyClass: `v2 v3 th-${sh.theme.key} st-${sh.theme.style} k-${page.kind}`, lang: lang.code, dir: lang.dir, sections };
 }
 
 /** One whole page as the visitor gets it (header, menu, dock), for the editor's preview frame. Not validated. */
@@ -206,7 +206,7 @@ export function editorCanvas(siteIn: Site, pagesIn: Page[], dataIn: SiteData, sl
   const page = sh.pages.find((p) => p.slug === slug) ?? sh.pages[0];
   const lang = sh.langs.find((l) => l.code === langCode) ?? sh.langs[0];
   const parts = canvasParts(sh, page, lang, only);
-  return { ...parts, css: sh.css + (sh.pageCss.get(page.slug) ?? ""), bodyClass: `v2 st-${sh.theme.style} k-${page.kind} bs-${sh.theme.buttons}`, lang: lang.code, dir: lang.dir };
+  return { ...parts, css: sh.css + (sh.pageCss.get(page.slug) ?? ""), bodyClass: `v2 v3 th-${sh.theme.key} st-${sh.theme.style} k-${page.kind}`, lang: lang.code, dir: lang.dir };
 }
 
 /** B slug → A slug, kept only when both pages are in this render and B is not itself a page A. */

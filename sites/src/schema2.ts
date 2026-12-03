@@ -14,6 +14,7 @@ import { checkField, checkI18n, isObj, unknownKeys } from "./schema.ts";
 import { richParse } from "./rich.ts";
 import { ANCHOR, isLink, parseLink } from "./links.ts";
 import { EMBEDS } from "./catalog.ts";
+import { stockError } from "./stock.ts";
 import { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, codeBytes } from "./code.ts";
 
 export const NODE_ID = /^[a-z0-9]{1,12}$/;
@@ -56,6 +57,11 @@ export function checkField2(v: unknown, f: Field2, langs: string[], path: string
     case "ref":
       if (typeof v !== "string" || !REF_ID.test(v)) errs.push({ path, code: "bad_id" });
       return;
+    case "stock": {
+      const e = stockError(v);
+      if (e) errs.push({ path, code: e });
+      return;
+    }
     case "datetime":
       if (typeof v !== "string" || !DATETIME.test(v)) errs.push({ path, code: "bad_date" });
       return;
@@ -115,6 +121,7 @@ function checkBg(v: unknown, path: string, errs: SchemaError[]): void {
     }
   }
   if (v.img !== undefined) checkField(v.img, { k: "image" }, [], `${path}.img`, errs);
+  if (v.stock !== undefined && stockError(v.stock)) errs.push({ path: `${path}.stock`, code: stockError(v.stock)! });
   for (const k of ["fx", "fy"]) {
     if (v[k] !== undefined && (typeof v[k] !== "number" || !Number.isInteger(v[k]) || (v[k] as number) < 0 || (v[k] as number) > 100)) {
       errs.push({ path: `${path}.${k}`, code: "bad_value" });
@@ -192,7 +199,7 @@ function checkProps(def: NodeDef, props: unknown, w: Walk, path: string): void {
     const prov = props.provider === "vimeo" ? "vimeo" : "youtube";
     if (!EMBEDS[prov].id.test(props.vid)) w.errs.push({ path: `${path}.vid`, code: "bad_value" });
   }
-  if (def.type === "image" && props.src !== undefined && props.decorative !== true) {
+  if (def.type === "image" && (props.src !== undefined || props.stock !== undefined) && props.decorative !== true) {
     const alt = props.alt;
     const has = isObj(alt) && Object.entries(alt).some(([l, s]) => w.langs.includes(l) && typeof s === "string" && s.trim() !== "");
     if (!has) w.errs.push({ path: `${path}.alt`, code: "alt_missing" });

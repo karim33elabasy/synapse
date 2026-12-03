@@ -28,6 +28,13 @@ import { SAMPLES, sampleOf } from "./samples.ts";
 import { Sheet } from "./style.ts";
 import { cspFor, pixelAllowed } from "./pixel.ts";
 import { CODE_SANDBOX, codeFile } from "./code.ts";
+import { WIDGETS3, headerHtml as header3, waFor } from "./widgets3.ts";
+import { plateHtml } from "./plates.ts";
+import type { PlateKind } from "./themes/index.ts";
+import type { Stock } from "./stock.ts";
+import { isStock, STOCK_HOST, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
+import { setIconWeight } from "./icons.ts";
+import { digits } from "./sections/common.ts";
 
 // ------------------------------------------------------------------------------------------------ paths
 export function pagePath(slug: string, lang: string, def: string): string {
@@ -81,9 +88,12 @@ export const CSP2 = "default-src 'none'; style-src 'self'; script-src 'self' htt
 
 /** A page's policy: the base, plus the allow-listed frame hosts its embeds use, plus Meta's hosts with a pixel. */
 export function pageCsp(base: string, frames: Iterable<string>, pixel: boolean, codeOrigin?: string | null): string {
-  const hosts = [...new Set([...frames].map((k) => k === "code" ? codeOrigin ?? null : (EMBEDS as Record<string, { host: string }>)[k]?.host).filter((h): h is string => !!h))].sort();
-  const withFrames = hosts.length ? base.replace("frame-src https://challenges.cloudflare.com", `frame-src https://challenges.cloudflare.com ${hosts.join(" ")}`) : base;
-  return cspFor(withFrames, pixel);
+  const keys = [...frames];
+  const hosts = [...new Set(keys.map((k) => k === "code" ? codeOrigin ?? null : (EMBEDS as Record<string, { host: string }>)[k]?.host).filter((h): h is string => !!h))].sort();
+  let out = hosts.length ? base.replace("frame-src https://challenges.cloudflare.com", `frame-src https://challenges.cloudflare.com ${hosts.join(" ")}`) : base;
+  // Spec 026: hotlinked Unsplash starter photos, only on pages that show one (key `unsplash` in the page's `frames`).
+  if (keys.includes("unsplash")) out = out.replace("img-src 'self' data:", `img-src 'self' data: ${STOCK_HOST}`);
+  return cspFor(out, pixel);
 }
 
 /** Every node of a page in document order (header, sections, footer of the site when given). */
@@ -111,6 +121,10 @@ export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: 
       if (!quiet) out.ui = true;
     }
     if (n.style?.anim && n.style.anim !== "none") out.ui = true;
+    // Spec 026: carousels with arrows, the before / after slider and service tabs need the small ui script.
+    const p = n.props ?? {};
+    if ((n.type === "doctors" && p.variant === "carousel") || (n.type === "before_after" && p.variant === "slider") || (n.type === "services" && p.variant === "tabs")) out.ui = true;
+    if (stocksIn([p, n.style ?? null]).length) out.frames.add("unsplash");
     for (const f of d.frames ?? []) {
       if (n.type === "code" && !sh.code) continue;
       if (n.type === "video") out.frames.add(n.props?.provider === "vimeo" ? "vimeo" : "youtube");
@@ -143,7 +157,7 @@ export function compileSheets(sh: Pick<Shared2, "pages" | "header" | "footer">, 
 }
 
 // ------------------------------------------------------------------------------------------------ render context
-interface R {
+export interface R {
   c: Ctx;
   sh: Shared2;
   page: PageV2;
@@ -209,7 +223,7 @@ export function makeCtx(sh: Shared2, page: PageV2, lang: Language, notFound: boo
 // ------------------------------------------------------------------------------------------------ helpers
 const PLAIN = (m: unknown) => m;
 /** Rich text of a field in the page language: tokens expanded (escaped as markup), parsed, links resolved. */
-function richOut(r: R, map: unknown): string {
+export function richOut(r: R, map: unknown): string {
   const p = pick(map as I18n, r.c.lang, r.c.def);
   const s = p.text.trim();
   if (!s) return "";
@@ -251,7 +265,7 @@ export function linkOf(r: R, raw: unknown): { href: string; ext: boolean } | nul
   }
 }
 
-function classes(r: R, n: Node, base: string): string {
+export function classes(r: R, n: Node, base: string): string {
   const out = [base];
   // The editor canvas (opts.editor) marks every node so it can be hit-tested and outlined by `.i-<id>`.
   if (r.styled.has(n.id) || r.sh.opts.editor) out.push(`i-${n.id}`);
@@ -269,7 +283,7 @@ function defaultLabel(ui: Ui, action: string): string {
 }
 
 /** One button; `forceAction` replaces the link (fallback), with the action's default label. */
-function buttonHtml(r: R, b: Record<string, unknown>, forceAction?: string, full = false): string {
+export function buttonHtml(r: R, b: Record<string, unknown>, forceAction?: string, full = false): string {
   const link = forceAction ?? b.link;
   const to = linkOf(r, link);
   if (!to) return "";
@@ -283,7 +297,7 @@ function buttonHtml(r: R, b: Record<string, unknown>, forceAction?: string, full
 }
 
 /** A group of buttons with the v1 fallback rule: an action the clinic cannot take falls back to the next one. */
-function buttonsHtml(r: R, items: Record<string, unknown>[], fallback: boolean): string {
+export function buttonsHtml(r: R, items: Record<string, unknown>[], fallback: boolean): string {
   const used = new Set<string>();
   const out: string[] = [];
   for (const b of items) {
@@ -310,7 +324,7 @@ function buttonsHtml(r: R, items: Record<string, unknown>[], fallback: boolean):
  * copies (T303), lazy loading except in the first section, and `fetchpriority="high"` on the first picture of the
  * page only (the hero's LCP image).
  */
-function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boolean, cls = "", frac?: number): string {
+export function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boolean, cls = "", frac?: number): string {
   const known = sizesOf(src, r.sh.opts.media) ?? SAMPLES[sampleOf(src) ?? ""];
   if (known) {
     // Keep the element's box ratio when the author set one; otherwise use the picture's own size.
@@ -325,6 +339,31 @@ function imgTag(r: R, src: string, alt: string, w: number, h: number, eager: boo
     r.hero = true;
   }
   return `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(src)}"${sizes} alt="${escAttr(alt)}" width="${w}" height="${h}"${load} decoding="async">`;
+}
+/** A hotlinked Unsplash starter photo (spec 026): `srcset` from Unsplash's size params, its real ratio, lazy except the
+ * hero's. `ratio` crops it (the frame's aspect) so width / height match what is shown. */
+export function stockImg(r: R, st: Stock, alt: string, eager: boolean, frac?: number, ratio?: [number, number], cls = ""): string {
+  const w = 1600;
+  const h = ratio ? Math.round((w * ratio[1]) / ratio[0]) : st.w && st.h ? Math.round((w * st.h) / st.w) : 1067;
+  let load = ' loading="lazy"';
+  if (eager) {
+    load = r.hero ? "" : ' fetchpriority="high"';
+    r.hero = true;
+  }
+  return `<img${cls ? ` class="${cls}"` : ""} src="${escAttr(stockUrl(st, 960, ratio))}" srcset="${escAttr(stockSrcset(st, ratio))}" sizes="${sizesAttr(frac ?? r.frac ?? 1)}" alt="${escAttr(alt)}" width="${w}" height="${h}"${load} decoding="async" referrerpolicy="no-referrer">`;
+}
+const RATIO = (v: unknown): [number, number] | undefined => {
+  const m = typeof v === "string" ? /^(\d{1,2}):(\d{1,2})$/.exec(v) : null;
+  return m ? [Number(m[1]), Number(m[2])] : undefined;
+};
+/** The aspect a node's style sets (desktop first), for cropping stock photos to the frame. */
+const styleRatio = (n: Node) => RATIO(n.style?.desktop?.ar) ?? RATIO(n.style?.phone?.ar);
+/** Heading text with the design language's two marks: `{accent:word}` (the one accent word) and `**bold**` (the second
+ * weight of a two-weight display line); a new line is a line break. Everything else is escaped text. */
+function headingHtml(c: Ctx, map: unknown): string {
+  const h = textHtml(c, map);
+  if (!h) return "";
+  return h.replace(/\{(?:primary|accent):([^{}]{1,80})\}/g, '<em class="acc">$1</em>').replace(/\*\*([^*]{1,120})\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
 }
 const media = (v: unknown): string | null => (isImagePath(v) ? v : null);
 const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
@@ -341,14 +380,26 @@ const ef = (r: R, path: string) => (r.sh.opts.editor ? ` data-ed-f="${path}"` : 
 
 // ------------------------------------------------------------------------------------------------ elements
 type El = (r: R, n: Node, eager: boolean) => string | null;
-const P = (n: Node) => (n.props ?? {}) as Record<string, unknown>;
+export const P = (n: Node) => (n.props ?? {}) as Record<string, unknown>;
 
 const ELEMENTS: Record<string, El> = {
   heading: (r, n) => {
-    const t = textHtml(r.c, P(n).text);
+    const t = headingHtml(r.c, P(n).text);
     if (!t) return null;
     const lv = ["h1", "h2", "h3", "h4"].includes(String(P(n).level)) ? String(P(n).level) : "h2";
-    return `<${lv} class="${classes(r, n, "e e-heading")}">${t}</${lv}>`;
+    return `<${lv} class="${classes(r, n, `e e-heading lv-${lv}`)}">${t}</${lv}>`;
+  },
+  eyebrow: (r, n) => {
+    const t = textHtml(r.c, P(n).text);
+    if (!t) return null;
+    const num = typeof P(n).number === "number" && Number.isInteger(P(n).number) && (P(n).number as number) > 0 ? digits(r.c, String(P(n).number).padStart(2, "0")) : "";
+    return `<p class="${classes(r, n, `e eb${num ? " num" : ""}`)}">${num ? `<span class="n">${escHtml(num)}</span><span aria-hidden="true">—</span>` : ""}<span>${t}</span></p>`;
+  },
+  callout: (r, n) => {
+    const p = P(n);
+    const l = txt(r.c, p.label), v = txt(r.c, p.value), sub = txt(r.c, p.sub);
+    if (!l && !v) return null;
+    return `<div class="${classes(r, n, "e e-callout")}">${l ? `<span class="k${p.dot === true ? " dot" : ""}">${escHtml(l)}</span>` : ""}${v ? `<span class="v">${p.stars === true ? '<span class="stars" aria-hidden="true">★★★★★</span> ' : ""}${escHtml(digits(r.c, v))}</span>` : ""}${sub ? `<span class="s">${escHtml(sub)}</span>` : ""}</div>`;
   },
   text: (r, n) => {
     const h = richOut(r, P(n).text);
@@ -357,13 +408,22 @@ const ELEMENTS: Record<string, El> = {
   image: (r, n, eager) => {
     const p = P(n);
     const src = media(p.src);
-    if (!src) return null;
+    const st = !src && isStock(p.stock) ? p.stock : null;
     const alt = p.decorative === true ? "" : txt(r.c, p.alt);
-    const inner = imgTag(r, src, alt, int(p.w, 1200), int(p.h, 800), eager);
+    const ratio = styleRatio(n) ?? RATIO(p.ratio);
+    const cls = ratio ? "e e-image ratio" : "e e-image";
+    const ov = n.style?.desktop?.treat === "cinematic" || n.style?.desktop?.treat === "duotone" ? '<span class="ov" aria-hidden="true"></span>' : "";
+    if (!src && !st) {
+      // An empty slot shows an art plate of the theme (spec 026), never a cartoon; the editor adds «حط صورتك هنا».
+      const kind = (typeof p.plate === "string" && p.plate !== "auto" ? p.plate : r.sh.theme.pack.plates.default) as PlateKind;
+      const chip = r.sh.opts.editor ? `<span class="chip chip-ph">${escHtml(r.c.lang === "ar" ? "حط صورتك هنا — صورة حقيقية بتفرق" : "Add your own photo")}</span>` : "";
+      return `<figure class="${classes(r, n, cls + " is-plate")}">${plateHtml(kind, `${r.c.site.subdomain}/${n.id}`, txt(r.c, p.letter))}${ov}${chip}</figure>`;
+    }
+    const inner = st ? stockImg(r, st, alt, eager, undefined, ratio) : imgTag(r, src!, alt, int(p.w, 1200), int(p.h, 800), eager);
     const to = p.link !== undefined ? linkOf(r, p.link) : null;
     const cap = txt(r.c, p.caption);
     const body = to ? `<a href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${inner}</a>` : inner;
-    return `<figure class="${classes(r, n, "e e-image")}">${body}${cap ? `<figcaption>${escHtml(cap)}</figcaption>` : ""}</figure>`;
+    return `<figure class="${classes(r, n, cls)}"${st && r.sh.opts.editor ? ` data-ed-stock="${escAttr(st.people ? "people" : "1")}"` : ""}>${body}${ov}${cap ? `<figcaption>${escHtml(cap)}</figcaption>` : ""}</figure>`;
   },
   button: (r, n) => {
     const h = buttonsHtml(r, [P(n)], P(n).fallback === true);
@@ -415,7 +475,7 @@ const ELEMENTS: Record<string, El> = {
     const p = P(n);
     const v = int(p.value, 0);
     const label = txt(r.c, p.label);
-    const num = String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    const num = digits(r.c, String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ","));
     return `<div class="${classes(r, n, "e e-counter")}"><b dir="ltr">${escHtml(txt(r.c, p.prefix))}<span${p.animate === true ? ` data-count="${v}"` : ""}>${num}</span>${escHtml(txt(r.c, p.suffix))}</b>${label ? `<span>${escHtml(label)}</span>` : ""}</div>`;
   },
   countdown: (r, n) => {
@@ -467,10 +527,11 @@ const ELEMENTS: Record<string, El> = {
     const body = richOut(r, p.text);
     if (!t && !body) return null;
     const src = media(p.image);
+    const st = !src && isStock(p.stock) ? p.stock : null;
     const to = p.link !== undefined ? linkOf(r, p.link) : null;
     const cta = txt(r.c, p.cta);
-    const ic = !src && typeof p.icon === "string" && icon(p.icon) ? `<span class="ib">${icon(p.icon)}</span>` : "";
-    return `<article class="${classes(r, n, "e e-card")}">${src ? imgTag(r, src, txt(r.c, p.alt), 800, 500, eager) : ""}<div class="cb">${ic}${t ? `<h3${ef(r, "title")}>${t}</h3>` : ""}${
+    const ic = !src && !st && typeof p.icon === "string" && icon(p.icon) ? `<span class="ib">${icon(p.icon)}</span>` : "";
+    return `<article class="${classes(r, n, "e e-card")}">${src ? imgTag(r, src, txt(r.c, p.alt), 800, 500, eager) : st ? stockImg(r, st, txt(r.c, p.alt), eager, undefined, [4, 3]) : ""}<div class="cb">${ic}${t ? `<h3${ef(r, "title")}>${t}</h3>` : ""}${
       body ? `<div class="e-text"${ef(r, "text")}>${body}</div>` : ""
     }${to && cta ? `<a class="more" href="${escAttr(to.href)}"${to.ext ? ' rel="noopener" target="_blank"' : ""}>${escHtml(cta)}${icon("arrow", "ic flip")}</a>` : ""}</div></article>`;
   },
@@ -536,7 +597,7 @@ const ELEMENTS: Record<string, El> = {
   },
 };
 
-function countdownHtml(r: R, cls: string, until: string, label: string, ended: string): string {
+export function countdownHtml(r: R, cls: string, until: string, label: string, ended: string): string {
   const [d, t] = until.split("T");
   const date = formatDate(d, r.c);
   const L = r.c.lang === "ar" ? ["يوم", "ساعة", "دقيقة", "ثانية"] : ["days", "hours", "min", "sec"];
@@ -545,7 +606,7 @@ function countdownHtml(r: R, cls: string, until: string, label: string, ended: s
   }</div><p class="cd-date">${escHtml(r.c.ui.until)} ${escHtml(date ?? d)} ${escHtml(t)}</p><p class="cd-end" hidden>${escHtml(ended || r.c.ui.until + " " + (date ?? d))}</p></div>`;
 }
 
-function mapFacade(r: R, q: string, zoom: number): string {
+export function mapFacade(r: R, q: string, zoom: number): string {
   const search = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
   return `<div class="emb map" data-emb="gm" data-id="${escAttr(cut(q, 200))}" data-z="${Math.min(20, Math.max(3, zoom))}" data-title="${escAttr(r.c.ui.map)}">` +
     `<a class="emb-f" href="${escAttr(search)}" rel="noopener" target="_blank"><span class="emb-play">${icon("pin")}</span><span class="emb-t">${escHtml(r.c.ui.map)}</span></a></div>`;
@@ -670,7 +731,7 @@ const WIDGETS: Record<string, El> = {
   },
 };
 
-/** The site header: brand, menu (auto from the page's sections, custom, or none), language switch, call, a button. */
+/** The site header (spec 026 widgets3.ts): the menu comes from the page's sections (auto), the owner's links, or none. */
 function headerHtml(r: R, p: Record<string, unknown>): string {
   const { c, page } = r;
   const minimal = chromeOf(page) === "minimal";
@@ -690,30 +751,7 @@ function headerHtml(r: R, p: Record<string, unknown>): string {
       if (page.slug !== "") nav.unshift({ href: c.href(""), label: c.ui.home });
     }
   }
-  const clinic = dataTxt(c, c.data.clinic.name);
-  const logo = safeImage(c.data.clinic.logo_url);
-  const ini = [...clinic.replace(/^\s*(عيادة|عيادات|مركز|مجمع|Clinic|The)\s+/i, "")][0] ?? "";
-  const brand = p.logo === false ? "" : `<a class="brand" href="${escAttr(c.href(""))}">${
-    logo ? `<img src="${escAttr(logo)}" alt="" width="40" height="40">` : `<span class="mono" aria-hidden="true">${escHtml(ini.toUpperCase())}</span>`
-  }<span class="brand-name">${escHtml(clinic)}</span></a>`;
-  const navLinks = nav.slice(0, 6).map((x) => `<a href="${escAttr(x.href)}">${escHtml(x.label)}</a>`).join("");
-  const others = p.langs === false ? [] : c.langs.filter((l) => l.code !== c.lang);
-  const switcher = others.length
-    ? `<nav class="langs" aria-label="${escAttr(c.ui.language)}">${
-      others.map((l, i) => `<a href="${escAttr(c.href(r.notFound ? "" : page.slug, l.code))}" hreflang="${escAttr(l.code)}" lang="${escAttr(l.code)}" dir="${l.dir}">${i === 0 ? icon("globe") : ""}<span>${escHtml(l.name)}</span></a>`).join("")
-    }</nav>`
-    : "";
-  const call = p.call !== false && c.tel && c.phone
-    ? `<a class="btn btn-p btn-sm top-call" href="${escAttr(c.tel)}" aria-label="${escAttr(c.ui.call)}">${icon("phone")}<span class="num" dir="ltr">${escHtml(c.phone)}</span></a>`
-    : "";
-  const cta = txt(c, p.cta) ? buttonHtml(r, { label: p.cta, link: p.cta_link ?? "@book", size: "sm" }) : "";
-  const showNav = nav.length > 0;
-  const menu = showNav
-    ? `<details class="menu"><summary aria-label="${escAttr(c.ui.menu)}">${icon("menu")}</summary><nav aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav></details>`
-    : "";
-  return `<header class="top${showNav ? " has-nav" : ""}"><div class="wrap top-in">${brand}${
-    showNav ? `<nav class="nav" aria-label="${escAttr(c.ui.menu)}">${navLinks}</nav>` : ""
-  }<div class="top-end">${switcher}${call}${cta}${menu}</div></div></header>`;
+  return header3(r, minimal ? { ...p, util: false } : p, nav);
 }
 
 // ------------------------------------------------------------------------------------------------ tree
@@ -736,7 +774,7 @@ function itemHtml(r: R, n: Node, eager: boolean): string | null {
   if (n.type === "code" && r.sh.opts.editor) return placeholder(r, n);
   const el = ELEMENTS[n.type];
   if (el) return el(r, n, eager) ?? placeholder(r, n);
-  const w = WIDGETS[n.type];
+  const w = WIDGETS3[n.type] ?? WIDGETS[n.type];
   const d = NODES[n.type];
   let inner: string | null = null;
   if (w) inner = w(r, n, eager);
@@ -779,6 +817,8 @@ export function sectionHtml2(r: R, n: Node, tag = "section", extra = ""): string
   if (p.width === "wide") cls.push("wide");
   if (p.width === "full") cls.push("full");
   if (p.tone === "dark") cls.push("tone-dark");
+  if (p.surface === "sunken" || p.surface === "surface" || p.surface === "dark") cls.push(`sf-${p.surface}`);
+  if (p.cover === true && rows.length > 1) cls.push("has-cover");
   if (n.style?.sticky === true) cls.push("sticky");
   const id = tag === "section" ? ` id="${escAttr(anchorOf(n))}"` : "";
   return `<${tag}${id} class="${classes(r, n, cls.filter(Boolean).join(" "))}"><div class="in">${rows.join("")}</div></${tag}>`;
@@ -797,6 +837,7 @@ function firstText(r: R, page: PageV2): string {
 }
 
 export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound = false): string {
+  setIconWeight(sh.theme.pack.icons);
   const { c, path, root, ui, href } = makeCtx(sh, page, lang, notFound);
   const styled = sh.styled.get(notFound ? "" : page.slug) ?? new Set<string>();
   const r: R2 = { c, sh, page, styled, first: page.draft.sections[0]?.id ?? null, anchors: new Map(), notFound };
@@ -841,28 +882,36 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
     `<meta http-equiv="Content-Security-Policy" content="${escAttr(csp)}">` +
     `<title>${escHtml(cut(title, 90))}</title>` + (desc ? `<meta name="description" content="${escAttr(desc)}">` : "") +
     (noindex ? `<meta name="robots" content="noindex, nofollow">` : "") +
-    `<meta name="theme-color" content="${escAttr(sh.theme.palette.primary)}">` +
+    `<meta name="theme-color" content="${escAttr(sh.theme.roles.bg)}">` +
     (notFound ? "" : `<link rel="canonical" href="${escAttr(canonical)}">`) + (variantOf !== undefined ? "" : alternates) +
     `<meta property="og:type" content="website"><meta property="og:title" content="${escAttr(cut(title, 90))}">` +
     (desc ? `<meta property="og:description" content="${escAttr(desc)}">` : "") + og +
     `<link rel="icon" href="${safeImage(sh.data.clinic.logo_url)?.startsWith("/") ? escAttr(sh.data.clinic.logo_url!) : "data:,"}">` +
+    sh.theme.pack.preload.map((f) => `<link rel="preload" href="/_fonts/${escAttr(f)}" as="font" type="font/woff2" crossorigin>`).join("") +
     `<link rel="stylesheet" href="${escAttr(root)}assets/site.css">` +
     (pcss ? `<link rel="stylesheet" href="${escAttr(root)}${pageCssFile(pageSlug)}">` : "") + `</head>`;
 
-  // Phone action bar: call, WhatsApp, book (as v1), unless the page turns it off.
+  // Phone action bar (spec 026 § 4.15): call · WhatsApp · book (the one filled button), floating in noir; on desktop
+  // a WhatsApp button at the inline end instead. Off when the page turns the bar off.
   const dockItems: string[] = [];
+  const wa = !notFound && ps.dock !== false ? waFor(r) : null;
   if (!notFound && ps.dock !== false) {
     if (c.tel) dockItems.push(`<a class="btn btn-o" href="${escAttr(c.tel)}">${icon("phone")}<span>${escHtml(ui.dockCall)}</span></a>`);
-    const wa = c.whatsapp ? waUrl(c.whatsapp, c.pageCode ?? undefined) : null;
     if (wa) dockItems.push(`<a class="btn btn-wa" href="${escAttr(wa)}" rel="noopener" target="_blank">${icon("whatsapp")}<span>${escHtml(ui.whatsapp)}</span></a>`);
     const book = bookHref(c);
     if (book) dockItems.push(`<a class="btn btn-p" href="${escAttr(book)}">${icon("calendar")}<span>${escHtml(ui.dockBook)}</span></a>`);
   }
-  const dock = dockItems.length ? `<nav class="dock" aria-label="${escAttr(ui.call)}">${dockItems.join("")}</nav>` : "";
-  const credit = creditHtml(sh, lang);
-  const bodyCls = `v2 st-${sh.theme.style} k-${page.kind} bs-${sh.theme.buttons}${dock ? " has-dock" : ""}`;
+  const float = sh.theme.pack.compose.phoneBar === "floating" ? " float" : "";
+  const dock = dockItems.length ? `<nav class="dock dkn-${dockItems.length}${dockItems.length === 3 ? " n3" : ""}${float}" aria-label="${escAttr(ui.call)}">${dockItems.join("")}</nav>` : "";
+  const fab = wa ? `<a class="wa-fab" href="${escAttr(wa)}" rel="noopener" target="_blank" aria-label="${escAttr(ui.whatsapp)}">${icon("whatsapp")}<span>${escHtml(ui.whatsapp)}</span></a>` : "";
+  // Unsplash attribution (API terms): every starter photo of the page, linked to the photographer and to Unsplash.
+  const stocks = notFound ? [] : stocksIn([chrome === "none" ? null : sh.header, page.draft.sections, chrome === "none" ? null : sh.footer]);
+  const photoCredits = stocks.length ? `<p class="photo-credits">${escHtml(lang.code === "ar" ? "الصور:" : "Photos:")} ${stocks.map((x) =>
+    `<a href="${escAttr(x.author_url + "?utm_source=synapse&utm_medium=referral")}" rel="noopener nofollow" target="_blank">${escHtml(x.author)}</a> / <a href="https://unsplash.com/?utm_source=synapse&utm_medium=referral" rel="noopener nofollow" target="_blank">Unsplash</a>`).join(" · ")}</p>` : "";
+  const credit = photoCredits + creditHtml(sh, lang);
+  const bodyCls = `v2 v3 th-${sh.theme.key} st-${sh.theme.style} k-${page.kind}${dock ? " has-dock" : ""}`;
   return `<!doctype html><html lang="${escAttr(lang.code)}" dir="${lang.dir}">${headHtml}<body class="${escAttr(bodyCls)}">` +
-    `<a class="skip" href="#main">${escHtml(ui.skip)}</a>${header}<main id="main">${main.join("")}</main>${footer}${credit}${dock}` +
+    `<a class="skip" href="#main">${escHtml(ui.skip)}</a>${header}<main id="main">${main.join("")}</main>${footer}${credit}${dock}${fab}` +
     (needs.form && !notFound ? `<script src="${escAttr(root)}assets/form.js" defer></script>` : "") +
     (needs.booking && !notFound ? `<script src="${escAttr(root)}assets/booking.js" defer></script>` : "") +
     (needs.ui && !notFound ? `<script src="${escAttr(root)}assets/ui.js" defer></script>` : "") +
@@ -885,6 +934,7 @@ function creditHtml(sh: Shared2, lang: Language): string {
 
 /** One section's HTML as the published page holds it (editor canvas); null when it shows nothing. */
 export function sectionPreview(sh: Shared2, page: PageV2, lang: Language, n: Node): string | null {
+  setIconWeight(sh.theme.pack.icons);
   const { c } = makeCtx(sh, page, lang, false);
   const r: R2 = { c, sh, page, styled: sh.styled.get(page.slug) ?? new Set(), first: page.draft.sections[0]?.id ?? null, anchors: new Map() };
   r.codeSlug = "";
@@ -904,6 +954,7 @@ export function canvasParts(sh: Shared2, page: PageV2, lang: Language, only?: Se
   chrome: "full" | "minimal" | "none"; header: string | null; headerAuto: boolean; footer: string | null; credit: string;
   sections: { id: string; html: string | null | undefined }[];
 } {
+  setIconWeight(sh.theme.pack.icons);
   const { c } = makeCtx(sh, page, lang, false);
   const r: R2 = { c, sh, page, styled: sh.styled.get(page.slug) ?? new Set(), first: page.draft.sections[0]?.id ?? null, anchors: new Map() };
   const chrome = chromeOf(page);

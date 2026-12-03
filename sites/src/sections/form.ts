@@ -14,11 +14,11 @@ function options(c: Ctx, rows: { id: string; html: string }[]): string {
 }
 
 export function form(s: Section, c: Ctx, anchor: string): string | null {
-  return `<div class="wrap"><div class="form-card">${head(c, s, c.ui.book)}${requestForm(s, c, anchor)}</div></div>`;
+  return `<div class="fm wide">${head(c, s, c.ui.book)}${requestForm(s, c, anchor)}</div>`;
 }
 
 /** The request form itself (fields, honeypot, consent, button, the "closed" block); also the booking fallback. */
-export function requestForm(s: Section, c: Ctx, anchor: string): string {
+export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: boolean } = {}): string {
   const id = (k: string) => `${anchor}-${k}`;
   const field = (k: string, label: string, input: string, wide = false, optional = false) =>
     `<div class="fld${wide ? " wide" : ""}"><label for="${id(k)}">${escHtml(label)}${
@@ -44,7 +44,7 @@ export function requestForm(s: Section, c: Ctx, anchor: string): string {
   if (s.content.ask_day === true) {
     fields.push(field("day", c.ui.day, `<input id="${id("day")}" name="day" type="date">`, false, true));
   }
-  fields.push(field("note", c.ui.note, `<textarea id="${id("note")}" name="note" rows="3" maxlength="500"></textarea>`, true, true));
+  if (opts.note !== false) fields.push(field("note", c.ui.note, `<textarea id="${id("note")}" name="note" rows="3" maxlength="500"></textarea>`, true, true));
 
   const consentId = typeof s.content.consent === "string" && CONSENTS[s.content.consent] ? s.content.consent : DEFAULT_CONSENT;
   const consent = pick(CONSENTS[consentId], c.lang, c.def).text;

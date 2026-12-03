@@ -9,18 +9,20 @@ import { BP_MEDIA, HEX, LAYOUTS, SPACE } from "./catalog.ts";
 import { isImagePath, MEDIA_PATH } from "./schema.ts";
 import type { MediaSizes } from "./types.ts";
 import { bgImageSet } from "./sizes.ts";
+import { isStock, stockUrl } from "./stock.ts";
 
+// Colour tokens → the theme's colour roles (spec 026): text in the brand colour uses its readable variant.
 const COLOR_VAR: Record<string, string> = {
-  primary: "var(--p)", accent: "var(--a)", text: "var(--fg)", muted: "var(--muted)", bg: "var(--bg)", surface: "var(--card)",
-  soft: "var(--soft)", line: "var(--line)", "on-primary": "var(--onp)", success: "var(--ok)", danger: "var(--err)", white: "#fff", black: "#000",
+  primary: "var(--brand-text)", accent: "var(--accent-text)", text: "var(--ink)", muted: "var(--muted)", bg: "var(--bg)", surface: "var(--surface)",
+  soft: "var(--sunken)", line: "var(--line)", "on-primary": "var(--brand-ink)", success: "var(--ok)", danger: "var(--err)", white: "#fff", black: "#000",
 };
+// Font sizes are steps of the theme's type scale (spec 026), so a heading set to `5xl` is the theme's display size.
 export const FS: Record<string, string> = {
-  xs: ".8rem", sm: ".9rem", md: "1rem", lg: "clamp(1.08rem,1rem + .35vw,1.25rem)", xl: "clamp(1.25rem,1.1rem + .6vw,1.5rem)",
-  "2xl": "clamp(1.45rem,1.2rem + 1vw,1.9rem)", "3xl": "clamp(1.7rem,1.3rem + 1.8vw,2.5rem)",
-  "4xl": "clamp(2.05rem,1.4rem + 3vw,3.4rem)", "5xl": "clamp(2.4rem,1.5rem + 4.2vw,4.3rem)",
+  xs: "calc(var(--fs-small) * .9)", sm: "var(--fs-small)", md: "var(--fs-body)", lg: "var(--fs-lead)", xl: "calc(var(--fs-h3) * 1.08)",
+  "2xl": "calc(var(--fs-h3) * 1.35)", "3xl": "var(--fs-h2)", "4xl": "calc(var(--fs-display) * .82)", "5xl": "var(--fs-display)",
 };
 const LH: Record<string, string> = { tight: "1.2", normal: "1.6", loose: "1.95" };
-const RADIUS: Record<string, string> = { none: "0", sm: "var(--r1)", md: "var(--r2)", lg: "calc(var(--r2) * 1.6)", xl: "calc(var(--r2) * 2.4)", full: "999px" };
+const RADIUS: Record<string, string> = { none: "0", sm: "var(--r-sm)", md: "var(--r-md)", lg: "var(--r-lg)", xl: "var(--r-lg)", full: "999px" };
 const SHADOW: Record<string, string> = {
   none: "none", sm: "0 1px 3px rgba(15,23,42,.08),0 1px 2px rgba(15,23,42,.06)", md: "0 10px 24px -12px rgba(15,23,42,.25)",
   lg: "0 22px 44px -20px rgba(15,23,42,.35)", xl: "0 34px 70px -28px rgba(15,23,42,.45)",
@@ -28,7 +30,12 @@ const SHADOW: Record<string, string> = {
 const ALIGN_FLEX: Record<string, string> = { start: "flex-start", center: "center", end: "flex-end", stretch: "stretch" };
 
 /** Backgrounds name the theme's own colours (not the ones a dark section swapped for its text). */
-const BG_VAR: Record<string, string> = { surface: "var(--card0)", bg: "var(--bg0)", soft: "var(--soft0)", line: "var(--line0)", text: "var(--fg0)", muted: "var(--muted0)" };
+const BG_VAR: Record<string, string> = { surface: "var(--card0)", bg: "var(--bg0)", soft: "var(--soft0)", line: "var(--line0)", text: "var(--fg0)", muted: "var(--muted0)", primary: "var(--brand)", accent: "var(--accent)" };
+const FF: Record<string, string> = { head: "var(--f-head)", body: "var(--f-body)", num: "var(--f-num)" };
+const LS: Record<string, string> = { tight: "-.02em", normal: "0", wide: ".08em" };
+const MASK: Record<string, string> = { none: "0", arch: "var(--r-arch)", round: "var(--r-lg)", blob: "58% 42% 46% 54%/48% 56% 44% 52%" };
+const TREAT: Record<string, string> = { none: "none", natural: "var(--grade)", mono: "grayscale(1) contrast(1.06)", duotone: "grayscale(1) contrast(1.12)", cinematic: "var(--grade)" };
+const PAD: Record<string, string> = { tight: "var(--pad-tight)", normal: "var(--pad-normal)", airy: "var(--pad-airy)", bleed: "0" };
 
 export function colorCss(v: unknown, bg = false): string | null {
   if (typeof v !== "string") return null;
@@ -68,9 +75,14 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: Medi
   const c = colorCss(bg.color, true);
   if (c) o.self.push(`background-color:${c}`);
   const ink = ownColor ? null : inkFor(bg.color);
-  if (ink === "dark") o.self.push("--fg:var(--fg0)", "--hc:var(--fg0)", "--muted:var(--muted0)", "--line:var(--line0)", "--soft:var(--soft0)", "color:var(--fg0)");
-  else if (ink === "light") o.self.push("--fg:#fff", "--hc:#fff", "--muted:rgba(255,255,255,.84)", "--line:rgba(255,255,255,.22)", "color:#fff");
+  if (ink === "dark") o.self.push("--ink:var(--fg0)", "--hc:var(--fg0)", "--muted:var(--muted0)", "--line:var(--line0)", "color:var(--fg0)");
+  else if (ink === "light") o.self.push("--ink:#fff", "--ink-2:rgb(255 255 255/.84)", "--hc:#fff", "--muted:rgb(255 255 255/.72)", "--line:rgb(255 255 255/.18)", "--line-2:rgb(255 255 255/.32)", "color:#fff");
   const img = isImagePath(bg.img) ? bg.img : null;
+  const st = !img && isStock(bg.stock) ? bg.stock : null;
+  if (st) {
+    o.self.push(`background-image:url("${stockUrl(st, bp === "phone" ? 960 : 1600)}")`, "background-size:cover",
+      `background-position:${int(bg.fx, 0, 100) ?? 50}% ${int(bg.fy, 0, 100) ?? 50}%`, "background-repeat:no-repeat");
+  }
   const g = bg.grad;
   const gf = g ? colorCss(g.from, true) : null, gt = g ? colorCss(g.to, true) : null;
   const ang = g ? int(g.angle, 0, 359) : null;
@@ -84,7 +96,7 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: Medi
     o.self.push("background-repeat:no-repeat");
     // A fixed picture only on desktop (phones repaint it badly and iOS ignores it).
     if (bg.fixed === true && bp === "desktop") o.self.push("background-attachment:fixed");
-  } else if (gf && gt && ang !== null) {
+  } else if (!st && gf && gt && ang !== null) {
     o.self.push(`background-image:linear-gradient(${ang}deg,${gf},${gt})`);
   }
   const ov = colorCss(bg.overlay);
@@ -161,6 +173,20 @@ function decls(s: StyleProps, node: Node, bp: Bp, media?: MediaSizes): Out {
   } else if (s.bc && colorCss(s.bc)) o.self.push(`border-color:${colorCss(s.bc)}`);
   if (s.r && RADIUS[s.r]) o.self.push(`border-radius:${RADIUS[s.r]}`, "overflow:hidden");
   if (s.sh && SHADOW[s.sh]) o.self.push(`box-shadow:${SHADOW[s.sh]}`);
+  // Spec 026: theme roles (font, aspect, frame, grade, rhythm, hairlines), never raw values.
+  if (s.ff && FF[s.ff]) o.self.push(`font-family:${FF[s.ff]}`);
+  if (s.ls && LS[s.ls]) o.more.push([":lang(en)", [`letter-spacing:${LS[s.ls]}`]]);
+  if (s.tw === "balance" || s.tw === "pretty") o.self.push(`text-wrap:${s.tw}`);
+  if (s.nums === "tabular") o.self.push("font-variant-numeric:tabular-nums lining-nums");
+  if (typeof s.ar === "string" && /^\d{1,2}:\d{1,2}$/.test(s.ar)) o.self.push(`aspect-ratio:${s.ar.replace(":", "/")}`);
+  if (s.mask && MASK[s.mask] !== undefined) o.self.push(`--img-r:${MASK[s.mask]}`, `border-radius:${MASK[s.mask]}`, "overflow:hidden");
+  if (s.treat && TREAT[s.treat]) {
+    o.self.push(`--img-f:${TREAT[s.treat]}`);
+    if (s.treat === "duotone") o.more.push([" .ov", ["background:var(--brand)", "mix-blend-mode:color", "opacity:.85"]]);
+  }
+  if (s.pad && PAD[s.pad] !== undefined && kind === "section") o.self.push(`padding-block:${PAD[s.pad]}`);
+  if (s.rule === "top" || s.rule === "both") o.self.push("border-top:1px solid var(--line)");
+  if (s.rule === "bottom" || s.rule === "both") o.self.push("border-bottom:1px solid var(--line)");
   return o;
 }
 

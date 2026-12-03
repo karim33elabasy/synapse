@@ -143,6 +143,6 @@ export function booking(s: Section, c: Ctx, anchor: string): string | null {
   return `<div class="wrap"><div class="form-card bk">${head(c, s, ui.title)}<div class="bk-app" data-syn-booking data-config="${
     jsonAttr(config)
   }" hidden><p class="f-msg" role="status" aria-live="polite">${escHtml(ui.loading)}</p></div><div class="bk-fallback">${
-    requestForm(fallback, c, anchor)
+    requestForm(fallback, c, anchor, { note: false })
   }</div></div></div>`;
 }

@@ -117,3 +117,10 @@ export function head(c: Ctx, s: Section, fallbackTitle: string, level = 2): stri
 export function bookHref(c: Ctx): string | null {
   return c.formAnchor ? "#" + c.formAnchor : c.formHref;
 }
+
+/** Spec 026: the site's numerals. Western digits (300) by default; Arabic-Indic (٣٠٠) when the owner chose them, on
+ * Arabic pages only. Phone numbers are never converted (they stay as dialled, left to right). */
+export function digits(c: Ctx, s: string): string {
+  if (c.theme?.numerals !== "arab" || c.lang !== "ar") return s;
+  return s.replace(/[0-9]/g, (d) => "٠١٢٣٤٥٦٧٨٩"[Number(d)]).replace(/,(?=[٠-٩])/g, "٬").replace(/\.(?=[٠-٩])/g, "٫");
+}
