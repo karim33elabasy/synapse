@@ -14,7 +14,6 @@ export const faq: Design = {
   tags: ["أسئلة", "استفسارات", "حجز", "faq", "questions", "booking"],
   vertical: null,
   section: sec({ anchor: "faq", menu: T("أسئلة", "FAQ") }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", {
-    variant: "split",
     title: T("قبل ما تحجز", "Before you book"),
     aside: T("أكتر حاجات بنتسأل عنها على التليفون.", "What we are asked most on the phone."),
     items: [

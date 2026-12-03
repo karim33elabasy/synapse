@@ -1,0 +1,32 @@
+// Warm · pediatric hero (hero_editorial, picture first): a bright children's corner in a soft blob frame at the start
+// (the rings plate without it), the promise to parents at the end with three plain checks, the CTA pair and one small
+// card overlapping the picture. No cartoons, no child's face. Phone: picture, then text.
+import type { Design } from "../types.ts";
+import { check, cls, col, ctas, d, el, eyebrow, h, lead, row, sec, T } from "../dsl.ts";
+import { pic } from "./_pics.ts";
+
+export const heroPediatric: Design = {
+  key: "warm_hero_pediatric",
+  theme: "warm",
+  category: "hero",
+  pattern: "hero_editorial",
+  name: T("هيرو عيادة أطفال", "Pediatric clinic hero"),
+  tags: ["هيرو", "أطفال", "طفل", "حضانة", "تطعيم", "hero", "pediatrics", "children", "kids"],
+  vertical: "pediatrics",
+  section: sec({ anchor: "kids" }, d({ pad: "normal" }, undefined, { pt: 5 }), [
+    row("5-7", [
+      col([
+        pic("eGe_StrCPo4", { ar: "4:5", mask: "blob", phoneAr: "4:3", plate: "rings" }),
+        el("callout", { label: T("أول زيارة", "First visit"), value: T("بنسيب له وقت يتعرف علينا", "We give them time to get to know us"), dot: true }, cls(["overlap-corner"])),
+      ]),
+      col([
+        eyebrow("عيادة أطفال · {branch}", "Children's clinic · {branch}"),
+        h("h1", "كشف أطفال {accent:هادي}، | من غير خوف.", "A {accent:calm} check-up | without fear."),
+        lead("بنكشف على الطفل وهو مرتاح، ونشرحلك كل حاجة بالراحة: النمو، التطعيمات، والأكل.",
+          "We examine your child while they are at ease, and explain everything calmly: growth, vaccines and food."),
+        check([["مواعيد مظبوطة من غير انتظار طويل", "On-time appointments, no long wait"], ["متابعة على واتساب بعد الكشف", "Follow-up on WhatsApp after the visit"], ["ملف نمو وتطعيمات لكل طفل", "A growth and vaccine file for every child"]]),
+        ctas("احجز كشف أطفال", "Book a children's visit"),
+      ], d({ valign: "center", gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
+    ], d({ gap: 11, valign: "center" }, undefined, { gap: 8 })),
+  ]),
+};

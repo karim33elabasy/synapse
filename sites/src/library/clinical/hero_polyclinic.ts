@@ -13,7 +13,7 @@ export const heroPolyclinic: Design = {
   name: T("هيرو مجمع العيادات", "Polyclinic statement hero"),
   tags: ["هيرو", "مجمع", "تخصصات", "مركز طبي", "hero", "polyclinic", "specialties", "medical centre"],
   vertical: "general",
-  section: sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
+  section: sec({ anchor: "clinic" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
     row("8-4", [
       col([
         eyebrow("مجمع عيادات · {branch}", "Polyclinic · {branch}"),

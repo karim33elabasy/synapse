@@ -52,7 +52,7 @@ const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({ pad: "
     ], d({ gap: 5, valign: "center" })),
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
-const dentalFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { variant: "split", title: T("أسئلة عن العرض", "About the offer"), items: [
+const dentalFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن العرض", "About the offer"), items: [
   qa(["التنضيف بيوجع؟", "Does cleaning hurt?"], ["أغلب الناس بتحس بحساسية خفيفة بس. لو أسنانك حساسة قول للدكتور وهيستخدم مخدر موضعي.", "Most people feel only mild sensitivity. If your teeth are sensitive, tell the doctor and a local anaesthetic is used."]),
   qa(["الزيارة بتاخد قد إيه؟", "How long is the visit?"], ["حوالي ساعة: الكشف والأشعة ربع ساعة، والتنضيف نص ساعة.", "About an hour: check-up and X-ray 15 minutes, cleaning 30 minutes."]),
   qa(["لو طلع عندي علاج، لازم أعمله عندكم؟", "Must I be treated here?"], ["لأ. التقرير والأشعة بتوعك، وتقدر تاخدهم لأي دكتور.", "No. The report and X-ray are yours to take to any dentist."]),
@@ -97,7 +97,7 @@ const imSteps = sec({ anchor: "visit", surface: "sunken" }, d({ pad: "normal" })
     ] }, cls(["hairline-list"]))]),
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
-const imFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { variant: "split", title: T("أسئلة عن التكلفة", "About the cost"), items: [
+const imFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن التكلفة", "About the cost"), items: [
   qa(["الكشف بكام؟", "How much is the visit?"], ["سعر الكشف مكتوب في قائمة الأسعار فوق. الاستشارة خلال أسبوعين بنفس الحالة مجانًا.", "The visit price is in the list above. A follow-up within two weeks for the same complaint is free."]),
   qa(["التحاليل بتتحسب لوحدها؟", "Are tests extra?"], ["أيوه، والدكتور بيقولك تمن كل تحليل قبل ما تعمله. مش هتعمل حاجة مش محتاجها.", "Yes, and the doctor tells you each test's price first. You won't do anything you don't need."]),
   qa(["بتقبلوا التأمين؟", "Do you accept insurance?"], ["بنتعامل مع جهات تأمين ونقابات. ابعتلنا اسم جهتك على واتساب ونرد عليك.", "We work with several insurers and syndicates. Send us yours on WhatsApp."]),

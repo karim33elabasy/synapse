@@ -12,7 +12,7 @@ export const heroDoctor: Design = {
   name: T("هيرو الطبيب الاستشاري", "Consultant-led hero"),
   tags: ["هيرو", "طبيب", "استشاري", "دكتور", "hero", "doctor", "consultant"],
   vertical: null,
-  section: sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
+  section: sec({ anchor: "lead-doctor" }, d({ pad: "normal" }, undefined, { pt: 6 }), [
     row("7-5", [
       col([
         eyebrow("عيادة استشاري · {branch}", "A consultant's clinic · {branch}"),
