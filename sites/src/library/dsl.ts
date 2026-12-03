@@ -73,6 +73,9 @@ export function photo(key: string | null, o: { ar?: StyleProps["ar"]; mask?: Sty
   return el("image", props, { desktop: desk, ...(o.phoneAr ? { phone: { ar: o.phoneAr } } : {}), ...(o.cls ? { cls: o.cls } : {}) });
 }
 
+/** A photo slot that leads with the clinic's own doctor (the first uploaded portrait), else shows its own photo. */
+export const atDoctor = (x: Item): Item => ({ ...x, props: { ...(x.props ?? {}), source: "doctor" } });
+
 /**
  * The `steps` element (a visit or a treatment, step by step) from «Title: line (duration)» or «Title — line» pairs in
  * Arabic and English: a number, a bold title, a muted line and an optional duration. A pair without a separator is a

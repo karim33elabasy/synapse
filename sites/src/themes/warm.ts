@@ -60,7 +60,8 @@ export const warm: ThemeDef = {
 .th-warm .eb{color:var(--accent-text)}
 .th-warm .eb.num .n{display:none}
 .th-warm h1 .acc,.th-warm h2 .acc{position:relative;color:var(--ink);z-index:0;white-space:nowrap}
-.th-warm h1 .acc::after,.th-warm h2 .acc::after{content:"";position:absolute;z-index:-1;inset-inline:-.08em;bottom:.02em;height:.34em;background:var(--accent);opacity:.85;-webkit-mask:var(--squiggle) no-repeat center/100% 100%;mask:var(--squiggle) no-repeat center/100% 100%}
+.th-warm h1:has(.acc),.th-warm h2:has(.acc){line-height:max(var(--lhh,1.3),1.4)}
+.th-warm h1 .acc::after,.th-warm h2 .acc::after{content:"";position:absolute;z-index:-1;inset-inline:-.08em;bottom:-.02em;height:.26em;background:var(--accent);opacity:.85;-webkit-mask:var(--squiggle) no-repeat center/100% 100%;mask:var(--squiggle) no-repeat center/100% 100%}
 .th-warm .brand .mk{border-radius:50%}
 .th-warm .sv-tile .ti{background:var(--brand-soft)}
 .th-warm .sv-bento .feat .sv-tile{background:var(--brand);border-color:var(--brand)}

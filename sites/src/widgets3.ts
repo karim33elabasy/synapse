@@ -221,7 +221,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
   };
   const dn = `dn-${Math.min(4, list.length === 4 ? 4 : Math.min(3, list.length))}`;
   // Fix round (critique P1-1): no portrait for any doctor → the text doctor card (name, title, two credentials, the
-  // next free slot, book), never a row of giant letter plates. A small monogram tile is the only mark.
+  // next free slot, book), never a row of giant letter plates or letter tiles (library C2 / W4).
   const hasPic = (d: typeof list[number]) => { const ph = photos.get(d.id); return !!(ph && isImagePath(ph.src)) || !!doctorPhoto(d); };
   if (!list.some(hasPic)) {
     if (variant === "spotlight") {
@@ -232,7 +232,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       const bio = dataTxt(c, d.bio ?? null);
       const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
       return `<div class="dr-spot no-ph"><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
-        `<p class="who"><span class="mono" aria-hidden="true">${escHtml(monogram(dataTxt(c, d.name)))}</span><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
+        `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
         (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") + (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
         (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
         (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}${nextSlot(r, d.id)}</div>` : "") + `</div></div>`;
@@ -240,7 +240,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     const tcards = list.map((d) => {
       const lines = credLines(d).slice(0, 2);
       const exp = experienceOf(c, d);
-      return `<li><article class="dr-tc"><div class="tc-top"><span class="mono" aria-hidden="true">${escHtml(monogram(dataTxt(c, d.name)))}</span><div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
+      return `<li><article class="dr-tc"><div class="tc-top"><div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
         (lines.length || exp ? `<ul class="creds">${exp ? `<li>${icon("seal-check")}<span>${escHtml(exp)}</span></li>` : ""}${lines.map((x) => `<li>${icon("award")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
         `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-o btn-sm")}</div></article></li>`;
     }).join("");
@@ -267,12 +267,13 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       const exp = experienceOf(c, d);
       const meta = [d.specialty ? `<span>${icon("stethoscope")}${dataHtml(c, d.specialty)}</span>` : "", exp ? `<span>${icon("seal-check")}${escHtml(exp)}</span>` : "",
         cred(d) ? `<span>${icon("award")}${escHtml(cred(d))}</span>` : ""].filter(Boolean).join("");
-      return `<li><article class="dr-row"><div class="top2"><span class="av">${pic(d, i, "", true)}</span><div><h3>${dataHtml(c, d.name)}</h3>${d.title ? `<p class="role">${dataHtml(c, d.title)}</p>` : ""}</div></div>` +
+      return `<li><article class="dr-row"><div class="top2">${hasPic(d) ? `<span class="av">${pic(d, i, "", true)}</span>` : ""}<div><h3>${dataHtml(c, d.name)}</h3>${d.title ? `<p class="role">${dataHtml(c, d.title)}</p>` : ""}</div></div>` +
         (meta ? `<div class="meta">${meta}</div>` : "") +
         `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-p btn-sm")}</div></article></li>`;
     }).join("")}</ul>`;
   }
-  const cards = list.map((d, i) => `<li><article class="dr-card"><div class="ph">${pic(d, i)}</div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}` +
+  // A doctor without a portrait among doctors with one: the same card without the picture, never a letter plate.
+  const cards = list.map((d, i) => `<li><article class="dr-card${hasPic(d) ? "" : " no-ph"}">${hasPic(d) ? `<div class="ph">${pic(d, i)}</div>` : ""}<h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}` +
     `${cred(d) ? `<p class="cred">${escHtml(cred(d))}</p>` : ""}${nextSlot(r, d.id, "nx nx-line")}${p.button === true ? `<div class="act">${bookBtn(d)}</div>` : ""}</article></li>`).join("");
   if (variant === "carousel") {
     const id = `dc-${n.id}`;
@@ -544,7 +545,9 @@ function insurance(r: R, n: Node): string | null {
   const li = (x: (typeof items)[number], hidden = false) => `<li${hidden ? ' aria-hidden="true"' : ("ex" in x ? x.ex : "")}>${x.logo ? imgTag(r, x.logo, hidden ? "" : x.name, 240, 96, false, "", 0.15) : ""}${!x.logo && x.name ? `<span>${escHtml(x.name)}</span>` : ""}</li>`;
   if (p.variant === "inline") return `<p class="chips2 ins-inline"><span class="lbl">${escHtml(txt(r.c, p.label).replace(/[:：]\s*$/, "") || s(r).insurers)}:</span>${items.slice(0, 5).map((x) => `<span class="chip"${"ex" in x ? x.ex : ""}>${escHtml(x.name)}</span>`).join("")}${items.length > 5 ? `<span>+${digits(r.c, String(items.length - 5))}</span>` : ""}</p>`;
   if (p.variant === "marquee") return `${head(r, p)}<div class="mq"><ul>${items.map((x) => li(x)).join("")}${items.map((x) => li(x, true)).join("")}</ul></div>`;
-  return `${head(r, p)}<ul class="ins">${items.map((x) => li(x)).join("")}</ul>`;
+  // The grid's own small caption (library C3), e.g. «التأمين اللي بنتعامل معاه», above the names.
+  const cap = txt(r.c, p.label).replace(/[:：]\s*$/, "");
+  return `${head(r, p)}${cap ? `<p class="ins-cap">${escHtml(cap)}</p>` : ""}<ul class="ins">${items.map((x) => li(x)).join("")}</ul>`;
 }
 
 // ------------------------------------------------------------------------------------------------ places

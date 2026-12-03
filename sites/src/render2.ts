@@ -456,9 +456,10 @@ const ELEMENTS: Record<string, El> = {
     let p = P(n);
     // Fix round (library S5): a slot that takes the clinic's own doctor (the first one with a portrait).
     if (p.source === "doctor") {
-      const d = r.c.data.doctors.find((x) => doctorPhoto(x));
+      // Only an uploaded portrait counts: a starter stock face is not the clinic's doctor.
+      const d = r.c.data.doctors.find((x) => !!doctorPhoto(x)?.src);
       const ph = d ? doctorPhoto(d) : null;
-      if (d && ph) p = { ...p, src: ph.src ?? undefined, stock: ph.stock ?? undefined, alt: d.name, decorative: false, w: undefined, h: undefined };
+      if (d && ph?.src) p = { ...p, src: ph.src, stock: undefined, alt: d.name, decorative: false, w: undefined, h: undefined };
     }
     const src = media(p.src);
     const st = !src && isStock(p.stock) ? p.stock : null;

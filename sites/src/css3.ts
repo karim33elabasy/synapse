@@ -786,26 +786,29 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .dock.soft .btn{border-radius:999px}
 
 /* P0-6 empty states: the text doctor card (no portraits), the spotlight without a photo, the rating line. */
-.dr-text{display:grid;grid-template-columns:repeat(var(--dn,3),minmax(0,1fr));gap:1rem;margin:0;padding:0;list-style:none}
-.dr-text.dn-1{grid-template-columns:minmax(0,1fr);max-width:40rem}.dr-text.dn-2{--dn:2}.dr-text.dn-4{--dn:4}
+.dr-text{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:1rem;margin:0;padding:0;list-style:none}
+.dr-text.dn-1{grid-template-columns:minmax(0,1fr);max-width:40rem}
 .dr-text>li{display:flex}
 .dr-tc{display:flex;flex-direction:column;width:100%;padding:1.35rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
 .dr-tc .tc-top{display:flex;gap:.9rem;align-items:flex-start;padding-bottom:1rem;border-bottom:1px solid var(--line)}
-.dr-tc .mono,.dr-spot.no-ph .mono{display:grid;place-items:center;flex:none;width:3rem;height:3rem;border-radius:var(--r-sm);background:var(--sunken);color:var(--ink-2);font:600 1.15rem/1 var(--f-head)}
 .dr-tc h3{font-size:calc(var(--fs-h3) * .95);line-height:1.3}
 .dr-tc .role{margin-top:.2rem;font-size:var(--fs-small);color:var(--muted);line-height:1.5}
 .dr-tc .creds{display:grid;gap:.45rem;margin:0;padding:1rem 0;list-style:none;font-size:var(--fs-small);color:var(--ink-2)}
 .dr-tc .creds li{display:flex;gap:.5rem;align-items:flex-start}.dr-tc .creds .ic{flex:none;margin-top:.2em;width:1rem;height:1rem;color:var(--muted)}
 .dr-tc .bk{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-top:auto;padding-top:1rem;border-top:1px solid var(--line)}
 .dr-tc .bk:not(:has(.nx)){justify-content:flex-end}
-.dr-spot.no-ph{display:block;max-width:46rem}
-.dr-spot.no-ph .who{display:grid;grid-template-columns:auto 1fr;column-gap:1rem;align-items:center;margin-top:1.5rem}
-.dr-spot.no-ph .who .mono{grid-row:span 2;width:3.5rem;height:3.5rem}
+.dr-spot.no-ph{display:block;max-width:72rem;container-type:inline-size}
+.dr-spot.no-ph .who{display:grid;gap:.25rem;margin-top:1.5rem}.dr-spot.no-ph .who b{font:600 var(--fs-h3)/1.3 var(--f-head)}.dr-spot.no-ph .who span{color:var(--muted)}
+.dr-spot.no-ph>div>:first-child{margin-top:0}
+/* One doctor, no portrait, in a wide column (library N3): who / bio / book on one side, the credentials on the other. */
+@container (min-width:44rem){.dr-spot.no-ph>div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(2rem,5cqi,4rem);align-items:start}
+.dr-spot.no-ph>div>*{grid-column:1}.dr-spot.no-ph>div>.creds{grid-column:2;grid-row:1/span 6;grid-template-columns:minmax(0,1fr);margin:0;padding-inline-start:clamp(1.5rem,4cqi,3rem);border-inline-start:1px solid var(--line)}}
+/* A doctor without a portrait among doctors with one (library C2): the card without the picture, never a letter plate. */
+.dr-card.no-ph{padding-top:1.25rem;border-top:2px solid var(--line-2)}
 .dr-spot.no-ph .bio{margin-top:1.25rem;color:var(--ink-2);max-width:38em}
 .dr-spot.no-ph .facts{display:flex;flex-wrap:wrap;gap:.4rem 1.25rem;margin-top:1rem;color:var(--muted);font-size:var(--fs-small)}
 .dr-spot.no-ph .actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:1.75rem}
-@media (max-width:1023.98px){.dr-text{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media (max-width:639.98px){.dr-text{grid-template-columns:minmax(0,1fr)}}
+
 /* P1-11: every doctor card keeps its actions on one baseline. */
 .dr-grid>li{display:flex}.dr-grid>li>.dr-card{flex:1}.dr-card .act{margin-top:auto;padding-top:.85rem}
 .ts-line{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem;font-size:var(--fs-lead);color:var(--ink-2)}
@@ -865,4 +868,9 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li{display:inline-flex;
 main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt b{display:inline-flex;align-items:center;gap:.35rem;font-size:1.05rem;line-height:1;white-space:nowrap}main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt b .st{display:inline;font-size:.7em;margin:0}
 main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-size:.8rem;white-space:nowrap}
 }
+.ins-cap{margin:0 0 .75rem;font-size:var(--fs-small);color:var(--muted);letter-spacing:.01em}
+/* Library B3: the bento's two half tiles wrap long names to four lines on a phone; one column under 480 px. */
+@media (max-width:479.98px){.sv-bento,.sv-bento.n2{grid-template-columns:minmax(0,1fr)}}
+/* Library A1: on a phone the callout sits under the photo, never over its lower third. */
+@media (max-width:639.98px){.overlap-corner,.overlap-end{margin:.75rem 0 0}}
 `;

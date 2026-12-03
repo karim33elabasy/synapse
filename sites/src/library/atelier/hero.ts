@@ -2,7 +2,7 @@
 // lead, the CTA pair and a hairline proof row from the clinic's own numbers at the start; an arched photo (or the arch
 // plate) with a floating «next free slot» card over its corner at the end. Phone: picture first (5:4), then the text.
 import type { Design } from "../types.ts";
-import { col, cls, ctas, d, el, eyebrow, h, lead, photo, proof, row, sec, T } from "../dsl.ts";
+import { atDoctor, col, cls, ctas, d, el, eyebrow, h, lead, photo, proof, row, sec, T } from "../dsl.ts";
 import { vh, vphoto } from "../clinical/_vert.ts";
 
 export const hero: Design = {
@@ -27,9 +27,10 @@ export const hero: Design = {
         proof(["doctors", "services", "branches"]),
       ], d({ valign: "end", gap: 6 }, undefined, { gap: 4 }, { anim: "fade-up" })),
       col([
-        vphoto(photo("E0xu1n9yiPk", { ar: "4:5", mask: "arch", phoneAr: "3:2", cls: ["hero-scale"] }), { dental: "QA9fRIi6sFw", derma: "tsf9tVO8-Nw" }),
+        // The arch leads with the clinic's own doctor when one has a portrait (S5 / A2), else the starter photo.
+        vphoto(atDoctor(photo("E0xu1n9yiPk", { ar: "4:5", mask: "arch", phoneAr: "3:2", cls: ["hero-scale"] })), { dental: "QA9fRIi6sFw", derma: "tsf9tVO8-Nw" }),
         el("callout", { label: T("أقرب ميعاد متاح", "Next free slot"), value: T("احجز في دقيقة", "Book in a minute"), sub: T("{branch}", "{branch}"), dot: true }, cls(["overlap-corner"])),
       ]),
-    ], d({ gap: 11, valign: "end" }, undefined, { reverse: true, gap: 7 })),
+    ], d({ gap: 11, valign: "end" }, undefined, { gap: 7 })), // phone: the H1 first, then the arch (A1)
   ]),
 };
