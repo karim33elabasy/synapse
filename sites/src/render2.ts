@@ -948,6 +948,9 @@ function columnHtml(r: R, n: Node, eager: boolean): string | null {
   const parts = kids.map((k) => itemHtml(r, k, eager)).filter((x): x is string => !!x);
   // A column whose items all had nothing to show (empty clinic data) is left out, like a v1 section.
   if (kids.length && !parts.length) return null;
+  // Fix round 4 (CRITIQUE4, the Warm doctors head): a column with no items at all is left out on the published page
+  // (the row closes up), never an empty half; the editor keeps it as a drop target.
+  if (!kids.length && !r.sh.opts.editor) return null;
   return `<div class="${classes(r, n, "cl")}">${parts.join("")}</div>`;
 }
 

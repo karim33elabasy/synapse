@@ -651,7 +651,11 @@ function insurance(r: R, n: Node): string | null {
   if (p.variant === "marquee") return `${head(r, p)}<div class="mq"><ul>${items.map((x) => li(x)).join("")}${items.map((x) => li(x, true)).join("")}</ul></div>`;
   // The grid's own small caption (library C3), e.g. «التأمين اللي بنتعامل معاه», above the names.
   const cap = txt(r.c, p.label).replace(/[:：]\s*$/, "");
-  return `${head(r, p)}${cap ? `<p class="ins-cap">${escHtml(cap)}</p>` : ""}<ul class="ins">${items.map((x) => li(x)).join("")}</ul>`;
+  // Fix round 4 (CRITIQUE4 P1-13): the grid's columns follow the count — six names are 3 × 2, eight 4 × 2 — never a
+  // full row and an orphan.
+  const cnt = items.length;
+  const cols = cnt <= 4 ? cnt : ({ 5: 5, 6: 3, 7: 4, 8: 4, 9: 3, 10: 5, 11: 4, 12: 4 } as Record<number, number>)[cnt] ?? 4;
+  return `${head(r, p)}${cap ? `<p class="ins-cap">${escHtml(cap)}</p>` : ""}<ul class="ins ins-c${cols}">${items.map((x) => li(x)).join("")}</ul>`;
 }
 
 // ------------------------------------------------------------------------------------------------ places

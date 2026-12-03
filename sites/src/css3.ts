@@ -657,6 +657,8 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .w-stats{container-type:inline-size}
 @container (max-width:36rem){.stt{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:1.5rem}.stt li{border:0;padding-inline-start:0}.stt li:nth-child(even){border-inline-start:1px solid var(--line);padding-inline-start:1.25rem}.stt b{flex-wrap:wrap;font-size:min(var(--fs-stat),14cqi)}.stt b .st{flex-basis:100%;font-size:.3em;line-height:1.6}}
 @container (max-width:15rem){.stt{grid-template-columns:minmax(0,1fr)}.stt li:nth-child(even){border:0;padding-inline-start:0}.stt b{font-size:min(var(--fs-stat),24cqi)}}
+/* Fix round 4 (CRITIQUE4 P1-13): three numbers stay one row (smaller) instead of two and an orphan. */
+@container (min-width:15.01rem){.stt.stn-3{grid-template-columns:repeat(3,minmax(0,1fr))}.stt.stn-3 li{border:0;padding-inline-start:0}.stt.stn-3 li+li{border-inline-start:1px solid var(--line);padding-inline-start:1rem}.stt.stn-3 b{font-size:min(var(--fs-stat),7.5cqi)}}
 .st-logo{display:block;width:72px;height:72px;margin-bottom:1rem;object-fit:contain}
 
 /* ---------------------------------------------------------------- FAQ, insurance, branches, contact, CTA bands */
@@ -669,6 +671,9 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--focus);b
 .ins li{display:flex;align-items:center;justify-content:center;gap:.5rem;min-height:6rem;padding:1rem;border-bottom:1px solid var(--line);border-inline-end:1px solid var(--line);font:500 var(--fs-small)/1.3 var(--f-head);color:var(--muted);text-align:center}
 .ins img{max-height:2.4rem;width:auto;object-fit:contain;filter:grayscale(1);opacity:.65;transition:filter var(--dur),opacity var(--dur)}
 .ins li:hover img{filter:none;opacity:1}
+.ins.ins-c1{grid-template-columns:minmax(0,1fr)}.ins.ins-c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (min-width:640px){.ins.ins-c3{grid-template-columns:repeat(3,minmax(0,1fr))}.ins.ins-c4{grid-template-columns:repeat(4,minmax(0,1fr))}.ins.ins-c5{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:639.98px){.ins.ins-c3,.ins.ins-c4,.ins.ins-c5{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .mq{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}
 .mq ul{display:flex;gap:3rem;width:max-content;margin:0;padding:0;list-style:none;animation:mq 40s linear infinite}
 .mq:hover ul,.mq:focus-within ul{animation-play-state:paused}

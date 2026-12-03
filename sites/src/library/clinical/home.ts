@@ -1,10 +1,9 @@
 // Clinical · the whole-site template «عيادة — نظيف وواضح»: home (booking-first hero → bento services → doctor rows →
-// photo band → numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
+// numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
 // pages About, Services, Doctors, Contact and the privacy page. Works with no clinic photo at all (art plates).
 import { bookingSec } from "../template.ts";
-import { check, cls, col, d, el, eyebrow, h, headless, p, row, sec, T } from "../dsl.ts";
-import { pic } from "./_pics.ts";
-import { ex, vphoto } from "./_vert.ts";
+import { check, cls, col, d, el, eyebrow, eyebrowOnly, h, headless, p, row, sec, T } from "../dsl.ts";
+import { ex } from "./_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
 import { services } from "./services.ts";
@@ -18,11 +17,7 @@ import { faq } from "./faq.ts";
 import { contact } from "./contact.ts";
 import { cta } from "./cta.ts";
 
-/** A wide photo band (rule: one photo or statement band per page breaks the card rhythm). */
-export const band = (id: string, anchor = "place", v: Parameters<typeof vphoto>[1] = {}) =>
-  sec({ anchor, width: "wide" }, d({ pad: "tight" }), [row("1", [col([vphoto(pic(id, { ar: "21:9", mask: "round", phoneAr: "4:3", plate: "grid" }), v)])])]);
-/** The home's care band (fix round): a moment of care with people, following the clinic's vertical. */
-export const careBand = () => band("BsboLMESZg8", "care", { dental: "rRgjO2Y1g1E", derma: "HtXyytr9304", pediatrics: "EiL21cqvo58", physio: "f7EQyJe2Tr8" });
+// Fix round 4 (CRITIQUE4 P1-13): no captionless stock care band between the doctors and the numbers.
 
 const story = sec({ anchor: "story" }, d({ pad: "normal", rule: "top" }), [
   row("5-7", [
@@ -48,7 +43,7 @@ export const home = siteTemplate({
   name: ["عيادة — نظيف وواضح", "Clinical — clean and clear"],
   description: ["موقع كامل منظّم: الحجز في أول الصفحة، خدمات بأسعارها، أطباء بأقرب ميعاد، صورة رعاية، معايير الزيارة، باقة، فروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
     "A complete, systematic site: booking first, services with prices, doctors with the next slot, a photo of care, visit standards, a package, branches — plus About, Services, Doctors and Contact pages."],
-  home: [hero, services, doctors, careBand(), statsTrust, offer, testimonials, faq, contact,
+  home: [hero, services, doctors, statsTrust, offer, testimonials, faq, contact,
     cta],
   pages: [
     { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
@@ -58,7 +53,9 @@ export const home = siteTemplate({
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:تعرفهم} قبل ما تحجز.", "Doctors {accent:you know} before you book."],
         ["اختار الدكتور حسب التخصص والفرع، واحجز معاه مباشرة. كل طبيب بمؤهلاته ومواعيده.", "Choose by specialty and branch and book directly. Every doctor with their degrees and hours."]),
-      doctorsSpotlight, doctors, bookingSec(undefined, "default"), cta] },
+      // Fix round 4 (CRITIQUE4 P1-14): one H1 (the hero); the spotlight keeps only its eyebrow, the booking block no
+      // heading of its own, and no CTA band — the booking block is the CTA.
+      { ...doctorsSpotlight, section: eyebrowOnly(doctorsSpotlight.section) }, doctors, headless(bookingSec(undefined, "default"))] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
       pageHead(["من نحن", "About us"], ["زيارة طبية {accent:واضحة} من أولها.", "A medical visit that is {accent:clear} from the start."],
         ["إحنا {clinic}: عيادات بمواعيد مسبقة وأسعار معلنة، في {branch}.", "We are {clinic}: clinics by appointment with published prices, in {branch}."], "b3pjauNTbMw", { own: true }),

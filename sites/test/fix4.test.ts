@@ -171,3 +171,14 @@ Deno.test("P1-11: «a clear price» lines need a price on the page itself", () =
   assert.doesNotMatch(html, /class="amt"/, "this fixture: the package has no price");
   assert.doesNotMatch(textOf(mainOf(html)), /سعر واضح/);
 });
+
+Deno.test("P1-13/14: the doctors page has one H1 and no stutter of doctor / booking headings; no empty column", () => {
+  for (const pack of ["clinical", "warm", "noir"]) {
+    const t = THEME_TEMPLATES.find((x) => x.theme.pack === pack)!;
+    const files = render(site(pack) as never, structuredClone(t.pages) as never, DATA_FAMILY as never);
+    const docs = mainOf(String(files.find((f) => f.path === "doctors/index.html")!.body));
+    assert.equal((docs.match(/<h1\b/g) ?? []).length, 1, pack);
+    assert.ok((docs.match(/<h2\b/g) ?? []).length <= 2, `${pack}: ${(docs.match(/<h2\b/g) ?? []).length} h2 on the doctors page`);
+    for (const f of files.filter((x) => x.path.endsWith("index.html"))) assert.doesNotMatch(String(f.body), /<div class="cl[^"]*"><\/div>/, `${pack} ${f.path}`);
+  }
+});

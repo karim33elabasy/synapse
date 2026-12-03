@@ -165,6 +165,20 @@ export function headless(x: Item): Item {
   });
   return { ...x, children: rows as Node[] };
 }
+/** Fix round 4 (CRITIQUE4 P1-14): a section whose head keeps only its small eyebrow (no H2, no lead) — the spotlight
+ * on a page whose hero already names the subject. A head column left with nothing goes. */
+export function eyebrowOnly(x: Item): Item {
+  const HEAD = new Set(["eyebrow", "heading", "text"]);
+  const isHead = (c: Node) => c.type === "column" && (c.children ?? []).length > 0 && (c.children ?? []).every((k) => HEAD.has(String(k.type)) && !(k.props as { requires?: unknown } | undefined)?.requires);
+  const rows = (x.children ?? []).flatMap((r) => {
+    if (r.type !== "row") return [r];
+    const cols = (r.children ?? []).map((c) => isHead(c) ? { ...c, children: (c.children ?? []).filter((k) => k.type === "eyebrow") } : c)
+      .filter((c) => c.type !== "column" || (c.children ?? []).length);
+    if (!cols.length) return [];
+    return [{ ...r, props: { ...(r.props ?? {}), ...(cols.length !== (r.children ?? []).length ? { layout: cols.length === 1 ? "1" : (r.props as { layout?: string })?.layout } : {}) }, children: cols }];
+  });
+  return { ...x, children: rows as Node[] };
+}
 /** Stacked start header: eyebrow → title → lead. */
 export const stackHead = (eb: [string, string, number?], title: [string, string], intro?: [string, string]) =>
   row("1", [col([eyebrow(eb[0], eb[1], eb[2]), h("h2", title[0], title[1]), ...(intro ? [lead(intro[0], intro[1])] : [])], d({ gap: 4, maxw: 760 }))]);

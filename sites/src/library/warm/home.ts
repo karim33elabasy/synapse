@@ -61,7 +61,8 @@ export const home = siteTemplate({
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["ناس بتحب | {accent:شغلها}.", "People who love | their {accent:work}."],
         ["اتعرّف على اللي هيكشف عليكم قبل ما تيجوا.", "Meet the people who will see you before you come."]),
-      doctorsSpotlight, { ...doctors, section: needs(doctors.section, "doctors2") }, bookingSec(undefined, "default"), cta] },
+      // Fix round 4 (CRITIQUE4 P1-14): one H1; the spotlight has no head of its own (the grid after it carries the eyebrow), the booking block no heading, no CTA band.
+      { ...doctorsSpotlight, section: headless(doctorsSpotlight.section) }, { ...doctors, section: needs(doctors.section, "doctors2") }, headless(bookingSec(undefined, "default"))] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
       own(pageHead(["من نحن", "About us"], ["عيادة قريبة، | {accent:بميعاد}.", "A clinic nearby, | {accent:by appointment}."],
         ["{clinic} في {branch}: عيادة بمواعيد مسبقة، وشرح هادي لكل خطوة.", "{clinic} in {branch}: a clinic by appointment, with a calm explanation of every step."], "aOnJSN230sA", {

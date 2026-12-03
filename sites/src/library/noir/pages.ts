@@ -3,7 +3,7 @@
 // rhythm that never repeats a composition, and one centred section at most (the closing statement).
 import { factH1 } from "../sell.ts";
 import type { Item } from "../dsl.ts";
-import { col, d, el, eyebrow, h, lead, needs, p, row, sec, T } from "../dsl.ts";
+import { col, d, el, eyebrow, eyebrowOnly, h, headless, lead, needs, p, row, sec, T } from "../dsl.ts";
 import { sitePage } from "./kit.ts";
 import { services } from "./services.ts";
 import { servicesLedger } from "./services_ledger.ts";
@@ -53,7 +53,8 @@ export const servicesPage = sitePage("services", ["العلاجات والأسع
 export const doctorsPage = sitePage("doctors", ["الأطباء", "Doctors"], ["الأطباء بأسمائهم وتخصصاتهم.", "Our doctors by name and speciality."], [
   pageHead("doctors-top", ["الفريق الطبي", "The medical team"], ["إيد ثابتة | **وعين {accent:فنان}.**", "A steady hand | **and an {accent:artist's} eye.**"],
     ["كل دكتور بتخصصه وشهادته. اختار اللي يناسب حالتك، أو اسألنا ونرشحلك.", "Each doctor with their speciality and degree. Choose, or ask us to suggest one."]),
-  doctors, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, noirBooking, trustSlider, ctaStatement,
+  // Fix round 4 (CRITIQUE4 P1-14): one H1; the spotlight keeps its eyebrow only, the booking block no heading, no CTA.
+  { ...doctors, section: eyebrowOnly(doctors.section) }, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, headless(noirBooking), trustSlider,
 ]);
 
 export const contactPage = sitePage("contact", ["تواصل معنا", "Contact"], ["الفروع والمواعيد والاتجاهات وواتساب كل فرع.", "Branches, hours, directions and each branch's WhatsApp."], [
