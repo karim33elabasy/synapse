@@ -631,4 +631,3 @@ async function rpc(caller: Admin, fn: string, args: Record<string, unknown>, key
   }
   return json(200, { [key]: data ?? (key === "ok" ? true : null) });
 }
-
