@@ -413,7 +413,14 @@ Deno.test("AI never gets custom code; upgrade of a single draft keeps v2 drafts 
 Deno.test("SQL mirrors the catalogue: the latest seed migration holds build_sql.ts's node types and layouts", async () => {
   // Spec 026: the design-language seed carries the current catalogue (test/design.test.ts checks the whole body).
   const { catalogSql } = await import("../build_sql.ts");
-  const mig = await Deno.readTextFile(new URL("../../supabase/migrations/20270501010100_design_language_seed.sql", import.meta.url));
+  // The latest migration that (re)defines the node types carries the current catalogue.
+  const dir = new URL("../../supabase/migrations/", import.meta.url);
+  const names = [...Deno.readDirSync(dir)].map((e) => e.name).filter((x) => x.endsWith(".sql")).sort().reverse();
+  let mig = "";
+  for (const f of names) {
+    const body = Deno.readTextFileSync(new URL(f, dir));
+    if (body.includes("function public._site_node_types()")) { mig = body; break; }
+  }
   assert.ok(mig.includes(catalogSql()), "the catalogue changed: ship build_sql.ts catalogSql() in a new migration");
   for (const t of Object.keys(NODES)) assert.ok(mig.includes(`'${t}'`), t);
 });

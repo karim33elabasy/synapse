@@ -30,7 +30,7 @@ export const atelier: ThemeDef = {
   elevation: { float: "0 30px 60px -30px rgb(40 30 20 / .35)", card: "0 30px 60px -36px rgb(40 30 20 / .28)" },
   neutrals: {
     dark: false, hueBias: 70, chroma: 0.008,
-    bg: "#f6f2ec", surface: "#fffdf9", sunken: "#efe9df", ink: "#1d1b18", ink2: "#4a463f", muted: "#6f6a60", line: "#e3dcd0",
+    bg: "#f6f2ec", surface: "#fffdf9", sunken: "#efe9df", ink: "#1d1b18", ink2: "#4a463f", muted: "#67625a", line: "#e3dcd0",
     band: "#1d1b18", bandInk: "#f3efe7",
   },
   brand: { default: "#1f4a43", accent: "#b4673e", fit: { l: [0.3, 0.46], c: [0.03, 0.09] }, button: "ink" },

@@ -229,7 +229,7 @@ export const VALUE_LABELS: Record<string, { ar: string; en: string }> = {
   boxed: { ar: "محدود", en: "Boxed" }, wide: { ar: "عريض", en: "Wide" }, full: { ar: "بعرض الشاشة", en: "Full" },
   light: { ar: "نص غامق", en: "Dark text" }, dark: { ar: "نص فاتح", en: "Light text" },
   primary: { ar: "أساسي", en: "Primary" }, secondary: { ar: "ثانوي", en: "Secondary" }, outline: { ar: "إطار", en: "Outline" },
-  ghost: { ar: "شفاف", en: "Ghost" }, white: { ar: "أبيض", en: "White" }, whatsapp: { ar: "واتساب", en: "WhatsApp" }, link: { ar: "رابط", en: "Link" },
+  ghost: { ar: "شفاف", en: "Ghost" }, white: { ar: "أبيض", en: "White" }, whatsapp: { ar: "واتساب", en: "WhatsApp" }, whatsapp_fill: { ar: "واتساب ممتلئ", en: "WhatsApp, filled" }, link: { ar: "رابط", en: "Link" },
   sm: { ar: "صغير", en: "Small" }, md: { ar: "متوسط", en: "Medium" }, lg: { ar: "كبير", en: "Large" }, xl: { ar: "كبير جدًا", en: "X-large" },
   auto: { ar: "تلقائي", en: "Auto" }, cover: { ar: "تغطية", en: "Cover" }, contain: { ar: "احتواء", en: "Contain" },
   none: { ar: "بدون", en: "None" }, circle: { ar: "دائرة", en: "Circle" }, square: { ar: "مربع", en: "Square" }, plain: { ar: "بسيط", en: "Plain" },

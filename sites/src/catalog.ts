@@ -326,7 +326,7 @@ function v1(type: string, label: I18n, icon: string, extra: Partial<NodeDef> = {
   return { type, kind: "widget", palette: "clinic", group: "clinic", label, icon, props, defaults: {}, v1: type, ai: true, ...extra };
 }
 
-export const BUTTON_VARIANTS = ["primary", "secondary", "outline", "ghost", "white", "whatsapp", "link"] as const;
+export const BUTTON_VARIANTS = ["primary", "secondary", "outline", "ghost", "white", "whatsapp", "whatsapp_fill", "link"] as const;
 export const SOCIAL = ["facebook", "instagram", "tiktok", "youtube", "x", "linkedin", "snapchat", "whatsapp"] as const;
 export const ICON_NAMES = [
   "phone", "whatsapp", "pin", "clock", "check", "menu", "globe", "calendar", "tooth", "plus", "star", "user", "arrow",
@@ -403,6 +403,14 @@ export const NODES: Record<string, NodeDef> = {
   list: { type: "list", kind: "element", palette: "build", label: L("قائمة", "List"), icon: "check", ai: true,
     props: { items: list(30, { text: t(200, "البند", "Item") }, "البنود", "Items"), icon: ic(), ordered: b("مرقّمة", "Numbered") },
     defaults: { icon: "check", items: [{ text: { ar: "بند", en: "Item" } }] } },
+  // Spec 026 gaps (library NEEDS): steps of a visit or a treatment — a number, a bold title, a muted line, an optional
+  // duration. Vertical (a timeline) or horizontal (side by side on desktop, stacked on phone).
+  steps: { type: "steps", kind: "element", palette: "build", label: L("خطوات", "Steps"), icon: "list", ai: true,
+    props: { items: list(8, { title: t(80, "الخطوة", "Step"), text: t(200, "سطر تحتها", "Line under it"), time: t(30, "المدة (اختياري)", "Duration (optional)") }, "الخطوات", "Steps"),
+      layout: e(["vertical", "horizontal"], "الاتجاه", "Direction") },
+    defaults: { layout: "vertical", items: [{ title: { ar: "الكشف", en: "Check-up" }, text: { ar: "بنفحص ونشرح الحالة.", en: "We examine and explain." } },
+      { title: { ar: "الخطة والسعر", en: "Plan and price" }, text: { ar: "خطة مكتوبة وسعر واضح قبل البدء.", en: "A written plan and a clear price first." } },
+      { title: { ar: "العلاج والمتابعة", en: "Treatment and follow-up" }, text: { ar: "بنتابع معاك لحد ما تطمّن.", en: "We follow up until you are at ease." } }] } },
   quote: { type: "quote", kind: "element", palette: "build", label: L("اقتباس", "Quote"), icon: "quote", ai: true,
     props: { text: t(600, "النص", "Text", true), cite: t(80, "القائل", "Cite") }, defaults: {} },
   counter: { type: "counter", kind: "element", palette: "build", label: L("رقم / إحصائية", "Counter"), icon: "award", script: ["ui"], ai: true,
@@ -481,7 +489,7 @@ export const NODES: Record<string, NodeDef> = {
     props: { label: t(30, "النص", "Label"), variant: e(BUTTON_VARIANTS, "الشكل", "Style"), number: b("اظهار الرقم", "Show the number") }, defaults: { number: true } },
   contact: v1("contact", L("اتصال واتجاهات", "Call & directions"), "map"),
   testimonials: v1("testimonials", L("آراء المرضى", "Testimonials"), "quote", { consent: true, ai: false }, {
-    variant: e(["google_strip", "quote_large", "cards"], "الشكل", "Design"),
+    variant: e(["google_strip", "quote_large", "single", "cards"], "الشكل", "Design"),
     rating: { k: "plain", max: 4, pattern: "^[0-5](\\.[0-9])?$", label: L("التقييم (مثلا 4.9)", "Rating (e.g. 4.9)") }, count: t(30, "عدد التقييمات", "Number of reviews"),
   }),
   before_after: v1("before_after", L("قبل وبعد", "Before / after"), "sparkle", { consent: true, ai: false }, {
@@ -521,7 +529,7 @@ export const NODES: Record<string, NodeDef> = {
     defaults: { name: true, size: 48, link: true } },
   insurance: { type: "insurance", kind: "widget", palette: "clinic", label: L("شركات التأمين", "Insurance / payers"), icon: "shield",
     props: { title: t(80, "العنوان", "Title"), items: list(30, { name: t(80, "الاسم", "Name"), logo: img("الشعار", "Logo") }, "الشركات", "Payers"), variant: e(["grid", "marquee", "inline"], "الشكل", "Design"),
-      source: e(["insurers", "accreditations"], "من بيانات الثقة", "From the trust data") }, defaults: { items: [] } },
+      label: t(30, "العنوان القصير (مثلا «طرق الدفع»)", "Short label (e.g. «Ways to pay»)"), source: e(["insurers", "accreditations"], "من بيانات الثقة", "From the trust data") }, defaults: { items: [] } },
   qr: { type: "qr", kind: "widget", palette: "clinic", label: L("QR / رابط قصير", "QR / short link"), icon: "card",
     props: { code: { k: "code", label: L("الكود", "Code") }, label: t(80, "الوصف", "Label"), size: n(96, 320, "الحجم", "Size") }, defaults: { size: 160 } },
   lang_switch: { type: "lang_switch", kind: "widget", palette: "clinic", label: L("تبديل اللغة", "Language switch"), icon: "globe", props: {}, defaults: {} },
@@ -543,7 +551,7 @@ export const NODES: Record<string, NodeDef> = {
 
 // Tile groups (spec 025 UI direction): every element and widget sits in one group of its palette.
 const GROUP_OF: Record<string, Group> = {
-  heading: "basic", text: "basic", image: "basic", button: "basic", buttons: "basic", list: "basic", quote: "basic", badge: "basic", icon: "basic",
+  heading: "basic", text: "basic", image: "basic", button: "basic", buttons: "basic", list: "basic", steps: "basic", quote: "basic", badge: "basic", icon: "basic",
   eyebrow: "basic", callout: "interactive",
   divider: "structure", spacer: "structure", menu: "structure",
   video: "media", logos: "media", map: "media",

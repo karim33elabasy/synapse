@@ -1,10 +1,13 @@
 // Renders the Elmagd fixture with each theme's home template into <out>/<theme>/ (and a "no photos" copy without the
 // starter photos, and the clinic's own legacy home in Clinical), for the screenshot run (test/browser/design_shots.mjs).
-//   deno run -A tools/render_themes.ts <out>
+//   deno run -A tools/render_themes.ts <out> [--gaps]   (--gaps: with the doctors' profiles and the proof data)
 import { render, THEME_TEMPLATES, validateSite } from "../src/index.ts";
-import { DATA, siteFor } from "../test/fixtures/elmagd.ts";
+import { DATA as DATA0, siteFor } from "../test/fixtures/elmagd.ts";
+import { DATA_GAPS } from "../test/fixtures/gaps.ts";
 
-const out = Deno.args[0] ?? "/tmp/design-v3";
+const DATA = Deno.args.includes("--gaps") ? DATA_GAPS : DATA0;
+
+const out = Deno.args.find((a) => !a.startsWith("--")) ?? "/tmp/design-v3";
 const strip = (v: unknown): unknown => {
   if (Array.isArray(v)) return v.map(strip);
   if (v && typeof v === "object") {

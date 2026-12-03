@@ -55,7 +55,7 @@ const P: Record<string, string> = {
 /** Tile icon per node type (catalogue `icon` names are generic; the editor draws a specific one where it has it). */
 const TILE: Record<string, string> = {
   heading: "heading", text: "textT", image: "image", button: "button", buttons: "buttons", icon: "icon", divider: "divider", spacer: "spacer",
-  list: "list", quote: "quote", badge: "badge", section: "section", row: "row", column: "columns", gallery: "gallery", slideshow: "slides",
+  list: "list", steps: "list", quote: "quote", badge: "badge", section: "section", row: "row", column: "columns", gallery: "gallery", slideshow: "slides",
   video: "video", logo: "logo", logos: "logos", map: "map", accordion: "accordion", tabs: "tabs", counter: "counter", countdown: "countdown",
   card: "card", social: "social", menu: "menu", code: "code", services: "services", doctors: "doctors", doctor: "doctor",
   specialties: "specialties", hours: "hours", branches: "branches", stats: "stats", insurance: "insurance", booking: "booking", form: "form",

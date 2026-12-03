@@ -94,7 +94,7 @@ export const LIBRARY: Record<string, SectionSpec> = {
     fields: {
       title: text(80),
       intro: text(200, true),
-      items: { k: "list", max: 12, of: { text: text(300, true), name: { k: "person", max: 20 }, consented: bool } },
+      items: { k: "list", max: 12, of: { text: text(300, true), name: { k: "person", max: 20 }, treatment: text(40), consented: bool } },
     },
   },
   // Phase 2 (T040): before / after pictures. Each pair needs a recorded consent (`site_consents`, kind before_after:

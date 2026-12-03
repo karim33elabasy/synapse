@@ -85,12 +85,17 @@ function wrapLang(c: Ctx, lang: string, inner: string): string {
   return lang !== c.lang ? `<span ${langAttrs(c, lang)}>${inner}</span>` : inner;
 }
 
-/** `{clinic}`, `{phone}`, `{branch}`; nothing else is expanded. */
+/** `{clinic}`, `{phone}`, `{branch}`, `{doctor}` (the featured, else the first doctor; «دكتورك» without one);
+ * nothing else is expanded. */
 export function expand(c: Ctx, s: string): string {
   if (!s.includes("{")) return s;
-  return s.replace(/\{(clinic|phone|branch)\}/g, (_, k: string) => {
+  return s.replace(/\{(clinic|phone|branch|doctor)\}/g, (_, k: string) => {
     if (k === "clinic") return dataTxt(c, c.data.clinic.name);
     if (k === "phone") return c.phone ?? "";
+    if (k === "doctor") {
+      const d = c.data.doctors.find((x) => x.featured) ?? c.data.doctors[0];
+      return (d && dataTxt(c, d.name)) || (c.lang === "ar" ? "دكتورك" : "your doctor");
+    }
     return c.data.branches.length ? dataTxt(c, c.data.branches[0].name) : "";
   });
 }

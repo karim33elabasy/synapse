@@ -63,6 +63,7 @@ export const bold: ThemeDef = {
 .th-bold .eb{align-self:flex-start;padding:.3rem .65rem;border-radius:4px;background:var(--ink);color:var(--bg);font-weight:800}
 html:lang(en) .th-bold .eb{text-transform:uppercase;letter-spacing:.06em}
 .th-bold .eb.num .n{color:var(--accent)}
+.th-bold .sf-dark .eb,.th-bold .sf-ink .eb{background:var(--accent);color:#0d0d0d}
 .th-bold .e-card,.th-bold .sv-tile,.th-bold .dr-row,.th-bold .br-card,.th-bold .fm,.th-bold .of-card,.th-bold .sv-card{border-width:2px;border-color:var(--ink)}
 .th-bold .fm{box-shadow:6px 6px 0 var(--ink)}
 .th-bold .btn-p{box-shadow:3px 3px 0 var(--ink)}

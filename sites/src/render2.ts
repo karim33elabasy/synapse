@@ -244,7 +244,7 @@ export function richOut(r: R, map: unknown): string {
   const p = pick(map as I18n, r.c.lang, r.c.def);
   const s = p.text.trim();
   if (!s) return "";
-  const expanded = s.includes("{") ? s.replace(/\{(clinic|phone|branch)\}/g, (m) => richEscape(expand(r.c, m))) : s;
+  const expanded = s.includes("{") ? s.replace(/\{(clinic|phone|branch|doctor)\}/g, (m) => richEscape(expand(r.c, m))) : s;
   const body = richHtml(expanded, (l) => linkOf(r, l));
   return p.lang !== r.c.lang ? `<div lang="${escAttr(p.lang)}" dir="${langDir(r, p.lang)}">${body}</div>` : body;
 }
@@ -293,7 +293,7 @@ export function classes(r: R, n: Node, base: string): string {
 }
 
 const ACTION_ICON: Record<string, string> = { "@call": "phone", "@whatsapp": "whatsapp", "@book": "calendar", "@map": "pin" };
-const VARIANT: Record<string, string> = { primary: "btn-p", secondary: "btn-s", outline: "btn-o", ghost: "btn-g", white: "btn-w", whatsapp: "btn-wa", link: "btn-l" };
+const VARIANT: Record<string, string> = { primary: "btn-p", secondary: "btn-s", outline: "btn-o", ghost: "btn-g", white: "btn-w", whatsapp: "btn-wa", whatsapp_fill: "btn-wa btn-waf", link: "btn-l" };
 
 function defaultLabel(ui: Ui, action: string): string {
   return action === "@call" ? ui.call : action === "@whatsapp" ? ui.whatsapp : action === "@map" ? ui.directions : ui.book;
@@ -485,6 +485,16 @@ const ELEMENTS: Record<string, El> = {
     const ol = p.ordered === true;
     const ic = ol ? "" : icon(typeof p.icon === "string" ? p.icon : "check");
     return `<${ol ? "ol" : "ul"} class="${classes(r, n, `e e-list${ol ? " ol" : ""}`)}">${items.map((x) => `<li>${ic}<span${ef(r, `items.${x.i}.text`)}>${x.t}</span></li>`).join("")}</${ol ? "ol" : "ul"}>`;
+  },
+  steps: (r, n) => {
+    const p = P(n);
+    const items = (Array.isArray(p.items) ? p.items as Record<string, unknown>[] : []).map((it, i) => ({ h: textHtml(r.c, it?.title), t: textHtml(r.c, it?.text), d: txt(r.c, it?.time), i }))
+      .filter((x) => x.h || x.t);
+    if (!items.length) return null;
+    const hz = p.layout === "horizontal";
+    return `<ol class="${classes(r, n, `e e-steps${hz ? " hz" : ""}`)}">${items.map((x, k) => `<li><span class="n" aria-hidden="true">${escHtml(digits(r.c, String(k + 1).padStart(2, "0")))}</span><div>` +
+      (x.h ? `<b${ef(r, `items.${x.i}.title`)}>${x.h}</b>` : "") + (x.t ? `<span class="ln"${ef(r, `items.${x.i}.text`)}>${x.t}</span>` : "") +
+      (x.d ? `<small>${icon("clock")}${escHtml(x.d)}</small>` : "") + `</div></li>`).join("")}</ol>`;
   },
   quote: (r, n) => {
     const t = txt(r.c, P(n).text);
