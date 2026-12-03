@@ -1,0 +1,44 @@
+# Clinical — needs from the integrator and the platform
+
+Written by the Clinical/Warm library agent. Each need names the exact primitive, why, and which design waits on it.
+Everything here renders and validates today without these; they are the gap between the library and the mockups.
+
+## Integration (blocking a fully green `deno test` once merged)
+
+1. **Merge `clinical/photos.json` into `starter-photos.json`** and its `alt` into `PHOTO_ALT` (9 photos: `b3pjauNTbMw`,
+   `oSvU6uLkXPI`, `EKPk2Z9G6CU`, `Wk1iiNtYAvE`, `L_2gVd8o8WY`, `iYI6enoUEZg`, `GYL--gnjtAE`, `Pk-KuizxQv8`,
+   `0U1UsmQYTDw`). Then fire each `download_location` once (Unsplash guideline; not fired yet, `download_fired: false`,
+   to spare the shared hourly quota). Until then `design.test.ts` › «every design's starter photo is in the reviewed
+   manifest» fails for these ids. `_pics.ts › pic()/stockOf()/altOf()` read this file directly; after the merge they
+   can be replaced by `photo()`.
+2. **Regenerate the design-language SQL seed** (new designs, the multi-page `clinical_home`, the extra templates).
+3. **Wire `TEMPLATES` into `THEME_TEMPLATES`** (`library/index.ts` takes only `home` today):
+   `clinical_home` (general, 6 pages), `clinical_polyclinic` (general), `clinical_dental` (dental),
+   `clinical_internal` (internal medicine). Each is a normal `ThemeTemplate` with a `vertical`.
+4. **Wire `LANDINGS` into `PAGE_TEMPLATES`**: `p_clinical_dental_offer` (slug `dental-offer`) and
+   `p_clinical_internal_visit` (slug `internal-medicine`), both `kind: "landing"`, `chrome: "minimal"`. The automatic
+   `p_clinical_landing` (every design stacked) can stay or be replaced; the hero anchors are now unique per design so it
+   validates.
+5. **`clinical_home` carries six pages** (home, services, doctors, about, contact, privacy) and a custom header menu
+   (`/services`, `/doctors`, `/about`, `/contact`). The «use this template» flow must create every page.
+
+## Primitives that would lift the designs
+
+6. **before_after: an honest empty state.** The widget renders nothing without `/media/` pairs, so
+   `clinical_trust_before_after` carries a checklist (consent, same light, no retouching) in the widget column to stay
+   whole. Wanted: a `plate` / «pairs coming soon» placeholder drawn by the widget itself, hidden on publish.
+7. **An `example: true` flag** on offer prices, testimonials items and insurance payers, so the pre-publish check warns
+   «these are example prices / quotes / payers — replace or remove». Today the copy says «الأسعار أمثلة» but nothing
+   enforces replacement. Affects `clinical_offer_checkup`, `clinical_trust_reviews`, `clinical_stats_trust`, both landings.
+8. **doctors `row`: real next free slot.** The «أقرب ميعاد» line falls back to a generic «احجز في دقيقة» because there is
+   no slot data in the render context. Wanted: `next_slot` per doctor from the booking calendar (or hide the line).
+   Affects `clinical_doctors_row`, `clinical_hero_doctor` (its callout).
+9. **doctors `spotlight`:** the plate keeps a grey bottom gradient even with no signature, and at 390 px the quote card
+   overlaps the plate's bottom edge. Wanted: no scrim without a signature; stack the quote below the plate on phone.
+10. **Stats band in RTL:** numbers sit at the cell's end edge while labels sit at the start; wanted: number and label on
+    the same edge (start). Affects `clinical_stats_trust`.
+11. **insurance `grid`: an «example payers» default** that is never published as fact (see 7).
+12. **A `steps` widget** (number, bold title, muted line, optional duration). The visit steps in
+    `p_clinical_internal_visit` / `clinical_internal` and the dental «included» list use an ordered `list` +
+    `hairline-list`, so each step is one sentence without a title/line hierarchy.
+13. **`{doctor}` text token** (first doctor's name) so `clinical_hero_doctor`'s CTA can read «احجز مع د. …».

@@ -20,6 +20,7 @@ import { headerBar } from "./header.ts";
 import { footerSunken } from "./footer.ts";
 import { home } from "./home.ts";
 import { pediatrics } from "./pediatrics.ts";
+import { physio } from "./physio.ts";
 export { home } from "./home.ts";
 export { LANDINGS } from "./landings.ts";
 
@@ -27,4 +28,4 @@ export const DESIGNS: Design[] = [
   hero, heroPediatric, heroPhysio, services, servicesList, doctors, doctorsSpotlight, offer, testimonials, firstVisit,
   statsTrust, faq, contact, cta, headerBar, footerSunken,
 ];
-export const TEMPLATES = [home, pediatrics];
+export const TEMPLATES = [home, pediatrics, physio];

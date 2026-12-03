@@ -35,7 +35,7 @@ const dentalHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 
     col([leadForm(["احجز مكانك في العرض", "Save your place"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
 ]);
-const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({ pad: "normal" }), [
+export const dentalIncluded = sec({ anchor: "included", surface: "sunken" }, d({ pad: "normal" }), [
   row("5-7", [
     col([pic("L_2gVd8o8WY", { ar: "4:5", mask: "round", phoneAr: "3:2", plate: "grid" })]),
     col([
@@ -86,7 +86,7 @@ const imHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 })
     col([leadForm(["احجز كشف الباطنة", "Book the visit"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
 ]);
-const imSteps = sec({ anchor: "visit", surface: "sunken" }, d({ pad: "normal" }), [
+export const imSteps = sec({ anchor: "visit", surface: "sunken" }, d({ pad: "normal" }), [
   row("4-8", [
     col([eyebrow("الزيارة خطوة بخطوة", "The visit, step by step"), h("h2", "هتعرف كل حاجة {accent:قبل} ما تحصل.", "You know each step {accent:before} it happens.")], d({ gap: 4 })),
     col([el("list", { ordered: true, items: [

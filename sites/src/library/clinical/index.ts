@@ -20,6 +20,8 @@ import { headerUtil } from "./header.ts";
 import { footerDark } from "./footer.ts";
 import { home } from "./home.ts";
 import { polyclinic } from "./polyclinic.ts";
+import { dental } from "./dental.ts";
+import { internal } from "./internal.ts";
 export { home } from "./home.ts";
 export { LANDINGS } from "./landings.ts";
 
@@ -27,4 +29,4 @@ export const DESIGNS: Design[] = [
   hero, heroDoctor, heroPolyclinic, services, servicesList, doctors, doctorsSpotlight, offer, testimonials, beforeAfter,
   statsTrust, faq, contact, cta, headerUtil, footerDark,
 ];
-export const TEMPLATES = [home, polyclinic];
+export const TEMPLATES = [home, polyclinic, dental, internal];

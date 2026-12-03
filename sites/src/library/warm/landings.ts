@@ -67,7 +67,7 @@ const phyHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }
     col([leadForm(["احجز جلسة التقييم", "Book the assessment"])], d({ valign: "center" })),
   ], d({ gap: 10, valign: "center" }, undefined, { gap: 7 })),
 ]);
-const phyProgramme = sec({ anchor: "programme", surface: "sunken" }, d({ pad: "normal" }), [
+export const phyProgramme = sec({ anchor: "programme", surface: "sunken" }, d({ pad: "normal" }), [
   row("7-5", [
     col([
       eyebrow("البرنامج", "The programme"),
@@ -82,7 +82,7 @@ const phyProgramme = sec({ anchor: "programme", surface: "sunken" }, d({ pad: "n
     col([pic("oaJaBFVMUQ4", { ar: "4:5", mask: "blob", phoneAr: "4:3", plate: "rings" })]),
   ], d({ gap: 11, valign: "center" }, undefined, { gap: 6 })),
 ]);
-const phyReviews = sec({ anchor: "reviews" }, d({ pad: "normal" }), [
+export const phyReviews = sec({ anchor: "reviews" }, d({ pad: "normal" }), [
   stackHead(["من المرضى", "From patients"], ["خطوة {accent:صغيرة} كل أسبوع.", "A {accent:small} step every week."], ["منشور بموافقة أصحابه، من غير تعديل.", "Published with consent, unedited."]),
   row("1", [col([el("testimonials", { variant: "cards", items: [
     { text: T("الأخصائي شرحلي سبب الألم قبل أي جلسة، وكتبلي تمارين أعملها في البيت.", "The specialist explained the cause of the pain before any session and wrote me exercises for home."), name: "كريم ح.", consented: true },
@@ -90,7 +90,7 @@ const phyReviews = sec({ anchor: "reviews" }, d({ pad: "normal" }), [
     { text: T("المواعيد مظبوطة والمكان واسع ونضيف، والتقسيط ساعدني أكمّل الجلسات.", "On-time appointments, a spacious clean place, and instalments helped me finish the sessions."), name: "طارق م.", consented: true },
   ] })])], d({ mt: 8 }, undefined, { mt: 6 })),
 ]);
-const phyFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن الجلسات", "About the sessions"), items: [
+export const phyFaq = sec({ anchor: "faq" }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", { title: T("أسئلة عن الجلسات", "About the sessions"), items: [
   qa(["محتاج تحويل من دكتور؟", "Do I need a referral?"], ["مش لازم. لو معاك أشعة أو تقرير هاته، ولو الحالة محتاجة دكتور عظام هنقولك.", "No. Bring any scans or reports; if you need an orthopaedic doctor we will tell you."]),
   qa(["كام جلسة هحتاج؟", "How many sessions?"], ["ده بيتحدد في التقييم حسب الحالة، وبيتكتبلك في الخطة. مفيش رقم ثابت لكل الناس.", "It is set at the assessment for your case and written in the plan. There is no fixed number."]),
   qa(["الجلسة بتوجع؟", "Do sessions hurt?"], ["ممكن تحس بشد أو تعب خفيف بعد التمارين. قول للأخصائي وهو بيظبط الشدة.", "You may feel some stretch or mild tiredness after exercise. Tell the specialist and the intensity is adjusted."]),
