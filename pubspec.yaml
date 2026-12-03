@@ -2,7 +2,7 @@ name: synapse
 description: "SYNAPSE - clinic management system"
 publish_to: 'none' # Remove this line if you wish to publish to pub.dev
 
-version: 2.1.0+3
+version: 2.2.0+4
 
 environment:
   sdk: ^3.12.0
@@ -141,4 +141,4 @@ msix_config:
   store: true
   install_certificate: false
   # Store packages must end in .0; raise the first three numbers for every upload.
-  msix_version: 2.1.0.0
+  msix_version: 2.2.0.0
