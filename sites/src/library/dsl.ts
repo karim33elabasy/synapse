@@ -92,7 +92,7 @@ export const ctas = (ar = "احجز موعدك", en = "Book a visit", second: [s
 export function photo(key: string | null, o: { ar?: StyleProps["ar"]; mask?: StyleProps["mask"]; treat?: StyleProps["treat"]; alt?: [string, string]; plate?: string; letter?: string; phoneAr?: StyleProps["ar"]; cls?: Style["cls"] } = {}): Item {
   const st: Stock | undefined = key ? PHOTOS[key] : undefined;
   if (key && !st) throw new Error("starter photo " + key);
-  const alt = o.alt ? T(o.alt[0], o.alt[1]) : PHOTO_ALT[key ?? ""] ?? T("صورة العيادة", "The clinic");
+  const alt = o.alt ? T(o.alt[0], o.alt[1]) : PHOTO_ALT[key ?? ""] ?? T("صورة توضيحية", "An illustrative photo");
   const props: Record<string, unknown> = { ...(st ? { stock: st, alt } : { decorative: true }), fit: "cover" };
   if (o.plate) props.plate = o.plate;
   if (o.letter) props.letter = T(o.letter, o.letter);

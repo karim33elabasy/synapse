@@ -38,7 +38,7 @@ export const noir: ThemeDef = {
   image: {
     grade: "grayscale(1) contrast(1.08) brightness(.8)",
     portrait: "grayscale(.85) contrast(1.05) brightness(.92)",
-    overlay: "linear-gradient(270deg,rgb(15 14 13/.97) 0%,rgb(15 14 13/.9) 42%,rgb(15 14 13/.35) 72%,rgb(15 14 13/.55) 100%),linear-gradient(0deg,#0f0e0d 0%,transparent 35%)",
+    overlay: "linear-gradient(270deg,rgb(15 14 13/.9) 0%,rgb(15 14 13/.72) 38%,rgb(15 14 13/.12) 68%,rgb(15 14 13/.28) 100%),linear-gradient(0deg,#0f0e0d 0%,transparent 30%)",
     grain: 0.14,
     mask: "round",
     ratios: { hero: "16:9", side: "4:5", doctor: "4:5" },

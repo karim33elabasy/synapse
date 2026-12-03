@@ -107,3 +107,26 @@ Deno.test("P0-5: landing H1s name the sold service by its family name — no dou
   if (Deno.env.get("H1_TABLE")) console.log(rows.join("\n"));
   assert.deepEqual(bad, []);
 });
+
+Deno.test("P1-6: starter photos fit the clinic — no face in a hero, no adult-only scene on a children's page, nothing retired", async () => {
+  const rows = (await import("../src/library/starter-photos.json", { with: { type: "json" } })).default.photos as { id: string; url: string; face?: boolean; audience?: string; people?: boolean; retired?: string }[];
+  const byUrl = new Map(rows.map((r) => [r.url.split("/").pop()!, r]));
+  const bad: string[] = [];
+  const kids = { ...(DATA_FAMILY as unknown as SiteData), doctors: [DATA_FAMILY.doctors[0]], services: DATA_FAMILY.services.slice(0, 2) } as SiteData;
+  for (const t of THEME_TEMPLATES) for (const data of [DATA_GAPS as unknown as SiteData, DATA_DERMA as unknown as SiteData, kids]) {
+    const ped = data === kids;
+    for (const f of render(site(String(t.theme.pack)) as never, structuredClone(t.pages) as never, data).filter((x) => x.path.endsWith("index.html"))) {
+      const secs = mainOf(String(f.body)).match(/<section\b[\s\S]*?<\/section>/g) ?? [];
+      secs.forEach((sec, i) => {
+        for (const m of sec.matchAll(/images\.unsplash\.com\/(photo-[0-9a-f-]+)/g)) {
+          const r = byUrl.get(m[1]);
+          if (!r) continue;
+          if (r.retired) bad.push(`${t.key} ${f.path}: retired ${r.id}`);
+          if (i === 0 && sec.includes("<h1") && r.face) bad.push(`${t.key} ${f.path}: a face in the hero ${r.id}`);
+          if (ped && r.people && r.audience === "adult") bad.push(`${t.key} ${f.path}: adult-only scene on a children's clinic ${r.id}`);
+        }
+      });
+    }
+  }
+  assert.deepEqual([...new Set(bad)].slice(0, 20), []);
+});

@@ -1,5 +1,5 @@
 {
-  "about": "Starter photos of the reference designs and home templates (spec 026): Unsplash API, hotlinked from images.unsplash.com (never copied to R2, not in any clinic quota), credited on the page (photographer / Unsplash). The doctor replaces them with the clinic's own; checks before publish list them. Reviewed by: pending owner review.",
+  "about": "Starter photos of the reference designs and home templates (spec 026): Unsplash API, hotlinked from images.unsplash.com (never copied to R2, not in any clinic quota), credited on the page (photographer / Unsplash). The doctor replaces them with the clinic's own; checks before publish list them. Reviewed by: pending owner review. Fit tags (fix round 4): `verticals` (the clinic verticals a photo suits; \"any\"), `face` (an identifiable face: never in a hero / identity slot), `audience` (adult / child / any: no adult-only consultation on a paediatric clinic), `retired` (never picked).",
   "photos": [
     {
       "id": "XJptUS8nbhs",
@@ -13,7 +13,12 @@
       "url": "https://images.unsplash.com/photo-1598256989800-fe5f95da9787",
       "w": 5568,
       "h": 3712,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "Fdku_oMrDvk",
@@ -27,7 +32,12 @@
       "url": "https://images.unsplash.com/photo-1704455306251-b4634215d98f",
       "w": 6147,
       "h": 4098,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "VBzRklOb7JA",
@@ -41,7 +51,12 @@
       "url": "https://images.unsplash.com/photo-1776886099265-6366478b341b",
       "w": 3000,
       "h": 2001,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "2d3cHa8RMSY",
@@ -55,7 +70,12 @@
       "url": "https://images.unsplash.com/photo-1771574204208-b47e2d863bc5",
       "w": 3000,
       "h": 4000,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "44jaETSVX2I",
@@ -69,7 +89,12 @@
       "url": "https://images.unsplash.com/photo-1728342057953-94bfad8f0e7e",
       "w": 3477,
       "h": 5215,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "QWgq6Rjw0SE",
@@ -83,7 +108,13 @@
       "url": "https://images.unsplash.com/photo-1777445374290-eedda5be8e5b",
       "w": 3648,
       "h": 2736,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any",
+      "retired": "an X-ray reads as a diagnosis, not a mood (fix round 1); never picked"
     },
     {
       "id": "MCSmR0mw1CU",
@@ -97,7 +128,12 @@
       "url": "https://images.unsplash.com/photo-1722586663955-2f96a4c1f255",
       "w": 4080,
       "h": 3072,
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "uaD-0u_DwQw",
@@ -116,7 +152,13 @@
         "ar": "ممر هادي بباب مقوّس وحيطة جبس ورفوف",
         "en": "A calm hallway with an arched doorway and shelves"
       },
-      "download_location": "https://api.unsplash.com/photos/uaD-0u_DwQw/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxhZXN0aGV0aWMlMjBjbGluaWMlMjBpbnRlcmlvcnxlbnwxfHx8fDE3OTYyOTEwNDR8MA"
+      "download_location": "https://api.unsplash.com/photos/uaD-0u_DwQw/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxhZXN0aGV0aWMlMjBjbGluaWMlMjBpbnRlcmlvcnxlbnwxfHx8fDE3OTYyOTEwNDR8MA",
+      "verticals": [
+        "derma",
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "Mxy5gokl8mE",
@@ -135,7 +177,12 @@
         "ar": "إزازة سيرم كهرماني على قاعدة خشب وضل ورق نخل",
         "en": "An amber serum bottle on a wooden pedestal with leaf shadows"
       },
-      "download_location": "https://api.unsplash.com/photos/Mxy5gokl8mE/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxza2luY2FyZSUyMHNlcnVtJTIwZHJvcHBlcnxlbnwxfHx8fDE3OTYyOTEwNDN8MA"
+      "download_location": "https://api.unsplash.com/photos/Mxy5gokl8mE/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxza2luY2FyZSUyMHNlcnVtJTIwZHJvcHBlcnxlbnwxfHx8fDE3OTYyOTEwNDN8MA",
+      "verticals": [
+        "derma"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "b3pjauNTbMw",
@@ -154,7 +201,12 @@
         "ar": "استقبال عيادة واسع بكاونتر أبيض وخشب ونباتات",
         "en": "A bright clinic reception with a white counter, wood and plants"
       },
-      "download_location": "https://api.unsplash.com/photos/b3pjauNTbMw/download"
+      "download_location": "https://api.unsplash.com/photos/b3pjauNTbMw/download",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "EKPk2Z9G6CU",
@@ -173,7 +225,13 @@
         "ar": "سماعة كشف وجهاز ضغط ومطرقة انعكاسات على خلفية بيضا",
         "en": "A stethoscope, a reflex hammer and a blood-pressure cuff on white"
       },
-      "download_location": "https://api.unsplash.com/photos/EKPk2Z9G6CU/download"
+      "download_location": "https://api.unsplash.com/photos/EKPk2Z9G6CU/download",
+      "verticals": [
+        "general",
+        "pediatrics"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "Wk1iiNtYAvE",
@@ -192,7 +250,14 @@
         "ar": "أدوات كشف متعلقة على حيطة غرفة الكشف",
         "en": "Diagnostic instruments mounted on an exam-room wall"
       },
-      "download_location": "https://api.unsplash.com/photos/Wk1iiNtYAvE/download"
+      "download_location": "https://api.unsplash.com/photos/Wk1iiNtYAvE/download",
+      "verticals": [
+        "general",
+        "pediatrics",
+        "eye"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "L_2gVd8o8WY",
@@ -211,7 +276,12 @@
         "ar": "نظارة تكبير طبية سودا على خلفية بيضا",
         "en": "Black medical magnifying loupes on white"
       },
-      "download_location": "https://api.unsplash.com/photos/L_2gVd8o8WY/download"
+      "download_location": "https://api.unsplash.com/photos/L_2gVd8o8WY/download",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "Pk-KuizxQv8",
@@ -230,7 +300,12 @@
         "ar": "طرقة عيادات نضيفة بكراسي انتظار",
         "en": "A clean clinic corridor with waiting benches"
       },
-      "download_location": "https://api.unsplash.com/photos/Pk-KuizxQv8/download"
+      "download_location": "https://api.unsplash.com/photos/Pk-KuizxQv8/download",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "eGe_StrCPo4",
@@ -249,7 +324,12 @@
         "ar": "ركن لعب أطفال بمكتب خشب صغير وصناديق زرقا",
         "en": "A children's corner with a small wooden desk and blue bins"
       },
-      "download_location": "https://api.unsplash.com/photos/eGe_StrCPo4/download"
+      "download_location": "https://api.unsplash.com/photos/eGe_StrCPo4/download",
+      "verticals": [
+        "pediatrics"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "IZSiqU7CwEA",
@@ -268,7 +348,12 @@
         "ar": "رف ملوّن عليه نباتات وكتب ولمبات",
         "en": "A colourful shelf with plants, books and lamps"
       },
-      "download_location": "https://api.unsplash.com/photos/IZSiqU7CwEA/download"
+      "download_location": "https://api.unsplash.com/photos/IZSiqU7CwEA/download",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "BiFMiJR1o2E",
@@ -287,7 +372,12 @@
         "ar": "نبتة صغيرة على شباك منوّر",
         "en": "A small plant on a bright windowsill"
       },
-      "download_location": "https://api.unsplash.com/photos/BiFMiJR1o2E/download"
+      "download_location": "https://api.unsplash.com/photos/BiFMiJR1o2E/download",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "3lyDYaYj3pQ",
@@ -306,7 +396,12 @@
         "ar": "مكعبات خشب فوق بعض على ترابيزة",
         "en": "A stack of wooden blocks on a table"
       },
-      "download_location": "https://api.unsplash.com/photos/3lyDYaYj3pQ/download"
+      "download_location": "https://api.unsplash.com/photos/3lyDYaYj3pQ/download",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "V2UzEUfMo2M",
@@ -325,7 +420,12 @@
         "ar": "إيد طفل صغير بتلعب بمكعبات خشب",
         "en": "A small child's hand reaching for wooden blocks"
       },
-      "download_location": "https://api.unsplash.com/photos/V2UzEUfMo2M/download"
+      "download_location": "https://api.unsplash.com/photos/V2UzEUfMo2M/download",
+      "verticals": [
+        "pediatrics"
+      ],
+      "face": false,
+      "audience": "child"
     },
     {
       "id": "bTMTggEt5s4",
@@ -344,7 +444,13 @@
         "ar": "إيد بتحط مكعب خشب على كومة مكعبات",
         "en": "A hand placing a wooden block on a stack"
       },
-      "download_location": "https://api.unsplash.com/photos/bTMTggEt5s4/download"
+      "download_location": "https://api.unsplash.com/photos/bTMTggEt5s4/download",
+      "verticals": [
+        "pediatrics",
+        "general"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "m56-PAdMhM0",
@@ -363,7 +469,12 @@
         "ar": "أدوات تمارين متعلقة بنظام على حيطة خشب",
         "en": "Exercise equipment neatly hung on a wooden wall"
       },
-      "download_location": "https://api.unsplash.com/photos/m56-PAdMhM0/download"
+      "download_location": "https://api.unsplash.com/photos/m56-PAdMhM0/download",
+      "verticals": [
+        "physio"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "oaJaBFVMUQ4",
@@ -382,7 +493,12 @@
         "ar": "صالة تمارين واسعة ومنوّرة بمراتب",
         "en": "A bright exercise studio with mats and big windows"
       },
-      "download_location": "https://api.unsplash.com/photos/oaJaBFVMUQ4/download"
+      "download_location": "https://api.unsplash.com/photos/oaJaBFVMUQ4/download",
+      "verticals": [
+        "physio"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "DLD5LvnFblU",
@@ -401,7 +517,12 @@
         "ar": "أوضة فاضية منوّرة فيها نبتة وكرسي أبيض",
         "en": "A light, empty room with a plant and a white stool"
       },
-      "download_location": "https://api.unsplash.com/photos/DLD5LvnFblU/download"
+      "download_location": "https://api.unsplash.com/photos/DLD5LvnFblU/download",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "ySYocl8xMj4",
@@ -420,7 +541,12 @@
         "ar": "مسبار أسنان معدني على خلفية سودا",
         "en": "A steel dental explorer on black"
       },
-      "download_location": "https://api.unsplash.com/photos/ySYocl8xMj4/download"
+      "download_location": "https://api.unsplash.com/photos/ySYocl8xMj4/download",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "q1KLbswF70Y",
@@ -439,7 +565,12 @@
         "ar": "تاج زراعة في نموذج فك غامق",
         "en": "An implant crown in a dark jaw model"
       },
-      "download_location": "https://api.unsplash.com/photos/q1KLbswF70Y/download"
+      "download_location": "https://api.unsplash.com/photos/q1KLbswF70Y/download",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "KzmhiJJ041M",
@@ -458,7 +589,12 @@
         "ar": "ابتسامة قريبة من غير وش",
         "en": "A close crop of a smile"
       },
-      "download_location": "https://api.unsplash.com/photos/KzmhiJJ041M/download"
+      "download_location": "https://api.unsplash.com/photos/KzmhiJJ041M/download",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "adult"
     },
     {
       "id": "IgAa6frsVyQ",
@@ -477,7 +613,12 @@
         "ar": "جهاز ليزر إزالة الشعر على الجلد",
         "en": "A laser hair-removal handpiece on skin"
       },
-      "download_location": "https://api.unsplash.com/photos/IgAa6frsVyQ/download"
+      "download_location": "https://api.unsplash.com/photos/IgAa6frsVyQ/download",
+      "verticals": [
+        "derma"
+      ],
+      "face": false,
+      "audience": "adult"
     },
     {
       "id": "-bRyA4PRPKg",
@@ -496,7 +637,12 @@
         "ar": "قطارة سيروم زجاج بالأبيض والأسود",
         "en": "A glass serum dropper"
       },
-      "download_location": "https://api.unsplash.com/photos/-bRyA4PRPKg/download"
+      "download_location": "https://api.unsplash.com/photos/-bRyA4PRPKg/download",
+      "verticals": [
+        "derma"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "Ecky4VA_iss",
@@ -515,7 +661,12 @@
         "ar": "أدوات أسنان متعلّقة في إضاءة خافتة",
         "en": "Dental handpieces in low light"
       },
-      "download_location": "https://api.unsplash.com/photos/Ecky4VA_iss/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwzfHxkZW50YWwlMjBpbnN0cnVtZW50cyUyMGJsYWNrJTIwYmFja2dyb3VuZHxlbnwxfHx8fDE3OTYyOTEwNDJ8MA"
+      "download_location": "https://api.unsplash.com/photos/Ecky4VA_iss/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwzfHxkZW50YWwlMjBpbnN0cnVtZW50cyUyMGJsYWNrJTIwYmFja2dyb3VuZHxlbnwxfHx8fDE3OTYyOTEwNDJ8MA",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "0H-wN7m9y0k",
@@ -534,7 +685,12 @@
         "ar": "مرايات وأدوات أسنان على صينية معدن",
         "en": "Dental mirrors and instruments on a steel tray"
       },
-      "download_location": "https://api.unsplash.com/photos/0H-wN7m9y0k/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw5fHxkZW50YWwlMjBpbnN0cnVtZW50cyUyMGJsYWNrJTIwYmFja2dyb3VuZHxlbnwxfHx8fDE3OTYyOTEwNDJ8MA"
+      "download_location": "https://api.unsplash.com/photos/0H-wN7m9y0k/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw5fHxkZW50YWwlMjBpbnN0cnVtZW50cyUyMGJsYWNrJTIwYmFja2dyb3VuZHxlbnwxfHx8fDE3OTYyOTEwNDJ8MA",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "PclViERjVHU",
@@ -553,7 +709,12 @@
         "ar": "إضاءة حيطة مكعّبة بضل حاد في ممر غامق",
         "en": "A cube wall light casting shadows in a dark corridor"
       },
-      "download_location": "https://api.unsplash.com/photos/PclViERjVHU/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMXx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA"
+      "download_location": "https://api.unsplash.com/photos/PclViERjVHU/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMXx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "4pWMzaiw4ek",
@@ -572,7 +733,12 @@
         "ar": "كرسي حديث وزرعة جنب شباك كبير",
         "en": "A modern armchair and a plant by a large window"
       },
-      "download_location": "https://api.unsplash.com/photos/4pWMzaiw4ek/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxtb25vY2hyb21lJTIwZGVudGFsJTIwY2hhaXJ8ZW58MXx8fHwxNzk2MjkxMjAzfDA"
+      "download_location": "https://api.unsplash.com/photos/4pWMzaiw4ek/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxtb25vY2hyb21lJTIwZGVudGFsJTIwY2hhaXJ8ZW58MXx8fHwxNzk2MjkxMjAzfDA",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "z54nAaP_lu8",
@@ -591,7 +757,12 @@
         "ar": "قوس نور على سقف خرسانة منحني",
         "en": "An arc of light along a curved concrete ceiling"
       },
-      "download_location": "https://api.unsplash.com/photos/z54nAaP_lu8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA"
+      "download_location": "https://api.unsplash.com/photos/z54nAaP_lu8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8ZGFyayUyMG1pbmltYWwlMjBpbnRlcmlvciUyMHNwb3RsaWdodHxlbnwxfHx8fDE3OTYyOTEyMDJ8MA",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "QA9fRIi6sFw",
@@ -612,7 +783,12 @@
         "en": "A dentist talking a patient through her visit in daylight"
       },
       "download_location": "https://api.unsplash.com/photos/QA9fRIi6sFw/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxkZW50aXN0JTIwdHJlYXRpbmclMjBwYXRpZW50fGVufDF8fHx8MTc5NjMwMjg5OHww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "general"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "4lxmfcXKWc4",
@@ -633,7 +809,12 @@
         "en": "A close-up smile of a woman in a light headscarf"
       },
       "download_location": "https://api.unsplash.com/photos/4lxmfcXKWc4/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNXx8ZGVudGFsJTIwY2hlY2slMjB1cCUyMHNtaWxlfGVufDF8fHx8MTc5NjMwMjg5OXww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "hCNMZ0F9XtE",
@@ -654,7 +835,12 @@
         "en": "A dermatologist examining a patient's skin under a lamp"
       },
       "download_location": "https://api.unsplash.com/photos/hCNMZ0F9XtE/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxM3x8ZGVybWF0b2xvZ2lzdCUyMGV4YW1pbmluZyUyMHNraW58ZW58MXx8fHwxNzk2MzAyOTAwfDA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "tsf9tVO8-Nw",
@@ -675,7 +861,12 @@
         "en": "A calm portrait of a woman in a beige headscarf, hands at her face"
       },
       "download_location": "https://api.unsplash.com/photos/tsf9tVO8-Nw/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwzMHx8YXJhYiUyMHdvbWFuJTIwc2tpbmNhcmV8ZW58MXx8fHwxNzk2MzAyOTk5fDA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "E0xu1n9yiPk",
@@ -696,7 +887,15 @@
         "en": "A doctor's hand on a patient's hand across the desk"
       },
       "download_location": "https://api.unsplash.com/photos/E0xu1n9yiPk/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw5fHxkb2N0b3IlMjBjb25zdWx0YXRpb24lMjBwYXRpZW50fGVufDF8fHx8MTc5NjMwMjkwMnww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "general",
+        "dental",
+        "derma",
+        "physio"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "rRgjO2Y1g1E",
@@ -717,7 +916,12 @@
         "en": "A dentist treating a patient in a bright clinic"
       },
       "download_location": "https://api.unsplash.com/photos/rRgjO2Y1g1E/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxM3x8ZGVudGFsJTIwY2hlY2slMjB1cCUyMHNtaWxlfGVufDF8fHx8MTc5NjMwMjg5OXww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "BsboLMESZg8",
@@ -738,7 +942,12 @@
         "en": "A doctor checking a patient's blood pressure at the desk"
       },
       "download_location": "https://api.unsplash.com/photos/BsboLMESZg8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxOXx8ZG9jdG9yJTIwY29uc3VsdGF0aW9uJTIwcGF0aWVudHxlbnwxfHx8fDE3OTYzMDI5MDJ8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "general"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "aOnJSN230sA",
@@ -759,7 +968,12 @@
         "en": "A receptionist smiling behind a white desk with flowers"
       },
       "download_location": "https://api.unsplash.com/photos/aOnJSN230sA/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwzfHxjbGluaWMlMjByZWNlcHRpb24lMjBzbWlsZXxlbnwxfHx8fDE3OTYzMDI5MDN8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "any"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "HtXyytr9304",
@@ -780,7 +994,12 @@
         "en": "A skin treatment with a device and gloved hands"
       },
       "download_location": "https://api.unsplash.com/photos/HtXyytr9304/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw3fHxmYWNpYWwlMjBza2luJTIwdHJlYXRtZW50JTIwY2xpbmljfGVufDF8fHx8MTc5NjMwMjkwMXww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "kinSYGfBSzc",
@@ -801,7 +1020,12 @@
         "en": "A doctor's stethoscope on a small child's back"
       },
       "download_location": "https://api.unsplash.com/photos/kinSYGfBSzc/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw0fHxwZWRpYXRyaWNpYW4lMjBjaGlsZCUyMGV4YW1pbmF0aW9ufGVufDF8fHx8MTc5NjMwMjkwMXww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "pediatrics"
+      ],
+      "face": true,
+      "audience": "child"
     },
     {
       "id": "iKCuym5Kt5o",
@@ -822,7 +1046,12 @@
         "en": "A nurse high-fiving a little boy on the exam bed"
       },
       "download_location": "https://api.unsplash.com/photos/iKCuym5Kt5o/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxwZWRpYXRyaWNpYW4lMjBjaGlsZCUyMGV4YW1pbmF0aW9ufGVufDF8fHx8MTc5NjMwMjkwMXww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "pediatrics"
+      ],
+      "face": true,
+      "audience": "child"
     },
     {
       "id": "EyOml1yugrM",
@@ -843,7 +1072,13 @@
         "en": "A patient smiling in the dental chair with the team around her"
       },
       "download_location": "https://api.unsplash.com/photos/EyOml1yugrM/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyOXx8ZGVudGlzdCUyMHRyZWF0aW5nJTIwcGF0aWVudHxlbnwxfHx8fDE3OTYzMDI4OTh8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult",
+      "retired": "the photographer credit «Dr. …» reads as the clinic's dentist (CRITIQUE4 P1-6); never picked"
     },
     {
       "id": "pSPsXo2rplI",
@@ -864,7 +1099,12 @@
         "en": "A patient walking between parallel bars with the therapist beside her"
       },
       "download_location": "https://api.unsplash.com/photos/pSPsXo2rplI/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyN3x8cGh5c2lvdGhlcmFwaXN0JTIwcGF0aWVudCUyMGtuZWV8ZW58MXx8fHwxNzk2MzAyOTAyfDA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "physio"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "uLWW09LLG04",
@@ -885,7 +1125,12 @@
         "en": "A physiotherapist stretching a patient on the table"
       },
       "download_location": "https://api.unsplash.com/photos/uLWW09LLG04/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxwaHlzaW90aGVyYXBpc3QlMjBwYXRpZW50JTIwa25lZXxlbnwxfHx8fDE3OTYzMDI5MDJ8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "physio"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "vdcrRSmHiuA",
@@ -906,7 +1151,12 @@
         "en": "A woman using a skin roller at a round mirror"
       },
       "download_location": "https://api.unsplash.com/photos/vdcrRSmHiuA/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyNnx8YXJhYiUyMHdvbWFuJTIwc2tpbmNhcmV8ZW58MXx8fHwxNzk2MzAyOTk5fDA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "aZliw_XDfUU",
@@ -927,7 +1177,12 @@
         "en": "Skin cleansing with a cotton pad and pink gloves"
       },
       "download_location": "https://api.unsplash.com/photos/aZliw_XDfUU/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxOXx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "iN2ObRIy5Mc",
@@ -948,7 +1203,12 @@
         "en": "A laser session on the chin with protective goggles"
       },
       "download_location": "https://api.unsplash.com/photos/iN2ObRIy5Mc/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyN3x8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "Vx71zsOqtSU",
@@ -969,7 +1229,12 @@
         "en": "A woman smiling into a hand mirror at the clinic"
       },
       "download_location": "https://api.unsplash.com/photos/Vx71zsOqtSU/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwzMHx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "Vs6pdU8YXrk",
@@ -990,7 +1255,12 @@
         "en": "A clinician in a mask under the operating light"
       },
       "download_location": "https://api.unsplash.com/photos/Vs6pdU8YXrk/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw4fHxtb25vY2hyb21lJTIwZGVudGlzdHxlbnwxfHx8fDE3OTYzMDI5OTh8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "any"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "jbWCiZ6MU-c",
@@ -1011,7 +1281,12 @@
         "en": "A man's smile in black and white"
       },
       "download_location": "https://api.unsplash.com/photos/jbWCiZ6MU-c/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNnx8ZGVudGFsJTIwY2hlY2slMjB1cCUyMHNtaWxlfGVufDF8fHx8MTc5NjMwMjg5OXww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "CoISJ7mQmp0",
@@ -1032,7 +1307,12 @@
         "en": "A black-and-white portrait of a woman under a headscarf"
       },
       "download_location": "https://api.unsplash.com/photos/CoISJ7mQmp0/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyNHx8YXJhYiUyMHdvbWFuJTIwc2tpbmNhcmV8ZW58MXx8fHwxNzk2MzAyOTk5fDA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "DDi6R1DGnoQ",
@@ -1053,7 +1333,12 @@
         "en": "Gloved hands at work in low light"
       },
       "download_location": "https://api.unsplash.com/photos/DDi6R1DGnoQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxOHx8ZGVudGlzdCUyMHRyZWF0aW5nJTIwcGF0aWVudHxlbnwxfHx8fDE3OTYzMDI4OTh8MA",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "7Fi8JF1ci8k",
@@ -1074,7 +1359,12 @@
         "en": "A woman smiling down, in black and white"
       },
       "download_location": "https://api.unsplash.com/photos/7Fi8JF1ci8k/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxMXx8YmxhY2slMjBhbmQlMjB3aGl0ZSUyMHNraW4lMjBwb3J0cmFpdCUyMHdvbWFufGVufDF8fHx8MTc5NjMwMjk5N3ww",
-      "download_fired": true
+      "download_fired": true,
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "ibZ2QiKkEsg",
@@ -1094,7 +1384,13 @@
         "ar": "دكتور بيتكلم مع أم وابنها على المكتب",
         "en": "A doctor talking with a mother and her son at the desk"
       },
-      "download_location": "https://api.unsplash.com/photos/ibZ2QiKkEsg/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8cGVkaWF0cmljaWFuJTIwY2hpbGQlMjBleGFtaW5hdGlvbnxlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+      "download_location": "https://api.unsplash.com/photos/ibZ2QiKkEsg/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyMHx8cGVkaWF0cmljaWFuJTIwY2hpbGQlMjBleGFtaW5hdGlvbnxlbnwxfHx8fDE3OTYzMDI5MDF8MA",
+      "verticals": [
+        "pediatrics",
+        "general"
+      ],
+      "face": true,
+      "audience": "child"
     },
     {
       "id": "Ey-IxmbZ5TQ",
@@ -1114,7 +1410,12 @@
         "ar": "دكتورة بتسمع لمريض كبير في السن على المكتب",
         "en": "A doctor listening to an older patient at her desk"
       },
-      "download_location": "https://api.unsplash.com/photos/Ey-IxmbZ5TQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNnx8ZG9jdG9yJTIwY29uc3VsdGF0aW9uJTIwcGF0aWVudHxlbnwxfHx8fDE3OTYzMDI5MDJ8MA"
+      "download_location": "https://api.unsplash.com/photos/Ey-IxmbZ5TQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNnx8ZG9jdG9yJTIwY29uc3VsdGF0aW9uJTIwcGF0aWVudHxlbnwxfHx8fDE3OTYzMDI5MDJ8MA",
+      "verticals": [
+        "general"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "Bg81yWKZlMg",
@@ -1134,7 +1435,12 @@
         "ar": "دكتور أسنان بيتكلم مع مريضة مبتسمة في عيادة منورة",
         "en": "A dentist chatting with a smiling patient in a bright clinic"
       },
-      "download_location": "https://api.unsplash.com/photos/Bg81yWKZlMg/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw5fHxkZW50YWwlMjBjaGVjayUyMHVwJTIwc21pbGV8ZW58MXx8fHwxNzk2MzAyODk5fDA"
+      "download_location": "https://api.unsplash.com/photos/Bg81yWKZlMg/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw5fHxkZW50YWwlMjBjaGVjayUyMHVwJTIwc21pbGV8ZW58MXx8fHwxNzk2MzAyODk5fDA",
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "Y_D9bmeX1V0",
@@ -1154,7 +1460,14 @@
         "ar": "دكتور أسنان بيكشف على سنان ولد صغير",
         "en": "A dentist checking a young boy's teeth"
       },
-      "download_location": "https://api.unsplash.com/photos/Y_D9bmeX1V0/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxjaGlsZCUyMGF0JTIwZGVudGlzdHxlbnwxfHx8fDE3OTYzMDI5OTd8MA"
+      "download_location": "https://api.unsplash.com/photos/Y_D9bmeX1V0/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxjaGlsZCUyMGF0JTIwZGVudGlzdHxlbnwxfHx8fDE3OTYzMDI5OTd8MA",
+      "verticals": [
+        "dental",
+        "pediatrics"
+      ],
+      "face": true,
+      "audience": "child",
+      "retired": "dated archive look (CRITIQUE4 P1-15)"
     },
     {
       "id": "Skzxaqy8KpQ",
@@ -1174,7 +1487,12 @@
         "ar": "مريضة بتبص على بشرتها في مراية إيد في العيادة",
         "en": "A patient looking at her skin in a hand mirror at the clinic"
       },
-      "download_location": "https://api.unsplash.com/photos/Skzxaqy8KpQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyOHx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+      "download_location": "https://api.unsplash.com/photos/Skzxaqy8KpQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyOHx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA",
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "Xxs9WvkUPLo",
@@ -1194,7 +1512,12 @@
         "ar": "جلسة بشرة بفرشاة ناعمة",
         "en": "A facial treatment with a soft brush"
       },
-      "download_location": "https://api.unsplash.com/photos/Xxs9WvkUPLo/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxmYWNpYWwlMjBza2luJTIwdHJlYXRtZW50JTIwY2xpbmljfGVufDF8fHx8MTc5NjMwMjkwMXww"
+      "download_location": "https://api.unsplash.com/photos/Xxs9WvkUPLo/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxmYWNpYWwlMjBza2luJTIwdHJlYXRtZW50JTIwY2xpbmljfGVufDF8fHx8MTc5NjMwMjkwMXww",
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "1ZszZ6sUS7M",
@@ -1214,7 +1537,13 @@
         "ar": "دكتورة أسنان ومريض مبتسم بالأبيض والأسود",
         "en": "A dentist and a smiling patient, in black and white"
       },
-      "download_location": "https://api.unsplash.com/photos/1ZszZ6sUS7M/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxOXx8Y2hpbGQlMjBhdCUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk3fDA"
+      "download_location": "https://api.unsplash.com/photos/1ZszZ6sUS7M/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxOXx8Y2hpbGQlMjBhdCUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk3fDA",
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult",
+      "retired": "dated archive look (CRITIQUE4 P1-15)"
     },
     {
       "id": "0I5csvv8RFA",
@@ -1234,7 +1563,12 @@
         "ar": "حقنة تجميل دقيقة بإيدين بجوانتي",
         "en": "A precise aesthetic injection with gloved hands"
       },
-      "download_location": "https://api.unsplash.com/photos/0I5csvv8RFA/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyNnx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+      "download_location": "https://api.unsplash.com/photos/0I5csvv8RFA/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyNnx8ZmFjaWFsJTIwc2tpbiUyMHRyZWF0bWVudCUyMGNsaW5pY3xlbnwxfHx8fDE3OTYzMDI5MDF8MA",
+      "verticals": [
+        "derma"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "VfVEFi9oBig",
@@ -1254,7 +1588,12 @@
         "ar": "مكتب استقبال أبيض عليه فانوس وورد",
         "en": "A white reception desk with a lantern and flowers"
       },
-      "download_location": "https://api.unsplash.com/photos/VfVEFi9oBig/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxjbGluaWMlMjByZWNlcHRpb24lMjBzbWlsZXxlbnwxfHx8fDE3OTYzMDI5MDN8MA"
+      "download_location": "https://api.unsplash.com/photos/VfVEFi9oBig/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw1fHxjbGluaWMlMjByZWNlcHRpb24lMjBzbWlsZXxlbnwxfHx8fDE3OTYzMDI5MDN8MA",
+      "verticals": [
+        "any"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "f7EQyJe2Tr8",
@@ -1274,7 +1613,12 @@
         "ar": "إيدين أخصائي علاج طبيعي على رجلين مريض",
         "en": "A physiotherapist's hands on a patient's legs"
       },
-      "download_location": "https://api.unsplash.com/photos/f7EQyJe2Tr8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw2fHxwaHlzaW90aGVyYXBpc3QlMjBwYXRpZW50JTIwa25lZXxlbnwxfHx8fDE3OTYzMDI5MDJ8MA"
+      "download_location": "https://api.unsplash.com/photos/f7EQyJe2Tr8/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw2fHxwaHlzaW90aGVyYXBpc3QlMjBwYXRpZW50JTIwa25lZXxlbnwxfHx8fDE3OTYzMDI5MDJ8MA",
+      "verticals": [
+        "physio"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "EiL21cqvo58",
@@ -1294,7 +1638,12 @@
         "ar": "دكتور بيكشف على ولد صغير ومعاه مامته",
         "en": "A doctor seeing a young boy with his mother"
       },
-      "download_location": "https://api.unsplash.com/photos/EiL21cqvo58/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxN3x8cGVkaWF0cmljaWFuJTIwY2hpbGQlMjBleGFtaW5hdGlvbnxlbnwxfHx8fDE3OTYzMDI5MDF8MA"
+      "download_location": "https://api.unsplash.com/photos/EiL21cqvo58/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxN3x8cGVkaWF0cmljaWFuJTIwY2hpbGQlMjBleGFtaW5hdGlvbnxlbnwxfHx8fDE3OTYzMDI5MDF8MA",
+      "verticals": [
+        "pediatrics"
+      ],
+      "face": true,
+      "audience": "child"
     },
     {
       "id": "fyD9fsd5gs4",
@@ -1314,7 +1663,12 @@
         "ar": "كرسي أسنان أحمر في أوضة ضلمة",
         "en": "A red dental chair in a dark room"
       },
-      "download_location": "https://api.unsplash.com/photos/fyD9fsd5gs4/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyN3x8bW9ub2Nocm9tZSUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk4fDA"
+      "download_location": "https://api.unsplash.com/photos/fyD9fsd5gs4/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyN3x8bW9ub2Nocm9tZSUyMGRlbnRpc3R8ZW58MXx8fHwxNzk2MzAyOTk4fDA",
+      "verticals": [
+        "dental"
+      ],
+      "face": false,
+      "audience": "any"
     },
     {
       "id": "z8BIWPwV3zo",
@@ -1334,7 +1688,12 @@
         "en": "A dentist checking a woman's teeth"
       },
       "download_location": "https://api.unsplash.com/photos/z8BIWPwV3zo/download",
-      "vertical": "dental"
+      "vertical": "dental",
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "BiknMFl7iOw",
@@ -1354,7 +1713,12 @@
         "en": "A dentist in blue gloves examining a patient's teeth"
       },
       "download_location": "https://api.unsplash.com/photos/BiknMFl7iOw/download",
-      "vertical": "dental"
+      "vertical": "dental",
+      "verticals": [
+        "dental"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "tl447mekwuQ",
@@ -1374,7 +1738,12 @@
         "en": "A doctor talking with a patient in the clinic"
       },
       "download_location": "https://api.unsplash.com/photos/tl447mekwuQ/download",
-      "vertical": "general"
+      "vertical": "general",
+      "verticals": [
+        "general"
+      ],
+      "face": true,
+      "audience": "adult"
     },
     {
       "id": "pbUWW-CBoqY",
@@ -1394,7 +1763,12 @@
         "en": "A specialist examining a patient's leg"
       },
       "download_location": "https://api.unsplash.com/photos/pbUWW-CBoqY/download",
-      "vertical": "physio"
+      "vertical": "physio",
+      "verticals": [
+        "physio"
+      ],
+      "face": true,
+      "audience": "adult"
     }
   ]
 }

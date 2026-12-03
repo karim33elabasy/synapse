@@ -44,7 +44,7 @@ export const note = (ar: string, en: string): Item => el("text", { text: T(ar, e
 export function stockProps(id: string): Record<string, unknown> {
   const st = PHOTOS[id];
   if (!st) throw new Error("starter photo " + id);
-  return { stock: st, alt: PHOTO_ALT[id] ?? T("صورة العيادة", "The clinic") };
+  return { stock: st, alt: PHOTO_ALT[id] ?? T("صورة توضيحية", "An illustrative photo") };
 }
 /** A photo slot (already built) that swaps its starter photo by the clinic's vertical. */
 export function vphoto(x: Item, m: Partial<Record<V, string>>): Item {

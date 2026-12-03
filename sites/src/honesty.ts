@@ -17,6 +17,7 @@
 
 import type { Node, PageDraftV2 } from "./catalog.ts";
 import type { I18n, SiteData } from "./types.ts";
+import { fitStockProps } from "./photofit.ts";
 
 export const VERTICALS = ["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"] as const;
 export type Vertical = (typeof VERTICALS)[number];
@@ -192,6 +193,9 @@ const WORDS: [Vertical, RegExp][] = [
   ["physio", /علاج طبيعي|تأهيل|physio|rehab/i],
   ["pediatrics", /أطفال|اطفال|طفل|حديثي الولادة|pa?ediatric|kids|child|neonat/i],
   ["derma", /جلد|بشر[ةه]|ليزر|تجميل|بوتوكس|فيلر|derma|skin|laser|aesthetic|cosmetic|botox|filler/i],
+  // Fix round 4 (CRITIQUE4 P1-10): internal / family medicine votes too, so a clinic of children's, physio and
+  // internal-medicine doctors reads as the polyclinic it is (neutral family copy), not as a children's clinic.
+  ["general", /باطن|طب (ال)?أسر[ةه]|سكر|ضغط|internal medicine|internist|family medicine|general practi|diabetes/i],
 ];
 const voteOf = (s: string): Vertical | null => {
   for (const [v, re] of WORDS) if (re.test(s)) return v;
@@ -373,6 +377,13 @@ export interface Honesty {
   facts: Set<string>;
   /** Set while inside a section (without an h1) that shows a starter photo: its ownership captions do not publish. */
   stockSec?: boolean;
+  /** Fix round 4 (P1-6): the theme (starter photos are fitted per theme) and whether the section is a hero (an h1). */
+  theme?: string;
+  hero?: boolean;
+  /** The page's own vertical for its photos (a landing's `sells_vertical`), else the clinic's. */
+  pv?: string;
+  /** Starter photos already placed on the page (a fitted swap never repeats one). */
+  used?: Set<string>;
 }
 
 /**
@@ -485,7 +496,11 @@ const CONTAINER = new Set(["section", "row", "column"]);
 function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
   const raw = (n.props ?? {}) as Obj;
   if (!verticalOk(raw.vertical, h.vertical)) return null;
-  const props: Obj & Marks = { ...propsFor(raw, h.vertical, h.facts) };
+  let props: Obj & Marks = { ...propsFor(raw, h.vertical, h.facts) };
+  // Fix round 4 (CRITIQUE4 P1-6): a starter photo that does not fit the clinic (vertical, audience, a face in a hero,
+  // retired) is swapped for a fitting people-free one, else the slot's plate (photofit.ts).
+  if (isObj(props.stock)) props = fitStockProps(props, { vertical: h.pv ?? h.vertical, hero: !!h.hero, theme: h.theme, avoid: h.used }) as Obj & Marks;
+  if (isObj(props.stock) && typeof (props.stock as Obj).id === "string") h.used?.add((props.stock as Obj).id as string);
   delete props.vertical;
   const hide = h.examples === "hide";
   const missing = requiresOf(props.requires).filter((k) => !factMet(h.facts, k));
@@ -559,7 +574,8 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
   if (n.children) {
     if (n.type === "section") {
       const inner = { v: false };
-      const hs = !hasH1(n) && hasStarter(n, h.vertical) ? { ...h, stockSec: true } : h;
+      const h1 = hasH1(n);
+      const hs = { ...h, hero: h1, ...(!h1 && hasStarter(n, h.vertical) ? { stockSec: true } : {}) };
       const kids = n.children.map((c) => prep(c, hs, inner)).filter((c): c is Node => !!c);
       if (inner.v) props.__lost = true;
       if (!kids.length) {
@@ -583,8 +599,9 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
 }
 
 /** A page draft for this render (header and footer included). */
-export function prepDraft(d: PageDraftV2, h: Honesty): PageDraftV2 {
+export function prepDraft(d: PageDraftV2, h0: Honesty): PageDraftV2 {
   const lost = { v: false };
+  const h: Honesty = { ...h0, used: new Set(h0.used ?? []) };
   const one = (n: unknown) => (isObj(n) ? prep(n as unknown as Node, h, lost) ?? undefined : undefined);
   return {
     ...d,

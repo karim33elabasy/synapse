@@ -130,6 +130,7 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
     examples: opts.examples ?? (opts.editor || opts.preview ? "badge" : "hide"),
     vertical: clinicVertical(data, st.vertical ?? homeSet?.vertical),
     facts: siteFacts(data, upgraded.map((p) => p.draft as PageDraftV2)),
+    theme: typeof (site.theme as { pack?: unknown } | undefined)?.pack === "string" ? (site.theme as { pack: string }).pack : undefined,
   } as const;
   // Fix round 2: a landing that sells one of the clinic's services (`page.sells`) gets that service's facts (`sold`,
   // `sold_price`) and shows its real price («يبدأ من 350 ج.م», `{price}` / `{service}` tokens).
@@ -139,7 +140,8 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   const pages = adaptPages(live.map((p) => {
     const pf = pageFacts(data, p.draft.page, honesty.facts, p.draft.sections, honesty.vertical);
     const sellKin = pf.sold ? kinServices(data, p.draft.page, honesty.vertical).map((x) => x.id) : null;
-    return { ...p, sold: pf.sold, bundle: pf.bundle, sellKin, draft: prepDraft(p.draft, pf.facts === honesty.facts ? honesty : { ...honesty, facts: pf.facts }) };
+    const pv = typeof (p.draft.page as { sells_vertical?: unknown } | undefined)?.sells_vertical === "string" ? (p.draft.page as { sells_vertical: string }).sells_vertical : undefined;
+    return { ...p, sold: pf.sold, bundle: pf.bundle, sellKin, draft: prepDraft(p.draft, { ...honesty, facts: pf.facts, ...(pv ? { pv } : {}) }) };
   }), data, honesty.examples === "hide");
   const def = site.default_lang;
   const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!).filter(Boolean);
