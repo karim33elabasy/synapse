@@ -1,7 +1,13 @@
-// A small builder for v2 trees used by the section library and the templates (data only; ids assigned at the end).
+// The authoring DSL of the design-language library (spec 026; guide: src/library/README.md). Designs are data: v2
+// trees built from the primitives below, with ids assigned at the end (`withIds`). The helpers encode the ten design
+// rules: start-aligned split / stacked headers, an eyebrow instead of a pill badge, one accent word per heading
+// (`{accent:…}`), photo slots with a theme frame that fall back to an art plate, proof rows from real clinic data,
+// lines before boxes. There is deliberately no gradient helper and no icon-card helper.
 
 import type { I18n } from "../types.ts";
 import type { Node, Style, StyleProps } from "../catalog.ts";
+import type { Stock } from "../stock.ts";
+import { PHOTO_ALT, PHOTOS } from "./photos.ts";
 
 export const T = (ar: string, en: string): I18n => ({ ar, en });
 export type Item = Omit<Node, "id">;
@@ -12,7 +18,10 @@ export const col = (children: Item[], style?: Style): Item => ({ type: "column",
 export const row = (layout: string, cols: Item[], style?: Style): Item => ({ type: "row", props: { layout }, children: cols as Node[], ...(style ? { style } : {}) });
 export const sec = (props: Record<string, unknown>, style: Style | undefined, rows: Item[]): Item =>
   ({ type: "section", props: { width: "boxed", ...props }, ...(style ? { style } : {}), children: rows as Node[] });
-export const d = (p: StyleProps, t?: StyleProps, ph?: StyleProps): Style => ({ desktop: p, ...(t ? { tablet: t } : {}), ...(ph ? { phone: ph } : {}) });
+/** A style: desktop, then optional tablet / phone overrides; `extra` adds `anim`, `cls`… */
+export const d = (p: StyleProps, t?: StyleProps, ph?: StyleProps, extra: Omit<Style, "desktop" | "tablet" | "phone"> = {}): Style =>
+  ({ desktop: p, ...(t ? { tablet: t } : {}), ...(ph ? { phone: ph } : {}), ...extra });
+export const cls = (c: Style["cls"], s: Style = {}): Style => ({ ...s, cls: c });
 
 /** Assigns ids `<prefix><n>` (base 36) depth first; ≤ 12 characters for prefixes up to 8. */
 export function withIds(n: Item, prefix: string, counter = { i: 0 }): Node {
@@ -24,28 +33,57 @@ export function withIds(n: Item, prefix: string, counter = { i: 0 }): Node {
   return out;
 }
 
-// Common pieces ------------------------------------------------------------------------------------------------
-export const eyebrow = (ar: string, en: string, tone = "soft") => el("badge", { text: T(ar, en), tone });
-export const h = (level: string, ar: string, en: string, style?: Style) => el("heading", { text: T(ar, en), level }, style);
+// ------------------------------------------------------------------------------------------------ type
+/** The label over a heading; the theme draws it (a rule, «01 — الخدمات», caps or a sticker). */
+export const eyebrow = (ar: string, en: string, num?: number) => el("eyebrow", { text: T(ar, en), ...(num ? { number: num } : {}) });
+/** A heading. In the text, `{accent:word}` is the one accent word, `**…**` the second weight, a new line a break. */
+export const h = (level: "h1" | "h2" | "h3", ar: string, en: string, style?: Style) => el("heading", { text: T(ar, en), level }, style);
 export const p = (ar: string, en: string, style?: Style) => el("text", { text: T(ar, en) }, style);
-export const lead = (ar: string, en: string) => p(ar, en, d({ fs: "lg", color: "muted" }));
-export const bookBtns = (ar = "احجز موعدك", en = "Book a visit", second = "@whatsapp", variant2 = "outline") =>
-  el("buttons", { items: [{ label: T(ar, en), link: "@book", variant: "primary", size: "lg" }, { link: second, variant: variant2, size: "lg" }], fallback: true });
-/** A section heading block: small eyebrow, title, intro, centred. */
-export const head = (e: [string, string] | null, t: [string, string], intro?: [string, string]) =>
-  col([...(e ? [eyebrow(e[0], e[1])] : []), h("h2", t[0], t[1]), ...(intro ? [lead(intro[0], intro[1])] : [])], d({ align: "center", maxw: 720, gap: 4 }));
+export const lead = (ar: string, en: string, style?: Style) => p(ar, en, style ?? d({ fs: "lg", maxw: 620 }));
+export const check = (items: [string, string][], two = false) =>
+  el("list", { icon: "check-circle", items: items.map(([a, e]) => ({ text: T(a, e) })) }, two ? cls(["cols-2"]) : undefined);
 
-// Library refresh pieces ---------------------------------------------------------------------------------------
-import { SAMPLES, samplePath } from "../samples.ts";
-
-export const GRAD = (from: string, to: string, angle = 135) => ({ grad: { from, to, angle } });
-/** A platform sample picture (src/samples.ts) the owner replaces; its own size and a neutral description. */
-export const pic = (name: keyof typeof SAMPLES, ratio = "4:3", style?: Style) =>
-  el("image", { src: samplePath(name), alt: SAMPLES[name].alt, w: SAMPLES[name].w, h: SAMPLES[name].h, ratio, fit: "cover" }, style ?? d({ r: "xl" }));
-/** A background picture (sample) with an overlay colour and opacity. */
-export const bgPic = (name: keyof typeof SAMPLES, overlay = "black", ov = 50, fy = 50) => ({ img: samplePath(name), overlay, ov, fy });
-/** A card with an icon: title and text as [Arabic, English]. */
-export const card = (icon: string, title: [string, string], text: [string, string], style?: Style, image?: keyof typeof SAMPLES) =>
-  el("card", { ...(image ? { image: samplePath(image), alt: SAMPLES[image].alt } : { icon }), title: T(title[0], title[1]), text: T(text[0], text[1]) }, style);
-export const check = (...items: [string, string][]) => el("list", { icon: "check", items: items.map(([a, e]) => ({ text: T(a, e) })) });
+// ------------------------------------------------------------------------------------------------ actions
 export const btn = (ar: string, en: string, link: string, variant = "primary", size = "lg") => ({ label: T(ar, en), link, variant, size });
+/** The CTA pair: one filled button and WhatsApp (falls back to call / book when the clinic has no WhatsApp). */
+export const ctas = (ar = "احجز موعدك", en = "Book a visit", second: [string, string] = ["كلّمنا واتساب", "WhatsApp us"]) =>
+  el("buttons", { items: [btn(ar, en, "@book"), { ...btn(second[0], second[1], "@whatsapp", "outline") }], fallback: true });
+
+// ------------------------------------------------------------------------------------------------ pictures
+/**
+ * A photo slot: a starter photo (key of starter-photos.json, `null` for none) or the clinic's own later; empty → the
+ * theme's art plate. `ar` aspect, `mask` frame, `treat` grade. Alt text is required for a photo.
+ */
+export function photo(key: string | null, o: { ar?: StyleProps["ar"]; mask?: StyleProps["mask"]; treat?: StyleProps["treat"]; alt?: [string, string]; plate?: string; letter?: string; phoneAr?: StyleProps["ar"]; cls?: Style["cls"] } = {}): Item {
+  const st: Stock | undefined = key ? PHOTOS[key] : undefined;
+  if (key && !st) throw new Error("starter photo " + key);
+  const alt = o.alt ? T(o.alt[0], o.alt[1]) : PHOTO_ALT[key ?? ""] ?? T("صورة العيادة", "The clinic");
+  const props: Record<string, unknown> = { ...(st ? { stock: st, alt } : { decorative: true }), fit: "cover" };
+  if (o.plate) props.plate = o.plate;
+  if (o.letter) props.letter = T(o.letter, o.letter);
+  const desk: StyleProps = { ...(o.ar ? { ar: o.ar } : {}), ...(o.mask ? { mask: o.mask } : {}), ...(o.treat ? { treat: o.treat } : {}) };
+  return el("image", props, { desktop: desk, ...(o.phoneAr ? { phone: { ar: o.phoneAr } } : {}), ...(o.cls ? { cls: o.cls } : {}) });
+}
+
+// ------------------------------------------------------------------------------------------------ clinic data
+/** A proof row from real clinic data (doctors, services, branches); never invented numbers. */
+export const proof = (kinds: string[] = ["doctors", "services", "branches"]) => el("stats", { variant: "proof", items: kinds.map((kind) => ({ kind })) });
+export const statBand = (kinds: string[] = ["doctors", "services", "specialties", "branches"]) => el("stats", { variant: "band", items: kinds.map((kind) => ({ kind })) });
+
+// ------------------------------------------------------------------------------------------------ section heads
+/** Split header (rule 3): eyebrow + title at the start, intro (and an optional button) at the end. */
+export function splitHead(eb: [string, string, number?], title: [string, string], intro?: [string, string], button?: Record<string, unknown>): Item {
+  return row("7-5", [
+    col([eyebrow(eb[0], eb[1], eb[2]), h("h2", title[0], title[1])], d({ gap: 4 })),
+    col([...(intro ? [p(intro[0], intro[1])] : []), ...(button ? [el("button", button)] : [])], d({ valign: "end", gap: 4 })),
+  ], d({ valign: "end", gap: 9 }));
+}
+/** Stacked start header: eyebrow → title → lead. */
+export const stackHead = (eb: [string, string, number?], title: [string, string], intro?: [string, string]) =>
+  row("1", [col([eyebrow(eb[0], eb[1], eb[2]), h("h2", title[0], title[1]), ...(intro ? [lead(intro[0], intro[1])] : [])], d({ gap: 4, maxw: 760 }))]);
+
+// ------------------------------------------------------------------------------------------------ site chrome
+export const header = (o: Record<string, unknown> = {}) =>
+  sec({}, { sticky: o.variant !== "overlay" }, [row("1", [col([el("header", { logo: true, menu: "auto", call: true, langs: true, cta: T("احجز موعد", "Book"), cta_link: "@book", ...o })])])]);
+export const footer = (ar: string, en: string, o: Record<string, unknown> = {}) =>
+  sec({}, undefined, [row("1", [col([el("footer", { text: T(ar, en), hours: true, ...o })])])]);

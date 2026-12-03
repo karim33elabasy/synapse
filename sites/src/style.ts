@@ -10,6 +10,7 @@ import { isImagePath, MEDIA_PATH } from "./schema.ts";
 import type { MediaSizes } from "./types.ts";
 import { bgImageSet } from "./sizes.ts";
 import { isStock, stockUrl } from "./stock.ts";
+import { sampleOf } from "./samples.ts";
 
 // Colour tokens → the theme's colour roles (spec 026): text in the brand colour uses its readable variant.
 const COLOR_VAR: Record<string, string> = {
@@ -77,7 +78,7 @@ function bgDecls(bg: Background, o: Out, bp: Bp, ownColor: boolean, media?: Medi
   const ink = ownColor ? null : inkFor(bg.color);
   if (ink === "dark") o.self.push("--ink:var(--fg0)", "--hc:var(--fg0)", "--muted:var(--muted0)", "--line:var(--line0)", "color:var(--fg0)");
   else if (ink === "light") o.self.push("--ink:#fff", "--ink-2:rgb(255 255 255/.84)", "--hc:#fff", "--muted:rgb(255 255 255/.72)", "--line:rgb(255 255 255/.18)", "--line-2:rgb(255 255 255/.32)", "color:#fff");
-  const img = isImagePath(bg.img) ? bg.img : null;
+  const img = isImagePath(bg.img) && !sampleOf(bg.img) ? bg.img : null;
   const st = !img && isStock(bg.stock) ? bg.stock : null;
   if (st) {
     o.self.push(`background-image:url("${stockUrl(st, bp === "phone" ? 960 : 1600)}")`, "background-size:cover",

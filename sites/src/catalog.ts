@@ -75,7 +75,7 @@ export const RADII = ["none", "sm", "md", "lg", "xl", "full"] as const;
 export const SHADOWS = ["none", "sm", "md", "lg", "xl"] as const;
 export const ANIMATIONS = ["none", "fade", "fade-up", "fade-start", "zoom"] as const;
 /** Spec 026: aspect ratios of image slots and frames. */
-export const ASPECTS = ["1:1", "4:5", "3:4", "3:2", "4:3", "16:9", "16:10", "9:16", "5:4"] as const;
+export const ASPECTS = ["1:1", "4:5", "3:4", "3:2", "4:3", "16:9", "16:10", "9:16", "5:4", "21:9"] as const;
 /** Spec 026: art plates (generated SVG compositions shown in an empty image slot); `auto` = the theme's. */
 export const PLATES = ["auto", "arch", "rings", "grid", "mono", "grain", "stripe"] as const;
 /** Extra classes a node may carry (fixed list, defined in css2.ts). */
@@ -88,7 +88,7 @@ export const CLASSES = ["lift", "glass", "pill", "balance", "nowrap", "muted-lin
    * or top), bleeds to the page edge, a sticky intro column, film grain, a horizontal snap row, tabular numbers, a split
    * header row, a dark surface, a vertical Latin caption, pretty wrapping, the hero picture's quiet zoom on load. */
   "hairline-list", "cols-2", "numbered", "overlap-corner", "overlap-end", "overlap-top", "bleed-start", "bleed-end", "sticky-intro",
-  "grain", "snap-row", "tabular", "split-head", "dark", "vcap", "pretty", "hero-scale"] as const;
+  "grain", "snap-row", "tabular", "split-head", "dark", "vcap", "pretty", "hero-scale", "backdrop"] as const;
 /** Spec 026: classes kept only so old pages render; the editor hides them and the AI may not use them. */
 export const DEPRECATED_CLASSES = ["glass", "glow", "dots", "grid", "split", "carousel"] as const;
 /** Theme colour tokens (CSS variables of the site stylesheet). */
@@ -333,6 +333,9 @@ export const ICON_NAMES = [
   "heart", "shield", "smile", "sparkle", "award", "stethoscope", "baby", "eye", "bone", "pill", "syringe", "chat", "mail",
   "play", "quote", "users", "map", "car", "wallet", "card", "info", "leaf", "home", "bolt", "thumb",
   "facebook", "instagram", "tiktok", "youtube", "x", "linkedin", "snapchat",
+  // Spec 026 (Phosphor): more clinic glyphs.
+  "seal-check", "calendar-check", "translate", "first-aid", "drop", "walk", "check-circle", "map-pin-line", "hand-heart", "clock-countdown",
+  "currency", "phone-call", "chat-dots", "magic-wand", "arrow-left", "arrow-up-left",
 ] as const;
 
 const buttonProps = {
@@ -488,7 +491,8 @@ export const NODES: Record<string, NodeDef> = {
   }),
   offer: v1("offer", L("عرض", "Offer"), "star", { script: ["ui"] }, {
     countdown: b("عدّ تنازلي حتى نهاية العرض", "Countdown to the end"),
-    variant: e(["card", "band"], "الشكل", "Design"), price: n(1, 10_000_000, "السعر الجديد", "Price"), old_price: n(1, 10_000_000, "السعر القديم", "Old price"),
+    variant: e(["card", "band"], "الشكل", "Design"), service: { k: "ref", of: "services", label: L("سعر من خدمة", "Price from a service") },
+    price: n(1, 10_000_000, "السعر الجديد", "Price"), old_price: n(1, 10_000_000, "السعر القديم", "Old price"),
     sticker: t(12, "الستيكر (مثلا ‎-40%)", "Sticker (e.g. -40%)"), installments: t(80, "سطر التقسيط", "Instalments line"),
     image: img("الصورة", "Picture"), stock: stock(), alt: t(160, "وصف الصورة", "Alt text"), plate: e(PLATES, "الرسمة لو مفيش صورة", "Art plate when empty"),
   }),

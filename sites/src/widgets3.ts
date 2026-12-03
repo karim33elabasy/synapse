@@ -19,9 +19,13 @@ import { hoursRows, mapUrl } from "./sections/hours.ts";
 import { initial } from "./sections/doctors.ts";
 import { requestForm } from "./sections/form.ts";
 import { booking as bookingV1 } from "./sections/booking.ts";
-import { isImagePath } from "./schema.ts";
+import { isImagePath as isPath } from "./schema.ts";
+import { sampleOf } from "./samples.ts";
 import { isStock } from "./stock.ts";
 import { RENDERERS } from "./sections/index.ts";
+
+/** A picture of the site; spec 025 cartoon samples count as no picture. */
+const isImagePath = (v: unknown): v is string => isPath(v) && !sampleOf(v);
 
 type W = (r: R, n: Node, eager: boolean) => string | null;
 
@@ -255,18 +259,24 @@ const anchorFor = (_r: R, n: Node) => `f-${n.id}`;
 function offer(r: R, n: Node, eager: boolean): string | null {
   const p = P(n);
   const c = r.c;
-  const t = textHtml(c, p.title);
+  // The price is the owner's, else the clinic's own price of the chosen service, else (no service chosen) of the first
+  // service with a price; never invented.
+  const shown = c.site.settings?.show_prices ?? c.data.show_prices ?? false;
+  const svc = typeof p.service === "string" ? c.data.services.find((x) => x.id === p.service)
+    : typeof p.price === "number" ? undefined : c.data.services.find((x) => typeof x.price === "number" && x.price > 0);
+  const t = textHtml(c, p.title) || (svc ? dataHtml(c, svc.name) : "");
   const body = richOut(r, p.body === undefined ? undefined : p.body);
   if (!t && !body) return null;
   const L = s(r);
-  const price = typeof p.price === "number" && p.price > 0 ? p.price : null;
+  const price = typeof p.price === "number" && p.price > 0 ? p.price : shown && svc && typeof svc.price === "number" && svc.price > 0 ? svc.price : null;
   const old = typeof p.old_price === "number" && p.old_price > (price ?? 0) ? p.old_price : null;
   const until = typeof p.until === "string" ? formatDate(p.until, c) : null;
   const inst = txt(c, p.installments);
   const sticker = txt(c, p.sticker);
   const note = textHtml(c, p.note);
   const img = isImagePath(p.image) ? imgTag(r, p.image, txt(c, p.alt), 1200, 900, eager, "", 0.45) : isStock(p.stock) ? stockImg(r, p.stock, txt(c, p.alt), eager, 0.45, [4, 3]) : "";
-  const plateKind = typeof p.plate === "string" && p.plate !== "auto" ? p.plate : r.sh.theme.key === "bold" ? "stripe" : r.sh.theme.pack.plates.default;
+  // No picture: an art plate only when the design asks for one (`plate`), else a text-only card.
+  const plateKind = typeof p.plate === "string" ? (p.plate === "auto" ? r.sh.theme.pack.plates.default : p.plate) : null;
   const media = img || (plateKind ? plateHtml(plateKind as never, seed(r, n), price ? digits(c, String(price)) : "") : "");
   const cd = p.countdown === true && typeof p.until === "string" && /^\d{4}-\d{2}-\d{2}$/.test(p.until) ? countdownHtml(r, "e-countdown", `${p.until}T23:59`, "", "") : "";
   const wa = waFor(r, txt(c, p.title));
@@ -309,7 +319,7 @@ function beforeAfter(r: R, n: Node): string | null {
   const c = r.c;
   const ok = (v: unknown) => {
     const src = safeImage(v);
-    return src && (src.startsWith("/media/") || src.startsWith("/_lib/samples/")) ? src : null;
+    return src && src.startsWith("/media/") ? src : null;
   };
   const pairs = arr(p.pairs).filter((it) => typeof it.consent === "string" && it.consent && ok(it.before) && ok(it.after));
   if (!pairs.length) return null;

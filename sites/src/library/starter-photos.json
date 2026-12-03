@@ -1,0 +1,103 @@
+{
+  "about": "Starter photos of the reference designs and home templates (spec 026): Unsplash API, hotlinked from images.unsplash.com (never copied to R2, not in any clinic quota), credited on the page (photographer / Unsplash). The doctor replaces them with the clinic's own; checks before publish list them. Reviewed by: pending owner review.",
+  "photos": [
+    {
+      "id": "XJptUS8nbhs",
+      "theme": "atelier",
+      "used_for": "hero (arched 4:5 photo)",
+      "people": false,
+      "description": "An orange dental chair with medical equipment in a bright clinical office",
+      "author": "Atikah Akhtar",
+      "author_url": "https://unsplash.com/@atikahakhtar",
+      "source_url": "https://unsplash.com/photos/dental-chair-in-clinical-office-XJptUS8nbhs",
+      "url": "https://images.unsplash.com/photo-1598256989800-fe5f95da9787",
+      "w": 5568,
+      "h": 3712,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "Fdku_oMrDvk",
+      "theme": "atelier",
+      "used_for": "services side picture (3:2)",
+      "people": false,
+      "description": "a dental room with a desk and chairs",
+      "author": "Kari Bjorn Photography",
+      "author_url": "https://unsplash.com/@karibjorn",
+      "source_url": "https://unsplash.com/photos/a-dental-room-with-a-desk-and-chairs-Fdku_oMrDvk",
+      "url": "https://images.unsplash.com/photo-1704455306251-b4634215d98f",
+      "w": 6147,
+      "h": 4098,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "VBzRklOb7JA",
+      "theme": "clinical",
+      "used_for": "photo band on the home page (16:9)",
+      "people": false,
+      "description": "Modern waiting room with white chairs and plants",
+      "author": "Amelia Lowell",
+      "author_url": "https://unsplash.com/@keyhealthcare",
+      "source_url": "https://unsplash.com/photos/modern-waiting-room-with-white-chairs-and-plants-VBzRklOb7JA",
+      "url": "https://images.unsplash.com/photo-1776886099265-6366478b341b",
+      "w": 3000,
+      "h": 2001,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "2d3cHa8RMSY",
+      "theme": "warm",
+      "used_for": "hero picture (1:1)",
+      "people": false,
+      "description": "Three red chairs in a waiting room by window",
+      "author": "Adhitya Sibikumar",
+      "author_url": "https://unsplash.com/@adhitya_2505",
+      "source_url": "https://unsplash.com/photos/three-red-chairs-in-a-waiting-room-by-window-2d3cHa8RMSY",
+      "url": "https://images.unsplash.com/photo-1771574204208-b47e2d863bc5",
+      "w": 3000,
+      "h": 4000,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "44jaETSVX2I",
+      "theme": "bold",
+      "used_for": "offer hero picture (1:1)",
+      "people": false,
+      "description": "A white dental chair in a room with a window",
+      "author": "Katarzyna Zygnerska",
+      "author_url": "https://unsplash.com/@katasha",
+      "source_url": "https://unsplash.com/photos/a-white-dental-chair-in-a-room-with-a-window-44jaETSVX2I",
+      "url": "https://images.unsplash.com/photo-1728342057953-94bfad8f0e7e",
+      "w": 3477,
+      "h": 5215,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "QWgq6Rjw0SE",
+      "theme": "noir",
+      "used_for": "cinematic hero cover (monochrome)",
+      "people": false,
+      "description": "Panoramic dental x-ray showing teeth and jawbone",
+      "author": "Harold Hisona",
+      "author_url": "https://unsplash.com/@harold_angus",
+      "source_url": "https://unsplash.com/photos/panoramic-dental-x-ray-showing-teeth-and-jawbone-QWgq6Rjw0SE",
+      "url": "https://images.unsplash.com/photo-1777445374290-eedda5be8e5b",
+      "w": 3648,
+      "h": 2736,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    },
+    {
+      "id": "MCSmR0mw1CU",
+      "theme": "noir",
+      "used_for": "treatment band picture (4:5)",
+      "people": false,
+      "description": "A dental room with a chair and lights",
+      "author": "note thanun",
+      "author_url": "https://unsplash.com/@notethanun",
+      "source_url": "https://unsplash.com/photos/a-dental-room-with-a-chair-and-lights-MCSmR0mw1CU",
+      "url": "https://images.unsplash.com/photo-1722586663955-2f96a4c1f255",
+      "w": 4080,
+      "h": 3072,
+      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
+    }
+  ]
+}

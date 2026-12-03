@@ -1,11 +1,11 @@
-// Templates (T014, spec 025): the builder v2 templates (source of the `site_templates` seed) and the three v1
-// templates they replace, kept for the v1 → v2 upgrade tests and for sites that applied them before.
+// Templates (T014, spec 025 → spec 026): the five design-language site templates (one per theme, source of the
+// `site_templates` seed) and the three v1 templates, kept for the v1 → v2 upgrade tests and for sites that applied them.
 
 import type { I18n, Page, Theme } from "../types.ts";
 import general from "./v1/general.json" with { type: "json" };
 import dental from "./v1/dental.json" with { type: "json" };
 import landingOffer from "./v1/landing_offer.json" with { type: "json" };
-import { TEMPLATES_V2 } from "./v2.ts";
+import { THEME_TEMPLATES } from "../library/index.ts";
 
 export interface Template {
   key: string;
@@ -13,7 +13,7 @@ export interface Template {
   kind: "clinic" | "landing";
   vertical: string | null;
   position: number;
-  /** Default theme copied to `sites.theme` when the template is applied. */
+  /** Default theme copied to `sites.theme` when the template is applied (spec 026: `{pack}`). */
   theme: Theme;
   pages: Page[];
   description?: I18n;
@@ -26,5 +26,5 @@ export const TEMPLATES_V1: Record<string, Template> = {
   landing_offer: landingOffer as unknown as Template,
 };
 
-/** The templates offered today: builder v2 trees. */
-export const TEMPLATES: Record<string, Template> = TEMPLATES_V2;
+/** The templates offered today: one per theme (atelier, clinical, warm, bold, noir). */
+export const TEMPLATES: Record<string, Template> = Object.fromEntries(THEME_TEMPLATES.map((t) => [t.key, t as Template]));

@@ -56,11 +56,17 @@ export { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, CODE_SANDBOX, codeBytes, codeCsp, co
 export { CREDIT_URL, pageCsp, pageCssFile } from "./render2.ts";
 export { nodeCss } from "./style.ts";
 export { contrast, paletteReport, readableOn, tonalScale } from "./theme.ts";
-export { FAMILIES, LIBRARY_ALL, LIBRARY_C, LIBRARY_V2, LIB_TAGS } from "./library/index.ts";
+export { CATEGORIES, DESIGNS, LEGACY_LIBRARY_THEME, LEGACY_TEMPLATE_THEME, LIBRARY_ALL, PAGE_TEMPLATES, THEME_TEMPLATES } from "./library/index.ts";
+export type { Design, LibraryEntry, PageTemplate, ThemeTemplate } from "./library/index.ts";
 export { SAMPLE_PATH, SAMPLES, sampleOf, samplePath, samplesIn } from "./samples.ts";
-export { PAGE_TEMPLATES } from "./library/pages.ts";
-export type { PageTemplate } from "./library/pages.ts";
-export type { LibraryEntry } from "./library/index.ts";
+// Spec 026: the design language.
+export { DEFAULT_THEME, FAMILY_TO_THEME, fontBytes, fontPlan, rolesOf, STYLE_TO_THEME, THEME_KEYS, themeKeyOf, THEMES } from "./themes/index.ts";
+export type { ThemeDef, ThemeKey } from "./themes/index.ts";
+export { FAMILIES as FONT_FAMILIES } from "./themes/fonts.ts";
+export { isStock, STOCK_HOST, stockError, stocksIn, stockSrcset, stockUrl } from "./stock.ts";
+export type { Stock } from "./stock.ts";
+export { PLATE_KINDS, plateHtml } from "./plates.ts";
+export { NUMERALS } from "./theme.ts";
 export { UI_JS } from "./client/ui_js.ts";
 export type { Template } from "./templates/index.ts";
 export { FORM_JS } from "./client/form_js.ts";

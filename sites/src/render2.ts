@@ -359,13 +359,14 @@ const RATIO = (v: unknown): [number, number] | undefined => {
 /** The aspect a node's style sets (desktop first), for cropping stock photos to the frame. */
 const styleRatio = (n: Node) => RATIO(n.style?.desktop?.ar) ?? RATIO(n.style?.phone?.ar);
 /** Heading text with the design language's two marks: `{accent:word}` (the one accent word) and `**bold**` (the second
- * weight of a two-weight display line); a new line is a line break. Everything else is escaped text. */
+ * weight of a two-weight display line); ` | ` is a line break (headings are one-line fields). Everything else is escaped. */
 function headingHtml(c: Ctx, map: unknown): string {
   const h = textHtml(c, map);
   if (!h) return "";
-  return h.replace(/\{(?:primary|accent):([^{}]{1,80})\}/g, '<em class="acc">$1</em>').replace(/\*\*([^*]{1,120})\*\*/g, "<b>$1</b>").replace(/\n/g, "<br>");
+  return h.replace(/\{(?:primary|accent):([^{}]{1,80})\}/g, '<em class="acc">$1</em>').replace(/\*\*([^*]{1,120})\*\*/g, "<b>$1</b>").replace(/\s*\|\s*/g, "<br>");
 }
-const media = (v: unknown): string | null => (isImagePath(v) ? v : null);
+/** A picture of the site. Spec 025 platform samples (cartoon illustrations) count as empty: the slot shows an art plate. */
+const media = (v: unknown): string | null => (isImagePath(v) && !sampleOf(v) ? v : null);
 const int = (v: unknown, d: number) => (typeof v === "number" && Number.isInteger(v) ? v : d);
 const v1Section = (n: Node, type: string): Section & { v2: true } => ({ id: n.id, type, version: 1, content: (n.props ?? {}) as Record<string, unknown>, v2: true });
 const head2 = (r: R, title: unknown, intro: unknown, fallback = "") => {
@@ -609,6 +610,7 @@ export function countdownHtml(r: R, cls: string, until: string, label: string, e
 export function mapFacade(r: R, q: string, zoom: number): string {
   const search = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
   return `<div class="emb map" data-emb="gm" data-id="${escAttr(cut(q, 200))}" data-z="${Math.min(20, Math.max(3, zoom))}" data-title="${escAttr(r.c.ui.map)}">` +
+    plateHtml("grid", `${r.c.site.subdomain}/map/${q.length}`) +
     `<a class="emb-f" href="${escAttr(search)}" rel="noopener" target="_blank"><span class="emb-play">${icon("pin")}</span><span class="emb-t">${escHtml(r.c.ui.map)}</span></a></div>`;
 }
 
