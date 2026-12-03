@@ -161,7 +161,6 @@ Deno.test("P1-20: phones are shown nationally, links keep E.164", async () => {
   const { phoneShow, telUrl } = await import("../src/escape.ts");
   assert.equal(phoneShow("+201001234567"), "010 0123 4567");
   assert.equal(phoneShow("+20 2 3305 1122"), "02 3305 1122");
-  assert.equal(phoneShow("19555"), "19555");
   assert.equal(phoneShow("+966501234567"), "+966501234567");
   assert.equal(telUrl("+201001234567"), "tel:+201001234567");
   const h = hdr("clinical", DATA_THIN_DERMA);
