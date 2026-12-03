@@ -92,6 +92,8 @@ async function drag(from, to, shotName) {
   await page.waitForTimeout(250);
 }
 const tile = async (type) => {
+  // The palette scrolls (more basic tiles since spec 026): bring the tile into view before measuring it.
+  await page.locator(`.ed-tile[data-type="${type}"]`).scrollIntoViewIfNeeded();
   const b = await page.locator(`.ed-tile[data-type="${type}"]`).boundingBox();
   return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
 };

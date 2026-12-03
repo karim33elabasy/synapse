@@ -186,7 +186,7 @@ if (step("pages")) {
   await page.locator(".ed-tabbar button", { hasText: "الصفحات" }).click();
   await page.waitForSelector(".ed-ptpl-item");
   const n0 = (await st()).pages.length;
-  await page.locator(".ed-ptpl-item", { hasText: "صفحة هبوط — أتيليه" }).locator(".ed-btn").click();
+  await page.locator(".ed-ptpl-item", { hasText: "هبوط — عرض تبييض (أتيليه)" }).locator(".ed-btn").click();
   await page.waitForFunction((n) => window.__synapseEditor.state().bundle.pages.length === n + 1, n0, { timeout: 10000 });
   await page.waitForTimeout(800);
   await snap("page-template-packages");
