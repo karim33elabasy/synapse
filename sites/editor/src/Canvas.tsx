@@ -8,7 +8,7 @@ import type { Node } from "../../src/index.ts";
 import {
   addNode, copySelected, duplicateSelected, nudgeSelected, paste, removeSelected, setNodeStyle, setRowLayout, toggleHidden,
 } from "./actions.ts";
-import { dragView, onDrag } from "./dnd.ts";
+import { dragView, onDrag, wheelPx } from "./dnd.ts";
 import { askText } from "./ask.tsx";
 import { engine } from "./engine.ts";
 import { fill } from "./i18n.ts";
@@ -69,6 +69,25 @@ export function Canvas() {
     if (s.selected[0]) requestAnimationFrame(() => engine.reveal(s.selected[0]));
   }, [s.selected[0]]);
   useEffect(() => onDrag(tick), []);
+  // A wheel over the grey stage beside the frame, over the floating toolbars or the add pill scrolls the canvas page
+  // (the stage itself never scrolls: the frame fills it). A box of its own that can still scroll keeps the wheel.
+  useEffect(() => {
+    const el = stage.current!;
+    const onWheel = (e: WheelEvent) => {
+      if (e.ctrlKey || e.defaultPrevented) return;
+      const { dx, dy } = wheelPx(e);
+      for (let n = e.target as HTMLElement | null; n && n !== el; n = n.parentElement) {
+        const cs = getComputedStyle(n);
+        const canY = /auto|scroll/.test(cs.overflowY) && n.scrollHeight > n.clientHeight + 1 &&
+          (dy < 0 ? n.scrollTop > 0 : n.scrollTop + n.clientHeight < n.scrollHeight - 1);
+        if (canY) return;
+      }
+      e.preventDefault();
+      engine.scrollBy(dx, dy);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
   useEffect(() => {
     const close = () => setMenu(null);
     window.addEventListener("pointerdown", close);
@@ -200,7 +219,7 @@ function Toolbar({ node, rect, stage }: { node: Node; rect: DOMRect; stage: DOMR
       </button>
       {!fixed ? (
         <button type="button" className="ed-tb-drag" title={t.drag} aria-label={t.drag}
-          onPointerDown={(e) => import("./dnd.ts").then(({ beginDrag }) => beginDrag(e, { kind: "node", id: node.id, label: typeLabel(node.type, ui), icon: node.type }))}>
+          onPointerDown={(e) => import("./dnd.ts").then(({ beginDrag }) => beginDrag(e, { kind: "node", id: node.id, label: typeLabel(node.type, ui), icon: node.type }, undefined, { hold: false }))}>
           <Icon n="drag" /></button>
       ) : null}
       {INLINE_TYPES.has(node.type) ? <button type="button" title={t.editText} aria-label={t.editText} onClick={() => engine.startEdit(node.id)}><Icon n="text" /></button> : null}

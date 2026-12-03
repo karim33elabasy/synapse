@@ -86,7 +86,7 @@ svg.rot{transform:rotate(90deg)}
 .ed-group h3{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ed-dmuted);margin:14px 2px 8px;font-weight:700}
 .ed-tiles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .ed-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:1.5;border:1px solid transparent;background:var(--ed-dark2);
-  color:var(--ed-dfg);border-radius:7px;cursor:grab;touch-action:none;font-size:12px;font-weight:600;padding:6px;text-align:center;line-height:1.25;user-select:none}
+  color:var(--ed-dfg);border-radius:7px;cursor:grab;touch-action:pan-y;-webkit-touch-callout:none;font-size:12px;font-weight:600;padding:6px;text-align:center;line-height:1.25;user-select:none}
 .ed-tile svg{color:#cbd5e1}
 .ed-tile:hover{background:var(--ed-dark3);border-color:#4b5563}
 .ed-tile:hover svg{color:#93c5fd}
@@ -109,7 +109,7 @@ svg.rot{transform:rotate(90deg)}
 .ed-chips button.on{background:var(--ed-blue);border-color:var(--ed-blue);color:#fff}
 .ed-left-scroll.cards{display:flex;flex-direction:column;gap:10px}
 .ed-left-scroll.cards>*{flex:none}
-.ed-card{flex:none;background:var(--ed-dark2);border-radius:9px;overflow:hidden;border:1px solid #2f353e;cursor:grab;touch-action:none}
+.ed-card{flex:none;background:var(--ed-dark2);border-radius:9px;overflow:hidden;border:1px solid #2f353e;cursor:grab;touch-action:pan-y;-webkit-touch-callout:none}
 .ed-card:hover{border-color:#60a5fa}
 .ed-card-foot{display:flex;align-items:center;gap:6px;padding:7px 8px;font-size:12.5px;font-weight:600}
 .ed-card-foot>span,.ed-card-foot>strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -120,7 +120,7 @@ svg.rot{transform:rotate(90deg)}
 .ed-thumb iframe{position:absolute;inset-block-start:0;left:0;border:0;transform-origin:0 0;pointer-events:none}
 /* layers */
 .ed-layers{flex:1;overflow:auto;padding:4px 0;position:relative}
-.ed-layer{position:absolute;inset-inline:6px;height:28px;display:flex;align-items:center;gap:5px;border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--ed-dfg);user-select:none;touch-action:none}
+.ed-layer{position:absolute;inset-inline:6px;height:28px;display:flex;align-items:center;gap:5px;border-radius:6px;cursor:pointer;font-size:12.5px;color:var(--ed-dfg);user-select:none;touch-action:pan-y;-webkit-touch-callout:none}
 .ed-layer:hover{background:var(--ed-dark2)}
 .ed-layer.on{background:#1e3a8a;color:#fff}
 .ed-layer.hid{opacity:.5}

@@ -546,12 +546,25 @@ function Layers() {
     show(h) {
       if (!h) setDrop(null);
     },
-    edge(_x, y) {
+    edge(x, y) {
       const el = list.current;
-      if (!el) return;
+      if (!el) return false;
       const r = el.getBoundingClientRect();
-      if (y < r.top + 30 && y > r.top - 10) el.scrollTop -= 12;
-      else if (y > r.bottom - 30 && y < r.bottom + 10) el.scrollTop += 12;
+      if (x < r.left || x > r.right) return false;
+      const zone = 40;
+      const k = y < r.top + zone && y > r.top - 20 ? -(r.top + zone - y) / zone : y > r.bottom - zone && y < r.bottom + 20 ? (y - (r.bottom - zone)) / zone : 0;
+      if (!k) return false;
+      const before = el.scrollTop;
+      el.scrollTop += Math.sign(k) * Math.round(3 + 15 * Math.min(1, Math.abs(k)) ** 2);
+      return el.scrollTop !== before;
+    },
+    wheel(x, y, _dx, dy) {
+      const el = list.current;
+      if (!el) return false;
+      const r = el.getBoundingClientRect();
+      if (x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+      el.scrollTop += dy;
+      return true;
     },
   }), [visible]);
   const first = Math.max(0, Math.floor(scroll / ROW_H) - 5);
@@ -574,8 +587,11 @@ function Layers() {
                 style={{ top: i * ROW_H, paddingInlineStart: 8 + depth * 14 }}
                 onPointerDown={(e) => {
                   if (e.button !== 0 || (e.target as HTMLElement).closest("button,input")) return;
-                  select(node.id, e.shiftKey);
-                  if (!fixed) beginDrag(e, { kind: "node", id: node.id, label: nodeName(node, s.ui, s.lang, s.bundle!.site.default_lang), icon: node.type });
+                  // A finger selects on the tap (a swipe scrolls the layers); a drag needs a held press (dnd.ts).
+                  const touch = e.pointerType === "touch";
+                  if (!touch) select(node.id, e.shiftKey);
+                  if (!fixed) beginDrag(e, { kind: "node", id: node.id, label: nodeName(node, s.ui, s.lang, s.bundle!.site.default_lang), icon: node.type }, touch ? () => select(node.id) : undefined);
+                  else if (touch) select(node.id);
                 }}
                 onDoubleClick={() => setRenaming(node.id)}>
                 <button type="button" className="ed-twist" aria-label={hasKids ? (open.has(node.id) ? "−" : "+") : ""} disabled={!hasKids}

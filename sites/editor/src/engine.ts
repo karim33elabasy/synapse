@@ -557,12 +557,35 @@ class Engine implements DropProvider {
     this.paint();
   }
 
-  edge(cx: number, cy: number): void {
+  /** DropProvider: near the frame's top or bottom edge the canvas scrolls, faster the closer the pointer (called every
+   * frame by the drag loop, so holding still keeps scrolling). */
+  edge(cx: number, cy: number): boolean {
     const f = this.frame?.getBoundingClientRect();
-    if (!f || !this.win || cx < f.left || cx > f.right) return;
-    const zone = 60;
-    if (cy < f.top + zone && cy > f.top - 20) this.win.scrollBy(0, -18);
-    else if (cy > f.bottom - zone && cy < f.bottom + 20) this.win.scrollBy(0, 18);
+    if (!f || !this.win || cx < f.left - 40 || cx > f.right + 40) return false;
+    const zone = Math.min(90, f.height / 4);
+    const k = cy < f.top + zone && cy > f.top - 80 ? -(f.top + zone - cy) / zone : cy > f.bottom - zone && cy < f.bottom + 80 ? (cy - (f.bottom - zone)) / zone : 0;
+    if (!k) return false;
+    const before = this.win.scrollY;
+    this.win.scrollBy(0, Math.sign(k) * Math.round(4 + 26 * Math.min(1, Math.abs(k)) ** 2));
+    return this.win.scrollY !== before;
+  }
+
+  /** The stage around the frame (grey area, the floating toolbars, the drag shield). */
+  stageRect(): DOMRect | null {
+    return this.frame?.closest(".ed-stage")?.getBoundingClientRect() ?? null;
+  }
+
+  /** Scrolls the canvas page by a wheel's delta (as a wheel over the frame itself would). */
+  scrollBy(dx: number, dy: number): void {
+    this.win?.scrollBy({ left: dx, top: dy, behavior: "instant" as ScrollBehavior });
+  }
+
+  /** DropProvider: the wheel during a drag over the stage scrolls the canvas. */
+  wheel(x: number, y: number, dx: number, dy: number): boolean {
+    const r = this.stageRect();
+    if (!r || !this.win || x < r.left || x > r.right || y < r.top || y > r.bottom) return false;
+    this.scrollBy(dx, dy);
+    return true;
   }
 
   private fileHit(x: number, y: number): (DropHit & { onto?: string }) | null {
