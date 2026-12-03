@@ -53,23 +53,6 @@
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     },
     {
-      "id": "p5z1v8RWEpM",
-      "theme": "noir",
-      "used_for": "noir_trust_slider (side photo); home, services and doctors pages, Hollywood landing",
-      "people": false,
-      "description": "A dental mirror reflecting a tooth model against a dark background",
-      "alt_ar": "مراية أسنان ونموذج ضرس على خلفية غامقة",
-      "alt_en": "A dental mirror and a tooth model on a dark background",
-      "author": "Ozkan Guner",
-      "author_url": "https://unsplash.com/@dentistozkanguner",
-      "source_url": "https://unsplash.com/photos/a-hand-holding-a-key-p5z1v8RWEpM",
-      "url": "https://images.unsplash.com/photo-1655149141574-dee136cc76b9",
-      "w": 3456,
-      "h": 5184,
-      "download_location": "https://api.unsplash.com/photos/p5z1v8RWEpM/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNnx8ZGVudGFsJTIwaW5zdHJ1bWVudHMlMjBibGFjayUyMGJhY2tncm91bmR8ZW58MXx8fHwxNzk2MjkxMDQyfDA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
       "id": "PclViERjVHU",
       "theme": "noir",
       "used_for": "noir_contact_night (tall photo); home, contact page, both landings",

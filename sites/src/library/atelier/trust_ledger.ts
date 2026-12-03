@@ -3,7 +3,6 @@
 // ruled list (sterilisation, written plan, agreed price, records, follow-up) and the insurers it enters, inline.
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, p, proof, row, sec, T } from "../dsl.ts";
-import { pic } from "./kit.ts";
 
 export const trustLedger: Design = {
   key: "atelier_trust_ledger",
@@ -20,8 +19,7 @@ export const trustLedger: Design = {
         h("h2", "قبل ما تيجي، | {accent:اعرف} بنشتغل إزاي.", "Before you come, | {accent:know} how we work."),
         p("ده اللي بنعمله مع كل مريض، من غير استثناء — ولو عندك سؤال عن أي نقطة اسألنا قبل الحجز.", "This is what we do with every patient, without exception — ask about any point before you book."),
         proof(["doctors", "services", "branches"]),
-        pic("ZSZClcM0qWQ", { ar: "3:2", plate: "stripe" }),
-      ], { ...d({ gap: 6 }), cls: ["sticky-intro"] }),
+      ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
       col([
         el("list", { icon: "seal-check", items: [
           { text: T("الأدوات بتتعقّم بعد كل مريض، والمستهلكات بتتفتح قدامك.", "Instruments are sterilised after every patient; disposables are opened in front of you.") },

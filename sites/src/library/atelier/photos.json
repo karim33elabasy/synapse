@@ -34,40 +34,6 @@
       "h": 6960,
       "download_location": "https://api.unsplash.com/photos/Mxy5gokl8mE/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxza2luY2FyZSUyMHNlcnVtJTIwZHJvcHBlcnxlbnwxfHx8fDE3OTYyOTEwNDN8MA",
       "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
-      "id": "BiFMiJR1o2E",
-      "theme": "atelier",
-      "used_for": "atelier_content_steps (arched side photo); home, services page, skin landing",
-      "people": false,
-      "description": "A small potted plant on a deep windowsill in soft daylight",
-      "alt_ar": "زرعة صغيرة على شباك في نور النهار",
-      "alt_en": "A small plant on a windowsill in daylight",
-      "author": "Peter Mollner",
-      "author_url": "https://unsplash.com/@pete_m",
-      "source_url": "https://unsplash.com/photos/a-small-potted-plant-on-a-windowsill-with-sunlight-BiFMiJR1o2E",
-      "url": "https://images.unsplash.com/photo-1775728601622-9068ca103cc3",
-      "w": 3935,
-      "h": 2736,
-      "download_location": "https://api.unsplash.com/photos/BiFMiJR1o2E/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwxNXx8cGxhbnQlMjB3aW5kb3clMjBzb2Z0JTIwbGlnaHR8ZW58MXx8fHwxNzk2MjkxMDQ0fDA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
-    },
-    {
-      "id": "ZSZClcM0qWQ",
-      "theme": "atelier",
-      "used_for": "atelier_trust_ledger (texture under the proof); about page, skin landing",
-      "people": false,
-      "description": "Close-up of pale travertine stone texture (vertical)",
-      "alt_ar": "ملمس حجر ترافرتين فاتح",
-      "alt_en": "Pale travertine stone texture",
-      "author": "Content Pixie",
-      "author_url": "https://unsplash.com/@contentpixie",
-      "source_url": "https://unsplash.com/photos/a-close-up-of-a-grey-surface-ZSZClcM0qWQ",
-      "url": "https://images.unsplash.com/photo-1648639035105-6bce23c55b67",
-      "w": 3609,
-      "h": 5413,
-      "download_location": "https://api.unsplash.com/photos/ZSZClcM0qWQ/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHw3fHxiZWlnZSUyMHRyYXZlcnRpbmUlMjBzdG9uZSUyMHRleHR1cmV8ZW58MXx8fHwxNzk2MjkxMjAwfDA",
-      "licence": "Unsplash License (https://unsplash.com/license), hotlinked through the official API, attributed on the page"
     }
   ]
 }

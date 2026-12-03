@@ -5,8 +5,9 @@ Everything in the library works today without these; they are what stands betwee
 
 ## Integration (blocking a green `deno test` once merged)
 
-1. **Merge `noir/photos.json` into `starter-photos.json`** (7 photos: `ySYocl8xMj4`, `Ecky4VA_iss`, `0H-wN7m9y0k`,
-   `p5z1v8RWEpM`, `PclViERjVHU`, `4pWMzaiw4ek`, `z54nAaP_lu8`), then fire each `download_location` once (not fired yet
+1. **Merge `noir/photos.json` into `starter-photos.json`** (6 photos: `ySYocl8xMj4` hero_portrait, `Ecky4VA_iss`
+   offer_band, `0H-wN7m9y0k` services_ledger, `PclViERjVHU` contact_night, `4pWMzaiw4ek` trust_proof, `z54nAaP_lu8`
+   content_light), then fire each `download_location` once (not fired yet
    because of the shared hourly quota; `ySYocl8xMj4` was already fired by another agent). Until then `design.test.ts`
    › «every design's starter photo is in the reviewed manifest» fails for these ids. After the merge `kit.ts › pic()`
    can become `photo()`.
@@ -27,14 +28,14 @@ Everything in the library works today without these; they are what stands betwee
 7. **An overlay header with the wordmark centred and the links either side** — the luxury convention of the Noir mockup.
    `centered` puts the links under the logo on a solid bar and `overlay` keeps the wordmark at the start, so
    `noir_header_overlay` uses `overlay`.
-8. **Before/after slider caption per pair** (treatment + number of sessions) for `noir_trust_slider`.
 9. **Payment-partners row** (valU, Contact, Souhoola, bank instalments with logos) for `noir_hero_offer`,
    `noir_offer_band`, `noir_hero_package`: every price says «تقسيط» but cannot show with whom.
 10. **A testimonials variant without a rating requirement** in three columns (`cards` today) that can show the
     treatment under the first name — `noir_trust_voices`.
 11. **`{doctor}` text token** — `noir_doctors_spotlight` / `noir_hero_portrait` would name the lead doctor in the H1.
 12. **Phone-only aspect and hide for `photo()` inside a sticky intro** — `noir_contact_night` hides its photo column on
-    phone with the column style; a picture inside a mixed column (`noir_trust_slider`) cannot be hidden on phone.
+    phone with the column style; a picture inside a mixed column cannot,
+    so `noir_trust_slider` ships without its side photo.
 13. **A filled WhatsApp button.** Every `@whatsapp` link renders as `.btn-wa` (outline) whatever its variant, so the
     WhatsApp-first `noir_hero_offer` and the landings' closing statements have no filled WhatsApp button; the champagne
     fill goes to the offer card's button. Needed: a primary WhatsApp variant for ad landings.

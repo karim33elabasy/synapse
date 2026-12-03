@@ -2,7 +2,6 @@
 // the start, four numbered hairline steps at the end — each with what happens and how long. Lines, no boxes or icons.
 import type { Design } from "../types.ts";
 import { col, d, el, eyebrow, h, p, row, sec, T } from "../dsl.ts";
-import { pic } from "./kit.ts";
 
 const step = (ar: string, en: string) => ({ text: T(ar, en) });
 
@@ -20,8 +19,7 @@ export const contentSteps: Design = {
         eyebrow("إزاي بنشتغل", "How it works"),
         h("h2", "من أول رسالة | لحد {accent:النتيجة}.", "From the first message | to the {accent:result}."),
         p("كل خطوة بتعرفها قبلها، ومفيش خطوة بتتعمل من غير موافقتك.", "You know every step before it happens, and none happens without your agreement."),
-        pic("BiFMiJR1o2E", { ar: "4:5", mask: "arch", plate: "arch" }),
-      ], { ...d({ gap: 6 }), cls: ["sticky-intro"] }),
+      ], { ...d({ gap: 5 }), cls: ["sticky-intro"] }),
       col([el("list", { ordered: true, items: [
         step("الكشف والاستشارة — حوالي نص ساعة: بنسمعك، بنصوّر، وبنشرحلك الاختيارات.", "Exam and consultation — about thirty minutes: we listen, take photos and explain the options."),
         step("الخطة المكتوبة — الخطوات وعدد الجلسات والتكلفة، تاخدها معاك وتفكر براحتك.", "The written plan — steps, sessions and cost, to take home and think over."),

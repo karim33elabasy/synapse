@@ -5,8 +5,8 @@ Everything in the library works today without these; they are what stands betwee
 
 ## Integration (blocking a green `deno test` once merged)
 
-1. **Merge `atelier/photos.json` into `starter-photos.json`** (4 photos: `uaD-0u_DwQw`, `BiFMiJR1o2E`, `Mxy5gokl8mE`,
-   `ZSZClcM0qWQ`), then fire each photo's `download_location` once (Unsplash API guideline; not fired yet because of the
+1. **Merge `atelier/photos.json` into `starter-photos.json`** (2 photos: `uaD-0u_DwQw` for `atelier_content_quote`,
+   `Mxy5gokl8mE` for `atelier_offer_skin`), then fire each photo's `download_location` once (Unsplash API guideline; not fired yet because of the
    shared hourly quota). Until then `design.test.ts` › «every design's starter photo is in the reviewed manifest» fails
    for these ids. `kit.ts › pic()` reads the theme file directly, so after the merge `pic()` can become `photo()`.
 2. **Regenerate the design-language SQL seed** (`deno run --allow-read build_sql.ts design`): new designs, the
@@ -37,8 +37,9 @@ Everything in the library works today without these; they are what stands betwee
 10. **Muted text on the sunken surface is 4.45:1** in the Atelier tokens (measured at 1440 on `atelier_services_index`):
     a hair under AA. `atelier_services_index` was moved to the default surface to avoid it; the token should darken
     `--muted` on sunken by ~3% so sunken sections (footer included) pass.
-11. **Image `hide` on phone for a picture inside a sticky intro.** `atelier_trust_ledger`'s texture photo shows on phone
-    too (it is harmless at 3:2, but the design would drop it); `pic()`/`photo()` accept only `cls`, not a phone style.
+11. **Image `hide` on phone for a picture inside a sticky intro.** A photo under the intro of a 4/8 or 5/7 sticky split
+    (tried on `atelier_content_steps` and `atelier_trust_ledger`) pushes the list a full screen down on phone, so both
+    designs ship without it; `pic()`/`photo()` accept only `cls`, not a phone style.
 12. **The single `doctor` widget on phone** renders as a one-item `grid`, which becomes the phone snap row: one card at
     ~45% of the width, hugging the start edge. `atelier_hero_doctor` therefore hides its doctor column on phone (the
     headline still names the promise). Needed: `doctor` rendered as one full-width portrait card at every width.
