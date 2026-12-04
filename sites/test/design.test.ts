@@ -184,9 +184,9 @@ Deno.test("SQL: the design-language seed is in sync with the library and templat
   const { generatedSqlDesign } = await import("../build_sql.ts");
   const dir = new URL("../../supabase/migrations/", import.meta.url);
   // The latest design seed (a new migration per library batch; applied ones are never edited).
-  const seed = await Deno.readTextFile(new URL("20270507010100_design_library_seed_v5.sql", dir));
+  const seed = await Deno.readTextFile(new URL("20270508010100_design_library_seed_v6.sql", dir));
   assert.ok(seed.trimEnd().endsWith(generatedSqlDesign().trimEnd()), "regenerate: deno run --allow-read build_sql.ts design");
-  for (const f of ["20270501010000_design_language_schema.sql", "20270501010100_design_language_seed.sql", "20270503010100_design_library_seed.sql", "20270504010100_design_library_seed_v2.sql", "20270504010000_design_fix_proof.sql", "20270505010000_design_fix2_proof_promises.sql", "20270505010100_design_library_seed_v3.sql", "20270506010000_design_fix3_proof_equipment.sql", "20270506010100_design_library_seed_v4.sql", "20270507010100_design_library_seed_v5.sql"]) {
+  for (const f of ["20270501010000_design_language_schema.sql", "20270501010100_design_language_seed.sql", "20270503010100_design_library_seed.sql", "20270504010100_design_library_seed_v2.sql", "20270504010000_design_fix_proof.sql", "20270505010000_design_fix2_proof_promises.sql", "20270505010100_design_library_seed_v3.sql", "20270506010000_design_fix3_proof_equipment.sql", "20270506010100_design_library_seed_v4.sql", "20270507010100_design_library_seed_v5.sql", "20270508010100_design_library_seed_v6.sql"]) {
     const sql = (await Deno.readTextFile(new URL(f, dir))).replace(/^--.*$/gm, "").replace(/\$j\$[^]*?\$j\$/g, "");
     assert.ok(!/\b(delete|drop|truncate)\b/i.test(sql), `${f} is non-destructive`);
   }
