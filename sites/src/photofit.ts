@@ -2,7 +2,9 @@
 // (library/starter-photos.json) carry fit tags: `verticals` (the clinic verticals they suit, "any"), `face` (an
 // identifiable face), `audience` (adult / child / any) and `retired`. At render time (honesty.ts prep), a starter photo
 //  · that is retired (the dated archive look),
-//  · that shows a face in a hero (a section with the H1: it sits next to the clinic's name and reads as «our doctor»),
+//  · that shows an identifiable face, in ANY slot (fix round 5, CRITIQUE5 P1-A, the owner's decision: a stock face
+//    reads as the clinic's staff or patient wherever it sits — only hands, instruments, rooms, details, backs and
+//    cropped figures show until the clinic uploads its own photos),
 //  · that belongs to another vertical (a dental chair on a skin clinic), or
 //  · that shows an adult-only consultation on a paediatric clinic
 // is swapped for the best people-free photo of the same theme and vertical (another theme's, else nothing: the slot's
@@ -22,9 +24,9 @@ function suits(r: Row, vertical: string): boolean {
   if (vertical === "polyclinic") return v.some((x) => x === "general" || x === "pediatrics" || x === "physio");
   return vertical === "general" && v.includes("pediatrics") && r.audience !== "child";
 }
-function fits(r: Row, vertical: string, hero: boolean): boolean {
+function fits(r: Row, vertical: string, _hero: boolean): boolean {
   if (r.retired) return false;
-  if (hero && r.face) return false;
+  if (r.face) return false;
   if (vertical === "pediatrics" && r.people && r.audience === "adult") return false;
   return suits(r, vertical);
 }

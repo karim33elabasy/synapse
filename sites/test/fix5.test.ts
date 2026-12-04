@@ -40,8 +40,43 @@ Deno.test("P0-B: a service page's spotlight features a doctor of that service, o
   const html = String(render(site("warm") as never, structuredClone(pages) as never, DATA_FAMILY).find((f) => f.path === `${physio.slug}/index.html`)!.body);
   const spot = [...html.matchAll(/class="dr-spot[^"]*" data-dr="([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(spot, ["d2"], "the physiotherapist, never the paediatrician");
-  // A mixed clinic with no physiotherapist but a physio service the owner picked: no spotlight at all.
+  // The same clinic without its physiotherapist: no spotlight at all (never another specialty in its place).
   const noPhysioDr = { ...DATA_FAMILY, doctors: DATA_FAMILY.doctors.filter((d) => d.id !== "d2") };
   const html2 = String(render(site("warm") as never, structuredClone(pages) as never, noPhysioDr).find((f) => f.path === `${physio.slug}/index.html`)!.body);
   assert.doesNotMatch(html2, /class="dr-spot/);
+});
+
+Deno.test("P1-1: no starter photo with a face anywhere; every library photo slot resolves to a face-free photo in every vertical", async () => {
+  const { fitPhoto } = await import("../src/photofit.ts");
+  const { VERTICALS } = await import("../src/honesty.ts");
+  const rows = (await import("../src/library/starter-photos.json", { with: { type: "json" } })).default.photos as { id: string; url: string; face?: boolean; retired?: string }[];
+  const byId = new Map(rows.map((r) => [r.id, r]));
+  const byUrl = new Map(rows.map((r) => [r.url.split("/").pop()!, r]));
+  const bad: string[] = [];
+  // Every slot × vertical (no page context): a face-free, current photo — never «nothing» for want of one.
+  const slots = new Set<string>();
+  const walk = (n: unknown, th: string) => {
+    if (!n || typeof n !== "object") return;
+    const st = (n as { stock?: { id?: unknown } }).stock;
+    if (st && typeof st.id === "string") slots.add(`${th}|${st.id}`);
+    for (const v of Object.values(n)) walk(v, th);
+  };
+  for (const t of THEME_TEMPLATES) walk(t.pages, String(t.theme.pack));
+  for (const l of PAGE_TEMPLATES) walk(l.draft, l.theme);
+  for (const k of slots) {
+    const [theme, id] = k.split("|");
+    for (const v of VERTICALS) {
+      const to = fitPhoto(id, { vertical: v, hero: false, theme });
+      const r = byId.get(to === undefined ? id : String(to));
+      if (!r || r.face || r.retired) bad.push(`${theme} ${id} @${v} → ${to}`);
+    }
+  }
+  // Published: every page and landing of every theme on every fixture shows no face.
+  for (const t of THEME_TEMPLATES) for (const [fn, d] of Object.entries(FX)) {
+    const sets = [t.pages, ...PAGE_TEMPLATES.filter((l) => l.theme === t.theme.pack).map((l) => [t.pages[0], { slug: l.slug, kind: l.kind, title: l.title, draft: l.draft }])];
+    for (const pages of sets) for (const f of render(site(String(t.theme.pack)) as never, structuredClone(pages) as never, d)) {
+      for (const m of String(f.body).matchAll(/images\.unsplash\.com\/(photo-[0-9a-f-]+)/g)) if (byUrl.get(m[1])?.face) bad.push(`${t.key} ${fn} ${f.path}: ${byUrl.get(m[1])!.id}`);
+    }
+  }
+  assert.deepEqual([...new Set(bad)].slice(0, 20), []);
 });
