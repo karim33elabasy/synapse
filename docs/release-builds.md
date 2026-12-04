@@ -13,7 +13,7 @@ The **Release** workflow (`.github/workflows/release.yml`) builds every package 
 | Android | `-android-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `-android-universal.apk`, `-android-play.aab` (Play Store) |
 
 Plus `SHA256SUMS.txt`. The workflow runs no tests (the Build workflow does that on every push to main). Every build carries the version (`--build-name`, `APP_VERSION`) and takes
-its build number from `pubspec.yaml` (`version: 2.2.0+4`): raise the number after the `+` for every release (Android and the Store refuse a number they have seen).
+its build number from `pubspec.yaml` (`version: 2.3.0+5`): raise the number after the `+` for every release (Android and the Store refuse a number they have seen).
 
 ## How to start it
 
