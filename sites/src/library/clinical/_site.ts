@@ -21,9 +21,10 @@ const ids = (xs: (Design | Item)[], prefix: string): Node[] => {
 /** The head of an inner page: eyebrow, H1 and lead at the start; a photo (or its plate) or the CTA pair at the end. */
 export function pageHead(eb: [string, string], title: [string, string], intro: [string, string], photoId?: string | null, v: { title?: VMap; intro?: VMap; own?: boolean } = {}): Item {
   return sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 6, pb: 8 }), [
-    row("7-5", [
+    // Fix round 4: with nothing at the end the head is one column (the row closes up), never an empty half.
+    row(photoId === undefined || photoId === null ? "1" : "7-5", [
       col([eyebrow(eb[0], eb[1]), vh("h1", title, v.title), vp(intro, v.intro, d({ fs: "lg", maxw: 620 })), ...(photoId === undefined ? [] : [ctas()])], d({ gap: 5, valign: "end" })),
-      col(photoId === undefined || photoId === null ? [] : [v.own ? own(pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })) : pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })], d({ valign: "end" })),
+      ...(photoId === undefined || photoId === null ? [] : [col([v.own ? own(pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })) : pic(photoId, { ar: "4:3", mask: "round", plate: "grid", phoneAr: "3:2" })], d({ valign: "end" }))]),
     ], d({ gap: 10, valign: "end" }, undefined, { gap: 6 })),
   ]);
 }

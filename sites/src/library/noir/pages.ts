@@ -33,9 +33,9 @@ export const noirBooking: Item = sec({ anchor: "book", menu: T("احجز", "Book
 
 /** The head of an inner page: caps label, the page's thin / bold H1 with one champagne word, one lead line. */
 const pageHead = (anchor: string, eb: [string, string], title: [string, string], intro: [string, string]): Item =>
-  sec({ anchor }, d({ pad: "normal", rule: "bottom" }, undefined, { pt: 6, pb: 6 }), [row("8-4", [col([
+  sec({ anchor }, d({ pad: "normal", rule: "bottom" }, undefined, { pt: 6, pb: 6 }), [row("1", [col([
     eyebrow(eb[0], eb[1]), h("h1", title[0], title[1]), lead(intro[0], intro[1]),
-  ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })), col([])])]);
+  ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" }))])]);
 
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who treats you, and why you can trust us."], [
   pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة بمواعيد، | **مش {accent:بطابور}.**", "By appointment, | **not by {accent:queue}.**"],

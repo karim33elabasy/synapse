@@ -21,9 +21,9 @@ import { ctaBand } from "./cta_band.ts";
 
 /** The head of an inner page: eyebrow, the page's H1 with one accent word, one lead line. Start-aligned, no picture. */
 const pageHead = (anchor: string, eb: [string, string], title: [string, string], intro: [string, string]): Item =>
-  sec({ anchor }, d({ pad: "normal" }, undefined, { pt: 6, pb: 6 }), [row("8-4", [col([
+  sec({ anchor }, d({ pad: "normal" }, undefined, { pt: 6, pb: 6 }), [row("1", [col([
     eyebrow(eb[0], eb[1]), h("h1", title[0], title[1]), lead(intro[0], intro[1]),
-  ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" })), col([])])]);
+  ], d({ gap: 5 }, undefined, { gap: 4 }, { anim: "fade-up" }))])]);
 
 export const about = sitePage("about", ["عن العيادة", "About"], ["إزاي بنشتغل، ومين هيتابعك، وليه تطمن.", "How we work, who will care for you, and why you can trust us."], [
   pageHead("about-top", ["عن {clinic}", "About {clinic}"], ["عيادة {accent:هادية}، بمواعيد.", "A {accent:quiet} clinic, by appointment."],
