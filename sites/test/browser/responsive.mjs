@@ -1,5 +1,5 @@
 // Responsive check (owner requirement: phone, tablet and desktop): every page of every whole-site template and every
-// landing of the library (tools/render_all.ts) at 360, 390, 768, 1024 and 1440 px, with online booking on (the stub of
+// landing of the library (tools/render_all.ts) at 360, 390, 640, 768, 1024 and 1440 px, with online booking on (the stub of
 // serve.mjs). Fails on: horizontal page overflow (names the widest offenders), a tap target under 44 px (links and
 // buttons outside running text), not exactly one h1, an <img> without alt. Saves each site's first page at every
 // width (first screen) and full page at 390 / 1440 in <dir>/shots, and the findings in <dir>/responsive.json.
@@ -13,7 +13,7 @@ const OUT = process.argv[2] ?? "/tmp/responsive";
 const SITE = join(OUT, "site");
 const INDEX = JSON.parse(readFileSync(join(SITE, "index.json"), "utf8"));
 const ONLY = process.argv[3]?.split(",");
-const WIDTHS = [360, 390, 768, 1024, 1440];
+const WIDTHS = [360, 390, 640, 768, 1024, 1440];
 const srv = serve(SITE);
 const browser = await chromium.launch();
 const report = {};
@@ -94,6 +94,19 @@ for (const s of INDEX.filter((x) => !ONLY || ONLY.includes(x.key) || ONLY.includ
         if (!(f.photo < 844)) fails.push(`${at}: fold — the treatment photo is below the first screen (${Math.round(f.photo)})`);
         if (!(f.act < 844)) fails.push(`${at}: fold — no WhatsApp / call / form in the first screen (${Math.round(f.act)})`);
         if (!f.money) fails.push(`${at}: fold — the hero has no price block`);
+      }
+      // Fix round 5 (CRITIQUE5 P1-B/C): at 768 the first screen's H1 runs to at most three lines, and a form or booking
+      // card in the hero is at least 320 px wide (it stacks under the copy below 1024, never a 200 px column).
+      if (w === 768) {
+        const t = await page.evaluate(() => {
+          const hero = document.querySelector("main section");
+          const h = hero?.querySelector("h1");
+          const lines = h ? Math.round(h.getBoundingClientRect().height / (parseFloat(getComputedStyle(h).lineHeight) || 1)) : 0;
+          const forms = [...(hero?.querySelectorAll(".w-form, .w-booking") ?? [])].map((x) => Math.round(x.getBoundingClientRect().width)).filter((x) => x > 0);
+          return { lines, form: forms.length ? Math.min(...forms) : null };
+        });
+        if (t.lines > 3) fails.push(`${at}: the hero H1 runs to ${t.lines} lines (max 3)`);
+        if (t.form !== null && t.form < 320) fails.push(`${at}: the hero form is ${t.form}px wide (min 320)`);
       }
       if (i === 0) {
         await page.screenshot({ path: join(OUT, "shots", `${s.key}-${w}.png`) });

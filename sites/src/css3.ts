@@ -90,6 +90,17 @@ img{max-width:100%;height:auto}
 @media (max-width:820px){.l-2-1,.l-1-2,.l-3-1,.l-1-3{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639.98px){.l-7-5,.l-5-7,.l-8-4,.l-4-8{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:639.98px){.rw{grid-template-columns:minmax(0,1fr)}}
+/* Fix round 5 (CRITIQUE5 P1-B/C): a row that holds a form or a booking card is one column below 1024 — the copy at
+   full width, the form under it (never a form squeezed to a 200 px column next to a 4-line H1). */
+@media (max-width:1023.98px){.rw:has(>.cl .w-form,>.cl .w-booking){grid-template-columns:minmax(0,1fr)}}
+/* A phone / tablet snap row bleeds to the screen edge by the gutter; where a section's inset is narrower (Bold at 640)
+   the bleed never makes the page scroll sideways. */
+main{overflow-x:clip}
+/* …and below 1024 the display size is capped so an Arabic H1 runs to about three lines at 768 and at 390. */
+@media (max-width:1023.98px){main h1,main .e.e-heading.lv-h1{font-size:min(var(--fs-display),3.6rem)}}
+@media (max-width:639.98px){main h1,main .e.e-heading.lv-h1{font-size:min(var(--fs-display),2.5rem)}}
+/* At 1024–1279 a hero H1 beside its form stays at most three lines too. */
+@media (min-width:1024px) and (max-width:1279.98px){main .rw:has(>.cl .w-form,>.cl .w-booking) .e.e-heading.lv-h1{font-size:min(var(--fs-display),3.6rem)}}
 /* A row that lost a column (nothing to show) closes up whatever split its own style keeps per breakpoint. */
 .rw.rw-n{grid-template-columns:minmax(0,1fr)}
 @media (min-width:640px){.rw.rw-n.l-1-1{grid-template-columns:repeat(2,minmax(0,1fr))}.rw.rw-n.l-1-1-1{grid-template-columns:repeat(3,minmax(0,1fr))}}
