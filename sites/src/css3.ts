@@ -877,6 +877,10 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .dr-text{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:1rem;margin:0;padding:0;list-style:none}
 .dr-text.dn-1{grid-template-columns:minmax(0,1fr);max-width:40rem}
 .dr-text>li{display:flex}
+/* Fix round 5 (CRITIQUE5 P1-D): a card with no credentials is simply shorter (no stretched empty middle); the doctors
+   page's phone list is compact. */
+.dr-text>li:has(>.dr-tc.no-cred){align-self:start}
+@media (max-width:639.98px){.dr-text:not(.snap-m){gap:.75rem}.dr-text:not(.snap-m) .dr-tc{padding:1rem 1.1rem}.dr-text:not(.snap-m) .dr-tc .tc-top{padding-bottom:.75rem}.dr-text:not(.snap-m) .dr-tc .creds,.dr-text:not(.snap-m) .dr-tc .tc-note{padding:.75rem 0}.dr-text:not(.snap-m) .dr-tc .bk{padding-top:.75rem}}
 .dr-tc{display:flex;flex-direction:column;width:100%;padding:1.35rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
 .dr-tc .tc-top{display:flex;gap:.9rem;align-items:flex-start;padding-bottom:1rem;border-bottom:1px solid var(--line)}
 .dr-tc h3{font-size:calc(var(--fs-h3) * .95);line-height:1.3}

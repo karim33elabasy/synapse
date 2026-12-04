@@ -253,6 +253,10 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     return h ? `<a class="${cls}" href="${escAttr(h)}"${h.startsWith("https:") ? ' rel="noopener" target="_blank"' : ""}><span>${escHtml(L.book)}</span></a>` : "";
   };
   const dn = `dn-${Math.min(4, list.length === 4 ? 4 : Math.min(3, list.length))}`;
+  // Fix round 5 (CRITIQUE5 P1-D): the phone swipe row is for a teaser (the home page, a landing); a page made to
+  // browse the doctors lists them, one compact card under another.
+  const teaser = r.page.slug === "" || (r.page as unknown as { kind?: string }).kind === "landing";
+  const snapM = teaser && list.length >= 3 ? " snap-m" : "";
   // Fix round (critique P1-1): no portrait for any doctor → the text doctor card (name, title, two credentials, the
   // next free slot, book), never a row of giant letter plates or letter tiles (library C2 / W4).
   const hasPic = (d: typeof list[number]) => { const ph = photos.get(d.id); return !!(ph && isImagePath(ph.src)) || !!doctorPhoto(d); };
@@ -285,7 +289,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       return `<li><article class="dr-tc${lines.length || exp ? "" : " no-cred"}" data-dr="${escAttr(d.id)}"><div class="tc-top">${mono}<div><h3>${dataHtml(c, d.name)}</h3>${role(d) ? `<p class="role">${role(d)}</p>` : ""}</div></div>` +
         body + `<div class="bk">${nextSlot(r, d.id, "nx")}${p.button === false ? "" : bookBtn(d, "btn btn-o btn-sm")}</div></article></li>`;
     }).join("");
-    return `${head(r, p, true)}<ul class="dr-text ${dn}${list.length >= 3 ? " snap-m" : ""}" tabindex="0">${tcards}</ul>`;
+    return `${head(r, p, true)}<ul class="dr-text ${dn}${snapM}" tabindex="0">${tcards}</ul>`;
   }
   if (variant === "spotlight") {
     const d = list[0];
@@ -304,7 +308,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}${nextSlot(r, d.id)}</div>` : "") + `</div></div>`;
   }
   if (variant === "row") {
-    return `${head(r, p, true)}<ul class="dr-rows ${dn}${list.length >= 3 ? " snap-m" : ""}">${list.map((d, i) => {
+    return `${head(r, p, true)}<ul class="dr-rows ${dn}${snapM}">${list.map((d, i) => {
       const exp = experienceOf(c, d);
       const meta = [d.specialty ? `<span>${icon("stethoscope")}${dataHtml(c, d.specialty)}</span>` : "", exp ? `<span>${icon("seal-check")}${escHtml(exp)}</span>` : "",
         cred(d) ? `<span>${icon("award")}${escHtml(cred(d))}</span>` : ""].filter(Boolean).join("");
@@ -321,7 +325,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     return `${head(r, p, true)}<div class="snap-nav" data-snap="${id}"><button type="button" data-dir="-1" aria-label="${escAttr(L.prev)}">${icon("arrow", "ic flip")}</button><button type="button" data-dir="1" aria-label="${escAttr(L.nextBtn)}">${icon("arrow-left", "ic flip")}</button></div>` +
       `<ul class="snap dr-grid ${dn}" id="${id}" tabindex="0">${cards}</ul>`;
   }
-  return `${head(r, p, true)}<ul class="dr-grid ${dn}${list.length >= 3 ? " snap-m" : ""}">${cards}</ul>`;
+  return `${head(r, p, true)}<ul class="dr-grid ${dn}${snapM}">${cards}</ul>`;
 }
 
 function doctor(r: R, n: Node, eager: boolean): string | null {

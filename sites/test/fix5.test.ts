@@ -80,3 +80,12 @@ Deno.test("P1-1: no starter photo with a face anywhere; every library photo slot
   }
   assert.deepEqual([...new Set(bad)].slice(0, 20), []);
 });
+
+Deno.test("P1-4: the doctors page lists the doctors on phones (no swipe row); the home teaser keeps it", () => {
+  const warm = THEME_TEMPLATES.find((x) => x.theme.pack === "warm")!;
+  const files = render(site("warm") as never, structuredClone(warm.pages) as never, DATA_FAMILY);
+  const html = (p: string) => String(files.find((f) => f.path === p)!.body);
+  assert.match(html("index.html"), /class="dr-(text|grid|rows) dn-\d snap-m"/);
+  assert.match(html("doctors/index.html"), /class="dr-(text|grid|rows) dn-\d"/);
+  assert.doesNotMatch(html("doctors/index.html"), /snap-m/);
+});
