@@ -44,6 +44,10 @@ Deno.test("P0-B: a service page's spotlight features a doctor of that service, o
   const noPhysioDr = { ...DATA_FAMILY, doctors: DATA_FAMILY.doctors.filter((d) => d.id !== "d2") };
   const html2 = String(render(site("warm") as never, structuredClone(pages) as never, noPhysioDr).find((f) => f.path === `${physio.slug}/index.html`)!.body);
   assert.doesNotMatch(html2, /class="dr-spot/);
+  // Fix round 6 (CRITIQUE6 P1-1): every doctors layout on a service page (the grid too) lists that service's doctors only.
+  const kids = PAGE_TEMPLATES.find((l) => l.key === "p_warm_pediatrics_visit")!;
+  const kh = String(render(site("warm") as never, structuredClone([warm.pages[0], { slug: kids.slug, kind: kids.kind, title: kids.title, draft: kids.draft }]) as never, DATA_FAMILY).find((f) => f.path === `${kids.slug}/index.html`)!.body);
+  assert.deepEqual([...new Set([...(kh.match(/<main[\s\S]*<\/main>/) ?? [""])[0].matchAll(/data-dr="([^"]+)"/g)].map((m) => m[1]))], ["d1"], "the paediatrician only");
 });
 
 Deno.test("P1-1: no starter photo with a face anywhere; every library photo slot resolves to a face-free photo in every vertical", async () => {

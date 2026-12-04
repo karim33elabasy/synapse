@@ -220,12 +220,12 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
   const variant = String(p.variant ?? r.sh.theme.pack.compose.doctors);
   // Fix round 5 (CRITIQUE5 P0-B): on a service page the spotlight («دكتورك») features a doctor of that service — the
   // physio landing never presents the paediatrician; none fits → the spotlight is left out on that page.
-  if (variant === "spotlight") {
-    const fit = pageDoctors(c.data, (r.page as unknown as { draft?: { page?: unknown } }).draft?.page, list, r.sh.honesty.vertical);
-    if (fit) {
-      if (!fit.length) return null;
-      list = fit;
-    }
+  // Fix round 6 (CRITIQUE6 P1-1): every doctors layout on a selling page (grid, rows, carousel, text cards) lists only
+  // the doctors of the page's service — «مين هيعالجك» over a laser page never lists the implantologist; none → no section.
+  const fit = pageDoctors(c.data, (r.page as unknown as { draft?: { page?: unknown } }).draft?.page, list, r.sh.honesty.vertical);
+  if (fit) {
+    if (!fit.length) return null;
+    list = fit;
   }
   for (const d of variant === "spotlight" ? list.slice(0, 1) : list) firstShow(r, "dr:" + d.id);
   const photos = new Map(arr(p.photos).filter((x) => typeof x.doctor === "string").map((x) => [String(x.doctor), x]));
