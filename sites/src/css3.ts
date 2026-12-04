@@ -995,7 +995,12 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 .cl:has(>.backdrop){overflow:hidden;padding-inline-start:clamp(1rem,3vw,2.25rem)}
 .cl:has(>.backdrop)>*:not(.backdrop){width:100%}
 @media (min-width:1240px){.rw:has(>.cl>.backdrop)>.cl:not(:has(>.backdrop)){align-self:center;padding-top:0}}
-@media (max-width:1239.98px){.rw:has(>.cl>.backdrop){grid-template-columns:minmax(0,1fr)}.rw>.cl:has(>.backdrop){width:min(560px,100%);margin-inline:auto}}
+@media (max-width:1023.98px){.rw:has(>.cl>.backdrop){grid-template-columns:minmax(0,1fr)}.rw>.cl:has(>.backdrop){width:min(560px,100%);margin-inline:auto}}
+/* Fix round 6 (CRITIQUE6 P1-4): at 1024–1239 the booking card stands beside the headline (the first screen carries the
+   product): the card keeps its 460 px (day labels whole), the copy takes the rest with a three-line H1. */
+@media (min-width:1024px) and (max-width:1239.98px){.rw:has(>.cl>.backdrop){grid-template-columns:minmax(0,1fr) calc(460px + 2rem);column-gap:2rem}
+.rw>.cl:has(>.backdrop){padding:1rem;width:auto}
+.rw:has(>.cl>.backdrop) .e.e-heading.lv-h1{font-size:min(var(--fs-display),2.75rem)}}
 .bk-app .chips.days .chip small{font-size:max(.78rem,12.5px);white-space:nowrap;text-overflow:clip}
 /* P1-12 Bold header at 1024: the phone link goes before it can overprint the nav. */
 @media (max-width:1179.98px){.th-bold .top-tel{display:none!important}}
@@ -1004,7 +1009,7 @@ main>.sc:first-child .rw:not(:has(.lv-h1)) .w-stats .stt li>span{margin:0;font-s
 /* Fix round 3: the decorative ring plate behind the booking card keeps its lines, not its filled dots. */
 .backdrop .plate .f1,.backdrop .plate .f2{display:none}
 .e-callout.nx-strip{display:none}
-@media (min-width:821px) and (max-width:1239.98px){.e-callout.nx-strip{display:inline-flex;align-self:flex-start}}
+@media (min-width:821px) and (max-width:1023.98px){.e-callout.nx-strip{display:inline-flex;align-self:flex-start}}
 /* P2-22 small text: «يبدأ من», day labels, review counts at least 12.5 px. */
 .price small,.of-big small,.of-money small,.sv-row .price small,.score small,.bk-rate span{font-size:max(.8rem,12.5px)}
 /* P2-23 inline links in the booking card / form at least 44 px tall. */

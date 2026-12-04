@@ -2,7 +2,7 @@
 // numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
 // pages About, Services, Doctors, Contact and the privacy page. Works with no clinic photo at all (art plates).
 import { bookingDoctorSec, bookingSec } from "../template.ts";
-import { check, cls, col, d, el, eyebrow, eyebrowOnly, h, headless, p, row, sec, T } from "../dsl.ts";
+import { check, cls, col, d, el, eyebrow, eyebrowOnly, h, headless, p, photo, row, sec, T } from "../dsl.ts";
 import { ex } from "./_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
@@ -38,12 +38,16 @@ const story = sec({ anchor: "story" }, d({ pad: "normal", rule: "top" }), [
   ], d({ gap: 11 }, undefined, { gap: 6 })),
 ]);
 
+// Fix round 6 (CRITIQUE6 P1-4): one wide, caption-free photo of a place (a waiting room, no people; photofit swaps it
+// for the clinic's vertical) after the services, so the home reads as a clinic, not only a booking tool.
+const placeBand = sec({ anchor: "place" }, d({ pad: "tight" }), [row("1", [col([photo("VBzRklOb7JA", { ar: "21:9", phoneAr: "4:3" })])])]);
+
 export const home = siteTemplate({
   key: "clinical_home", position: 2,
   name: ["عيادة — نظيف وواضح", "Clinical — clean and clear"],
   description: ["موقع كامل منظّم: الحجز في أول الصفحة، خدمات بأسعارها، أطباء بأقرب ميعاد، صورة رعاية، معايير الزيارة، باقة، فروع — وصفحات من نحن والخدمات والأطباء والتواصل.",
     "A complete, systematic site: booking first, services with prices, doctors with the next slot, a photo of care, visit standards, a package, branches — plus About, Services, Doctors and Contact pages."],
-  home: [hero, services, doctors, statsTrust, offer, testimonials, faq, contact,
+  home: [hero, services, placeBand, doctors, statsTrust, offer, testimonials, faq, contact,
     cta],
   pages: [
     { slug: "services", title: ["الخدمات والأسعار", "Services & prices"], sections: [
