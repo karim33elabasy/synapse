@@ -31,6 +31,17 @@ export const noirBooking: Item = sec({ anchor: "book", menu: T("احجز", "Book
   ], d({ gap: 11 }, undefined, { gap: 7 })),
 ]);
 
+/** Fix round 6 (CRITIQUE6 P1-3): the booking block closing the doctors page, headed «احجز مع دكتورك». */
+const noirBookingDoctor: Item = sec({ anchor: "book", menu: T("احجز", "Book"), surface: "sunken" }, d({ pad: "normal" }), [
+  row("5-7", [
+    col([
+      h("h2", "احجز مع | **{accent:دكتورك}.**", "Book with | **your {accent:doctor}.**"),
+      p("اختار الدكتور واليوم. الاستقبال بيأكد معاك الميعاد بمكالمة أو على واتساب.", "Pick the doctor and a day. Reception confirms by a call or on WhatsApp.", d({ color: "muted" })),
+    ], d({ gap: 5 }, undefined, { gap: 4 })),
+    col([el("booking", {})]),
+  ], d({ gap: 11 }, undefined, { gap: 7 })),
+]);
+
 /** The head of an inner page: caps label, the page's thin / bold H1 with one champagne word, one lead line. */
 const pageHead = (anchor: string, eb: [string, string], title: [string, string], intro: [string, string]): Item =>
   sec({ anchor }, d({ pad: "normal", rule: "bottom" }, undefined, { pt: 6, pb: 6 }), [row("1", [col([
@@ -53,8 +64,8 @@ export const servicesPage = sitePage("services", ["العلاجات والأسع
 export const doctorsPage = sitePage("doctors", ["الأطباء", "Doctors"], ["الأطباء بأسمائهم وتخصصاتهم.", "Our doctors by name and speciality."], [
   pageHead("doctors-top", ["الفريق الطبي", "The medical team"], ["إيد ثابتة | **وعين {accent:فنان}.**", "A steady hand | **and an {accent:artist's} eye.**"],
     ["كل دكتور بتخصصه وشهادته. اختار اللي يناسب حالتك، أو اسألنا ونرشحلك.", "Each doctor with their speciality and degree. Choose, or ask us to suggest one."]),
-  // Fix round 4 (CRITIQUE4 P1-14): one H1; the spotlight keeps its eyebrow only, the booking block no heading, no CTA.
-  { ...doctors, section: eyebrowOnly(doctors.section) }, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, headless(noirBooking), trustSlider,
+  // Fix round 4 (CRITIQUE4 P1-14): one H1; the spotlight keeps its eyebrow only, no CTA. Fix round 6: the booking block is headed.
+  { ...doctors, section: eyebrowOnly(doctors.section) }, { ...doctorsCarousel, section: needs(doctorsCarousel.section, "doctors2") }, noirBookingDoctor, trustSlider,
 ]);
 
 export const contactPage = sitePage("contact", ["تواصل معنا", "Contact"], ["الفروع والمواعيد والاتجاهات وواتساب كل فرع.", "Branches, hours, directions and each branch's WhatsApp."], [

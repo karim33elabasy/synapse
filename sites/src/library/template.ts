@@ -36,6 +36,19 @@ export const bookingSec = (num?: number, surface = "sunken"): Item =>
     ], d({ gap: 11 }, undefined, { gap: 7 })),
   ]);
 
+/** Fix round 6 (CRITIQUE6 P1-3): the booking block that closes a doctors page, with its own heading (it no longer
+ * starts with a bare stepper). */
+export const bookingDoctorSec = (surface = "default"): Item =>
+  sec({ anchor: "book", menu: T("احجز", "Book"), surface }, d({ pad: "normal" }), [
+    row("5-7", [
+      col([
+        h("h2", "احجز مع {accent:دكتورك}.", "Book with {accent:your doctor}."),
+        p("اختار الدكتور واليوم المناسب، وهنأكد معاك الميعاد بمكالمة أو على واتساب.", "Pick the doctor and a day that suits you; we confirm by a call or on WhatsApp."),
+      ], d({ gap: 5 })),
+      col([el("booking", {})]),
+    ], d({ gap: 11 }, undefined, { gap: 7 })),
+  ]);
+
 export const faqSec = (): Item =>
   sec({ anchor: "faq", menu: T("أسئلة", "FAQ") }, d({ pad: "normal", rule: "top" }), [row("1", [col([el("faq", {
     variant: "split",

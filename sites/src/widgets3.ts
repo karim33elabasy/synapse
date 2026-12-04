@@ -268,8 +268,11 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
       const lines = creds.length ? creds : credLines(d);
       const bio = dataTxt(c, d.bio ?? null);
       const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
-      return `<div class="dr-spot no-ph" data-dr="${escAttr(d.id)}"><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
-        `<div class="who-m"><span class="av av-l">${plateHtml("mono", seed(r, n, d.id), initial(dataTxt(c, d.name)), "sm")}</span><p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p></div>` +
+      // Fix round 6 (CRITIQUE6 P1-3): on a wide screen the face-less spotlight is anchored by the theme's flat monogram
+      // plate (≈176 px, the doctor's initial) beside the text; the phone keeps the small avatar next to the name.
+      const letter = initial(dataTxt(c, d.name));
+      return `<div class="dr-spot no-ph" data-dr="${escAttr(d.id)}"><span class="sp-mono" aria-hidden="true"><span class="ltr-big">${escHtml([...letter][0] ?? "")}</span></span><div>` + (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
+        `<div class="who-m"><span class="av av-l">${plateHtml("mono", seed(r, n, d.id), letter, "sm")}</span><div class="who"><h3>${dataHtml(c, d.name)}</h3><span>${role(d)}</span></div></div>` +
         (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") + (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
         (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +
         (p.button !== false ? `<div class="actions">${bookBtn(d, "btn btn-p")}${nextSlot(r, d.id)}</div>` : "") + `</div></div>`;
@@ -301,7 +304,7 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
     const facts = [experienceOf(c, d), languagesOf(c, d)].filter(Boolean);
     return `<div class="dr-spot" data-dr="${escAttr(d.id)}"><div class="ph">${pic(d, 0)}${sig ? `<span class="sig" lang="en" dir="ltr">${escHtml(sig)}</span>` : ""}</div><div>` +
       (quote ? `<figure class="e-quote"><blockquote>${escHtml(quote)}</blockquote></figure>` : "") +
-      `<p class="who"><b>${dataHtml(c, d.name)}</b><span>${role(d)}</span></p>` +
+      `<div class="who"><h3>${dataHtml(c, d.name)}</h3><span>${role(d)}</span></div>` +
       (bio ? `<p class="bio">${escHtml(bio)}</p>` : "") +
       (facts.length ? `<p class="facts">${facts.map((x) => `<span>${escHtml(x)}</span>`).join("")}</p>` : "") +
       (lines.length ? `<ul class="e-list hairline-list cols-2 creds">${lines.slice(0, 8).map((x) => `<li>${icon("seal-check")}<span>${escHtml(x)}</span></li>`).join("")}</ul>` : "") +

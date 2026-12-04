@@ -20,3 +20,13 @@ Deno.test("P1-2: no photo shows twice on one page (every theme site and landing 
   }
   assert.deepEqual([...new Set(bad)], []);
 });
+
+Deno.test("P1-3: doctors pages — the face-less spotlight carries its monogram plate, the closing booking block a heading", () => {
+  for (const key of ["warm_home", "clinical_home", "noir_home"]) {
+    const t = THEME_TEMPLATES.find((x) => x.key === key)!;
+    const html = String(render(site(String(t.theme.pack)) as never, structuredClone(t.pages) as never, key === "warm_home" ? DATA_FAMILY : FX.dental).find((f) => f.path === "doctors/index.html")!.body);
+    assert.match(html, /class="dr-spot no-ph"[^>]*><span class="sp-mono"/, key);
+    assert.match(html, /<h2[^>]*>احجز مع[\s\S]{0,200}?دكتورك/, key);
+    assert.doesNotMatch(html, /<p class="who"><b>/, key);
+  }
+});

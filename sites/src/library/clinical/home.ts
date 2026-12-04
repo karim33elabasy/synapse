@@ -1,7 +1,7 @@
 // Clinical · the whole-site template «عيادة — نظيف وواضح»: home (booking-first hero → bento services → doctor rows →
 // numbers and standards → offer → reviews → FAQ → branches → the one centred CTA band), plus the inner
 // pages About, Services, Doctors, Contact and the privacy page. Works with no clinic photo at all (art plates).
-import { bookingSec } from "../template.ts";
+import { bookingDoctorSec, bookingSec } from "../template.ts";
 import { check, cls, col, d, el, eyebrow, eyebrowOnly, h, headless, p, row, sec, T } from "../dsl.ts";
 import { ex } from "./_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
@@ -53,9 +53,9 @@ export const home = siteTemplate({
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["دكاترة {accent:تعرفهم} قبل ما تحجز.", "Doctors {accent:you know} before you book."],
         ["اختار الدكتور حسب التخصص والفرع، واحجز معاه مباشرة. كل طبيب بمؤهلاته ومواعيده.", "Choose by specialty and branch and book directly. Every doctor with their degrees and hours."]),
-      // Fix round 4 (CRITIQUE4 P1-14): one H1 (the hero); the spotlight keeps only its eyebrow, the booking block no
-      // heading of its own, and no CTA band — the booking block is the CTA.
-      { ...doctorsSpotlight, section: eyebrowOnly(doctorsSpotlight.section) }, doctors, headless(bookingSec(undefined, "default"))] },
+      // Fix round 4 (CRITIQUE4 P1-14): one H1 (the hero); the spotlight keeps only its eyebrow, no CTA band. Fix round 6
+      // (CRITIQUE6 P1-3): the booking block that closes the page is headed «احجز مع دكتورك».
+      { ...doctorsSpotlight, section: eyebrowOnly(doctorsSpotlight.section) }, doctors, bookingDoctorSec("default")] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
       pageHead(["من نحن", "About us"], ["زيارة طبية {accent:واضحة} من أولها.", "A medical visit that is {accent:clear} from the start."],
         ["إحنا {clinic}: عيادات بمواعيد مسبقة وأسعار معلنة، في {branch}.", "We are {clinic}: clinics by appointment with published prices, in {branch}."], "b3pjauNTbMw", { own: true }),

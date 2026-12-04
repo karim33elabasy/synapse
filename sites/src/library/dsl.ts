@@ -179,6 +179,18 @@ export function eyebrowOnly(x: Item): Item {
   });
   return { ...x, children: rows as Node[] };
 }
+/** Fix round 6 (CRITIQUE6 P1-3): the section's H2 replaced (a section reused on a page where its own title would
+ * repeat the page's H1 gets a title of its own instead of a lone eyebrow). */
+export function retitle(x: Item, ar: string, en: string): Item {
+  const swap = (n: Node): Node => {
+    if (n.type === "heading" && (n.props as { level?: string } | undefined)?.level === "h2") {
+      const { by_vertical: _bv, ...props } = (n.props ?? {}) as Record<string, unknown>;
+      return { ...n, props: { ...props, text: T(ar, en) } } as Node;
+    }
+    return { ...n, ...(n.children ? { children: n.children.map(swap) } : {}) };
+  };
+  return swap(x as Node) as Item;
+}
 /** Stacked start header: eyebrow → title → lead. */
 export const stackHead = (eb: [string, string, number?], title: [string, string], intro?: [string, string]) =>
   row("1", [col([eyebrow(eb[0], eb[1], eb[2]), h("h2", title[0], title[1]), ...(intro ? [lead(intro[0], intro[1])] : [])], d({ gap: 4, maxw: 760 }))]);

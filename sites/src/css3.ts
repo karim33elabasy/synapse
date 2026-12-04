@@ -459,7 +459,7 @@ a.sv-row:hover .go-c,.sv-tile:hover .go-c{background:var(--ink);border-color:var
 .dr-spot .ph:has(.sig)::after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,rgb(0 0 0/.45),transparent 40%);pointer-events:none}
 .dr-spot .sig{position:absolute;inset-inline-start:1.5rem;bottom:1.35rem;z-index:2;font:italic 400 1.9rem/1 var(--f-latin);color:#fff}
 .dr-spot .who{margin-top:2rem}
-.dr-spot .who b{display:block;font:var(--fw-h3) calc(var(--fs-h3) * .95)/1.3 var(--f-head);color:var(--ink)}
+.dr-spot .who h3{display:block;font:var(--fw-h3) calc(var(--fs-h3) * .95)/1.3 var(--f-head);color:var(--ink)}
 .dr-spot .who span{color:var(--muted);font-size:var(--fs-small)}
 .dr-spot .creds{margin-top:2rem}
 @media (max-width:820px){.dr-spot{grid-template-columns:minmax(0,1fr);gap:2.5rem}.dr-spot .ph{max-width:26rem;max-height:70vh}.dr-spot .e-quote blockquote::before{height:auto;margin-bottom:.1em;line-height:.8}}
@@ -877,9 +877,9 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .dr-text{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15.5rem),1fr));gap:1rem;margin:0;padding:0;list-style:none}
 .dr-text.dn-1{grid-template-columns:minmax(0,1fr);max-width:40rem}
 .dr-text>li{display:flex}
-/* Fix round 5 (CRITIQUE5 P1-D): a card with no credentials is simply shorter (no stretched empty middle); the doctors
-   page's phone list is compact. */
-.dr-text>li:has(>.dr-tc.no-cred){align-self:start}
+/* Fix round 6 (CRITIQUE6 P1-3): cards in a row are one height (a card without credentials no longer makes the row
+   ragged; its booking line sits at the foot like the others). The doctors page's phone list is compact. */
+@media (max-width:639.98px){.dr-text:not(.snap-m)>li:has(>.dr-tc.no-cred){align-self:start}}
 @media (max-width:639.98px){.dr-text:not(.snap-m){gap:.75rem}.dr-text:not(.snap-m) .dr-tc{padding:1rem 1.1rem}.dr-text:not(.snap-m) .dr-tc .tc-top{padding-bottom:.75rem}.dr-text:not(.snap-m) .dr-tc .creds,.dr-text:not(.snap-m) .dr-tc .tc-note{padding:.75rem 0}.dr-text:not(.snap-m) .dr-tc .bk{padding-top:.75rem}}
 .dr-tc{display:flex;flex-direction:column;width:100%;padding:1.35rem;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md)}
 .dr-tc .tc-top{display:flex;gap:.9rem;align-items:flex-start;padding-bottom:1rem;border-bottom:1px solid var(--line)}
@@ -898,8 +898,13 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .dr-tc .tc-note{margin:0;padding:1rem 0;font-size:var(--fs-small);color:var(--ink-2);line-height:1.6}
 
 .dr-spot.no-ph{display:block;max-width:72rem;container-type:inline-size}
-.dr-spot.no-ph .who{display:grid;gap:.25rem;margin-top:1.5rem}.dr-spot.no-ph .who b{font:600 var(--fs-h3)/1.3 var(--f-head)}.dr-spot.no-ph .who span{color:var(--muted)}
+.dr-spot.no-ph .who{display:grid;gap:.25rem;margin-top:1.5rem}.dr-spot.no-ph .who h3{font:600 var(--fs-h3)/1.3 var(--f-head)}.dr-spot.no-ph .who span{color:var(--muted)}
 .dr-spot.no-ph>div>:first-child{margin-top:0}
+.dr-spot .sp-mono{display:none}
+@media (min-width:1024px){.dr-spot.no-ph:has(>.sp-mono){display:grid;grid-template-columns:11rem minmax(0,1fr);column-gap:clamp(2rem,4vw,3.5rem);align-items:start;max-width:76rem}
+.dr-spot .sp-mono{display:grid;place-items:center;width:11rem;aspect-ratio:1;border-radius:var(--r-lg);background:var(--plate-bg);border:1px solid var(--line)}
+.dr-spot .sp-mono .ltr-big{font:var(--fw-display) 5.5rem/1 var(--f-head);color:var(--plate-letter)}
+.dr-spot.no-ph:has(>.sp-mono) .who-m .av{display:none}}
 /* One doctor, no portrait, in a wide column (library N3): who / bio / book on one side, the credentials on the other. */
 @container (min-width:44rem){.dr-spot.no-ph>div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);column-gap:clamp(2rem,5cqi,4rem);align-items:start}
 .dr-spot.no-ph>div>*{grid-column:1}.dr-spot.no-ph>div>.creds{grid-column:2;grid-row:1/span 6;grid-template-columns:minmax(0,1fr);margin:0;padding-inline-start:clamp(1.5rem,4cqi,3rem);border-inline-start:1px solid var(--line)}}
