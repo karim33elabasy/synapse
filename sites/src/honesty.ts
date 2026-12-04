@@ -52,7 +52,8 @@ export const SERVICE_TAGS: Record<string, RegExp> = {
   hair: /زراع[ةه] ?(ال)?شعر|hair transplant/i,
   ortho: /تقويم|orthodont|braces|aligner/i,
   whitening: /تبييض|whiten/i,
-  laser: /ليزر|laser/i,
+  // Fix round 5 (CRITIQUE5 P0-A): hair / skin laser only — «تبييض الأسنان بالليزر» is whitening, not laser.
+  laser: /^(?!.*(تبييض|أسنان|اسنان|سنان|ضرس|whiten|teeth|tooth|dental)).*(ليزر|laser)/i,
   hydrafacial: /هيدرا ?فيش|هيدرافيشل|hydra ?facial/i,
   botox: /بوتوكس|botox/i,
   filler: /فيلر|filler/i,
@@ -181,6 +182,14 @@ const SERVICE_LABEL: Record<string, I18n> = {
   filler: { ar: "فيلر", en: "filler" }, physio: { ar: "علاج طبيعي", en: "physiotherapy" }, vaccines: { ar: "تطعيمات", en: "vaccines" },
 };
 
+/** A landing's specialty when it names no treatment tag (the held-page note). */
+const VERTICAL_LABEL: Record<string, I18n> = {
+  dental: { ar: "خدمات أسنان", en: "dental services" }, derma: { ar: "خدمات جلدية وبشرة", en: "skin services" },
+  pediatrics: { ar: "كشف أطفال", en: "children's check-ups" }, physio: { ar: "علاج طبيعي", en: "physiotherapy" },
+  eye: { ar: "خدمات عيون", en: "eye services" }, ivf: { ar: "خدمات الخصوبة", en: "fertility services" },
+  general: { ar: "كشف باطنة / طب أسرة", en: "internal / family medicine" }, polyclinic: { ar: "الخدمة دي", en: "this service" },
+};
+
 type Obj = Record<string, unknown>;
 const isObj = (v: unknown): v is Obj => !!v && typeof v === "object" && !Array.isArray(v);
 const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -202,6 +211,10 @@ const voteOf = (s: string): Vertical | null => {
   for (const [v, re] of WORDS) if (re.test(s)) return v;
   return null;
 };
+
+/** Fix round 5 (CRITIQUE5 P0-A): the vertical a short owner text names (a proof label «ابتسامة رجعت» is dental), or
+ * null. A landing shows a proof item only when it names no other vertical than the page's own. */
+export const textVertical = (s: string): Vertical | null => voteOf(s) ?? (/ابتسام|smile/i.test(s) ? "dental" : null);
 
 /** The clinic's vertical: the owner's setting, else the majority of its services' / doctors' specialties and its name. */
 export function clinicVertical(data: SiteData, setting?: unknown): Vertical {
@@ -341,21 +354,36 @@ export function soldService(data: SiteData, sells: unknown, vertical?: Vertical)
   return pool.find((x) => shownPrice(data, x)) ?? pool[0] ?? null;
 }
 /**
- * Fix round 4 (CRITIQUE4 P0-2): a landing that sells one treatment (its `sells_match` names a SERVICE_TAGS treatment)
- * on a clinic whose services hold none of it, and the owner picked no service → the treatments it would present as
- * offered. The published site leaves such a page out (render.ts) and the pre-publish panel says why (a warning: the
- * rest of the site publishes). Null: the page may publish.
+ * Fix round 4 (CRITIQUE4 P0-2), fix round 5 (CRITIQUE5 P0-A): a landing that sells a service is held back unless the
+ * clinic sells it — ONE definition, `soldService`: a service of the landing's own vertical whose name matches the
+ * landing's own keywords (`sells_match`), or the owner's pick. The published site leaves a held page out (render.ts),
+ * the pre-publish panel says why and the page picker lists it as unavailable (a warning: the rest of the site
+ * publishes, the owner may still add and edit the page). Returns what the page would present as offered (its treatment
+ * tags, else `v:<its vertical>`), or null: the page may publish.
  */
-export function heldLanding(data: SiteData, page: unknown): string[] | null {
-  if (!isObj(page) || typeof page.sells_match !== "string" || page.sells_bundle === true) return null;
-  if (typeof page.sells_service === "string" && (data.services ?? []).some((x) => x.id === page.sells_service)) return null;
+export function heldLanding(data: SiteData, page: unknown, vertical?: Vertical): string[] | null {
+  if (!isObj(page) || typeof page.sells_match !== "string" || !page.sells_match) return null;
+  if (soldService(data, page, vertical)) return null;
   const tags = serviceTagsIn(page.sells_match);
-  if (!tags.length) return null;
-  const sold = new Set((data.services ?? []).flatMap((x) => serviceTagsIn(`${textOf(x.name)} ${textOf(x.specialty)}`)));
-  return tags.some((t) => sold.has(t)) ? null : tags;
+  return tags.length ? tags : ["v:" + (typeof page.sells_vertical === "string" ? page.sells_vertical : "general")];
+}
+/**
+ * Fix round 5 (CRITIQUE5 P0-B): the doctors a service page may feature on its own — those whose specialty / title names
+ * the page's vertical (a landing's `sells_vertical`), or name none on a clinic of that vertical. A page that sells
+ * nothing features any doctor (null: no filter). Empty → a single-doctor feature («دكتورك») is left out on that page.
+ */
+export function pageDoctors<D extends { specialty?: unknown; title?: unknown }>(data: SiteData, page: unknown, doctors: D[], vertical?: Vertical): D[] | null {
+  const land = isObj(page) && typeof page.sells_vertical === "string" && page.sells_vertical ? page.sells_vertical : null;
+  if (!land) return null;
+  const mine = vertical ?? clinicVertical(data);
+  return doctors.filter((d) => {
+    const v = textVertical(`${textOf(d.specialty)} ${textOf(d.title)}`);
+    return v ? v === land || (land === "general" && v === "polyclinic") : mine === land;
+  });
 }
 /** A treatment tag's name (for the pre-publish panel). */
-export const serviceLabel = (tag: string, lang: string): string => SERVICE_LABEL[tag]?.[lang === "ar" ? "ar" : "en"] ?? tag;
+export const serviceLabel = (tag: string, lang: string): string =>
+  (tag.startsWith("v:") ? VERTICAL_LABEL[tag.slice(2)] : SERVICE_LABEL[tag])?.[lang === "ar" ? "ar" : "en"] ?? tag;
 /** The owner's own offer price on a page (an offer they confirmed: a typed price, not the template's example). */
 function ownOfferPrice(n: unknown): boolean {
   if (!isObj(n)) return false;

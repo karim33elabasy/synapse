@@ -38,7 +38,7 @@ import { dataStocks, doctorPhoto, focalCls } from "./proof.ts";
 import { setIconWeight } from "./icons.ts";
 import { digits } from "./sections/common.ts";
 import type { Honesty, Marks } from "./honesty.ts";
-import { equipmentOf, EX_LABEL, factLabel, HINT_LABEL, promiseLabel, REQ_LABEL } from "./honesty.ts";
+import { equipmentOf, EX_LABEL, factLabel, HINT_LABEL, pageDoctors, promiseLabel, REQ_LABEL } from "./honesty.ts";
 
 // ------------------------------------------------------------------------------------------------ paths
 export function pagePath(slug: string, lang: string, def: string): string {
@@ -463,7 +463,9 @@ const ELEMENTS: Record<string, El> = {
     // Fix round (library S5): a slot that takes the clinic's own doctor (the first one with a portrait).
     if (p.source === "doctor") {
       // Only an uploaded portrait counts: a starter stock face is not the clinic's doctor.
-      const d = r.c.data.doctors.find((x) => !!doctorPhoto(x)?.src);
+      // Fix round 5 (P0-B): on a service page, a doctor of that service only.
+      const pool = pageDoctors(r.c.data, (r.page as unknown as { draft?: { page?: unknown } }).draft?.page, r.c.data.doctors, r.sh.honesty.vertical) ?? r.c.data.doctors;
+      const d = pool.find((x) => !!doctorPhoto(x)?.src);
       const ph = d ? doctorPhoto(d) : null;
       if (d && ph?.src) { p = { ...p, src: ph.src, stock: undefined, alt: d.name, decorative: false, w: undefined, h: undefined }; focal = focalCls(ph.fx, ph.fy); }
     }

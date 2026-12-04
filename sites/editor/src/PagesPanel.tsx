@@ -3,7 +3,7 @@
 // header and footer (they live on the home page and show on every page).
 
 import { useState } from "react";
-import { newNode, PAGE_SETTINGS, PAGE_TEMPLATES, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
+import { heldLanding, newNode, PAGE_SETTINGS, PAGE_TEMPLATES, serviceLabel, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
 import { useTC } from "./i18n_c.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
@@ -227,20 +227,35 @@ function PageTemplates() {
     }
     setBusy(null);
   };
+  // Fix round 5 (CRITIQUE5 P0-A): landings the clinic can sell first; the others are listed apart as unavailable with
+  // the reason (a warning — the owner may still add one; it publishes only once the clinic sells its service).
+  const data = useStore((s) => s.bundle?.data);
+  const isOff = (x: (typeof PAGE_TEMPLATES)[number]) => !!data && !!heldLanding(data, x.draft.page);
+  const ok = PAGE_TEMPLATES.filter((x) => !isOff(x));
+  const off = PAGE_TEMPLATES.filter(isOff);
+  const item = (x: (typeof PAGE_TEMPLATES)[number], held: string[] | null) => (
+    <div key={x.key} className={"ed-ptpl-item" + (held ? " is-off" : "")}>
+      {thumbOf(x.keys[0]) ? <img src={thumbOf(x.keys[0])} alt="" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
+        : <span className="ed-ptpl-ph"><Icon n={x.kind === "landing" ? "spark" : "pages"} size={26} /></span>}
+      <div>
+        <strong>{x.name[ui]}</strong><p className="ed-hint small">{x.description[ui]}</p>
+        {held ? <p className="ed-ptpl-why small">{tc.pageTplNeeds.replace("{what}", held.map((k) => serviceLabel(k, ui)).join(" / "))}</p> : null}
+      </div>
+      <button type="button" className="ed-btn sm" disabled={!!busy} onClick={() => void use(x.key)} aria-label={`${tc.usePage}: ${x.name[ui]}`}>{busy === x.key ? t.loading : tc.usePage}</button>
+    </div>
+  );
   return (
     <section className="ed-pages ed-pad">
       <h3>{tc.templatesPages}</h3>
       <p className="ed-hint small">{tc.pageTemplateHint}</p>
-      <div className="ed-ptpl">
-        {PAGE_TEMPLATES.map((x) => (
-          <div key={x.key} className="ed-ptpl-item">
-            {thumbOf(x.keys[0]) ? <img src={thumbOf(x.keys[0])} alt="" loading="lazy" onError={(e) => { (e.target as HTMLImageElement).style.visibility = "hidden"; }} />
-              : <span className="ed-ptpl-ph"><Icon n={x.kind === "landing" ? "spark" : "pages"} size={26} /></span>}
-            <div><strong>{x.name[ui]}</strong><p className="ed-hint small">{x.description[ui]}</p></div>
-            <button type="button" className="ed-btn sm" disabled={!!busy} onClick={() => void use(x.key)} aria-label={`${tc.usePage}: ${x.name[ui]}`}>{busy === x.key ? t.loading : tc.usePage}</button>
-          </div>
-        ))}
-      </div>
+      <div className="ed-ptpl">{ok.map((x) => item(x, null))}</div>
+      {off.length ? (
+        <>
+          <h4 className="ed-ptpl-off-h">{tc.pageTplOff}</h4>
+          <p className="ed-hint small">{tc.pageTplOffHint}</p>
+          <div className="ed-ptpl off">{off.map((x) => item(x, heldLanding(data, x.draft.page)))}</div>
+        </>
+      ) : null}
     </section>
   );
 }

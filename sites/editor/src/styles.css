@@ -488,6 +488,9 @@ textarea.ed-input{resize:vertical;line-height:1.55}
 .ed-ptpl-item{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px;border:1px solid var(--ed-line);border-radius:10px;background:#fff}
 .ed-ptpl-item img,.ed-ptpl-ph{width:84px;height:56px;object-fit:cover;object-position:top;border-radius:6px;background:#f1f5f9;display:grid;place-items:center;color:var(--ed-muted)}
 .ed-ptpl-item p{margin:2px 0 0}
+.ed-ptpl-off-h{margin:16px 0 2px;font-size:13px}
+.ed-ptpl-item.is-off{background:#f8fafc;border-style:dashed}.ed-ptpl-item.is-off img{filter:grayscale(1);opacity:.7}
+.ed-ptpl-why{color:#92400e;font-weight:600}
 /* Phase D: history */
 .ed-dialog-card.history{width:min(1360px,100%);height:min(780px,calc(100vh - 32px));grid-template-rows:auto minmax(0,1fr)}
 .ed-dialog-card.history .ed-dialog-head form{display:flex;gap:6px;margin-inline-start:auto}

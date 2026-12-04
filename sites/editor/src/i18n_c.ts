@@ -35,7 +35,7 @@ const AR = {
   cat_hero: "هيرو", cat_services: "خدمات", cat_doctors: "أطباء", cat_trust: "ثقة", cat_offers: "عروض", cat_social: "آراء ونتايج",
   cat_faq: "أسئلة", cat_steps: "خطوات", cat_contact: "تواصل", cat_cta: "دعوة للحجز", cat_footer: "فوتر", cat_header: "هيدر",
   cat_about: "عن العيادة", cat_booking: "حجز", cat_media: "صور وفيديو", cat_other: "أخرى", cat_code: "كود",
-  usePage: "استخدم الصفحة دي", useAs: "استخدمه", chromeSet: "اتغيّر في كل الصفحات · Ctrl+Z يرجعه", pageTemplateHint: "هتتضاف كصفحة جديدة؛ صفحاتك الحالية مش هتتغير",
+  usePage: "استخدم الصفحة دي", useAs: "استخدمه", chromeSet: "اتغيّر في كل الصفحات · Ctrl+Z يرجعه", pageTemplateHint: "هتتضاف كصفحة جديدة؛ صفحاتك الحالية مش هتتغير", pageTplOff: "صفحات لخدمات مش عندك", pageTplOffHint: "تقدر تضيفها وتعدّلها، بس مش هتتنشر لحد ما تضيف الخدمة في خدمات العيادة (أو تختار خدمة من إعدادات الصفحة).", pageTplNeeds: "ضيف الخدمة دي الأول: {what}",
   // blocks
   renameBlock: "غيّر اسم البلوك", deleteBlock: "احذف البلوك", copyToPage: "ضيفه لصفحة…", blockAddedTo: "اتضاف لصفحة «{x}»",
   confirmBlockDel: "تحذف البلوك «{x}»؟ الصفحات اللي استخدمته مش هتتأثر.",
@@ -100,7 +100,7 @@ const EN: typeof AR = {
   cat_hero: "Hero", cat_services: "Services", cat_doctors: "Doctors", cat_trust: "Trust", cat_offers: "Offers", cat_social: "Reviews & results",
   cat_faq: "FAQ", cat_steps: "Steps", cat_contact: "Contact", cat_cta: "Call to action", cat_footer: "Footer", cat_header: "Header",
   cat_about: "About", cat_booking: "Booking", cat_media: "Pictures & video", cat_other: "Other", cat_code: "Code",
-  usePage: "Use this page", useAs: "Use it", chromeSet: "Changed on every page · Ctrl+Z undoes it", pageTemplateHint: "Added as a new page; your pages stay as they are",
+  usePage: "Use this page", useAs: "Use it", chromeSet: "Changed on every page · Ctrl+Z undoes it", pageTemplateHint: "Added as a new page; your pages stay as they are", pageTplOff: "Pages for services you do not offer", pageTplOffHint: "You can add and edit them, but they are not published until you add the service to the clinic's services (or pick one in Page settings).", pageTplNeeds: "Add this service first: {what}",
   renameBlock: "Rename block", deleteBlock: "Delete block", copyToPage: "Add to page…", blockAddedTo: "Added to page “{x}”",
   confirmBlockDel: "Delete the block “{x}”? Pages that used it are not affected.",
   history: "History", historyTitle: "Version history", checkpoint: "Checkpoint", checkpointName: "Checkpoint name (optional)",

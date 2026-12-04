@@ -9,6 +9,7 @@ import type { Doctor, I18n, Proof } from "./types.ts";
 import { isImagePath } from "./schema.ts";
 import { sampleOf } from "./samples.ts";
 import { isStock } from "./stock.ts";
+import { textVertical } from "./honesty.ts";
 import type { Stock } from "./stock.ts";
 
 const L: Record<string, Record<string, string>> = {
@@ -60,6 +61,11 @@ export function proofItem(c: Ctx, kind: string): ProofItem | null {
     const k = proofOf(c).cases;
     if (!k || typeof k.value !== "number" || !(k.value >= 1)) return null;
     const label = (k.label && dataTxt(c, k.label)) || t.cases;
+    // Fix round 5 (CRITIQUE5 P0-A): a landing's proof belongs to its own vertical — «12,000 ابتسامة رجعت» never sits
+    // on a laser hair-removal page of a dental-and-skin clinic.
+    const pv = (c.page as unknown as { draft?: { page?: { sells_vertical?: unknown } } }).draft?.page?.sells_vertical;
+    const lv = typeof pv === "string" && k.label ? textVertical(Object.values(k.label).join(" ")) : null;
+    if (lv && lv !== pv && !(pv === "general" && lv === "polyclinic")) return null;
     return { kind, value: fmt(c, k.value), label };
   }
   return null;

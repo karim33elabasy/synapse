@@ -4,6 +4,7 @@ import type { I18n, Language, Page, Section, Site, SiteData } from "../types.ts"
 import type { Ui } from "../i18n.ts";
 import { pick } from "../i18n.ts";
 import { escHtml, escParagraphs } from "../escape.ts";
+import { pageDoctors } from "../honesty.ts";
 import type { ResolvedTheme } from "../theme.ts";
 
 export interface Ctx {
@@ -103,7 +104,9 @@ export function expand(c: Ctx, s: string): string {
     }
     if (k === "phone") return c.phone ?? "";
     if (k === "doctor") {
-      const d = c.data.doctors.find((x) => x.featured) ?? c.data.doctors[0];
+      // Fix round 5 (P0-B): on a service page, a doctor of that service only (else «دكتورك»).
+      const pool = pageDoctors(c.data, (c.page as unknown as { draft?: { page?: unknown } }).draft?.page, c.data.doctors) ?? c.data.doctors;
+      const d = pool.find((x) => x.featured) ?? pool[0];
       return (d && dataTxt(c, d.name)) || (c.lang === "ar" ? "دكتورك" : "your doctor");
     }
     return c.data.branches.length ? dataTxt(c, c.data.branches[0].name) : "";

@@ -9,7 +9,7 @@ import type { Section } from "./types.ts";
 import type { Node } from "./catalog.ts";
 import type { R } from "./render2.ts";
 import { buttonHtml, countdownHtml, cut, firstShow, imgTag, linkOf, mapFacade, notShown, P, richOut, stockImg } from "./render2.ts";
-import { FACT_LABEL, kinServices, REQ_LABEL, serviceVertical } from "./honesty.ts";
+import { FACT_LABEL, kinServices, pageDoctors, REQ_LABEL, serviceVertical } from "./honesty.ts";
 import { monogram } from "./monogram.ts";
 import { bookHref, chosen, dataHtml, dataTxt, digits, html as textHtml, txt } from "./sections/common.ts";
 import { escAttr, escHtml, phoneShow, safeImage, telUrl, waUrl } from "./escape.ts";
@@ -215,9 +215,18 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
   // Fix round 2 (critique N4 / #4): each doctor at most once per published page — the first block that shows them wins.
   // Fix round 3 (critique P0-1): the rule only prevents a repeat — a spotlight claims the ONE doctor it shows, so the
   // grid / rows after it still list every other doctor.
-  const list = chosen(c.data.doctors, p.items).filter((d) => dataTxt(c, d.name) && notShown(r, "dr:" + d.id));
+  let list = chosen(c.data.doctors, p.items).filter((d) => dataTxt(c, d.name) && notShown(r, "dr:" + d.id));
   if (!list.length) return null;
   const variant = String(p.variant ?? r.sh.theme.pack.compose.doctors);
+  // Fix round 5 (CRITIQUE5 P0-B): on a service page the spotlight («دكتورك») features a doctor of that service — the
+  // physio landing never presents the paediatrician; none fits → the spotlight is left out on that page.
+  if (variant === "spotlight") {
+    const fit = pageDoctors(c.data, (r.page as unknown as { draft?: { page?: unknown } }).draft?.page, list, r.sh.honesty.vertical);
+    if (fit) {
+      if (!fit.length) return null;
+      list = fit;
+    }
+  }
   for (const d of variant === "spotlight" ? list.slice(0, 1) : list) firstShow(r, "dr:" + d.id);
   const photos = new Map(arr(p.photos).filter((x) => typeof x.doctor === "string").map((x) => [String(x.doctor), x]));
   const L = s(r);
@@ -316,7 +325,9 @@ function doctors(r: R, n: Node, eager: boolean): string | null {
 }
 
 function doctor(r: R, n: Node, eager: boolean): string | null {
-  const d = r.c.data.doctors.find((x) => x.id === P(n).doctor) ?? (P(n).doctor ? null : r.c.data.doctors[0] ?? null);
+  // Fix round 5 (P0-B): with no doctor set, a service page features the first doctor of that service (none → nothing).
+  const pool = pageDoctors(r.c.data, (r.page as unknown as { draft?: { page?: unknown } }).draft?.page, r.c.data.doctors, r.sh.honesty.vertical) ?? r.c.data.doctors;
+  const d = r.c.data.doctors.find((x) => x.id === P(n).doctor) ?? (P(n).doctor ? null : pool[0] ?? null);
   if (!d) return null;
   const fake: Node = { id: n.id, type: "doctors", props: { items: [d.id], variant: "grid", button: P(n).button !== false } };
   return doctors(r, fake, eager);
