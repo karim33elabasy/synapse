@@ -932,6 +932,7 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 .bk-compact .bk-sel select{min-height:2.9rem}
 .bk-compact .bk-sel{grid-column:1/-1}
 .bk-step[data-step=day]{position:relative}
+.bk-gap{margin:.45rem 0 0;font-size:var(--fs-small);color:var(--muted)}
 .bk-dh{position:absolute;top:-1.95rem;inset-inline-end:0;z-index:1;display:flex;align-items:center;gap:.5rem;font-size:var(--fs-small);color:var(--muted)}
 .bk-pgs{display:flex;gap:.25rem}
 .bk-pg{display:grid;place-items:center;width:2.75rem;height:2.75rem;margin-block:-.7rem;border:0;border-radius:50%;background:none;color:var(--ink);font:500 1.35rem/1 var(--f-body);cursor:pointer}

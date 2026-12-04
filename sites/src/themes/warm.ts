@@ -56,12 +56,14 @@ export const warm: ThemeDef = {
     notes: "Rounded, roomy, friendly: blob-masked square photo or rings plate, one terracotta underline under the accent word, duotone icons at 24 px inline (never in a tinted circle), soft cards with 28 px radius, doctors as square portraits.",
   },
   vars: { "--fs-pf": "30px", "--fs-stat": "clamp(38px,3.8vw,56px)", "--ghost": "rgb(63 125 107/.08)", "--rule-strong": "var(--line)", "--fw-brand": "700", "--fs-brand": "24px", "--fs-nav": "15.5px", "--hd-h": "80px" },
+  // Fix round 5 (CRITIQUE5 P2): the hand-drawn underline once per page (the H1); a section heading's accent word is coloured.
   css: `
 .th-warm .eb{color:var(--accent-text)}
 .th-warm .eb.num .n{display:none}
 .th-warm h1 .acc,.th-warm h2 .acc{position:relative;color:var(--ink);z-index:0;white-space:nowrap}
 .th-warm h1:has(.acc),.th-warm h2:has(.acc){line-height:max(var(--lhh,1.3),1.4)}
-.th-warm h1 .acc::after,.th-warm h2 .acc::after{content:"";position:absolute;z-index:-1;inset-inline:-.08em;bottom:-.02em;height:.26em;background:var(--accent);opacity:.85;-webkit-mask:var(--squiggle) no-repeat center/100% 100%;mask:var(--squiggle) no-repeat center/100% 100%}
+.th-warm h2 .acc{color:var(--accent-text)}
+.th-warm h1 .acc::after{content:"";position:absolute;z-index:-1;inset-inline:-.08em;bottom:-.02em;height:.26em;background:var(--accent);opacity:.85;-webkit-mask:var(--squiggle) no-repeat center/100% 100%;mask:var(--squiggle) no-repeat center/100% 100%}
 .th-warm .brand .mk{border-radius:50%}
 .th-warm .sv-tile .ti{background:var(--brand-soft)}
 .th-warm .sv-bento .feat .sv-tile{background:var(--brand);border-color:var(--brand)}

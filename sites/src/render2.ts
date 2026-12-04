@@ -344,6 +344,8 @@ export function buttonsHtml(r: R, items: Record<string, unknown>[], fallback: bo
   const out: string[] = [];
   for (const b of items) {
     const link = typeof b.link === "string" ? b.link : "";
+    // Fix round 5 (CRITIQUE5 P2): a button to the page it sits on («كل الأطباء» on the doctors page) is left out.
+    if (/^\/[^#?]*$/.test(link) && link.replace(/^\/+|\/+$/g, "") === r.page.slug) continue;
     let h = linkOf(r, link) && !used.has(link) ? buttonHtml(r, b) : "";
     if (h) used.add(link);
     if (!h && fallback && link.startsWith("@")) {

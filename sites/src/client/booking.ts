@@ -337,9 +337,22 @@ function setup(app: HTMLElement): void {
       if (labels.length > per) nav.append(prev, next);
       legend.after(head); // the legend stays the fieldset's first child (its accessible name)
       head.append(month, nav);
+      // Fix round 5 (CRITIQUE5 P2): a closed day inside the shown five («الجمعة») is named under the strip, so the gap
+      // never reads as a broken calendar.
+      const gap = el("p", "bk-gap");
+      fs.append(gap);
       let page = 0;
       const show = () => {
         labels.forEach((l, i) => (l.hidden = i < page * per || i >= (page + 1) * per));
+        const vis = values.slice(page * per, (page + 1) * per).filter((v) => v && v !== "urgent");
+        const shut = new Set<string>();
+        for (let i = 1; i < vis.length; i++) {
+          const a = new Date(vis[i - 1] + "T12:00:00"), b = new Date(vis[i] + "T12:00:00");
+          for (let t = new Date(a.getTime() + 864e5); t < b; t = new Date(t.getTime() + 864e5)) shut.add(cfg.days[t.getDay()] ?? "");
+        }
+        shut.delete("");
+        gap.textContent = shut.size ? (cfg.lang === "ar" ? "مقفول: " : "Closed: ") + [...shut].join(cfg.lang === "ar" ? "، " : ", ") : "";
+        gap.hidden = !shut.size;
         prev.disabled = page === 0;
         next.disabled = (page + 1) * per >= labels.length;
         const v = values[page * per];
