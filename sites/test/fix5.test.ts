@@ -89,3 +89,15 @@ Deno.test("P1-4: the doctors page lists the doctors on phones (no swipe row); th
   assert.match(html("doctors/index.html"), /class="dr-(text|grid|rows) dn-\d"/);
   assert.doesNotMatch(html("doctors/index.html"), /snap-m/);
 });
+
+Deno.test("P1-5: copy — no «الطبيب المسؤول» on a multi-doctor clinic, Bold FAQ questions name their subject, one Warm doctors heading", () => {
+  const strip = (h: string) => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const pages = (key: string, d: SiteData) => render(site(THEME_TEMPLATES.find((t) => t.key === key)!.theme.pack as string) as never, structuredClone(THEME_TEMPLATES.find((t) => t.key === key)!.pages) as never, d);
+  for (const f of pages("clinical_internal", DATA_FAMILY)) assert.doesNotMatch(strip(String(f.body)), /الطبيب المسؤول|مين هيتابع/, f.path);
+  const one = { ...DATA_FAMILY, doctors: DATA_FAMILY.doctors.slice(2, 3) } as SiteData;
+  assert.match(strip(String(pages("clinical_internal", one).find((f) => f.path === "index.html")!.body)), /الطبيب المسؤول/);
+  const bold = strip(String(pages("bold_home", FX.dental).find((f) => f.path === "index.html")!.body));
+  assert.doesNotMatch(bold, /<summary>\s*(بيوجع|هحتاج كام جلسة|النتيجة بتدوم)/);
+  const docs = String(pages("warm_home", DATA_FAMILY).find((f) => f.path === "doctors/index.html")!.body);
+  assert.equal((docs.match(/<h2[^>]*>[^<]*ناس|<h1[^>]*>[\s\S]{0,80}ناس/g) ?? []).length, 1, "one «ناس…» heading");
+});

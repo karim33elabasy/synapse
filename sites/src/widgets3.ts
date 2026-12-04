@@ -447,9 +447,15 @@ function offerHero(r: R, n: Node): string | null {
     const cs = visits.find((x) => words(dataTxt(c, x.name)).some((w) => soldW.has(w))) ?? visits.find((x) => !serviceVertical(x)) ?? visits[0];
     const inc = bundle && title ? `<p class="of-inc">${icon("check-circle")}<span>${escHtml(title)}</span></p>` : "";
     // A bundle without the owner's price says so in the first screen (the ask line), then what it includes.
-    if (bundle) money = `<p class="of-ask"><span class="k">${escHtml(ar ? "اسأل عن سعر الباقة" : "Ask about the package price")}</span></p>${inc}`;
+    // Fix round 5 (CRITIQUE5 P1-5): …with the clinic's own check-up price of the page's kind when it has one.
+    // A bundle that is itself a check-up (exam + X-ray + cleaning) never shows a single check-up's price: it would read
+    // as the bundle's.
+    let inBundle = false;
+    try { inBundle = !!cs && bundle && new RegExp(String((pg.draft?.page as { sells_match?: unknown } | undefined)?.sells_match ?? "^$"), "i").test(dataTxt(c, cs.name)); } catch { /* bad pattern */ }
+    const csLine = cs && !inBundle ? `<span class="v"><span class="nm">${escHtml(dataTxt(c, cs.name))}</span>${amount(cs.price!)}</span>` : "";
+    if (bundle) money = `<p class="of-ask"><span class="k">${escHtml(ar ? "اسأل عن سعر الباقة" : "Ask about the package price")}</span>${csLine}</p>${inc}`;
     else if (cs) money = `<p class="of-ask"><span class="k">${escHtml(ar ? "السعر بيتحدد في الكشف" : "Your price is set at the check-up")}</span>` +
-      `<span class="v"><span class="nm">${escHtml(dataTxt(c, cs.name))}</span>${amount(cs.price!)}</span></p>${inc}`;
+      `${csLine}</p>${inc}`;
     else if (inc) money = inc;
   }
   const extra = (inst ? `<p class="of-inst">${escHtml(inst)}</p>` : "") + (until ? `<p class="of-until">${icon("clock-countdown")}<span>${escHtml(c.ui.until)} ${escHtml(until)}</span></p>` : "");

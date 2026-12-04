@@ -168,7 +168,9 @@ Deno.test("P1-11: «a clear price» lines need a price on the page itself", () =
   const home = THEME_TEMPLATES.find((t) => t.theme.pack === "bold")!;
   const pages = structuredClone([home.pages[0], { slug: l.slug, kind: l.kind, title: l.title, draft: l.draft }]);
   const html = String(render(site("bold") as never, pages as never, DATA_DERMA as never).find((f) => f.path === `${l.slug}/index.html`)!.body);
-  assert.doesNotMatch(html, /class="amt"/, "this fixture: the package has no price");
+  assert.doesNotMatch(html, /class="of-big"/, "this fixture: the package has no price");
+  // Fix round 5 (CRITIQUE5 P1-5, owner's decision): the price-free box shows the clinic's own skin check-up price.
+  assert.match(textOf(mainOf(html)), /اسأل عن سعر الباقة كشف جلدية 500/);
   assert.doesNotMatch(textOf(mainOf(html)), /سعر واضح/);
 });
 

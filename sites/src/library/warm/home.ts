@@ -3,7 +3,7 @@
 // booking → FAQ → branches → the one centred CTA band → cream footer), plus About, Services, Doctors, Contact and the
 // privacy page. Works with no photo at all (rings plates, mono portraits).
 import { bookingSec } from "../template.ts";
-import { check, cls, col, d, el, eyebrow, h, headless, needs, own, p, row, sec, T } from "../dsl.ts";
+import { check, cls, col, d, el, eyebrow, eyebrowOnly, h, headless, needs, own, p, row, sec, T } from "../dsl.ts";
 import { ex, vh, vp } from "../clinical/_vert.ts";
 import { pageHead, siteTemplate } from "./_site.ts";
 import { hero } from "./hero.ts";
@@ -61,8 +61,9 @@ export const home = siteTemplate({
     { slug: "doctors", title: ["الأطباء", "Doctors"], sections: [
       pageHead(["الأطباء", "Doctors"], ["ناس بتحب | {accent:شغلها}.", "People who love | their {accent:work}."],
         ["اتعرّف على اللي هيكشف عليكم قبل ما تيجوا.", "Meet the people who will see you before you come."]),
+      // Fix round 5 (CRITIQUE5 P1-5): the grid keeps only its eyebrow (no second «ناس…» heading under the H1).
       // Fix round 4 (CRITIQUE4 P1-14): one H1; the spotlight has no head of its own (the grid after it carries the eyebrow), the booking block no heading, no CTA band.
-      { ...doctorsSpotlight, section: headless(doctorsSpotlight.section) }, { ...doctors, section: needs(doctors.section, "doctors2") }, headless(bookingSec(undefined, "default"))] },
+      { ...doctorsSpotlight, section: headless(doctorsSpotlight.section) }, { ...doctors, section: needs(eyebrowOnly(doctors.section), "doctors2") }, headless(bookingSec(undefined, "default"))] },
     { slug: "about", title: ["من نحن", "About us"], sections: [
       own(pageHead(["من نحن", "About us"], ["عيادة قريبة، | {accent:بميعاد}.", "A clinic nearby, | {accent:by appointment}."],
         ["{clinic} في {branch}: عيادة بمواعيد مسبقة، وشرح هادي لكل خطوة.", "{clinic} in {branch}: a clinic by appointment, with a calm explanation of every step."], "aOnJSN230sA", {
