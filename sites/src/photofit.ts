@@ -31,25 +31,35 @@ function fits(r: Row, vertical: string, _hero: boolean): boolean {
   return suits(r, vertical);
 }
 
+/** Options of a fit: `avoid` ids already placed on the page (fix round 6: a repeat does not fit), `reserve` ids that
+ * show natively later on the page (never taken by a swap), `soft` ids to step away from only when another fitting
+ * photo exists (another page's photos: About does not copy the home's pictures). */
+export interface FitOpts { vertical: string; hero: boolean; theme?: string; avoid?: Set<string>; reserve?: Set<string>; soft?: Set<string> }
+
 /**
  * The photo to show for a starter photo `id` in this clinic: `undefined` keep it, `null` none (the plate), else the
- * replacement id. Picks the same theme first, then a vertical-specific photo before an "any" one; `avoid` holds ids
- * already on the page (two slots never get the same picture).
+ * replacement id. Picks the same theme first, then a vertical-specific photo before an "any" one. Fix round 6
+ * (CRITIQUE6 P1-2): a photo already on the page does not fit (the second slot gets the next fitting photo, else its
+ * plate — never the same picture twice).
  */
-export function fitPhoto(id: string, o: { vertical: string; hero: boolean; theme?: string; avoid?: Set<string> }): string | null | undefined {
+export function fitPhoto(id: string, o: FitOpts): string | null | undefined {
   const r = BY_ID.get(id);
-  if (!r || fits(r, o.vertical, o.hero)) return undefined;
+  if (!r) return undefined;
+  const ok = fits(r, o.vertical, o.hero) && !o.avoid?.has(id);
+  if (ok && !o.soft?.has(id)) return undefined;
   // People-free, or people without a face (a hand, a mouth crop); never an adult-only one on a paediatric clinic.
-  const pool = ROWS.filter((x) => !x.face && !x.retired && suits(x, o.vertical) && !(o.vertical === "pediatrics" && x.people && x.audience === "adult") &&
-    !o.avoid?.has(x.id) && PHOTOS[x.id]);
+  const pool = ROWS.filter((x) => x.id !== id && !x.face && !x.retired && suits(x, o.vertical) && !(o.vertical === "pediatrics" && x.people && x.audience === "adult") &&
+    !o.avoid?.has(x.id) && !o.reserve?.has(x.id) && !o.soft?.has(x.id) && PHOTOS[x.id]);
   const own = (x: Row) => (x.verticals ?? []).includes(o.vertical) || (o.vertical === "polyclinic" && (x.verticals ?? []).some((v) => v === "general" || v === "pediatrics" || v === "physio"));
   const score = (x: Row) => (x.theme === o.theme ? 0 : 2) + (own(x) ? 0 : 1);
   const best = pool.sort((a, b) => score(a) - score(b) || ROWS.indexOf(a) - ROWS.indexOf(b))[0];
+  // A soft step-away only within the theme's own fitting photos; else the photo stays.
+  if (ok) return best && best.theme === o.theme && own(best) === own(r) ? best.id : undefined;
   return best ? best.id : null;
 }
 
 /** Props of a node with a starter photo, fitted (stock and its alt text). */
-export function fitStockProps(props: Record<string, unknown>, o: { vertical: string; hero: boolean; theme?: string; avoid?: Set<string> }): Record<string, unknown> {
+export function fitStockProps(props: Record<string, unknown>, o: FitOpts): Record<string, unknown> {
   const st = props.stock as { id?: unknown } | undefined;
   if (!st || typeof st !== "object" || typeof st.id !== "string" || (typeof props.src === "string" && props.src)) return props;
   const to = fitPhoto(st.id, o);

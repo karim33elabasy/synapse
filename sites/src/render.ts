@@ -18,7 +18,7 @@ import { upgradePages } from "./upgrade.ts";
 import type { PageV2, Shared2 } from "./render2.ts";
 import { canvasParts, compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
 import { codeFiles, codeOrigin } from "./code.ts";
-import { clinicVertical, heldLanding, kinServices, listVertical, pageFacts, prepDraft, siteFacts } from "./honesty.ts";
+import { clinicVertical, heldLanding, kinServices, listVertical, pageFacts, prepDraft, siteFacts, stockIds } from "./honesty.ts";
 import type { PageDraftV2 } from "./catalog.ts";
 import { adaptPages } from "./adapt.ts";
 
@@ -138,12 +138,21 @@ function shared(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOpt
   // Fix round 4 (CRITIQUE4 P0-2): a landing that sells a treatment the clinic does not offer (no service of its kind,
   // none picked) stays in the editor but is left out of the published site; the pre-publish panel says why.
   const live = honesty.examples === "hide" ? upgraded.filter((p) => !(p.slug && heldLanding(data, p.draft.page, honesty.vertical))) : upgraded;
-  const pages = adaptPages(live.map((p) => {
+  // Fix round 6 (CRITIQUE6 P1-2): the home page is prepared first; a site page (About, services… not a landing) steps
+  // away from the home's photos when the theme has another fitting one, so About is not a copy of Home.
+  let homePics: Set<string> | undefined;
+  const prepOne = (p: typeof live[number]) => {
     const pf = pageFacts(data, p.draft.page, honesty.facts, p.draft.sections, honesty.vertical);
     const sellKin = pf.sold ? kinServices(data, p.draft.page, honesty.vertical).map((x) => x.id) : null;
     const pv = typeof (p.draft.page as { sells_vertical?: unknown } | undefined)?.sells_vertical === "string" ? (p.draft.page as { sells_vertical: string }).sells_vertical : undefined;
-    return { ...p, sold: pf.sold, bundle: pf.bundle, sellKin, draft: prepDraft(p.draft, { ...hon, facts: pf.facts, ...(pv ? { pv } : {}) }) };
-  }), data, honesty.examples === "hide");
+    const soft = p.slug && (p as { kind?: string }).kind !== "landing" ? homePics : undefined;
+    const draft = prepDraft(p.draft, { ...hon, facts: pf.facts, ...(pv ? { pv } : {}), ...(soft ? { soft } : {}) });
+    if (!p.slug) homePics = stockIds([draft.sections]);
+    return { ...p, sold: pf.sold, bundle: pf.bundle, sellKin, draft };
+  };
+  const homeFirst = live.filter((p) => !p.slug).map(prepOne);
+  const prepped = live.map((p) => (p.slug ? prepOne(p) : homeFirst.shift()!));
+  const pages = adaptPages(prepped, data, honesty.examples === "hide");
   const def = site.default_lang;
   const langs = [def, ...site.extra_langs].map((code) => known.find((l) => l.code === code)!).filter(Boolean);
   const sub = site.subdomain;

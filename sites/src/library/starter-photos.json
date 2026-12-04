@@ -153,10 +153,7 @@
         "en": "A calm hallway with an arched doorway and shelves"
       },
       "download_location": "https://api.unsplash.com/photos/uaD-0u_DwQw/download?ixid=M3w0NDAxNTZ8MHwxfHNlYXJjaHwyfHxhZXN0aGV0aWMlMjBjbGluaWMlMjBpbnRlcmlvcnxlbnwxfHx8fDE3OTYyOTEwNDR8MA",
-      "verticals": [
-        "derma",
-        "any"
-      ],
+      "verticals": ["derma"],
       "face": false,
       "audience": "any"
     },

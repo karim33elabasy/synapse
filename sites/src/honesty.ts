@@ -433,6 +433,10 @@ export interface Honesty {
   svcV?: Vertical;
   /** Starter photos already placed on the page (a fitted swap never repeats one). */
   used?: Set<string>;
+  /** Fix round 6: starter photos the page shows natively (a swap never takes one) and the home page's photos (a site
+   * page steps away from them when another fitting photo exists). */
+  reserve?: Set<string>;
+  soft?: Set<string>;
 }
 
 /**
@@ -549,7 +553,7 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
   let props: Obj & Marks = { ...propsFor(raw, h.vertical, h.facts) };
   // Fix round 4 (CRITIQUE4 P1-6): a starter photo that does not fit the clinic (vertical, audience, a face in a hero,
   // retired) is swapped for a fitting people-free one, else the slot's plate (photofit.ts).
-  if (isObj(props.stock)) props = fitStockProps(props, { vertical: h.pv ?? h.vertical, hero: !!h.hero, theme: h.theme, avoid: h.used }) as Obj & Marks;
+  if (isObj(props.stock)) props = fitStockProps(props, { vertical: h.pv ?? h.vertical, hero: !!h.hero, theme: h.theme, avoid: h.used, reserve: h.reserve, soft: h.soft }) as Obj & Marks;
   if (isObj(props.stock) && typeof (props.stock as Obj).id === "string") h.used?.add((props.stock as Obj).id as string);
   delete props.vertical;
   const hide = h.examples === "hide";
@@ -649,10 +653,20 @@ function prep(n: Node, h: Honesty, lost: { v: boolean }): Node | null {
   return out;
 }
 
+/** Every starter-photo id in a draft (or any part of one). */
+export function stockIds(n: unknown, out = new Set<string>()): Set<string> {
+  if (Array.isArray(n)) for (const x of n) stockIds(x, out);
+  else if (isObj(n)) {
+    if (isObj(n.stock) && typeof n.stock.id === "string") out.add(n.stock.id);
+    for (const v of Object.values(n)) if (v && typeof v === "object") stockIds(v, out);
+  }
+  return out;
+}
+
 /** A page draft for this render (header and footer included). */
 export function prepDraft(d: PageDraftV2, h0: Honesty): PageDraftV2 {
   const lost = { v: false };
-  const h: Honesty = { ...h0, used: new Set(h0.used ?? []) };
+  const h: Honesty = { ...h0, used: new Set(h0.used ?? []), reserve: stockIds([d.sections, d.header, d.footer]) };
   const one = (n: unknown) => (isObj(n) ? prep(n as unknown as Node, h, lost) ?? undefined : undefined);
   return {
     ...d,
