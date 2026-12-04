@@ -49,7 +49,7 @@ const phyHero = sec({ anchor: "top" }, d({ pad: "normal" }, undefined, { pt: 5 }
   row("7-5", [
     col([
       eyebrow("علاج طبيعي · {branch}", "Physiotherapy · {branch}"),
-      sellH1(["ابدأ بجلسة | {accent:تقييم}.", "Start with an | {accent:assessment}."], ["{service}: | ابدأ {accent:بتقييم}.", "{service}: | start with an {accent:assessment}."]),
+      sellH1(["ابدأ بجلسة | {accent:تقييم}.", "Start with an | {accent:assessment}."], ["{service}، | {accent:خطوة بخطوة}.", "{service}, | {accent:step by step}."]),
       sellPhoto(pic("pbUWW-CBoqY", { ar: "16:9", mask: "round", plate: "rings" })),
       sellOffer({ title: ["جلسة تقييم", "Assessment session"], price: 350 }),
       lead("التقييم بيبص على الألم والحركة، وبعده تعرف الخطة قبل ما تبدأ.",

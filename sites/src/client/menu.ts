@@ -42,6 +42,24 @@ export function wireMenu(): void {
   addEventListener("pageshow", () => {
     for (const d of menus()) close(d, false);
   });
+  // Fix round 6 (CRITIQUE6 P2): the header never crowds. When the links do not fit beside the clinic name (a long name,
+  // a narrow desktop) or the name breaks onto a second line, the links fold into the ☰ sheet (`.nav-fold`), which
+  // carries every link, call, WhatsApp and the language switch; the name keeps its size and is never cut.
+  const fold = () => {
+    for (const top of document.querySelectorAll<HTMLElement>("header.top.has-nav")) {
+      top.classList.remove("nav-fold");
+      const nav = top.querySelector<HTMLElement>(".nav");
+      const row = top.querySelector<HTMLElement>(".top-in");
+      if (!nav || !row || getComputedStyle(nav).display === "none") continue;
+      const name = top.querySelector<HTMLElement>(".brand-name");
+      const lh = name ? parseFloat(getComputedStyle(name).lineHeight) || 0 : 0;
+      const wraps = !!name && lh > 0 && name.getBoundingClientRect().height > lh * 1.5;
+      if (nav.scrollWidth > nav.clientWidth + 1 || row.scrollWidth > row.clientWidth + 1 || wraps) top.classList.add("nav-fold");
+    }
+  };
+  fold();
+  addEventListener("resize", fold);
+  document.fonts?.ready.then(fold);
   // The menu exists only under 960 px: a window widened past it leaves no locked page behind.
   const wide = matchMedia("(min-width: 960px)");
   wide.addEventListener?.("change", () => {

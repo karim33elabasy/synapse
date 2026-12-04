@@ -18,8 +18,8 @@ export const contact: Design = {
       col([
         eyebrow("الفروع والمواعيد", "Branches and hours"),
         h("h2", "قريبين منكم، | {accent:وبنستناكم}.", "Close to you, | {accent:and expecting you}."),
-        p("كل فرع بمواعيده وتليفونه. لو محتاجين مساعدة في الدخول أو الركنة، قولولنا قبلها.",
-          "Every branch with its hours and phone. Need help getting in or parking? Tell us beforehand."),
+        p("كل فرع بمواعيده وتليفونه، وتقدروا تسألونا عن أي حاجة قبل ما تيجوا.",
+          "Every branch with its hours and phone; ask us anything before you come."),
         el("button", { label: T("كلّمونا", "Call us"), link: "@call", variant: "outline", size: "md", fallback: true }),
       ], d({ gap: 5, valign: "center" })),
     ], d({ gap: 10, valign: "center" }, undefined, { gap: 6 })),

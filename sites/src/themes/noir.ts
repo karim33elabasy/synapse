@@ -71,6 +71,8 @@ html:lang(ar) .th-noir .eb{letter-spacing:.02em;font-family:var(--f-body);font-w
 .th-noir .brand-name b{font-weight:700}
 .th-noir .brand .mk{display:none}
 .th-noir .sv-card.feat{background:#1f1a14}
+.th-noir .sv-card .ti{width:auto;height:auto;place-items:start;border:0;border-radius:0;color:var(--muted)}
+.th-noir .sv-card .no{inset-inline-end:1.85rem;top:1.85rem;font-size:2.25rem;line-height:1;color:color-mix(in srgb,var(--ink) 28%,transparent)}
 .th-noir .pf b{font-weight:400}
 .th-noir .pf b small,.th-noir .stt b small{color:var(--brand-text);font-size:18px}
 .th-noir .pf li{padding-inline-start:1.75rem;border-inline-start:1px solid var(--line);border-inline-end:0;margin-inline-end:0;padding-inline-end:0}

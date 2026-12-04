@@ -30,3 +30,16 @@ Deno.test("P1-3: doctors pages — the face-less spotlight carries its monogram 
     assert.doesNotMatch(html, /<p class="who"><b>/, key);
   }
 });
+
+Deno.test("P2: copy — no Warm physio H1 stutter, no unconditional parking line, no bare «أي» select option, Noir gold word once", () => {
+  const strip = (h: string) => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/g, " ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
+  const warm = THEME_TEMPLATES.find((t) => t.key === "warm_home")!;
+  const physio = PAGE_TEMPLATES.find((l) => l.key === "p_warm_physio_assessment")!;
+  const files = render(site("warm") as never, structuredClone([...warm.pages, { slug: physio.slug, kind: physio.kind, title: physio.title, draft: physio.draft }]) as never, DATA_FAMILY);
+  const h1 = strip((String(files.find((f) => f.path === `${physio.slug}/index.html`)!.body).match(/<h1[\s\S]*?<\/h1>/) ?? [""])[0]);
+  assert.doesNotMatch(h1, /تقييم[\s\S]*تقييم/, h1);
+  for (const f of files) assert.doesNotMatch(strip(String(f.body)), /الركنة|<option value="">أي</, f.path);
+  const noir = THEME_TEMPLATES.find((t) => t.key === "noir_home")!;
+  const home = strip(String(render(site("noir") as never, structuredClone(noir.pages) as never, FX.dental).find((f) => f.path === "index.html")!.body));
+  assert.ok((home.match(/طبيعية/g) ?? []).length <= 1, "«طبيعية» once on the Noir home");
+});

@@ -12,7 +12,7 @@ export const services: Design = {
   tags: ["علاجات", "خدمات", "فخم", "treatments", "services", "luxury"],
   vertical: null,
   section: sec({ anchor: "treatments", menu: T("العلاجات", "Treatments") }, d({ pad: "normal" }), [
-    splitHead(["العلاجات", "Treatments"], ["علاجات مختارة، | **ونتيجة {accent:طبيعية}.**", "Chosen treatments, | **a {accent:natural} result.**"],
+    splitHead(["العلاجات", "Treatments"], ["علاجات مختارة، | **بنتيجة {accent:تشبهك}.**", "Chosen treatments, | **a result {accent:like you}.**"],
       ["العلاج بيبدأ باستشارة: بتعرف الخطة والمدة والسعر وتوافق عليهم قبل أي خطوة.", "Treatment starts with a consultation: you know the plan, timing and price and agree before any step."]),
     row("1", [col([el("services", { variant: "photo_cards" })])]),
   ]),

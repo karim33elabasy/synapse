@@ -330,7 +330,7 @@ main{overflow-x:clip}
 .sticky .top::before,.top.is-sticky::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;-webkit-backdrop-filter:saturate(1.4) blur(12px);backdrop-filter:saturate(1.4) blur(12px)}
 .top-in{display:flex;align-items:center;gap:2.25rem;min-height:var(--hd-h)}
 .brand{display:flex;align-items:center;gap:.65rem;min-width:0;flex:0 1 auto;color:var(--ink);text-decoration:none}
-.brand-name{min-width:0;overflow-wrap:anywhere;text-wrap:balance;font:var(--fw-brand) var(--fs-brand)/1.15 var(--f-head)}
+.brand-name{min-width:0;overflow-wrap:anywhere;text-wrap:balance;font:var(--fw-brand) var(--fs-brand)/1.25 var(--f-head)}
 .brand-sub{font:italic 400 var(--fs-small)/1 var(--f-latin);color:var(--muted);white-space:nowrap}
 .brand img{width:2.4rem;height:2.4rem;object-fit:contain;border-radius:var(--r-sm)}
 .brand .mk{display:grid;place-items:center;flex:none;width:2.15rem;height:2.15rem;border-radius:var(--r-sm);background:var(--brand);color:var(--brand-ink);font:600 1.05rem/1 var(--f-head)}
@@ -869,6 +869,10 @@ li[data-ex]::after,figure[data-ex]::after{top:-.55rem}
 @media (min-width:960px){.nav{display:flex;gap:1.25rem}.menu{display:none}}
 @media (min-width:960px) and (max-width:1139.98px){.top-tel{min-width:44px;justify-content:center}.top-tel span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.top-in{gap:1.25rem}}
 @media (min-width:1140px){.nav{gap:1.85rem}}
+/* Fix round 6 (CRITIQUE6 P2): links that do not fit beside the clinic name fold into the ☰ sheet (menu.ts sets
+   .nav-fold); between 640 and 767 the WhatsApp button lives in the sheet too, so the name keeps its room. */
+.top.nav-fold .nav{display:none}.top.nav-fold .menu{display:block}
+@media (min-width:640px) and (max-width:767.98px){.top:not(.no-menu) .btn-wa{display:none}}
 
 /* Phone action bar: opaque, full width, never floating; Noir keeps its rounder buttons. */
 .dock.soft .btn{border-radius:999px}
