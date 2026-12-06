@@ -273,6 +273,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="sites">Sites</button>
     <button data-view="admins">Synapse team</button>
     <button data-view="support">Support &amp; contact <span lang="ar" dir="rtl">(الدعم والتواصل)</span></button>
+    <button data-view="versions">Versions &amp; connectivity <span lang="ar" dir="rtl">(الإصدارات والاتصال)</span></button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
     <button id="themeToggle" type="button" aria-pressed="false">Light theme</button>
@@ -532,6 +533,79 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <div class="row" style="margin-top:6px"><span class="grow muted" id="supSaved"></span><button class="btn primary" type="submit" id="supSave">Save</button></div>
         </form>
       </div>
+    </section>
+
+    <section data-page="versions" class="hidden">
+      <h1>Versions &amp; connectivity <span lang="ar" dir="rtl" class="muted" style="font-size:16px">الإصدارات والاتصال</span></h1>
+      <p class="sub">For every clinic at once. The apps learn these at their next connection, in a signed lease they keep offline. A version below the minimum locks in every window until it is updated (the server also refuses its writes and keeps them queued on the PC). A PC that has not connected for longer than the offline period locks until it connects. The per-clinic "Lowest app version" in Switches is a softer, older notice and stays as it is.</p>
+      <form id="verForm" novalidate>
+        <div class="card">
+          <strong>Minimum supported version</strong>
+          <p class="hint">Three numbers (2.3.0). A platform left empty uses the default. Never above the latest version. In force now: <span id="verInForce" class="muted"></span></p>
+          <div class="cfg-grid">
+            <div><label for="verMinDefault">Default</label><input id="verMinDefault" dir="ltr" inputmode="decimal" placeholder="2.3.0"></div>
+            <div><label for="verMinWindows">Windows</label><input id="verMinWindows" dir="ltr" inputmode="decimal" placeholder="(default)"></div>
+            <div><label for="verMinAndroid">Android</label><input id="verMinAndroid" dir="ltr" inputmode="decimal" placeholder="(default)"></div>
+            <div><label for="verMinMacos">macOS</label><input id="verMinMacos" dir="ltr" inputmode="decimal" placeholder="(default)"></div>
+            <div><label for="verMinLinux">Linux</label><input id="verMinLinux" dir="ltr" inputmode="decimal" placeholder="(default)"></div>
+          </div>
+          <label for="verEnforce" style="margin-top:10px">Applies from (optional, your local time)</label>
+          <input id="verEnforce" type="datetime-local" style="max-width:260px">
+          <p class="hint">Empty: at once. A future time announces it: until then the apps below it show a warning with the date, and the minimum in force now stays.</p>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <strong>Latest version and where to download it</strong>
+          <div class="cfg-grid" style="margin-top:8px">
+            <div><label for="verLatest">Latest version</label><input id="verLatest" dir="ltr" inputmode="decimal" placeholder="2.4.0"></div>
+            <div><label for="verBase">Download base link</label><input id="verBase" dir="ltr" type="url" placeholder="https://github.com/…/releases/download"></div>
+            <div><label for="verPage">Download page (the "website" button)</label><input id="verPage" dir="ltr" type="url"></div>
+          </div>
+          <p class="hint">Files are <code>&lt;base&gt;/v&lt;version&gt;/SYNAPSE-&lt;version&gt;-windows-x64-setup.exe</code> (and the release's SHA256SUMS.txt, which the app checks before it runs the installer). Change the base when the repository moves.</p>
+          <div class="cfg-grid">
+            <div><label for="verDlWindows">Windows file (optional full link)</label><input id="verDlWindows" dir="ltr" type="url"></div>
+            <div><label for="verDlAndroid">Android file</label><input id="verDlAndroid" dir="ltr" type="url"></div>
+            <div><label for="verDlMacos">macOS file</label><input id="verDlMacos" dir="ltr" type="url"></div>
+            <div><label for="verDlLinux">Linux file</label><input id="verDlLinux" dir="ltr" type="url"></div>
+          </div>
+          <div class="grid2">
+            <div><label for="verNotesEn">What is new (English)</label><textarea id="verNotesEn" rows="3" maxlength="2000" lang="en"></textarea></div>
+            <div><label for="verNotesAr">What is new (Arabic)</label><textarea id="verNotesAr" rows="3" maxlength="2000" dir="rtl" lang="ar"></textarea></div>
+          </div>
+          <div class="row" style="margin:10px 0 4px"><strong class="grow">Released on GitHub</strong><button class="btn" type="button" id="verGhLoad">Load releases</button></div>
+          <div id="verReleases" class="muted">Not loaded.</div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <strong>Offline period</strong>
+          <p class="hint">How long a PC may work without reaching the server. 7 days or less before the end it shows a daily notice; in the last 3 days a red panel; then it locks until it connects. Nothing on the PC is lost.</p>
+          <div class="row" style="gap:12px;align-items:end">
+            <div><label for="verOffline">Period</label><select id="verOffline"><option value="7">1 week (7 days)</option><option value="30">1 month (30 days)</option><option value="custom">Custom…</option></select></div>
+            <div id="verOfflineCustomBox" class="hidden"><label for="verOfflineCustom">Days (1–90)</label><input id="verOfflineCustom" type="number" min="1" max="90" step="1" style="max-width:120px"></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <strong>Install from the store only <span lang="ar" dir="rtl" class="muted">(التحميل من المتجر فقط)</span></strong>
+          <p class="hint">When on for a platform, a copy not installed from that platform's store locks with "Install SYNAPSE from the store" and the server refuses its writes (kept queued on the PC). Not remembered: switching it off unlocks at the next connection. Every switch needs the store link. Move PCs while their waiting changes are 0: a store copy may not see a direct copy's local data.</p>
+          <div style="overflow:auto"><table>
+            <thead><tr><th>Platform</th><th>Store only</th><th>Store link</th><th>How it is checked</th></tr></thead>
+            <tbody id="verStoreRows"></tbody>
+          </table></div>
+          <label class="row" style="gap:8px;margin-top:10px"><input type="checkbox" id="verPlayIntegrity" style="width:auto"> Check Android with Google Play Integrity</label>
+          <p class="hint" id="verPlayHint"></p>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="row"><strong class="grow">PCs in use</strong><span class="muted" id="verSaved"></span></div>
+          <div style="overflow:auto"><table>
+            <thead><tr><th>Version</th><th>System</th><th class="num">PCs</th><th class="hide-sm">Last seen</th></tr></thead>
+            <tbody id="verDevices"></tbody>
+          </table></div>
+          <div style="overflow:auto;margin-top:10px"><table>
+            <thead><tr><th>System</th><th>Installed from</th><th>Checked by the server</th><th class="num">PCs</th></tr></thead>
+            <tbody id="verSources"></tbody>
+          </table></div>
+        </div>
+        <div class="err" id="verErr" role="alert"></div>
+        <div class="row" style="margin-top:6px"><span class="grow"></span><button class="btn primary" type="submit" id="verSave">Save</button></div>
+      </form>
     </section>
 
     <section data-page="admins" class="hidden">
@@ -945,6 +1019,7 @@ function go(view) {
   if (view === 'sites') { loadSites(); loadTemplates(); }
   if (view === 'ailog') loadAiLog();
   if (view === 'support') loadSupport();
+  if (view === 'versions') loadVersions();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -1075,6 +1150,160 @@ $('supForm').addEventListener('submit', async (e) => {
     toast('Support and contact saved. Clinics see it at their next sync.');
   } catch (ex) { err.textContent = ERRORS[ex.message] || ERRORS.server_error; }
   $('supSave').disabled = false;
+});
+
+// ------------------------------------------------------------------------ versions & connectivity
+// platform_settings.app_versions through platform-admin `versions_get` / `versions_set` (migrations
+// 20270512010000_app_version_gate, 20270512010100_app_version_gate_store). The database checks everything again and
+// writes platform_audit; these rules mirror it.
+
+const VER_RE = /^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}$/;
+const VER_PLATFORMS = [['windows', 'Windows'], ['android', 'Android'], ['macos', 'macOS'], ['linux', 'Linux']];
+const STORE_PLATFORMS = [['windows', 'Windows', 'Microsoft Store', 'The app reports its Store package (client-reported)'],
+  ['android', 'Android', 'Google Play', ''], ['macos', 'macOS', 'Mac App Store', 'App Store signed AppTransaction (checked by the server)'],
+  ['ios', 'iOS', 'App Store', 'App Store signed AppTransaction (checked by the server)']];
+let verPlaySecret = false;
+
+function verCmp(a, b) {
+  const x = a.split('.').map(Number); const y = b.split('.').map(Number);
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i] ? -1 : 1;
+  return 0;
+}
+
+function verLinkOk(u) { return u.length <= 300 && /^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{1,5})?(\/\S*)?$/.test(u); }
+
+function verCap(p) { return p.charAt(0).toUpperCase() + p.slice(1); }
+
+function verLocalInput(iso) {
+  if (!iso) return '';
+  const d = new Date(iso); const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function verPlayText() {
+  $('verPlayIntegrity').disabled = !verPlaySecret;
+  $('verPlayHint').textContent = verPlaySecret
+    ? 'The service-account secret is set (its value is never shown). On: Android is checked by Google, not by what the app says.'
+    : 'Not available: the Edge Function secret PLAY_INTEGRITY_SERVICE_ACCOUNT is not set. Until then Android is checked by the installer the app reports (weaker).';
+  const row = document.querySelector('[data-store-how="android"]');
+  if (row) row.textContent = verPlaySecret && $('verPlayIntegrity').checked ? 'Google Play Integrity (checked by the server)' : 'The installer the app reports (client-reported)';
+}
+
+function fillVersions(r) {
+  const v = (r && r.settings) || {};
+  const min = v.min_supported || {};
+  $('verMinDefault').value = min.default || '';
+  for (const [k] of VER_PLATFORMS) $('verMin' + verCap(k)).value = min[k] || '';
+  $('verEnforce').value = verLocalInput(v.enforce_from);
+  $('verInForce').textContent = r && r.in_force ? Object.entries(r.in_force).map(([k, x]) => `${k} ${x}`).join(' · ') : '';
+  const latest = v.latest || {};
+  $('verLatest').value = latest.version || ''; $('verNotesEn').value = latest.notes_en || ''; $('verNotesAr').value = latest.notes_ar || '';
+  $('verBase').value = v.download_base || ''; $('verPage').value = v.download_page || '';
+  const dl = v.downloads || {};
+  for (const [k] of VER_PLATFORMS) $('verDl' + verCap(k)).value = dl[k] || '';
+  const days = Number(v.max_offline_days || 30);
+  $('verOffline').value = days === 7 || days === 30 ? String(days) : 'custom';
+  $('verOfflineCustom').value = String(days);
+  $('verOfflineCustomBox').classList.toggle('hidden', $('verOffline').value !== 'custom');
+  const on = v.store_only || {}; const urls = v.store_urls || {};
+  $('verStoreRows').innerHTML = STORE_PLATFORMS.map(([k, label, store, how]) => `<tr>
+      <td>${esc(label)}</td>
+      <td><label class="row" style="gap:6px;margin:0"><input type="checkbox" data-store-on="${k}" style="width:auto" ${on[k] ? 'checked' : ''}> ${esc(store)} only</label></td>
+      <td><input data-store-url="${k}" dir="ltr" type="url" placeholder="https://…" value="${esc(urls[k] || '')}"></td>
+      <td class="muted" data-store-how="${k}">${esc(how)}</td></tr>`).join('')
+    + '<tr><td>Linux</td><td class="muted">Not applicable (no store)</td><td></td><td class="muted">Never enforced</td></tr>';
+  document.querySelectorAll('[data-store-on]').forEach((b) => b.addEventListener('change', () => {
+    const k = b.dataset.storeOn;
+    if (b.checked && !document.querySelector(`[data-store-url="${k}"]`).value.trim()) {
+      $('verErr').textContent = `${k}: add the store link first — users on this platform would be locked with nowhere to install from.`;
+      b.checked = false;
+    }
+  }));
+  $('verPlayIntegrity').checked = v.play_integrity_enabled === true;
+  verPlayText();
+  $('verDevices').innerHTML = ((r && r.devices) || []).map((d) => `<tr><td dir="ltr">${esc(d.version || '—')}</td><td>${esc(d.os || '—')}</td><td class="num">${d.count}</td><td class="hide-sm">${d.last_seen_at ? esc(new Date(d.last_seen_at).toLocaleString()) : '—'}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">No PCs yet.</td></tr>';
+  $('verSources').innerHTML = ((r && r.install_sources) || []).map((d) => `<tr><td>${esc(d.os || '—')}</td><td>${esc(d.source)}</td><td>${d.verified ? 'Yes' : 'No'}</td><td class="num">${d.count}</td></tr>`).join('')
+    || '<tr><td colspan="4" class="muted">Nothing reported yet.</td></tr>';
+  $('verSaved').textContent = r && r.updated_at ? `Last saved ${new Date(r.updated_at).toLocaleString()}` : '';
+}
+
+async function loadVersions() {
+  $('verErr').textContent = '';
+  try {
+    const r = await action({ action: 'versions_get' });
+    verPlaySecret = r && r.play_integrity_secret === true;
+    fillVersions(r && r.versions);
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+$('verOffline').addEventListener('change', () => $('verOfflineCustomBox').classList.toggle('hidden', $('verOffline').value !== 'custom'));
+$('verPlayIntegrity').addEventListener('change', verPlayText);
+
+// The public releases of the app, read by platform-admin `versions_releases` (the page may only reach Supabase).
+$('verGhLoad').addEventListener('click', async () => {
+  const box = $('verReleases');
+  box.textContent = 'Loading…';
+  try {
+    const list = ((await action({ action: 'versions_releases' })) || {}).releases || [];
+    if (!list.length) { box.textContent = 'No published release yet.'; return; }
+    box.innerHTML = list.map((x) => {
+      const v = String(x.tag || '').replace(/^v/, '');
+      return `<div class="row" style="gap:8px"><span dir="ltr" class="grow">${esc(x.tag)} · ${x.published_at ? esc(new Date(x.published_at).toLocaleDateString()) : ''}${x.prerelease ? ' · pre-release' : ''}</span>${VER_RE.test(v) ? `<button class="btn" type="button" data-use-version="${esc(v)}">Use as latest</button>` : ''}</div>`;
+    }).join('');
+    box.querySelectorAll('[data-use-version]').forEach((b) => b.addEventListener('click', () => { $('verLatest').value = b.dataset.useVersion; }));
+  } catch (_) { box.textContent = 'GitHub could not be reached.'; }
+});
+
+$('verForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('verErr');
+  err.textContent = '';
+  const problems = [];
+  const latest = $('verLatest').value.trim();
+  if (!VER_RE.test(latest)) problems.push('Latest version: three numbers such as 2.4.0.');
+  const min = {};
+  const md = $('verMinDefault').value.trim();
+  if (!VER_RE.test(md)) problems.push('Default minimum: three numbers such as 2.3.0.'); else min.default = md;
+  for (const [k, l] of VER_PLATFORMS) {
+    const x = $('verMin' + verCap(k)).value.trim();
+    if (!x) continue;
+    if (!VER_RE.test(x)) problems.push(`${l} minimum: three numbers.`); else min[k] = x;
+  }
+  if (VER_RE.test(latest)) for (const [k, x] of Object.entries(min)) if (verCmp(x, latest) > 0) problems.push(`${k} minimum ${x} is above the latest version ${latest}: nobody could update.`);
+  const out = { min_supported: min, latest: { version: latest, notes_en: $('verNotesEn').value.trim(), notes_ar: $('verNotesAr').value.trim() },
+    downloads: {}, store_only: {}, store_urls: {}, play_integrity_enabled: verPlaySecret && $('verPlayIntegrity').checked };
+  const when = $('verEnforce').value;
+  out.enforce_from = when ? new Date(when).toISOString() : null;
+  for (const [id, key] of [['verBase', 'download_base'], ['verPage', 'download_page']]) {
+    const u = $(id).value.trim();
+    if (!verLinkOk(u)) problems.push(`${key === 'download_base' ? 'Download base link' : 'Download page'}: a full https link.`); else out[key] = u;
+  }
+  for (const [k, l] of VER_PLATFORMS) {
+    const u = $('verDl' + verCap(k)).value.trim();
+    if (!u) continue;
+    if (!verLinkOk(u)) problems.push(`${l} file: a full https link.`); else out.downloads[k] = u;
+  }
+  const days = $('verOffline').value === 'custom' ? Number($('verOfflineCustom').value) : Number($('verOffline').value);
+  if (!Number.isInteger(days) || days < 1 || days > 90) problems.push('Offline period: 1 to 90 whole days.'); else out.max_offline_days = days;
+  const turningOn = [];
+  for (const [k, label, store] of STORE_PLATFORMS) {
+    const u = document.querySelector(`[data-store-url="${k}"]`).value.trim();
+    const on = document.querySelector(`[data-store-on="${k}"]`).checked;
+    if (u && !verLinkOk(u)) problems.push(`${label} store link: a full https link.`); else if (u) out.store_urls[k] = u;
+    if (on && !u) problems.push(`${label}: store only needs the ${store} link — users would be locked with nowhere to install from.`);
+    out.store_only[k] = on;
+    if (on) turningOn.push(label);
+  }
+  if (problems.length) { err.textContent = problems.join(' '); return; }
+  if (turningOn.length && !confirm(`Store only is on for ${turningOn.join(', ')}. Copies not installed from the store lock at their next connection. Continue?`)) return;
+  $('verSave').disabled = true;
+  try {
+    await action({ action: 'versions_set', versions: out });
+    toast('Saved. The apps pick it up at their next connection.');
+    await loadVersions();
+  } catch (ex) { err.textContent = ERRORS[ex.message] || ERRORS.server_error; }
+  $('verSave').disabled = false;
 });
 
 // -------------------------------------------------------------------------------------- clinics

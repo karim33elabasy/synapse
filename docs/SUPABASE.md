@@ -3020,3 +3020,33 @@ applies it in parts**: `20270504010100_design_library_seed_v2` (~340 KB generate
 `_site_node_types` / `_site_layouts` and `insert … on conflict (key) do update` of the library, retired and template rows;
 no DELETE / DROP / TRUNCATE; `sites/test/design.test.ts` keeps it in sync). Edge `sites-ai` (new hashed bundle in R2
 `platform/edge/`) and `platform-admin` (`site_schema.js`) redeployed (verify_jwt off).
+
+### Version gate, offline lease and store-only install (2026-12-06)
+**Applied** (non-destructive, exact-anchor patches): `20270512010000_app_version_gate` and
+`20270512010100_app_version_gate_store`.
+- Settings: `platform_settings` key `app_versions` (min_supported per platform + default, previous_min, enforce_from,
+  latest {version, notes_en, notes_ar}, download_base, download_page, downloads, max_offline_days 1–90 (default 30),
+  store_only {windows, android, macos, ios} (all false), store_urls, play_integrity_enabled). No select policy.
+  Written only by `platform_app_versions_set` (platform admin, validated, `platform_audit` action `app_versions_set`);
+  read by `platform_app_versions_get` (with PCs by version/system and by install source).
+- Which app is calling: headers `x-synapse-version`, `x-synapse-platform`, `x-synapse-source` (sent by every client the
+  app makes, `AppEnv.requestHeaders`). No header + `x-client-info: supabase-dart/…` = a build from before = **2.3.0**.
+  Anything else (console, Edge Functions, cron, SQL) is not checked. `app_version_status()` (anon) echoes what the
+  server sees.
+- Enforcement: `stamp_server_received_at` (every synced table, insert/update) calls `_app_version_assert()` and
+  `_app_install_assert(row device_id)` first (not on devices, member_devices, security_events). Refusals are SQLSTATE
+  **53400** with message `app_version_unsupported` / `install_source_not_allowed`: every build's upload classifier
+  retries 53xxx, so nothing is parked or dropped; the queue waits on the PC.
+- `devices.install_source / install_verified / install_checked_at`, written only by `_app_lease_record` (service role).
+- Lease: Edge Function **`app-lease`** (v2, verify_jwt off): POST {device_id, version, platform, source,
+  integrity_token?, app_transaction?} with the member's token → `app_lease_inputs` (as the caller) → install decision
+  (`_shared/install_source.ts`) → Ed25519-signed lease (`_shared/app_lease.ts`). GET answers the public key and kid
+  (live kid `d40ed3b51fdca72b`, in `lib/core/app_gate/data/lease_verifier_impl.dart`). Signing seed: Vault secret
+  `app_lease_seed` (generated inside the database; `_app_lease_seed()` service role only), or the Edge secret
+  `APP_LEASE_SEED` when set. **Rotation**: ship a build whose `LeaseKeys.accepted` has the new key first, then set
+  `APP_LEASE_SEED`, then drop the old key in a later build.
+- Optional Edge secret `PLAY_INTEGRITY_SERVICE_ACCOUNT` (Google service-account JSON linked to the Play Console app):
+  with it and the console switch on, Android installs are checked by Google Play Integrity.
+- `platform-admin` actions `versions_get`, `versions_set`, `versions_releases` (redeploy pending).
+- pgTAP: `app_version_gate.test.sql` 36/36, `app_version_gate_store.test.sql` 18/18. deno: `_shared/app_lease_test.ts`
+  6/6, `_shared/install_source_test.ts` 7/7.

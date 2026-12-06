@@ -27,6 +27,10 @@
 // platform_template_from_site check the platform admin and write platform_audit).
 // Support and contact (migration 20270511010000_support_settings): support_get, support_set {support}; they run as
 // the caller (platform_support_get, platform_support_set check the platform admin, validate and write platform_audit).
+// Versions and connectivity (migrations 20270512010000_app_version_gate, 20270512010100_app_version_gate_store):
+// versions_get, versions_set {versions}, versions_releases (the public GitHub releases); they run as the caller (platform_app_versions_get / _set check the platform
+// admin, validate and write platform_audit). versions_get also says whether the Play Integrity secret exists (never
+// its value).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
@@ -233,6 +237,33 @@ Deno.serve(async (req: Request) => {
       // Support and contact details shown in every clinic's app (migration 20270511010000_support_settings).
       // platform_support_get / platform_support_set check the platform admin, validate every field and write
       // platform_audit themselves.
+      case "versions_get": {
+        const { data, error } = await caller.rpc("platform_app_versions_get", {});
+        if (error) return await rpc(caller, "platform_app_versions_get", {}, "versions");
+        const secret = (Deno.env.get("PLAY_INTEGRITY_SERVICE_ACCOUNT") ?? "").trim() !== "";
+        return json(200, { versions: data, play_integrity_secret: secret });
+      }
+      case "versions_releases": {
+        // The app's public GitHub releases (the console's CSP lets it reach only Supabase, so the list comes from
+        // here). Tags and dates only.
+        const res = await fetch("https://api.github.com/repos/karim33elabasy/synapse/releases?per_page=10", {
+          headers: { accept: "application/vnd.github+json", "user-agent": "synapse-platform-admin" },
+        });
+        if (!res.ok) return fail(502, "server_error");
+        const list = (await res.json()) as Array<Record<string, unknown>>;
+        return json(200, {
+          releases: list.filter((r) => r.draft !== true).map((r) => ({
+            tag: String(r.tag_name ?? ""),
+            published_at: r.published_at ?? r.created_at ?? null,
+            prerelease: r.prerelease === true,
+          })),
+        });
+      }
+      case "versions_set":
+        if (!body.versions || typeof body.versions !== "object" || Array.isArray(body.versions)) {
+          return fail(400, "invalid_input");
+        }
+        return await rpc(caller, "platform_app_versions_set", { p_value: body.versions }, "versions");
       case "support_get":
         return await rpc(caller, "platform_support_get", {}, "support");
       case "support_set":
