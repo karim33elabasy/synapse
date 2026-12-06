@@ -241,8 +241,8 @@ void main() {
         replyStops: true,
         firstStepId: 'g1',
         goalEvent: 'appointment_booked',
-        steps: const <CheckStep>[CheckStep(id: 'g1', kind: 'goto_flow', targetFlowId: 'f2')],
-        gotoGraph: const <String, Set<String>>{
+        steps: <CheckStep>[CheckStep(id: 'g1', kind: 'goto_flow', targetFlowId: 'f2')],
+        gotoGraph: <String, Set<String>>{
           'f2': <String>{'f1'},
         },
       ),
