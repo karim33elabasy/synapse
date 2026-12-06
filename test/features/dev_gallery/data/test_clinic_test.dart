@@ -18,6 +18,7 @@ import 'package:synapse/features/dev_gallery/domain/test_clinic_result.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/queue/data/datasources/local_queue_datasource.dart';
 
+import '../../../helpers/sandbox_clinic.dart';
 import '../../../helpers/test_database.dart';
 
 class _Presets implements PresetRepo {
@@ -34,6 +35,7 @@ class _Presets implements PresetRepo {
 void main() {
   test('fills services, doctors, patients, bookings and a queue', () async {
     final TestDatabase t = await TestDatabase.open();
+    await markSandboxClinic(t.db);
     const TemporaryIdentity id = TemporaryIdentity();
     final TestClinicDatasource fill = TestClinicDatasource(
       db: t.db,

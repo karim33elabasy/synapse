@@ -32,7 +32,9 @@ void main() {
     await getIt.reset();
   });
 
-  testWidgets('clinic build: the gallery opens, without the sample-data buttons', (
+  // Readiness F2 (owner decision 2026-12-06): a clinic build has no gallery at all (it was a
+  // read-only page before); its address leads back to the start.
+  testWidgets('clinic build: no gallery in the rail, and its address does not open it', (
     WidgetTester tester,
   ) async {
     DevTools.debugOverride = false;
@@ -45,8 +47,8 @@ void main() {
       );
     await pumpApp(tester, router: AppRouter.create(initialLocation: '/dev/gallery'), settle: false);
     await tester.pump(const Duration(milliseconds: 500));
-    expect(find.text('Design gallery'), findsWidgets);
-    expect(find.byKey(const ValueKey<String>('rail_gallery')), findsOneWidget);
+    expect(find.text('Design gallery'), findsNothing);
+    expect(find.byKey(const ValueKey<String>('rail_gallery')), findsNothing);
     expect(find.byKey(const ValueKey<String>('gallery_clear_samples')), findsNothing);
   });
 

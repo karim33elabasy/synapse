@@ -4,6 +4,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/features/dev_gallery/data/datasources/sandbox_guard.dart';
 
 abstract class MainSampleDataDatasource {
   Future<int> load({required int count});
@@ -81,6 +82,7 @@ class LocalSampleDataDatasource implements MainSampleDataDatasource {
 
   @override
   Future<int> load({required int count}) async {
+    await SandboxGuard.check(db);
     final Random random = Random(42);
     String pick(List<String> l) => l[random.nextInt(l.length)];
     int made = 0;
@@ -116,7 +118,8 @@ class LocalSampleDataDatasource implements MainSampleDataDatasource {
   }
 
   @override
-  Future<int> clear() {
+  Future<int> clear() async {
+    await SandboxGuard.check(db);
     return db.writeTransaction((DbTransaction tx) {
       return tx.deleteDevOnly(
         Tables.contacts,

@@ -12,6 +12,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_rail_style.dart';
@@ -140,13 +141,15 @@ List<RailDestination> railDestinations({
       route: AppRoutes.settings,
       isLive: true,
     ),
-    const RailDestination(
-      id: 'gallery',
-      labelKey: ShellStrings.navGallery,
-      icon: AppIcons.gallery,
-      route: AppRoutes.gallery,
-      isLive: true,
-    ),
+    // Readiness F2: the design gallery and its tools exist only in development builds.
+    if (DevTools.enabled)
+      const RailDestination(
+        id: 'gallery',
+        labelKey: ShellStrings.navGallery,
+        icon: AppIcons.gallery,
+        route: AppRoutes.gallery,
+        isLive: true,
+      ),
   ];
 }
 

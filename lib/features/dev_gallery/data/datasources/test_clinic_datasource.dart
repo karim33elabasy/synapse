@@ -26,6 +26,7 @@ import 'package:synapse/features/cash/domain/rules/cash_rules.dart';
 import 'package:synapse/features/catalog/data/datasources/local_catalog_datasource.dart';
 import 'package:synapse/features/catalog/domain/entities/preset.dart';
 import 'package:synapse/features/catalog/domain/repo/preset_repo.dart';
+import 'package:synapse/features/dev_gallery/data/datasources/sandbox_guard.dart';
 import 'package:synapse/features/dev_gallery/domain/test_clinic_result.dart';
 import 'package:synapse/features/doctors/data/datasources/local_doctors_datasource.dart';
 import 'package:synapse/features/doctors/domain/params/doctor_params.dart';
@@ -103,6 +104,7 @@ class TestClinicDatasource {
   ];
 
   Future<TestClinicResult> fill() async {
+    await SandboxGuard.check(db);
     final Random random = Random(7);
     final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
     final String branch = identity.branchId;

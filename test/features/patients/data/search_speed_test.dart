@@ -3,6 +3,7 @@ import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/features/dev_gallery/data/datasources/sample_data_datasource.dart';
 
 import '../../../helpers/patients_harness.dart';
+import '../../../helpers/sandbox_clinic.dart';
 
 /// SC-003: with 20,000 patients, results appear within 0.3 seconds of the last key press.
 /// This measures the database part (the 150 ms typing pause is added on top by the screen).
@@ -10,6 +11,7 @@ void main() {
   test('search over 20,000 patients answers well inside the 300 ms budget', () async {
     DevTools.debugOverride = true;
     final PatientsHarness h = await PatientsHarness.open();
+    await markSandboxClinic(h.t.db);
     final Stopwatch load = Stopwatch()..start();
     await LocalSampleDataDatasource(db: h.t.db).load(count: 20000);
     load.stop();

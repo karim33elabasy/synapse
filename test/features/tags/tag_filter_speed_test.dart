@@ -7,6 +7,7 @@ import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/domain/entities/tag_filter.dart';
 
+import '../../helpers/sandbox_clinic.dart';
 import '../../helpers/test_database.dart';
 import 'tags_test_seed.dart';
 
@@ -17,6 +18,7 @@ void main() {
   test('50,000 people x 3 tags: has all / any / none answer in under a second', () async {
     DevTools.debugOverride = true;
     final TestDatabase t = await TestDatabase.open();
+    await markSandboxClinic(t.db);
     final Stopwatch load = Stopwatch()..start();
     await LocalSampleDataDatasource(db: t.db).load(count: 50000);
     final TagsSeed s = TagsSeed(t.db);

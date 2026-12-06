@@ -66,6 +66,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
@@ -1655,6 +1656,8 @@ abstract class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.gallery,
+              // Readiness F2: development builds only (debug, or SYNAPSE_DEV_TOOLS=true).
+              redirect: (_, _) => DevTools.enabled ? null : AppRoutes.root,
               pageBuilder: (_, GoRouterState s) {
                 return _page(
                   s,
@@ -1671,6 +1674,7 @@ abstract class AppRouter {
             ),
             GoRoute(
               path: AppRoutes.speechTest,
+              redirect: (_, _) => DevTools.enabled ? null : AppRoutes.root,
               pageBuilder: (_, GoRouterState s) => _page(s, const SpeechTestScreen()),
             ),
             // Doctors (specs/003 T091-T094): the list, and one doctor's profile.
