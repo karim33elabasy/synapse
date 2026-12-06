@@ -105,6 +105,9 @@ class AppConversationTile extends StatelessWidget {
   final List<Widget> badges;
   final VoidCallback? onPressed;
 
+  /// The layer that carries the hover tint; tests read its colour.
+  static const Key hoverLayerKey = ValueKey<String>('conversation_hover');
+
   String _previewText() {
     final AppMediaKind? m = media;
     final String body = m == null ? preview : (preview.isEmpty ? m.word : '${m.word} · $preview');
@@ -159,111 +162,116 @@ class AppConversationTile extends StatelessWidget {
       radius: 0,
       semanticLabel: _spoken(n ?? phone ?? ''),
       builder: (BuildContext context, PressState s) {
-        final Color bg = selected
-            ? c.primarySoft
-            : (s.hovered ? c.surfaceSunken : AppColors.transparent);
+        // Only the selection fades. The hover tint follows the pointer at once: when it faded
+        // out over `AppMotion.quick` the row the pointer had just left stayed lit while the next
+        // one lit up, so two rows (the one under the pointer and its neighbour) showed as hovered.
+        final bool hoverTint = s.hovered && !selected;
         return ExcludeSemantics(
           child: AnimatedContainer(
             duration: AppMotion.of(context, AppMotion.quick),
             curve: AppMotion.easeOut,
             constraints: BoxConstraints(minHeight: minHeight),
             decoration: BoxDecoration(
-              color: bg,
+              color: selected ? c.primarySoft : AppColors.transparent,
               border: Border(bottom: BorderSide(color: c.border)),
             ),
-            child: Stack(
-              children: <Widget>[
-                if (selected)
-                  PositionedDirectional(
-                    start: 0,
-                    top: AppSizes.s8,
-                    bottom: AppSizes.s8,
-                    width: AppSizes.selectionBar,
-                    child: DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: c.primary,
-                        borderRadius: BorderRadius.circular(AppSizes.selectionBar),
+            child: ColoredBox(
+              key: hoverLayerKey,
+              color: hoverTint ? c.surfaceSunken : AppColors.transparent,
+              child: Stack(
+                children: <Widget>[
+                  if (selected)
+                    PositionedDirectional(
+                      start: 0,
+                      top: AppSizes.s8,
+                      bottom: AppSizes.s8,
+                      width: AppSizes.selectionBar,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: c.primary,
+                          borderRadius: BorderRadius.circular(AppSizes.selectionBar),
+                        ),
                       ),
                     ),
-                  ),
-                Padding(
-                  padding: const EdgeInsetsDirectional.symmetric(
-                    horizontal: AppSizes.s16,
-                    vertical: AppSizes.s12,
-                  ),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    spacing: AppSizes.s12,
-                    children: <Widget>[
-                      SizedBox(
-                        width: AppSizes.s40,
-                        child: Align(
-                          alignment: AlignmentDirectional.topStart,
-                          child: n == null
-                              ? _UnknownAvatar(color: c)
-                              : AppAvatar(name: n, size: AppSizes.s32),
+                  Padding(
+                    padding: const EdgeInsetsDirectional.symmetric(
+                      horizontal: AppSizes.s16,
+                      vertical: AppSizes.s12,
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      spacing: AppSizes.s12,
+                      children: <Widget>[
+                        SizedBox(
+                          width: AppSizes.s40,
+                          child: Align(
+                            alignment: AlignmentDirectional.topStart,
+                            child: n == null
+                                ? _UnknownAvatar(color: c)
+                                : AppAvatar(name: n, size: AppSizes.s32),
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: <Widget>[
-                            if (n != null)
-                              Text(
-                                n,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: nameStyle,
-                              )
-                            else
-                              AppPhoneText(phone!, style: nameStyle),
-                            Row(
-                              spacing: AppSizes.s4,
-                              children: <Widget>[
-                                if (media != null)
-                                  Icon(media!.icon, size: AppSizes.chipIcon, color: c.textMuted),
-                                Flexible(
-                                  child: Text(
-                                    _previewText(),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: t.label.copyWith(
-                                      color: c.textMuted,
-                                      fontWeight: FontWeight.w400,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: <Widget>[
+                              if (n != null)
+                                Text(
+                                  n,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: nameStyle,
+                                )
+                              else
+                                AppPhoneText(phone!, style: nameStyle),
+                              Row(
+                                spacing: AppSizes.s4,
+                                children: <Widget>[
+                                  if (media != null)
+                                    Icon(media!.icon, size: AppSizes.chipIcon, color: c.textMuted),
+                                  Flexible(
+                                    child: Text(
+                                      _previewText(),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: t.label.copyWith(
+                                        color: c.textMuted,
+                                        fontWeight: FontWeight.w400,
+                                      ),
                                     ),
                                   ),
+                                ],
+                              ),
+                              if (chips.isNotEmpty) ...<Widget>[
+                                const SizedBox(height: AppSizes.s4 + AppSizes.s2),
+                                Wrap(
+                                  spacing: AppSizes.s4 + AppSizes.s2,
+                                  runSpacing: AppSizes.s4,
+                                  children: chips,
                                 ),
                               ],
-                            ),
-                            if (chips.isNotEmpty) ...<Widget>[
-                              const SizedBox(height: AppSizes.s4 + AppSizes.s2),
-                              Wrap(
-                                spacing: AppSizes.s4 + AppSizes.s2,
-                                runSpacing: AppSizes.s4,
-                                children: chips,
-                              ),
                             ],
+                          ),
+                        ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          spacing: AppSizes.s4,
+                          children: <Widget>[
+                            Text(
+                              time,
+                              maxLines: 1,
+                              style: t.numeric(t.caption.copyWith(color: c.textMuted)),
+                            ),
+                            if (unread) _CountPill(count: unreadCount),
                           ],
                         ),
-                      ),
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        mainAxisSize: MainAxisSize.min,
-                        spacing: AppSizes.s4,
-                        children: <Widget>[
-                          Text(
-                            time,
-                            maxLines: 1,
-                            style: t.numeric(t.caption.copyWith(color: c.textMuted)),
-                          ),
-                          if (unread) _CountPill(count: unreadCount),
-                        ],
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         );
