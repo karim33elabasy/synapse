@@ -259,6 +259,8 @@ import 'package:synapse/features/sign_in/presentation/register_args.dart';
 import 'package:synapse/features/sign_in/presentation/register_pc_screen.dart';
 import 'package:synapse/features/sign_in/presentation/sign_in_screen.dart';
 import 'package:synapse/features/sign_in/presentation/switch_user.dart';
+import 'package:synapse/features/support/presentation/manager/support_cubit.dart';
+import 'package:synapse/features/support/presentation/support_screen.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/issue_action_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/manager/sync_issues_cubit.dart';
 import 'package:synapse/features/sync_issues/presentation/needs_attention_screen.dart';
@@ -1545,6 +1547,21 @@ abstract class AppRouter {
                           child: LicencePage(canSeeDetails: details),
                         );
                       },
+                    ),
+                  ),
+                ),
+                // Help and support: every signed-in member (the Synapse team's public contact details).
+                GoRoute(
+                  path: 'support',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) => BlocProvider<SupportCubit>(
+                        create: (_) =>
+                            SupportCubit(watchSupportUsecase: getIt(), openSupportUsecase: getIt())
+                              ..watch(),
+                        child: SupportScreen(onBack: () => c.go(AppRoutes.settings)),
+                      ),
                     ),
                   ),
                 ),

@@ -228,10 +228,12 @@ streams:
       - SELECT id, org_id, month, kind, part, amount_minor, people, details, still_counting, prepared_at, created_at, updated_at, server_received_at FROM growth_months WHERE org_id IN growth_org AND kind = 'counts'
 
   # Slice 008: the renewal contact. Global, the same for every signed-in PC. Download only.
+  # Migration 20270511010000: the Synapse team's support and contact details (Settings › Help and support).
   platform:
     auto_subscribe: true
     queries:
       - SELECT key AS id, value, updated_at FROM platform_settings WHERE key = 'licence_contact'
+      - SELECT key AS id, value, updated_at FROM platform_settings WHERE key = 'support_contact'
       # Spec 016: global switches and the lowest app version (org_id is null).
       - SELECT id, org_id, switches, min_version, message_en, message_ar, updated_at FROM app_config WHERE org_id IS NULL
       # Spec 017: Meta's prices per country and category, and the presets catalogue (never its content).

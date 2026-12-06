@@ -8,6 +8,7 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/licence/domain/entities/licence_contact.dart';
 import 'package:synapse/core/licence/domain/entities/licence_period.dart';
 import 'package:synapse/core/licence/domain/trusted_clock.dart';
+import 'package:synapse/core/support/domain/support_info.dart';
 
 /// Local reads and device-only notes for the licence. Rows come from sync; the notes live in
 /// `device_settings` and never leave this PC.
@@ -21,6 +22,9 @@ class LicenceLocalDatasource implements LicenceClockStore {
   final String Function() orgId;
 
   static const String contactKey = 'licence_contact';
+
+  /// The Synapse team's support details; their phone, WhatsApp and hours win when set.
+  static const String supportKey = 'support_contact';
   static const String keyServerSeenAt = 'licence.server_seen_at';
   static const String keyOffsetMs = 'licence.offset_ms';
   static const String keyLatestSeenAt = 'licence.latest_seen_at';
@@ -48,10 +52,32 @@ class LicenceLocalDatasource implements LicenceClockStore {
   Stream<LicenceContact> watchContact() {
     return db
         .watch(
-          'SELECT ${PlatformSettingsCols.value} FROM ${Tables.platformSettings} WHERE id = ?',
-          parameters: <Object?>[contactKey],
+          'SELECT id, ${PlatformSettingsCols.value} FROM ${Tables.platformSettings} '
+          'WHERE id IN (?, ?)',
+          parameters: <Object?>[contactKey, supportKey],
         )
-        .map(_contact);
+        .map(contactFromRows);
+  }
+
+  /// The renewal contact from the synced rows: `licence_contact` (or the built-in one), then the
+  /// support details on top.
+  static LicenceContact contactFromRows(List<DbRow> rows) {
+    final List<DbRow> licence = rows.where((DbRow r) => r['id'] != supportKey).toList();
+    final LicenceContact base = _contact(licence);
+    for (final DbRow r in rows) {
+      if (r['id'] == supportKey) {
+        return base.withSupport(_support(r[PlatformSettingsCols.value]));
+      }
+    }
+    return base;
+  }
+
+  static SupportInfo _support(Object? raw) {
+    try {
+      return SupportInfo.fromJson(raw is String ? jsonDecode(raw) : raw);
+    } on FormatException {
+      return SupportInfo.empty;
+    }
   }
 
   static List<LicencePeriod> _periods(List<DbRow> rows) {

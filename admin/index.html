@@ -224,6 +224,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="adsevents">Ads events</button>
     <button data-view="sites">Sites</button>
     <button data-view="admins">Synapse team</button>
+    <button data-view="support">Support &amp; contact <span lang="ar" dir="rtl">(الدعم والتواصل)</span></button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
     <button id="themeToggle" type="button" aria-pressed="false">Light theme</button>
@@ -257,7 +258,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
       </div>
       <div class="card" style="margin-top:16px">
         <div class="row"><strong class="grow">Renewal contact shown in the apps</strong><button class="btn" id="editContact">Edit</button></div>
-        <p class="sub" style="margin:6px 0 0">Phone, WhatsApp and payment methods clinics see when they renew.</p>
+        <p class="sub" style="margin:6px 0 0">Phone, WhatsApp and payment methods clinics see when they renew. The phone, WhatsApp and hours set in Support &amp; contact take their place when they are filled in.</p>
       </div>
     </section>
 
@@ -443,6 +444,45 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <thead><tr><th>Key</th><th>Name</th><th>Kind</th><th>Specialty</th><th class="num">Pages</th><th class="num">Sites</th><th>State</th><th></th></tr></thead>
           <tbody id="tplRows"></tbody>
         </table></div>
+      </div>
+    </section>
+
+    <section data-page="support" class="hidden">
+      <h1>Support &amp; contact <span lang="ar" dir="rtl" class="muted" style="font-size:16px">الدعم والتواصل</span></h1>
+      <p class="sub">How clinics reach the Synapse team. Every clinic's app shows this in Settings › Help and support, also offline (from its last sync). The first phone and WhatsApp number, and the working hours, also become the licence renewal contact. Everything is optional; an empty list is hidden in the app.</p>
+      <div class="card">
+        <form id="supForm" novalidate>
+          <fieldset>
+            <legend>Support phones (up to 5)</legend>
+            <p class="hint">International form: +20 10/11/12/15 and 8 digits, or an Egyptian landline (+20 2…); Gulf numbers +966, +971, +965, +974, +973, +968. A 5-digit Egyptian hotline (19xxx) is allowed here.</p>
+            <div id="supPhones"></div>
+            <button class="btn" type="button" data-add="phones">+ Add phone</button>
+          </fieldset>
+          <fieldset style="margin-top:14px">
+            <legend>WhatsApp numbers (up to 5)</legend>
+            <p class="hint">Mobile numbers in the international form. The app opens WhatsApp Web with the number.</p>
+            <div id="supWhatsapp"></div>
+            <button class="btn" type="button" data-add="whatsapp">+ Add WhatsApp number</button>
+          </fieldset>
+          <fieldset style="margin-top:14px">
+            <legend>Support emails (up to 5)</legend>
+            <div id="supEmails"></div>
+            <button class="btn" type="button" data-add="emails">+ Add email</button>
+          </fieldset>
+          <div class="grid2" style="margin-top:14px">
+            <div><label for="supAvailEn">When we are available (English)</label><textarea id="supAvailEn" rows="2" maxlength="300" lang="en" placeholder="Saturday to Thursday, 9 am to 6 pm (Cairo time)"></textarea></div>
+            <div><label for="supAvailAr">When we are available (Arabic)</label><textarea id="supAvailAr" rows="2" maxlength="300" dir="rtl" lang="ar" placeholder="من السبت إلى الخميس، ٩ ص إلى ٦ م (بتوقيت القاهرة)"></textarea></div>
+            <div><label for="supMsgEn">Support message (English, optional)</label><textarea id="supMsgEn" rows="3" maxlength="500" lang="en" placeholder="An announcement, such as holiday hours"></textarea></div>
+            <div><label for="supMsgAr">Support message (Arabic, optional)</label><textarea id="supMsgAr" rows="3" maxlength="500" dir="rtl" lang="ar"></textarea></div>
+          </div>
+          <fieldset style="margin-top:14px">
+            <legend>Social media and website</legend>
+            <p class="hint">Full https links, each on its own network (a Facebook link on facebook.com…). Leave empty to hide.</p>
+            <div class="cfg-grid" id="supSocial"></div>
+          </fieldset>
+          <div class="err" id="supErr" role="alert"></div>
+          <div class="row" style="margin-top:6px"><span class="grow muted" id="supSaved"></span><button class="btn primary" type="submit" id="supSave">Save</button></div>
+        </form>
       </div>
     </section>
 
@@ -708,6 +748,7 @@ function go(view) {
   if (view === 'adsevents') loadEventMap();
   if (view === 'sites') { loadSites(); loadTemplates(); }
   if (view === 'ailog') loadAiLog();
+  if (view === 'support') loadSupport();
 }
 
 // ------------------------------------------------------------------------------------- overview
@@ -733,6 +774,112 @@ async function loadOverview() {
   loadAdsCard();
   loadGrowthCard();
 }
+
+// ------------------------------------------------------------------------------ support & contact
+// Kept in platform_settings.support_contact through platform-admin `support_get` / `support_set`; the database checks
+// every field again (migration 20270511010000_support_settings) and writes platform_audit. These rules mirror it.
+
+const SUP_SOCIAL = [['facebook', 'Facebook', /(^|\.)(facebook\.com|fb\.com)$/], ['instagram', 'Instagram', /(^|\.)instagram\.com$/],
+  ['tiktok', 'TikTok', /(^|\.)tiktok\.com$/], ['youtube', 'YouTube', /(^|\.)(youtube\.com|youtu\.be)$/],
+  ['linkedin', 'LinkedIn', /(^|\.)linkedin\.com$/], ['x', 'X (Twitter)', /(^|\.)(x\.com|twitter\.com)$/], ['website', 'Website', /./]];
+const SUP_LISTS = { phones: ['supPhones', 'number', 'Phone', '+20…'], whatsapp: ['supWhatsapp', 'number', 'WhatsApp', '+20…'],
+  emails: ['supEmails', 'address', 'Email', 'support@…'] };
+
+// Spaces, dashes, brackets and dots are dropped; a leading 00 becomes +.
+function supNumber(v) { const t = String(v || '').replace(/[\s\-().]/g, ''); return t.startsWith('00') ? '+' + t.slice(2) : t; }
+
+function supNumberOk(n, whatsapp) {
+  if (!whatsapp && /^1[0-9]{4}$/.test(n)) return true;
+  if (!/^\+[1-9][0-9]{7,14}$/.test(n)) return false;
+  if (n.startsWith('+20')) return whatsapp ? /^\+201[0125][0-9]{8}$/.test(n) : /^\+20(1[0125][0-9]{8}|[2-9][0-9]{7,8})$/.test(n);
+  if (n.startsWith('+966')) return /^\+966([1-9][0-9]{7,8}|800[0-9]{7})$/.test(n);
+  if (n.startsWith('+971')) return /^\+971[1-9][0-9]{7,8}$/.test(n);
+  if (/^\+(965|974|973|968)/.test(n)) return /^\+(965|974|973|968)[1-9][0-9]{7}$/.test(n);
+  return true;
+}
+
+function supLinkOk(host, url) {
+  if (url.length > 300 || !/^https:\/\/[A-Za-z0-9.-]+\.[A-Za-z]{2,}(:[0-9]{1,5})?([/?#]\S*)?$/.test(url)) return false;
+  return host.test(url.match(/^https:\/\/([A-Za-z0-9.-]+)/)[1].toLowerCase());
+}
+
+function supRow(list, item) {
+  const [box, field, label, ph] = SUP_LISTS[list];
+  const host = $(box);
+  if (host.children.length >= 5) { $('supErr').textContent = 'Up to 5 in each list.'; return; }
+  const row = document.createElement('div');
+  row.className = 'grid2';
+  row.style.gridTemplateColumns = '1fr 1.4fr auto';
+  row.dataset.row = list;
+  row.innerHTML = `<div><label>Label (optional)</label><input data-k="label" maxlength="60" value="${esc((item && item.label) || '')}" placeholder="Sales, Support…"></div>
+    <div><label>${esc(label)}</label><input data-k="${field}" value="${esc((item && item[field]) || '')}" placeholder="${esc(ph)}" dir="ltr" ${field === 'number' ? 'inputmode="tel"' : 'type="email"'}></div>
+    <div style="align-self:end"><button class="btn danger" type="button">Remove</button></div>`;
+  row.querySelector('button').addEventListener('click', () => row.remove());
+  host.appendChild(row);
+}
+
+function fillSupport(v) {
+  for (const list of Object.keys(SUP_LISTS)) {
+    $(SUP_LISTS[list][0]).innerHTML = '';
+    (v[list] || []).forEach((it) => supRow(list, it));
+  }
+  $('supAvailEn').value = v.availability_en || ''; $('supAvailAr').value = v.availability_ar || '';
+  $('supMsgEn').value = v.message_en || ''; $('supMsgAr').value = v.message_ar || '';
+  const social = v.social || {};
+  $('supSocial').innerHTML = SUP_SOCIAL.map(([k, l]) => `<div><label for="sup_${k}">${esc(l)}</label><input id="sup_${k}" data-social="${k}" dir="ltr" type="url" placeholder="https://" value="${esc(social[k] || '')}"></div>`).join('');
+  $('supSaved').textContent = v.updated_at ? `Last saved ${new Date(v.updated_at).toLocaleString()}` : 'Nothing saved yet.';
+}
+
+async function loadSupport() {
+  $('supErr').textContent = '';
+  try {
+    const r = await action({ action: 'support_get' });
+    fillSupport((r && r.support) || {});
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+document.querySelectorAll('#supForm [data-add]').forEach((b) => b.addEventListener('click', () => { $('supErr').textContent = ''; supRow(b.dataset.add, null); }));
+
+$('supForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('supErr');
+  err.textContent = '';
+  const out = { phones: [], whatsapp: [], emails: [], social: {},
+    availability_en: $('supAvailEn').value.trim(), availability_ar: $('supAvailAr').value.trim(),
+    message_en: $('supMsgEn').value.trim(), message_ar: $('supMsgAr').value.trim() };
+  const problems = [];
+  for (const list of Object.keys(SUP_LISTS)) {
+    const [box, field, label] = SUP_LISTS[list];
+    [...$(box).children].forEach((row, i) => {
+      const lab = row.querySelector('[data-k="label"]').value.trim();
+      const input = row.querySelector(`[data-k="${field}"]`);
+      let v = input.value.trim();
+      if (!v && !lab) return; // an empty row is ignored
+      if (field === 'number') { v = supNumber(v); input.value = v; }
+      const ok = field === 'number' ? supNumberOk(v, list === 'whatsapp')
+        : v.length <= 254 && /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(v);
+      input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      if (!ok) problems.push(`${label} ${i + 1}: "${v || '(empty)'}" is not valid.`);
+      out[list].push({ label: lab, [field]: v });
+    });
+  }
+  for (const [k, l, host] of SUP_SOCIAL) {
+    const input = $(`sup_${k}`);
+    const v = input.value.trim();
+    const ok = !v || supLinkOk(host, v);
+    input.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    if (!ok) problems.push(`${l}: use a full https link${k === 'website' ? '' : ` on ${l}`}.`);
+    if (v) out.social[k] = v;
+  }
+  if (problems.length) { err.textContent = problems.join(' '); return; }
+  $('supSave').disabled = true;
+  try {
+    const r = await action({ action: 'support_set', support: out });
+    fillSupport(Object.assign({ updated_at: new Date().toISOString() }, (r && r.support) || out));
+    toast('Support and contact saved. Clinics see it at their next sync.');
+  } catch (ex) { err.textContent = ERRORS[ex.message] || ERRORS.server_error; }
+  $('supSave').disabled = false;
+});
 
 // -------------------------------------------------------------------------------------- clinics
 

@@ -25,6 +25,8 @@
 // (retire / restore), template_from_site (a clinic page stripped of clinic data, images and phone numbers, to review
 // and save); they run as the caller (platform_templates, platform_template_save, platform_template_active,
 // platform_template_from_site check the platform admin and write platform_audit).
+// Support and contact (migration 20270511010000_support_settings): support_get, support_set {support}; they run as
+// the caller (platform_support_get, platform_support_set check the platform admin, validate and write platform_audit).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
@@ -228,6 +230,16 @@ Deno.serve(async (req: Request) => {
         if (!isUuid(body.org_id) || typeof body.usd !== "number") return fail(400, "invalid_input");
         return await rpc(caller, "spend_set_cap", { p_org: body.org_id, p_usd: body.usd, p_reason: text(body.reason, 200) },
           "cap_usd_micro");
+      // Support and contact details shown in every clinic's app (migration 20270511010000_support_settings).
+      // platform_support_get / platform_support_set check the platform admin, validate every field and write
+      // platform_audit themselves.
+      case "support_get":
+        return await rpc(caller, "platform_support_get", {}, "support");
+      case "support_set":
+        if (!body.support || typeof body.support !== "object" || Array.isArray(body.support)) {
+          return fail(400, "invalid_input");
+        }
+        return await rpc(caller, "platform_support_set", { p_value: body.support }, "support");
       // specs/024 US11: the console's Sites tab. Each function checks the platform admin and writes site_audit and
       // platform_audit itself.
       case "sites_list":

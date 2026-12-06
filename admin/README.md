@@ -55,3 +55,14 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
   `org_set {org_id, storage_limit_bytes, reason}` (both now in `platform-admin`); the console checks the list after saving and says so when the function did not apply them. **Reserved names**: reserve an address or
   free one. All through `platform-admin` (`sites_list`, `site_set`, `site_reserved`); the database checks the platform
   admin and writes `site_audit` and `platform_audit`.
+
+## Support & contact (الدعم والتواصل)
+
+- **Support & contact** (nav): the Synapse team's support phones (or a 5-digit Egyptian hotline), WhatsApp numbers and
+  emails (up to 5 each, with a label), when we are available and an optional support message (English and Arabic), and
+  the social links (Facebook, Instagram, TikTok, YouTube, LinkedIn, X, website; https on each network's own host). Every
+  clinic's app shows them in Settings › Help and support, also offline from its last sync; the first phone, WhatsApp
+  number and hours also become the licence renewal contact (the old "Renewal contact" stays as the fallback and keeps the
+  ways to pay). Saved through `platform-admin` (`support_get`, `support_set`); `platform_support_set` checks the platform
+  admin, validates every field and writes `platform_audit` (migration `20270511010000_support_settings`). The app gets the
+  row through the `platform` stream of `powersync/sync-config.yaml`.

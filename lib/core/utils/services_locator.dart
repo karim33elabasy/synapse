@@ -373,6 +373,10 @@ import 'package:synapse/features/sites/data/sites_remote.dart';
 import 'package:synapse/features/sites/data/sites_repo_impl.dart';
 import 'package:synapse/features/sites/domain/repo/sites_repo.dart';
 import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
+import 'package:synapse/features/support/data/datasources/local_support_datasource.dart';
+import 'package:synapse/features/support/data/repo/support_repo_impl.dart';
+import 'package:synapse/features/support/domain/repo/support_repo.dart';
+import 'package:synapse/features/support/domain/usecases/support_usecases.dart';
 import 'package:synapse/features/tags/data/local_tags_datasource.dart';
 import 'package:synapse/features/tags/data/local_temperature_settings_datasource.dart';
 import 'package:synapse/features/tags/data/tags_repo_impl.dart';
@@ -1451,6 +1455,16 @@ void registerDependencies({
     ),
   );
   getIt.registerLazySingleton(() => WatchLicenceHistory(repo: getIt()));
+  // Settings › Help and support (migration 20270511010000_support_settings).
+  getIt.registerLazySingleton<SupportRepo>(
+    () => SupportRepoImpl(local: LocalSupportDatasource(db: getIt())),
+  );
+  getIt.registerLazySingleton(() => WatchSupportUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => OpenSupportUsecase(
+      launch: (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+    ),
+  );
   getIt.registerLazySingleton(
     () => WatchLicence(
       repo: getIt(),

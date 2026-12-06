@@ -20,6 +20,7 @@ import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
+import 'package:synapse/core/strings/support_strings.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -118,6 +119,14 @@ class SettingsScreen extends StatelessWidget {
                         leading: const Icon(AppIcons.privacy, size: 20),
                         trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                         onPressed: () => context.go(AppRoutes.settingsLicence),
+                      ),
+                      AppListTile(
+                        key: const ValueKey<String>('settings_support'),
+                        title: SupportStrings.title.tr(),
+                        description: SupportStrings.entryDesc.tr(),
+                        leading: const Icon(AppIcons.lifeBuoy, size: 20),
+                        trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                        onPressed: () => context.go(AppRoutes.settingsSupport),
                       ),
                       AppListTile(
                         key: const ValueKey<String>('settings_catalog'),

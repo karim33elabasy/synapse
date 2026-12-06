@@ -94,6 +94,9 @@ abstract class AppRoutes {
   static const String readOnly = '/read-only';
   static const String settingsLicence = '/settings/licence';
 
+  /// Help and support: the Synapse team's contact details (migration 20270511010000_support_settings).
+  static const String settingsSupport = '/settings/support';
+
   static String roleOf(String id) => '/settings/roles/$id';
 
   static String doctorOf(String id) => '/doctors/$id';

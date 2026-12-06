@@ -9253,5 +9253,37 @@
       "other": "Other",
       "urgent": "Urgent visit"
     }
+  },
+  "support": {
+    "title": "Help and support",
+    "entry_desc": "How to reach the SYNAPSE team: phones, WhatsApp, email and working hours.",
+    "intro": "Reach the SYNAPSE team in any of these ways. This works offline too, from the last sync.",
+    "phones": "Phone",
+    "whatsapp": "WhatsApp",
+    "emails": "Email",
+    "availability": "When we are available",
+    "message": "From the SYNAPSE team",
+    "social": "Follow us",
+    "call": "Call",
+    "open_whatsapp": "Open WhatsApp",
+    "write_email": "Write",
+    "open_link": "Open",
+    "copy": "Copy",
+    "copied": "Copied",
+    "cannot_open": "This PC could not open it. It stays on screen to copy.",
+    "empty_title": "No support details yet",
+    "empty_body": "The SYNAPSE team has not added its contact details yet. They appear here after the next sync.",
+    "error": "The support details could not be read.",
+    "retry": "Try again",
+    "whatsapp_text": "Hello SYNAPSE team, I need help with the app.",
+    "network": {
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "youtube": "YouTube",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "website": "Website"
+    }
   }
 }

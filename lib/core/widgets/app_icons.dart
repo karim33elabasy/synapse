@@ -30,6 +30,12 @@ abstract class AppIcons {
   static const IconData receipt = LucideIcons300.receipt;
   static const IconData close = LucideIcons300.x;
   static const IconData megaphone = LucideIcons300.megaphone;
+
+  /// Help and support (the Synapse team's contact details), an email, a website and any other link.
+  static const IconData lifeBuoy = LucideIcons300.lifeBuoy;
+  static const IconData mail = LucideIcons300.mail;
+  static const IconData globe = LucideIcons300.globe;
+  static const IconData link = LucideIcons300.link;
   static const IconData pin = LucideIcons300.pin;
   static const IconData pinOff = LucideIcons300.pinOff;
   static const IconData userX = LucideIcons300.userX;

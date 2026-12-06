@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/support/domain/support_info.dart';
 
 /// One way to pay for a renewal.
 class PaymentMethod extends Equatable {
@@ -109,6 +110,29 @@ class LicenceContact extends Equatable {
       methods: methods,
     );
   }
+
+  /// The renewal contact with the Synapse team's support details on top (Support & contact in the
+  /// console): its first phone, first WhatsApp number and availability replace this contact's when they
+  /// are set. Anything not set keeps the old single `licence_contact` value; the ways to pay stay.
+  LicenceContact withSupport(SupportInfo support) {
+    final String? phone = support.phones.isEmpty ? null : support.phones.first.value;
+    final String? wa = support.whatsapp.isEmpty ? null : support.whatsapp.first.value;
+    return LicenceContact(
+      phone: phone ?? this.phone,
+      whatsapp: wa ?? (support.phones.isEmpty ? whatsapp : _whatsappFrom(phone!)),
+      hoursEn: support.availability(arabic: false).isEmpty
+          ? hoursEn
+          : support.availability(arabic: false),
+      hoursAr: support.availability(arabic: true).isEmpty
+          ? hoursAr
+          : support.availability(arabic: true),
+      methods: methods,
+    );
+  }
+
+  /// A support phone stands in for WhatsApp only when it is a mobile number; a hotline keeps the old one.
+  String _whatsappFrom(String phone) =>
+      SupportRules.numberOk(phone, whatsapp: true) ? phone : whatsapp;
 
   @override
   List<Object?> get props => <Object?>[phone, whatsapp, hoursEn, hoursAr, methods];
