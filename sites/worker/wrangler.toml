@@ -6,9 +6,12 @@ compatibility_date = "2026-11-01"
 workers_dev = false
 preview_urls = false
 
-# Every site subdomain. `www` has its own route without a Worker (Pages project), the apex is not matched.
+# Every site subdomain. `www` has its own route without a Worker (Pages project). The apex stays on the Pages project
+# except the platform-admin console at `bondxtech.com/admincontrol` and below (admin/README.md, tool/publish_admin.sh).
+# One prefix pattern (an exact pattern misses `/admincontrol?…`); other apex paths it catches pass through to Pages.
 routes = [
-  { pattern = "*.bondxtech.com/*", zone_name = "bondxtech.com" }
+  { pattern = "*.bondxtech.com/*", zone_name = "bondxtech.com" },
+  { pattern = "bondxtech.com/admincontrol*", zone_name = "bondxtech.com" }
 ]
 
 [[r2_buckets]]

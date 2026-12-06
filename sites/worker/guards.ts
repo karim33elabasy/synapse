@@ -8,6 +8,7 @@ export const RESERVED = new Set([
   "smtp", "imap", "pop", "ftp", "ns1", "ns2", "mx", "webmail", "auth", "oauth", "sso", "signin", "signup",
   "register", "dashboard", "console", "static", "assets", "media", "files", "img", "images", "preview", "beta",
   "demo", "root", "system", "official", "payments", "wallet", "bank", "verify", "security", "team", "company",
+  "admincontrol",
 ]);
 
 const LABEL = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
@@ -55,6 +56,71 @@ export const EDGE_FILE = /^\/_edge\/(site_ai\.[0-9a-f]{16}\.js)$/;
 /** `static.<root>` (any case, optional port or trailing dot) → true. */
 export function isStaticHost(host: string, root: string): boolean {
   return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === "static." + root.toLowerCase();
+}
+
+/**
+ * The platform-admin console on the apex (`https://<root>/admincontrol/`, admin/README.md): its files sit in R2 under
+ * `platform/admincontrol/` (tool/publish_admin.sh). Only the apex host (any case, optional port or trailing dot).
+ */
+export const ADMIN_CONSOLE = "/admincontrol";
+export function isApexHost(host: string, root: string): boolean {
+  return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === root.toLowerCase();
+}
+/** Content types of the console's files, by extension ("" = a file without one, e.g. a LICENSE). */
+export const CONSOLE_TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", css: "text/css; charset=utf-8",
+  ttf: "font/ttf", woff2: "font/woff2", png: "image/png", svg: "image/svg+xml", ico: "image/x-icon",
+  txt: "text/plain; charset=utf-8", "": "text/plain; charset=utf-8",
+};
+/**
+ * A path under the console → `{file}` (relative to the prefix; `/admincontrol/` → index.html), `{redirect}` for the bare
+ * `/admincontrol`, or null (not the console, or a name it never serves: traversal, dot files, odd characters, unknown
+ * types, more than three levels).
+ */
+export function consoleFile(path: string): { file: string; type: string } | { redirect: string } | null {
+  if (path === ADMIN_CONSOLE) return { redirect: ADMIN_CONSOLE + "/" };
+  if (!path.startsWith(ADMIN_CONSOLE + "/")) return null;
+  const rest = path.slice(ADMIN_CONSOLE.length + 1);
+  const file = rest === "" ? "index.html" : rest;
+  if (!/^(?:[a-z0-9][a-z0-9_-]{0,39}\/){0,2}[A-Za-z0-9][A-Za-z0-9_-]{0,63}(?:\.[a-z0-9]{1,5})?$/.test(file)) return null;
+  const dot = file.lastIndexOf(".");
+  const ext = dot > file.lastIndexOf("/") ? file.slice(dot + 1) : "";
+  const type = CONSOLE_TYPES[ext];
+  return type ? { file, type } : null;
+}
+
+export const CONSOLE_PREFIX = "platform/admincontrol/";
+/** The pinned supabase-js the console loads (same URL and SRI as tool/build_admin_site.py; a test keeps them equal). */
+export const CONSOLE_SUPABASE_JS = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js";
+
+/** SHA-256 sources of the page's inline `<script>` blocks, computed like tool/build_admin_site.py does for its meta CSP. */
+export async function inlineScriptHashes(html: string): Promise<string[]> {
+  const out: string[] = [];
+  for (const m of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+    const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(m[1])));
+    let bin = "";
+    for (const b of d) bin += String.fromCharCode(b);
+    out.push(`'sha256-${btoa(bin)}'`);
+  }
+  return out;
+}
+
+/** Self, the pinned supabase-js and the page's own inline scripts; data only to this Supabase project (https + wss). */
+export function consoleCsp(supabaseUrl: string, hashes: string[] = []): string {
+  const sb = /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabaseUrl) ? supabaseUrl : "";
+  const connect = sb ? `${sb} wss://${sb.slice(8)}` : "'none'";
+  return [
+    "default-src 'none'",
+    `script-src 'self' ${CONSOLE_SUPABASE_JS}${hashes.length ? " " + hashes.join(" ") : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `connect-src ${connect}`,
+    "img-src 'self' data:",
+    "font-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+  ].join("; ");
 }
 
 /** A path inside a site: only safe characters, no `..`, no double slashes. */

@@ -9,17 +9,23 @@
 import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteError, META_PIXEL_ID, pageCsp, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
+  ADMIN_CONSOLE,
+  CONSOLE_PREFIX,
+  consoleCsp,
   BOOK_MAX_BYTES,
   BOT,
   checkBook,
   checkForm,
   codeLabel,
+  consoleFile,
+  inlineScriptHashes,
   codePath,
   crossSite,
   EDGE_FILE,
   FONT_FILE,
   FORM_MAX_BYTES,
   fileFor,
+  isApexHost,
   isStaticHost,
   isUuid,
   langOf,
@@ -943,6 +949,51 @@ async function serveLibThumb(req: Request, env: Env, ctx: Ctx, host: string, pat
   });
 }
 
+// ------------------------------------------------------------------------------------------------ admin console
+/**
+ * The platform-admin console at `https://<root>/admincontrol/` (apex only; admin/README.md). Static files from R2
+ * `platform/admincontrol/<file>`, uploaded by tool/publish_admin.sh from tool/build_admin_site.py. The page holds only
+ * public values (project URL, publishable key); every action is checked by the `platform-admin` Edge Function.
+ * Read from R2 on every request (no edge copy): a republish is live at once, and the page is used by a few people.
+ */
+function consoleHeaders(env: Env, extra: Record<string, string>, hashes: string[] = []): Headers {
+  const h = new Headers({
+    "Content-Security-Policy": consoleCsp(env.SUPABASE_URL, hashes),
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+    "X-Robots-Tag": "noindex, nofollow",
+    "X-Content-Type-Options": "nosniff",
+    "Strict-Transport-Security": "max-age=31536000",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
+    "Cross-Origin-Resource-Policy": "same-origin",
+  });
+  for (const [k, v] of Object.entries(extra)) h.set(k, v);
+  return h;
+}
+
+const consoleNotFound = (env: Env) =>
+  new Response("Not found\n", { status: 404, headers: consoleHeaders(env, { "content-type": CONTENT_TYPES.txt, "cache-control": "no-store" }) });
+
+async function serveConsole(req: Request, env: Env, url: URL): Promise<Response> {
+  const c = consoleFile(url.pathname);
+  if (!c || (req.method !== "GET" && req.method !== "HEAD")) return consoleNotFound(env);
+  if ("redirect" in c) {
+    return new Response(null, { status: 301, headers: consoleHeaders(env, { location: c.redirect + url.search, "cache-control": "no-store" }) });
+  }
+  const obj = await env.SITES.get(CONSOLE_PREFIX + c.file);
+  if (!obj) return consoleNotFound(env);
+  // Nothing here is content-hashed: the page and its config are never stored, the rest only briefly. `no-transform`
+  // keeps the edge from injecting anything into the page (e.g. the zone's Web Analytics beacon, which the CSP refuses).
+  const cache = c.file === "index.html" || c.file === "config.js" ? "no-store, no-transform" : "public, max-age=300, no-transform";
+  if (c.type.startsWith("text/html")) {
+    const html = await new Response(obj.body).text();
+    const hashes = await inlineScriptHashes(html);
+    return new Response(req.method === "HEAD" ? null : html, { headers: consoleHeaders(env, { "content-type": c.type, "cache-control": cache }, hashes) });
+  }
+  return new Response(req.method === "HEAD" ? null : obj.body, { headers: consoleHeaders(env, { "content-type": c.type, "cache-control": cache }) });
+}
+
 // ------------------------------------------------------------------------------------------------ entry
 export default {
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
@@ -951,6 +1002,13 @@ export default {
     const code = codeLabel(host, env.ROOT_DOMAIN);
     if (code) return await serveCode(req, env, ctx, code, url.pathname).catch(() => notFound());
     if (url.pathname.startsWith("/_edge/")) return await serveEdge(req, env, ctx, host, url.pathname).catch(() => notFound());
+    // The admin console lives on the apex only; a site host never reaches it (and `admincontrol` is a reserved label).
+    if (isApexHost(host, env.ROOT_DOMAIN) && (url.pathname === ADMIN_CONSOLE || url.pathname.startsWith(ADMIN_CONSOLE + "/"))) {
+      return await serveConsole(req, env, url).catch(() => notFound());
+    }
+    // The apex route is the prefix `bondxtech.com/admincontrol*`: a neighbour such as `/admincontrol-x` is not ours and
+    // goes on to the apex's own origin (the Pages project) exactly as before.
+    if (isApexHost(host, env.ROOT_DOMAIN) && url.pathname.startsWith(ADMIN_CONSOLE)) return await fetch(req);
     const label = siteLabel(host, env.ROOT_DOMAIN);
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;

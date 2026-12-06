@@ -2,9 +2,33 @@
 
 The web console for platform admins (see `specs/admin-console/plan.md`).
 
+## Where it lives
+
+**https://bondxtech.com/admincontrol/** (the company domain; the project URL and publishable key are built in, so the
+page only asks for the platform-admin email and password). Served by the Worker `synapse-sites` (`sites/worker/`,
+route `bondxtech.com/admincontrol*`, apex only; the rest of the apex stays on its Pages project) from R2
+`synapse-sites/platform/admincontrol/`, with its own headers: a Content-Security-Policy that allows only this origin,
+the pinned supabase-js on jsdelivr and the page's own inline scripts (hashed by the Worker), and data only to this
+Supabase project (https + wss); `frame-ancestors 'none'` + `X-Frame-Options: DENY`; `Referrer-Policy: no-referrer`;
+`X-Robots-Tag: noindex, nofollow`; `no-store` for `index.html` and `config.js`, 5 minutes for the rest (nothing is
+content-hashed); `no-transform` so the edge injects nothing. Any other path under it is 404; clinic subdomains never
+serve it (`admincontrol` is a reserved label).
+
+Publish after changing anything in `admin/` (builds with `tool/build_admin_site.py`, `config.js` from
+`sites/worker/wrangler.toml`, uploads one file at a time, `index.html` last; needs `npm ci` in `sites/`):
+
+```sh
+CLOUDFLARE_API_TOKEN=… tool/publish_admin.sh            # token in the environment only, never in a file
+```
+
+A file removed from `admin/` stays in R2 until it is deleted there (`wrangler r2 object delete
+synapse-sites/platform/admincontrol/<file> --remote`). A change to the Worker (headers, routes) is deployed with the
+Worker (`sites/README.md`). Sign-in is email + password only (no magic link or reset e-mail), so the Auth redirect
+allow-list needs no entry for this address.
+
 ## Use it
 
-1. Open `index.html` in a browser (double-click works), or host the folder (below).
+1. Open https://bondxtech.com/admincontrol/, or open `index.html` in a browser (double-click works), or host the folder (below).
 2. First time only: paste the Supabase project URL and the publishable key
    (Supabase › Project Settings › API Keys). They are public values and stay in that browser.
 3. Sign in with your platform-admin email and password.

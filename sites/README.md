@@ -9,6 +9,7 @@ Cloudflare Worker `synapse-sites` (`worker/`) that serves `*.bondxtech.com` and,
 |---|---|
 | Worker | `synapse-sites`, route `*.bondxtech.com/*` (no `workers.dev`) |
 | Route without Worker | `www.bondxtech.com/*` (keeps `www` on the Pages project; the apex is not matched) |
+| Apex route | `bondxtech.com/admincontrol*` → this Worker: the platform-admin console from R2 `platform/admincontrol/` (admin/README.md, `tool/publish_admin.sh`); other apex paths it catches pass through to Pages |
 | DNS | proxied wildcard `AAAA * → 100::` |
 | R2 | bucket `synapse-sites` (`sites/<slug>/<n>/…`, `previews/<token>/…`, `media/<slug>/<file>` editor images and their `-480/-960/-1600.webp` sizes, `platform/library/<key>.webp` library thumbnails; lifecycle: previews deleted after 1 day) |
 | KV | namespace `SITES_KV` (`site:<slug>` → live pointer `{v, state, form, langs, at}`) |
