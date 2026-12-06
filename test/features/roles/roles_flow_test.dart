@@ -81,6 +81,8 @@ void main() {
 
     await tester.tap(find.byKey(const ValueKey<String>('group_billing')));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('perm_billing.refund')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('perm_billing.refund')));
     await tester.pumpAndSettle();
     expect(cubit.state.permissions, containsAll(<String>['billing.refund', 'billing.collect']));
