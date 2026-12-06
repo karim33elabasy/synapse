@@ -125,13 +125,14 @@ select is(
   public.record_money('cash_day_closings', public._t_close(public._t('d3'), 777, 777, public._t('ownerA'))) -> 'flags',
   '["expected_mismatch"]'::jsonb, '5. a closing with a wrong expected amount is kept and flagged expected_mismatch');
 
--- 6. A receptionist reversing a transfer (owner-only) is kept and flagged no_permission.
+-- 6. A receptionist reversing a transfer (owner-only) is flagged no_permission; since readiness D2 (owner decision
+-- 2026-12-06) it is held for review instead of kept in the books.
 select public.record_money('cash_days', public._t_day(public._t('d4'), date '2026-01-04', 1000, public._t('ownerA')));
 select public.record_money('cash_transfers', public._t_xfer(public._t('x1'), public._t('d4'), 500, public._t('ownerA')));
 set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select is(
   public.record_money('cash_transfers', public._t_xfer(gen_random_uuid(), public._t('d4'), -500, public._t('recepA'), public._t('x1'))) -> 'flags',
-  '["no_permission"]'::jsonb, '6. a receptionist reversing a transfer is kept and flagged no_permission');
+  '["no_permission"]'::jsonb, '6. a receptionist reversing a transfer is held and flagged no_permission');
 
 select * from finish();
 rollback;

@@ -57,7 +57,9 @@ returns jsonb language sql stable as $$
     'approval_id', p_approval)
 $$;
 grant execute on function pg_temp.exp(uuid, bigint, uuid, text, text, uuid, uuid) to public;
-create function pg_temp.flags(p_id uuid) returns text[] language sql stable as $$
+-- Reads the flags the server raised whatever the caller's role (readiness D1: review_flags are visible only to
+-- reviewers since 2026-12-06).
+create function pg_temp.flags(p_id uuid) returns text[] language sql stable security definer as $$
   select coalesce(array_agg(rule order by rule), '{}') from public.review_flags where entity_id = p_id $$;
 grant execute on function pg_temp.flags(uuid) to public;
 
