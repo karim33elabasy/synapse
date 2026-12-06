@@ -25,4 +25,9 @@ abstract class ShellStrings {
   static const String menuMyPanel = 'shell.menu.my_panel';
   static const String menuSignOut = 'shell.menu.sign_out';
   static const String searchSettingsPlaceholder = 'shell.search.settings_placeholder';
+
+  /// The version at the bottom of the rail and its update mark.
+  static const String versionOpen = 'shell.version.open';
+  static const String versionUpdateAvailable = 'shell.version.update_available';
+  static const String versionUpdateTooltip = 'shell.version.update_tooltip';
 }

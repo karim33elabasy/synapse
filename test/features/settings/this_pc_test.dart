@@ -11,6 +11,7 @@ import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 
 import '../../helpers/fake_patients.dart';
+import '../../helpers/pubspec_version.dart';
 import '../../helpers/pump_app.dart';
 
 class _Repo implements DeviceRepo {
@@ -60,7 +61,20 @@ void main() {
     expect(find.text('Maadi Branch'), findsOneWidget);
     expect(find.text('Reception 1'), findsOneWidget);
     expect(find.text('MD-A'), findsOneWidget);
-    expect(find.text('2.3.0'), findsOneWidget);
+    expect(
+      find.text(pubspecVersion().name),
+      findsOneWidget,
+      reason: 'the version is pubspec.yaml\'s',
+    );
+  });
+
+  testWidgets('the version at the bottom of the rail opens This PC', (WidgetTester tester) async {
+    await pumpApp(tester, router: AppRouter.create(initialLocation: '/patients'));
+    expect(find.text('Nile Dental'), findsNothing);
+    await tester.tap(find.byKey(const ValueKey<String>('rail_version')));
+    await tester.pumpAndSettle();
+    expect(find.text('Nile Dental'), findsOneWidget);
+    expect(find.text(pubspecVersion().name), findsOneWidget);
   });
 
   testWidgets('Settings is live in the rail and leads to This PC', (WidgetTester tester) async {

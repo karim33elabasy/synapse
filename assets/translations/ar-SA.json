@@ -82,6 +82,11 @@
     "menu": {
       "my_panel": "حسابي",
       "sign_out": "اطلع من هذا الجهاز"
+    },
+    "version": {
+      "open": "الإصدار {}: عن هذا الجهاز",
+      "update_available": "تحديث متاح",
+      "update_tooltip": "الإصدار {} من SYNAPSE متاح. حدِّث الآن"
     }
   },
   "patients": {

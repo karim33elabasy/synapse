@@ -2,7 +2,9 @@
 ;
 ; Build the app first, then compile this script from the repo root:
 ;   flutter build windows --release
-;   iscc /DAppVersion=1.0.0 windows\installer\synapse.iss
+;   iscc /DAppVersion=<X.Y.Z from pubspec.yaml> windows\installer\synapse.iss
+; The version has no default here: pubspec.yaml `version:` is its only source, and both
+; workflows (build.yml, release.yml) pass it.
 ; The setup file lands in build\installer\SYNAPSE-Setup-<version>.exe.
 ; Keep AppId fixed forever: Windows uses it to recognise upgrades and the uninstaller.
 ;
@@ -13,7 +15,7 @@
 ; PCs that lack it. Without that file the script still compiles.
 
 #ifndef AppVersion
-  #define AppVersion "2.3.0"
+  #error Pass the version from pubspec.yaml: iscc /DAppVersion=X.Y.Z windows\installer\synapse.iss
 #endif
 #define AppName "SYNAPSE"
 #define AppExe "SYNAPSE.exe"

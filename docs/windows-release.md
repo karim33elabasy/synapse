@@ -44,8 +44,8 @@ dart run msix:create --build-windows false
 ```
 
 The `.msix` lands in `build\windows\x64\runner\Release\`. Upload it in Partner Center › the submission ›
-Packages. For every later upload, raise `msix_version` in `pubspec.yaml` (for example to 1.0.1.0); the last part
-must stay 0.
+Packages. For every later upload, raise `version: X.Y.Z+N` in `pubspec.yaml`; the msix tool
+makes the package version from it (`X.Y.Z.0`: the last part stays 0, as the Store requires).
 
 ### Store positioning (owner's decision, 20 Nov 2026)
 

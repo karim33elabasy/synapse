@@ -161,6 +161,7 @@ class AppRail extends StatelessWidget {
     required this.expanded,
     this.badges = const <String, int>{},
     this.footer,
+    this.version,
     this.showTasks = false,
     this.showExpenses = false,
     this.showMoney = false,
@@ -178,6 +179,9 @@ class AppRail extends StatelessWidget {
 
   /// Shown at the bottom of the rail (the account menu), told whether labels fit.
   final Widget Function(bool expanded)? footer;
+
+  /// Shown above [footer]: this build's version (and a newer one's mark), told whether labels fit.
+  final Widget Function(bool expanded)? version;
 
   /// Shows "Tasks" (for members who write tasks for the staff).
   final bool showTasks;
@@ -306,6 +310,16 @@ class AppRail extends StatelessWidget {
               ],
             ),
           ),
+          if (version != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(
+                AppSizes.s12,
+                AppSizes.s4,
+                AppSizes.s12,
+                AppSizes.s4,
+              ),
+              child: version!(expanded),
+            ),
           if (footer != null)
             Container(
               padding: const EdgeInsets.all(AppSizes.s12),

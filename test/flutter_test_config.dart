@@ -6,7 +6,10 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:intl/date_symbol_data_local.dart';
+import 'package:synapse/core/config/app_version.dart';
 import 'package:synapse/core/widgets/hairline/hairline_clock.dart';
+
+import 'helpers/pubspec_version.dart';
 
 /// Golden pictures differ by a few pixels between Flutter versions (anti-aliasing). A change
 /// of up to 1% of the pixels is accepted; a real layout, colour or text change is far larger.
@@ -51,5 +54,8 @@ Future<void> testExecutable(FutureOr<void> Function() testMain) async {
   HairlineClockScope.debugFreeze = true;
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');
+  // The app reads its version from the build; tests use pubspec.yaml's, the one source of truth.
+  final ({String name, String build}) version = pubspecVersion();
+  AppVersion.debugSet(version.name, build: version.build);
   await testMain();
 }

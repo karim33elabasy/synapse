@@ -7,6 +7,7 @@ import 'package:synapse/app_providers.dart';
 import 'package:synapse/core/app/app_licenses.dart';
 import 'package:synapse/core/app/app_scope.dart';
 import 'package:synapse/core/config/app_env.dart';
+import 'package:synapse/core/config/app_version.dart';
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/error_strings.dart';
@@ -21,6 +22,8 @@ import 'package:synapse/features/shell/presentation/storage_locked_screen.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   registerAppLicenses();
+  // This build's version (pubspec.yaml `version:`), before anything sends or compares it.
+  await AppVersion.load();
   await EasyLocalization.ensureInitialized();
   await initializeDateFormatting('ar');
   await initializeDateFormatting('en');

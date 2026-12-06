@@ -15,6 +15,11 @@ offline countdown) and the store-only addition, built 2026-12-06. Backend runboo
 ## New package
 - `cryptography` (pure Dart): Ed25519 signature check of the lease offline. `crypto` has no Ed25519; hand-written
   curve code was rejected. Android adds `com.google.android.play:integrity` (Play Integrity token).
+- `package_info_plus`: the gate compares this build's version, which must be the one the build really carries. Flutter
+  writes `pubspec.yaml`'s `version:` (or `--build-name`) into every build (Windows exe resource, Android and Apple
+  manifests, `version.json` on Linux); this package reads it back on every platform, so `pubspec.yaml` is the only
+  place a release changes (`AppVersion`, read once in `main()`). The hand-edited `APP_VERSION` default it replaces
+  drifted from the real build. A generated Dart file was rejected: one more step to forget before every build.
 
 ## Constitution check (exceptions)
 - III (money is never refused): a write from a version below the minimum, or from a copy not installed from the store

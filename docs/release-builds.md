@@ -12,8 +12,22 @@ The **Release** workflow (`.github/workflows/release.yml`) builds every package 
 | Linux x64 / ARM64 | `-linux-x64.tar.gz`, `-linux-x64.deb`, `-linux-arm64.tar.gz`, `-linux-arm64.deb` (ARM64 optional) |
 | Android | `-android-arm64-v8a.apk`, `-armeabi-v7a.apk`, `-x86_64.apk`, `-android-universal.apk`, `-android-play.aab` (Play Store) |
 
-Plus `SHA256SUMS.txt`. The workflow runs no tests (the Build workflow does that on every push to main). Every build carries the version (`--build-name`, `APP_VERSION`) and takes
-its build number from `pubspec.yaml` (`version: 2.3.0+5`): raise the number after the `+` for every release (Android and the Store refuse a number they have seen).
+Plus `SHA256SUMS.txt`. The workflow runs no tests (the Build workflow does that on every push to main). Every build carries the version (`--build-name`) and takes
+its build number from `pubspec.yaml`.
+
+## Releasing a new version
+
+Edit **only** the `version:` line in `pubspec.yaml`: `version: X.Y.Z+N`.
+
+- `X.Y.Z` is the version people see (three numbers). Raise it for every release.
+- `+N` is the build number. Raise it by one after **every** release, even a re-release of the same version (Android
+  and the Microsoft Store refuse a number they have seen).
+
+Nothing else holds the version. Flutter writes it into every build (the Windows exe, Android, macOS, Linux), and
+the app reads it back at start (`AppVersion`, package_info_plus): the `x-synapse-version` header, the version gate,
+the PC's registration, This PC and the version at the bottom of the rail all show the same number. The Windows
+installer and the Microsoft Store package get it from the workflows (`/DAppVersion`, `msix:create --version X.Y.Z.0`),
+and `test/core/config/app_version_single_source_test.dart` fails if a copy of the number is written anywhere else.
 
 ## How to start it
 

@@ -25,6 +25,7 @@ import 'package:synapse/features/settings/presentation/search/settings_search_in
 import 'package:synapse/features/shell/presentation/widgets/app_rail.dart';
 import 'package:synapse/features/shell/presentation/widgets/app_top_bar.dart';
 import 'package:synapse/features/shell/presentation/widgets/global_search.dart';
+import 'package:synapse/features/shell/presentation/widgets/rail_version.dart';
 import 'package:synapse/features/shell/presentation/widgets/user_menu.dart';
 
 final ValueNotifier<int> _none = ValueNotifier<int>(0);
@@ -213,6 +214,8 @@ class AppScaffoldShell extends StatelessWidget {
                   showMoney: _canMoney(context),
                   showReports: _canSeeReports(context),
                   onSelect: (RailDestination d) => context.go(d.route),
+                  version: (bool expanded) =>
+                      RailVersion(expanded: expanded, onOpen: () => context.go(AppRoutes.thisPc)),
                   footer: userName != null && onLock != null
                       ? (bool expanded) => UserMenu(
                           name: userName!,

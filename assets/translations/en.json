@@ -82,6 +82,11 @@
     "menu": {
       "my_panel": "My panel",
       "sign_out": "Sign out of this PC"
+    },
+    "version": {
+      "open": "Version {}: about this PC",
+      "update_available": "Update available",
+      "update_tooltip": "SYNAPSE {} is available. Update now"
     }
   },
   "patients": {

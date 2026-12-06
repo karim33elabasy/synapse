@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import 'package:synapse/core/config/app_version.dart';
 
 /// Build-time configuration. Every value here is PUBLIC: the project URL, the publishable key
 /// (`sb_publishable_…`) and the sync URL are inside every copy of the app anyway, and the data is
@@ -24,8 +25,9 @@ class AppEnv {
     defaultValue: 'https://6af57b1cad4a50bf9ce248b6.powersync.journeyapps.com',
   );
 
+  /// This build's version (`version:` in pubspec.yaml, read from the build at start: [AppVersion]).
   /// Sent to the server at registration and on each connect (`devices.app_version`).
-  static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '2.3.0');
+  static String get appVersion => AppVersion.current;
 
   /// The platform the server's version gate knows: windows, android, macos, linux or ios.
   static String get platformName => switch (defaultTargetPlatform) {

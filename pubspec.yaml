@@ -47,6 +47,7 @@ dependencies:
 
   material_ui: any
   cryptography: ^2.9.0
+  package_info_plus: ^10.2.2
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -141,5 +142,5 @@ msix_config:
   languages: ar-eg, ar-sa, en-us
   store: true
   install_certificate: false
-  # Store packages must end in .0; raise the first three numbers for every upload.
-  msix_version: 2.3.0.0
+  # No msix_version: the msix tool makes it from `version:` above (X.Y.Z.0, as the Store requires),
+  # and the workflows pass the same with --version.

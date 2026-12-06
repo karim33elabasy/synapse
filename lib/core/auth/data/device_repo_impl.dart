@@ -18,13 +18,16 @@ class DeviceRepoImpl with RepoExecutor implements DeviceRepo {
     required this.local,
     required this.remote,
     required this.clock,
-    this.appVersion = AppEnv.appVersion,
+    this._appVersion,
   });
 
   final MainDeviceDatasource local;
   final DeviceRemote remote;
   final ClockService clock;
-  final String appVersion;
+
+  /// This build's version unless a test gives one.
+  final String? _appVersion;
+  String get appVersion => _appVersion ?? AppEnv.appVersion;
 
   @override
   Stream<Either<Failure, DeviceRegistrationEntity?>> watchRegistration() =>

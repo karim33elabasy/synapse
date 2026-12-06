@@ -100,7 +100,7 @@ jobs:
       - run: flutter pub get
       - name: Build
         shell: pwsh
-        run: flutter build windows --release --build-name $env:VERSION --build-number $env:BUILD --dart-define=APP_VERSION=$env:VERSION
+        run: flutter build windows --release --build-name $env:VERSION --build-number $env:BUILD
       - name: Zip
         shell: pwsh
         run: |
@@ -150,7 +150,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build (Apple silicon and Intel in one app)
-        run: flutter build macos --release --build-name "$VERSION" --build-number "$BUILD" --dart-define=APP_VERSION="$VERSION"
+        run: flutter build macos --release --build-name "$VERSION" --build-number "$BUILD"
       - name: Sign with Developer ID (when the certificate secret exists)
         if: env.MACOS_CERTIFICATE_P12_BASE64 != ''
         run: |
@@ -234,7 +234,7 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Build
-        run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD" --dart-define=APP_VERSION="$VERSION"
+        run: flutter build linux --release --build-name "$VERSION" --build-number "$BUILD"
       - name: Package (.tar.gz and .deb)
         run: |
           set -euo pipefail
@@ -292,7 +292,7 @@ jobs:
       - name: Build
         run: |
           set -euo pipefail
-          args=(--release --build-name "$VERSION" --build-number "$BUILD" --dart-define=APP_VERSION="$VERSION")
+          args=(--release --build-name "$VERSION" --build-number "$BUILD")
           flutter build apk "${args[@]}" --split-per-abi
           flutter build apk "${args[@]}"
           flutter build appbundle "${args[@]}"
