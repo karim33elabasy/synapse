@@ -1,7 +1,11 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_glass.dart';
+import 'package:synapse/core/widgets/app_icon_button.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 
 /// How [AppThreePane] is laid out at the current width (specs/016 ui-contract "/inbox").
 enum AppPaneLayout {
@@ -18,7 +22,8 @@ enum AppPaneLayout {
 
 /// The Inbox layout: list 340 · thread flexible · person 340, each pane a card on the canvas,
 /// 16 apart. It folds by width ([AppPaneLayout]); the thread is built with the layout so it can
-/// show **Details** (two panes) or **Back** (one pane). Esc closes the person overlay.
+/// show **Details** (two panes) or **Back** (one pane). The person overlay has its own close
+/// button (X, "Close") at the top end, and Esc closes it too.
 class AppThreePane extends StatelessWidget {
   const AppThreePane({
     required this.list,
@@ -44,6 +49,9 @@ class AppThreePane extends StatelessWidget {
   /// Two- and one-pane layouts: the person pane is open over the thread.
   final bool personOpen;
   final VoidCallback? onClosePerson;
+
+  /// The person overlay's close button (X).
+  static const Key closePersonKey = ValueKey<String>('three_pane_close_person');
 
   static AppPaneLayout layoutFor(double width) {
     if (width >= AppSizes.bpInboxThreePanes) {
@@ -137,7 +145,9 @@ class _Pane extends StatelessWidget {
   }
 }
 
-/// The person pane over the thread; Esc closes it.
+/// The person pane over the thread. It carries a close button (X) at the top end, 44 px with
+/// its focus margin, and Esc closes it while the keyboard is in it (it takes the keyboard when it
+/// opens).
 class _Overlay extends StatelessWidget {
   const _Overlay({required this.child, this.onClose, this.raised = true});
 
@@ -148,15 +158,39 @@ class _Overlay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final VoidCallback? close = onClose;
-    final Widget pane = _Pane(raised: raised, child: child);
     if (close == null) {
-      return pane;
+      return _Pane(raised: raised, child: child);
     }
+    final Widget pane = _Pane(
+      raised: raised,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsetsDirectional.only(
+              top: AppSizes.s8,
+              end: AppSizes.s8,
+              start: AppSizes.s8,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: AppIconButton(
+                key: AppThreePane.closePersonKey,
+                icon: AppIcons.close,
+                tooltip: CommonStrings.close.tr(),
+                onPressed: close,
+              ),
+            ),
+          ),
+          Expanded(child: child),
+        ],
+      ),
+    );
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.escape): close,
       },
-      child: FocusScope(child: pane),
+      child: FocusScope(autofocus: true, child: pane),
     );
   }
 }
