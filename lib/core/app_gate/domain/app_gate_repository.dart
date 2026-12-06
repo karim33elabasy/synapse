@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/app_gate/domain/entities/app_lease.dart';
 import 'package:synapse/core/app_gate/domain/entities/gate_state.dart';
+import 'package:synapse/core/app_gate/domain/install_source.dart';
 import 'package:synapse/core/failure/failure.dart';
 
 /// Checks a lease's Ed25519 signature with the public keys built into the app, then reads it. Null when the
@@ -30,5 +31,6 @@ abstract interface class AppGateRepository {
     required String deviceId,
     required String version,
     required String platform,
+    InstallEvidence install = InstallEvidence.unknown,
   });
 }

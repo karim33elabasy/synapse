@@ -9304,6 +9304,10 @@
       },
       "no_lease": {
         "body": "SYNAPSE needs to reach its server once on this PC. Connect it to the internet, then press Try again."
+      },
+      "install": {
+        "title": "Install SYNAPSE from {}",
+        "body": "This copy of SYNAPSE was not installed from {}. To keep working on this device, install it from there."
       }
     },
     "action": {
@@ -9312,12 +9316,14 @@
       "try_again": "Try again",
       "try_connect": "Try to connect",
       "update": "Update",
-      "later": "Later"
+      "later": "Later",
+      "open_store": "Open {}"
     },
     "pending": {
       "version": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload after the update.",
       "offline": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload when it connects.",
-      "none": "Everything entered on this PC is saved."
+      "none": "Everything entered on this PC is saved.",
+      "install": "{} changes made on this copy are not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost."
     },
     "check": {
       "checking": "Connecting…",

@@ -7727,3 +7727,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `app_gate.update.mismatch` | الملف المنزَّل لا يطابق الملف المنشور فحُذف. يمكن إعادة المحاولة أو التنزيل من الموقع. | The download did not match the published file and was deleted. Try again, or use Download from the website. |
 | `app_gate.update.opened` | صفحة التنزيل مفتوحة في المتصفح. | The download page is open in your browser. |
 | `app_gate.errors.lease` | تعذّر التحقق من هذا الجهاز. يمكن التواصل مع الدعم. | This PC could not be checked. Contact support. |
+| `app_gate.lock.install.title` | يلزم تثبيت SYNAPSE من {} | Install SYNAPSE from {} |
+| `app_gate.lock.install.body` | لم تُثبَّت هذه النسخة من SYNAPSE من {}. للمتابعة على هذا الجهاز يلزم تثبيتها من هناك. | This copy of SYNAPSE was not installed from {}. To keep working on this device, install it from there. |
+| `app_gate.action.open_store` | فتح {} | Open {} |
+| `app_gate.pending.install` | {} تغيير على هذه النسخة لم يُرفع بعد. يلزم الإبقاء عليها والتواصل مع الدعم قبل حذفها حتى لا يضيع شيء. | {} changes made on this copy are not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost. |

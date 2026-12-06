@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionResponse, SupabaseClient;
+import 'package:synapse/core/app_gate/domain/install_source.dart';
 
 /// Asks the Edge Function `app-lease` for a signed lease, with the session of a member signed in on this PC.
 class AppGateRemote {
@@ -14,6 +15,7 @@ class AppGateRemote {
     required String deviceId,
     required String version,
     required String platform,
+    InstallEvidence install = InstallEvidence.unknown,
   }) async {
     final SupabaseClient? c = await client();
     if (c == null) {
@@ -21,7 +23,12 @@ class AppGateRemote {
     }
     final FunctionResponse res = await c.functions.invoke(
       'app-lease',
-      body: <String, String>{'device_id': deviceId, 'version': version, 'platform': platform},
+      body: <String, String>{
+        'device_id': deviceId,
+        'version': version,
+        'platform': platform,
+        ...install.toBody(),
+      },
     );
     final Object? data = res.data is String ? jsonDecode(res.data as String) : res.data;
     if (data is! Map || data['lease'] is! Map) {

@@ -67,6 +67,8 @@ flutter {
 
 dependencies {
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    // Store-only install: the Play Integrity token the lease function verifies (MainActivity.kt).
+    implementation("com.google.android.play:integrity:1.4.0")
 }
 // Development: before every debug build, keep the announcer's voice ready on this computer and
 // reachable from the connected devices over USB (tool/tts_mirror.sh), so a fresh install gets it in

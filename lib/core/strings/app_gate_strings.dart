@@ -36,4 +36,8 @@ abstract class AppGateStrings {
   static const String updateMismatch = 'app_gate.update.mismatch';
   static const String updateOpened = 'app_gate.update.opened';
   static const String leaseRefused = 'app_gate.errors.lease';
+  static const String installTitle = 'app_gate.lock.install.title';
+  static const String installBody = 'app_gate.lock.install.body';
+  static const String openStore = 'app_gate.action.open_store';
+  static const String pendingInstall = 'app_gate.pending.install';
 }

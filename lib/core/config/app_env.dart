@@ -42,7 +42,12 @@ class AppEnv {
   static Map<String, String> get requestHeaders => <String, String>{
     'x-synapse-version': appVersion,
     'x-synapse-platform': platformName,
+    'x-synapse-source': installSource,
   };
+
+  /// Where this copy was installed from as the app itself reads it (store, direct, sideload or unknown), set once at
+  /// start before any client is made (migration 20270512010100). The server prefers what the lease function recorded.
+  static String installSource = 'unknown';
 
   /// True when the server URL and key were provided at build time. `POWERSYNC_URL` is not
   /// required yet: sign-in and PC registration work without sync; it is needed from the sync

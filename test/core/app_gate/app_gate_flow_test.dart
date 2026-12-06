@@ -8,6 +8,7 @@ import 'package:synapse/core/app_gate/data/lease_verifier_impl.dart';
 import 'package:synapse/core/app_gate/domain/app_gate_repository.dart';
 import 'package:synapse/core/app_gate/domain/entities/app_lease.dart';
 import 'package:synapse/core/app_gate/domain/entities/gate_state.dart';
+import 'package:synapse/core/app_gate/domain/install_source.dart';
 import 'package:synapse/core/app_gate/domain/usecases/app_gate_usecases.dart';
 import 'package:synapse/core/app_gate/domain/usecases/watch_app_gate.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -88,6 +89,7 @@ class _Repo implements AppGateRepository {
     required String deviceId,
     required String version,
     required String platform,
+    InstallEvidence install = InstallEvidence.unknown,
   }) async =>
       next == null ? const Left<Failure, String>(NotFoundFailure()) : Right<Failure, String>(next!);
 }

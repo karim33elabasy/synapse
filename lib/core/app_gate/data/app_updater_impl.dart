@@ -18,6 +18,7 @@ const String defaultDownloadPage = 'https://github.com/karim33elabasy/synapse/re
 ///   release's `SHA256SUMS.txt` (both over HTTPS from the same release), refuses and deletes it on any mismatch, then
 ///   starts the installer and closes the app so no file is in use. The installer (windows/installer/synapse.iss)
 ///   upgrades in place under the same AppId, closes running copies and never touches the data folder.
+/// * A store install (the lease says so), or a PC that must move to the store: opens the store page.
 /// * Microsoft Store and portable copies, Android, macOS and Linux: opens the file or page in the browser (the Store
 ///   updates its own copy; Android's own installer, the .dmg and the .deb take it from there).
 class AppUpdaterImpl implements AppUpdater {
@@ -66,6 +67,17 @@ class AppUpdaterImpl implements AppUpdater {
 
   @override
   Stream<UpdateProgress> update(AppLease lease) async* {
+    // A store install is updated by its store: never download a file over it.
+    final String? store = lease.storeUrl;
+    if (lease.fromStore || !lease.installAllowed) {
+      if (store != null) {
+        await launch(Uri.parse(store));
+      } else {
+        await openWebsite(lease);
+      }
+      yield const UpdateProgress(UpdateStep.opened);
+      return;
+    }
     if (!canInstall) {
       final String? file = switch (_platform) {
         'android' => lease.fileUrl('android', 'android-universal.apk'),

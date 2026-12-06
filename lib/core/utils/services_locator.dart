@@ -16,6 +16,7 @@ import 'package:synapse/core/app_gate/data/app_gate_local_datasource.dart';
 import 'package:synapse/core/app_gate/data/app_gate_remote.dart';
 import 'package:synapse/core/app_gate/data/app_gate_repository_impl.dart';
 import 'package:synapse/core/app_gate/data/app_updater_impl.dart';
+import 'package:synapse/core/app_gate/data/install_source_probe_impl.dart';
 import 'package:synapse/core/app_gate/data/lease_verifier_impl.dart';
 import 'package:synapse/core/app_gate/domain/app_gate_repository.dart';
 import 'package:synapse/core/app_gate/domain/app_updater.dart';
@@ -443,6 +444,8 @@ Future<void> setupLocator({
   await getIt<TrustedClock>().load();
   clock.attach(getIt<TrustedClock>());
   getIt<ClockHealth>().start();
+  // Where this copy came from, named on every request before any client is made (store-only install).
+  AppEnv.installSource = (await InstallSourceProbeImpl().read()).source;
   if (AppEnv.isConfigured) {
     await getIt<MemberSessionPool>().restoreAll();
     await _watchEndedSignIns();
@@ -1958,7 +1961,10 @@ Future<void> startSync() async {
     onSessionMissing: (String id) => unawaited(getIt<MainSessionDatasource>().markSessionEnded(id)),
     canWrite: () => getIt<LicenceWriteGuard>().view.canWrite,
     // The version gate: a blocked build sends nothing and parks nothing; its queue waits for the update.
-    uploadsPaused: () => getIt<AppGateCubit>().state.gate.lock == GateLock.version,
+    uploadsPaused: () {
+      final GateLock lock = getIt<AppGateCubit>().state.gate.lock;
+      return lock == GateLock.version || lock == GateLock.install;
+    },
     onVersionRefused: () => unawaited(getIt<AppGateCubit>().refreshQuietly()),
     // Readiness D2: a turned-off member's waiting money goes up through someone signed in here.
     carrierFor: (String authorId) async {
@@ -2083,6 +2089,9 @@ void _registerAppGate({required AppDatabase db, required MemberSessionPool pool}
       registration: registration,
       version: AppEnv.appVersion,
       platform: AppEnv.platformName,
+      probe: InstallSourceProbeImpl(),
+      lastLease: () => getIt<AppGateCubit>().state.gate.lease,
+      nonceOf: InstallSourceProbeImpl.integrityNonce,
     ),
   );
   getIt.registerLazySingleton(() => DismissGateNoticeUsecase(repo: getIt()));

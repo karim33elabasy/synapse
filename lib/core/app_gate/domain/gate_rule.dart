@@ -87,6 +87,9 @@ abstract final class GateRule {
         return make(GateLock.version, required: min);
       }
     }
+    if (lease != null && !lease.installAllowed) {
+      return make(GateLock.install);
+    }
     if (!i.registered) {
       return make(GateLock.none);
     }

@@ -34,12 +34,19 @@ class GateLockScreen extends StatelessWidget {
     final AppTypography t = context.type;
     final GateState g = view.gate;
     final bool version = g.lock == GateLock.version;
+    final bool install = g.lock == GateLock.install;
+    final String store = storeName(g.platform);
     final (String title, String body) = switch (g.lock) {
-      GateLock.version => (AppGateStrings.versionTitle, AppGateStrings.versionBody),
-      GateLock.clock => (AppGateStrings.clockTitle, AppGateStrings.clockBody),
-      GateLock.noLease => (AppGateStrings.offlineTitle, AppGateStrings.noLeaseBody),
-      _ => (AppGateStrings.offlineTitle, AppGateStrings.offlineBody),
+      GateLock.version => (AppGateStrings.versionTitle.tr(), AppGateStrings.versionBody.tr()),
+      GateLock.install => (
+        AppGateStrings.installTitle.tr(args: <String>[store]),
+        AppGateStrings.installBody.tr(args: <String>[store]),
+      ),
+      GateLock.clock => (AppGateStrings.clockTitle.tr(), AppGateStrings.clockBody.tr()),
+      GateLock.noLease => (AppGateStrings.offlineTitle.tr(), AppGateStrings.noLeaseBody.tr()),
+      _ => (AppGateStrings.offlineTitle.tr(), AppGateStrings.offlineBody.tr()),
     };
+    final String? storeUrl = g.lease?.storeUrl;
     final AppGateCubit cubit = context.read<AppGateCubit>();
     return ColoredBox(
       key: const ValueKey<String>('gate_lock_screen'),
@@ -63,16 +70,16 @@ class GateLockScreen extends StatelessWidget {
                   spacing: AppSizes.s16,
                   children: <Widget>[
                     Icon(
-                      version ? AppIcons.download : AppIcons.syncOffline,
+                      version || install ? AppIcons.download : AppIcons.syncOffline,
                       size: AppSizes.s48,
-                      color: version ? c.warning : c.danger,
+                      color: version || install ? c.warning : c.danger,
                     ),
                     Semantics(
                       header: true,
-                      child: Text(title.tr(), style: t.headline, textAlign: TextAlign.center),
+                      child: Text(title, style: t.headline, textAlign: TextAlign.center),
                     ),
                     Text(
-                      body.tr(),
+                      body,
                       style: t.body.copyWith(color: c.textSecondary),
                       textAlign: TextAlign.center,
                     ),
@@ -97,7 +104,19 @@ class GateLockScreen extends StatelessWidget {
                         expand: true,
                         onPressed: cubit.openWebsite,
                       ),
-                    ] else
+                    ] else if (install)
+                      AppButton(
+                        key: const ValueKey<String>('gate_open_store'),
+                        label: AppGateStrings.openStore.tr(args: <String>[store]),
+                        icon: AppIcons.openExternal,
+                        size: AppButtonSize.lg,
+                        expand: true,
+                        autofocus: true,
+                        onPressed: storeUrl == null || onOpen == null
+                            ? null
+                            : () => onOpen!(Uri.parse(storeUrl)),
+                      )
+                    else
                       AppButton(
                         key: const ValueKey<String>('gate_try_again'),
                         label: (view.checking ? AppGateStrings.checking : AppGateStrings.tryAgain)
@@ -109,13 +128,24 @@ class GateLockScreen extends StatelessWidget {
                         isLoading: view.checking,
                         onPressed: view.checking ? null : cubit.tryConnect,
                       ),
+                    if (install)
+                      AppButton(
+                        label: (view.checking ? AppGateStrings.checking : AppGateStrings.tryAgain)
+                            .tr(),
+                        icon: AppIcons.retry,
+                        variant: AppButtonVariant.secondary,
+                        size: AppButtonSize.lg,
+                        expand: true,
+                        isLoading: view.checking,
+                        onPressed: view.checking ? null : cubit.tryConnect,
+                      ),
                     if (view.checkFailed && !version)
                       Text(
                         AppGateStrings.checkFailed.tr(),
                         style: t.bodyStrong.copyWith(color: c.danger),
                         textAlign: TextAlign.center,
                       ),
-                    _Pending(version: version),
+                    _Pending(lock: g.lock),
                     _Support(info: view.support, onOpen: onOpen),
                   ],
                 ),
@@ -200,10 +230,17 @@ class _Progress extends StatelessWidget {
 }
 
 /// "N changes are kept and will upload…": read from the app's sync status (waiting plus set aside).
-class _Pending extends StatelessWidget {
-  const _Pending({required this.version});
+/// The store's own name (a brand, not translated).
+String storeName(String platform) => switch (platform) {
+  'windows' => 'Microsoft Store',
+  'android' => 'Google Play',
+  _ => 'App Store',
+};
 
-  final bool version;
+class _Pending extends StatelessWidget {
+  const _Pending({required this.lock});
+
+  final GateLock lock;
 
   @override
   Widget build(BuildContext context) {
@@ -224,9 +261,11 @@ class _Pending extends StatelessWidget {
             : 0;
         final String text = n == 0
             ? AppGateStrings.pendingNone.tr()
-            : (version ? AppGateStrings.pendingVersion : AppGateStrings.pendingOffline).tr(
-                args: <String>['$n'],
-              );
+            : switch (lock) {
+                GateLock.version => AppGateStrings.pendingVersion,
+                GateLock.install => AppGateStrings.pendingInstall,
+                _ => AppGateStrings.pendingOffline,
+              }.tr(args: <String>['$n']);
         return Row(
           spacing: AppSizes.s8,
           children: <Widget>[

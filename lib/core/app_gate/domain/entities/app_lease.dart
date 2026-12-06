@@ -20,6 +20,10 @@ class AppLease extends Equatable {
     this.downloadBase = '',
     this.downloadPage = '',
     this.downloads = const <String, String>{},
+    this.installSource = 'unknown',
+    this.installAllowed = true,
+    this.storeUrl,
+    this.playIntegrity = false,
   });
 
   final String orgId;
@@ -47,6 +51,20 @@ class AppLease extends Equatable {
 
   /// Full-URL overrides per platform, set in the console.
   final Map<String, String> downloads;
+
+  /// Where the server decided this PC's app came from (migration 20270512010100): store, direct, sideload, unknown.
+  final String installSource;
+
+  /// False when store-only is on for this platform and the app is not the store's: every window locks.
+  final bool installAllowed;
+
+  /// The store page of this platform (null when the console has none).
+  final String? storeUrl;
+
+  /// The server wants a Play Integrity token with the next lease request (Android).
+  final bool playIntegrity;
+
+  bool get fromStore => installSource == 'store';
 
   static String _pick(Map<String, String> map, String platform) {
     final String? own = map[platform];
@@ -105,6 +123,11 @@ class AppLease extends Equatable {
     final Map<String, Object?> l = latest is Map
         ? latest.cast<String, Object?>()
         : <String, Object?>{};
+    final Object? inst = j['install'];
+    final Map<String, Object?> install = inst is Map
+        ? inst.cast<String, Object?>()
+        : <String, Object?>{};
+    final Object? store = install['store_url'];
     final Object? days = j['max_offline_days'];
     final String? from = j['enforce_from'] is String ? j['enforce_from']! as String : null;
     return AppLease(
@@ -123,6 +146,10 @@ class AppLease extends Equatable {
       downloadBase: '${j['download_base'] ?? ''}',
       downloadPage: '${j['download_page'] ?? ''}',
       downloads: _map(j['downloads']),
+      installSource: install['source'] is String ? install['source']! as String : 'unknown',
+      installAllowed: install['allowed'] != false,
+      storeUrl: store is String && store.startsWith('https://') ? store : null,
+      playIntegrity: install['play_integrity'] == true,
     );
   }
 
@@ -153,5 +180,9 @@ class AppLease extends Equatable {
     downloadBase,
     downloadPage,
     downloads,
+    installSource,
+    installAllowed,
+    storeUrl,
+    playIntegrity,
   ];
 }

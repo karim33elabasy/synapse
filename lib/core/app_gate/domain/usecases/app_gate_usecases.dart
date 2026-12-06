@@ -1,6 +1,7 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/app_gate/domain/app_gate_repository.dart';
 import 'package:synapse/core/app_gate/domain/entities/app_lease.dart';
+import 'package:synapse/core/app_gate/domain/install_source.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 
@@ -22,10 +23,24 @@ class RefreshAppLeaseUsecase extends MainUsecase<AppLease, NoParams> {
     required this.registration,
     required this.version,
     required this.platform,
+    this.probe,
+    this.lastLease,
+    this.now = DateTime.now,
+    this.nonceOf,
   });
 
   final AppGateRepository repo;
   final LeaseVerifier verifier;
+
+  /// Reads where this copy came from (sent with the request; null in tests that do not care).
+  final InstallSourceProbe? probe;
+
+  /// The lease held now: whether the server asked for a Play Integrity token.
+  final AppLease? Function()? lastLease;
+  final DateTime Function() now;
+
+  /// The Play Integrity nonce of a PC (see `InstallSourceProbeImpl.integrityNonce`).
+  final String Function(String deviceId, DateTime at)? nonceOf;
   final GateRegistration? Function() registration;
   final String version;
   final String platform;
@@ -36,10 +51,15 @@ class RefreshAppLeaseUsecase extends MainUsecase<AppLease, NoParams> {
     if (reg == null) {
       return const Left<Failure, AppLease>(NotFoundFailure());
     }
+    final bool integrity = lastLease?.call()?.playIntegrity ?? false;
+    final InstallEvidence install =
+        await probe?.read(nonce: integrity ? nonceOf?.call(reg.deviceId, now()) : null) ??
+        InstallEvidence.unknown;
     final Either<Failure, String> fetched = await repo.fetchLease(
       deviceId: reg.deviceId,
       version: version,
       platform: platform,
+      install: install,
     );
     return fetched.fold(Left<Failure, AppLease>.new, (String raw) async {
       final AppLease? lease = await verifier.verify(raw);

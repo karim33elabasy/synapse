@@ -174,11 +174,13 @@ abstract class UploadClassifier {
         type == 'WebSocketException';
   }
 
-  /// The server refused the write because this build is below the minimum version (migration
-  /// 20270512010000_app_version_gate, SQLSTATE 53400). Never parked: the change stays in the queue and goes up
-  /// after the update.
+  /// The server refused the write because this build is below the minimum version, or this copy is not the
+  /// store's while store-only is on (migrations 20270512010000 / 20270512010100, SQLSTATE 53400). Never parked:
+  /// the change stays in the queue and goes up after the update or the move to the store build.
   static bool isVersionRefusal(Object error) =>
-      error is PostgrestException && error.message.trim() == 'app_version_unsupported';
+      error is PostgrestException &&
+      (error.message.trim() == 'app_version_unsupported' ||
+          error.message.trim() == 'install_source_not_allowed');
 
   static UploadDecision _postgrest(
     PostgrestException e,

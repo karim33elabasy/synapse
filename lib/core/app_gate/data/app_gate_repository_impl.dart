@@ -5,6 +5,7 @@ import 'package:synapse/core/app_gate/data/app_gate_local_datasource.dart';
 import 'package:synapse/core/app_gate/data/app_gate_remote.dart';
 import 'package:synapse/core/app_gate/domain/app_gate_repository.dart';
 import 'package:synapse/core/app_gate/domain/entities/gate_state.dart';
+import 'package:synapse/core/app_gate/domain/install_source.dart';
 import 'package:synapse/core/failure/failure.dart';
 
 class AppGateRepositoryImpl implements AppGateRepository {
@@ -71,11 +72,15 @@ class AppGateRepositoryImpl implements AppGateRepository {
     required String deviceId,
     required String version,
     required String platform,
+    InstallEvidence install = InstallEvidence.unknown,
   }) {
     final AppGateRemote? r = remote;
     if (r == null) {
       return Future<Either<Failure, String>>.value(const Left<Failure, String>(NotFoundFailure()));
     }
-    return _run(() => r.fetchLease(deviceId: deviceId, version: version, platform: platform));
+    return _run(
+      () =>
+          r.fetchLease(deviceId: deviceId, version: version, platform: platform, install: install),
+    );
   }
 }

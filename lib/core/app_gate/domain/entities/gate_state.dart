@@ -17,6 +17,10 @@ enum GateLock {
 
   /// A registered PC holds no valid signed lease (never received, or forged): it must connect once.
   noLease,
+
+  /// Store-only is on for this platform and this copy is not the store's (migration 20270512010100). Not
+  /// remembered: switching store-only off unlocks at the next connection.
+  install,
 }
 
 /// How close the offline lock is.
