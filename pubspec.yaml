@@ -46,6 +46,7 @@ dependencies:
   uuid: ^4.6.0
 
   material_ui: any
+  cryptography: ^2.9.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
