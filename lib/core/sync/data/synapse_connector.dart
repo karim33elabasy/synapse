@@ -40,7 +40,18 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     this.canWrite = _always,
     this.onSessionMissing,
     this.carrierFor,
+    this.uploadsPaused = _never,
+    this.onVersionRefused,
   });
+
+  static bool _never() => false;
+
+  /// True while this build is locked by the version gate: nothing is sent and nothing is parked, the queue waits
+  /// whole for the updated build (it opens the same database and sends it).
+  final bool Function() uploadsPaused;
+
+  /// Told when the server refused a change because this build is below the minimum version.
+  final void Function()? onVersionRefused;
 
   static bool _always() => true;
 
@@ -179,6 +190,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
 
   /// One local transaction: send, then complete or park. Throws only to retry.
   Future<void> uploadTransaction(CrudTransaction tx) async {
+    if (uploadsPaused()) {
+      // Thrown before anything is sent or parked: PowerSync keeps the transaction and asks again later.
+      throw const UploadsPausedException();
+    }
     final List<CrudEntry> entries = tx.crud;
     if (entries.isEmpty) {
       await tx.complete();
@@ -216,6 +231,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       _attempts.remove(key);
       await tx.complete();
     } on Object catch (error) {
+      if (UploadClassifier.isVersionRefusal(error)) {
+        onVersionRefused?.call();
+        rethrow;
+      }
       final int attempts = (_attempts[key] ?? 0) + 1;
       _attempts[key] = attempts;
       final UploadDecision decision = UploadClassifier.classify(
@@ -240,6 +259,9 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   /// Returns null when the clinic accepted it, or why not.
   @override
   Future<UploadDecision?> replay(List<CrudEntry> entries, {required int attempts}) async {
+    if (uploadsPaused()) {
+      return const UploadDecision.retry();
+    }
     final _Author author = _authorOf(entries);
     if (author.memberId == null) {
       return UploadDecision.park(author.reason!);
@@ -862,4 +884,9 @@ class _Author {
 
   final String? memberId;
   final String? reason;
+}
+
+/// The version gate holds uploads back (this build is below the minimum): the queue is kept as it is.
+class UploadsPausedException implements Exception {
+  const UploadsPausedException();
 }

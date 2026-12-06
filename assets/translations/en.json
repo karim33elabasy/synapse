@@ -9285,5 +9285,66 @@
       "x": "X",
       "website": "Website"
     }
+  },
+  "app_gate": {
+    "lock": {
+      "version": {
+        "title": "This version is no longer supported",
+        "body": "To keep working, SYNAPSE needs the new version. Your work on this PC is safe.",
+        "current": "This version: {}",
+        "required": "Required: {} or newer"
+      },
+      "offline": {
+        "title": "Connect to the internet to continue",
+        "body": "This PC has been offline for longer than allowed. Connect it to the internet, then press Try again."
+      },
+      "clock": {
+        "title": "The date and time of this PC were changed",
+        "body": "Connect to the internet so SYNAPSE can check the time, then press Try again."
+      },
+      "no_lease": {
+        "body": "SYNAPSE needs to reach its server once on this PC. Connect it to the internet, then press Try again."
+      }
+    },
+    "action": {
+      "update_now": "Update now",
+      "download_site": "Download from the website",
+      "try_again": "Try again",
+      "try_connect": "Try to connect",
+      "update": "Update",
+      "later": "Later"
+    },
+    "pending": {
+      "version": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload after the update.",
+      "offline": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload when it connects.",
+      "none": "Everything entered on this PC is saved."
+    },
+    "check": {
+      "checking": "Connecting…",
+      "failed": "Could not connect. Check the internet and try again."
+    },
+    "support": {
+      "title": "Need help? SYNAPSE support",
+      "call": "Call",
+      "whatsapp": "WhatsApp",
+      "email": "Email"
+    },
+    "notice": {
+      "update": "SYNAPSE {} is available (this PC has {}).",
+      "offline": "Connect this PC to the internet within {} days, or SYNAPSE will lock until it connects.",
+      "red": "SYNAPSE will lock on {} unless this PC connects to the internet.",
+      "upcoming": "From {}, this version ({}) will stop working. Update to {} or newer before then."
+    },
+    "update": {
+      "downloading": "Downloading the update… {}%",
+      "verifying": "Checking the download…",
+      "starting": "Starting the installer. SYNAPSE will close now.",
+      "failed": "The update could not be installed here. Use Download from the website.",
+      "mismatch": "The download did not match the published file and was deleted. Try again, or use Download from the website.",
+      "opened": "The download page is open in your browser."
+    },
+    "errors": {
+      "lease": "This PC could not be checked. Contact support."
+    }
   }
 }

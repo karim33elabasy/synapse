@@ -7692,3 +7692,38 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `money_settings.roles.perm_issue` | إصدار الفواتير | Issue invoices |
 | `money_settings.info.perm_issue` | بتسمح للدور ده يطلّع فاتورة الزيارة ويسجّل الخدمات اللي عليها. الدكاترة ومساعدين الغرفة مش معاهم الصلاحية دي إلا لو فعّلتيها هنا. | Lets this role issue a visit's invoice and record the services charged on it. Doctors and room assistants do not have it unless you turn it on here. |
 | `money_settings.desc.perm_issue` | إصدار فاتورة خدمات الزيارة. | Issuing the invoice for the visit's services. |
+| `app_gate.lock.version.title` | هذا الإصدار لم يعد مدعومًا | This version is no longer supported |
+| `app_gate.lock.version.body` | للمتابعة يحتاج SYNAPSE إلى الإصدار الجديد. العمل المسجّل على هذا الجهاز محفوظ. | To keep working, SYNAPSE needs the new version. Your work on this PC is safe. |
+| `app_gate.lock.version.current` | الإصدار الحالي: {} | This version: {} |
+| `app_gate.lock.version.required` | المطلوب: {} أو أحدث | Required: {} or newer |
+| `app_gate.lock.offline.title` | يلزم الاتصال بالإنترنت للمتابعة | Connect to the internet to continue |
+| `app_gate.lock.offline.body` | لم يتصل هذا الجهاز بالخادم خلال المدة المسموح بها. يلزم توصيله بالإنترنت ثم الضغط على «إعادة المحاولة». | This PC has been offline for longer than allowed. Connect it to the internet, then press Try again. |
+| `app_gate.lock.clock.title` | تم تغيير تاريخ ووقت هذا الجهاز | The date and time of this PC were changed |
+| `app_gate.lock.clock.body` | يلزم الاتصال بالإنترنت ليتحقق SYNAPSE من الوقت، ثم الضغط على «إعادة المحاولة». | Connect to the internet so SYNAPSE can check the time, then press Try again. |
+| `app_gate.lock.no_lease.body` | يحتاج SYNAPSE إلى الاتصال بالخادم مرة واحدة على هذا الجهاز. يلزم توصيله بالإنترنت ثم الضغط على «إعادة المحاولة». | SYNAPSE needs to reach its server once on this PC. Connect it to the internet, then press Try again. |
+| `app_gate.action.update_now` | التحديث الآن | Update now |
+| `app_gate.action.download_site` | التنزيل من الموقع | Download from the website |
+| `app_gate.action.try_again` | إعادة المحاولة | Try again |
+| `app_gate.action.try_connect` | محاولة الاتصال | Try to connect |
+| `app_gate.action.update` | تحديث | Update |
+| `app_gate.action.later` | لاحقًا | Later |
+| `app_gate.pending.version` | {} تغيير على هذا الجهاز لم يُرفع بعد، وهي محفوظة وستُرفع بعد التحديث. | {} changes made on this PC are not uploaded yet. They are kept safe and will upload after the update. |
+| `app_gate.pending.offline` | {} تغيير على هذا الجهاز لم يُرفع بعد، وهي محفوظة وستُرفع عند الاتصال. | {} changes made on this PC are not uploaded yet. They are kept safe and will upload when it connects. |
+| `app_gate.pending.none` | كل ما سُجّل على هذا الجهاز محفوظ. | Everything entered on this PC is saved. |
+| `app_gate.check.checking` | جارٍ الاتصال… | Connecting… |
+| `app_gate.check.failed` | تعذّر الاتصال. يلزم التأكد من الإنترنت ثم إعادة المحاولة. | Could not connect. Check the internet and try again. |
+| `app_gate.support.title` | للمساعدة: دعم SYNAPSE | Need help? SYNAPSE support |
+| `app_gate.support.call` | اتصال | Call |
+| `app_gate.support.whatsapp` | واتساب | WhatsApp |
+| `app_gate.support.email` | بريد إلكتروني | Email |
+| `app_gate.notice.update` | الإصدار {} من SYNAPSE متاح (على هذا الجهاز {}). | SYNAPSE {} is available (this PC has {}). |
+| `app_gate.notice.offline` | يلزم اتصال هذا الجهاز بالإنترنت خلال {} يوم، وإلا سيتوقف SYNAPSE حتى يتصل. | Connect this PC to the internet within {} days, or SYNAPSE will lock until it connects. |
+| `app_gate.notice.red` | سيتوقف SYNAPSE في {} ما لم يتصل هذا الجهاز بالإنترنت. | SYNAPSE will lock on {} unless this PC connects to the internet. |
+| `app_gate.notice.upcoming` | بدءًا من {} سيتوقف هذا الإصدار ({}). يلزم التحديث إلى {} أو أحدث قبل ذلك. | From {}, this version ({}) will stop working. Update to {} or newer before then. |
+| `app_gate.update.downloading` | جارٍ تنزيل التحديث… {}% | Downloading the update… {}% |
+| `app_gate.update.verifying` | جارٍ فحص الملف المنزَّل… | Checking the download… |
+| `app_gate.update.starting` | جارٍ تشغيل برنامج التثبيت. سيُغلق SYNAPSE الآن. | Starting the installer. SYNAPSE will close now. |
+| `app_gate.update.failed` | تعذّر تثبيت التحديث من هنا. يمكن التنزيل من الموقع. | The update could not be installed here. Use Download from the website. |
+| `app_gate.update.mismatch` | الملف المنزَّل لا يطابق الملف المنشور فحُذف. يمكن إعادة المحاولة أو التنزيل من الموقع. | The download did not match the published file and was deleted. Try again, or use Download from the website. |
+| `app_gate.update.opened` | صفحة التنزيل مفتوحة في المتصفح. | The download page is open in your browser. |
+| `app_gate.errors.lease` | تعذّر التحقق من هذا الجهاز. يمكن التواصل مع الدعم. | This PC could not be checked. Contact support. |

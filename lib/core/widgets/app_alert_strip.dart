@@ -10,7 +10,8 @@ import 'package:synapse/core/widgets/app_pressable.dart';
 enum AppAlertTone { info, warning, danger }
 
 /// A full-width strip that stays on screen (medical alert, balance owed, licence).
-/// It is not dismissible and nothing is drawn over it (docs/DESIGN_SYSTEM.md section 6).
+/// It is not dismissible and nothing is drawn over it (docs/DESIGN_SYSTEM.md section 6), except a notice that
+/// gives [onDismiss] (the app's "new version" and offline countdown notices): it then has a "Later" button.
 class AppAlertStrip extends StatelessWidget {
   const AppAlertStrip({
     required this.message,
@@ -18,6 +19,8 @@ class AppAlertStrip extends StatelessWidget {
     this.actionLabel,
     this.onAction,
     this.icon,
+    this.dismissLabel,
+    this.onDismiss,
     super.key,
   });
 
@@ -28,6 +31,10 @@ class AppAlertStrip extends StatelessWidget {
   /// Both must be set for the action button to show.
   final String? actionLabel;
   final VoidCallback? onAction;
+
+  /// Both must be set for the "Later" button to show (a dismissible notice only).
+  final String? dismissLabel;
+  final VoidCallback? onDismiss;
 
   @override
   Widget build(BuildContext context) {
@@ -40,6 +47,7 @@ class AppAlertStrip extends StatelessWidget {
       AppAlertTone.danger => (c.onPrimary, c.danger, AppIcons.error),
     };
     final bool hasAction = actionLabel != null && onAction != null;
+    final bool hasDismiss = dismissLabel != null && onDismiss != null;
     return Semantics(
       container: true,
       liveRegion: true,
@@ -67,6 +75,14 @@ class AppAlertStrip extends StatelessWidget {
                   onPressed: onAction,
                   variant: AppButtonVariant.secondary,
                 ),
+            ],
+            if (hasDismiss) ...<Widget>[
+              const SizedBox(width: AppSizes.s8),
+              AppButton(
+                label: dismissLabel!,
+                onPressed: onDismiss,
+                variant: AppButtonVariant.ghost,
+              ),
             ],
           ],
         ),

@@ -27,7 +27,15 @@ class WatchLicence extends StreamUsecase<LicenceView, NoParams> {
     required this.canManageClinic,
     required this.ticks,
     required this.recheck,
+    this.offlineByGate = _no,
   });
+
+  static bool _no() => false;
+
+  /// True when the app's version gate holds a signed lease and so owns the offline rule (migration
+  /// 20270512010000): the owner's offline period, its notices and its lock replace the fixed 14-day read-only
+  /// rule and its strip here.
+  final bool Function() offlineByGate;
 
   final LicenceRepository repo;
   final TrustedClock clock;
@@ -139,10 +147,9 @@ class WatchLicence extends StreamUsecase<LicenceView, NoParams> {
       today,
       createdDay: (LicencePeriod p) => ClinicDay.of(p.createdAt, tz, hour),
     );
-    final int offlineDays = clock.offlineDays(
-      today,
-      clinicDay: (DateTime t) => ClinicDay.of(t, tz, hour),
-    );
+    final int offlineDays = offlineByGate()
+        ? 0
+        : clock.offlineDays(today, clinicDay: (DateTime t) => ClinicDay.of(t, tz, hour));
     DateTime? firstOver = (await repo.readOfflineOverDay()).getOrElse(() => null);
     if (offlineDays > OfflineRule.limitDays && firstOver == null) {
       firstOver = today;

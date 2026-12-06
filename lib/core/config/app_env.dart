@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Build-time configuration. Every value here is PUBLIC: the project URL, the publishable key
 /// (`sb_publishable_…`) and the sync URL are inside every copy of the app anyway, and the data is
 /// protected by the database's rules (RLS) and permissions, not by hiding them. No secret ever goes
@@ -24,6 +26,23 @@ class AppEnv {
 
   /// Sent to the server at registration and on each connect (`devices.app_version`).
   static const String appVersion = String.fromEnvironment('APP_VERSION', defaultValue: '2.3.0');
+
+  /// The platform the server's version gate knows: windows, android, macos, linux or ios.
+  static String get platformName => switch (defaultTargetPlatform) {
+    TargetPlatform.windows => 'windows',
+    TargetPlatform.android => 'android',
+    TargetPlatform.macOS => 'macos',
+    TargetPlatform.linux => 'linux',
+    TargetPlatform.iOS => 'ios',
+    TargetPlatform.fuchsia => 'linux',
+  };
+
+  /// Sent with every request to the server (migration 20270512010000_app_version_gate): the server refuses
+  /// writes from a version below the minimum the owner set (`app_version_unsupported`), keeping them queued here.
+  static Map<String, String> get requestHeaders => <String, String>{
+    'x-synapse-version': appVersion,
+    'x-synapse-platform': platformName,
+  };
 
   /// True when the server URL and key were provided at build time. `POWERSYNC_URL` is not
   /// required yet: sign-in and PC registration work without sync; it is needed from the sync

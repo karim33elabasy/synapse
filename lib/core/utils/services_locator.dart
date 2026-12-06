@@ -7,10 +7,23 @@ import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart' show Intl;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show SupabaseClient;
 import 'package:synapse/core/alerts/data/alerts_repo_impl.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/alerts/domain/alerts_usecases.dart';
+import 'package:synapse/core/app_gate/data/app_gate_local_datasource.dart';
+import 'package:synapse/core/app_gate/data/app_gate_remote.dart';
+import 'package:synapse/core/app_gate/data/app_gate_repository_impl.dart';
+import 'package:synapse/core/app_gate/data/app_updater_impl.dart';
+import 'package:synapse/core/app_gate/data/lease_verifier_impl.dart';
+import 'package:synapse/core/app_gate/domain/app_gate_repository.dart';
+import 'package:synapse/core/app_gate/domain/app_updater.dart';
+import 'package:synapse/core/app_gate/domain/entities/gate_state.dart';
+import 'package:synapse/core/app_gate/domain/gate_recheck.dart';
+import 'package:synapse/core/app_gate/domain/usecases/app_gate_usecases.dart';
+import 'package:synapse/core/app_gate/domain/usecases/watch_app_gate.dart';
+import 'package:synapse/core/app_gate/presentation/app_gate_cubit.dart';
 import 'package:synapse/core/approvals/data/approvals_local.dart';
 import 'package:synapse/core/approvals/data/approvals_repo_impl.dart';
 import 'package:synapse/core/approvals/data/pin_lock.dart';
@@ -34,6 +47,7 @@ import 'package:synapse/core/auth/data/session_repo_impl.dart';
 import 'package:synapse/core/auth/data/team_enter_remote.dart';
 import 'package:synapse/core/auth/data/team_enter_repo_impl.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/repo/device_repo.dart';
 import 'package:synapse/core/auth/domain/repo/idle_lock_repo.dart';
@@ -1475,6 +1489,9 @@ void registerDependencies({
           identity is SessionIdentity && (identity.member?.can(Permission.settingsClinic) ?? false),
       ticks: Stream<Object?>.periodic(const Duration(minutes: 1)),
       recheck: getIt<LicenceRecheck>().stream,
+      // A build that syncs holds a signed lease: the version gate owns the offline rule (its period is set in the
+      // console, migration 20270512010000).
+      offlineByGate: () => getIt.isRegistered<GateRecheck>(),
     ),
   );
   getIt.registerLazySingleton(
@@ -1926,9 +1943,12 @@ Future<void> startSync() async {
       getIt<RecordServerContact>()(params: seen).then((_) {
         getIt<LicenceRecheck>().trigger();
         getIt<ClockHealth>().evaluate();
+        // Every contact renews the signed offline lease (at most every 30 minutes while all is well).
+        unawaited(getIt<AppGateCubit>().refreshQuietly());
       }),
     ),
   );
+  _registerAppGate(db: db, pool: pool);
   final SynapseConnector connector = SynapseConnector(
     credentials: credentials,
     remote: remote,
@@ -1937,6 +1957,9 @@ Future<void> startSync() async {
     hasSession: (String id) => pool.clientFor(id) != null,
     onSessionMissing: (String id) => unawaited(getIt<MainSessionDatasource>().markSessionEnded(id)),
     canWrite: () => getIt<LicenceWriteGuard>().view.canWrite,
+    // The version gate: a blocked build sends nothing and parks nothing; its queue waits for the update.
+    uploadsPaused: () => getIt<AppGateCubit>().state.gate.lock == GateLock.version,
+    onVersionRefused: () => unawaited(getIt<AppGateCubit>().refreshQuietly()),
     // Readiness D2: a turned-off member's waiting money goes up through someone signed in here.
     carrierFor: (String authorId) async {
       final DbRow? m = await db.getOptional(
@@ -2012,4 +2035,81 @@ bool _approvalExpired(Approval a) {
 DateTime _pcClock() {
   final ClockService c = getIt<ClockService>();
   return c is TrustedClockService ? c.pcNow() : c.now();
+}
+
+/// The version gate and the signed offline lease (migration 20270512010000_app_version_gate). Only in a build that
+/// syncs: a build without the server has no lease to hold and is never locked by it.
+void _registerAppGate({required AppDatabase db, required MemberSessionPool pool}) {
+  getIt.registerSingleton<GateRecheck>(GateRecheck());
+  getIt.registerLazySingleton<AppGateRepository>(
+    () => AppGateRepositoryImpl(
+      local: AppGateLocalDatasource(db: db),
+      remote: AppGateRemote(
+        client: () async {
+          final String? me = getIt<SessionIdentity>().member?.memberId;
+          for (final String id in <String>[?me, ...pool.memberIds]) {
+            final SupabaseClient? c = pool.clientFor(id);
+            if (c != null) {
+              return c;
+            }
+          }
+          return null;
+        },
+      ),
+    ),
+  );
+  getIt.registerLazySingleton<LeaseVerifier>(Ed25519LeaseVerifier.new);
+  GateRegistration? registration() {
+    final DeviceRegistrationEntity? r = getIt<RegistrationGate>().value;
+    return r == null ? null : (deviceId: r.deviceId, orgId: r.orgId);
+  }
+
+  getIt.registerLazySingleton(
+    () => WatchAppGateUsecase(
+      repo: getIt(),
+      verifier: getIt(),
+      clock: getIt<TrustedClock>(),
+      registration: registration,
+      version: AppEnv.appVersion,
+      platform: AppEnv.platformName,
+      ticks: Stream<Object?>.periodic(const Duration(minutes: 1)),
+      recheck: getIt<GateRecheck>().stream,
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => RefreshAppLeaseUsecase(
+      repo: getIt(),
+      verifier: getIt(),
+      registration: registration,
+      version: AppEnv.appVersion,
+      platform: AppEnv.platformName,
+    ),
+  );
+  getIt.registerLazySingleton(() => DismissGateNoticeUsecase(repo: getIt()));
+  getIt.registerLazySingleton<AppUpdater>(
+    () => AppUpdaterImpl(
+      launch: (Uri uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
+      // The clock's highest time and the database are saved before the installer replaces the app.
+      beforeQuit: () async {
+        await getIt<TickTrustedClock>()(params: const NoParams());
+        await db.close();
+      },
+    ),
+  );
+  getIt.registerLazySingleton(
+    () => AppGateCubit(
+      watch: getIt<WatchAppGateUsecase>(),
+      refresh: getIt<RefreshAppLeaseUsecase>(),
+      dismiss: getIt<DismissGateNoticeUsecase>(),
+      updater: getIt<AppUpdater>(),
+      version: AppEnv.appVersion,
+      platform: AppEnv.platformName,
+      support: LocalSupportDatasource(db: db).watchSupport(),
+      onRefreshed: getIt<GateRecheck>().trigger,
+      contact: () => getIt<SyncController>().checkServerTime(),
+      launch: (Uri uri) async {
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      },
+    ),
+  );
 }

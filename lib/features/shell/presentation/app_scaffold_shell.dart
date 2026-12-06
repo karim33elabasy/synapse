@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/app/practice_bar.dart';
+import 'package:synapse/core/app_gate/presentation/widgets/gate_notice_strips.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
@@ -238,6 +239,7 @@ class AppScaffoldShell extends StatelessWidget {
                     ),
                     const LicenceAppStrip(),
                     const ClockAppStrip(),
+                    const GateNoticeStrips(),
                     const PracticeBar(),
                     Expanded(
                       child: Padding(

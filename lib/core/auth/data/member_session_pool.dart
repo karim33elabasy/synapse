@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:supabase_flutter/supabase_flutter.dart' hide StorageException;
 import 'package:synapse/core/auth/data/auth_constants.dart';
+import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 
@@ -318,7 +319,9 @@ class MemberSessionPool {
 
   SupabaseClient _newClient() => _clientFactory(supabaseUrl, supabaseAnonKey);
 
-  static SupabaseClient _defaultCreateClient(String url, String key) => SupabaseClient(url, key);
+  /// Every request names this build's version and platform (the server's version gate).
+  static SupabaseClient _defaultCreateClient(String url, String key) =>
+      SupabaseClient(url, key, headers: AppEnv.requestHeaders);
 
   void Function(AuthState data) _onAuthStateChange(String? Function() memberIdOf) {
     return (AuthState data) {

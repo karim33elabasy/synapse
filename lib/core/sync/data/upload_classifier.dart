@@ -174,6 +174,12 @@ abstract class UploadClassifier {
         type == 'WebSocketException';
   }
 
+  /// The server refused the write because this build is below the minimum version (migration
+  /// 20270512010000_app_version_gate, SQLSTATE 53400). Never parked: the change stays in the queue and goes up
+  /// after the update.
+  static bool isVersionRefusal(Object error) =>
+      error is PostgrestException && error.message.trim() == 'app_version_unsupported';
+
   static UploadDecision _postgrest(
     PostgrestException e,
     int attempts, {
@@ -181,6 +187,9 @@ abstract class UploadClassifier {
     required bool canWrite,
   }) {
     final String code = (e.code ?? '').trim();
+    if (isVersionRefusal(e)) {
+      return const UploadDecision.retry();
+    }
     // HTTP status codes that come back as the code when the body was not a Postgres error.
     if (RegExp(r'^5\d\d$').hasMatch(code) || code == '429' || code == '408') {
       return const UploadDecision.retry();

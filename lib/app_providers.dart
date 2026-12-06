@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/single_child_widget.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
+import 'package:synapse/core/app_gate/presentation/app_gate_cubit.dart';
 import 'package:synapse/core/approvals/manager/approval_alerts_bridge.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/data/session_datasource.dart';
@@ -154,6 +155,9 @@ class AppProviders extends StatelessWidget {
           )..add(const Started()),
         ),
         BlocProvider<LicenceCubit>(create: (_) => getIt<LicenceCubit>()..start()),
+        // The version gate and the offline lease (only in a build that syncs).
+        if (getIt.isRegistered<AppGateCubit>())
+          BlocProvider<AppGateCubit>.value(value: getIt<AppGateCubit>()..start()),
         BlocProvider<IdleLockCubit>(
           create: (_) => IdleLockCubit(watchIdleLockMinutesUsecase: getIt())..watch(),
         ),

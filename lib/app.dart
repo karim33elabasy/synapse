@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
+import 'package:synapse/core/app_gate/presentation/app_gate_layer.dart';
 import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/settings/domain/theme_mode_setting.dart';
@@ -24,6 +25,7 @@ import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/hairline/hairline_clock.dart';
 import 'package:synapse/features/sign_in/presentation/lock_layer.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Root widget: themes from the tokens, both languages, one router.
 class SynapseApp extends StatefulWidget {
@@ -103,17 +105,22 @@ class _SynapseAppState extends State<SynapseApp> {
                   onChanged: context.read<DisplaySizeCubit>().setSize,
                   child: DensityScope(
                     child: widget.lockEnabled
-                        ? LockLayer(
-                            navigatorContext: () =>
-                                _router.routerDelegate.navigatorKey.currentContext,
-                            backButtonDispatcher: _router.backButtonDispatcher,
-                            registration: getIt.isRegistered<RegistrationGate>()
-                                ? getIt<RegistrationGate>()
-                                : null,
-                            onPersonPicked: getIt.isRegistered<MemberLanguage>()
-                                ? (String id) => getIt<MemberLanguage>().follow(id)
-                                : null,
-                            child: child ?? const SizedBox.shrink(),
+                        ? AppGateLayer(
+                            onOpen: (Uri uri) async {
+                              await launchUrl(uri, mode: LaunchMode.externalApplication);
+                            },
+                            child: LockLayer(
+                              navigatorContext: () =>
+                                  _router.routerDelegate.navigatorKey.currentContext,
+                              backButtonDispatcher: _router.backButtonDispatcher,
+                              registration: getIt.isRegistered<RegistrationGate>()
+                                  ? getIt<RegistrationGate>()
+                                  : null,
+                              onPersonPicked: getIt.isRegistered<MemberLanguage>()
+                                  ? (String id) => getIt<MemberLanguage>().follow(id)
+                                  : null,
+                              child: child ?? const SizedBox.shrink(),
+                            ),
                           )
                         : (child ?? const SizedBox.shrink()),
                   ),
