@@ -37,6 +37,10 @@ enum Permission {
   /// «تسجيل زيارة فاتت»: a visit of a past day (the system was down); a reason, and the owner is told.
   visitsRecordPast('visits.record_past'),
   billingCollect('billing.collect'),
+
+  /// Issue invoices: record a visit's charged services and its invoice, never its clinical content
+  /// (notes, diagnoses, follow-up). The cashier's default (readiness D3).
+  billingIssue('billing.issue'),
   billingVoid('billing.void'),
   billingRefund('billing.refund'),
   billingReview('billing.review'),
@@ -120,6 +124,7 @@ enum Permission {
     visitsRecord,
     visitsRecordPast,
     billingCollect,
+    billingIssue,
     billingVoid,
     billingRefund,
     billingReview,

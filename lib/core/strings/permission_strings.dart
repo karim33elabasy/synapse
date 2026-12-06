@@ -130,4 +130,6 @@ abstract class PermissionStrings {
       'permissions.booking.online_settings.title';
   static const String permissionsBookingOnlineSettingsHint =
       'permissions.booking.online_settings.hint';
+  static const String permissionsBillingIssueTitle = 'permissions.billing.issue.title';
+  static const String permissionsBillingIssueHint = 'permissions.billing.issue.hint';
 }

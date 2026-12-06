@@ -2234,7 +2234,10 @@ abstract class AppRouter {
           params: (contactId: contactId, owedMinor: owedMinor, appointmentId: appointmentId),
         );
       },
-      canRecord: lock && _can(context, Permission.visitsRecord),
+      // Readiness D3: issuing an invoice is visits.record or the narrower billing.issue.
+      canRecord:
+          lock &&
+          (_can(context, Permission.visitsRecord) || _can(context, Permission.billingIssue)),
       canCollect: lock && _can(context, Permission.billingCollect),
       canVoid: lock && _can(context, Permission.billingVoid),
       canRefund: lock && _can(context, Permission.billingRefund),

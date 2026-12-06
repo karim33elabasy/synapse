@@ -257,23 +257,19 @@ class LocalBillingDatasource implements ArrivalHooks {
     return ListPrice(c?['default_price_minor'] == null ? null : _i(c!['default_price_minor']));
   }
 
-  /// The acting member's discount limit in percent; null means no limit.
+  /// The acting member's discount limit in percent; null means no limit (the owner role, or no
+  /// member on this PC). Readiness F-disc: a missing, empty or unreadable limit is 0 (fail closed,
+  /// as on the server).
   Future<int?> maxDiscountPct() async {
     final DbRow? r = await db.getOptional(
-      'SELECT r.limits AS limits FROM ${Tables.members} m JOIN ${Tables.roles} r ON r.id = m.role_id '
-      'WHERE m.id = ?',
+      'SELECT r.key AS role_key, r.limits AS limits FROM ${Tables.members} m '
+      'JOIN ${Tables.roles} r ON r.id = m.role_id WHERE m.id = ?',
       <Object?>[identity.memberId],
     );
-    final String? raw = r?['limits'] as String?;
-    if (raw == null || raw.isEmpty) {
+    if (r == null || r['role_key'] == 'owner') {
       return null;
     }
-    try {
-      final Object? v = (jsonDecode(raw) as Map<String, dynamic>)['max_discount_pct'];
-      return v is num ? v.toInt() : null;
-    } on Object {
-      return null;
-    }
+    return DiscountMath.capFromLimits(r['limits']);
   }
 
   /// The slip for [appointmentId]: the doctor's 12 most used services and diagnoses (last 90 days on
@@ -1275,13 +1271,17 @@ class LocalBillingDatasource implements ArrivalHooks {
         ..._followUp(p),
       });
     } else {
-      await tx.update(Tables.visits, visitId, <String, Object?>{
-        'notes': _blank(p.notes),
-        ..._followUp(p),
-      });
+      // With billing.issue only (readiness D3) the notes, follow-up and diagnoses stay as they are.
+      if (p.clinical) {
+        await tx.update(Tables.visits, visitId, <String, Object?>{
+          'notes': _blank(p.notes),
+          ..._followUp(p),
+        });
+      }
       // The visit is recorded again: its earlier items are replaced (a soft delete, never a delete).
       final List<DbRow> items = await tx.getAll(
-        'SELECT id FROM ${Tables.visitItems} WHERE visit_id = ? AND deleted_at IS NULL',
+        'SELECT id FROM ${Tables.visitItems} WHERE visit_id = ? AND deleted_at IS NULL'
+        "${p.clinical ? '' : " AND kind = 'service'"}",
         <Object?>[visitId],
       );
       for (final DbRow i in items) {

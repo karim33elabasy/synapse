@@ -39,6 +39,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     required this.hasSession,
     this.canWrite = _always,
     this.onSessionMissing,
+    this.carrierFor,
   });
 
   static bool _always() => true;
@@ -58,6 +59,26 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   /// Told when a change was set aside because its author has no saved sign-in on this PC, so the
   /// app asks that member for their password instead of letting them go on working unsaved.
   final void Function(String memberId)? onSessionMissing;
+
+  /// Readiness D2: for an author who was turned off (so can no longer sign in), another member
+  /// signed in on this PC who hands that author's waiting money rows to the server, where they are
+  /// held for review instead of being booked; null when there is none.
+  final Future<String?> Function(String authorId)? carrierFor;
+
+  /// The money rows the server can hold for review when their author was turned off.
+  static const Set<String> carriedTables = <String>{
+    Tables.invoices,
+    Tables.invoiceLines,
+    Tables.invoiceVoids,
+    Tables.payments,
+    Tables.cashDays,
+    Tables.cashDayClosings,
+    Tables.cashTransfers,
+    Tables.expenses,
+    Tables.doctorMoney,
+    Tables.doctorEarnings,
+    Tables.cashIns,
+  };
 
   /// Failed attempts per transaction (keyed by the first entry), for the 20-attempt rule.
   final Map<int, int> _attempts = <int, int>{};
@@ -179,7 +200,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     }
     final String memberId = author.memberId!;
     if (!hasSession(memberId)) {
-      await _park(tx, entries, SyncReasons.memberSessionMissing, null, memberId);
+      final List<CrudEntry> rest = await _carry(memberId, entries);
+      if (rest.isEmpty) {
+        await tx.complete();
+        return;
+      }
+      await _park(tx, rest, SyncReasons.memberSessionMissing, null, memberId);
       onSessionMissing?.call(memberId);
       return;
     }
@@ -234,6 +260,35 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
         canWrite: canWrite(),
       );
     }
+  }
+
+  /// Hands the money rows of a turned-off [authorId] to the server through another member's session
+  /// (readiness D2) and returns the entries left to park. Nothing is handed over when there is no
+  /// carrier, and everything is parked as before when the server refuses.
+  Future<List<CrudEntry>> _carry(String authorId, List<CrudEntry> entries) async {
+    final List<CrudEntry> money = <CrudEntry>[
+      for (final CrudEntry e in entries)
+        if (e.op == UpdateType.put && carriedTables.contains(e.table)) e,
+    ];
+    if (money.isEmpty || carrierFor == null) {
+      return entries;
+    }
+    final String? carrier = await carrierFor!(authorId);
+    if (carrier == null || carrier == authorId || !hasSession(carrier)) {
+      return entries;
+    }
+    try {
+      for (final CrudEntry e in money) {
+        await remote.carryMoneyRow(memberId: carrier, table: e.table, row: _moneyRow(e));
+      }
+    } on Object catch (error) {
+      AppLogger.error('carry: ${error.runtimeType}');
+      return entries;
+    }
+    return <CrudEntry>[
+      for (final CrudEntry e in entries)
+        if (!money.contains(e)) e,
+    ];
   }
 
   Future<void> _park(

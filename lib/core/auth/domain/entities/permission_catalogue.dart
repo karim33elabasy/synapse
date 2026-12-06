@@ -113,6 +113,8 @@ abstract final class PermissionCatalogue {
     ),
     PermissionDef('room.use', PermissionGroup.visits, requires: <String>['visits.record']),
     PermissionDef('billing.collect', PermissionGroup.billing),
+    // Readiness D3: issue invoices without visits.record (no notes, diagnoses or follow-up).
+    PermissionDef('billing.issue', PermissionGroup.billing, requires: <String>['patients.view']),
     PermissionDef(
       'billing.void',
       PermissionGroup.billing,

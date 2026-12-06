@@ -321,6 +321,13 @@ class ReviewFlagEntity extends Equatable {
 
   bool get isOpen => status == 'open';
 
+  /// Readiness D2: the row is on hold (not in any total) until it is accepted; rejecting it keeps it
+  /// out for good. Set by the server on `no_permission` / `member_disabled` flags.
+  bool get held => details['held'] == true;
+
+  /// The member who made the flagged entry (null when the server did not say).
+  String? get authorId => details['member_id'] is String ? details['member_id'] as String : null;
+
   @override
   List<Object?> get props => <Object?>[
     id,

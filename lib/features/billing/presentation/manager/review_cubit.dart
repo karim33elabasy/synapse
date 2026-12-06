@@ -8,6 +8,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/rules/review_rules.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 
 class ReviewState extends Equatable {
@@ -86,8 +87,12 @@ class ReviewCubit extends Cubit<ReviewState> {
       entityId: f.entityId,
       accept: false,
       reasonText: reason,
+      held: f.held,
     ),
   );
+
+  /// Whether this member may decide [f]: never their own entry, except the owner (readiness D2).
+  bool mayDecide(ReviewFlagEntity f) => ReviewRules.mayDecide(member, f);
 
   Future<void> _decide(DecideFlagParams p) async {
     emit(state.copyWith(busy: true, failure: () => null));

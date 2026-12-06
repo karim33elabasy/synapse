@@ -7679,3 +7679,11 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `web.pick_too_large` | الملفات اللي أكبر من ٢٥ ميجا مينفعش تتضاف هنا. | Files over 25 MB cannot be added here. |
 | `web.pick_failed` | مقدرناش نفتح الملفات من الجهاز. جرّب تاني. | Could not open the files on this device. Try again. |
 | `web.pick_skipped` | فيه ملفات اتسابت: أكبر من ٢٥ ميجا أو نوعها مش مقبول في الصفحة دي. | Some files were left out: over 25 MB or a type this page does not take. |
+| `permissions.billing.issue.title` | تطلع فواتير | Issue invoices |
+| `permissions.billing.issue.hint` | تسجيل خدمات الزيارة وإصدار فاتورتها، من غير ملاحظات أو تشخيص. | Record the services of a visit and issue its invoice, without notes or diagnoses. |
+| `billing.review.reject` | ارفضي | Reject |
+| `billing.review.held_note` | متعلّقة: مش محسوبة في أي إجمالي لحد ما تتقبل. | On hold: not counted in any total until it is approved. |
+| `billing.review.own_operation` | العملية دي بتاعتك، فحد تاني هو اللي يبتّ فيها. | This entry is yours, so someone else decides it. |
+| `billing.review.hold_pending` | ابتّي في العملية المتعلّقة الأول. | Decide the entry on hold first. |
+| `billing.review.depends_on_held` | اقبلي العملية اللي دي تابعة لها الأول. | Approve the entry this one belongs to first. |
+| `billing.review.release_failed` | العملية دي مينفعش تتضاف زي ما هي. ارفضيها بسبب. | This entry cannot be added as it is. Reject it with a reason. |

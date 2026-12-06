@@ -146,14 +146,30 @@ class ReviewScreen extends StatelessWidget {
                                       f.reason!,
                                       style: context.type.caption.copyWith(color: c.textMuted),
                                     ),
-                                  if (f.isOpen)
+                                  if (f.isOpen && f.held)
+                                    Text(
+                                      BillingStrings.reviewHeldNote.tr(),
+                                      key: ValueKey<String>('held_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.warning),
+                                    ),
+                                  if (f.isOpen && !cubit.mayDecide(f))
+                                    Text(
+                                      BillingStrings.reviewOwnOperation.tr(),
+                                      key: ValueKey<String>('own_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.textMuted),
+                                    ),
+                                  if (f.isOpen && cubit.mayDecide(f))
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       spacing: AppSizes.s8,
                                       children: <Widget>[
                                         AppButton(
                                           key: ValueKey<String>('reverse_${f.id}'),
-                                          label: BillingStrings.reviewReverse.tr(),
+                                          label:
+                                              (f.held
+                                                      ? BillingStrings.reviewReject
+                                                      : BillingStrings.reviewReverse)
+                                                  .tr(),
                                           variant: AppButtonVariant.secondary,
                                           onPressed: s.busy
                                               ? null
@@ -183,8 +199,8 @@ class ReviewScreen extends StatelessWidget {
   Future<void> _reverse(BuildContext context, ReviewCubit cubit, ReviewFlagEntity f) async {
     final MoneyReason? r = await pickMoneyReason(
       context,
-      title: BillingStrings.reviewReverseTitle.tr(),
-      confirmLabel: BillingStrings.reviewReverse.tr(),
+      title: (f.held ? BillingStrings.reviewReject : BillingStrings.reviewReverseTitle).tr(),
+      confirmLabel: (f.held ? BillingStrings.reviewReject : BillingStrings.reviewReverse).tr(),
       reasons: const <Reason>[],
       list: 'void',
     );

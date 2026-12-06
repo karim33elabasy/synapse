@@ -163,6 +163,16 @@ class BillingRepoImpl with RepoExecutor implements BillingRepo {
       );
       return unit;
     }
+    if (p.held) {
+      // Readiness D2: a held row never reached the books; rejecting it keeps it out, with the reason.
+      await remote.decideReviewFlag(
+        memberId: identity.memberId,
+        flagId: p.flagId,
+        decision: 'rejected',
+        reason: p.reasonText,
+      );
+      return unit;
+    }
     final ({String entity, String id}) made = await datasource.reverseFlagged(
       p.entity,
       p.entityId,

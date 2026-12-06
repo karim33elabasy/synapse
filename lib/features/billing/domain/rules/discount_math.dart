@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:equatable/equatable.dart';
 
 /// A discount asked for: a fixed amount, or a percent in basis points (1% = 100, so 7.5% = 750).
@@ -149,6 +151,22 @@ abstract class DiscountMath {
       invoiceDiscountMinor: invoiceDiscount0,
       totalMinor: subtotal - lineDiscountSum - invoiceDiscount0,
     );
+  }
+
+  /// A role's discount cap read from its `limits` JSON (readiness F-disc): the whole percent when
+  /// `max_discount_pct` is a number from 0 to 100, else 0. A missing, empty or unreadable cap fails
+  /// closed, as on the server (`record_money`); only the owner role has no cap, decided by the caller.
+  static int capFromLimits(Object? limits) {
+    try {
+      final Object? m = limits is String ? jsonDecode(limits) : limits;
+      final Object? v = m is Map ? m['max_discount_pct'] : null;
+      if (v is num && v >= 0 && v <= 100) {
+        return v.floor();
+      }
+    } on Object {
+      return 0;
+    }
+    return 0;
   }
 
   /// Whether line plus invoice discounts stay within [maxPct] percent of the subtotal; null = no limit.

@@ -976,7 +976,14 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   /// The doctor decides at checkout (otherwise the rule decides, or there is no follow-up).
   bool get asksFollowUp =>
-      (args.checkout?.asks ?? false) && args.checkout!.policy.mode == FollowUpMode.doctorDecides;
+      clinical &&
+      (args.checkout?.asks ?? false) &&
+      args.checkout!.policy.mode == FollowUpMode.doctorDecides;
+
+  /// The member may write the visit's clinical content (notes, diagnoses, follow-up): visits.record.
+  /// With billing.issue only, the sheet records the services and the invoice (readiness D3).
+  /// No session (plain tests): yes.
+  bool get clinical => member == null || member!.can(Permission.visitsRecord);
 
   /// This visit is a follow-up: it may be saved with no service.
   bool get isFollowUpVisit => args.checkout?.isFollowUpVisit ?? false;
@@ -1006,7 +1013,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           state.freeFollowUp ||
           isFollowUpVisit) &&
       ready &&
-      !(state.rules.visit.diagnosis == DiagnosisRule.required && state.diagnosisMissing) &&
+      !(clinical &&
+          state.rules.visit.diagnosis == DiagnosisRule.required &&
+          state.diagnosisMissing) &&
       !state.hasMissingPrice &&
       !state.saving &&
       state.servicesLoaded &&
@@ -1035,8 +1044,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           appointmentId: args.appointmentId,
           invoiceId: invoiceId,
           approvalId: state.overLimit ? state.approvalId : null,
-          diagnosisItemIds: state.pickedDiagnoses.toList(),
-          notes: state.notes.trim().isEmpty ? null : state.notes.trim(),
+          diagnosisItemIds: clinical ? state.pickedDiagnoses.toList() : const <String>[],
+          notes: !clinical || state.notes.trim().isEmpty ? null : state.notes.trim(),
+          clinical: clinical,
           allowNoServices: isFollowUpVisit || state.freeFollowUp,
           keepBilled: keep,
           followUpDays: asksFollowUp && state.followUp != FollowUpChoice.none

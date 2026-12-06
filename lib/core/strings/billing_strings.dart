@@ -182,4 +182,10 @@ abstract class BillingStrings {
   static const String ruleClockBackdated = 'billing.review.rule.clock_backdated';
   static const String ruleClockFuture = 'billing.review.rule.clock_future';
   static const String kindDiffers = 'billing.record.kind_differs';
+  static const String reviewReject = 'billing.review.reject';
+  static const String reviewHeldNote = 'billing.review.held_note';
+  static const String reviewOwnOperation = 'billing.review.own_operation';
+  static const String reviewHoldPending = 'billing.review.hold_pending';
+  static const String reviewDependsOnHeld = 'billing.review.depends_on_held';
+  static const String reviewReleaseFailed = 'billing.review.release_failed';
 }

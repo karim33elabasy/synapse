@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/safe_code.dart';
@@ -67,6 +68,27 @@ abstract class FailureMapper {
     switch (code) {
       case 'not_allowed':
         return const NotAllowedFailure();
+      // Readiness D2: deciding a "To review" entry.
+      case 'own_operation':
+        return const Failure(
+          errorMessage: 'own_operation',
+          messageKey: BillingStrings.reviewOwnOperation,
+        );
+      case 'hold_pending':
+        return const Failure(
+          errorMessage: 'hold_pending',
+          messageKey: BillingStrings.reviewHoldPending,
+        );
+      case 'depends_on_held':
+        return const Failure(
+          errorMessage: 'depends_on_held',
+          messageKey: BillingStrings.reviewDependsOnHeld,
+        );
+      case 'release_failed':
+        return const Failure(
+          errorMessage: 'release_failed',
+          messageKey: BillingStrings.reviewReleaseFailed,
+        );
       case 'licence_read_only':
         return const LicenceReadOnlyFailure();
       case 'currency_locked':

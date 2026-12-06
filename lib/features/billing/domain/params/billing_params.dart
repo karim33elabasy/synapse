@@ -102,6 +102,7 @@ class RecordVisitParams extends Equatable {
     this.keepBilled = false,
     this.invoiceId,
     this.approvalId,
+    this.clinical = true,
   });
 
   final String contactId;
@@ -109,6 +110,10 @@ class RecordVisitParams extends Equatable {
   final String branchId;
   final String? appointmentId;
   final List<VisitLineParams> lines;
+
+  /// False when the member issues the invoice with billing.issue only (readiness D3): the visit's
+  /// notes, diagnoses and follow-up grant are left as they are.
+  final bool clinical;
 
   /// The doctor granted a follow-up within this many days (null = none given).
   final int? followUpDays;
@@ -162,6 +167,7 @@ class RecordVisitParams extends Equatable {
     keepBilled: keepBilled,
     invoiceId: invoiceId,
     approvalId: approvalId,
+    clinical: clinical,
   );
 
   @override
@@ -171,6 +177,7 @@ class RecordVisitParams extends Equatable {
     branchId,
     appointmentId,
     lines,
+    clinical,
     diagnosisItemIds,
     notes,
     invoiceDiscount,
@@ -437,9 +444,13 @@ class DecideFlagParams extends Equatable {
     required this.entityId,
     required this.accept,
     this.reasonText,
+    this.held = false,
   });
 
   final String flagId;
+
+  /// The row is on hold on the server (readiness D2): rejecting it needs no reversing row.
+  final bool held;
 
   /// The flagged row: `invoices`, `invoice_voids` or `payments`.
   final String entity;
@@ -450,7 +461,7 @@ class DecideFlagParams extends Equatable {
   final String? reasonText;
 
   @override
-  List<Object?> get props => <Object?>[flagId, entity, entityId, accept, reasonText];
+  List<Object?> get props => <Object?>[flagId, entity, entityId, accept, reasonText, held];
 }
 
 class SaveDiagnosisParams extends Equatable {

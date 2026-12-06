@@ -3324,7 +3324,13 @@
         "clock_future": "Its time is after it reached the server: the PC's clock was ahead."
       },
       "by": "By {}",
-      "needs_internet": "Needs the internet to decide."
+      "needs_internet": "Needs the internet to decide.",
+      "reject": "Reject",
+      "held_note": "On hold: not counted in any total until it is approved.",
+      "own_operation": "This entry is yours, so someone else decides it.",
+      "hold_pending": "Decide the entry on hold first.",
+      "depends_on_held": "Approve the entry this one belongs to first.",
+      "release_failed": "This entry cannot be added as it is. Reject it with a reason."
     },
     "entry": {
       "paid": "{} – already paid",
@@ -3907,6 +3913,10 @@
       "price_edit": {
         "title": "Change a price at checkout",
         "hint": "Charge a price other than the price list's. Every change is logged with a name."
+      },
+      "issue": {
+        "title": "Issue invoices",
+        "hint": "Record the services of a visit and issue its invoice, without notes or diagnoses."
       }
     },
     "cash": {

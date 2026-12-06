@@ -82,20 +82,25 @@ class RecordVisitAndBillUsecase extends MainUsecase<RecordVisitResult, Acting<Re
   @override
   Future<Either<Failure, RecordVisitResult>> call({required Acting<RecordVisitParams> params}) {
     final RecordVisitParams p = params.params;
-    return _needs(
-      params.member,
-      <Permission>[Permission.visitsRecord, if (p.collect != null) Permission.billingCollect],
-      () async {
-        if (p.lines.isEmpty && !p.allowNoServices) {
-          return const Left<Failure, RecordVisitResult>(NoServiceFailure());
-        }
-        final Either<Failure, int?> limit = await repo.maxDiscountPct();
-        return limit.fold(
-          Left<Failure, RecordVisitResult>.new,
-          (int? max) => repo.recordVisit(p.withLimit(max)),
-        );
-      },
-    );
+    final CurrentMember? m = params.member;
+    // Readiness D3: billing.issue issues invoices; clinical content (notes, diagnoses, follow-up)
+    // needs visits.record.
+    if (m == null ||
+        !(m.can(Permission.visitsRecord) || (m.can(Permission.billingIssue) && !p.clinical))) {
+      return Future<Either<Failure, RecordVisitResult>>.value(
+        const Left<Failure, RecordVisitResult>(NoPermissionFailure()),
+      );
+    }
+    return _needs(m, <Permission>[if (p.collect != null) Permission.billingCollect], () async {
+      if (p.lines.isEmpty && !p.allowNoServices) {
+        return const Left<Failure, RecordVisitResult>(NoServiceFailure());
+      }
+      final Either<Failure, int?> limit = await repo.maxDiscountPct();
+      return limit.fold(
+        Left<Failure, RecordVisitResult>.new,
+        (int? max) => repo.recordVisit(p.withLimit(max)),
+      );
+    });
   }
 }
 

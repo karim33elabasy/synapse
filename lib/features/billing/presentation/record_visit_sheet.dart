@@ -139,7 +139,7 @@ class _ServicesPane extends StatelessWidget {
                 ),
               const SizedBox(height: AppSizes.s16),
             ],
-            if (s.rules.visit.diagnosis != DiagnosisRule.off) ...<Widget>[
+            if (cubit.clinical && s.rules.visit.diagnosis != DiagnosisRule.off) ...<Widget>[
               const _DiagnosisBlock(),
               const SizedBox(height: AppSizes.s24),
             ],
@@ -147,7 +147,7 @@ class _ServicesPane extends StatelessWidget {
             const SizedBox(height: AppSizes.s8),
             AppTextField(
               key: const ValueKey<String>('record_search'),
-              autofocus: s.rules.visit.diagnosis == DiagnosisRule.off,
+              autofocus: !cubit.clinical || s.rules.visit.diagnosis == DiagnosisRule.off,
               placeholder: BillingStrings.searchServices.tr(),
               help: BillingStrings.servicesSearchHelp.tr(),
               prefixIcon: AppIcons.search,

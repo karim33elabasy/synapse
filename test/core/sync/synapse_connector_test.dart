@@ -64,6 +64,17 @@ class _Remote implements UploadRemote {
   }
 
   @override
+  Future<void> carryMoneyRow({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  }) async {
+    final _Call c = _Call('CARRY', memberId, table, '${row['id']}', row, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
   Future<void> recordDoctorEarnings({
     required String memberId,
     required List<Map<String, dynamic>> rows,
@@ -633,6 +644,78 @@ void main() {
     final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
     expect(issue['reason_code'], SyncReasons.memberSessionMissing);
     expect(issue['member_id'], 'hala');
+  });
+
+  group('readiness D2: a turned-off author\'s waiting money', () {
+    SynapseConnector carrying() => SynapseConnector(
+      credentials: connector.credentials,
+      remote: remote,
+      issues: issues,
+      serverTime: serverTime,
+      hasSession: (String id) => sessions.contains(id),
+      carrierFor: (String author) async => author == 'hala' ? 'mona' : null,
+    );
+
+    Future<void> writePayment(String member) async {
+      identity.setMember(_member(member));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.payments, <String, Object?>{
+          'receipt_no': 'MN-A-R000009',
+          'group_id': 'g9',
+          'kind': 'payment',
+          'contact_id': 'p1',
+          'amount_minor': 700,
+          'currency': 'EGP',
+        });
+      });
+    }
+
+    test('is handed over by another member signed in here, nothing parked', () async {
+      await writePayment('hala');
+      sessions.remove('hala');
+      await carrying().uploadTransaction((await next())!);
+      final _Call sent = remote.calls.single;
+      expect(sent.kind, 'CARRY');
+      expect(sent.memberId, 'mona');
+      expect(sent.table, Tables.payments);
+      expect(sent.data['amount_minor'], 700);
+      expect(await queued(), 0);
+      expect(await db.getAll('SELECT * FROM ${Tables.syncIssues}'), isEmpty);
+    });
+
+    test('only the money is handed over; the rest waits in Needs attention', () async {
+      identity.setMember(_member('hala'));
+      await db.writeTransaction((DbTransaction tx) async {
+        await tx.insert(Tables.payments, <String, Object?>{
+          'receipt_no': 'MN-A-R000010',
+          'group_id': 'g10',
+          'kind': 'payment',
+          'contact_id': 'p1',
+          'amount_minor': 800,
+          'currency': 'EGP',
+        });
+        await tx.insert(Tables.contacts, <String, Object?>{
+          'code': 'MN-A-000010',
+          'full_name': 'Waiting Patient',
+          'phone_e164': '+201000000010',
+        });
+      });
+      sessions.remove('hala');
+      await carrying().uploadTransaction((await next())!);
+      expect(remote.calls.map((_Call c) => c.kind), <String>['CARRY']);
+      final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
+      expect(issue['reason_code'], SyncReasons.memberSessionMissing);
+    });
+
+    test('a refused hand-over parks everything as before', () async {
+      await writePayment('hala');
+      sessions.remove('hala');
+      remote.error = Exception('offline');
+      await carrying().uploadTransaction((await next())!);
+      expect(remote.calls, isEmpty);
+      final DbRow issue = (await db.getAll('SELECT * FROM ${Tables.syncIssues}')).single;
+      expect(issue['reason_code'], SyncReasons.memberSessionMissing);
+    });
   });
 
   test('a session the server ended is parked as member_session_ended', () async {

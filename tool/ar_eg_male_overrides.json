@@ -255,9 +255,17 @@
     "female": "قصّري المكان لـ 40 حرف علشان تحفظي.",
     "male": "قصّر المكان لـ 40 حرف علشان تحفظ."
   },
+  "billing.review.hold_pending": {
+    "female": "ابتّي في العملية المتعلّقة الأول.",
+    "male": "ابتّ في العملية المتعلّقة الأول."
+  },
   "billing.review.needs_internet": {
     "female": "محتاجة إنترنت عشان تبتّي.",
     "male": "محتاج إنترنت عشان تبتّ."
+  },
+  "billing.review.release_failed": {
+    "female": "العملية دي مينفعش تتضاف زي ما هي. ارفضيها بسبب.",
+    "male": "العملية دي مينفعش تتضاف زي ما هي. ارفضها بسبب."
   },
   "billing.review.rule.member_disabled": {
     "female": "اتعملت من موظفة اتقفل حسابها",
@@ -830,6 +838,10 @@
   "pc_clock.blocked": {
     "female": "مش هينفع دلوقتي: ساعة الجهاز مش مظبوطة. اضبطي التاريخ والوقت الأول.",
     "male": "مش هينفع دلوقتي: ساعة الجهاز مش مظبوطة. اضبط التاريخ والوقت الأول."
+  },
+  "permissions.billing.issue.title": {
+    "female": "تطلع فواتير",
+    "male": "يطلع فواتير"
   },
   "permissions.sites.custom_code.hint": {
     "female": "إضافة كتل HTML وCSS وJavaScript في الموقع. للناس اللي بتثقي فيهم بس.",

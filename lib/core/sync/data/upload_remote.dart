@@ -61,6 +61,14 @@ abstract class UploadRemote {
   /// breaks a rule; the same id twice is a duplicate.
   Future<void> recordDoctorMoney({required String memberId, required Map<String, dynamic> row});
 
+  /// `carry_money_row` (readiness D2): a money row whose author was turned off, handed over by the
+  /// member [memberId] working on this PC. The server holds it for review; it never enters the books.
+  Future<void> carryMoneyRow({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  });
+
   /// `record_doctor_earnings`: the earning rows of one source (specs/015); rows already there are
   /// skipped.
   Future<void> recordDoctorEarnings({
@@ -242,6 +250,17 @@ class SupabaseUploadRemote implements UploadRemote {
     required Map<String, dynamic> row,
   }) async {
     await _client(memberId).rpc('record_doctor_money', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
+  Future<void> carryMoneyRow({
+    required String memberId,
+    required String table,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(
+      memberId,
+    ).rpc('carry_money_row', params: <String, dynamic>{'p_table': table, 'p_row': row});
   }
 
   @override

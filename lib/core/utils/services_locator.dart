@@ -51,6 +51,7 @@ import 'package:synapse/core/config/app_env.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/database_opener.dart';
 import 'package:synapse/core/db/power_sync_app_database.dart';
+import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/files/upload_queue.dart';
@@ -1922,6 +1923,23 @@ Future<void> startSync() async {
     hasSession: (String id) => pool.clientFor(id) != null,
     onSessionMissing: (String id) => unawaited(getIt<MainSessionDatasource>().markSessionEnded(id)),
     canWrite: () => getIt<LicenceWriteGuard>().view.canWrite,
+    // Readiness D2: a turned-off member's waiting money goes up through someone signed in here.
+    carrierFor: (String authorId) async {
+      final DbRow? m = await db.getOptional(
+        'SELECT is_active FROM ${Tables.members} WHERE id = ?',
+        <Object?>[authorId],
+      );
+      final Object? active = m?['is_active'];
+      if (m == null || active == 1 || active == true) {
+        return null;
+      }
+      for (final String id in pool.memberIds) {
+        if (id != authorId && pool.clientFor(id) != null) {
+          return id;
+        }
+      }
+      return null;
+    },
   );
   final SyncController controller = SyncController(
     database: db.powerSync,
