@@ -135,6 +135,7 @@ html[dir=rtl] .panel { animation-name: sheetInRtl; }
 .login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; }
 .login .card { width: min(400px, 100%); border-radius: var(--r-xl); padding: 26px; box-shadow: var(--sh2); }
 .login .card::before { content: ""; position: absolute; inset-inline: 22px; top: -1px; height: 2px; border-radius: 2px; background: var(--grad); }
+.ok-note { border: 1px solid color-mix(in srgb, var(--success) 70%, transparent); background: var(--success-soft); color: var(--text); border-radius: var(--r-md); padding: 10px 12px; margin-top: 12px; }
 .mono { font-family: var(--f-mono); font-size: 12px; }
 .hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
 .issued { border: 1px solid color-mix(in srgb, var(--success) 70%, transparent); background: var(--success-soft); border-radius: var(--r-lg); padding: 12px 14px; margin-bottom: 14px; }
@@ -188,8 +189,55 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         <button class="btn primary grow" type="submit" id="loginBtn">Sign in</button>
       </div>
     </form>
-    <p class="muted" style="margin-top:16px">
+    <div class="ok-note hidden" id="loginOk" role="status"></div>
+    <p style="margin:12px 0 0">
+      <button class="btn ghost" id="forgotLink" type="button">Forgot password? / <span lang="ar" dir="rtl">نسيت كلمة السر؟</span></button>
+    </p>
+    <p class="muted" style="margin-top:4px">
       <button class="btn ghost" id="connectLink" type="button">Connection settings</button>
+    </p>
+  </div>
+</section>
+
+<!-- Forgot password: asks Supabase Auth to e-mail a reset link (the same answer whether or not the address has an account) -->
+<section id="forgot" class="login hidden">
+  <div class="card">
+    <img class="mark" src="brand/symbol.png" alt="">
+    <h1>Reset your password <span lang="ar" dir="rtl" class="muted" style="display:block;font-size:16px">إعادة تعيين كلمة السر</span></h1>
+    <p class="sub">Enter your platform-admin email. We send a link to set a new password.<br><span lang="ar" dir="rtl">اكتب بريدك الإلكتروني وسنرسل لك رابطًا لتعيين كلمة سر جديدة.</span></p>
+    <form id="forgotForm" novalidate>
+      <label for="forgotEmail">Email <span lang="ar" dir="rtl">البريد الإلكتروني</span></label>
+      <input id="forgotEmail" type="email" autocomplete="username" required>
+      <div class="err" id="forgotErr" role="alert"></div>
+      <div class="ok-note hidden" id="forgotOk" role="status"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary grow" type="submit" id="forgotBtn">Send reset link / <span lang="ar" dir="rtl">إرسال الرابط</span></button>
+      </div>
+    </form>
+    <p style="margin:12px 0 0">
+      <button class="btn ghost" id="forgotBack" type="button">Back to sign in / <span lang="ar" dir="rtl">رجوع لتسجيل الدخول</span></button>
+    </p>
+  </div>
+</section>
+
+<!-- Set a new password: shown when the page opens from the reset link (Supabase PASSWORD_RECOVERY) -->
+<section id="recover" class="login hidden">
+  <div class="card">
+    <img class="mark" src="brand/symbol.png" alt="">
+    <h1>Set a new password <span lang="ar" dir="rtl" class="muted" style="display:block;font-size:16px">تعيين كلمة سر جديدة</span></h1>
+    <p class="sub" id="recoverWho">At least 12 characters.<br><span lang="ar" dir="rtl">١٢ حرفًا على الأقل.</span></p>
+    <form id="recoverForm" novalidate>
+      <label for="newPass1">New password <span lang="ar" dir="rtl">كلمة السر الجديدة</span></label>
+      <input id="newPass1" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+      <label for="newPass2">Repeat it <span lang="ar" dir="rtl">أعد كتابتها</span></label>
+      <input id="newPass2" type="password" autocomplete="new-password" minlength="12" maxlength="72" required>
+      <div class="err" id="recoverErr" role="alert"></div>
+      <div class="row" style="margin-top:14px">
+        <button class="btn primary grow" type="submit" id="recoverBtn">Save new password / <span lang="ar" dir="rtl">حفظ</span></button>
+      </div>
+    </form>
+    <p style="margin:12px 0 0">
+      <button class="btn ghost" id="recoverCancel" type="button">Cancel / <span lang="ar" dir="rtl">إلغاء</span></button>
     </p>
   </div>
 </section>
@@ -679,15 +727,74 @@ function loadConfig() {
 }
 
 function show(id) {
-  for (const s of ['login', 'connect', 'app']) $(s).classList.toggle('hidden', s !== id);
+  for (const s of ['login', 'forgot', 'recover', 'connect', 'app']) $(s).classList.toggle('hidden', s !== id);
+}
+
+// ------------------------------------------------------------------------------ password reset
+// The reset e-mail's link comes back here. supabase-js 2.45.4 uses the implicit flow by default: the link lands on
+// `#access_token=…&type=recovery…`; the client checks the token, keeps the session, clears the hash and then emits
+// PASSWORD_RECOVERY. A spent or expired link lands on `#error=…&error_code=otp_expired…` instead. A custom e-mail
+// template may send `?token_hash=…&type=recovery` (checked here with verifyOtp). Read before the client touches the URL.
+const RESET_REDIRECT = 'https://bondxtech.com/admincontrol/';
+const RECOVERING_KEY = 'synapse.admin.recovering';   // this tab is in the middle of a reset (survives a reload)
+const RESET_WAIT_KEY = 'synapse.admin.resetAt';      // light client-side throttle for "Send reset link"
+const RESET_WAIT_MS = 60000;
+const NEUTRAL_SENT = 'If this email has an account, a reset link was sent. Open it within an hour; check spam too.<br>'
+  + '<span lang="ar" dir="rtl">إذا كان لهذا البريد حساب، فقد أرسلنا رابط إعادة التعيين. افتحه خلال ساعة، وتفقّد مجلد الرسائل غير المرغوب فيها.</span>';
+const urlIn = (() => {
+  const h = new URLSearchParams(location.hash.replace(/^#/, ''));
+  const q = new URLSearchParams(location.search);
+  return {
+    recovery: h.get('type') === 'recovery' || q.get('type') === 'recovery',
+    tokenHash: q.get('type') === 'recovery' ? q.get('token_hash') : null,
+    error: h.get('error_code') || h.get('error') || q.get('error_code') || q.get('error') || null,
+    dirty: !!(location.hash.replace(/^#/, '') || q.has('token_hash') || q.has('code') || q.has('error') || q.has('type')),
+  };
+})();
+const sessionFlag = {
+  get: () => { try { return sessionStorage.getItem(RECOVERING_KEY) === '1'; } catch (_) { return false; } },
+  set: (on) => { try { if (on) sessionStorage.setItem(RECOVERING_KEY, '1'); else sessionStorage.removeItem(RECOVERING_KEY); } catch (_) {} },
+};
+function cleanUrl() {
+  // Drops the token (or the error) from the address bar and the history entry.
+  if (urlIn.dirty || location.href.includes('#')) history.replaceState(null, '', location.pathname);
+}
+function showLoginNote(html) {
+  $('loginOk').innerHTML = html;
+  $('loginOk').classList.toggle('hidden', !html);
+}
+function showRecover(user) {
+  sessionFlag.set(true);
+  $('recoverErr').textContent = '';
+  $('newPass1').value = ''; $('newPass2').value = '';
+  $('recoverWho').innerHTML = (user && user.email ? 'For <b>' + esc(user.email) + '</b>. ' : '')
+    + 'At least 12 characters.<br><span lang="ar" dir="rtl">١٢ حرفًا على الأقل.</span>';
+  show('recover');
+  $('newPass1').focus();
 }
 
 async function boot() {
   const cfg = (window.SYNAPSE_ADMIN_CONFIG) || loadConfig();
   if (!cfg || !cfg.url || !cfg.key) { show('connect'); return; }
   sb = window.supabase.createClient(cfg.url, cfg.key, { auth: { persistSession: true, storageKey: 'synapse.admin.auth' } });
-  const { data } = await sb.auth.getSession();
-  if (!data.session) { show('login'); return; }
+  sb.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY') setTimeout(() => showRecover(session && session.user), 0);
+  });
+  if (urlIn.tokenHash) {
+    const { error } = await sb.auth.verifyOtp({ token_hash: urlIn.tokenHash, type: 'recovery' });
+    if (error) urlIn.error = 'otp_expired';
+  }
+  const { data } = await sb.auth.getSession();   // waits for the client to read the URL
+  cleanUrl();
+  if (urlIn.error && !data.session) {
+    show('login');
+    showLoginNote('');
+    $('loginErr').innerHTML = 'This reset link is invalid or has expired. Ask for a new one with “Forgot password?”.<br>'
+      + '<span lang="ar" dir="rtl">رابط إعادة التعيين غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا من «نسيت كلمة السر؟».</span>';
+    return;
+  }
+  if (!data.session) { sessionFlag.set(false); show('login'); return; }
+  if (urlIn.recovery || sessionFlag.get()) { showRecover(data.session.user); return; }
   await enter();
 }
 
@@ -722,12 +829,101 @@ $('connectLink').addEventListener('click', () => {
 $('loginForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   $('loginErr').textContent = '';
+  showLoginNote('');
   $('loginBtn').disabled = true;
   const { error } = await sb.auth.signInWithPassword({ email: $('email').value.trim(), password: $('password').value });
   $('loginBtn').disabled = false;
   if (error) { $('loginErr').textContent = 'Wrong email or password.'; return; }
   $('password').value = '';
+  sessionFlag.set(false);
   await enter();
+});
+
+function resetWaitLeft() {
+  let at = 0;
+  try { at = Number(localStorage.getItem(RESET_WAIT_KEY) || 0); } catch (_) {}
+  return Math.max(0, at + RESET_WAIT_MS - Date.now());
+}
+let resetTimer = null;
+function paintResetWait() {
+  const left = resetWaitLeft();
+  const btn = $('forgotBtn');
+  btn.disabled = left > 0;
+  btn.innerHTML = left > 0
+    ? `Send again in ${Math.ceil(left / 1000)} s / <span lang="ar" dir="rtl">أعد الإرسال بعد ${Math.ceil(left / 1000)} ث</span>`
+    : 'Send reset link / <span lang="ar" dir="rtl">إرسال الرابط</span>';
+  clearTimeout(resetTimer);
+  if (left > 0) resetTimer = setTimeout(paintResetWait, 1000);
+}
+$('forgotLink').addEventListener('click', () => {
+  $('forgotEmail').value = $('email').value.trim();
+  $('forgotErr').textContent = '';
+  $('forgotOk').classList.add('hidden');
+  paintResetWait();
+  show('forgot');
+  $('forgotEmail').focus();
+});
+$('forgotBack').addEventListener('click', () => { clearTimeout(resetTimer); show('login'); });
+$('forgotForm').addEventListener('submit', async (e) => {
+  e.preventDefault();   // JS only: the page's CSP has form-action 'none'
+  $('forgotErr').textContent = '';
+  const email = $('forgotEmail').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    $('forgotErr').innerHTML = 'Enter a valid email address.<br><span lang="ar" dir="rtl">اكتب بريدًا إلكترونيًا صحيحًا.</span>';
+    return;
+  }
+  if (resetWaitLeft() > 0) { paintResetWait(); return; }
+  try { localStorage.setItem(RESET_WAIT_KEY, String(Date.now())); } catch (_) {}
+  paintResetWait();
+  // The same answer whatever happens (unknown address, rate limit, network): no account enumeration.
+  try { await sb.auth.resetPasswordForEmail(email, { redirectTo: RESET_REDIRECT }); } catch (_) {}
+  $('forgotOk').innerHTML = NEUTRAL_SENT;
+  $('forgotOk').classList.remove('hidden');
+});
+
+const RECOVER_ERRORS = {
+  short: 'The password must be at least 12 characters.<br><span lang=\"ar\" dir="rtl">يجب أن تكون كلمة السر ١٢ حرفًا على الأقل.</span>',
+  long: 'The password must be at most 72 characters.<br><span lang=\"ar\" dir="rtl">يجب ألا تزيد كلمة السر عن ٧٢ حرفًا.</span>',
+  mismatch: 'The two passwords are different.<br><span lang=\"ar\" dir="rtl">كلمتا السر غير متطابقتين.</span>',
+  same_password: 'Choose a password different from the old one.<br><span lang=\"ar\" dir="rtl">اختر كلمة سر مختلفة عن القديمة.</span>',
+  weak_password: 'This password is too weak. Use a longer one with letters, digits and symbols.<br><span lang=\"ar\" dir="rtl">كلمة السر ضعيفة. استخدم كلمة أطول فيها حروف وأرقام ورموز.</span>',
+  expired: 'This reset link has expired. Ask for a new one.<br><span lang=\"ar\" dir="rtl">انتهت صلاحية الرابط. اطلب رابطًا جديدًا.</span>',
+  other: 'The password could not be saved. Try again, or ask for a new link.<br><span lang=\"ar\" dir="rtl">تعذّر حفظ كلمة السر. حاول مرة أخرى أو اطلب رابطًا جديدًا.</span>',
+};
+$('recoverForm').addEventListener('submit', async (e) => {
+  e.preventDefault();   // JS only: the page's CSP has form-action 'none'
+  const p1 = $('newPass1').value, p2 = $('newPass2').value;
+  const fail = (k) => { $('recoverErr').innerHTML = RECOVER_ERRORS[k]; };
+  $('recoverErr').textContent = '';
+  if (p1.length < 12) return fail('short');
+  if (p1.length > 72) return fail('long');
+  if (p1 !== p2) return fail('mismatch');
+  $('recoverBtn').disabled = true;
+  let error = null;
+  try { ({ error } = await sb.auth.updateUser({ password: p1 })); } catch (err) { error = err; }
+  $('recoverBtn').disabled = false;
+  if (error) {
+    const code = error.code || '';
+    if (code === 'same_password') return fail('same_password');
+    if (code === 'weak_password') return fail('weak_password');
+    if (error.status === 401 || error.status === 403 || /session|jwt|reauth/i.test(code)) return fail('expired');
+    return fail('other');
+  }
+  $('newPass1').value = ''; $('newPass2').value = '';
+  sessionFlag.set(false);
+  await sb.auth.signOut();
+  $('password').value = '';
+  $('loginErr').textContent = '';
+  showLoginNote('Password changed. Sign in with your new password.<br><span lang="ar" dir="rtl">تم تغيير كلمة السر. سجّل الدخول بكلمة السر الجديدة.</span>');
+  show('login');
+  $('email').focus();
+});
+$('recoverCancel').addEventListener('click', async () => {
+  sessionFlag.set(false);
+  $('newPass1').value = ''; $('newPass2').value = '';
+  await sb.auth.signOut();
+  showLoginNote('');
+  show('login');
 });
 
 $('signOut').addEventListener('click', async () => { await sb.auth.signOut(); closePanel(); show('login'); });

@@ -23,8 +23,21 @@ CLOUDFLARE_API_TOKEN=… tool/publish_admin.sh            # token in the environ
 
 A file removed from `admin/` stays in R2 until it is deleted there (`wrangler r2 object delete
 synapse-sites/platform/admincontrol/<file> --remote`). A change to the Worker (headers, routes) is deployed with the
-Worker (`sites/README.md`). Sign-in is email + password only (no magic link or reset e-mail), so the Auth redirect
-allow-list needs no entry for this address.
+Worker (`sites/README.md`). Sign-in is email + password only (no magic link).
+
+### Forgot password (نسيت كلمة السر؟)
+
+The sign-in view has **Forgot password?**: it asks Supabase Auth (`resetPasswordForEmail`, redirect
+`https://bondxtech.com/admincontrol/`) to e-mail a reset link and always answers "If this email has an account, a reset
+link was sent" (no account enumeration; the button waits 60 s between sends). The link (implicit flow, supabase-js
+2.45.4's default: `#access_token=…&type=recovery`) opens the **Set a new password** view (at least 12 characters, typed
+twice; `updateUser`), then signs out and returns to sign-in. The token is cleared from the address bar; a spent or expired
+link says so. A custom e-mail template that sends `?token_hash=…&type=recovery` also works (checked with `verifyOtp`).
+
+Needs, in Supabase › Authentication: **URL Configuration › Redirect URLs** must include
+`https://bondxtech.com/admincontrol/` (otherwise the link goes to the Site URL), and e-mail delivery: the built-in
+sender only mails the project's team members' addresses and only a few per hour; for any other address set up custom
+SMTP (Authentication › Emails › SMTP Settings).
 
 ## Use it
 
