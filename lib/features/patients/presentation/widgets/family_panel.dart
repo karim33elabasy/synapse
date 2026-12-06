@@ -88,7 +88,8 @@ class FamilyPanel extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               for (final FamilyMember m in others) _MemberRow(member: m, billing: billing),
-              if (owed > 0)
+              // Readiness D1: payments reach only the PCs of roles that collect or review money.
+              if (owed > 0 && (billing?.canCollect ?? false))
                 Padding(
                   padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
                   child: _Total(owedMinor: owed, billing: billing),
@@ -148,7 +149,7 @@ class _MemberRow extends StatelessWidget {
         crossAxisAlignment: WrapCrossAlignment.center,
         children: <Widget>[
           if (role != null) AppChip(label: familyRoleKey(role).tr()),
-          if (member.balanceMinor > 0 && f != null)
+          if (member.balanceMinor > 0 && f != null && f.canCollect)
             _WithCurrency(
               billing: f,
               builder: (String currency) => AppMoney(

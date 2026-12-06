@@ -556,6 +556,10 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       ..add(
         watchBalance(params: args.contactId).listen((Either<Failure, PatientBalance> r) {
           r.fold((_) {}, (PatientBalance b) {
+            if (!seesPayments) {
+              // Readiness D1: payments do not reach this PC for this role; a balance would be wrong.
+              return;
+            }
             // Money paid ahead is used for today unless the receptionist unticks it.
             final bool first = !_creditSeen && b.creditMinor > 0;
             _creditSeen = _creditSeen || b.creditMinor > 0;
@@ -597,6 +601,10 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       }
     }
     old.sort((InvoiceEntity a, InvoiceEntity b) => a.issuedAt.compareTo(b.issuedAt));
+    if (!seesPayments) {
+      // Readiness D1: without the payments every old bill would look unpaid.
+      old.clear();
+    }
     _emit(
       state.copyWith(
         money: m,
@@ -979,6 +987,15 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       clinical &&
       (args.checkout?.asks ?? false) &&
       args.checkout!.policy.mode == FollowUpMode.doctorDecides;
+
+  /// The role reads the clinic's payments (readiness D1: they reach only these roles' PCs), so the
+  /// patient's balance and old dues can be shown. No session (plain tests): yes.
+  bool get seesPayments =>
+      member == null ||
+      member!.can(Permission.billingCollect) ||
+      member!.can(Permission.billingReview) ||
+      member!.can(Permission.reportsView) ||
+      member!.can(Permission.cashManage);
 
   /// The member may write the visit's clinical content (notes, diagnoses, follow-up): visits.record.
   /// With billing.issue only, the sheet records the services and the invoice (readiness D3).

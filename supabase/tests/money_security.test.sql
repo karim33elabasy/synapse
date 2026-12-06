@@ -116,14 +116,15 @@ select throws_ok(
     public._t('inv1'), public._t('recepA')),
   'P0001', 'bad_row', '6. a malformed money row is refused');
 
--- 7. A payment by a member turned off meanwhile is kept and flagged.
+-- 7. A payment by a member turned off meanwhile is held for review and flagged (readiness D2, owner decision
+-- 2026-12-06: it was kept in the books before).
 reset role;
 update public.members set is_active = false, disabled_reason = 'test' where id = public._t('recepA');
 set local role authenticated;
 set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select is(
   public.record_money('payments', public._t_pay(gen_random_uuid(), 'AA-A-R000052', 'deposit', null, 700, public._t('recepA'))) -> 'flags',
-  '["member_disabled"]'::jsonb, '7. a payment by a turned-off member is kept and flagged');
+  '["member_disabled"]'::jsonb, '7. a payment by a turned-off member is held and flagged');
 reset role;
 update public.members set is_active = true, disabled_reason = null where id = public._t('recepA');
 
@@ -142,9 +143,10 @@ select throws_ok(
   'P0001', 'reversing_row_missing', '9. reversing a flag needs a reversing row that exists');
 
 -- 10. The balance is invoices minus payments: 800 invoice, 500 paid, 300 refunded (one refund counted) -> see rows kept.
+-- The turned-off member's 7.00 (check 7) is held, so it is not in the balance (readiness D2).
 reset role;
 select is((select owed_minor from public.v_contact_balance where contact_id = 'c0000000-0000-4000-8000-00000000000a'),
-  (80000 + 8000)::bigint - (50000 + 700 - 30000 - 30000), '10. the balance view equals invoices minus payments');
+  (80000 + 8000)::bigint - (50000 - 30000 - 30000), '10. the balance view equals invoices minus payments');
 
 -- 11. Role money: a receptionist cannot change roles; the owner role keeps billing.review.
 set local role authenticated;
