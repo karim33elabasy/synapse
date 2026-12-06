@@ -5,8 +5,16 @@
 // The signing seed: the Edge Function secret APP_LEASE_SEED (base64 of 32 bytes) when set, else the one generated
 // inside the database in Vault (`app_lease_seed`), read with the service role. It is never logged or returned.
 // Deployed with verify_jwt off like the others: the database checks the token. Errors are { "code": "<code>" } only.
+// Store-only install (migration 20270512010100): the body may also carry "source" (what the app read about its own
+// install), "integrity_token" (Android, Play Integrity) and "app_transaction" (macOS/iOS, the App Store's signed
+// AppTransaction). install_source.ts decides the source (verified where it can), it is recorded on the PC with the
+// service role (_app_lease_record) and signed into the lease as "install". Play Integrity needs the secret
+// PLAY_INTEGRITY_SERVICE_ACCOUNT (a Google Cloud service-account JSON linked to the Play Console app).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { b64urlEncode, buildPayload, keyFromSeed, type LeaseInputs, type LeaseKey, seedFromText, signLease } from "../_shared/app_lease.ts";
+import { APPLE_ROOT_G3, decideInstall, verifyAppTransaction, verifyPlayToken } from "../_shared/install_source.ts";
+
+const APP_ID = "com.karimelabasy.synapse";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VERSION = /^[0-9]{1,4}\.[0-9]{1,4}\.[0-9]{1,6}$/;
@@ -72,8 +80,18 @@ Deno.serve(async (req: Request) => {
       }
       return fail(403, "not_allowed");
     }
+    const inputs = data as LeaseInputs;
+    const playSecret = Deno.env.get("PLAY_INTEGRITY_SERVICE_ACCOUNT") ?? "";
+    const install = await decideInstall(platform, body, inputs, {
+      verifyPlay: playSecret.trim() === "" ? null : (token: string) =>
+        verifyPlayToken(token, { serviceAccountJson: playSecret, packageName: APP_ID, deviceId: device }),
+      verifyApple: async (jws: string) =>
+        (await verifyAppTransaction(jws, { roots: [APPLE_ROOT_G3], bundleId: APP_ID, now: new Date() })) !== null,
+    });
+    const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    await admin.rpc("_app_lease_record", { p_device: device, p_source: install.source, p_verified: install.verified });
     const key = await signingKey(url, serviceKey);
-    const lease = await signLease(key, buildPayload(data as LeaseInputs));
+    const lease = await signLease(key, buildPayload({ ...inputs, install }));
     return json(200, { lease });
   } catch {
     return fail(500, "server_error");

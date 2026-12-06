@@ -20,6 +20,18 @@ export type LeaseInputs = {
   download_base: string;
   download_page: string;
   downloads: Record<string, string>;
+  store_only?: Record<string, boolean>;
+  store_urls?: Record<string, string>;
+  play_integrity_enabled?: boolean;
+  /** Where this PC's app came from and whether it may run (migration 20270512010100, `install_source.ts`). */
+  install?: {
+    source: string;
+    verified: boolean;
+    enforced: boolean;
+    allowed: boolean;
+    store_url: string | null;
+    play_integrity: boolean;
+  };
 };
 
 export type LeasePayload = LeaseInputs & {
