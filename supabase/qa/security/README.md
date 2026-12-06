@@ -27,4 +27,11 @@ Rules: every write is either inside a subtransaction that is always rolled back 
 lifetime; re-run 01/02 first. Afterwards clear the tokens:
 `select vault.update_secret((select id from vault.secrets where name = 'qa_sec_tokens'), '{}');`
 
+Since the readiness fixes of 2026-12-06 (migrations `20270510010000`–`20270510010200`), the secure results of 07 are:
+a money row by a role without its permission, or by a turned-off member, answers `{"status":"held"}` (it is kept in
+`money_holds`, outside every total, until a reviewer decides it); deciding a flag on one's own entry is refused
+`own_operation` (the owner excepted); `cap_empty` / `cap_text` cannot store the bad cap (`roles_limits_valid`, 23514);
+`cap_missing` flags `over_discount_limit` (fail closed). In 04, money tables are visible only to the roles that hold
+their permissions (map in `20270510010200_readiness_money_visibility.sql`).
+
 Results and security findings are kept outside this public repository.
