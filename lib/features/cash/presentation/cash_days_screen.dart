@@ -23,9 +23,9 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
-import 'package:synapse/features/cash/presentation/widgets/cash_in_dialog.dart';
 import 'package:synapse/features/cash/presentation/close_day_sheet.dart';
 import 'package:synapse/features/cash/presentation/widgets/account_totals_section.dart';
+import 'package:synapse/features/cash/presentation/widgets/cash_in_dialog.dart';
 import 'package:synapse/features/cash/presentation/widgets/transfer_dialog.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 

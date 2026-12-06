@@ -10,8 +10,8 @@ import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/domain/usecases/cash_usecases.dart';
 import 'package:synapse/features/desk/presentation/widgets/day_panel.dart';
-import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
+import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
 import 'package:synapse/features/expenses/presentation/manager/quick_expense_cubit.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_factory.dart';
 

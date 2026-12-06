@@ -1,8 +1,8 @@
-import 'package:synapse/core/utils/whatsapp_link.dart';
 import 'package:equatable/equatable.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/utils/app_format.dart';
+import 'package:synapse/core/utils/whatsapp_link.dart';
 import 'package:synapse/features/call_items/domain/call_item.dart';
 
 /// Where one patient's call stands (specs/011 US3).

@@ -4,22 +4,21 @@ import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/basis_points.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
-import 'package:synapse/core/utils/basis_points.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
-import 'package:synapse/core/widgets/app_segmented.dart';
-import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
-import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
-import 'package:synapse/features/doctor_pay/presentation/plan_words.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money.dart';
+import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_inputs.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/pay_plan_cubit.dart';
-import 'package:synapse/features/doctor_pay/presentation/manager/pay_plan_state.dart';
+import 'package:synapse/features/doctor_pay/presentation/plan_words.dart';
 import 'package:synapse/features/doctor_pay/presentation/widgets/pay_fields.dart';
 
 /// 3. "Example: one working day" (review C item 6): a worked receipt. Each row shows its numbers,

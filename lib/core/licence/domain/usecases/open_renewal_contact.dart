@@ -1,8 +1,8 @@
-import 'package:synapse/core/utils/whatsapp_link.dart';
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/domain/entities/licence_contact.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/whatsapp_link.dart';
 
 enum RenewalChannel { call, whatsapp }
 

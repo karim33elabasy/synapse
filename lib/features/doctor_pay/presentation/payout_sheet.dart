@@ -23,11 +23,11 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_labels.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
 import 'package:synapse/features/doctor_pay/presentation/doctor_pay_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/payout_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/pay_words.dart';
-import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/presentation/payout_slip_dialog.dart';
 
 /// Opens the payout sheet for [doctorId] (specs/015 US3 T031; from the Money tab and the desk card).

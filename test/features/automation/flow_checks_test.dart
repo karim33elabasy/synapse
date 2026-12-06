@@ -235,7 +235,7 @@ void main() {
 
   test('3.43 a "go to flow" circle through another flow blocks', () {
     final List<FlowProblem> p = FlowChecks.check(
-      FlowCheckInput(
+      const FlowCheckInput(
         flowId: 'f1',
         kind: 'sales',
         replyStops: true,

@@ -18,7 +18,7 @@ Future<void> addPersonTag(BuildContext context, PersonTagsCubit cubit) async {
     catalogue: cubit.state.catalogue,
     has: cubit.state.ids,
   );
-  if (picked == null) {
+  if (picked == null || !context.mounted) {
     return;
   }
   // An exclusive group (review A item 14): the person's other tag of that group comes off; say which.

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/messaging/window_rules.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_message_bubble.dart';
@@ -8,7 +9,6 @@ import 'package:synapse/core/widgets/app_tag_picker.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_three_pane.dart';
 import 'package:synapse/core/widgets/app_window_chip.dart';
-import 'package:synapse/core/messaging/window_rules.dart';
 
 import '../helpers/pump_app.dart';
 

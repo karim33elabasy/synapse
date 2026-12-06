@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -11,7 +12,6 @@ import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
-import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 
 /// "What was it for?": the reception's chips (most used first), the chosen one when it came from the

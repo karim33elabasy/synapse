@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 // ignore: depend_on_referenced_packages
 import 'package:flutter_localizations/flutter_localizations.dart';
@@ -215,29 +217,31 @@ void main() {
 
       testWidgets('glass dialog $tag', (WidgetTester tester) async {
         await _pumpScene(tester, locale: l, dark: combo.dark, level: level, home: _page(l));
-        showAppDialog<void>(
-          tester.element(find.byType(Scaffold)),
-          builder: (BuildContext context) => AppDialog(
-            title: _t(l, 'Cancel this booking?', 'تلغي الحجز ده؟'),
-            body: Text(
-              _t(
-                l,
-                'The slot at 10:30 opens up again for other patients.',
-                'الميعاد الساعة 10:30 هيفضى لمرضى تانيين.',
+        unawaited(
+          showAppDialog<void>(
+            tester.element(find.byType(Scaffold)),
+            builder: (BuildContext context) => AppDialog(
+              title: _t(l, 'Cancel this booking?', 'تلغي الحجز ده؟'),
+              body: Text(
+                _t(
+                  l,
+                  'The slot at 10:30 opens up again for other patients.',
+                  'الميعاد الساعة 10:30 هيفضى لمرضى تانيين.',
+                ),
               ),
+              actions: <Widget>[
+                AppButton(
+                  label: _t(l, 'Keep it', 'سيبه'),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () {},
+                ),
+                AppButton(
+                  label: _t(l, 'Cancel booking', 'إلغاء الحجز'),
+                  variant: AppButtonVariant.danger,
+                  onPressed: () {},
+                ),
+              ],
             ),
-            actions: <Widget>[
-              AppButton(
-                label: _t(l, 'Keep it', 'سيبه'),
-                variant: AppButtonVariant.ghost,
-                onPressed: () {},
-              ),
-              AppButton(
-                label: _t(l, 'Cancel booking', 'إلغاء الحجز'),
-                variant: AppButtonVariant.danger,
-                onPressed: () {},
-              ),
-            ],
           ),
         );
         await tester.pumpAndSettle();
@@ -249,35 +253,37 @@ void main() {
 
       testWidgets('glass side sheet $tag', (WidgetTester tester) async {
         await _pumpScene(tester, locale: l, dark: combo.dark, level: level, home: _page(l));
-        showAppSideSheet<void>(
-          tester.element(find.byType(Scaffold)),
-          width: 380,
-          builder: (BuildContext context) => AppSideSheet(
-            title: _t(l, 'New patient', 'مريض جديد'),
-            closeTooltip: _t(l, 'Close', 'إغلاق'),
-            onCloseRequested: () => Navigator.of(context).pop(),
-            footer: Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              spacing: AppSizes.s8,
-              children: <Widget>[
-                AppButton(
-                  label: _t(l, 'Cancel', 'إلغاء'),
-                  variant: AppButtonVariant.ghost,
-                  onPressed: () {},
-                ),
-                AppButton(label: _t(l, 'Save', 'حفظ'), onPressed: () {}),
-              ],
-            ),
-            child: Column(
-              spacing: AppSizes.s16,
-              children: <Widget>[
-                AppTextField(label: _t(l, 'Full name', 'الاسم بالكامل')),
-                AppTextField(
-                  label: _t(l, 'Phone', 'التليفون'),
-                  kind: AppTextFieldKind.phone,
-                  placeholder: '+20 100 000 0000',
-                ),
-              ],
+        unawaited(
+          showAppSideSheet<void>(
+            tester.element(find.byType(Scaffold)),
+            width: 380,
+            builder: (BuildContext context) => AppSideSheet(
+              title: _t(l, 'New patient', 'مريض جديد'),
+              closeTooltip: _t(l, 'Close', 'إغلاق'),
+              onCloseRequested: () => Navigator.of(context).pop(),
+              footer: Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                spacing: AppSizes.s8,
+                children: <Widget>[
+                  AppButton(
+                    label: _t(l, 'Cancel', 'إلغاء'),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () {},
+                  ),
+                  AppButton(label: _t(l, 'Save', 'حفظ'), onPressed: () {}),
+                ],
+              ),
+              child: Column(
+                spacing: AppSizes.s16,
+                children: <Widget>[
+                  AppTextField(label: _t(l, 'Full name', 'الاسم بالكامل')),
+                  AppTextField(
+                    label: _t(l, 'Phone', 'التليفون'),
+                    kind: AppTextFieldKind.phone,
+                    placeholder: '+20 100 000 0000',
+                  ),
+                ],
+              ),
             ),
           ),
         );

@@ -20,15 +20,15 @@ import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/doctors/domain/usecases/day_week_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
-import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
-import 'package:synapse/features/queue/presentation/widgets/undo_words.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/step_history.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
+import 'package:synapse/features/queue/presentation/widgets/undo_words.dart';
 
 /// The last arrival, shown in display size with its next-step line.
 class ArrivalResult extends Equatable {

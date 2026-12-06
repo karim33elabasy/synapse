@@ -1,7 +1,7 @@
 import 'package:synapse/core/db/appointment_states.dart';
+import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/catalog_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
-import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';

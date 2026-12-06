@@ -7,8 +7,8 @@ import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
-import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/statement.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/statement_builder.dart';
 
 Future<Either<Failure, T>> _invalid<T>(String field, String key) =>

@@ -153,9 +153,12 @@ import 'package:synapse/features/billing/data/datasources/local_billing_datasour
 import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
+import 'package:synapse/features/booking/data/datasources/appointment_story_datasource.dart';
 import 'package:synapse/features/booking/data/datasources/local_booking_datasource.dart';
+import 'package:synapse/features/booking/data/repo/appointment_story_repo_impl.dart';
 import 'package:synapse/features/booking/data/repo/booking_repo_impl.dart';
 import 'package:synapse/features/booking/domain/repo/booking_repo.dart';
+import 'package:synapse/features/booking/domain/usecases/appointment_story_usecase.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/clash_watcher.dart';
 import 'package:synapse/features/call_items/data/call_items_repo_impl.dart';
@@ -383,9 +386,6 @@ import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 import 'package:url_launcher/url_launcher.dart';
-import 'package:synapse/features/booking/data/datasources/appointment_story_datasource.dart';
-import 'package:synapse/features/booking/data/repo/appointment_story_repo_impl.dart';
-import 'package:synapse/features/booking/domain/usecases/appointment_story_usecase.dart';
 
 final GetIt getIt = GetIt.instance;
 

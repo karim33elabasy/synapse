@@ -30,11 +30,11 @@ import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entit
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/rules/day_status_rules.dart';
 import 'package:synapse/features/queue/data/datasources/queue_room_writer.dart';
-import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/queue/data/datasources/queue_sql.dart';
 import 'package:synapse/features/queue/data/models/ticket_model.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
+import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/queue/domain/params/queue_params.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
 import 'package:synapse/features/queue/domain/rules/queue_rules.dart';

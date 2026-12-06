@@ -60,7 +60,7 @@ void main() {
   group('the sign-in function answers', () {
     test('a wait or a lock carries its length; a wrong password stays generic', () {
       final Failure wait = FailureMapper.map(
-        FunctionException(
+        const FunctionException(
           status: 429,
           details: <String, dynamic>{
             'code': 'sign_in_throttled',
@@ -74,7 +74,7 @@ void main() {
       expect((wait as SignInThrottledFailure).shown, '2');
       expect(wait.messageKey, 'auth.errors.sign_in_wait_minutes');
       final Failure short = FailureMapper.map(
-        FunctionException(
+        const FunctionException(
           status: 429,
           details: <String, dynamic>{'code': 'sign_in_throttled', 'retry_after_s': 30},
         ),
@@ -82,7 +82,7 @@ void main() {
       );
       expect((short as SignInThrottledFailure).shown, '30');
       final Failure locked = FailureMapper.map(
-        FunctionException(
+        const FunctionException(
           status: 429,
           details: <String, dynamic>{
             'code': 'sign_in_throttled',
@@ -95,14 +95,20 @@ void main() {
       expect(locked.messageKey, 'auth.errors.sign_in_locked');
       expect(
         FailureMapper.map(
-          FunctionException(status: 401, details: <String, dynamic>{'code': 'wrong_credentials'}),
+          const FunctionException(
+            status: 401,
+            details: <String, dynamic>{'code': 'wrong_credentials'},
+          ),
           StackTrace.empty,
         ),
         isA<WrongCredentialsFailure>(),
       );
       expect(
         FailureMapper.map(
-          FunctionException(status: 403, details: <String, dynamic>{'code': 'account_disabled'}),
+          const FunctionException(
+            status: 403,
+            details: <String, dynamic>{'code': 'account_disabled'},
+          ),
           StackTrace.empty,
         ),
         isA<AccountDisabledFailure>(),

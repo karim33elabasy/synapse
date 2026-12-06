@@ -120,13 +120,12 @@ class _Lane extends StatelessWidget {
             physics: const NeverScrollableScrollPhysics(),
             buildDefaultDragHandles: false,
             itemCount: plain.length,
-            onReorder: (int from, int to) {
+            onReorderItem: (int from, int to) {
               if (!view.canEdit) {
                 return;
               }
-              final int target = to > from ? to - 1 : to;
-              for (int i = 0; i < (target - from).abs(); i++) {
-                view.onMove(plain[from].step.id, target < from);
+              for (int i = 0; i < (to - from).abs(); i++) {
+                view.onMove(plain[from].step.id, to < from);
               }
             },
             itemBuilder: (BuildContext context, int i) => Padding(

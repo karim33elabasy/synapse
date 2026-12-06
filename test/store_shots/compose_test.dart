@@ -383,7 +383,7 @@ class _VoiceBubble extends StatelessWidget {
           Container(
             width: 76,
             height: 76,
-            decoration: BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+            decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
             child: const Icon(AppIcons.speaker, size: 40, color: _blue),
           ),
           const SizedBox(width: 26),

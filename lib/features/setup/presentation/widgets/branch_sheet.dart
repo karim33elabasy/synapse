@@ -7,14 +7,14 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/phone_country_button.dart';
 import 'package:synapse/features/setup/domain/branch_entities.dart';
 import 'package:synapse/features/setup/domain/rules/branch_rules.dart';
 import 'package:synapse/features/setup/presentation/manager/branches_cubit.dart';
-import 'package:synapse/core/widgets/app_select.dart';
-import 'package:synapse/core/widgets/phone_country_button.dart';
 
 /// The plain message of a branch change that did not go through.
 String branchFailureText(Failure f) {

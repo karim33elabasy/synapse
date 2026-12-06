@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/messaging/window_rules.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
@@ -15,7 +16,6 @@ import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
 import 'package:synapse/core/widgets/app_window_chip.dart';
-import 'package:synapse/core/messaging/window_rules.dart';
 
 /// What a media message is, shown as a word with an icon ("Photo", "Voice note").
 enum AppMediaKind { photo, voice, video, document, sticker, location, contact, other }

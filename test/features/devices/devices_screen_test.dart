@@ -61,7 +61,7 @@ class _Repo implements DevicesRepo {
 /// Review D item 19: Settings › Devices.
 void main() {
   test('a device row reads the server list', () {
-    final ClinicDevice d = ClinicDevice.fromJson(<String, dynamic>{
+    final ClinicDevice d = ClinicDevice.fromJson(const <String, dynamic>{
       'id': 'x',
       'name': 'Desk',
       'code': 'C',

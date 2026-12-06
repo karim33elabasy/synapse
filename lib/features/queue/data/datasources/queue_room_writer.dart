@@ -7,13 +7,13 @@ import 'package:synapse/core/db/cols/room_signals_cols.dart';
 import 'package:synapse/core/db/queue_step_log.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clock_service.dart';
-import 'package:uuid/uuid.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/doctor_pay/data/shift_auto_mark.dart';
 import 'package:synapse/features/queue/domain/entities/queue_move_entity.dart';
 import 'package:synapse/features/queue/domain/entities/ticket_entity.dart';
 import 'package:synapse/features/queue/domain/entities/undo_outcome.dart';
 import 'package:synapse/features/queue/domain/rules/queue_flow.dart';
+import 'package:uuid/uuid.dart';
 
 /// The only place that calls patients and moves them in and out of the room (Desk "Next" /
 /// "Went in" / "Out", the Queue tab and the room screen, and their 5-second Undo). Each change is

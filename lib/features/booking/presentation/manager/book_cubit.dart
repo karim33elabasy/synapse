@@ -15,6 +15,7 @@ import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/entities/appointment_story.dart';
 import 'package:synapse/features/booking/domain/params/booking_params.dart';
 import 'package:synapse/features/booking/domain/rules/booking_numbers.dart';
 import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
@@ -23,6 +24,7 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/free_times.dart';
 import 'package:synapse/features/booking/domain/rules/period_capacity.dart';
 import 'package:synapse/features/booking/domain/rules/slot_grid.dart';
+import 'package:synapse/features/booking/domain/usecases/appointment_story_usecase.dart';
 import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/booking/presentation/manager/doctor_board.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
@@ -38,8 +40,6 @@ import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
 import 'package:synapse/features/queue/domain/usecases/queue_usecases.dart';
-import 'package:synapse/features/booking/domain/entities/appointment_story.dart';
-import 'package:synapse/features/booking/domain/usecases/appointment_story_usecase.dart';
 
 /// What the sheet still needs before it can save.
 enum BookMissing { patient, specialty, doctor, time, period }

@@ -26,8 +26,8 @@ import 'package:synapse/features/settings/presentation/search/settings_anchor.da
 import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
-import 'package:synapse/features/settings/presentation/widgets/storage_meter_card.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
+import 'package:synapse/features/settings/presentation/widgets/storage_meter_card.dart';
 
 /// Settings > Clinic: "Lock this PC after N minutes". Online only.
 class ClinicSettingsScreen extends StatelessWidget {

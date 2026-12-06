@@ -11,8 +11,8 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/automation/data/templates_sql.dart';
 import 'package:synapse/features/automation/domain/entities/message_template.dart';
 import 'package:synapse/features/automation/domain/params/template_params.dart';
-import 'package:synapse/features/automation/domain/rules/template_rules.dart';
 import 'package:synapse/features/automation/domain/rules/gendered_words.dart';
+import 'package:synapse/features/automation/domain/rules/template_rules.dart';
 
 /// Rows of `message_templates` as entities.
 abstract final class TemplateModels {

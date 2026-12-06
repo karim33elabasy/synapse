@@ -75,7 +75,10 @@ class GlassSections extends StatelessWidget {
                     Icon(w.$2, size: 24),
                   ],
                   const SizedBox(width: AppSizes.s16),
-                  SizedBox(width: 240, child: AppCard(hero: true, child: Icon(AppIcons.info))),
+                  const SizedBox(
+                    width: 240,
+                    child: AppCard(hero: true, child: Icon(AppIcons.info)),
+                  ),
                 ],
               ),
             ],
