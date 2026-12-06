@@ -256,6 +256,12 @@ begin
       end if;
     end loop;
     select d.id into v_dev from public.devices d where d.org_id = v_org and d.name = 'QA PC 1';
+    -- Every QA member "signed in" on the clinic's PCs: enroll_member_device as that member (idempotent).
+    for r in select to_jsonb(m.sign_in_name) from public.members m where m.org_id = v_org and m.sign_in_name like 'qa-%' loop
+      perform pg_temp.qa_act(r #>> '{}');
+      perform public.enroll_member_device(d.id) from public.devices d where d.org_id = v_org and d.name like 'QA PC %';
+    end loop;
+    perform pg_temp.qa_act('qa-' || k || '-owner');
 
     for r in select * from jsonb_array_elements(v_setup -> k -> 'deps') loop
       perform pg_temp.qa_put('departments', k || ':dep:' || (r ->> 'key'), k, jsonb_build_object(
@@ -379,3 +385,211 @@ begin
   perform set_config('request.jwt.claims', '', true);
 end
 $part3$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Part 4: appointments (incl. overlaps), today's queue, visits, invoices (discounts incl. 100 %), payments, a cash day.
+--   Dates are anchored on 2026-12-06 (Cairo), 14 days back to 10 days ahead, on each doctor's working weekdays
+--   (ISO weekday, 1 = Monday), so every re-run produces the same rows. Bookings and visits go through merge_row as the
+--   QA receptionist; money rows through record_money (insert-only, skipped when the id already exists): invoices as the
+--   QA receptionist (the owner above the 10 % discount limit), payments and the cash day as the QA cashier.
+--   Back-dated entries raise `late_entry` review flags by design (edit_days_back = 0 for these roles).
+-- ---------------------------------------------------------------------------------------------------------------------
+create or replace function pg_temp.qa_money(p_table text, p_row jsonb) returns void language plpgsql as $$
+begin
+  if not exists (select 1 from public.invoices where id = (p_row ->> 'id')::uuid
+                 union all select 1 from public.invoice_lines where id = (p_row ->> 'id')::uuid
+                 union all select 1 from public.payments where id = (p_row ->> 'id')::uuid
+                 union all select 1 from public.cash_days where id = (p_row ->> 'id')::uuid) then
+    perform public.record_money(p_table, p_row);
+  end if;
+end
+$$;
+
+do $part4$
+declare
+  c_anchor constant date := date '2026-12-06';
+  c_tz constant text := 'Africa/Cairo';
+  k text; v_org uuid; d int; v_day date; per record; slot int; v_n int; v_pat int;
+  v_appt uuid; v_status text; v_start time; v_min int; v_item uuid; v_item_price bigint; v_item_name text;
+  v_dev uuid; v_dev_code text; v_bcode text; v_dep uuid; v_visit uuid; v_at timestamptz; v_inv uuid; v_line uuid;
+  v_inv_no int; v_rcpt_no int; v_disc bigint; v_total bigint; v_author uuid; v_author_name text; v_cashier uuid;
+  v_cash_method uuid; v_card_method uuid; v_cash_day uuid; v_drawer uuid; v_paid bigint; v_tkt int;
+  v_reception text; v_npat int; v_reason text;
+begin
+  for k in select unnest(array['a', 'b']) loop
+    v_org := pg_temp.qa_org(k);
+    v_reception := 'qa-' || k || '-reception';
+    v_cashier := pg_temp.qa_member('qa-' || k || '-cashier');
+    v_npat := case k when 'a' then 60 else 45 end;
+    select id into v_cash_method from public.payment_methods where org_id = v_org and code = 'cash';
+    select id into v_card_method from public.payment_methods where org_id = v_org and code = 'card';
+    v_n := 0; v_inv_no := 0; v_rcpt_no := 0; v_tkt := 0;
+
+    -- The drawer of the first PC and today's cash day (opened by the cashier).
+    perform pg_temp.qa_act('qa-' || k || '-cashier');   -- the drawer is made by whoever opens the day on that PC
+    select d2.id into v_dev from public.devices d2 where d2.org_id = v_org and d2.name = 'QA PC 1';
+    v_drawer := pg_temp.qa_put('cash_accounts', k || ':drawer:1', k, jsonb_build_object(
+      'branch_id', (select branch_id from public.devices where id = v_dev), 'kind', 'drawer', 'device_id', v_dev,
+      'is_active', true));
+    perform pg_temp.qa_act('qa-' || k || '-cashier');
+    v_cash_day := pg_temp.qa_id(k || ':cashday:' || c_anchor);
+    perform pg_temp.qa_money('cash_days', jsonb_build_object('id', v_cash_day, 'org_id', v_org,
+      'branch_id', (select branch_id from public.devices where id = v_dev), 'cash_account_id', v_drawer,
+      'device_id', v_dev, 'business_date', c_anchor, 'opening_minor', 50000, 'opened_by', v_cashier,
+      'opened_at', (c_anchor + time '09:00') at time zone c_tz, 'created_by', v_cashier, 'updated_by', v_cashier));
+
+    for d in -14..10 loop
+      v_day := c_anchor + d;
+      for per in
+        select p.doctor_id, p.branch_id, p.starts, p.ends, dr.department_id
+          from public.doctor_periods p join public.doctors dr on dr.id = p.doctor_id
+         where p.org_id = v_org and p.deleted_at is null and p.weekday = extract(isodow from v_day)::int
+         order by p.doctor_id, p.starts
+      loop
+        select d2.id, d2.code, b.code into v_dev, v_dev_code, v_bcode
+          from public.devices d2 join public.branches b on b.id = d2.branch_id
+         where d2.org_id = v_org and d2.branch_id = per.branch_id order by d2.code limit 1;
+        for slot in 0..(case when d = 0 then 4 else 2 end) loop
+          v_n := v_n + 1;
+          v_pat := 1 + (v_n * 7) % v_npat;
+          -- service: consultation mostly, a procedure every 3rd booking
+          select ci.id, ci.default_price_minor, ci.name, ci.duration_min into v_item, v_item_price, v_item_name, v_min
+            from public.catalog_items ci
+           where ci.org_id = v_org and ci.department_id = per.department_id and ci.kind = 'service'
+             and ci.service_type = case when v_n % 3 = 0 then 'procedure' else 'consultation' end
+           order by ci.name limit 1;
+          if v_item is null then
+            select ci.id, ci.default_price_minor, ci.name, ci.duration_min into v_item, v_item_price, v_item_name, v_min
+              from public.catalog_items ci where ci.org_id = v_org and ci.department_id = per.department_id
+               and ci.service_type = 'consultation' limit 1;
+          end if;
+          v_min := 20;
+          v_start := per.starts::time + make_interval(mins => slot * v_min);
+          if v_start + make_interval(mins => v_min) > per.ends::time then exit; end if;
+          v_status := case
+            when d < 0 then (array['done', 'done', 'done', 'no_show', 'cancelled'])[1 + v_n % 5]
+            when d = 0 then (array['done', 'in_room', 'arrived', 'booked', 'confirmed'])[1 + slot % 5]
+            else (array['booked', 'confirmed', 'booked'])[1 + v_n % 3] end;
+          v_appt := pg_temp.qa_id(k || ':appt:' || v_day || ':' || per.doctor_id || ':' || slot);
+          perform pg_temp.qa_act(v_reception);
+          perform pg_temp.qa_put('appointments', k || ':appt:' || v_day || ':' || per.doctor_id || ':' || slot, k,
+            jsonb_build_object('branch_id', per.branch_id, 'doctor_id', per.doctor_id,
+              'contact_id', pg_temp.qa_id(k || ':patient:' || v_pat), 'item_id', v_item,
+              'kind', case when v_n % 4 = 0 then 'follow_up' else 'new' end,
+              'source', (array['desk', 'phone', 'whatsapp', 'desk'])[1 + v_n % 4],
+              'date', v_day, 'starts', to_char(v_start, 'HH24:MI'),
+              'ends', to_char(v_start + make_interval(mins => v_min), 'HH24:MI'),
+              'status', v_status, 'booking_mode', 'fixed_time',
+              'confirm_state', case when v_status = 'confirmed' then 'confirmed' else 'none' end,
+              'cancel_reason_code', case when v_status = 'cancelled' then 'patient_asked' end,
+              'notes', case when v_n % 10 = 0 then 'QA: ملاحظة حجز تجريبية' end,
+              'device_id', v_dev));
+
+          -- Overlap on purpose: a second patient in the exact same slot (first slot of the first future day).
+          if d = 1 and slot = 0 then
+            perform pg_temp.qa_put('appointments', k || ':appt-overlap:' || v_day || ':' || per.doctor_id, k,
+              jsonb_build_object('branch_id', per.branch_id, 'doctor_id', per.doctor_id,
+                'contact_id', pg_temp.qa_id(k || ':patient:' || (1 + (v_pat + 3) % v_npat)), 'item_id', v_item,
+                'kind', 'new', 'source', 'phone', 'date', v_day, 'starts', to_char(v_start, 'HH24:MI'),
+                'ends', to_char(v_start + make_interval(mins => v_min), 'HH24:MI'), 'status', 'booked',
+                'booking_mode', 'fixed_time', 'confirm_state', 'none', 'notes', 'QA: حجز متداخل مقصود',
+                'device_id', v_dev));
+          end if;
+
+          -- Today's queue: arrived / in the room / done.
+          if d = 0 and v_status in ('arrived', 'in_room', 'done') then
+            v_tkt := v_tkt + 1;
+            perform pg_temp.qa_put('queue_tickets', k || ':ticket:' || v_appt, k, jsonb_build_object(
+              'appointment_id', v_appt, 'branch_id', per.branch_id, 'doctor_id', per.doctor_id,
+              'contact_id', pg_temp.qa_id(k || ':patient:' || v_pat), 'date', v_day, 'ticket_no', v_dev_code || '-' || v_tkt,
+              'due_key', extract(epoch from v_start)::double precision, 'booked_on_time', true,
+              'status', case v_status when 'arrived' then 'waiting' when 'in_room' then 'in_room' else 'done' end,
+              'arrived_at', (v_day + v_start - interval '10 minutes') at time zone c_tz,
+              'in_room_at', case when v_status in ('in_room', 'done') then (v_day + v_start) at time zone c_tz end,
+              'done_at', case when v_status = 'done' then (v_day + v_start + interval '20 minutes') at time zone c_tz end,
+              'device_id', v_dev));
+          end if;
+
+          -- Visit, invoice and payment for every finished appointment.
+          if v_status = 'done' then
+            v_at := (v_day + v_start + interval '15 minutes') at time zone c_tz;
+            v_visit := pg_temp.qa_put('visits', k || ':visit:' || v_appt, k, jsonb_build_object(
+              'contact_id', pg_temp.qa_id(k || ':patient:' || v_pat), 'branch_id', per.branch_id,
+              'doctor_id', per.doctor_id, 'department_id', per.department_id, 'appointment_id', v_appt,
+              'visited_at', v_at, 'notes', case when v_n % 5 = 0 then 'QA: زيارة تجريبية' end, 'device_id', v_dev));
+            perform pg_temp.qa_put('visit_items', k || ':vitem:' || v_appt, k, jsonb_build_object(
+              'visit_id', v_visit, 'item_id', v_item, 'kind', 'service', 'qty', 1, 'device_id', v_dev));
+
+            v_inv_no := v_inv_no + 1;
+            v_inv := pg_temp.qa_id(k || ':inv:' || v_appt);
+            v_line := pg_temp.qa_id(k || ':invline:' || v_appt);
+            -- discounts: every 11th invoice 100 % (owner, reason staff), every 5th 10 % (cashier, family), else none
+            v_disc := case when v_inv_no % 11 = 0 then v_item_price
+                           when v_inv_no % 5 = 0 then v_item_price / 10 else 0 end;
+            v_reason := case when v_inv_no % 11 = 0 then 'staff' when v_disc > 0 then 'family' end;
+            -- Invoices need `visits.record` (record_money): the receptionist issues them, the owner when the discount
+            -- is above the receptionist's 10 %. NOTE: the first run (2026-12-06) issued them as the cashier, which has
+            -- no `visits.record`, so those invoices carry open `no_permission` review flags (kept: money is
+            -- insert-only, and they are realistic items for the owner's review screen).
+            v_author_name := case when v_inv_no % 11 = 0 then 'qa-' || k || '-owner' else v_reception end;
+            v_author := pg_temp.qa_member(v_author_name);
+            v_total := v_item_price - v_disc;
+            perform pg_temp.qa_act(v_author_name);
+            perform pg_temp.qa_money('invoices', jsonb_build_object('id', v_inv, 'org_id', v_org,
+              'number', v_bcode || '-' || v_dev_code || '-I' || lpad(v_inv_no::text, 6, '0'),
+              'contact_id', pg_temp.qa_id(k || ':patient:' || v_pat), 'branch_id', per.branch_id,
+              'doctor_id', per.doctor_id, 'visit_id', v_visit, 'appointment_id', v_appt, 'currency', 'EGP',
+              'subtotal_minor', v_item_price, 'line_discount_minor', v_disc, 'invoice_discount_minor', 0,
+              'total_minor', v_total, 'line_count', 1, 'issued_at', v_at, 'issued_by', v_author,
+              'device_id', v_dev, 'created_by', v_author, 'updated_by', v_author));
+            perform pg_temp.qa_money('invoice_lines', jsonb_build_object('id', v_line, 'org_id', v_org,
+              'invoice_id', v_inv, 'item_id', v_item, 'description', v_item_name, 'qty', 1,
+              'list_price_minor', v_item_price, 'unit_price_minor', v_item_price, 'price_source', 'rule',
+              'discount_minor', v_disc, 'discount_reason_code', v_reason, 'invoice_discount_share_minor', 0,
+              'total_minor', v_total, 'doctor_id', per.doctor_id, 'sort', 1,
+              'device_id', v_dev, 'created_by', v_author, 'updated_by', v_author));
+            -- payments: none for a 0 total, half for every 6th, nothing yet for every 13th, else in full
+            v_paid := case when v_total = 0 or v_inv_no % 13 = 0 then 0
+                           when v_inv_no % 6 = 0 then v_total / 2 else v_total end;
+            if v_paid > 0 then
+              perform pg_temp.qa_act('qa-' || k || '-cashier');
+              v_rcpt_no := v_rcpt_no + 1;
+              perform pg_temp.qa_money('payments', jsonb_build_object('id', pg_temp.qa_id(k || ':pay:' || v_appt),
+                'org_id', v_org, 'receipt_no', v_bcode || '-' || v_dev_code || '-R' || lpad(v_rcpt_no::text, 6, '0'),
+                'group_id', pg_temp.qa_id(k || ':paygroup:' || v_appt), 'kind', 'payment',
+                'contact_id', pg_temp.qa_id(k || ':patient:' || v_pat), 'branch_id', per.branch_id,
+                'invoice_id', v_inv, 'appointment_id', v_appt,
+                'payment_method_id', case when v_inv_no % 4 = 0 then v_card_method else v_cash_method end,
+                'reference', case when v_inv_no % 4 = 0 then 'QA-' || lpad(v_inv_no::text, 4, '0') end,
+                'amount_minor', v_paid, 'currency', 'EGP', 'received_by', v_cashier,
+                'paid_at', v_at + interval '5 minutes',
+                'cash_day_id', case when v_day = c_anchor and per.branch_id = (select branch_id from public.devices where id = (select id from public.devices where org_id = v_org and name = 'QA PC 1')) then v_cash_day end,
+                'device_id', v_dev, 'created_by', v_cashier, 'updated_by', v_cashier));
+            end if;
+          end if;
+        end loop;
+      end loop;
+    end loop;
+  end loop;
+  perform set_config('request.jwt.claims', '', true);
+end
+$part4$;
+
+-- ---------------------------------------------------------------------------------------------------------------------
+-- Part 5: counts (read-only).
+-- ---------------------------------------------------------------------------------------------------------------------
+select o.name,
+  (select count(*) from public.members x where x.org_id = o.id) members,
+  (select count(*) from public.contacts x where x.org_id = o.id) patients,
+  (select count(*) from public.doctors x where x.org_id = o.id) doctors,
+  (select count(*) from public.doctor_periods x where x.org_id = o.id) periods,
+  (select count(*) from public.appointments x where x.org_id = o.id) appointments,
+  (select count(*) from public.booking_conflicts x where x.org_id = o.id) conflicts,
+  (select count(*) from public.queue_tickets x where x.org_id = o.id) tickets,
+  (select count(*) from public.visits x where x.org_id = o.id) visits,
+  (select count(*) from public.invoices x where x.org_id = o.id) invoices,
+  (select count(*) from public.invoices x where x.org_id = o.id and x.total_minor = 0) invoices_100pct,
+  (select count(*) from public.payments x where x.org_id = o.id) payments,
+  (select count(*) from public.cash_days x where x.org_id = o.id) cash_days
+from public.organizations o
+where o.id in (select m.org_id from public.members m where m.sign_in_name in ('qa-a-owner', 'qa-b-owner'));
