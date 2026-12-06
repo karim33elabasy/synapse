@@ -334,9 +334,9 @@
       "server_checked": true,
       "presets": {
         "owner": true,
-        "receptionist": false,
+        "receptionist": true,
         "accountant": false,
-        "branch_manager": false,
+        "branch_manager": true,
         "doctor": false,
         "room_assistant": false,
         "cashier": true

@@ -103,6 +103,7 @@ class RecordVisitParams extends Equatable {
     this.invoiceId,
     this.approvalId,
     this.clinical = true,
+    this.issue = true,
   });
 
   final String contactId;
@@ -114,6 +115,11 @@ class RecordVisitParams extends Equatable {
   /// False when the member issues the invoice with billing.issue only (readiness D3): the visit's
   /// notes, diagnoses and follow-up grant are left as they are.
   final bool clinical;
+
+  /// False when the member records the visit without billing.issue (a doctor or room assistant by
+  /// default): the visit and its services are saved, no invoice, void or payment is made, and
+  /// reception issues the invoice later.
+  final bool issue;
 
   /// The doctor granted a follow-up within this many days (null = none given).
   final int? followUpDays;
@@ -168,6 +174,7 @@ class RecordVisitParams extends Equatable {
     invoiceId: invoiceId,
     approvalId: approvalId,
     clinical: clinical,
+    issue: issue,
   );
 
   @override
@@ -178,6 +185,7 @@ class RecordVisitParams extends Equatable {
     appointmentId,
     lines,
     clinical,
+    issue,
     diagnosisItemIds,
     notes,
     invoiceDiscount,

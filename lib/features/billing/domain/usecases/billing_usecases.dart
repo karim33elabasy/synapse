@@ -83,10 +83,13 @@ class RecordVisitAndBillUsecase extends MainUsecase<RecordVisitResult, Acting<Re
   Future<Either<Failure, RecordVisitResult>> call({required Acting<RecordVisitParams> params}) {
     final RecordVisitParams p = params.params;
     final CurrentMember? m = params.member;
-    // Readiness D3: billing.issue issues invoices; clinical content (notes, diagnoses, follow-up)
-    // needs visits.record.
+    // Readiness D3: only billing.issue issues invoices; clinical content (notes, diagnoses,
+    // follow-up) needs visits.record. A doctor without billing.issue records the visit unbilled.
     if (m == null ||
-        !(m.can(Permission.visitsRecord) || (m.can(Permission.billingIssue) && !p.clinical))) {
+        !(p.issue || p.clinical) ||
+        (p.issue && !m.can(Permission.billingIssue)) ||
+        (p.clinical && !m.can(Permission.visitsRecord)) ||
+        (!p.issue && p.collect != null)) {
       return Future<Either<Failure, RecordVisitResult>>.value(
         const Left<Failure, RecordVisitResult>(NoPermissionFailure()),
       );

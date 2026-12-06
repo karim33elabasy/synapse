@@ -1346,7 +1346,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `permissions.queue.manage.title` | تديري الطابور | Run the queue |
 | `permissions.queue.manage.hint` | تسجيل وصول المرضى والنداء عليهم. | Check patients in and call them. |
 | `permissions.visits.record.title` | تسجلي الزيارات | Record visits |
-| `permissions.visits.record.hint` | كتابة الزيارات والعلاجات. | Write visits and treatments. |
+| `permissions.visits.record.hint` | كتابة الزيارات والعلاجات. إصدار الفاتورة صلاحية تانية (إصدار الفواتير). | Write visits and treatments. Issuing the invoice is a separate permission (Issue invoices). |
 | `permissions.billing.collect.title` | تحصّلي الدفعات | Collect payments |
 | `permissions.billing.collect.hint` | استلام الدفعات ومنح الخصم ضمن الحد. | Take payments and give discounts within the limit. |
 | `permissions.billing.void.title` | تلغي الدفعات | Cancel payments |
@@ -2132,7 +2132,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `money_settings.info.method_active` | لما تبقى شغالة، موظفة الاستقبال تقدر تختار الطريقة دي وقت التحصيل. اقفليها عشان توقفي استخدام طريقة من غير ما مدفوعاتها القديمة تضيع. | When on, the receptionist can choose this method when she collects. Turn it off to stop using a method without losing its old payments. |
 | `money_settings.info.roles` | صاحب العيادة وموظفة الاستقبال مسموح لهم بإيه في الفلوس، والأسباب الجاهزة اللي بيختاروا منها وقت الخصم أو إلغاء فاتورة أو ترجيع فلوس. | What the owner and the receptionist may do with money, and the ready reasons they pick when they give a discount, cancel an invoice or give money back. |
 | `money_settings.info.max_discount` | أكبر خصم الدور ده يقدر يديه لوحده، كنسبة من السعر. الخصم الأكبر من كده محتاج موافقة. سيبيها فاضية عشان ميبقاش فيه حد. مثال: 10 يعني موظفة الاستقبال تدي خصم لحد 10%. | The biggest discount this role can give by itself, as a percent of the price. A bigger discount needs an approval. Leave it empty for no limit. Example: 10 lets the receptionist give up to 10% off. |
-| `money_settings.info.perm_visits` | بتسمح للدور ده يسجّل الزيارة وخدماتها بعد ما المريض يخرج من عند الدكتور. ده اللي بيعمل الفاتورة. | Lets this role write down a visit and its services after the patient sees the doctor. This is what creates the invoice. |
+| `money_settings.info.perm_visits` | بتسمح للدور ده يسجّل الزيارة وخدماتها وملاحظاتها وتشخيصها بعد ما المريض يخرج من عند الدكتور. مش بتطلّع الفاتورة: دي صلاحية إصدار الفواتير. | Lets this role write down a visit, its services, notes and diagnosis after the patient sees the doctor. It does not issue the invoice: that is Issue invoices. |
 | `money_settings.info.perm_collect` | بتسمح للدور ده ياخد فلوس من المرضى ويدي خصومات لحد الحد اللي فوق. | Lets this role take money from patients and give discounts up to the limit above. |
 | `money_settings.info.perm_void` | بتسمح للدور ده يلغي فاتورة مفيش عليها مدفوعات، زي فاتورة اتعملت بالغلط. السبب بيتسأل وبيتحفظ دايمًا. | Lets this role cancel an invoice that has no payments on it, for example one made by mistake. A reason is always asked and kept. |
 | `money_settings.info.perm_refund` | بتسمح للدور ده يرجّع فلوس لمريض. السبب بيتسأل وبيتحفظ دايمًا، والمبلغ المرتجع بيظهر في يومية الخزنة. | Lets this role give money back to a patient. A reason is always asked and kept, and the refund shows in the cash day. |
@@ -2632,7 +2632,7 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `money_settings.desc.needs_ref` | بيتطبق وقت التحصيل: لازم يتكتب رقم مرجعي. | Applies when money is collected: a reference number must be typed. |
 | `money_settings.desc.method_active` | لو مقفولة، الطريقة دي مش هتظهر وقت التحصيل. | When off, this method is no longer offered when money is collected. |
 | `money_settings.desc.max_discount` | بيتطبق وقت الخصم: الخصم الأكبر محتاج موافقة. | Applies when a discount is given: a bigger one needs an approval. |
-| `money_settings.desc.perm_visits` | تسجيل الزيارة وخدماتها هو اللي بيعمل الفاتورة. | Recording the visit and its services is what makes the invoice. |
+| `money_settings.desc.perm_visits` | تسجيل الزيارة وخدماتها. الفاتورة محتاجة صلاحية إصدار الفواتير. | Recording the visit and its services. The invoice needs Issue invoices. |
 | `money_settings.desc.perm_collect` | تحصيل المدفوعات، وعمل خصم لحد الحد اللي فوق. | Taking payments, and giving discounts up to the limit above. |
 | `money_settings.desc.perm_void` | إلغاء فاتورة مفيش عليها مدفوعات. السبب دايمًا مطلوب. | Cancelling an invoice with no payments on it. A reason is always asked. |
 | `money_settings.desc.perm_refund` | رجوع فلوس للمريض. بيظهر في يومية الخزنة. | Giving money back to a patient. It shows in the cash day. |
@@ -7680,10 +7680,15 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `web.pick_failed` | مقدرناش نفتح الملفات من الجهاز. جرّب تاني. | Could not open the files on this device. Try again. |
 | `web.pick_skipped` | فيه ملفات اتسابت: أكبر من ٢٥ ميجا أو نوعها مش مقبول في الصفحة دي. | Some files were left out: over 25 MB or a type this page does not take. |
 | `permissions.billing.issue.title` | تطلع فواتير | Issue invoices |
-| `permissions.billing.issue.hint` | تسجيل خدمات الزيارة وإصدار فاتورتها، من غير ملاحظات أو تشخيص. | Record the services of a visit and issue its invoice, without notes or diagnoses. |
+| `permissions.billing.issue.hint` | إصدار فاتورة الزيارة وتسجيل الخدمات اللي عليها، من غير ملاحظات أو تشخيص. الدكاترة ومساعدين الغرفة مش معاهم الصلاحية دي إلا لو المالك فعّلها. | Issue a visit's invoice and record the services charged on it, without notes or diagnoses. Doctors and room assistants do not have it unless the owner turns it on. |
 | `billing.review.reject` | ارفضي | Reject |
 | `billing.review.held_note` | متعلّقة: مش محسوبة في أي إجمالي لحد ما تتقبل. | On hold: not counted in any total until it is approved. |
 | `billing.review.own_operation` | العملية دي بتاعتك، فحد تاني هو اللي يبتّ فيها. | This entry is yours, so someone else decides it. |
 | `billing.review.hold_pending` | ابتّي في العملية المتعلّقة الأول. | Decide the entry on hold first. |
 | `billing.review.depends_on_held` | اقبلي العملية اللي دي تابعة لها الأول. | Approve the entry this one belongs to first. |
 | `billing.review.release_failed` | العملية دي مينفعش تتضاف زي ما هي. ارفضيها بسبب. | This entry cannot be added as it is. Reject it with a reason. |
+| `billing.record.done_services` | الخدمات اللي اتعملت | Services done |
+| `billing.record.no_invoice` | فاتورة الخدمات دي بتطلع من الاستقبال. | The invoice for these services is issued at reception. |
+| `money_settings.roles.perm_issue` | إصدار الفواتير | Issue invoices |
+| `money_settings.info.perm_issue` | بتسمح للدور ده يطلّع فاتورة الزيارة ويسجّل الخدمات اللي عليها. الدكاترة ومساعدين الغرفة مش معاهم الصلاحية دي إلا لو فعّلتيها هنا. | Lets this role issue a visit's invoice and record the services charged on it. Doctors and room assistants do not have it unless you turn it on here. |
+| `money_settings.desc.perm_issue` | إصدار فاتورة خدمات الزيارة. | Issuing the invoice for the visit's services. |

@@ -107,7 +107,7 @@ streams:
   money:
     auto_subscribe: true
     with:
-      bill_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.issue' = 1 OR r.permissions ->> 'visits.record' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1)
+      bill_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.issue' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1)
       pay_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1 OR r.permissions ->> 'cash.manage' = 1)
       task_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1)
       day_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'cash.manage' = 1 OR r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'expenses.record' = 1 OR r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'reports.view' = 1)

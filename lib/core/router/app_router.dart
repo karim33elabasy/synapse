@@ -2234,7 +2234,8 @@ abstract class AppRouter {
           params: (contactId: contactId, owedMinor: owedMinor, appointmentId: appointmentId),
         );
       },
-      // Readiness D3: issuing an invoice is visits.record or the narrower billing.issue.
+      // Readiness D3: the sheet opens with visits.record (clinical, services, no invoice) or
+      // billing.issue (services and the invoice); only billing.issue issues it.
       canRecord:
           lock &&
           (_can(context, Permission.visitsRecord) || _can(context, Permission.billingIssue)),

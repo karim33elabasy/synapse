@@ -39,6 +39,7 @@ class RoleMoneyCard extends StatefulWidget {
   /// The permission keys this card edits, in order.
   static const List<String> keys = <String>[
     'visits.record',
+    'billing.issue',
     'billing.collect',
     'billing.void',
     'billing.refund',
@@ -161,6 +162,12 @@ class _RoleMoneyCardState extends State<RoleMoneyCard> {
             MoneySettingsStrings.permVisits.tr(),
             MoneySettingsStrings.infoPermVisits.tr(),
             MoneySettingsStrings.descPermVisits.tr(),
+          ),
+          _perm(
+            'billing.issue',
+            MoneySettingsStrings.permIssue.tr(),
+            MoneySettingsStrings.infoPermIssue.tr(),
+            MoneySettingsStrings.descPermIssue.tr(),
           ),
           _perm(
             'billing.collect',

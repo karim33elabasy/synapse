@@ -504,6 +504,18 @@ class LocalBillingDatasource implements ArrivalHooks {
       // The visit (clinical record) and its items.
       final String visitId = await _saveVisit(tx, p);
 
+      // Without billing.issue (a doctor by default) the visit and its services are recorded and
+      // reception issues the invoice: no invoice, void or payment from this member.
+      if (!p.issue) {
+        await _finishAppointment(tx, p.appointmentId);
+        return RecordVisitResult(
+          visitId: visitId,
+          invoiceIds: const <String>[],
+          totalMinor: 0,
+          paidMinor: 0,
+        );
+      }
+
       // What the appointment already has billed decides what is new (research R11).
       final List<BilledInvoice> existing = await _billedForAppointment(tx, p.appointmentId);
       final List<BilledLine> ticked = <BilledLine>[
@@ -983,7 +995,7 @@ class LocalBillingDatasource implements ArrivalHooks {
   @override
   Future<void> arrived(DbTransaction tx, String appointmentId) async {
     final MoneySettings money = await _settingsIn(tx);
-    if (!money.feeDueOnArrival) {
+    if (!money.feeDueOnArrival || !await _mayIssue(tx)) {
       return;
     }
     final DbRow? a = await tx.getOptional(
@@ -1122,6 +1134,30 @@ class LocalBillingDatasource implements ArrivalHooks {
         null,
         contactId: r['contact_id'] as String,
       );
+    }
+  }
+
+  /// The member on this PC issues invoices (billing.issue, or the owner role). A room assistant
+  /// checking a patient in makes no fee invoice: it is issued when the visit is billed. Unknown member
+  /// or role (plain tests): yes, the server holds an invoice issued without the permission anyway.
+  Future<bool> _mayIssue(DbTransaction tx) async {
+    final DbRow? r = await tx.getOptional(
+      'SELECT r.key AS role_key, r.permissions AS permissions FROM ${Tables.members} m '
+      'JOIN ${Tables.roles} r ON r.id = m.role_id WHERE m.id = ?',
+      <Object?>[identity.memberId],
+    );
+    if (r == null) {
+      return true;
+    }
+    if (r['role_key'] == 'owner') {
+      return true;
+    }
+    final Object? raw = r['permissions'];
+    try {
+      final Object? perms = raw is String ? jsonDecode(raw) : raw;
+      return perms is Map && perms['billing.issue'] == true;
+    } on FormatException {
+      return false;
     }
   }
 

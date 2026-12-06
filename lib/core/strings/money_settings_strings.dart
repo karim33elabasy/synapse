@@ -120,4 +120,7 @@ abstract class MoneySettingsStrings {
   static const String accountsEmpty = 'money_settings.accounts.empty';
   static const String accountsRefresh = 'money_settings.accounts.refresh';
   static const String ruleAccountMismatch = 'money_settings.review.account_mismatch';
+  static const String permIssue = 'money_settings.roles.perm_issue';
+  static const String infoPermIssue = 'money_settings.info.perm_issue';
+  static const String descPermIssue = 'money_settings.desc.perm_issue';
 }

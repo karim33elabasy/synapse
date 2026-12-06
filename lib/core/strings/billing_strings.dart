@@ -188,4 +188,6 @@ abstract class BillingStrings {
   static const String reviewHoldPending = 'billing.review.hold_pending';
   static const String reviewDependsOnHeld = 'billing.review.depends_on_held';
   static const String reviewReleaseFailed = 'billing.review.release_failed';
+  static const String doneServices = 'billing.record.done_services';
+  static const String noInvoiceHere = 'billing.record.no_invoice';
 }

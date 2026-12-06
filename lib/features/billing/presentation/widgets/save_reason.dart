@@ -17,16 +17,16 @@ String? recordSaveReason(RecordVisitCubit cubit) {
   if (s.rules.visit.diagnosis == DiagnosisRule.required && s.diagnosisMissing) {
     return VisitStrings.dxRequired;
   }
-  if (s.hasMissingPrice) {
+  if (cubit.issues && s.hasMissingPrice) {
     return BillingStrings.saveNeedPrice;
   }
   if (s.picked.any((LineDraft l) => l.site.trim().length > 40)) {
     return BillingStrings.saveSiteTooLong;
   }
-  if (s.discountMissingReason) {
+  if (cubit.issues && s.discountMissingReason) {
     return BillingStrings.saveNeedDiscountReason;
   }
-  if (s.needsApproval) {
+  if (cubit.issues && s.needsApproval) {
     return BillingStrings.saveNeedApproval;
   }
   return null;

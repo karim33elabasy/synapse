@@ -3203,7 +3203,9 @@
       "reprint": "Print again",
       "close": "Close",
       "no_services": "No services to offer for this doctor yet.",
-      "kind_differs": "Booked as {}, but today it is {} for this patient."
+      "kind_differs": "Booked as {}, but today it is {} for this patient.",
+      "done_services": "Services done",
+      "no_invoice": "The invoice for these services is issued at reception."
     },
     "balance": {
       "owes": "Owes {}",
@@ -3415,7 +3417,8 @@
       "perm_collect": "Collect payments",
       "perm_void": "Void unpaid invoices",
       "perm_refund": "Refund payments",
-      "perm_review": "Decide items in To review"
+      "perm_review": "Decide items in To review",
+      "perm_issue": "Issue invoices"
     },
     "reasons": {
       "discount": "Discount reasons",
@@ -3449,7 +3452,7 @@
       "method_active": "When on, the receptionist can choose this method when she collects. Turn it off to stop using a method without losing its old payments.",
       "roles": "What the owner and the receptionist may do with money, and the ready reasons they pick when they give a discount, cancel an invoice or give money back.",
       "max_discount": "The biggest discount this role can give by itself, as a percent of the price. A bigger discount needs an approval. Leave it empty for no limit. Example: 10 lets the receptionist give up to 10% off.",
-      "perm_visits": "Lets this role write down a visit and its services after the patient sees the doctor. This is what creates the invoice.",
+      "perm_visits": "Lets this role write down a visit, its services, notes and diagnosis after the patient sees the doctor. It does not issue the invoice: that is Issue invoices.",
       "perm_collect": "Lets this role take money from patients and give discounts up to the limit above.",
       "perm_void": "Lets this role cancel an invoice that has no payments on it, for example one made by mistake. A reason is always asked and kept.",
       "perm_refund": "Lets this role give money back to a patient. A reason is always asked and kept, and the refund shows in the cash day.",
@@ -3463,7 +3466,8 @@
       "footer": "A line printed at the bottom of every receipt, up to 200 letters. Example: \"We wish you good health\" or your working hours.",
       "logo": "Your clinic's logo, printed on receipts and on the cash day closing report. Use a PNG or JPG picture of 512 KB or less.",
       "show_balance": "When on, the receipt also prints what the patient still owes the clinic after this payment. Turn it off if you prefer not to print debts.",
-      "show_list_price": "When on and a service was charged at a price different from its list price, the receipt prints the list price too, so the patient sees the difference."
+      "show_list_price": "When on and a service was charged at a price different from its list price, the receipt prints the list price too, so the patient sees the difference.",
+      "perm_issue": "Lets this role issue a visit's invoice and record the services charged on it. Doctors and room assistants do not have it unless you turn it on here."
     },
     "desc": {
       "billing": "Applies when a patient is checked in and when the visit is paid.",
@@ -3478,7 +3482,7 @@
       "needs_ref": "Applies when money is collected: a reference number must be typed.",
       "method_active": "When off, this method is no longer offered when money is collected.",
       "max_discount": "Applies when a discount is given: a bigger one needs an approval.",
-      "perm_visits": "Recording the visit and its services is what makes the invoice.",
+      "perm_visits": "Recording the visit and its services. The invoice needs Issue invoices.",
       "perm_collect": "Taking payments, and giving discounts up to the limit above.",
       "perm_void": "Cancelling an invoice with no payments on it. A reason is always asked.",
       "perm_refund": "Giving money back to a patient. It shows in the cash day.",
@@ -3492,7 +3496,8 @@
       "footer": "Printed at the bottom of every receipt.",
       "logo": "Printed on receipts and on the cash day closing report.",
       "show_balance": "Printed on the receipt: what the patient still owes.",
-      "show_list_price": "Printed on the receipt when a service was charged a different price."
+      "show_list_price": "Printed on the receipt when a service was charged a different price.",
+      "perm_issue": "Issuing the invoice for the visit's services."
     },
     "dest": {
       "label": "Where does this money go?",
@@ -3886,7 +3891,7 @@
     "visits": {
       "record": {
         "title": "Record visits",
-        "hint": "Write visits and treatments."
+        "hint": "Write visits and treatments. Issuing the invoice is a separate permission (Issue invoices)."
       },
       "record_past": {
         "title": "Record a past visit",
@@ -3916,7 +3921,7 @@
       },
       "issue": {
         "title": "Issue invoices",
-        "hint": "Record the services of a visit and issue its invoice, without notes or diagnoses."
+        "hint": "Issue a visit's invoice and record the services charged on it, without notes or diagnoses. Doctors and room assistants do not have it unless the owner turns it on."
       }
     },
     "cash": {

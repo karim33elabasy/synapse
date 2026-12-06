@@ -1,7 +1,8 @@
 -- Readiness fix (owner decisions D2, D3, F-disc, F-disabled, 2026-12-06): held money rows, no self-decision,
--- a turned-off member's write, the cashier's billing.issue default, the discount cap failing closed.
+-- a turned-off member's write, the cashier's billing.issue default, the discount cap failing closed; invoices need
+-- billing.issue only (20270510010300): doctors and room assistants issue none unless the owner grants it.
 begin;
-select plan(36);
+select plan(48);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -28,7 +29,9 @@ insert into fx values ('deptA', gen_random_uuid()), ('drA', gen_random_uuid()), 
   ('c1', gen_random_uuid()), ('inv1', gen_random_uuid()), ('pay1', gen_random_uuid()), ('ref1', gen_random_uuid()),
   ('pay7', gen_random_uuid()), ('inv2', gen_random_uuid()), ('line2', gen_random_uuid()), ('pay2', gen_random_uuid()),
   ('ref2', gen_random_uuid()), ('carry', gen_random_uuid()), ('ref3', gen_random_uuid()), ('inv3', gen_random_uuid()),
-  ('visit3', gen_random_uuid()), ('inv4', gen_random_uuid()), ('inv5', gen_random_uuid());
+  ('visit3', gen_random_uuid()), ('inv4', gen_random_uuid()), ('inv5', gen_random_uuid()),
+  ('inv6', gen_random_uuid()), ('line6', gen_random_uuid()), ('visit6', gen_random_uuid()),
+  ('inv7', gen_random_uuid()), ('inv8', gen_random_uuid());
 insert into public.departments (id, org_id, name) values (pg_temp.f('deptA'), pg_temp.f('orgA'), 'Dental A');
 insert into public.doctors (id, org_id, name, department_id) values
   (pg_temp.f('drA'), pg_temp.f('orgA'), 'Dr A', pg_temp.f('deptA'));
@@ -218,6 +221,60 @@ set local role authenticated;
 select pg_temp.as_user('a0000000-0000-4000-8000-00000000000a');
 select is(public.record_money('invoices', pg_temp.inv(pg_temp.f('inv5'), 'AA-A-I000005', pg_temp.f('ownerA'), 10000, 9000)) -> 'flags',
   '[]'::jsonb, '36. the owner has no discount cap');
+
+-- Invoices need billing.issue only (20270510010300): not doctors or room assistants unless the owner grants it.
+reset role;
+select is((select string_agg(key || ':' || coalesce(permissions ->> 'billing.issue', '-'), ',' order by key)
+           from public.roles where org_id = pg_temp.f('orgA') and key in ('branch_manager', 'cashier', 'doctor',
+           'receptionist', 'room_assistant', 'accountant')),
+  'accountant:-,branch_manager:true,cashier:true,doctor:-,receptionist:true,room_assistant:-',
+  '37. a new clinic: reception, managers and cashiers issue invoices; doctors, room assistants, accountants do not');
+select is((select count(*)::int from public.roles where deleted_at is null and permissions ->> 'visits.record' = 'true'
+           and coalesce(permissions ->> 'billing.issue', 'false') <> 'true'
+           and key is distinct from 'doctor' and key is distinct from 'room_assistant'), 0,
+  '38. every existing role that records visits (other than doctor and room assistant) kept invoicing');
+set local role authenticated;
+select pg_temp.as_user('d1000000-0000-4000-8000-0000000000d1');
+select is(public.record_money('invoices', pg_temp.inv(pg_temp.f('inv6'), 'AA-A-I000006', pg_temp.f('docA'), 10000, 0)),
+  '{"status": "held", "flags": ["no_permission"]}'::jsonb,
+  '39. a doctor without billing.issue who issues an invoice (offline, older app): held, not refused');
+select public.record_money('invoice_lines', jsonb_build_object('id', pg_temp.f('line6'), 'org_id', pg_temp.f('orgA'),
+  'invoice_id', pg_temp.f('inv6'), 'description', 'Consultation', 'qty', 1, 'unit_price_minor', 10000, 'price_source', 'rule',
+  'discount_minor', 0, 'invoice_discount_share_minor', 0, 'total_minor', 10000, 'sort', 0,
+  'created_by', pg_temp.f('docA'), 'updated_by', pg_temp.f('docA')));
+reset role;
+select is((select h.need || ' ' || h.status || ' ' || (select count(*) from public.invoices i where i.id = h.entity_id)
+           from public.money_holds h where h.entity_id = pg_temp.f('inv6')),
+  'billing.issue held 0', '40. the hold names billing.issue and the invoice is not booked');
+select is((pg_temp.hold(pg_temp.f('line6'))).depends_on, array[pg_temp.f('inv6')], '41. its line is held with it');
+set local role authenticated;
+select pg_temp.as_user('d1000000-0000-4000-8000-0000000000d1');
+select lives_ok(format($q$select public.merge_row('visits', %L, 'PUT', jsonb_build_object('org_id', %L, 'contact_id', %L,
+  'branch_id', %L, 'doctor_id', %L, 'visited_at', now(), 'notes', 'clinical note'), now())$q$,
+  pg_temp.f('visit6'), pg_temp.f('orgA'), pg_temp.f('c1'), pg_temp.f('branchA'), pg_temp.f('drA')),
+  '42. the doctor still records the visit with its clinical notes');
+select lives_ok(format($q$select public.merge_row('visit_items', gen_random_uuid(), 'PUT', jsonb_build_object('org_id', %L,
+  'visit_id', %L, 'item_id', %L, 'kind', 'diagnosis', 'qty', 1), now())$q$,
+  pg_temp.f('orgA'), pg_temp.f('visit6'), pg_temp.f('itemA')), '43. and its diagnosis');
+select is((select count(*)::int from public.visit_items where visit_id = pg_temp.f('visit3'))::text || '/'
+          || (select count(*) from public.invoices) || '/' || (select count(*) from public.invoice_lines),
+  '1/0/0', '44. the doctor reads the services charged on a visit, but no invoice or invoice line');
+select pg_temp.as_user('a1000000-0000-4000-8000-0000000000a1');
+select is(public.record_money('invoices', pg_temp.inv(pg_temp.f('inv7'), 'AA-A-I000007', pg_temp.f('recepA'), 10000, 0)),
+  '{"status": "inserted", "flags": []}'::jsonb, '45. reception keeps issuing invoices');
+select pg_temp.as_user('a0000000-0000-4000-8000-00000000000a');
+select lives_ok(format($q$select public.set_role_money(%L, '{"billing.issue": true}'::jsonb)$q$,
+  (select id from public.roles where org_id = pg_temp.f('orgA') and key = 'doctor')),
+  '46. the owner grants the doctor role billing.issue in role settings');
+reset role;
+select ok((select (permissions ->> 'billing.issue')::boolean and (permissions ->> 'visits.record')::boolean
+           from public.roles where org_id = pg_temp.f('orgA') and key = 'doctor'),
+  '47. the doctor role holds billing.issue and keeps visits.record');
+set local role authenticated;
+select pg_temp.as_user('d1000000-0000-4000-8000-0000000000d1');
+select is(public.record_money('invoices', pg_temp.inv(pg_temp.f('inv8'), 'AA-A-I000008', pg_temp.f('docA'), 10000, 0)),
+  '{"status": "inserted", "flags": []}'::jsonb, '48. with billing.issue granted the doctor''s invoice is booked');
+reset role;
 
 select * from finish();
 rollback;

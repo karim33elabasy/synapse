@@ -1002,6 +1002,11 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   /// No session (plain tests): yes.
   bool get clinical => member == null || member!.can(Permission.visitsRecord);
 
+  /// The member issues the invoice (billing.issue). Without it (a doctor or room assistant unless the
+  /// owner grants it) the sheet records the visit and its services with no prices, discounts,
+  /// invoice or payment; reception issues the invoice. No session (plain tests): yes.
+  bool get issues => member == null || member!.can(Permission.billingIssue);
+
   /// This visit is a follow-up: it may be saved with no service.
   bool get isFollowUpVisit => args.checkout?.isFollowUpVisit ?? false;
 
@@ -1033,12 +1038,12 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       !(clinical &&
           state.rules.visit.diagnosis == DiagnosisRule.required &&
           state.diagnosisMissing) &&
-      !state.hasMissingPrice &&
+      !(issues && state.hasMissingPrice) &&
       !state.saving &&
       state.servicesLoaded &&
-      !state.needsApproval &&
+      !(issues && state.needsApproval) &&
       !state.picked.any((LineDraft l) => l.site.trim().length > 40) &&
-      !state.discountMissingReason;
+      !(issues && state.discountMissingReason);
 
   /// Saves the visit, the invoice and (when [collect]) the payment. Returns the result, or null when
   /// refused (the reason is in `state.failure`).
@@ -1046,8 +1051,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     if (!canSave) {
       return null;
     }
-    final int pay = collect ? state.payMinor : 0;
-    final int credit = collect ? state.creditUsableMinor : 0;
+    final bool issue = issues;
+    final int pay = collect && issue ? state.payMinor : 0;
+    final int credit = collect && issue ? state.creditUsableMinor : 0;
     final bool keep = state.billed.isNotEmpty;
     final bool takes = (pay > 0 || credit > 0) && state.methodId != null;
     _emit(state.copyWith(saving: true, clearFailure: true));
@@ -1060,10 +1066,11 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
           branchId: args.branchId,
           appointmentId: args.appointmentId,
           invoiceId: invoiceId,
-          approvalId: state.overLimit ? state.approvalId : null,
+          approvalId: issue && state.overLimit ? state.approvalId : null,
           diagnosisItemIds: clinical ? state.pickedDiagnoses.toList() : const <String>[],
           notes: !clinical || state.notes.trim().isEmpty ? null : state.notes.trim(),
           clinical: clinical,
+          issue: issue,
           allowNoServices: isFollowUpVisit || state.freeFollowUp,
           keepBilled: keep,
           followUpDays: asksFollowUp && state.followUp != FollowUpChoice.none
@@ -1078,9 +1085,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                   FollowUpChoice.full => FollowUpFee.full.value,
                 },
           roundMinor: state.roundMinor,
-          invoiceDiscount: state.invoiceDiscount,
-          invoiceDiscountReasonCode: state.invoiceDiscountReasonCode,
-          invoiceDiscountReasonText: state.invoiceDiscountReasonText,
+          invoiceDiscount: issue ? state.invoiceDiscount : null,
+          invoiceDiscountReasonCode: issue ? state.invoiceDiscountReasonCode : null,
+          invoiceDiscountReasonText: issue ? state.invoiceDiscountReasonText : null,
           lines: <VisitLineParams>[
             // What is already billed goes again as it is, so it is matched and not billed twice.
             for (final AlreadyBilled b in state.billed)
@@ -1097,16 +1104,17 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
                 itemId: l.service.id,
                 description: l.service.name,
                 qty: l.qty,
-                unitPriceMinor: l.unitMinor!,
+                // Without billing.issue no invoice is made: the price is not used.
+                unitPriceMinor: l.unitMinor ?? 0,
                 listPriceMinor: l.listMinor,
                 site: l.site.trim().isEmpty ? null : l.site.trim(),
-                discount: l.discount,
-                discountReasonCode: l.discountReasonCode,
-                discountReasonText: l.discountReasonText,
+                discount: issue ? l.discount : null,
+                discountReasonCode: issue ? l.discountReasonCode : null,
+                discountReasonText: issue ? l.discountReasonText : null,
                 assistantId: l.assistantId,
               ),
           ],
-          collect: collect && takes
+          collect: collect && issue && takes
               ? CollectPart(
                   amountMinor: pay,
                   methodId: state.methodId!,

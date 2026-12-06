@@ -156,7 +156,11 @@ RecordVisitCubit _cubit(_Billing repo, {ApprovalAsker? approvals}) => RecordVisi
     memberId: 'm',
     displayName: 'Mona',
     roleKey: RoleKey.receptionist,
-    permissions: <Permission>{Permission.visitsRecord, Permission.billingCollect},
+    permissions: <Permission>{
+      Permission.visitsRecord,
+      Permission.billingIssue,
+      Permission.billingCollect,
+    },
   ),
   roundMinor: 100,
   watchOffered: _Offered(),
@@ -255,6 +259,7 @@ void main() {
         roleKey: RoleKey.receptionist,
         permissions: <Permission>{
           Permission.visitsRecord,
+          Permission.billingIssue,
           Permission.billingCollect,
           Permission.billingPriceEdit,
         },

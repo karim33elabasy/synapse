@@ -1,4 +1,7 @@
 -- Slice 010 T032: doctor scope in merge_row, preset role, permission catalogue size, read-only RLS on new tables.
+-- Run: python3 tool/pgtap_wrap.py supabase/tests/010_doctor_scope.test.sql (inlines the fixture), or with psql:
+-- \set matrix `cat supabase/tests/fixtures/permissions.json`
+--@json supabase/tests/fixtures/permissions.json as matrix
 begin;
 select plan(10);
 create temp table fx (k text primary key, v uuid);
@@ -93,7 +96,9 @@ select throws_ok($$insert into public.booking_conflicts (id, org_id, kind, branc
   '42501', null, '8: conflicts are select-only');
 reset role;
 select is((select count(*) from public.roles where org_id = pg_temp.f('orgA') and key = 'doctor'), 1::bigint, '9: preset role doctor exists');
-select is((select count(*) from public.permission_catalogue()), 27::bigint, '10: 27 permission keys (matches fixtures/permission_keys.txt)');
+select is((select count(*) from public.permission_catalogue()),
+  (select count(*) from jsonb_object_keys((:'matrix')::jsonb -> 'keys')),
+  '10: the catalogue has as many keys as fixtures/permissions.json');
 
 select * from finish();
 rollback;

@@ -41,12 +41,13 @@ ReviewFlagEntity _flag(Map<String, dynamic> details) => ReviewFlagEntity(
   createdAt: DateTime.utc(2026, 12, 6),
 );
 
-RecordVisitParams _visit({required bool clinical}) => RecordVisitParams(
+RecordVisitParams _visit({required bool clinical, bool issue = true}) => RecordVisitParams(
   contactId: 'c1',
   doctorId: 'd1',
   branchId: 'b1',
   roundMinor: 1,
   clinical: clinical,
+  issue: issue,
   lines: const <VisitLineParams>[
     VisitLineParams(itemId: 'i1', description: 'Visit', qty: 1, unitPriceMinor: 10000),
   ],
@@ -111,6 +112,36 @@ void main() {
       );
       expect(r.fold((Failure f) => f, (_) => null), isA<NoPermissionFailure>());
       expect(repo.recorded, isFalse);
+    });
+
+    test('a doctor without billing.issue records the visit but issues no invoice', () async {
+      final _Repo repo = _Repo();
+      final CurrentMember doctor = _member('d', RoleKey.doctor, <Permission>{
+        Permission.visitsRecord,
+      });
+      final Either<Failure, RecordVisitResult> billed = await RecordVisitAndBillUsecase(repo: repo)(
+        params: (member: doctor, params: _visit(clinical: true)),
+      );
+      expect(billed.fold((Failure f) => f, (_) => null), isA<NoPermissionFailure>());
+      expect(repo.recorded, isFalse);
+      await RecordVisitAndBillUsecase(repo: repo)(
+        params: (member: doctor, params: _visit(clinical: true, issue: false)),
+      );
+      expect(repo.recorded, isTrue);
+    });
+
+    test('a doctor the owner gave billing.issue issues the invoice too', () async {
+      final _Repo repo = _Repo();
+      await RecordVisitAndBillUsecase(repo: repo)(
+        params: (
+          member: _member('d', RoleKey.doctor, <Permission>{
+            Permission.visitsRecord,
+            Permission.billingIssue,
+          }),
+          params: _visit(clinical: true),
+        ),
+      );
+      expect(repo.recorded, isTrue);
     });
 
     test('without either permission nothing is recorded', () async {

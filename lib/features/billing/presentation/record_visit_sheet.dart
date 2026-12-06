@@ -186,12 +186,18 @@ class _BillPane extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
+    // Without billing.issue (a doctor or room assistant by default) the services are recorded with no
+    // prices, discounts or total: reception issues the invoice.
+    final bool issues = context.read<RecordVisitCubit>().issues;
     return BlocBuilder<RecordVisitCubit, RecordVisitState>(
       builder: (BuildContext context, RecordVisitState s) {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            Text(BillingStrings.billTitle.tr(), style: context.type.subtitle),
+            Text(
+              (issues ? BillingStrings.billTitle : BillingStrings.doneServices).tr(),
+              style: context.type.subtitle,
+            ),
             const SizedBox(height: AppSizes.s12),
             for (final AlreadyBilled b in s.billed)
               _BilledRow(key: ValueKey<String>('billed_${b.line.id}'), billed: b, cur: cur),
@@ -223,7 +229,13 @@ class _BillPane extends StatelessWidget {
                 _LineRow(key: ValueKey<String>('line_${l.service.id}'), line: l, cur: cur),
             const SizedBox(height: AppSizes.s12),
             Divider(color: c.border),
-            if (s.picked.isNotEmpty)
+            if (!issues)
+              Text(
+                BillingStrings.noInvoiceHere.tr(),
+                key: const ValueKey<String>('no_invoice_hint'),
+                style: context.type.caption.copyWith(color: c.textSecondary),
+              ),
+            if (issues && s.picked.isNotEmpty)
               Row(
                 children: <Widget>[
                   Expanded(
@@ -243,13 +255,13 @@ class _BillPane extends StatelessWidget {
                     ),
                 ],
               ),
-            if (s.overLimit && s.approvalId != null)
+            if (issues && s.overLimit && s.approvalId != null)
               AppStatusChip(
                 key: const ValueKey<String>('discount_approved'),
                 label: ApprovalStrings.approvalsStatusApproved.tr(),
                 tone: AppTone.success,
               )
-            else if (s.overLimit) ...<Widget>[
+            else if (issues && s.overLimit) ...<Widget>[
               Text(
                 BillingStrings.aboveLimit.tr(args: <String>['${s.maxDiscountPct}']),
                 style: context.type.body.copyWith(color: c.danger),
@@ -263,7 +275,7 @@ class _BillPane extends StatelessWidget {
                 ),
             ],
             // With only what was billed before (or a free follow-up) there is no new total to show.
-            if (s.picked.isNotEmpty || (s.billed.isEmpty && !s.freeFollowUp))
+            if (issues && (s.picked.isNotEmpty || (s.billed.isEmpty && !s.freeFollowUp)))
               Row(
                 children: <Widget>[
                   Expanded(child: Text(BillingStrings.total.tr(), style: context.type.subtitle)),
@@ -539,24 +551,26 @@ class _LineRow extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: AppSizes.s4),
-          Row(
-            children: <Widget>[
-              SizedBox(
-                width: 160,
-                child: AppMoneyField(
-                  key: ValueKey<String>('price_$id'),
-                  currency: cur,
-                  label: BillingStrings.colPrice.tr(),
-                  initial: line.unitMinor == null ? null : Money(line.unitMinor!, cur),
-                  enabled: cubit.canChangePrice(line),
-                  onChanged: (Money? m) => cubit.setUnitPrice(id, m?.minor),
+          if (cubit.issues) ...<Widget>[
+            const SizedBox(height: AppSizes.s4),
+            Row(
+              children: <Widget>[
+                SizedBox(
+                  width: 160,
+                  child: AppMoneyField(
+                    key: ValueKey<String>('price_$id'),
+                    currency: cur,
+                    label: BillingStrings.colPrice.tr(),
+                    initial: line.unitMinor == null ? null : Money(line.unitMinor!, cur),
+                    enabled: cubit.canChangePrice(line),
+                    onChanged: (Money? m) => cubit.setUnitPrice(id, m?.minor),
+                  ),
                 ),
-              ),
-              const Spacer(),
-              AppMoney(Money(line.baseMinor, cur)),
-            ],
-          ),
+                const Spacer(),
+                AppMoney(Money(line.baseMinor, cur)),
+              ],
+            ),
+          ],
           const SizedBox(height: AppSizes.s4),
           AppTextField(
             key: ValueKey<String>('site_$id'),
@@ -574,34 +588,36 @@ class _LineRow extends StatelessWidget {
               value: line.assistantId,
               onChanged: (String? d) => cubit.setAssistant(id, d),
             ),
-          const SizedBox(height: AppSizes.s4),
-          Wrap(
-            spacing: AppSizes.s8,
-            runSpacing: AppSizes.s4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              if (line.needsPrice)
-                AppStatusChip(label: BillingStrings.typePrice.tr(), tone: AppTone.warning)
-              else if (line.listMinor == null && line.unitMinor != null)
-                AppStatusChip(label: BillingStrings.typedBadge.tr(), tone: AppTone.info)
-              else if (line.listMinor != null && line.unitMinor != line.listMinor)
-                AppStatusChip(
-                  label:
-                      '${BillingStrings.editedBadge.tr()} · ${BillingStrings.listPriceHint.tr(args: <String>[_fmt(line.listMinor!, cur)])}',
-                  tone: AppTone.info,
+          if (cubit.issues) ...<Widget>[
+            const SizedBox(height: AppSizes.s4),
+            Wrap(
+              spacing: AppSizes.s8,
+              runSpacing: AppSizes.s4,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: <Widget>[
+                if (line.needsPrice)
+                  AppStatusChip(label: BillingStrings.typePrice.tr(), tone: AppTone.warning)
+                else if (line.listMinor == null && line.unitMinor != null)
+                  AppStatusChip(label: BillingStrings.typedBadge.tr(), tone: AppTone.info)
+                else if (line.listMinor != null && line.unitMinor != line.listMinor)
+                  AppStatusChip(
+                    label:
+                        '${BillingStrings.editedBadge.tr()} · ${BillingStrings.listPriceHint.tr(args: <String>[_fmt(line.listMinor!, cur)])}',
+                    tone: AppTone.info,
+                  ),
+                AppButton(
+                  key: ValueKey<String>('discount_$id'),
+                  label: line.discount == null
+                      ? BillingStrings.discountButton.tr()
+                      : BillingStrings.discountedBy.tr(
+                          args: <String>[_discountText(line.discount!, cur)],
+                        ),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () => _askLineDiscount(context, line),
                 ),
-              AppButton(
-                key: ValueKey<String>('discount_$id'),
-                label: line.discount == null
-                    ? BillingStrings.discountButton.tr()
-                    : BillingStrings.discountedBy.tr(
-                        args: <String>[_discountText(line.discount!, cur)],
-                      ),
-                variant: AppButtonVariant.ghost,
-                onPressed: () => _askLineDiscount(context, line),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           Divider(color: c.border),
         ],
       ),
@@ -692,6 +708,8 @@ class _Footer extends StatelessWidget {
       builder: (BuildContext context, RecordVisitState s) {
         final int owedAfter = s.dueMinor - s.payMinor;
         final PaymentMethodEntity? m = s.method;
+        // Without billing.issue nothing is billed or collected here: only "Save visit".
+        final bool money = cubit.issues && s.hasMoney;
         return Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -701,10 +719,11 @@ class _Footer extends StatelessWidget {
                 padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s8),
                 child: FailureLine(failure: s.failure!),
               ),
-            if (s.oldTakenMinor > 0 || s.creditUsableMinor > 0 || s.billedOwedMinor > 0)
+            if (cubit.issues &&
+                (s.oldTakenMinor > 0 || s.creditUsableMinor > 0 || s.billedOwedMinor > 0))
               _Breakdown(cur: cur),
             // Nothing to pay (already paid, or a free follow-up): no amount to fill, just Save.
-            if (s.hasMoney) ...<Widget>[
+            if (money) ...<Widget>[
               Row(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: <Widget>[
@@ -748,7 +767,7 @@ class _Footer extends StatelessWidget {
             Row(
               children: <Widget>[
                 const Spacer(),
-                if (s.hasMoney)
+                if (money)
                   Text(
                     owedAfter > 0
                         ? BillingStrings.leavesOwed.tr(args: <String>[_fmt(owedAfter, cur)])
@@ -763,7 +782,7 @@ class _Footer extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.end,
               children: <Widget>[
-                if (s.hasMoney)
+                if (money)
                   AppButton(
                     key: const ValueKey<String>('save_no_pay'),
                     label: BillingStrings.saveNoPay.tr(),
@@ -774,7 +793,7 @@ class _Footer extends StatelessWidget {
                 AppButton(
                   key: const ValueKey<String>('save_print'),
                   label:
-                      (s.payMinor > 0 || s.creditUsableMinor > 0
+                      (money && (s.payMinor > 0 || s.creditUsableMinor > 0)
                               ? BillingStrings.saveAndPrint
                               : VisitStrings.saveVisit)
                           .tr(),
@@ -809,7 +828,7 @@ class _MoneyStrips extends StatelessWidget {
       builder: (BuildContext context, RecordVisitState s) {
         final List<InvoiceEntity> old = s.oldDues;
         final bool credit = s.balance.creditMinor > 0;
-        if (old.isEmpty && !credit) {
+        if (!cubit.issues || (old.isEmpty && !credit)) {
           return const SizedBox.shrink();
         }
         return Padding(

@@ -34,4 +34,13 @@ a money row by a role without its permission, or by a turned-off member, answers
 `cap_missing` flags `over_discount_limit` (fail closed). In 04, money tables are visible only to the roles that hold
 their permissions (map in `20270510010200_readiness_money_visibility.sql`).
 
+Since `20270510010300_readiness_invoice_permission.sql` (owner decision 2026-12-06), issuing an invoice needs
+`billing.issue` only: an invoice written by a doctor or room assistant account (they hold `visits.record`, not
+`billing.issue`, unless the owner grants it) answers `{"status":"held","flags":["no_permission"]}` with `need`
+`billing.issue` in `money_holds`, and its lines are held with it; the same doctor's clinical writes (`visits`
+notes, diagnosis `visit_items`) still succeed. Receptionist, branch manager and cashier invoices answer `inserted`.
+In 04, `invoices`, `invoice_lines` and `invoice_voids` return 0 rows to the doctor and room assistant accounts
+(readable with `billing.collect`, `billing.issue`, `billing.review` or `reports.view`); `visit_items` stay readable
+by every member of the clinic. `set_role_money` accepts `billing.issue`.
+
 Results and security findings are kept outside this public repository.
