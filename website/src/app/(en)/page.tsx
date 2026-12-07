@@ -1,7 +1,13 @@
-import { HomePage } from '@/components/HomePage';
+import BondXHero from '@/components/ui/bondx-hero';
+import { heroEn } from '@/content/hero';
 import { homeMetadata } from '@/lib/meta';
 
 export const metadata = homeMetadata('en');
+
 export default function Page() {
-  return <HomePage locale="en" />;
+  return (
+    <main>
+      <BondXHero copy={heroEn} />
+    </main>
+  );
 }
