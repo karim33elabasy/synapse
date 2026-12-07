@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:synapse/core/auth/current_identity.dart';
@@ -29,6 +30,16 @@ abstract class DatabaseOpener {
     LicenceWriteGuard? writeGuard,
     String file = fileName,
   }) async {
+    if (kIsWeb) {
+      // Test-only web build: browser storage (no file system), unencrypted, no key to keep.
+      return PowerSyncAppDatabase.open(
+        path: file,
+        schema: appSchema,
+        identity: identity,
+        clock: clock,
+        writeGuard: writeGuard,
+      );
+    }
     final String dir = directoryPath ?? (await getApplicationSupportDirectory()).path;
     final String path = p.join(dir, file);
     return openAt(

@@ -43,6 +43,9 @@ abstract class PracticeSandbox {
 
   /// At start: a copy left by a closed or crashed practice is deleted before anything opens.
   static Future<void> cleanupOnStart() async {
+    if (kIsWeb) {
+      return; // no practice copy on the web build
+    }
     final String dir = await _dir();
     if (File(p.join(dir, markerName)).existsSync() || File(p.join(dir, fileName)).existsSync()) {
       await _deleteCopy(dir);

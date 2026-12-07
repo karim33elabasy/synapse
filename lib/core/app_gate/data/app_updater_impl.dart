@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:synapse/core/app_gate/domain/app_updater.dart';
 import 'package:synapse/core/app_gate/domain/entities/app_lease.dart';
@@ -30,8 +31,8 @@ class AppUpdaterImpl implements AppUpdater {
     String? executable,
     bool? isWindows,
   }) : _client = client ?? HttpClient.new,
-       _exe = executable ?? Platform.resolvedExecutable,
-       _windows = isWindows ?? Platform.isWindows;
+       _exe = executable ?? (kIsWeb ? '' : Platform.resolvedExecutable),
+       _windows = isWindows ?? (!kIsWeb && Platform.isWindows);
 
   /// Opens a link in the browser.
   final Future<bool> Function(Uri uri) launch;
@@ -47,7 +48,7 @@ class AppUpdaterImpl implements AppUpdater {
 
   static const Duration idleLimit = Duration(seconds: 30);
 
-  String get _platform => Platform.operatingSystem;
+  String get _platform => kIsWeb ? 'web' : Platform.operatingSystem;
 
   @override
   bool get canInstall {

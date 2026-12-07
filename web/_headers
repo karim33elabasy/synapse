@@ -1,0 +1,17 @@
+/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: public, max-age=3600
+/
+  Cache-Control: no-store
+/index.html
+  Cache-Control: no-store
+/flutter_bootstrap.js
+  Cache-Control: no-store
+/flutter_service_worker.js
+  Cache-Control: no-store
+/flutter.js
+  Cache-Control: no-store
+/version.json
+  Cache-Control: no-store
+/manifest.json
+  Cache-Control: no-store

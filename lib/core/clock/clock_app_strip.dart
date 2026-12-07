@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/clock/clock_health.dart';
 import 'package:synapse/core/licence/domain/trusted_clock.dart';
@@ -63,6 +64,9 @@ class ClockAppStrip extends StatelessWidget {
   };
 
   static Future<void> Function()? _platformSettings() {
+    if (kIsWeb) {
+      return null;
+    }
     final Uri? uri = Platform.isWindows
         ? Uri.parse('ms-settings:dateandtime')
         : Platform.isMacOS
