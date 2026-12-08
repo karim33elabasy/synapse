@@ -10,6 +10,9 @@ import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteEr
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
   ADMIN_CONSOLE,
+  WEBAPP_PREFIX,
+  isWebappHost,
+  webappFile,
   CONSOLE_PREFIX,
   consoleCsp,
   BOOK_MAX_BYTES,
@@ -994,6 +997,34 @@ async function serveConsole(req: Request, env: Env, url: URL): Promise<Response>
   return new Response(req.method === "HEAD" ? null : obj.body, { headers: consoleHeaders(env, { "content-type": c.type, "cache-control": cache }) });
 }
 
+// ------------------------------------------------------------------------------------------------ web test build
+/** The quick web build of the app on `app.<root>`: R2 `platform/webapp/`, SPA fallback to index.html. */
+async function serveWebapp(req: Request, env: Env, url: URL): Promise<Response> {
+  if (req.method !== "GET" && req.method !== "HEAD") return new Response("Method not allowed\n", { status: 405 });
+  const f = webappFile(url.pathname);
+  let obj = f ? await env.SITES.get(WEBAPP_PREFIX + f.file) : null;
+  let type = f?.type ?? "";
+  let file = f?.file ?? "";
+  if (!obj) {
+    // Not a stored file: a Flutter route → the app's index.html. Missing assets (a path with an extension) stay 404.
+    if (f && /\.[a-z0-9]{1,5}$/i.test(f.file) && f.file !== "index.html") return new Response("Not found\n", { status: 404 });
+    obj = await env.SITES.get(WEBAPP_PREFIX + "index.html");
+    if (!obj) return new Response("Not found\n", { status: 404 });
+    type = "text/html; charset=utf-8";
+    file = "index.html";
+  }
+  const noStore = ["index.html", "flutter_bootstrap.js", "flutter.js", "flutter_service_worker.js", "version.json", "manifest.json"];
+  const h = new Headers({
+    "content-type": type,
+    "cache-control": noStore.includes(file) ? "no-store, no-transform" : "public, max-age=3600, no-transform",
+    "X-Robots-Tag": "noindex, nofollow",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Strict-Transport-Security": "max-age=31536000",
+  });
+  return new Response(req.method === "HEAD" ? null : obj.body, { headers: h });
+}
+
 // ------------------------------------------------------------------------------------------------ entry
 export default {
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
@@ -1009,6 +1040,7 @@ export default {
     // The apex route is the prefix `bondxtech.com/admincontrol*`: a neighbour such as `/admincontrol-x` is not ours and
     // goes on to the apex's own origin (the Pages project) exactly as before.
     if (isApexHost(host, env.ROOT_DOMAIN) && url.pathname.startsWith(ADMIN_CONSOLE)) return await fetch(req);
+    if (isWebappHost(host, env.ROOT_DOMAIN)) return await serveWebapp(req, env, url).catch(() => notFound());
     const label = siteLabel(host, env.ROOT_DOMAIN);
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;

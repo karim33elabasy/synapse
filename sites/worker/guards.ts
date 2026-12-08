@@ -432,3 +432,32 @@ export function nextAnswer(per: [string, { day: string; time?: string } | null][
   }
   return { ok: true, doctors, any };
 }
+
+/**
+ * The quick web test build of the app on `app.<root>` (tool/publish_webapp.sh): files in R2 under `platform/webapp/`,
+ * any path that is not a file falls back to index.html (Flutter routes in the browser).
+ */
+export const WEBAPP_PREFIX = "platform/webapp/";
+export function isWebappHost(host: string, root: string): boolean {
+  return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === "app." + root.toLowerCase();
+}
+export const WEBAPP_TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8", json: "application/json", wasm: "application/wasm", map: "application/json",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml",
+  ico: "image/x-icon", ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2",
+  txt: "text/plain; charset=utf-8", bin: "application/octet-stream", frag: "text/plain; charset=utf-8",
+  "": "application/octet-stream",
+};
+/** A request path → the R2 key relative to the prefix and its type, or null for names never served. */
+export function webappFile(path: string): { file: string; type: string } | null {
+  let rest: string;
+  try { rest = decodeURIComponent(path.replace(/^\/+/, "")); } catch { return null; }
+  const file = rest === "" ? "index.html" : rest;
+  if (file.length > 300 || file.includes("..") || file.split("/").some((seg) => seg === "" || seg.startsWith("."))) return null;
+  const last = file.slice(file.lastIndexOf("/") + 1);
+  const dot = last.lastIndexOf(".");
+  const ext = dot > 0 ? last.slice(dot + 1).toLowerCase() : "";
+  const type = WEBAPP_TYPES[ext];
+  return type ? { file, type } : null;
+}
