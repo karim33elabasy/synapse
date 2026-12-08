@@ -4,6 +4,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:crypto/crypto.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Hashes and checks PINs (research R11).
 ///
@@ -27,7 +28,7 @@ class PinHasher {
   Future<String> hash(String pin) {
     final Uint8List salt = _randomSalt();
     final int n = iterations;
-    return Isolate.run(() => _format(n, salt, _pbkdf2(utf8.encode(pin), salt, n)));
+    return _run(() => _format(n, salt, _pbkdf2(utf8.encode(pin), salt, n)));
   }
 
   /// True when [pin] produces [stored]. A malformed [stored] never matches.
@@ -36,11 +37,16 @@ class PinHasher {
     if (parsed == null) {
       return Future<bool>.value(false);
     }
-    return Isolate.run(() {
+    return _run(() {
       final Uint8List actual = _pbkdf2(utf8.encode(pin), parsed.salt, parsed.iterations);
       return _constantTimeEquals(actual, parsed.hash);
     });
   }
+
+  /// Browsers have no isolates for this: there the work runs on the page, after a frame so a
+  /// spinner can show first.
+  static Future<T> _run<T>(T Function() work) =>
+      kIsWeb ? Future<T>.delayed(const Duration(milliseconds: 16), work) : Isolate.run(work);
 
   /// Deterministic hash for tests and known vectors. Not for production use.
   static String hashWithSalt(String pin, Uint8List salt, int iterations) =>
