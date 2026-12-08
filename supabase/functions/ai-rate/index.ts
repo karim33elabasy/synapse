@@ -59,7 +59,9 @@ type Claim = {
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -120,7 +122,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 async function aiKey(admin: SupabaseClient): Promise<string | null> {
   const { data, error } = await admin.rpc("ai_key");

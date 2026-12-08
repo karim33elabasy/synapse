@@ -17,7 +17,9 @@ const fail = (status: number, code: string) => json(status, { code });
 type Client = ReturnType<typeof createClient>;
 type Ctx = { caller: Client; admin: Client; body: Record<string, unknown>; userId: string };
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -57,7 +59,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 // The member of the caller in [org] holding [permission], or null.
 async function memberWith(caller: Client, org: string, permission: string): Promise<string | null> {

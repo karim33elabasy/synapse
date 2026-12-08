@@ -19,7 +19,9 @@ const fail = (status: number, code: string) => json(status, { code });
 
 type Branch = { name: string; code: string };
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
 
@@ -63,7 +65,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 async function createClinic(
   caller: ReturnType<typeof createClient>,

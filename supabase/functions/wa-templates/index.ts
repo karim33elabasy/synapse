@@ -26,7 +26,9 @@ type Template = {
 };
 type Wa = { connectionId: string; wabaId: string; phoneNumberId: string; token: string };
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -63,7 +65,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 // The member of the caller in [org] holding [permission] (the Synapse team member holds every key), or null.
 async function memberWith(caller: Client, org: string, permission: string): Promise<string | null> {

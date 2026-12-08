@@ -26,7 +26,9 @@ type TeamAdmin = {
   locked_until: string | null;
 };
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -63,7 +65,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 // The same answer for an unknown e-mail and a wrong passcode, so e-mails cannot be guessed.
 async function checkPasscode(admin: Admin, email: string, passcode: string): Promise<TeamAdmin | Response> {

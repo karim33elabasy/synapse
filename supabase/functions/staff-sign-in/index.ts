@@ -12,7 +12,9 @@ const DUMMY_HASH = bcrypt.hashSync("not-a-password", 10);
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return json(405, { code: "method_not_allowed" });
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -64,4 +66,4 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return json(500, { code: "server_error" });
   }
-});
+}));
