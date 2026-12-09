@@ -98,6 +98,25 @@
         "cashier": false
       }
     },
+    "patients.files": {
+      "group": "patients",
+      "requires": [
+        "patients.view"
+      ],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": true,
+        "accountant": false,
+        "branch_manager": true,
+        "doctor": true,
+        "room_assistant": true,
+        "cashier": false
+      }
+    },
     "patients.merge": {
       "group": "patients",
       "requires": [

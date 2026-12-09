@@ -18,7 +18,7 @@ streams:
       - SELECT id, name, settings, currency, timezone, brand FROM organizations WHERE id IN my_org
       - SELECT id, org_id, name, code, is_active, address, phone, code_locked_at, country FROM branches WHERE org_id IN my_org
       - SELECT id, org_id, key, name, is_system, permissions, limits, copied_from, deleted_at FROM roles WHERE org_id IN my_org
-      - SELECT id, org_id, role_id, display_name, sign_in_name, pin_set_at, must_change_password, is_active, gender, locale, doctor_id, assists_doctor_id, help_mode, help_days, help_last_day, is_system FROM members WHERE org_id IN my_org
+      - SELECT id, org_id, role_id, display_name, sign_in_name, pin_set_at, must_change_password, is_active, gender, locale, doctor_id, assists_doctor_id, help_mode, help_days, help_last_day, is_system, permission_overrides FROM members WHERE org_id IN my_org
       - SELECT id, org_id, branch_id, name, code, last_seen_at FROM devices WHERE org_id IN my_org
       - SELECT id, org_id, code, full_name, phone_e164, phone2, gender, birth_date, birth_date_is_estimate, area, notes, family_id, source, lifecycle, first_branch_id, search_text, national_id, email, family_role, guardian_contact_id, guardian_name, guardian_phone_e164, guardian_relation, payer_id, payer_member_no, alert_kinds, merged_into_id, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at, needs_completion, first_touch_id, temperature, temperature_at, do_not_message, live_flows, talked_at, ready_at, ads_share, spoken_name, stage, stage_at, stage_manual, stage_reason, stage_note, last_touch_id, owner_member_id, phone_relation, phone_preferred FROM contacts WHERE org_id IN my_org
       - SELECT id, org_id, contact_id, event_type_key, occurred_at, branch_id, actor_member_id, data, source, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM events WHERE org_id IN my_org
@@ -57,8 +57,6 @@ streams:
       # specs/031: treatment plans and their steps.
       - SELECT id, org_id, branch_id, contact_id, doctor_id, title, notes, status, proposed_at, decided_at, decided_by, decline_reason, decline_note, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM treatment_plans WHERE org_id IN my_org
       - SELECT id, org_id, plan_id, item_id, label, site, stage, sort, qty, price_minor, status, done_at, visit_id, notes, lab_name, lab_sent_on, lab_due_on, lab_received_on, lab_try_in_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM treatment_plan_items WHERE org_id IN my_org
-      # specs/031 W-12: the files of a patient (metadata only; the file is in storage).
-      - SELECT id, org_id, branch_id, contact_id, kind, title, taken_at, teeth, visit_id, plan_id, phase, pair_of, size_bytes, mime, storage_key, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM patient_files WHERE org_id IN my_org
       # specs/031: the primary owner of each number (server-written).
       - SELECT id, org_id, phone_e164, contact_id, set_at, updated_at, deleted_at FROM phone_owners WHERE org_id IN my_org
       - SELECT id, org_id, consent_id, contact_id, from_status, to_status, source, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM consent_changes WHERE org_id IN my_org
@@ -114,21 +112,21 @@ streams:
   money:
     auto_subscribe: true
     with:
-      bill_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.issue' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1)
-      pay_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1 OR r.permissions ->> 'cash.manage' = 1)
-      task_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'billing.review' = 1 OR r.permissions ->> 'reports.view' = 1)
-      day_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'cash.manage' = 1 OR r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'expenses.record' = 1 OR r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'reports.view' = 1)
-      acct_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'cash.manage' = 1 OR r.permissions ->> 'billing.collect' = 1 OR r.permissions ->> 'expenses.record' = 1 OR r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'reports.view' = 1 OR r.permissions ->> 'settings.clinic' = 1)
-      cash_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'cash.manage' = 1 OR r.permissions ->> 'reports.view' = 1)
-      exp_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'expenses.record' = 1 OR r.permissions ->> 'expenses.manage' = 1 OR r.permissions ->> 'cash.oversee' = 1 OR r.permissions ->> 'cash.manage' = 1 OR r.permissions ->> 'reports.view' = 1)
-      tmpl_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'expenses.record' = 1 OR r.permissions ->> 'expenses.manage' = 1)
-      dm_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'doctors.manage' = 1 OR r.permissions ->> 'reports.view' = 1 OR r.permissions ->> 'cash.manage' = 1)
-      earn_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'doctors.manage' = 1 OR r.permissions ->> 'reports.view' = 1)
-      plan_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'doctors.manage' = 1)
-      order_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'doctors.pay' = 1 OR r.permissions ->> 'doctors.manage' = 1 OR r.permissions ->> 'doctors.pay_orders' = 1)
-      review_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'billing.review' = 1)
-      expflag_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'expenses.manage' = 1)
-      dmflag_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND (r.permissions ->> 'doctors.manage' = 1)
+      bill_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'billing.collect' = 1 OR m.effective_permissions ->> 'billing.issue' = 1 OR m.effective_permissions ->> 'billing.review' = 1 OR m.effective_permissions ->> 'reports.view' = 1)
+      pay_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'billing.collect' = 1 OR m.effective_permissions ->> 'billing.review' = 1 OR m.effective_permissions ->> 'reports.view' = 1 OR m.effective_permissions ->> 'cash.manage' = 1)
+      task_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'billing.collect' = 1 OR m.effective_permissions ->> 'billing.review' = 1 OR m.effective_permissions ->> 'reports.view' = 1)
+      day_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'cash.manage' = 1 OR m.effective_permissions ->> 'billing.collect' = 1 OR m.effective_permissions ->> 'expenses.record' = 1 OR m.effective_permissions ->> 'doctors.pay' = 1 OR m.effective_permissions ->> 'reports.view' = 1)
+      acct_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'cash.manage' = 1 OR m.effective_permissions ->> 'billing.collect' = 1 OR m.effective_permissions ->> 'expenses.record' = 1 OR m.effective_permissions ->> 'doctors.pay' = 1 OR m.effective_permissions ->> 'reports.view' = 1 OR m.effective_permissions ->> 'settings.clinic' = 1)
+      cash_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'cash.manage' = 1 OR m.effective_permissions ->> 'reports.view' = 1)
+      exp_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'expenses.record' = 1 OR m.effective_permissions ->> 'expenses.manage' = 1 OR m.effective_permissions ->> 'cash.oversee' = 1 OR m.effective_permissions ->> 'cash.manage' = 1 OR m.effective_permissions ->> 'reports.view' = 1)
+      tmpl_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'expenses.record' = 1 OR m.effective_permissions ->> 'expenses.manage' = 1)
+      dm_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'doctors.pay' = 1 OR m.effective_permissions ->> 'doctors.manage' = 1 OR m.effective_permissions ->> 'reports.view' = 1 OR m.effective_permissions ->> 'cash.manage' = 1)
+      earn_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'doctors.pay' = 1 OR m.effective_permissions ->> 'doctors.manage' = 1 OR m.effective_permissions ->> 'reports.view' = 1)
+      plan_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'doctors.pay' = 1 OR m.effective_permissions ->> 'doctors.manage' = 1)
+      order_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'doctors.pay' = 1 OR m.effective_permissions ->> 'doctors.manage' = 1 OR m.effective_permissions ->> 'doctors.pay_orders' = 1)
+      review_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'billing.review' = 1)
+      expflag_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'expenses.manage' = 1)
+      dmflag_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND (m.effective_permissions ->> 'doctors.manage' = 1)
       my_doctor: SELECT m.doctor_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.doctor_id IS NOT NULL
       my_plan: SELECT p.id FROM doctor_pay_plans p JOIN members m ON m.doctor_id = p.doctor_id WHERE m.user_id = auth.user_id() AND m.is_active
     queries:
@@ -164,15 +162,24 @@ streams:
   audit:
     auto_subscribe: true
     with:
-      audit_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'admin.view_audit_log' = 1
+      audit_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'admin.view_audit_log' = 1
     queries:
       - SELECT id, org_id, actor_member_id, entity, entity_id, action, reason, diff, at FROM audit_log WHERE org_id IN audit_org
+
+  # specs/031 decision B: patient files (X-rays, photos, consent forms) only reach members holding patients.view and
+  # patients.files (the accountant and cashier presets do not). Metadata only; the file itself is in storage.
+  files:
+    auto_subscribe: true
+    with:
+      files_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'patients.view' = 1 AND m.effective_permissions ->> 'patients.files' = 1
+    queries:
+      - SELECT id, org_id, branch_id, contact_id, kind, title, taken_at, teeth, visit_id, plan_id, phase, pair_of, size_bytes, mime, storage_key, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM patient_files WHERE org_id IN files_org
 
   # Slice 009: alerts (allergies, pregnancy, ...) only for roles holding patients.alerts.view.
   alerts:
     auto_subscribe: true
     with:
-      alerts_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'patients.alerts.view' = 1
+      alerts_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'patients.alerts.view' = 1
     queries:
       - SELECT id, org_id, contact_id, kind, text, recorded_at, recheck_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM contact_alerts WHERE org_id IN alerts_org
 
@@ -181,7 +188,7 @@ streams:
   web_requests:
     auto_subscribe: true
     with:
-      booking_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'appointments.manage' = 1
+      booking_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'appointments.manage' = 1
     queries:
       - SELECT id, org_id, run_id, send_id, rule_id, contact_id, kind, title_en, title_ar, note, role_id, due_at, status, outcome, outcome_note, done_by, done_at, flow_id, suggestion_key, data, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM flow_tasks WHERE org_id IN booking_org AND is_recent AND kind = 'web_request'
 
@@ -190,7 +197,7 @@ streams:
   inbox:
     auto_subscribe: true
     with:
-      inbox_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'inbox.view' = 1
+      inbox_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'inbox.view' = 1
     queries:
       - SELECT id, org_id, channel, address, platform_user_id, profile_name, contact_id, wa_state, wa_state_by, undeliverable_count, permission, permission_at, permission_source, last_inbound_at, last_delivered_at, last_read_at, last_reply_at, sent_90, delivered_90, read_90, replied_90, median_read_secs, median_reply_secs, reads_known, engagement, marketing_held_until, created_at, updated_at, deleted_at, server_received_at FROM channel_identities WHERE org_id IN inbox_org
       - SELECT id, org_id, contact_id, identity_id, channel, ad_id, click_id, headline, source_url, source_type, touched_at, created_at, server_received_at FROM ad_touches WHERE org_id IN inbox_org
@@ -202,7 +209,7 @@ streams:
   automation:
     auto_subscribe: true
     with:
-      auto_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'automation.view' = 1
+      auto_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'automation.view' = 1
     queries:
       - SELECT id, org_id, flow_id, version_id, contact_id, identity_id, status, kind, priority, current_step_id, next_at, waiting_for, subject_kind, subject_id, subject_at, split_side, is_test, test_log, send_log, entered_at, ended_at, end_reason, entered_by, entered_by_ref, report_group, reached_at, stopped_at, in_reports, created_at, updated_at, server_received_at FROM flow_runs WHERE org_id IN auto_org AND is_recent
       # Spec 019: real runs entered in the last 200 days (in_reports, cleared nightly) for the Growth figures.
@@ -215,7 +222,7 @@ streams:
   ads:
     auto_subscribe: true
     with:
-      ads_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'reports.money_ads' = 1
+      ads_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'reports.money_ads' = 1
     queries:
       - SELECT id, org_id, account_id, level, meta_id, parent_meta_id, name, first_day, last_day, removed_at_meta, created_at, updated_at, server_received_at FROM ad_objects WHERE org_id IN ads_org
       - SELECT id, org_id, account_id, ad_meta_id, adset_meta_id, campaign_meta_id, day, spend_minor, impressions, clicks, meta_conversations, created_at, updated_at, server_received_at FROM ad_spend_days WHERE org_id IN ads_org AND is_recent
@@ -232,7 +239,7 @@ streams:
   growth:
     auto_subscribe: true
     with:
-      growth_org: SELECT m.org_id FROM members m JOIN roles r ON r.id = m.role_id WHERE m.user_id = auth.user_id() AND m.is_active AND r.permissions ->> 'reports.growth' = 1
+      growth_org: SELECT m.org_id FROM members m WHERE m.user_id = auth.user_id() AND m.is_active AND m.effective_permissions ->> 'reports.growth' = 1
     queries:
       - SELECT id, org_id, kind, audience, subject_key, subject_label, reason, numbers, opened_at, opened_day, last_seen_day, closed_at, hidden_until, hidden_by, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM growth_alerts WHERE org_id IN growth_org AND audience = 'growth' AND is_recent
       - SELECT id, org_id, rule_key, subject_key, mark, until, created_at, updated_at, created_by, updated_by, device_id, server_received_at FROM growth_suggestion_marks WHERE org_id IN growth_org
