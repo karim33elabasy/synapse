@@ -138,6 +138,17 @@ type Part = { text?: string; thought?: boolean; functionCall?: { name: string; a
 type Content = { role: string; parts: Part[] };
 
 async function generate(key: string, model: string, req: Json, usage: Usage): Promise<Content> {
+  try {
+    return await generateOnce(key, model, req, usage);
+  } catch (e) {
+    // One quick second try for a provider hiccup (5xx / network), never for the rate limit.
+    if (!(e instanceof Retry) || e.message !== "ai_provider_down") throw e;
+    await sleep(1500);
+    return await generateOnce(key, model, req, usage);
+  }
+}
+
+async function generateOnce(key: string, model: string, req: Json, usage: Usage): Promise<Content> {
   if (!MODEL.test(model)) throw new Error("ai_bad_model");
   await takeSlot(usage.gate);
   let res: Response;
@@ -773,7 +784,7 @@ async function commentsJob(admin: SupabaseClient, key: string, job: Job) {
     if (acted) units++;
     else await admin.rpc("comment_classified", { p_comment: c.id, p_category: cat, p_queue: true });
   }
-  await record(admin, job.org_id, "comments", usage, { channel: "comment", billable: units > 0, units, outcome: "ok" });
+  await record(admin, job.org_id, "comment", usage, { channel: "comment", billable: units > 0, units, outcome: "ok" });
 }
 
 /** Claim -> Graph -> done. Returns "ok", "refused" (already done / being done) or the Graph error code. */

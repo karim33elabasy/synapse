@@ -150,7 +150,7 @@ begin
   end if;
   -- comment classification: at most 300 model calls a day per clinic (public commenters cannot run up the bill)
   if p_kind = 'comments' and (select coalesce(sum(r.calls), 0) from public.ai_agent_runs r
-                                where r.org_id = p_org and r.kind = 'comments' and r.at > now() - interval '1 day') >= 300 then
+                                where r.org_id = p_org and r.kind = 'comment' and r.at > now() - interval '1 day') >= 300 then
     return 'daily_cap';
   end if;
   -- document extraction (PDF): at most 20 a day per clinic

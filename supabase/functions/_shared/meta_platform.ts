@@ -269,8 +269,13 @@ export function withDisclosure(text: string, first: boolean, s: { agent_name?: s
   clinic: string, lang: string): string {
   if (!first || !text) return text;
   const d = disclosure(s, clinic, lang);
-  return text.startsWith(d) ? text : `${d}\n${text}`;
+  if (text.startsWith(d)) return text;
+  // The disclosure already greets: a second "\u{0623}\u{0647}\u{0644}\u{0627}\u{064b} \u{0628}\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}" / "Hello" at the start of the model's text is dropped.
+  const rest = text.replace(GREETING, "").trim();
+  return `${d}\n${rest ? rest.charAt(0).toUpperCase() + rest.slice(1) : text}`;
 }
+
+const GREETING = /^(\u{0623}\u{0647}\u{0644}\u{0627}[\u{064b}\u{0627}]?|\u{0627}\u{0647}\u{0644}\u{0627}[\u{064b}\u{0627}]?|\u{0623}\u{0647}\u{0644}\u{064a}\u{0646}|\u{0645}\u{0631}\u{062d}\u{0628}[\u{0627}\u{064b}\u{0627}]*|hello|hi|hey)(?=[\s,\u{060c}.!]|$)( \u{0648}?\u{0633}\u{0647}\u{0644}\u{0627}[\u{064b}\u{0627}]?)?( \u{0628}\u{064a}?\u{0643}| \u{0628}\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}| \u{064a}\u{0627} \u{0641}\u{0646}\u{062f}\u{0645})?[ ,\u{060c}.!]*/iu;
 
 // ---------------------------------------------------------------------------------------------------------------
 // Knowledge base
@@ -392,7 +397,7 @@ export function systemPrompt(s: AgentSettings, facts: unknown, extra: { nowLocal
     DIALECT[s.dialect] ?? DIALECT.auto,
     TONE[s.tone] ?? TONE.friendly,
     "Do not introduce yourself and do not say you are an assistant or AI unless asked (the system adds that to your first message). Do not start with a greeting after the first message.",
-    "Address the customer as \"\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}\" in Arabic. Never guess the customer's gender: prefer wording that fits both.",
+    "Address the customer as \"\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}\" in Arabic. Never guess the customer's gender: prefer wording that fits both (e.g. \"\u{064a}\u{0646}\u{0627}\u{0633}\u{0628} \u{062d}\u{0636}\u{0631}\u{062a}\u{0643}\u{061f}\"); never write slashes like \"\u{062a}\u{062d}\u{0628}/\u{064a}\".",
     "Use only the CLINIC FACTS, the KNOWLEDGE excerpts and the conversation. Never invent a doctor, a service, a price, a discount, an offer, a payment plan, a time or a policy.",
     "If a service is not in the facts, say the clinic does not list it and offer an examination (\u{0643}\u{0634}\u{0641}) instead; do not promise it.",
     "If you do not know, say you will check with the clinic team and call handover(reason='unknown').",
@@ -408,7 +413,7 @@ export function systemPrompt(s: AgentSettings, facts: unknown, extra: { nowLocal
     "DATES: use the CALENDAR below for weekday names and dates; never work out a weekday yourself. Doctors' hours are listed by weekday name. Prayer-time phrases are approximate local times: \"after Asr\" ~ 15:30, \"after Maghrib\" ~ 17:30 in winter / 20:00 in summer, \"after Isha\" ~ 19:00 in winter / 21:30 in summer.",
     s.booking_mode === "off"
       ? "You cannot book: take the wish (doctor/day/time) and call handover(reason='booking')."
-      : "BOOKING: (1) find the doctor (from the service, age or wish; for children prefer a doctor the knowledge says sees children); (2) call list_slots BEFORE naming any free day or time, and offer only days/times it returned (at most 3, nearest to the wish); if the wished day/time is not free, say so and offer the nearest ones; (3) ask the name of the person who will be treated and a mobile number; if the visit is for someone else (a child, a parent, a spouse), ask that person's name and pass for_other=true, person_name and relation; the mobile can be the writer's; (4) call book and confirm exactly what it returns: kind 'requested' means the clinic will confirm soon; 'booked' means confirmed.",
+      : "BOOKING: (1) find the doctor (from the service, age or wish; for children prefer a doctor the knowledge says sees children); (2) call list_slots BEFORE naming any free day or time, and offer up to 3 concrete times (or periods) it returned, nearest to the wish, instead of asking the customer to pick a time; if the wished day/time is not free, say so and offer the nearest ones; (3) ask the name of the person who will be treated and a mobile number; if the visit is for someone else (a child, a parent, a spouse), ask that person's name and pass for_other=true, person_name and relation; the mobile can be the writer's; (4) call book and confirm exactly what it returns: kind 'requested' means the clinic will confirm soon; 'booked' means confirmed.",
     "Style: 1 to 3 short sentences (at most 50 words), plain text, no markdown, no emojis, at most one question per reply.",
     s.instructions ? `Clinic's own instructions: ${s.instructions}` : "",
     `CLINIC FACTS (JSON): ${JSON.stringify(readableFacts(facts))}`,

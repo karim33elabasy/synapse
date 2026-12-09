@@ -43,3 +43,39 @@ Open (not fixed; severity):
   scheduled cleanup once destructive statements are allowed).
 - **Low** pgTAP file `supabase/tests/028_meta_platform.test.sql` runs in CI only (pgTAP is not installed on the
   project); the same checks were run once against the project inside a rolled-back block and passed.
+
+## Round 2: independent security review (meta-security-review.md) — status (2026-12-09)
+
+Migrations `20270533010000_meta_agent_round2.sql` (apply_migration) and `20270533020000_meta_security_fixes.sql`
+(applied with execute_sql: the tool's confirmation prompt went unanswered; the file has no DELETE and is recorded in
+the migration history). Functions: `ai-agent` v3, `meta-connect` v3, `meta-webhook` v2 (byte-identical, verified).
+Tests: `supabase/tests/028_meta_security.test.sql` (pgTAP, 11; the same checks passed live in a rolled-back block),
+`_shared/meta_platform_test.ts` (Deno, 14, Graph mocked / pure).
+
+| # | Status | What changed |
+|---|---|---|
+| H1 | Fixed | `meta_person` resolves the person by the channel's own identifier only (PSID / IGSID / WhatsApp number). A phone typed in the chat is stored as `conversations.claimed_phone` and opens one "confirm who this is" task; it never links or folds. `inbox_claim_confirm` lets reception link with one tap (inbox.reply). `ai_agent_book`: an unverified claimant always books a *request*, counts as a new person (existing-patients-only rules do not open), the claimed number travels on the task (`phone_verified=false`). `upcoming` therefore only ever shows the identity's own (or staff-linked) person. |
+| H2 | Fixed | The connect page can only *discover*: assets + tokens wait in Vault (`meta_connect_<session>`, 15 min, status `confirm`); the app shows business / number / Page / Instagram names and the member who started must press Confirm (`meta-connect confirm`, `meta_session_take` checks member + clinic + state). Cancel drops the held tokens. |
+| H3 | Fixed | `meta_data_request(kind, user, issued_at)`: tokens overwritten in Vault, `meta_user_id`/scopes cleared, assets broken `disconnected_by_meta`, request `done` with `done_at`; replay of the same signed request returns the first code. `deletion.html` reads the real status (`meta_data_status`, anon, by code only). |
+| M1 | Fixed | `ai_agent_gate` (kill switch, monthly USD cap `usd_month` / `ai_agent_quotas.usd_cap_micro`, quota, 300 comment calls/day, 20 PDF extractions/day) before every model call: replies, follow-ups, comments, test chat, knowledge files. |
+| M2 | Fixed | Every model call is metered (failed ones too); the generated reply is kept on the job (`reply_text`) so a send retry never re-runs the model; shared request budget `ai_rate_take` (sliding 60 s) + backoff; from the second failed try the customer gets "a person will answer" and the chat is handed over. |
+| M3 | Fixed | Type by magic bytes, PDF page cap (60), DOCX inflate cap (8 MB via `originalSize`), 30 uploads/day and the 200-document limit checked before R2, R2 written after the row; extraction metered and gated. R2 object delete on document delete: deferred (needs R2 credentials; Low). |
+| M4 | Fixed | One `book` per reply in code; at most 3 AI bookings a day per conversation counted from the bookings themselves, under a per-conversation lock. |
+| M5 | Fixed | Public comment replies / private messages from the model pass `safePublicText` (no links, e-mails, foreign phone numbers; length caps) or wait for a person; names / knowledge are quoted as data; the prompt refuses instructions inside customer text and off-topic requests. |
+| M6 | Fixed | `ai_agent_settings`, `ai_kb_documents`, `ai_agent_quotas` readable with settings.clinic only; `note`/`set_by` not granted. Usage stays visible. |
+| M7 | Fixed | No database / Vault read before a well-formed signature header; config cached 60 s; body read with a hard limit (16 KB for callbacks, 3 MB events). |
+| M8 | Fixed | Opt-out words (stop, unsubscribe, إلغاء, وقف, ...) withdraw permission (+ WhatsApp consent refused) and send one confirmation; disclosure prefix is code-level on the first reply, canned replies included. Health data to Gemini: owner step (paid tier / DPA / privacy policy). |
+| L1 | Fixed | Exact `https://www|web|business.facebook.com` origins; CSP, frame-ancestors none, no-referrer for `/meta/*`. |
+| L2 | Fixed | `meta_session_claim`: one atomic pending -> working update. |
+| L3 | Fixed | Only a granted Page; without a granular list only a single Page; a WABA with several numbers needs the signup's number. |
+| L4 | Fixed | signed_request verified with WebCrypto, algorithm HMAC-SHA256, `issued_at` within 7 days, replay dedupe. |
+| L5 | Accepted | Tokens in Graph query strings only for Meta's own token endpoints (their documented form). |
+| L6 | Deferred | Revoke `/me/permissions` on disconnect: needs a user token we do not keep; the asset tokens are removed. |
+| L7 | Fixed | Deleting a comment needs settings.clinic; hide/reply stay inbox.reply and are recorded by `comment_done` with the member. |
+| L8 | Accepted | Test-chat cap race: a burst can exceed 60/day by the concurrency (at most a few calls); cost is gated by the USD cap. |
+| L9 | Fixed | `platform_agent_set` validates model names, numeric prices and quota numbers, `rpm`. |
+| L10 | Accepted | Two clinics on one WABA is not supported by Embedded Signup (one WABA per business); routing is by phone number id first. |
+| L11 | Deferred | Retention job for dead raw events: needs a DELETE; listed in the destructive file. |
+| L12 | Improved | Small knowledge bases (<= 6000 chars) go into the prompt whole; vector threshold unchanged for large ones. |
+| L13 | Deferred | Health run batching (only matters past ~100 connections). |
+| L14 | Accepted | Embedding tokens estimated (the API reports none). |

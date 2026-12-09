@@ -174,3 +174,11 @@ Deno.test("public output filter: no links, e-mails or foreign phone numbers; the
   assertEquals(safePublicText("\u{0643}\u{0644}\u{0645} 0100 123 4567", ["01001234567"], 300), "\u{0643}\u{0644}\u{0645} 0100 123 4567");
   assertEquals(safePublicText("x".repeat(400), [], 300), "");
 });
+
+Deno.test("disclosure: the model's own greeting is not repeated after it", () => {
+  const s = { agent_name: "\u{0633}\u{0627}\u{0631}\u{0629}", greeting: null };
+  const t = withDisclosure("\u{0623}\u{0647}\u{0644}\u{0627}\u{064b} \u{0628}\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}. \u{0623}\u{064a}\u{0648}\u{0647} \u{0628}\u{0646}\u{062a}\u{0639}\u{0627}\u{0645}\u{0644} \u{0645}\u{0639} \u{0645}\u{064a}\u{062a}\u{0644}\u{0627}\u{064a}\u{0641}.", true, s, "\u{0639}\u{064a}\u{0627}\u{062f}\u{0629} \u{0627}\u{0644}\u{0646}\u{0648}\u{0631}", "ar");
+  assertEquals(t, "\u{0623}\u{0647}\u{0644}\u{0627}\u{064b} \u{0628}\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}\u{060c} \u{0623}\u{0646}\u{0627} \u{0645}\u{0633}\u{0627}\u{0639}\u{062f} \u{0622}\u{0644}\u{064a} \u{0645}\u{0646} \u{0639}\u{064a}\u{0627}\u{062f}\u{0629} \u{0627}\u{0644}\u{0646}\u{0648}\u{0631} (\u{0633}\u{0627}\u{0631}\u{0629}).\n\u{0623}\u{064a}\u{0648}\u{0647} \u{0628}\u{0646}\u{062a}\u{0639}\u{0627}\u{0645}\u{0644} \u{0645}\u{0639} \u{0645}\u{064a}\u{062a}\u{0644}\u{0627}\u{064a}\u{0641}.");
+  assert(withDisclosure("Hi, cleaning is 600 EGP.", true, s, "Nour", "en").endsWith("\nCleaning is 600 EGP."));
+  assert(withDisclosure("Hiring is closed.", true, s, "Nour", "en").endsWith("\nHiring is closed."));
+});
