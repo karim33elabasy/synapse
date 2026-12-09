@@ -273,6 +273,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="sites">Sites</button>
     <button data-view="admins">Synapse team</button>
     <button data-view="support">Support &amp; contact <span lang="ar" dir="rtl">(الدعم والتواصل)</span></button>
+    <button data-view="metaai">Meta &amp; AI agent <span lang="ar" dir="rtl">(ميتا والمساعد)</span></button>
     <button data-view="versions">Versions &amp; connectivity <span lang="ar" dir="rtl">(الإصدارات والاتصال)</span></button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
@@ -532,6 +533,56 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <div class="err" id="supErr" role="alert"></div>
           <div class="row" style="margin-top:6px"><span class="grow muted" id="supSaved"></span><button class="btn primary" type="submit" id="supSave">Save</button></div>
         </form>
+      </div>
+    </section>
+
+    <section data-page="metaai" class="hidden">
+      <h1>Meta &amp; AI agent <span lang="ar" dir="rtl" class="muted" style="font-size:16px">ميتا والمساعد الذكي</span></h1>
+      <p class="sub">BondX's Meta app (Tech Provider): the settings every clinic's one-click connect uses, the single webhook address, and the AI agent's models, prices, default quota and each clinic's usage (specs/028). Connecting works in the apps the moment the app id, the Embedded Signup configuration id and the app secret are saved here (or set as the Edge secrets META_APP_ID / META_APP_SECRET).</p>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Meta app</strong><span class="muted" id="maConnected"></span></div>
+        <form id="maForm" class="cfg-grid" novalidate>
+          <div><label for="maAppId">App id</label><input id="maAppId" maxlength="30" inputmode="numeric" autocomplete="off"></div>
+          <div><label for="maEs">Embedded Signup configuration id (WhatsApp)</label><input id="maEs" maxlength="30" inputmode="numeric" autocomplete="off"></div>
+          <div><label for="maFb">Facebook Login for Business configuration id (Pages, Instagram; optional)</label><input id="maFb" maxlength="30" inputmode="numeric" autocomplete="off"></div>
+          <div><label for="maGraph">Graph API version</label><input id="maGraph" maxlength="5" placeholder="v26.0" autocomplete="off"></div>
+          <div><label for="maUrl">Connect page</label><input id="maUrl" maxlength="200" placeholder="https://app.bondxtech.com/meta/connect.html" autocomplete="off"></div>
+        </form>
+        <div class="row" style="margin-top:8px;gap:8px"><span class="grow muted" id="maSaved"></span><button class="btn primary" id="maSave">Save</button></div>
+        <div class="row" style="margin-top:14px;gap:8px">
+          <div class="grow"><label for="maSecret">App secret <span class="muted" id="maHasSecret"></span></label><input id="maSecret" type="password" maxlength="200" autocomplete="off" placeholder="Paste to set or replace; never shown again"></div>
+          <button class="btn" id="maSecretSave" style="align-self:flex-end">Save secret</button>
+        </div>
+        <p class="hint" style="margin-top:14px">In the Meta app dashboard (Webhooks, for the objects WhatsApp Business Account, Page and Instagram) use:</p>
+        <div class="cfg-grid" id="maUrls"></div>
+        <p class="hint">Recent deauthorize / data deletion requests from Meta:</p>
+        <div id="maRequests" class="muted"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">AI agent</strong><span class="muted" id="agKey"></span></div>
+        <form id="agForm" class="cfg-grid" novalidate>
+          <div><label for="agReply">Reply model (cheap, most calls)</label><input id="agReply" maxlength="80" autocomplete="off"></div>
+          <div><label for="agSmart">Smart model (booking rounds)</label><input id="agSmart" maxlength="80" autocomplete="off"></div>
+          <div><label for="agEmbed">Embedding model (768 dimensions)</label><input id="agEmbed" maxlength="80" autocomplete="off"></div>
+          <div><label for="agMsgs">Default monthly AI replies per clinic</label><input id="agMsgs" type="number" min="0" max="1000000"></div>
+          <div><label for="agComs">Default monthly AI comment actions</label><input id="agComs" type="number" min="0" max="1000000"></div>
+          <div><label for="agWarn">Warn at (% of the quota)</label><input id="agWarn" type="number" min="1" max="100"></div>
+          <div><label for="agStop">At the quota</label><select id="agStop"><option value="true">Stop the AI (hand over to the team)</option><option value="false">Warn only</option></select></div>
+          <div><label for="agTests">Test-chat messages a day per clinic</label><input id="agTests" type="number" min="0" max="1000"></div>
+          <div><label for="agOn">AI agent for all clinics</label><select id="agOn"><option value="true">On</option><option value="false">Off (kill switch)</option></select></div>
+        </form>
+        <label for="agPrices" style="margin-top:10px;display:block">Prices, USD micro per 1,000,000 tokens: { "model": { "in", "cached", "out" } }</label>
+        <textarea id="agPrices" rows="5" style="width:100%;font-family:monospace" spellcheck="false"></textarea>
+        <div class="err" id="agErr" role="alert"></div>
+        <div class="row" style="margin-top:8px"><span class="grow muted" id="agSaved"></span><button class="btn primary" id="agSave">Save</button></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px;gap:8px"><strong class="grow">Usage by clinic</strong><input id="agMonth" type="month" style="max-width:170px"><button class="btn" id="agRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 10px">Billable units: one per AI reply sent to a customer, one per comment the AI acted on. Tests, embeddings and document reading are counted in tokens and cost only. Cost uses the price table above (USD).</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>Agent</th><th class="num">Replies / quota</th><th class="num">Comments / quota</th><th class="num hide-sm">Tests</th><th class="num hide-sm">Tokens in · cached · out</th><th class="num">Cost USD</th><th></th></tr></thead>
+          <tbody id="agRows"></tbody>
+        </table></div>
       </div>
     </section>
 
@@ -1002,6 +1053,98 @@ $('recoverCancel').addEventListener('click', async () => {
 
 $('signOut').addEventListener('click', async () => { await sb.auth.signOut(); closePanel(); show('login'); });
 
+// ------------------------------------------------------------------------------- Meta & AI agent (specs/028)
+
+async function loadMetaAi() {
+  try {
+    const m = await rpc('platform_meta_get');
+    $('maAppId').value = m.app_id || ''; $('maEs').value = m.es_config_id || ''; $('maFb').value = m.fb_config_id || '';
+    $('maGraph').value = m.graph_version || ''; $('maUrl').value = m.connect_url || '';
+    $('maHasSecret').textContent = m.has_secret ? '(set)' : '(not set)';
+    $('maConnected').textContent = `${m.connected || 0} channels connected`;
+    const urls = [['Callback URL', m.webhook_url], ['Verify token', m.verify_token], ['Deauthorize callback URL', m.deauth_url], ['Data deletion request URL', m.data_deletion_url]];
+    $('maUrls').innerHTML = urls.map(([l, v], i) => `<div><label for="maU${i}">${esc(l)}</label><input id="maU${i}" readonly value="${esc(v)}" onclick="this.select()"></div>`).join('');
+    $('maRequests').innerHTML = (m.requests || []).length ? (m.requests || []).map((r) => `${esc(r.kind)} · ${esc(r.code)} · ${esc(fmtWhen(r.at))}`).join('<br>') : 'None.';
+  } catch (e) { toast('Meta settings: ' + e.message); }
+  loadAgent();
+}
+
+$('maSave').addEventListener('click', async () => {
+  try {
+    await rpc('platform_meta_set', { p_value: { app_id: $('maAppId').value.trim(), es_config_id: $('maEs').value.trim(),
+      fb_config_id: $('maFb').value.trim(), graph_version: $('maGraph').value.trim(), connect_url: $('maUrl').value.trim() } });
+    $('maSaved').textContent = 'Saved ' + new Date().toLocaleTimeString();
+    loadMetaAi();
+  } catch (e) { toast('Not saved: ' + e.message); }
+});
+
+$('maSecretSave').addEventListener('click', async () => {
+  const v = $('maSecret').value.trim();
+  if (v.length < 16) { toast('The app secret is at least 16 characters.'); return; }
+  try { await rpc('platform_meta_set_secret', { p_secret: v }); $('maSecret').value = ''; toast('App secret saved.'); loadMetaAi(); }
+  catch (e) { toast('Not saved: ' + e.message); }
+});
+
+let agentCfg = null;
+async function loadAgent() {
+  const month = $('agMonth').value || new Date().toISOString().slice(0, 7);
+  $('agMonth').value = month;
+  try {
+    const r = await rpc('platform_agent_get', { p_period: month + '-01' });
+    agentCfg = r.cfg || {};
+    const q = agentCfg.quota || {}, md = agentCfg.models || {};
+    $('agKey').textContent = r.has_key ? 'Gemini key: set' : 'Gemini key: NOT set (Engine and spend)';
+    $('agReply').value = md.reply || ''; $('agSmart').value = md.smart || ''; $('agEmbed').value = md.embed || '';
+    $('agMsgs').value = q.messages ?? ''; $('agComs').value = q.comments ?? ''; $('agWarn').value = q.warn_pct ?? 80;
+    $('agStop').value = String(q.hard_stop !== false); $('agTests').value = agentCfg.test_daily ?? 60;
+    $('agOn').value = String(agentCfg.enabled !== false);
+    $('agPrices').value = JSON.stringify(agentCfg.prices || {}, null, 1);
+    const usd = (micro) => (Number(micro || 0) / 1e6).toFixed(micro >= 1e6 ? 2 : 4);
+    $('agRows').innerHTML = (r.clinics || []).map((c) => `<tr>
+      <td>${esc(c.name)}</td><td>${c.enabled ? 'on' : 'off'}${c.stopped_at ? ' <span class="chip expired">stopped</span>' : c.warned_at ? ' <span class="chip grace">80%</span>' : ''}</td>
+      <td class="num">${c.messages} / ${c.quota_messages ?? (q.messages ?? '∞')}</td>
+      <td class="num">${c.comments} / ${c.quota_comments ?? (q.comments ?? '∞')}</td>
+      <td class="num hide-sm">${c.tests}</td>
+      <td class="num hide-sm">${c.tokens_in} · ${c.tokens_cached} · ${c.tokens_out}</td>
+      <td class="num">${usd(c.cost_usd_micro)}</td>
+      <td><button class="btn" data-quota="${esc(c.org_id)}" data-name="${esc(c.name)}">Quota</button></td></tr>`).join('')
+      || '<tr><td colspan="8" class="muted">No clinic has used the AI agent this month.</td></tr>';
+    document.querySelectorAll('#agRows [data-quota]').forEach((b) => b.addEventListener('click', () => setQuota(b.dataset.quota, b.dataset.name)));
+  } catch (e) { toast('AI agent: ' + e.message); }
+}
+$('agRefresh').addEventListener('click', loadAgent);
+$('agMonth').addEventListener('change', loadAgent);
+
+$('agSave').addEventListener('click', async () => {
+  $('agErr').textContent = '';
+  let prices;
+  try { prices = JSON.parse($('agPrices').value || '{}'); } catch (_) { $('agErr').textContent = 'Prices are not valid JSON.'; return; }
+  const n = (id) => $(id).value === '' ? null : Number($(id).value);
+  try {
+    await rpc('platform_agent_set', { p_value: {
+      models: { reply: $('agReply').value.trim(), smart: $('agSmart').value.trim(), embed: $('agEmbed').value.trim() },
+      prices, quota: { messages: n('agMsgs'), comments: n('agComs'), warn_pct: n('agWarn') ?? 80, hard_stop: $('agStop').value === 'true' },
+      test_daily: n('agTests') ?? 60, enabled: $('agOn').value === 'true' } });
+    $('agSaved').textContent = 'Saved ' + new Date().toLocaleTimeString();
+    loadAgent();
+  } catch (e) { $('agErr').textContent = 'Not saved: ' + e.message; }
+});
+
+async function setQuota(org, name) {
+  const cur = await rpc('platform_agent_clinic', { p_org: org }).catch(() => null);
+  const row = (cur && cur.row) || {};
+  const m = prompt(`${name}: AI replies per month (empty = the default)`, row.messages ?? '');
+  if (m === null) return;
+  const c = prompt(`${name}: AI comment actions per month (empty = the default)`, row.comments ?? '');
+  if (c === null) return;
+  try {
+    await rpc('platform_agent_quota_set', { p_org: org, p: { messages: m.trim() === '' ? null : Number(m), comments: c.trim() === '' ? null : Number(c),
+      warn_pct: row.warn_pct ?? 80, hard_stop: row.hard_stop ?? true } });
+    toast('Quota saved; a stop of this month is lifted.');
+    loadAgent();
+  } catch (e) { toast('Not saved: ' + e.message); }
+}
+
 // ----------------------------------------------------------------------------------- navigation
 
 document.querySelectorAll('nav button[data-view]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
@@ -1020,6 +1163,7 @@ function go(view) {
   if (view === 'ailog') loadAiLog();
   if (view === 'support') loadSupport();
   if (view === 'versions') loadVersions();
+  if (view === 'metaai') loadMetaAi();
 }
 
 // ------------------------------------------------------------------------------------- overview
