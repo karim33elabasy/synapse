@@ -28,10 +28,12 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/widgets/filter_touch_chip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 import 'package:synapse/features/tags/domain/entities/tag_filter.dart';
 import 'package:synapse/features/tags/presentation/widgets/tag_labels.dart';
@@ -406,6 +408,30 @@ class _PatientFilterSheetState extends State<_PatientFilterSheet> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: <Widget>[
+        _Field(
+          label: PatientsStrings.filterStage.tr(),
+          help: PatientsStrings.filterStageHelp.tr(),
+          child: Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            children: <Widget>[
+              for (final PersonStage st in PersonStage.values)
+                FilterTouchChip(
+                  key: ValueKey<String>('filter_stage_${st.value}'),
+                  label: personStageLabel(st).tr(),
+                  selected: _f.stages.contains(st),
+                  onPressed: () => setState(() {
+                    final Set<PersonStage> next = <PersonStage>{..._f.stages};
+                    if (!next.remove(st)) {
+                      next.add(st);
+                    }
+                    _f = _f.copyWith(stages: next);
+                  }),
+                ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSizes.s16),
         AppSegmented<String?>(
           label: PatientsStrings.fieldGender.tr(),
           value: _f.gender,

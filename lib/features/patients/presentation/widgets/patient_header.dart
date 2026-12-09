@@ -13,12 +13,14 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/features/patients/domain/entities/journey.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/rules/family_rules.dart';
+import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 
 class PatientHeader extends StatelessWidget {
   const PatientHeader({
@@ -78,7 +80,12 @@ class PatientHeader extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (patient.isLead) const AppLeadChip(),
+                  PersonStageChip(
+                    stage: patient.stage,
+                    reason: patient.stageManual == 'lost' && patient.stageReason != null
+                        ? _lostReason(patient.stageReason!)
+                        : null,
+                  ),
                   ?nameTrailing,
                 ],
               ),
@@ -135,4 +142,9 @@ class PatientHeader extends StatelessWidget {
       ],
     );
   }
+}
+
+String _lostReason(String code) {
+  final JourneyLostReason? r = JourneyLostReason.fromValue(code);
+  return r == null ? code : lostReasonLabel(r).tr();
 }

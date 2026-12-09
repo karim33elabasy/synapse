@@ -551,7 +551,9 @@
       "view_delete": "Delete \"{}\"",
       "view_deleted": "Saved view deleted",
       "no_matches": "No patient matches these filters",
-      "no_matches_body": "Remove a filter, or clear them all."
+      "no_matches_body": "Remove a filter, or clear them all.",
+      "stage": "Stage",
+      "stage_help": "Shows people at any of the chosen stages."
     },
     "help": {
       "name": "The patient's full name as on their ID, so the file is easy to find. Example: Ahmed Mohamed Ali."
@@ -559,7 +561,71 @@
     "views": {
       "leads": "Leads"
     },
-    "view_count": "{} ({})"
+    "view_count": "{} ({})",
+    "stage": {
+      "new": "New",
+      "contacted": "Contacted",
+      "booked": "Booked",
+      "patient": "Patient",
+      "in_treatment": "In treatment",
+      "dormant": "Dormant",
+      "lost": "Not interested",
+      "archived": "Archived",
+      "tip": "Worked out from what really happened: messages, bookings, visits and treatment plans.",
+      "mark_lost": "Not interested…",
+      "mark_contacted": "Mark as contacted",
+      "clear_manual": "Back to automatic stage",
+      "lost_title": "Mark {} as not interested",
+      "lost_body": "They leave the follow-up lists. A new message or booking brings them back by itself.",
+      "note_label": "Note (optional)",
+      "saved": "Stage saved",
+      "reason_of": "Reason: {}"
+    },
+    "relation": {
+      "son": "Son",
+      "daughter": "Daughter",
+      "husband": "Husband",
+      "wife": "Wife",
+      "father": "Father",
+      "mother": "Mother",
+      "brother": "Brother",
+      "sister": "Sister",
+      "relative": "Relative",
+      "companion": "Companion",
+      "other": "Other",
+      "unknown": "Not confirmed"
+    },
+    "phones": {
+      "title": "Numbers",
+      "own": "Own number",
+      "through": "Through {} ({})",
+      "owner_badge": "Primary owner",
+      "preferred": "Preferred",
+      "make_preferred": "Call this number first",
+      "people": "People on this number",
+      "make_owner": "Make primary owner",
+      "owner_title": "Who holds {} now?",
+      "owner_family": "Same family: everyone keeps the number",
+      "owner_changed": "The number changed hands: the others lose it",
+      "old_relation": "{} is now reached through them as",
+      "owner_saved": "Primary owner changed",
+      "needs_internet": "Changing the owner of a number needs the internet."
+    },
+    "ask": {
+      "title": "Same person, or someone else on this number?",
+      "body": "{} wrote from the number of {}.",
+      "same": "Same person: merge",
+      "family": "Someone else: their relation to {}",
+      "badge": "Who is this?"
+    },
+    "dup": {
+      "title": "Possible duplicates",
+      "help": "Two records on one number with names that can be the same person. Merging keeps every visit, payment and message.",
+      "none": "No possible duplicates.",
+      "merge": "Merge…",
+      "not_same": "Not the same: family",
+      "open": "Possible duplicates ({})"
+    }
   },
   "gallery": {
     "title": "Design gallery",

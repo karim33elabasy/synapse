@@ -22,7 +22,6 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_money.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
@@ -39,12 +38,14 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_bar.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 import 'package:synapse/features/patients/presentation/widgets/register_patient_sheet.dart';
 
 /// A request to open the register sheet, optionally with text carried over from a search.
@@ -222,7 +223,19 @@ class _PatientsScreenState extends State<PatientsScreen> {
                 ),
               ),
             ),
-            if (p.isLead) ...<Widget>[const SizedBox(width: AppSizes.s8), const AppLeadChip()],
+            // The stage, unless it is the plain "patient" (most rows): a list of green chips says nothing.
+            if (p.stage != PersonStage.patient) ...<Widget>[
+              const SizedBox(width: AppSizes.s8),
+              PersonStageChip(stage: p.stage),
+            ],
+            if (p.phoneRelation == PhoneRelation.unknown) ...<Widget>[
+              const SizedBox(width: AppSizes.s8),
+              AppStatusChip(
+                label: PatientsStrings.askBadge.tr(),
+                tone: AppTone.warning,
+                icon: AppIcons.phone,
+              ),
+            ],
           ],
         ),
       ),

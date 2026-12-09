@@ -7857,3 +7857,59 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `adcash.manage.error.no_page` | لسه مفيش صفحة فيسبوك مربوطة، فعملاء النماذج مينفعش يتقروا. | No Facebook Page is linked yet, so form leads cannot be read. |
 | `adcash.manage.error.no_leads_permission` | توصيل ميتا ملوش صلاحية قراءة عملاء النماذج. الحل توصيل ميتا تاني مع السماح بالعملاء المحتملين. | The Meta connection may not read form leads. Connect Meta again and allow leads. |
 | `adcash.manage.error.other` | ميتا مقبلتش ده. مفيش حاجة اتغيرت. المحاولة تاني، أو مدير الإعلانات. | Meta did not accept this. Nothing was changed. Try again, or use Ads Manager. |
+| `patients.stage.new` | جديد | New |
+| `patients.stage.contacted` | تم التواصل | Contacted |
+| `patients.stage.booked` | حجز | Booked |
+| `patients.stage.patient` | مريض | Patient |
+| `patients.stage.in_treatment` | تحت العلاج | In treatment |
+| `patients.stage.dormant` | مريض خامل | Dormant |
+| `patients.stage.lost` | مش مهتم | Not interested |
+| `patients.stage.archived` | مؤرشف | Archived |
+| `patients.stage.tip` | بتتحسب لوحدها من اللي حصل فعلًا: الرسايل والحجوزات والزيارات وخطط العلاج. | Worked out from what really happened: messages, bookings, visits and treatment plans. |
+| `patients.filter.stage` | المرحلة | Stage |
+| `patients.filter.stage_help` | بيعرض الناس اللي في أي مرحلة من المختارة. | Shows people at any of the chosen stages. |
+| `patients.stage.mark_lost` | مش مهتم… | Not interested… |
+| `patients.stage.mark_contacted` | تم التواصل معاه | Mark as contacted |
+| `patients.stage.clear_manual` | رجّعي المرحلة تلقائي | Back to automatic stage |
+| `patients.stage.lost_title` | {} مش مهتم | Mark {} as not interested |
+| `patients.stage.lost_body` | هيخرج من قوايم المتابعة. أي رسالة أو حجز جديد بيرجّعه لوحده. | They leave the follow-up lists. A new message or booking brings them back by itself. |
+| `patients.stage.note_label` | ملاحظة (اختياري) | Note (optional) |
+| `patients.stage.saved` | اتحفظت المرحلة | Stage saved |
+| `patients.stage.reason_of` | السبب: {} | Reason: {} |
+| `patients.relation.son` | ابن | Son |
+| `patients.relation.daughter` | بنت | Daughter |
+| `patients.relation.husband` | زوج | Husband |
+| `patients.relation.wife` | زوجة | Wife |
+| `patients.relation.father` | أب | Father |
+| `patients.relation.mother` | أم | Mother |
+| `patients.relation.brother` | أخ | Brother |
+| `patients.relation.sister` | أخت | Sister |
+| `patients.relation.relative` | قريب | Relative |
+| `patients.relation.companion` | مرافق | Companion |
+| `patients.relation.other` | أخرى | Other |
+| `patients.relation.unknown` | لسه متأكدناش | Not confirmed |
+| `patients.phones.title` | الأرقام | Numbers |
+| `patients.phones.own` | رقمه | Own number |
+| `patients.phones.through` | عن طريق {} ({}) | Through {} ({}) |
+| `patients.phones.owner_badge` | المالك الرئيسي | Primary owner |
+| `patients.phones.preferred` | المفضّل | Preferred |
+| `patients.phones.make_preferred` | اتصلي بالرقم ده الأول | Call this number first |
+| `patients.phones.people` | أشخاص على الرقم ده | People on this number |
+| `patients.phones.make_owner` | خليه المالك الرئيسي | Make primary owner |
+| `patients.phones.owner_title` | مين ماسك {} دلوقتي؟ | Who holds {} now? |
+| `patients.phones.owner_family` | نفس العيلة: الكل يفضل على الرقم | Same family: everyone keeps the number |
+| `patients.phones.owner_changed` | الرقم اتغيّر صاحبه: الباقيين يتشالوا منه | The number changed hands: the others lose it |
+| `patients.phones.old_relation` | {} هيتوصل له عن طريقه بصفته | {} is now reached through them as |
+| `patients.phones.owner_saved` | اتغيّر المالك الرئيسي | Primary owner changed |
+| `patients.phones.needs_internet` | تغيير صاحب الرقم محتاج نت. | Changing the owner of a number needs the internet. |
+| `patients.ask.title` | نفس الشخص، ولا فرد تاني على نفس الرقم؟ | Same person, or someone else on this number? |
+| `patients.ask.body` | {} كتب من رقم {}. | {} wrote from the number of {}. |
+| `patients.ask.same` | نفس الشخص: دمج | Same person: merge |
+| `patients.ask.family` | شخص تاني: صلته بـ{} | Someone else: their relation to {} |
+| `patients.ask.badge` | مين ده؟ | Who is this? |
+| `patients.dup.title` | تكرار محتمل | Possible duplicates |
+| `patients.dup.help` | ملفين على نفس الرقم وأساميهم ممكن تكون لنفس الشخص. الدمج بيحتفظ بكل الزيارات والمدفوعات والرسايل. | Two records on one number with names that can be the same person. Merging keeps every visit, payment and message. |
+| `patients.dup.none` | مفيش تكرار محتمل. | No possible duplicates. |
+| `patients.dup.merge` | دمج… | Merge… |
+| `patients.dup.not_same` | مش نفس الشخص: من العيلة | Not the same: family |
+| `patients.dup.open` | تكرار محتمل ({}) | Possible duplicates ({}) |

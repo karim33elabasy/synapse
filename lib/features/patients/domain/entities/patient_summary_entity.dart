@@ -1,5 +1,6 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 
 /// What lists and search results carry.
 class PatientSummaryEntity extends Equatable {
@@ -13,6 +14,8 @@ class PatientSummaryEntity extends Equatable {
     this.alertKinds = const <AlertKind>[],
     this.temperature,
     this.isLead = false,
+    this.stage = PersonStage.patient,
+    this.phoneRelation,
   });
 
   final String id;
@@ -34,6 +37,12 @@ class PatientSummaryEntity extends Equatable {
   /// No booking or visit yet (`lifecycle = 'lead'`): shown with the lead chip.
   final bool isLead;
 
+  /// The lifecycle stage (specs/031).
+  final PersonStage stage;
+
+  /// Set when this person is reached through someone else's number (or reception still has to say who they are).
+  final PhoneRelation? phoneRelation;
+
   static final PatientSummaryEntity fake = PatientSummaryEntity(
     id: '11111111-1111-4111-8111-111111111111',
     code: 'LOC-A-000001',
@@ -53,5 +62,7 @@ class PatientSummaryEntity extends Equatable {
     alertKinds,
     temperature,
     isLead,
+    stage,
+    phoneRelation,
   ];
 }

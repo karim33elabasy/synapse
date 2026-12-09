@@ -8,6 +8,7 @@ import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dar
 import 'package:synapse/features/patients/data/datasources/patient_search_sql.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/tags/data/tags_sql.dart';
 
 /// One built statement and its bound values, in order.
@@ -176,6 +177,17 @@ abstract class PatientFilterSql {
     if (filter.leadsOnly) {
       where.add("$_c.${ContactsCols.lifecycle} = 'lead'");
     }
+    if (filter.stages.isNotEmpty) {
+      // A row synced before the server worked its stage out reads from its lifecycle (PersonStage.fromRow).
+      final List<PersonStage> stages = filter.stages.toList()
+        ..sort((PersonStage a, PersonStage b) => a.index.compareTo(b.index));
+      where.add(
+        "COALESCE($_c.${ContactsCols.stage}, CASE $_c.${ContactsCols.lifecycle} WHEN 'lead' THEN 'new' "
+        "WHEN 'merged' THEN 'archived' WHEN 'archived' THEN 'archived' ELSE 'patient' END) "
+        'IN (${List<String>.filled(stages.length, '?').join(', ')})',
+      );
+      params.addAll(stages.map((PersonStage s) => s.value));
+    }
     if (filter.incompleteOnly) {
       where.add('$_c.${ContactsCols.needsCompletion} = 1');
     }
@@ -281,7 +293,8 @@ abstract class PatientFilterSql {
     sql.write(
       'SELECT $_c.${CommonCols.id}, $_c.${ContactsCols.code}, $_c.${ContactsCols.fullName}, '
       '$_c.${ContactsCols.phoneE164}, $_c.${ContactsCols.birthDate}, $_c.${ContactsCols.alertKinds}, '
-      '$_c.${ContactsCols.temperature}, $_c.${ContactsCols.lifecycle}, $_c.${CommonCols.updatedAt}, '
+      '$_c.${ContactsCols.temperature}, $_c.${ContactsCols.lifecycle}, $_c.${ContactsCols.stage}, '
+      '$_c.${ContactsCols.phoneRelation}, $_c.${CommonCols.updatedAt}, '
       'COUNT(*) OVER () AS total',
     );
     if (needVisits) {

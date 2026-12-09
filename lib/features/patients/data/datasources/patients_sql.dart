@@ -11,7 +11,7 @@ abstract class PatientsSql {
       '${CommonCols.id}, ${ContactsCols.code}, '
       '${ContactsCols.fullName}, ${ContactsCols.phoneE164}, ${ContactsCols.birthDate}, '
       '${ContactsCols.alertKinds}, ${ContactsCols.temperature}, ${ContactsCols.lifecycle}, '
-      '${CommonCols.updatedAt}';
+      '${ContactsCols.stage}, ${ContactsCols.phoneRelation}, ${CommonCols.updatedAt}';
 
   static const String _alive = '${CommonCols.deletedAt} IS NULL';
 

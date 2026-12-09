@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 import 'package:synapse/features/tags/domain/entities/tag_filter.dart';
 
@@ -94,6 +95,7 @@ class PatientFilter extends Equatable {
     this.money,
     this.owesMoreThanMinor,
     this.leadsOnly = false,
+    this.stages = const <PersonStage>{},
   });
 
   /// The built-in "Leads" view (specs/016 T033): people who wrote and are not patients yet.
@@ -150,6 +152,9 @@ class PatientFilter extends Equatable {
   /// Only leads (`lifecycle = 'lead'`).
   final bool leadsOnly;
 
+  /// At any of these lifecycle stages (specs/031).
+  final Set<PersonStage> stages;
+
   /// True when nothing is chosen.
   bool get isEmpty => activeCount == 0;
 
@@ -177,6 +182,7 @@ class PatientFilter extends Equatable {
     minNoShows != null,
     money != null,
     leadsOnly,
+    stages.isNotEmpty,
   ].where((bool b) => b).length;
 
   /// Needs the visit summary (last visit date, count).
@@ -211,6 +217,7 @@ class PatientFilter extends Equatable {
     MoneyFilter? Function()? money,
     int? Function()? owesMoreThanMinor,
     bool? leadsOnly,
+    Set<PersonStage>? stages,
   }) {
     return PatientFilter(
       gender: gender == null ? this.gender : gender(),
@@ -238,6 +245,7 @@ class PatientFilter extends Equatable {
       money: money == null ? this.money : money(),
       owesMoreThanMinor: owesMoreThanMinor == null ? this.owesMoreThanMinor : owesMoreThanMinor(),
       leadsOnly: leadsOnly ?? this.leadsOnly,
+      stages: stages ?? this.stages,
     );
   }
 
@@ -282,6 +290,7 @@ class PatientFilter extends Equatable {
     'money': ?money?.value,
     'owes_more_than': ?owesMoreThanMinor,
     if (leadsOnly) 'leads': true,
+    if (stages.isNotEmpty) 'stages': stages.map((PersonStage s) => s.value).toList(),
   };
 
   /// Reads what [toJson] wrote; unknown or broken parts are left off.
@@ -321,6 +330,11 @@ class PatientFilter extends Equatable {
       money: MoneyFilter.fromValue(j['money']),
       owesMoreThanMinor: _int(j['owes_more_than']),
       leadsOnly: j['leads'] == true,
+      stages: <PersonStage>{
+        if (j['stages'] case final List<Object?> l)
+          for (final Object? v in l)
+            if (PersonStage.fromValue(v) case final PersonStage s) s,
+      },
     );
   }
 
@@ -351,6 +365,7 @@ class PatientFilter extends Equatable {
     money,
     owesMoreThanMinor,
     leadsOnly,
+    (stages.map((PersonStage s) => s.value).toList()..sort()).join(','),
   ];
 }
 
