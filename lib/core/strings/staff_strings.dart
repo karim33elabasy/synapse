@@ -95,4 +95,22 @@ abstract class StaffStrings {
   static const String unlockLocked = 'staff.unlock.locked';
   static const String unlockReason = 'staff.unlock.reason';
   static const String unlockDone = 'staff.unlock.done';
+
+  // specs/031 A: a member's own permissions on top of the role.
+  static const String ownPermsOpen = 'staff.own_perms.open';
+  static const String ownPermsTitle = 'staff.own_perms.title';
+  static const String ownPermsIntro = 'staff.own_perms.intro';
+  static const String ownPermsSame = 'staff.own_perms.same';
+  static const String ownPermsDiffers = 'staff.own_perms.differs';
+  static const String ownPermsReset = 'staff.own_perms.reset';
+  static const String ownPermsGroupChanged = 'staff.own_perms.group_changed';
+  static const String ownPermsInheritOn = 'staff.own_perms.inherit_on';
+  static const String ownPermsInheritOff = 'staff.own_perms.inherit_off';
+  static const String ownPermsAllow = 'staff.own_perms.allow';
+  static const String ownPermsDeny = 'staff.own_perms.deny';
+  static const String ownPermsClosedByNeed = 'staff.own_perms.closed_by_need';
+  static const String ownPermsSave = 'staff.own_perms.save';
+  static const String ownPermsDone = 'staff.own_perms.done';
+  static const String ownPermsOwner = 'staff.own_perms.owner';
+  static const String ownPermsSelf = 'staff.own_perms.self';
 }

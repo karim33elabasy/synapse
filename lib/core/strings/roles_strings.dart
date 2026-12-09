@@ -13,6 +13,8 @@ abstract class RolesStrings {
   static const String rolesTabLimits = 'roles.tab_limits';
   static const String rolesTabBranches = 'roles.tab_branches';
   static const String rolesMembers = 'roles.members';
+  static const String rolesExceptions = 'roles.exceptions';
+  static const String rolesExceptionsEditor = 'roles.exceptions_editor';
   static const String rolesCustom = 'roles.custom';
   static const String rolesCopiedFrom = 'roles.copied_from';
   static const String rolesOwnerLocked = 'roles.owner_locked';

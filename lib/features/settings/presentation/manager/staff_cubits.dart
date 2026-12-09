@@ -28,6 +28,7 @@ enum StaffDone {
   genderChanged,
   doctorChanged,
   unlocked,
+  permissionsChanged,
 }
 
 sealed class StaffActionState extends Equatable {
@@ -70,6 +71,7 @@ class StaffActionCubit extends Cubit<StaffActionState> {
     this.setMemberRoleUsecase,
     this.setDoctorUsecase,
     this.setAssistsDoctorUsecase,
+    this.setPermissionsUsecase,
     this.signInLockedUsecase,
     this.unlockSignInUsecase,
   }) : super(const StaffActionIdle());
@@ -107,6 +109,9 @@ class StaffActionCubit extends Cubit<StaffActionState> {
 
   /// Sets the doctor an assistant works with (specs/031 W-06). Null hides the picker.
   final SetStaffAssistsDoctorUsecase? setAssistsDoctorUsecase;
+
+  /// A member's own permissions (specs/031 A). Null hides "Own permissions".
+  final SetStaffPermissionsUsecase? setPermissionsUsecase;
 
   Future<void> _run(Future<Either<Failure, Unit>> call, StaffDone done) async {
     emit(const StaffActionBusy());
@@ -155,5 +160,13 @@ class StaffActionCubit extends Cubit<StaffActionState> {
       return Future<void>.value();
     }
     return _run(u(params: p), StaffDone.doctorChanged);
+  }
+
+  Future<void> setPermissions(SetMemberPermissionsParams p) {
+    final SetStaffPermissionsUsecase? u = setPermissionsUsecase;
+    if (u == null) {
+      return Future<void>.value();
+    }
+    return _run(u(params: p), StaffDone.permissionsChanged);
   }
 }

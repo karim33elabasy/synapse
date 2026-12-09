@@ -4,6 +4,10 @@ enum Permission {
   patientsCreate('patients.create'),
   patientsEdit('patients.edit'),
   patientsAlertsView('patients.alerts.view'),
+
+  /// The patient's files: X-rays, photos, consent forms, lab slips (specs/031 decision B). Off for the accountant and
+  /// cashier presets; adding one also needs patients.edit or visits.record.
+  patientsFiles('patients.files'),
   patientsMerge('patients.merge'),
   devicesRegister('devices.register'),
   staffManage('staff.manage'),

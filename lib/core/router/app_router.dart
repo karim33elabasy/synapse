@@ -1012,8 +1012,9 @@ abstract class AppRouter {
                               canMerge: _can(c, Permission.patientsMerge),
                               canPlan: _can(c, Permission.visitsRecord),
                               canFiles:
-                                  _can(c, Permission.patientsEdit) ||
-                                  _can(c, Permission.visitsRecord),
+                                  _can(c, Permission.patientsFiles) &&
+                                  (_can(c, Permission.patientsEdit) ||
+                                      _can(c, Permission.visitsRecord)),
                               canCreate: _can(c, Permission.patientsCreate),
                               canManagePayers: _can(c, Permission.settingsClinic),
                               payerKinds: <PayerKind>[
@@ -1214,6 +1215,7 @@ abstract class AppRouter {
                               setMemberRoleUsecase: getIt(),
                               setDoctorUsecase: getIt(),
                               setAssistsDoctorUsecase: getIt(),
+                              setPermissionsUsecase: getIt(),
                               signInLockedUsecase: getIt(),
                               unlockSignInUsecase: getIt(),
                             ),

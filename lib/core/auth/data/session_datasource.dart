@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:synapse/core/auth/data/member_model.dart';
 import 'package:synapse/core/auth/data/pin_state.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/entities/role_limits.dart';
@@ -142,6 +143,7 @@ SELECT s.id AS member_id,
   CASE WHEN r.id IS NOT NULL THEN r.key ELSE s.role_key END AS role_key,
   CASE WHEN r.id IS NOT NULL THEN r.permissions ELSE s.permissions END AS permissions,
   r.limits AS limits,
+  CASE WHEN r.id IS NOT NULL THEN m.permission_overrides END AS permission_overrides,
   m.doctor_id AS doctor_id,
   m.assists_doctor_id AS assists_doctor_id,
   s.pin_hash AS pin_hash,
@@ -186,20 +188,16 @@ LEFT JOIN roles r ON r.id = m.role_id
       .map((List<DbRow> rows) => rows.isEmpty ? null : _row(rows.first).toCurrent());
 
   static SessionRow _row(DbRow r) {
-    final Set<Permission> permissions = <Permission>{};
-    final String? raw = r['permissions'] as String?;
-    if (raw != null && raw.isNotEmpty) {
-      try {
-        (jsonDecode(raw) as Map<String, dynamic>).forEach((String key, dynamic value) {
-          final Permission? p = Permission.fromValue(key);
-          if (p != null && value == true) {
-            permissions.add(p);
-          }
-        });
-      } on Object {
-        // An unreadable permission set grants nothing.
-      }
-    }
+    // The synced role with the member's own allows and denies (specs/031 A); before the member and role have
+    // synced, the set saved at sign-in (already effective). An unreadable set grants nothing.
+    final Set<Permission> permissions = <Permission>{
+      for (final String k in EffectivePermissions.of(
+        role: EffectivePermissions.keysOf(r['permissions']),
+        roleKey: r['role_key'] as String?,
+        overrides: EffectivePermissions.parse(r['permission_overrides']),
+      ))
+        ?Permission.fromValue(k),
+    };
     final PinState pin = PinState.resolve(
       localHash: r['pin_hash'] as String?,
       localSetAt: r['local_pin_set_at'] as String?,

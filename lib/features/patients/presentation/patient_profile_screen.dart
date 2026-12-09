@@ -21,6 +21,7 @@ import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_access.dart';
 import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
 import 'package:synapse/features/patient_files/presentation/patient_files_section.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
@@ -450,7 +451,8 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 ),
               ),
             if (_maybeFactory()?.createPatientFilesCubit
-                case final PatientFilesCubit Function() create)
+                case final PatientFilesCubit Function() create
+                when PatientFilesAccess.canRead(context))
               PatientFilesSection(
                 key: ValueKey<String>('files_${p.id}'),
                 contactId: p.id,

@@ -63,6 +63,12 @@ abstract final class PermissionCatalogue {
       requires: <String>['patients.view'],
     ),
     PermissionDef(
+      'patients.files',
+      PermissionGroup.patients,
+      requires: <String>['patients.view'],
+      isSensitive: true,
+    ),
+    PermissionDef(
       'patients.merge',
       PermissionGroup.patients,
       requires: <String>['patients.edit'],

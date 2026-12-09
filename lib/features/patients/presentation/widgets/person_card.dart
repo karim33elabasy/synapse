@@ -29,6 +29,7 @@ import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_access.dart';
 import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
 import 'package:synapse/features/patient_files/presentation/person_files_actions.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -415,7 +416,8 @@ class _QuickActions extends StatelessWidget {
             onPressed: () => unawaited(_book(context, x)),
           ),
         if (_read<PatientsFactory>(context)?.createPatientFilesCubit
-            case final PatientFilesCubit Function() createFiles)
+            case final PatientFilesCubit Function() createFiles
+            when PatientFilesAccess.canRead(context))
           PersonFilesActions(contactId: d.id, create: createFiles, canAdd: x.canFiles),
         if (x.canWrite) ...<Widget>[
           AppButton(

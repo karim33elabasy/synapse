@@ -1,5 +1,7 @@
 import 'package:dartz/dartz.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
@@ -51,7 +53,8 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
             "CASE WHEN r.key IN ('owner', 'receptionist') THEN NULL ELSE r.name END AS role_name, "
             'm.pin_set_at AS pin_set_at, '
             'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender, '
-            'm.doctor_id AS doctor_id, m.assists_doctor_id AS assists_doctor_id '
+            'm.doctor_id AS doctor_id, m.assists_doctor_id AS assists_doctor_id, '
+            'm.permission_overrides AS permission_overrides '
             'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
             'WHERE ${SystemMember.staffOnlySql('m')} '
             'ORDER BY m.is_active DESC, m.display_name',
@@ -72,6 +75,7 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
                     roleName: r['role_name'] as String?,
                     doctorId: r['doctor_id'] as String?,
                     assistsDoctorId: r['assists_doctor_id'] as String?,
+                    permissionOverrides: EffectivePermissions.parse(r['permission_overrides']),
                   ),
                 )
                 .toList(),
@@ -229,6 +233,38 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
         'member_id': params.memberId,
         'doctor_id': params.doctorId,
       });
+      return unit;
+    });
+  }
+
+  /// Server refusals of `set_member_permissions` shown in the sheet in plain words.
+  static const Set<String> _permissionCodes = <String>{
+    'not_allowed_escalation',
+    'owner_protected',
+    'own_permissions',
+    'missing_dependency',
+    'owner_only_permission',
+  };
+
+  @override
+  Future<Either<Failure, Unit>> setPermissions({required SetMemberPermissionsParams params}) {
+    return execute<Unit>(() async {
+      try {
+        await remote.rpc(
+          memberId: identity.memberId,
+          function: 'set_member_permissions',
+          params: <String, dynamic>{
+            'p_member': params.memberId,
+            'p_overrides': EffectivePermissions.toJson(params.overrides),
+          },
+        );
+      } on PostgrestException catch (e) {
+        final String code = e.message.trim();
+        if (_permissionCodes.contains(code)) {
+          throw Failure(errorMessage: code, messageKey: 'staff.own_perms.err_$code');
+        }
+        rethrow;
+      }
       return unit;
     });
   }

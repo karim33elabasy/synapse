@@ -70,6 +70,12 @@ class FakeStaffRepo implements StaffRepo {
     return _result();
   }
 
+  @override
+  Future<Either<Failure, Unit>> setPermissions({required SetMemberPermissionsParams params}) async {
+    calls.add('perms:${params.memberId}:${params.overrides.length}');
+    return _result();
+  }
+
   /// Members whose sign-in is paused (review D item 9).
   Set<String> locked = <String>{};
 

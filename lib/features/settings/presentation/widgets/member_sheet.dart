@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
@@ -8,7 +10,9 @@ import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_select.dart';
@@ -20,9 +24,10 @@ import 'package:synapse/features/roles/domain/entities/role.dart';
 import 'package:synapse/features/roles/domain/params/roles_params.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
+import 'package:synapse/features/settings/presentation/widgets/member_permissions_editor.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
 
-enum _Mode { menu, reset, disable, unlock }
+enum _Mode { menu, reset, disable, unlock, permissions }
 
 /// One member: change the role, reset the password, turn the account off or on.
 Future<void> showMemberSheet(
@@ -33,6 +38,8 @@ Future<void> showMemberSheet(
   List<Role>? roles,
   List<DoctorEntity> doctors = const <DoctorEntity>[],
   Set<String> takenDoctorIds = const <String>{},
+  bool canEditPermissions = false,
+  String? selfId,
 }) {
   return showAppSideSheet<void>(
     context,
@@ -54,6 +61,7 @@ Future<void> showMemberSheet(
                   StaffDone.genderChanged => StaffStrings.genderDone,
                   StaffDone.doctorChanged => StaffStrings.doctorDone,
                   StaffDone.unlocked => StaffStrings.unlockDone,
+                  StaffDone.permissionsChanged => StaffStrings.ownPermsDone,
                 }.tr(),
                 tone: AppTone.success,
               );
@@ -65,6 +73,8 @@ Future<void> showMemberSheet(
             roles: roles ?? const <Role>[],
             doctors: doctors,
             takenDoctorIds: takenDoctorIds,
+            canEditPermissions: canEditPermissions,
+            selfId: selfId,
             state: state,
             onClose: () => Navigator.of(sheet).pop(),
           ),
@@ -83,6 +93,8 @@ class _MemberBody extends StatefulWidget {
     required this.takenDoctorIds,
     required this.state,
     required this.onClose,
+    this.canEditPermissions = false,
+    this.selfId,
   });
 
   final MemberEntity member;
@@ -94,6 +106,10 @@ class _MemberBody extends StatefulWidget {
   /// Doctors this member may be linked to, and those already linked to someone else.
   final List<DoctorEntity> doctors;
   final Set<String> takenDoctorIds;
+
+  /// The signed-in member holds roles.edit (specs/031 A); [selfId] is them (never their own permissions).
+  final bool canEditPermissions;
+  final String? selfId;
   final StaffActionState state;
   final VoidCallback onClose;
 
@@ -110,6 +126,7 @@ class _MemberBodyState extends State<_MemberBody> {
   late String? _roleId = widget.member.roleId;
   late String? _doctorId = widget.member.doctorId;
   late String? _assistsId = widget.member.assistsDoctorId;
+  late Map<String, PermissionOverride> _overrides = widget.member.permissionOverrides;
   Future<bool>? _locked;
 
   @override
@@ -133,6 +150,7 @@ class _MemberBodyState extends State<_MemberBody> {
         : Future<bool>.value(false);
     final bool useRoles =
         widget.roles.isNotEmpty && m.roleId != null && cubit.setMemberRoleUsecase != null;
+    final Role? role = widget.roles.where((Role r) => r.id == m.roleId).firstOrNull;
 
     final Widget body;
     Widget? footer;
@@ -240,6 +258,8 @@ class _MemberBodyState extends State<_MemberBody> {
                         ? () => cubit.setRole(SetRoleParams(memberId: m.id, roleKey: _role))
                         : null),
             ),
+            if (cubit.setPermissionsUsecase != null && widget.canEditPermissions && role != null)
+              _ownPermsEntry(context, m, role, canAct),
             // Review D item 9: password sign-in paused after wrong tries; the owner lifts it with a reason.
             FutureBuilder<bool>(
               future: _locked,
@@ -331,6 +351,30 @@ class _MemberBodyState extends State<_MemberBody> {
             SetActiveParams(memberId: m.id, isActive: false, reason: _reason.text),
           ),
         );
+      case _Mode.permissions:
+        body = Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            FormNotice(failure: failure),
+            MemberPermissionsEditor(
+              role: role?.permissions ?? const <String>{},
+              roleKey: role?.key,
+              value: _overrides,
+              enabled: canAct,
+              onChanged: (Map<String, PermissionOverride> v) => setState(() => _overrides = v),
+            ),
+          ],
+        );
+        footer = SheetSaveFooter(
+          saveKey: 'own_perms_save',
+          label: StaffStrings.ownPermsSave.tr(),
+          busy: busy,
+          canAct: canAct && !mapEquals(_overrides, m.permissionOverrides),
+          onSave: () => cubit.setPermissions(
+            SetMemberPermissionsParams(memberId: m.id, overrides: _overrides),
+          ),
+        );
       case _Mode.unlock:
         body = Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -366,6 +410,48 @@ class _MemberBodyState extends State<_MemberBody> {
           : () => setState(() => _mode = _Mode.menu),
       footer: footer,
       child: body,
+    );
+  }
+
+  /// "Own permissions" in the member's menu, with how far the member differs from the role. The owner and the
+  /// signed-in member themselves are shown why it is closed (the server refuses both).
+  Widget _ownPermsEntry(BuildContext context, MemberEntity m, Role role, bool canAct) {
+    final bool owner = role.key == 'owner';
+    final bool self = m.id == widget.selfId;
+    final int diff = EffectivePermissions.differences(
+      role: role.permissions,
+      roleKey: role.key,
+      overrides: m.permissionOverrides,
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s4,
+      children: <Widget>[
+        AppButton(
+          key: const ValueKey<String>('member_own_perms'),
+          label: StaffStrings.ownPermsOpen.tr(),
+          variant: AppButtonVariant.secondary,
+          onPressed: canAct && !owner && !self
+              ? () => setState(() {
+                  _overrides = m.permissionOverrides;
+                  _mode = _Mode.permissions;
+                })
+              : null,
+        ),
+        Text(
+          owner
+              ? StaffStrings.ownPermsOwner.tr()
+              : self
+              ? StaffStrings.ownPermsSelf.tr()
+              : diff == 0
+              ? StaffStrings.ownPermsSame.tr()
+              : StaffStrings.ownPermsDiffers.tr(args: <String>['$diff']),
+          key: const ValueKey<String>('member_own_perms_line'),
+          style: context.type.caption.copyWith(
+            color: diff > 0 && !owner ? context.colors.warning : context.colors.textMuted,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -20,6 +20,9 @@ abstract class StaffRepo {
   /// The doctor an assistant works with (specs/031 W-06); several assistants may share one doctor.
   Future<Either<Failure, Unit>> setAssistsDoctor({required SetMemberDoctorParams params});
 
+  /// A member's own permissions on top of the role (specs/031 A; needs roles.edit, never your own, never the owner).
+  Future<Either<Failure, Unit>> setPermissions({required SetMemberPermissionsParams params});
+
   /// Whether [memberId]'s password sign-in waits or is locked after wrong passwords (online; false offline).
   Future<Either<Failure, bool>> signInLocked({required String memberId});
 

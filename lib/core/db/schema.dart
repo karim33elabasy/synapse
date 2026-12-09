@@ -241,6 +241,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(MembersCols.helpDays),
     Column.text(MembersCols.helpLastDay),
     Column.integer(MembersCols.isSystem),
+    Column.text(MembersCols.permissionOverrides),
   ]),
   Table(Tables.devices, <Column>[
     Column.text(CommonCols.orgId),

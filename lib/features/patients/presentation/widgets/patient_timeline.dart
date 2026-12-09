@@ -19,6 +19,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_access.dart';
 import 'package:synapse/features/patients/domain/entities/journey.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/timeline_entry.dart';
@@ -140,7 +141,12 @@ class PatientTimeline extends StatelessWidget {
     ).date;
     final List<Widget> rows = <Widget>[];
     _Bucket? last;
+    // specs/031 B: file lines only for members who may see the patient's files.
+    final bool files = PatientFilesAccess.canRead(context);
     for (final TimelineEntry e in state.entries) {
+      if (!files && e.type == 'file_added') {
+        continue;
+      }
       final _Bucket b = _bucket(e.at, today);
       if (b != last) {
         rows.add(_header(context, b));

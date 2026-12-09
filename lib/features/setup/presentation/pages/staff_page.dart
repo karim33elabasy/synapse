@@ -69,6 +69,7 @@ class StaffPage extends StatelessWidget {
     setMemberRoleUsecase: getIt(),
     setDoctorUsecase: getIt(),
     setAssistsDoctorUsecase: getIt(),
+    setPermissionsUsecase: getIt(),
   );
 
   @override

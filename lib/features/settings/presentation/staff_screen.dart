@@ -2,7 +2,11 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
@@ -23,6 +27,7 @@ import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/roles/domain/entities/role.dart';
 import 'package:synapse/features/roles/presentation/cubit/roles_cubit.dart';
 import 'package:synapse/features/settings/presentation/manager/staff_cubits.dart';
 import 'package:synapse/features/settings/presentation/widgets/add_member_sheet.dart';
@@ -165,7 +170,12 @@ class StaffScreen extends StatelessWidget {
                               title: m.displayName,
                               leading: AppAvatar(name: m.displayName),
                               subtitle: Text(
-                                '${memberRoleLabel(m)} · ${m.signInName}',
+                                <String>[
+                                  memberRoleLabel(m),
+                                  m.signInName,
+                                  if (_differs(context, m) case final int n when n > 0)
+                                    StaffStrings.ownPermsDiffers.tr(args: <String>['$n']),
+                                ].join(' · '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: context.type.caption.copyWith(color: c.textMuted),
@@ -183,6 +193,9 @@ class StaffScreen extends StatelessWidget {
                                   createCubit: createAction,
                                   roles: withRoles ? context.read<RolesCubit>().state.roles : null,
                                   doctors: doctors,
+                                  canEditPermissions:
+                                      _me(context)?.can(Permission.rolesEdit) ?? false,
+                                  selfId: _me(context)?.memberId,
                                   takenDoctorIds: <String>{
                                     for (final MemberEntity o in state.data)
                                       if (o.id != m.id && o.doctorId != null) o.doctorId!,
@@ -213,4 +226,28 @@ class StaffScreen extends StatelessWidget {
     }
     return AppStatusChip(label: StaffStrings.statusActive.tr(), tone: AppTone.success);
   }
+}
+
+/// The signed-in member, when a session is above (null in tests without one).
+CurrentMember? _me(BuildContext context) {
+  final SessionBloc? bloc = context.read<SessionBloc?>();
+  final SessionState? s = bloc?.state;
+  return s is SessionUnlocked ? s.member : null;
+}
+
+/// In how many permissions [m] differs from their role (specs/031 A); 0 without the roles list.
+int _differs(BuildContext context, MemberEntity m) {
+  if (m.permissionOverrides.isEmpty) {
+    return 0;
+  }
+  final RolesCubit? roles = context.read<RolesCubit?>();
+  final Role? role = roles?.state.roles.where((Role r) => r.id == m.roleId).firstOrNull;
+  if (role == null) {
+    return m.permissionOverrides.length;
+  }
+  return EffectivePermissions.differences(
+    role: role.permissions,
+    roleKey: role.key,
+    overrides: m.permissionOverrides,
+  );
 }

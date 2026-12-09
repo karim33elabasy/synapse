@@ -17,7 +17,10 @@ class LocalRolesDatasource {
       'SELECT r.id, r.key, r.name, r.is_system, r.permissions, r.limits, r.copied_from, '
       '(SELECT c.name FROM ${Tables.roles} c WHERE c.id = r.copied_from) AS copied_from_name, '
       '(SELECT COUNT(*) FROM ${Tables.members} m WHERE m.role_id = r.id AND m.is_active = 1 '
-      'AND ${SystemMember.staffOnlySql('m')}) AS member_count '
+      'AND ${SystemMember.staffOnlySql('m')}) AS member_count, '
+      '(SELECT COUNT(*) FROM ${Tables.members} m WHERE m.role_id = r.id AND m.is_active = 1 '
+      "AND COALESCE(m.permission_overrides, '{}') NOT IN ('', '{}') "
+      'AND ${SystemMember.staffOnlySql('m')}) AS exception_count '
       'FROM ${Tables.roles} r WHERE r.deleted_at IS NULL AND ${SystemMember.rolesSql('r')} '
       'ORDER BY r.is_system DESC, r.name COLLATE NOCASE';
 
@@ -50,6 +53,7 @@ class LocalRolesDatasource {
     copiedFrom: r['copied_from'] as String?,
     copiedFromName: r['copied_from_name'] as String?,
     memberCount: ((r['member_count'] as num?) ?? 0).toInt(),
+    exceptionCount: ((r['exception_count'] as num?) ?? 0).toInt(),
   );
 
   static Object? _decode(Object? raw) {

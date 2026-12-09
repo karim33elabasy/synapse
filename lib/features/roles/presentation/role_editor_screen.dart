@@ -113,6 +113,17 @@ class _RoleEditorScreenState extends State<RoleEditorScreen> {
                         icon: AppIcons.lock,
                       ),
                     ),
+                  if ((cubit.original?.exceptionCount ?? 0) > 0)
+                    Padding(
+                      padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+                      child: AppStatusChip(
+                        key: const ValueKey<String>('role_exceptions'),
+                        label: RolesStrings.rolesExceptionsEditor.tr(
+                          args: <String>['${cubit.original!.exceptionCount}'],
+                        ),
+                        tone: AppTone.warning,
+                      ),
+                    ),
                   AppTextField(
                     key: const ValueKey<String>('role_name'),
                     controller: _name,

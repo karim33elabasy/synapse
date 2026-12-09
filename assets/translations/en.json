@@ -1208,6 +1208,29 @@
       "locked": "Sign-in paused after wrong passwords",
       "reason": "Why? (e.g. I checked it was her)",
       "done": "Unlocked. They can sign in now."
+    },
+    "own_perms": {
+      "open": "Own permissions",
+      "title": "Own permissions",
+      "intro": "This person follows their role. Open or close a permission for them only; the role and everyone else in it stay as they are. Closing wins.",
+      "same": "Same as the role",
+      "differs": "Differs from the role in {} permissions",
+      "reset": "Back to the role",
+      "group_changed": "{} changed",
+      "inherit_on": "As role (on)",
+      "inherit_off": "As role (off)",
+      "allow": "Allow",
+      "deny": "Close",
+      "closed_by_need": "Closed too, because it needs: {}",
+      "save": "Save own permissions",
+      "done": "Own permissions saved. They apply now on the server and on each PC at its next sync.",
+      "owner": "The owner always has every permission.",
+      "self": "You cannot change your own permissions; another manager can.",
+      "err_not_allowed_escalation": "You can only open permissions you hold yourself.",
+      "err_owner_protected": "The owner's permissions cannot be reduced.",
+      "err_own_permissions": "You cannot change your own permissions.",
+      "err_missing_dependency": "A permission you opened needs another one that is closed. Open that one too.",
+      "err_owner_only_permission": "Ad money stays with the owner only."
     }
   },
   "settings": {
@@ -4051,6 +4074,10 @@
       "merge": {
         "title": "Merge duplicate patients",
         "hint": "Combine two files of the same person into one. This cannot be undone."
+      },
+      "files": {
+        "title": "See patient files",
+        "hint": "X-rays, photos, consent forms and lab slips on the patient's profile. Adding one also needs editing patients or recording visits."
       }
     },
     "appointments": {
@@ -4397,7 +4424,9 @@
     "limit_expense": "Most per expense without approval",
     "info_expense": "An expense above this amount needs a manager's approval: a PIN on the same PC or a request. Leave it empty or 0 for no limit.",
     "desc_expense": "In the clinic's currency; empty or 0 means no limit",
-    "expense_no_limit": "no limit"
+    "expense_no_limit": "no limit",
+    "exceptions": "{} with own permissions",
+    "exceptions_editor": "{} members have exceptions to this role (Settings › Team)"
   },
   "approvals": {
     "title": "Approvals",

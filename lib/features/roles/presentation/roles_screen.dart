@@ -146,6 +146,12 @@ class _RoleCard extends StatelessWidget {
                 RolesStrings.rolesMembers.tr(args: <String>['${role.memberCount}']),
                 style: context.type.caption.copyWith(color: context.colors.textMuted),
               ),
+              if (role.exceptionCount > 0)
+                Text(
+                  RolesStrings.rolesExceptions.tr(args: <String>['${role.exceptionCount}']),
+                  key: ValueKey<String>('role_exceptions_${role.id}'),
+                  style: context.type.caption.copyWith(color: context.colors.warning),
+                ),
               if (role.copiedFromName != null)
                 Text(
                   RolesStrings.rolesCopiedFrom.tr(args: <String>[role.copiedFromName!]),

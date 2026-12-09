@@ -1,4 +1,5 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/member_entity.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
@@ -29,16 +30,15 @@ class MemberModel extends MemberEntity {
   /// [member] is a `members` row, [role] the member's `roles` row. `pin_hash` is not a column the
   /// API returns (review D item 9): the sign-in adds the member's own one from `my_pin_hash`.
   factory MemberModel.fromJson(Map<String, dynamic> member, Map<String, dynamic> role) {
-    final Object? raw = role['permissions'];
-    final Set<Permission> permissions = <Permission>{};
-    if (raw is Map) {
-      raw.forEach((Object? key, Object? value) {
-        final Permission? p = Permission.fromValue(key as String?);
-        if (p != null && value == true) {
-          permissions.add(p);
-        }
-      });
-    }
+    // The role's permissions with the member's own allows and denies (specs/031 A), same rule as the server.
+    final Set<Permission> permissions = <Permission>{
+      for (final String k in EffectivePermissions.of(
+        role: EffectivePermissions.keysOf(role['permissions']),
+        roleKey: role['key'] as String?,
+        overrides: EffectivePermissions.parse(member['permission_overrides']),
+      ))
+        ?Permission.fromValue(k),
+    };
     return MemberModel(
       id: member['id'] as String,
       displayName: member['display_name'] as String,

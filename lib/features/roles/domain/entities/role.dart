@@ -13,6 +13,7 @@ class Role extends Equatable {
     this.copiedFrom,
     this.copiedFromName,
     this.memberCount = 0,
+    this.exceptionCount = 0,
   });
 
   final String id;
@@ -24,6 +25,9 @@ class Role extends Equatable {
   final String? copiedFrom;
   final String? copiedFromName;
   final int memberCount;
+
+  /// Active members of this role with their own permissions on top of it (specs/031 A).
+  final int exceptionCount;
 
   /// The Owner row cannot be edited, copied over or deleted.
   bool get isOwner => key == 'owner';
@@ -38,5 +42,6 @@ class Role extends Equatable {
     limits.toJson().toString(),
     copiedFrom,
     memberCount,
+    exceptionCount,
   ];
 }
