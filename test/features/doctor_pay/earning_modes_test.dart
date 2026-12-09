@@ -1,5 +1,4 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
@@ -168,7 +167,10 @@ void main() {
 
   test('CaseDues reads the server answer; missing figures are zero', () {
     expect(
-      CaseDues.fromJson(<String, Object?>{'to_come_minor': 400000, 'steps_to_come_minor': '5'}),
+      CaseDues.fromJson(const <String, Object?>{
+        'to_come_minor': 400000,
+        'steps_to_come_minor': '5',
+      }),
       const CaseDues(toComeMinor: 400000, stepsToComeMinor: 5),
     );
     expect(CaseDues.fromJson(const <String, Object?>{}), CaseDues.none);
