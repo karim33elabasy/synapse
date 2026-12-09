@@ -35,11 +35,12 @@ name = "READ_LIMIT"
 namespace_id = "2402"
 simple = { limit = 60, period = 60 }
 
-# Per-IP limit of the clinic file routes on the app host (/_files/*); SQL limits uploads per person (30 a minute).
+# Per-IP limit of the clinic file routes on the app host (/_files/*): a whole clinic behind one address opens many
+# thumbnails; SQL limits uploads per person (30 a minute).
 [[ratelimits]]
 name = "FILES_LIMIT"
 namespace_id = "2403"
-simple = { limit = 120, period = 60 }
+simple = { limit = 600, period = 60 }
 
 [observability]
 enabled = true
