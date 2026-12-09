@@ -1,4 +1,4 @@
-# 032 — Accounts UX (money workstream, rounds 1–2)
+# 032 — Accounts UX (money workstream, rounds 1–3)
 
 Owner's first priority: money in the clinic app, walked as owner, accountant, cashier, receptionist and doctor.
 Round 1 (pushed earlier): expense scope (clinic / branch / doctor-chargeable), vendors & labs with bills on account and
@@ -53,30 +53,53 @@ Evidence: existing pgTAP (`supabase/tests/*`), Dart tests (`test/features/billin
 | Visits not invoiced beyond 7 days | receptionist, owner | only via reports, no action | — | — | — | — | **Fixed** (A2) |
 | Owner's 30-second view | owner | spread across daily summary, debts, cash days, review, vendors | — | — | — | — | **Fixed** (C) |
 | Leak counts on a PC without payments | doctor, assistant | money view not reachable (reports.view only) | n/a | n/a | n/a | — | OK |
-| Instalment plans for long treatments | receptionist, owner | not built | — | — | — | — | **Open (Medium)** — design below |
-| Server guard: an expense with `pays_vendor` and an `invoice_line_id` | — | the client now never sends one; the server still accepts it | — | — | — | — | **Open (Low)**: add a BEFORE INSERT trigger on `expenses` that nulls `invoice_line_id`/`doctor_id` when `pays_vendor` |
-| Money view: vendors and review are clinic-wide | owner | per-branch view shows them for the whole clinic (said in the branch help) | — | stated | — | — | Open (Low) |
+| Instalment plans for long treatments | receptionist, owner | agreement on invoice/plan, allocation from ordinary payments | yes (server trigger + same Dart rule) | editor says what is left to place | yes (one row syncs whole) | Save busy-guarded and disabled until rows add up | **Fixed** (§D) |
+| Server guard: an expense with `pays_vendor` and an `invoice_line_id` / doctor | — | refused by a server trigger | yes | — | — | — | **Fixed** (round 3) |
+| Money view: vendors and review are clinic-wide | owner | marked "Whole clinic" on the tile and the review line when a branch is chosen | — | stated | — | — | **Fixed** (explicit scope) |
 | Browser walkthrough on app.bondxtech.com | — | not done this round (cost); covered by code reading + widget/SQL tests | — | — | — | — | — |
 
-## D — Instalment plans (design; not built this round)
+## D — Instalment plans (round 3: built)
 
-Not built: it did not fit the remaining effort, and a half-built schedule that reception trusts would be worse than none.
+For long treatments (orthodontics, implants): an **agreement** to pay an agreed total as a down payment and N
+instalments. Never a second ledger: every collection is an ordinary payment (`record_money`), so cash days, receipts,
+holds, reports and balances are unchanged.
 
-- Table `invoice_instalments` (migration in the 2027052… range): `id, org_id, invoice_id, treatment_plan_id uuid null`
-  (link for agent `core`'s treatment plans, `lib/features/treatment_plans`, migrations 2027056002*), `due_on date`,
-  `amount_minor bigint > 0`, `sort`, `note`, standard audit columns, `deleted_at`. RLS and sync like `invoices`
-  (roles with billing.collect / billing.review / reports.view). Sum of amounts must equal the invoice total (checked in
-  the save RPC); a plan on a voided invoice is ignored.
-- Collections stay ordinary payments. A pure rule allocates the invoice's paid-net to instalments in due order
-  (oldest due first) → each instalment is paid / part-paid / due / overdue. No payment row changes.
-- Making a plan: on the invoice in the patient's money section, "Split into instalments" (equal monthly by default,
-  editable amounts and dates, last one takes the rounding remainder).
-- Reminders: Desk "Instalments due" (today and overdue, with Collect), the person card shows "next instalment
-  {amount} on {date}" / "overdue {amount}"; Money at a glance adds "Instalments overdue" as a leak. Optional follow-up
-  task / WhatsApp reminder through the existing automation events (`instalment_due`).
+**How an ortho case is invoiced (decision).** Recommended: **one invoice for the agreed total**, issued when the
+treatment starts (the normal checkout with the plan's services; a discount brings it to the agreed price), then
+**Split into instalments** on the patient's money. Every collection is a payment on that invoice and pays the oldest
+instalment first. Still possible: **an invoice per visit** — the agreement is then attached to the treatment plan only,
+and what is paid on the invoices of the plan's visits counts (a visit counts once the plan's step names it,
+`treatment_plan_items.visit_id`; see 031 F-07). A plan-only agreement can be linked to the invoice later ("Link an
+invoice"; its rows are kept when the totals match).
+
+| Piece | Where |
+|---|---|
+| `payment_schedules` (one row = the agreement and its instalments, `instalments` jsonb `[{seq, due_on, amount_minor}]`, seq 0 = down payment; `invoice_id` and/or `treatment_plan_id`; `active`/`cancelled`). One row so a PC never holds a header without its rows: the totals rule cannot be half-synced. | migration `20270520030000_acct_instalments` |
+| Server rules (trigger on every write): rows add up to `total_minor` to the piastre, whole piastres, unique seq, 1–120 rows; on an invoice, `total_minor` = the invoice total and the person is the invoice's; a voided invoice takes no new/relinked agreement; one live agreement per invoice. Written only by `save_payment_schedule` (billing.collect or billing.issue; owner always; author = caller; licence); a PATCH is laid over the stored row. Read like invoices (D1 map). | same |
+| Allocation: `payment_schedule_lines(id, on)` — net paid on the agreement's live invoices (payments + credit used − refunds; a held payment is not in `payments`), oldest due first → `paid / partly_paid / due / overdue` (past its day, not fully paid) / `stopped` (cancelled or invoice voided). A refund lowers what is paid and re-opens from the latest back; a void stops the agreement (its payments became credit as before). Dart `InstalmentRules.allocate` is the same rule for the PC. | SQL + `lib/features/instalments/domain` |
+| Editor: down payment (today), number of monthly instalments, first date (same day each month, the 31st → month end), **Split equally** in whole pounds with the last row taking the rest; every date and amount editable; the sum line says what is left to place; Save only when the rows add up. | `InstalmentEditorSheet` |
+| Treatment plan: **"اتفقنا على السعر والأقساط"** on a proposed/accepted plan (agreed price editable, starts at the estimate; saving accepts a proposed plan); then the plan shows its agreement (paid of total, overdue, next, Collect, Link an invoice, Print). | plan card |
+| Person profile: **Instalments** section — "Instalment overdue X" / "Next instalment X on D", each plan with its rows and states, **Collect** (one tap: the collect dialog on the plan's invoice, prefilled with what is overdue or the next instalment), Edit, Link an invoice, Print agreement, Cancel; **Split into instalments** for an unpaid invoice. | `PatientInstalmentsSection` |
+| Desk: arriving patients show **"عليه قسط مستحق"** (overdue or due today; tap collects). The arrival money prompt no longer asks for later instalments (only what is due). | `ArrivingNow`, `promptArrivalMoney` |
+| Money at a glance: **Instalments overdue** (amount, due this week, patients most behind with Collect, open the list), per branch (the plan's branch). | `InstalmentsLeak` |
+| **أقساط مستحقة** list (`/reports/instalments`, Reports › Money): Overdue / Due this week / All; totals overdue, this week, still to collect; per row Collect, Call (`tel:`), **WhatsApp reminder** (opens WhatsApp Web with the prepared text for the person to send by hand — nothing is sent by the app — and notes `balance_reminded` on the history, the event the flows already know). | `InstalmentsDueScreen` |
+| Documents: **instalment agreement** PDF (rows, states, paid, left, terms, two signature lines); every **receipt** of a patient with a live plan carries "Instalments: X left, next Y on D". | `InstalmentAgreementPdf`, `ReceiptPdf` |
+| Who: see figures with billing.collect, billing.review or reports.view (those PCs hold the payments); make/edit with billing.collect or billing.issue; Collect with billing.collect. | `instalments_wiring.dart` |
+| Tests: pgTAP `acct_instalments.test.sql` (24: totals, invoice total, whole piastres, permissions doctor/accountant/not author, allocation, overdue, refund re-open, re-split, RLS other clinic, void stops, pays-vendor guard); Dart `instalments_test.dart` (split, month ends, allocation, digest), widget `instalment_editor_sheet_test.dart`. | |
+
+Round 2 Low findings closed: a server trigger refuses an expense that both pays a vendor's bills and names a doctor or
+a patient's service line (`bad_row` / `pays_vendor_with_service`); Money at a glance marks "Owed to vendors" and the
+review line **"Whole clinic"** when a branch is chosen (vendors are billed and paid across branches, so a per-branch
+figure would be wrong).
 
 ## Decisions for the owner to confirm
 - Money at a glance is for `reports.view` only (never a partial figure on a PC without payments).
 - Visits not invoiced counts an arrival-fee invoice of the appointment as "invoiced" (same rule as the Desk).
 - Paying a vendor's bills never carries a doctor or patient service; buy-on-the-spot from a lab still can.
 - "Bank transfer" added as an owner-renamable starting method rather than a new system code.
+- Ortho/implant cases: one invoice for the agreed total + instalments is the recommended path; invoice-per-visit
+  stays possible (plan-only agreement). Note: a whole-treatment invoice earns the doctor's share on the invoice day
+  (pay rules as today); clinics that pay doctors per visit should bill per visit.
+- Equal split rounds to whole pounds; the last instalment takes the rest. Default 6 monthly instalments, no down payment.
+- The arrival prompt asks only for what is due: later instalments of a plan are left out.
+- A WhatsApp instalment reminder is sent by hand (WhatsApp Web opens with the text) and noted as `balance_reminded`.

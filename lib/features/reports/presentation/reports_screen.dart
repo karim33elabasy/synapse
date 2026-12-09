@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
+import 'package:synapse/core/strings/instalment_strings.dart';
 import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -35,6 +36,7 @@ class ReportsScreen extends StatelessWidget {
     this.onOpenWeekly,
     this.onOpenMoneyGlance,
     this.onOpenNotInvoiced,
+    this.onOpenInstalments,
     super.key,
   });
 
@@ -45,6 +47,9 @@ class ReportsScreen extends StatelessWidget {
 
   /// Opens Reports › Visits not invoiced (accounts round 2).
   final VoidCallback? onOpenNotInvoiced;
+
+  /// "Instalments due" (specs/032 §D); null hides the entry.
+  final VoidCallback? onOpenInstalments;
 
   /// Opens Reports › From ad to cash (specs/018); given only to `reports.money_ads`, so the entry is listed first
   /// in the Money section for the owner and the Synapse team only.
@@ -89,6 +94,7 @@ class ReportsScreen extends StatelessWidget {
                 onOpenWeekly: onOpenWeekly,
                 onOpenMoneyGlance: onOpenMoneyGlance,
                 onOpenNotInvoiced: onOpenNotInvoiced,
+                onOpenInstalments: onOpenInstalments,
               );
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
@@ -196,11 +202,15 @@ class _List extends StatelessWidget {
     this.onOpenWeekly,
     this.onOpenMoneyGlance,
     this.onOpenNotInvoiced,
+    this.onOpenInstalments,
   });
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
   final VoidCallback? onOpenMoneyGlance;
   final VoidCallback? onOpenNotInvoiced;
+
+  /// "Instalments due" (specs/032 §D); null hides the entry.
+  final VoidCallback? onOpenInstalments;
   final VoidCallback? onOpenAdToCash;
   final VoidCallback? onOpenGrowth;
   final VoidCallback? onOpenFunnel;
@@ -308,6 +318,15 @@ class _List extends StatelessWidget {
                     NotInvoicedStrings.help.tr(),
                     AppIcons.receipt,
                     onOpenNotInvoiced!,
+                  ),
+                if (section == ReportSection.money && onOpenInstalments != null)
+                  _entry(
+                    context,
+                    'report_instalments',
+                    InstalmentStrings.listTitle.tr(),
+                    InstalmentStrings.listHelp.tr(),
+                    AppIcons.calendar,
+                    onOpenInstalments!,
                   ),
                 if (section == ReportSection.money && onOpenAdToCash != null)
                   _entry(

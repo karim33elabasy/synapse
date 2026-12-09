@@ -16,6 +16,7 @@ import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/reports/domain/report_catalogue.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
 import 'package:synapse/features/reports/presentation/manager/report_cubit.dart';
@@ -61,6 +62,9 @@ abstract class ReportsRoutes {
         // The owner's 30-second money view and the revenue-leak list (accounts round 2).
         onOpenMoneyGlance: () => context.go(AppRoutes.moneyGlance),
         onOpenNotInvoiced: () => context.go(AppRoutes.notInvoiced),
+        onOpenInstalments: (readInstalmentsFactory(context)?.canSee ?? false)
+            ? () => context.go(AppRoutes.instalmentsDue)
+            : null,
       ),
     );
   }
