@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 
 /// Reads a wire value back to its enum, falling back to [fallback] for an unknown one.
 T wireOf<T extends Enum>(List<T> values, String Function(T) wire, String? v, T fallback) {
@@ -134,6 +135,7 @@ class PayPlan extends Equatable {
     this.payEvery = PayEvery.onRequest,
     this.payDay,
     this.targetMinor = 0,
+    this.longMode,
   });
 
   final String id;
@@ -174,6 +176,10 @@ class PayPlan extends Equatable {
 
   /// The month target: the percent is earned only on what is above it ([PayPreset.salaryTarget]).
   final int targetMinor;
+
+  /// How this doctor earns on long treatments (instalment agreements, plans); null = the clinic's
+  /// default (specs/032 §E). Ordinary invoices keep [basis].
+  final EarningMode? longMode;
 
   bool get hasTarget => targetMinor > 0;
 
@@ -231,6 +237,7 @@ class PayPlan extends Equatable {
     PayEvery? payEvery,
     int? Function()? payDay,
     int? targetMinor,
+    EarningMode? Function()? longMode,
   }) => PayPlan(
     id: id ?? this.id,
     doctorId: doctorId,
@@ -254,6 +261,7 @@ class PayPlan extends Equatable {
     payEvery: payEvery ?? this.payEvery,
     payDay: payDay == null ? this.payDay : payDay(),
     targetMinor: targetMinor ?? this.targetMinor,
+    longMode: longMode == null ? this.longMode : longMode(),
   );
 
   @override
@@ -280,6 +288,7 @@ class PayPlan extends Equatable {
     payEvery,
     payDay,
     targetMinor,
+    longMode,
   ];
 }
 

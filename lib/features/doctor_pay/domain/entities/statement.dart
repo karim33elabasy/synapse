@@ -8,6 +8,12 @@ enum StatementLineKind {
   /// A share of a payment, credit use or invoice (production), or a backfilled one.
   share,
 
+  /// A treatment-plan step done (on_step), specs/032 §E.
+  stepPay,
+
+  /// A fixed fee (per step or per case: an outside doctor), specs/032 §E.
+  fixedFee,
+
   /// A share taken back by a refund or a void.
   takeBack,
 
@@ -120,6 +126,11 @@ class Statement extends Equatable {
     this.advanceLeftOpeningMinor = 0,
     this.advanceLeftMinor = 0,
     this.stillToComeMinor = 0,
+    this.stepsMinor = 0,
+    this.feesMinor = 0,
+    this.instalmentsToComeMinor = 0,
+    this.stepsToComeMinor = 0,
+    this.feesToComeMinor = 0,
     this.planIds = const <String>[],
     this.targetReachedMinor = 0,
     this.targetMinor = 0,
@@ -159,6 +170,17 @@ class Statement extends Equatable {
   /// What patients still owe on this doctor's lines, worked out at the plan rate.
   final int stillToComeMinor;
 
+  /// Earned in the period for steps done (on_step) and as fixed fees.
+  final int stepsMinor;
+  final int feesMinor;
+
+  /// Part of [stillToComeMinor] from unpaid instalments of long treatments.
+  final int instalmentsToComeMinor;
+
+  /// Still to come for steps not done yet, and fixed fees not earned yet (not in [stillToComeMinor]).
+  final int stepsToComeMinor;
+  final int feesToComeMinor;
+
   /// The plan versions used by the period's lines.
   final List<String> planIds;
 
@@ -183,6 +205,11 @@ class Statement extends Equatable {
     advanceLeftOpeningMinor,
     advanceLeftMinor,
     stillToComeMinor,
+    stepsMinor,
+    feesMinor,
+    instalmentsToComeMinor,
+    stepsToComeMinor,
+    feesToComeMinor,
     planIds,
     targetReachedMinor,
     targetMinor,

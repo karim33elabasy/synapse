@@ -356,4 +356,38 @@ abstract class DoctorPayStrings {
   static const String ordersSent = 'doctor_pay.orders.sent';
   static const String ordersNone = 'doctor_pay.orders.none';
   static const String ordersOpen = 'doctor_pay.orders.open';
+
+  // specs/032 §E: earning modes on long treatments.
+  static const String kindStep = 'doctor_pay.kind.step';
+  static const String kindFixedFee = 'doctor_pay.kind.fixed_fee';
+  static const String totSteps = 'doctor_pay.stmt.tot_steps';
+  static const String totFees = 'doctor_pay.stmt.tot_fees';
+  static const String stmtFromInstalments = 'doctor_pay.stmt.from_instalments';
+  static const String stmtStepsToCome = 'doctor_pay.stmt.steps_to_come';
+  static const String stmtFeesToCome = 'doctor_pay.stmt.fees_to_come';
+  static const String modeTitle = 'doctor_pay.mode.title';
+  static const String modeHelp = 'doctor_pay.mode.help';
+  static const String modeClinicTitle = 'doctor_pay.mode.clinic_title';
+  static const String modeClinicHelp = 'doctor_pay.mode.clinic_help';
+  static const String modeDefault = 'doctor_pay.mode.default';
+  static const String modeOnCollection = 'doctor_pay.mode.on_collection';
+  static const String modeOnInvoice = 'doctor_pay.mode.on_invoice';
+  static const String modeOnStep = 'doctor_pay.mode.on_step';
+  static const String modeFixedFee = 'doctor_pay.mode.fixed_fee';
+  static const String modeExplainCollection = 'doctor_pay.mode.explain_collection';
+  static const String modeExplainInvoice = 'doctor_pay.mode.explain_invoice';
+  static const String modeExplainStep = 'doctor_pay.mode.explain_step';
+  static const String modeExplainFee = 'doctor_pay.mode.explain_fee';
+  static const String modeExplainNoRate = 'doctor_pay.mode.explain_no_rate';
+  static const String modeLevelStepFee = 'doctor_pay.mode.level_step_fee';
+  static const String modeLevelAgreement = 'doctor_pay.mode.level_agreement';
+  static const String modeLevelPlan = 'doctor_pay.mode.level_plan';
+  static const String modeLevelRule = 'doctor_pay.mode.level_rule';
+  static const String modeLevelDoctor = 'doctor_pay.mode.level_doctor';
+  static const String modeLevelClinic = 'doctor_pay.mode.level_clinic';
+  static const String modeLevelBuiltIn = 'doctor_pay.mode.level_built_in';
+  static const String modeFrom = 'doctor_pay.mode.from';
+  static const String modeSaved = 'doctor_pay.mode.saved';
+  static const String modeAgreementLabel = 'doctor_pay.mode.agreement_label';
+  static const String modeOnlyOwner = 'doctor_pay.mode.only_owner';
 }

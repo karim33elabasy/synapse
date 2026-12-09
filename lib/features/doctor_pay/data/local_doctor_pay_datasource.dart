@@ -9,13 +9,16 @@ import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 import 'package:synapse/features/doctor_pay/data/doctor_pay_rows.dart';
+import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_repo.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_order.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_inputs.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/statement_inputs.dart';
 
 /// Doctor pay on the PC (specs/015): live queries over the synced rows, and writes the connector
 /// sends through `merge_row` (plans, rules, shift marks), `record_doctor_earnings` and
@@ -26,7 +29,42 @@ class LocalDoctorPayDatasource {
     required this.identity,
     required this.clock,
     this.remoteOwed,
+    this.remoteCaseDues,
+    this.remoteSetLongMode,
   });
+
+  /// Writes the clinic's default earning mode (`set_doctor_long_mode`); null: no server.
+  final Future<void> Function(String? mode)? remoteSetLongMode;
+
+  /// The clinic's default earning mode for long treatments (`organizations.settings`).
+  Stream<EarningMode?> watchClinicLongMode() => db
+      .watch(
+        'SELECT settings FROM ${Tables.organizations} WHERE id = ?',
+        parameters: <Object?>[identity.orgId],
+      )
+      .map((List<DbRow> rows) {
+        final Object? raw = rows.isEmpty ? null : rows.first['settings'];
+        try {
+          final Object? j = raw is String ? jsonDecode(raw) : raw;
+          return j is Map ? EarningMode.of(j['doctor_long_mode'] as String?) : null;
+        } on FormatException {
+          return null;
+        }
+      });
+
+  /// Sets it on the server (it syncs back). False when offline or refused.
+  Future<bool> setClinicLongMode(EarningMode? m) async {
+    final Future<void> Function(String?)? remote = remoteSetLongMode;
+    if (remote == null) {
+      return false;
+    }
+    try {
+      await remote(m?.wire);
+      return true;
+    } on Object {
+      return false;
+    }
+  }
 
   final AppDatabase db;
   final CurrentIdentity identity;
@@ -36,6 +74,12 @@ class LocalDoctorPayDatasource {
   /// payments do not sync (a doctor's own): the local figure would call every invoice unpaid. Null:
   /// never asked (tests, or a build without the server).
   final Future<List<Map<String, dynamic>>> Function(String doctorId)? remoteOwed;
+
+  /// The doctor's long-treatment dues (`doctor_case_dues`, specs/032 §E): worked out on the server
+  /// for every PC (the case's earning mode decides them). Null: never asked.
+  final Future<Map<String, dynamic>> Function(String doctorId)? remoteCaseDues;
+
+  final Map<String, (DateTime, CaseDues)> _duesCache = <String, (DateTime, CaseDues)>{};
 
   /// The server's answer, kept a minute so a watched statement does not ask on every change.
   final Map<String, (DateTime, List<OwedLine>)> _owedCache = <String, (DateTime, List<OwedLine>)>{};
@@ -108,6 +152,7 @@ class LocalDoctorPayDatasource {
     DoctorPayPlansCols.payEvery: p.payEvery.wire,
     DoctorPayPlansCols.payDay: p.payDay,
     DoctorPayPlansCols.targetMinor: p.hasTarget ? p.targetMinor : 0,
+    DoctorPayPlansCols.longMode: p.longMode?.wire,
   });
 
   Future<void> saveRule(PayRule r) => _upsert(Tables.doctorPayRules, r.id, <String, Object?>{
@@ -411,7 +456,29 @@ class LocalDoctorPayDatasource {
         sa,
       )).map(DoctorPayRows.shift).toList(),
       owed: d == null ? const <OwedLine>[] : await _owed(d),
+      caseDues: d == null ? CaseDues.none : await _caseDues(d),
     );
+  }
+
+  /// [doctorId]'s long-treatment dues from the server, kept a minute; none when offline (no
+  /// figure rather than a wrong one).
+  Future<CaseDues> _caseDues(String doctorId) async {
+    final Future<Map<String, dynamic>> Function(String)? remote = remoteCaseDues;
+    if (remote == null) {
+      return CaseDues.none;
+    }
+    final DateTime now = clock.now();
+    final (DateTime, CaseDues)? hit = _duesCache[doctorId];
+    if (hit != null && now.difference(hit.$1) < const Duration(minutes: 1)) {
+      return hit.$2;
+    }
+    try {
+      final CaseDues dues = CaseDues.fromJson(await remote(doctorId));
+      _duesCache[doctorId] = (now, dues);
+      return dues;
+    } on Object {
+      return hit?.$2 ?? CaseDues.none;
+    }
   }
 
   /// What patients still owe on [doctorId]'s lines. Worked out here when this PC sees payments;
@@ -441,6 +508,8 @@ class LocalDoctorPayDatasource {
     }
   }
 
+  static final String _caseOfRow = EarningsHook.caseInvoiceSql.replaceAll('?', 'i.id');
+
   /// The doctor's lines (as doctor or assistant) on invoices not voided and not fully paid. Every
   /// payment is spread by what each line owes, so each line owes the invoice's unpaid fraction.
   Future<List<OwedLine>> owedLines(String doctorId) async {
@@ -451,7 +520,9 @@ class LocalDoctorPayDatasource {
       'FROM ${Tables.invoiceLines} l JOIN ${Tables.invoices} i ON i.id = l.invoice_id '
       'LEFT JOIN ${Tables.catalogItems} ci ON ci.id = l.item_id '
       'WHERE (l.doctor_id = ? OR l.assistant_id = ?) '
-      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id)',
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id) '
+      // A long-treatment case has its own dues from the server (doctor_case_dues, specs/032 §E).
+      'AND NOT ($_caseOfRow)',
       <Object?>[doctorId, doctorId],
     );
     return <OwedLine>[for (final DbRow r in rows) ?owedLineOf(r)];

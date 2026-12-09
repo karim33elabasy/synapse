@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/instalment_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -17,6 +18,9 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
+import 'package:synapse/features/doctor_pay/presentation/widgets/earning_mode_picker.dart';
 import 'package:synapse/features/instalments/domain/instalments.dart';
 import 'package:synapse/features/instalments/presentation/instalment_editor_sheet.dart';
 import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
@@ -59,6 +63,16 @@ Future<void> editInstalments(
   final List<Instalment> rows = existing?.rows ?? const <Instalment>[];
   // Linking an invoice whose total differs: start again from the invoice's total.
   final bool keepRows = fixedTotal == null || InstalmentSplit.sum(rows) == fixedTotal;
+  // specs/032 §E: how the doctor earns on this agreement, said in one sentence.
+  final AgreementEarning earning = await f.data.earning(
+    id: existing?.id,
+    invoiceId: invoiceId,
+    planId: planId ?? existing?.treatmentPlanId,
+  );
+  final ValueNotifier<EarningMode?> mode = ValueNotifier<EarningMode?>(earning.agreement);
+  if (!context.mounted) {
+    return;
+  }
   final bool? saved = await openInstalmentEditor(
     context,
     currency: cur,
@@ -76,6 +90,30 @@ Future<void> editInstalments(
     initial: keepRows ? rows : const <Instalment>[],
     note: existing?.note,
     showBillingHint: invoiceId == null,
+    footer: ValueListenableBuilder<EarningMode?>(
+      valueListenable: mode,
+      builder: (BuildContext _, EarningMode? m, Widget? _) => EarningModePicker(
+        key: const ValueKey<String>('agreement_earning_mode'),
+        label: DoctorPayStrings.modeAgreementLabel.tr(),
+        help: DoctorPayStrings.modeHelp.tr(),
+        value: m,
+        inherited: earning.inherited,
+        enabled: f.canSetEarningMode,
+        disabledNote: DoctorPayStrings.modeOnlyOwner.tr(),
+        explanation: earning.doctorName.isEmpty
+            ? null
+            : EarningModeWords.explain(
+                earning.inForce(m).mode,
+                doctor: earning.doctorName,
+                rate: EarningModeWords.rate(
+                  ShareKind.of(earning.shareKind),
+                  earning.shareValue,
+                  cur,
+                ),
+              ),
+        onChanged: (EarningMode? v) => mode.value = v,
+      ),
+    ),
     save: ({required int totalMinor, required List<Instalment> rows, String? note}) async {
       try {
         await f.data.save(
@@ -86,6 +124,7 @@ Future<void> editInstalments(
           invoiceId: invoiceId,
           planId: planId ?? existing?.treatmentPlanId,
           note: note,
+          earningMode: f.canSetEarningMode ? () => mode.value : null,
         );
         await onAgreed?.call();
         return true;
@@ -94,6 +133,7 @@ Future<void> editInstalments(
       }
     },
   );
+  // The notifier is left to the GC: the sheet may still be closing.
   if (saved ?? false) {
     return;
   }

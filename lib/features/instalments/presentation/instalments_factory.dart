@@ -35,7 +35,11 @@ class InstalmentsFactory {
     this.recordReminder,
     this.openPatient,
     this.weekStart = DateTime.saturday,
+    this.canSetEarningMode = false,
   });
+
+  /// The owner or doctors.manage: may choose how the doctor earns on an agreement (specs/032 §E).
+  final bool canSetEarningMode;
 
   final InstalmentsDatasource data;
   final Future<String> Function() currency;

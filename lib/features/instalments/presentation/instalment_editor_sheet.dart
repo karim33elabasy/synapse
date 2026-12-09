@@ -37,6 +37,7 @@ Future<bool?> openInstalmentEditor(
   List<Instalment> initial = const <Instalment>[],
   String? note,
   bool showBillingHint = false,
+  Widget? footer,
 }) => showAppSideSheet<bool>(
   context,
   width: AppSizes.sheetWide,
@@ -50,6 +51,7 @@ Future<bool?> openInstalmentEditor(
     initial: initial,
     note: note,
     showBillingHint: showBillingHint,
+    footer: footer,
   ),
 );
 
@@ -64,8 +66,12 @@ class InstalmentEditorSheet extends StatefulWidget {
     this.initial = const <Instalment>[],
     this.note,
     this.showBillingHint = false,
+    this.footer,
     super.key,
   });
+
+  /// Shown under the note (the doctor's earning mode on this agreement, specs/032 §E).
+  final Widget? footer;
 
   final CurrencyCode currency;
   final DateTime today;
@@ -311,6 +317,7 @@ class _InstalmentEditorSheetState extends State<InstalmentEditorSheet> {
             optionalTag: InstalmentStrings.editorOptional.tr(),
             maxLength: 300,
           ),
+          ?widget.footer,
           if (_failed)
             Text(
               InstalmentStrings.editorFailed.tr(),

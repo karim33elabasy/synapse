@@ -1410,6 +1410,34 @@ void registerDependencies({
               if (r is Map) Map<String, dynamic>.from(r),
         ];
       },
+      remoteSetLongMode: (String? mode) async {
+        final CurrentIdentity who = getIt<CurrentIdentity>();
+        final SupabaseClient? client = getIt<MemberSessionPool>().clientFor(who.memberId);
+        if (client == null) {
+          throw StateError('offline');
+        }
+        await client
+            .rpc(
+              'set_doctor_long_mode',
+              params: <String, dynamic>{'p_org': who.orgId, 'p_mode': mode},
+            )
+            .timeout(const Duration(seconds: 8));
+      },
+      // Long treatments (specs/032 §E): the server books them by the case's earning mode.
+      remoteCaseDues: (String doctorId) async {
+        final CurrentIdentity who = getIt<CurrentIdentity>();
+        final SupabaseClient? client = getIt<MemberSessionPool>().clientFor(who.memberId);
+        if (client == null) {
+          throw StateError('offline');
+        }
+        final Object? row = await client
+            .rpc(
+              'doctor_case_dues',
+              params: <String, dynamic>{'p_org': who.orgId, 'p_doctor': doctorId},
+            )
+            .timeout(const Duration(seconds: 8));
+        return row is Map ? Map<String, dynamic>.from(row) : <String, dynamic>{};
+      },
     ),
   );
   getIt.registerLazySingleton<DoctorPayRepo>(() => DoctorPayRepoImpl(local: getIt()));

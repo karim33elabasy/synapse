@@ -55,6 +55,8 @@ abstract final class StatementPdf {
     ];
     final List<(String, int)> totals = <(String, int)>[
       (DoctorPayStrings.totEarned, s.sharesMinor),
+      (DoctorPayStrings.totSteps, s.stepsMinor),
+      (DoctorPayStrings.totFees, s.feesMinor),
       (DoctorPayStrings.totFixed, s.fixedMinor),
       (DoctorPayStrings.totTopUp, s.topUpMinor),
       (DoctorPayStrings.totAdjustments, s.adjustmentsMinor),
@@ -125,6 +127,16 @@ abstract final class StatementPdf {
           PayPdfParts.row(words.t(DoctorPayStrings.stmtClosing), money(s.closingMinor), bold: true),
           if (s.stillToComeMinor != 0)
             PayPdfParts.row(words.t(DoctorPayStrings.stmtStillToCome), money(s.stillToComeMinor)),
+          if (s.instalmentsToComeMinor != 0)
+            PayPdfParts.row(
+              words.t(DoctorPayStrings.stmtFromInstalments),
+              money(s.instalmentsToComeMinor),
+              size: 9,
+            ),
+          if (s.stepsToComeMinor != 0)
+            PayPdfParts.row(words.t(DoctorPayStrings.stmtStepsToCome), money(s.stepsToComeMinor)),
+          if (s.feesToComeMinor != 0)
+            PayPdfParts.row(words.t(DoctorPayStrings.stmtFeesToCome), money(s.feesToComeMinor)),
         ],
       ),
     );

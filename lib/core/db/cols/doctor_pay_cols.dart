@@ -25,6 +25,10 @@ abstract class DoctorPayPlansCols {
   static const String payEvery = 'pay_every';
   static const String payDay = 'pay_day';
   static const String targetMinor = 'target_minor';
+
+  /// How the doctor earns on long treatments (instalment agreements, plans): on_collection,
+  /// on_invoice, on_step or fixed_fee; null = the clinic's default (specs/032 §E).
+  static const String longMode = 'long_mode';
 }
 
 /// `doctor_pay_rules` (specs/015): a share override per service, category or branch (merge_row).
@@ -36,6 +40,9 @@ abstract class DoctorPayRulesCols {
   static const String targetId = 'target_id';
   static const String shareKind = 'share_kind';
   static const String shareValue = 'share_value';
+
+  /// The earning mode of this service / category on long treatments; null = the doctor's.
+  static const String earningMode = 'earning_mode';
 }
 
 /// `doctor_shifts_worked` (specs/015 R6): a shift attended; the id is deterministic (merge_row).
@@ -69,6 +76,9 @@ abstract class DoctorEarningsCols {
   static const String rateValue = 'rate_value';
   static const String planId = 'plan_id';
   static const String shareMinor = 'share_minor';
+
+  /// case, step, step_fee or case_fee on the rows the server books for long treatments; null otherwise.
+  static const String accrual = 'accrual';
 }
 
 /// `doctor_money` (specs/015 R7): payouts, advances and adjustments; insert-only, sent through

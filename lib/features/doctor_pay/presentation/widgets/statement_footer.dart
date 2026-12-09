@@ -24,6 +24,8 @@ class StatementFooter extends StatelessWidget {
     final Statement s = statement;
     final List<(String, int)> totals = <(String, int)>[
       (DoctorPayStrings.totEarned, s.sharesMinor),
+      (DoctorPayStrings.totSteps, s.stepsMinor),
+      (DoctorPayStrings.totFees, s.feesMinor),
       (DoctorPayStrings.totFixed, s.fixedMinor),
       (DoctorPayStrings.totTopUp, s.topUpMinor),
       (DoctorPayStrings.totAdjustments, s.adjustmentsMinor),
@@ -32,6 +34,11 @@ class StatementFooter extends StatelessWidget {
       (DoctorPayStrings.totAdvances, -s.advancesMinor),
       (DoctorPayStrings.totRecovered, s.recoveredMinor),
       (DoctorPayStrings.totAdvanceLeft, s.advanceLeftMinor),
+    ];
+    final List<(String, int)> toCome = <(String, int)>[
+      (DoctorPayStrings.stmtFromInstalments, s.instalmentsToComeMinor),
+      (DoctorPayStrings.stmtStepsToCome, s.stepsToComeMinor),
+      (DoctorPayStrings.stmtFeesToCome, s.feesToComeMinor),
     ];
     Widget figure(String label, int minor, {bool strong = false, Key? key}) => Column(
       key: key,
@@ -59,6 +66,9 @@ class StatementFooter extends StatelessWidget {
               children: <Widget>[
                 for (final (String key, int v) in totals)
                   if (v != 0) figure(key.tr(), v),
+                // Long treatments (specs/032 §E): what is still to come, apart from the balance.
+                for (final (String key, int v) in toCome)
+                  if (v != 0) figure(key.tr(), v, key: ValueKey<String>('statement_$key')),
               ],
             ),
           ),

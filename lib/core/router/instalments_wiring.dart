@@ -52,6 +52,7 @@ InstalmentsFactory? buildInstalmentsFactory(
         can(Permission.reportsView),
     canEdit: canWrite && (can(Permission.billingCollect) || can(Permission.billingIssue)),
     canCollect: can(Permission.billingCollect),
+    canSetEarningMode: canWrite && can(Permission.doctorsManage),
     collect: (BuildContext ctx, {required String contactId, String? invoiceId, int? amountMinor}) =>
         collectFromPatient(
           ctx,

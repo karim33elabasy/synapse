@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 
 /// One row of an instalment agreement (specs/032 §D). [seq] 0 is the down payment.
 class Instalment extends Equatable {
@@ -311,4 +312,54 @@ class InstalmentDigest extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[overdueMinor, nextAmountMinor, nextDueOn];
+}
+
+/// How the doctor earns on one agreement (specs/032 §E): every level that may set it, and the
+/// doctor's name and share for the plain sentence.
+class AgreementEarning extends Equatable {
+  const AgreementEarning({
+    this.agreement,
+    this.plan,
+    this.doctor,
+    this.clinic,
+    this.hasStepFee = false,
+    this.doctorName = '',
+    this.shareKind = 'none',
+    this.shareValue = 0,
+  });
+
+  final EarningMode? agreement;
+  final EarningMode? plan;
+  final EarningMode? doctor;
+  final EarningMode? clinic;
+  final bool hasStepFee;
+  final String doctorName;
+
+  /// percent, amount or none; [shareValue] in basis points or minor units.
+  final String shareKind;
+  final int shareValue;
+
+  /// The mode in force with [agreementMode] chosen on the agreement.
+  EffectiveEarningMode inForce(EarningMode? agreementMode) => EarningModes.resolve(
+    hasStepFee: hasStepFee,
+    agreement: agreementMode,
+    plan: plan,
+    doctor: doctor,
+    clinic: clinic,
+  );
+
+  /// What the agreement inherits when it sets nothing.
+  EffectiveEarningMode get inherited => inForce(null);
+
+  @override
+  List<Object?> get props => <Object?>[
+    agreement,
+    plan,
+    doctor,
+    clinic,
+    hasStepFee,
+    doctorName,
+    shareKind,
+    shareValue,
+  ];
 }

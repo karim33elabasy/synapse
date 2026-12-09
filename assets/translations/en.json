@@ -6138,7 +6138,12 @@
       "mine": "My statement",
       "excel": "Excel",
       "heading": "Statement",
-      "target_progress": "Reached {} of the {} target"
+      "target_progress": "Reached {} of the {} target",
+      "tot_steps": "For treatment steps",
+      "tot_fees": "Fixed fees",
+      "from_instalments": "Of which from unpaid instalments",
+      "steps_to_come": "Steps still to do",
+      "fees_to_come": "Fixed fees still to come"
     },
     "kind": {
       "share": "Share",
@@ -6153,7 +6158,9 @@
       "advance": "Advance",
       "recovery": "Advance instalment: {}",
       "reversal": "Reversed",
-      "target_commission": "Percent above the target ({} of {})"
+      "target_commission": "Percent above the target ({} of {})",
+      "step": "Treatment step done",
+      "fixed_fee": "Fixed fee"
     },
     "adj": {
       "title": "Adjust {}'s balance",
@@ -6392,6 +6399,33 @@
       "sent": "Sent. Reception will see them on the doctors' cards.",
       "none": "No monthly doctor has money due for this month.",
       "open": "Open pay orders"
+    },
+    "mode": {
+      "title": "When the doctor earns on long treatments",
+      "help": "Instalment agreements and treatment plans (orthodontics, implants). Ordinary one-visit services keep the setting above. A change applies to what comes next; what was already earned stays.",
+      "clinic_title": "Clinic default for long treatments",
+      "clinic_help": "Used for every doctor who has no setting of his own. A doctor, a service, a treatment plan or an agreement can choose differently.",
+      "default": "Clinic default",
+      "on_collection": "From each payment the patient makes",
+      "on_invoice": "His whole share at once (the clinic finances the instalments)",
+      "on_step": "For each treatment step done (e.g. implant placement, crown)",
+      "fixed_fee": "A fixed fee per case or per step (an outside doctor)",
+      "explain_collection": "{} earns {} of each payment the patient makes.",
+      "explain_invoice": "{} earns {} of the whole case at once, even before the patient pays.",
+      "explain_step": "{} earns {} of each step's price when the step is done, whatever the patient has paid.",
+      "explain_fee": "{} is paid a fixed fee for each step or case he does, no percentage.",
+      "explain_no_rate": "{} has no share in his pay plan yet.",
+      "level_step_fee": "a fixed fee on one of his steps",
+      "level_agreement": "set on this agreement",
+      "level_plan": "set on this treatment plan",
+      "level_rule": "set for this service",
+      "level_doctor": "the doctor's setting",
+      "level_clinic": "the clinic default",
+      "level_built_in": "the usual rule",
+      "from": "From: {}",
+      "saved": "Saved. It applies to what comes next.",
+      "agreement_label": "How the doctor earns on this agreement",
+      "only_owner": "Only the owner or whoever manages doctors' pay can change this."
     }
   },
   "reports": {

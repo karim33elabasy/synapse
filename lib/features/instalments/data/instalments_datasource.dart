@@ -8,6 +8,7 @@ import 'package:synapse/core/db/cols/payment_schedule_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/instalments/domain/instalments.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 
@@ -116,6 +117,84 @@ class InstalmentsDatasource {
     return (org?['name'] as String?) ?? '';
   }
 
+  /// How the doctor earns on an agreement (specs/032 §E): the levels above the agreement, the
+  /// agreement's own mode, and the doctor's name and share for the plain sentence. Read from what
+  /// this PC holds (a PC without the doctor's pay plan shows "no share yet").
+  Future<AgreementEarning> earning({String? id, String? invoiceId, String? planId}) async {
+    String? text(DbRow? r, String k) => r?[k] as String?;
+    final DbRow? sched = id == null
+        ? null
+        : await db.getOptional(
+            'SELECT earning_mode, invoice_id, treatment_plan_id FROM ${Tables.paymentSchedules} '
+            'WHERE id = ?',
+            <Object?>[id],
+          );
+    final String? inv = invoiceId ?? text(sched, 'invoice_id');
+    final String? plan = planId ?? text(sched, 'treatment_plan_id');
+    final DbRow? p = plan == null
+        ? null
+        : await db.getOptional(
+            'SELECT doctor_id, earning_mode FROM ${Tables.treatmentPlans} WHERE id = ?',
+            <Object?>[plan],
+          );
+    String? doctor = text(p, 'doctor_id');
+    if (doctor == null && inv != null) {
+      final DbRow? l = await db.getOptional(
+        'SELECT COALESCE(l.doctor_id, i.doctor_id) AS d FROM ${Tables.invoices} i '
+        'LEFT JOIN ${Tables.invoiceLines} l ON l.invoice_id = i.id AND l.doctor_id IS NOT NULL '
+        'WHERE i.id = ? ORDER BY l.sort LIMIT 1',
+        <Object?>[inv],
+      );
+      doctor = text(l, 'd');
+    }
+    final DbRow? d = doctor == null
+        ? null
+        : await db.getOptional('SELECT name FROM ${Tables.doctors} WHERE id = ?', <Object?>[
+            doctor,
+          ]);
+    final String day = InstalmentDates.iso(_today);
+    final DbRow? pay = doctor == null
+        ? null
+        : await db.getOptional(
+            'SELECT long_mode, share_kind, share_value FROM ${Tables.doctorPayPlans} '
+            'WHERE doctor_id = ? AND deleted_at IS NULL AND valid_from <= ? '
+            'ORDER BY valid_from DESC LIMIT 1',
+            <Object?>[doctor, day],
+          );
+    final DbRow? org = await db.getOptional(
+      'SELECT settings FROM ${Tables.organizations} WHERE id = ?',
+      <Object?>[identity.orgId],
+    );
+    String? clinic;
+    try {
+      final Object? raw = org?['settings'];
+      final Object? j = raw is String ? jsonDecode(raw) : raw;
+      clinic = j is Map ? j['doctor_long_mode'] as String? : null;
+    } on FormatException {
+      clinic = null;
+    }
+    final bool stepFee =
+        plan != null &&
+        doctor != null &&
+        (await db.getOptional(
+              'SELECT 1 AS x FROM ${Tables.treatmentPlanItems} t WHERE t.plan_id = ? '
+              'AND t.deleted_at IS NULL AND t.doctor_fee_minor IS NOT NULL '
+              'AND COALESCE(t.doctor_id, ?) = ? LIMIT 1',
+              <Object?>[plan, doctor, doctor],
+            )) !=
+            null;
+    return AgreementEarning(
+      agreement: EarningMode.of(text(sched, 'earning_mode')),
+      plan: EarningMode.of(text(p, 'earning_mode')),
+      doctor: EarningMode.of(text(pay, 'long_mode')),
+      clinic: EarningMode.of(clinic),
+      hasStepFee: stepFee,
+      doctorName: text(d, 'name') ?? '',
+      shareKind: text(pay, 'share_kind') ?? 'none',
+      shareValue: (pay?['share_value'] as num?)?.toInt() ?? 0,
+    );
+  }
+
   /// Saves an agreement: a new row, or the edited rows of [id]. The rows must add up to [totalMinor]
   /// (checked here and by the server).
   Future<String> save({
@@ -126,6 +205,7 @@ class InstalmentsDatasource {
     String? invoiceId,
     String? planId,
     String? note,
+    EarningMode? Function()? earningMode,
   }) {
     if (InstalmentSplit.check(rows, totalMinor) != null || (invoiceId == null && planId == null)) {
       throw ArgumentError('instalments do not add up');
@@ -142,6 +222,8 @@ class InstalmentsDatasource {
         PaymentSchedulesCols.instalments: json,
         PaymentSchedulesCols.status: 'active',
         PaymentSchedulesCols.note: note == null || note.trim().isEmpty ? null : note.trim(),
+        // Only the owner / doctors.manage sends it (the server refuses anyone else).
+        if (earningMode != null) PaymentSchedulesCols.earningMode: earningMode()?.wire,
       };
       if (id != null) {
         await tx.update(Tables.paymentSchedules, id, data);

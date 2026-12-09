@@ -46,6 +46,35 @@ enum RuleSource {
   static RuleSource of(String? v) => wireOf(values, (RuleSource x) => x.wire, v, plan);
 }
 
+/// What booked a row the server wrote for a long treatment (specs/032 §E); [none] for every row a
+/// PC writes (the per-payment, per-invoice and lab rows).
+enum EarningAccrual {
+  none(''),
+
+  /// The server's correction of a case line to its target (on_collection / on_invoice).
+  caseShare('case'),
+
+  /// A treatment-plan step done under on_step (a percent or amount of the step's price).
+  step('step'),
+
+  /// A fixed fee on a step (an outside doctor, or a fee per step).
+  stepFee('step_fee'),
+
+  /// A fixed fee per case, earned when the plan is done.
+  caseFee('case_fee');
+
+  const EarningAccrual(this.wire);
+  final String wire;
+
+  static EarningAccrual of(String? v) => wireOf(values, (EarningAccrual x) => x.wire, v, none);
+
+  /// Earned for a step done (per-step dues).
+  bool get isStep => this == step;
+
+  /// A fixed fee (per step or per case).
+  bool get isFixedFee => this == stepFee || this == caseFee;
+}
+
 /// One `doctor_earnings` row: what a doctor earned on one line from one payment (or refund,
 /// invoice, void, linked bill), with a snapshot of the rule used. Insert-only; the id is
 /// deterministic so two PCs (or two uploads) make one row.
@@ -68,6 +97,7 @@ class Earning extends Equatable {
     this.costMinor = 0,
     this.feeMinor = 0,
     this.discountMinor = 0,
+    this.accrual = EarningAccrual.none,
   });
 
   final String id;
@@ -102,6 +132,9 @@ class Earning extends Equatable {
   /// What was earned; negative for a take-back.
   final int shareMinor;
 
+  /// Set on the rows the server books for long treatments.
+  final EarningAccrual accrual;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -121,5 +154,6 @@ class Earning extends Equatable {
     rateValue,
     planId,
     shareMinor,
+    accrual,
   ];
 }

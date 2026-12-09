@@ -15,6 +15,12 @@ abstract class TreatmentPlansCols {
   /// A journey lost reason code (`price`, `fear`, ...).
   static const String declineReason = 'decline_reason';
   static const String declineNote = 'decline_note';
+
+  /// How the doctor earns on this plan (specs/032 §E); null = the agreement's / doctor's / clinic's.
+  static const String earningMode = 'earning_mode';
+
+  /// A fixed fee per case for the plan's doctor, earned when the plan is done.
+  static const String doctorFeeMinor = 'doctor_fee_minor';
 }
 
 /// `treatment_plan_items`: one step of a plan (a service or a few words, the teeth, the stage it belongs to, the
@@ -41,4 +47,10 @@ abstract class TreatmentPlanItemsCols {
   static const String labDueOn = 'lab_due_on';
   static const String labReceivedOn = 'lab_received_on';
   static const String labTryInOn = 'lab_try_in_on';
+
+  /// Another doctor for this step (an outside surgeon); null = the plan's doctor.
+  static const String doctorId = 'doctor_id';
+
+  /// A fixed fee for this step's doctor, earned when the step is done.
+  static const String doctorFeeMinor = 'doctor_fee_minor';
 }

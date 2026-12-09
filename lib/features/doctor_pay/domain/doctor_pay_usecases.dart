@@ -108,6 +108,7 @@ class WatchStatementUsecase extends StreamUsecase<Statement, StatementParams> {
               money: l.money,
               shifts: l.shifts,
               owed: l.owed,
+              caseDues: l.caseDues,
             ),
           ),
         ),

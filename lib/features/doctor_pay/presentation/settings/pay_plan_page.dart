@@ -8,6 +8,7 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/doctor_pay/data/local_doctor_pay_datasource.dart';
 import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_math.dart';
@@ -55,6 +56,8 @@ class PayPlanPage extends StatelessWidget {
             watchServices: getIt(),
             watchDepartments: getIt(),
             watchBranches: getIt(),
+            watchClinicMode: getIt<LocalDoctorPayDatasource>().watchClinicLongMode,
+            saveClinicMode: getIt<LocalDoctorPayDatasource>().setClinicLongMode,
           )..start(),
         ),
       ],

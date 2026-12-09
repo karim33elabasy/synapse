@@ -13,4 +13,7 @@ abstract class PaymentSchedulesCols {
   /// `active` or `cancelled`.
   static const String status = 'status';
   static const String note = 'note';
+
+  /// How the doctor earns on this agreement (specs/032 §E); null = the doctor's / clinic's default.
+  static const String earningMode = 'earning_mode';
 }
