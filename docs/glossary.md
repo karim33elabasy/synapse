@@ -7916,3 +7916,39 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.phones.changed_hands` | الرقم اتغيّر صاحبه: بقى بتاعه | The number changed hands: it is theirs now |
 | `patients.phones.changed_hands_body` | الناس اللي فوق هيتشال الرقم ده من ملفاتهم. | The people listed above lose this number on their files. |
 | `patients.phones.family_relation` | صلته بصاحب الرقم | Their relation to the owner of the number |
+| `plans.title` | خطط العلاج | Treatment plans |
+| `plans.help` | الدكتور بيقترح الخطة، والمريض يوافق أو يرفض، وبعدها بتتنفذ خطوة خطوة. الخطة الموافق عليها واللي لسه فيها خطوات بتخلي المريض «تحت العلاج» وعلى لوحة المتابعة لحد ما تخلص. | A plan is proposed by the doctor, then accepted or declined by the patient, then done step by step. Accepted plans with steps left keep the patient 'in treatment' and on the follow-up board until they are finished. |
+| `plans.none` | مفيش خطة علاج لسه. | No treatment plan yet. |
+| `plans.new` | خطة جديدة | New plan |
+| `plans.plan_title` | اسم الخطة | Plan name |
+| `plans.plan_title_hint` | زرعات الفك السفلي | Implants, lower jaw |
+| `plans.doctor` | الدكتور | Doctor |
+| `plans.status.proposed` | مقترحة | Proposed |
+| `plans.status.accepted` | موافق عليها | Accepted |
+| `plans.status.declined` | مرفوضة | Declined |
+| `plans.status.done` | خلصت | Finished |
+| `plans.status.cancelled` | اتلغت | Cancelled |
+| `plans.accept` | المريض وافق | Patient accepted |
+| `plans.decline` | المريض رفض… | Patient declined… |
+| `plans.decline_title` | رفض ليه؟ | Why did they decline? |
+| `plans.cancel` | إلغاء الخطة | Cancel plan |
+| `plans.add_step` | إضافة خطوة | Add step |
+| `plans.service` | الخدمة | Service |
+| `plans.or_words` | أو بكلمتين | Or in a few words |
+| `plans.teeth` | الأسنان | Teeth |
+| `plans.visit_no` | زيارة {} | Visit {} |
+| `plans.visit_label` | في الزيارة رقم | In visit |
+| `plans.price` | السعر المتوقع | Estimated price |
+| `plans.progress` | {} من {} خطوات اتعملت | {} of {} steps done |
+| `plans.total` | الإجمالي | Total |
+| `plans.step_done` | اتعملت | Done |
+| `plans.step_skip` | مش محتاجينها | Not needed |
+| `plans.need_what` | اختاري خدمة أو اكتبي كلمتين. | Choose a service or write a few words. |
+| `plans.saved` | اتحفظت الخطة | Plan saved |
+| `plans.lab` | المعمل | Lab |
+| `plans.lab_due` | المعمل يسلّم {} | Lab due {} |
+| `plans.permanent` | دائمة | Permanent |
+| `plans.primary` | لبنية | Milk teeth |
+| `plans.upper` | فوق | Upper |
+| `plans.lower` | تحت | Lower |
+| `plans.tooth_tip` | سنة {} (FDI) | Tooth {} (FDI) |

@@ -15,6 +15,7 @@ import 'package:synapse/features/patients/presentation/manager/timeline_cubit.da
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
 
 /// Creates the cubits a patient sheet needs. Provided at the route (the composition
 /// root), so sheets and dialogs never read the service locator themselves.
@@ -40,6 +41,7 @@ class PatientsFactory {
     this.createPersonCrmCubit,
     this.createPhonePeopleCubit,
     this.createDuplicatesCubit,
+    this.createTreatmentPlansCubit,
   });
 
   final PatientCubit Function() createPatientCubit;
@@ -70,4 +72,7 @@ class PatientsFactory {
   final PersonCrmCubit Function()? createPersonCrmCubit;
   final PhonePeopleCubit Function()? createPhonePeopleCubit;
   final DuplicatesCubit Function()? createDuplicatesCubit;
+
+  /// Treatment plans (specs/031); null where they are not set up.
+  final TreatmentPlansCubit Function()? createTreatmentPlansCubit;
 }

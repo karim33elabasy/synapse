@@ -413,6 +413,7 @@ import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
 import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
+import 'package:synapse/features/treatment_plans/data/treatment_plans_datasource.dart';
 import 'package:synapse/features/vendors/data/local_vendors_datasource.dart';
 import 'package:synapse/features/vendors/data/vendors_repo_impl.dart';
 import 'package:synapse/features/vendors/domain/vendors_repo.dart';
@@ -601,6 +602,10 @@ void registerDependencies({
   getIt.registerLazySingleton<MainTimelineDatasource>(() => LocalTimelineDatasource(db: getIt()));
   getIt.registerLazySingleton<MainMergeDatasource>(
     () => LocalMergeDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/031: treatment plans on this PC.
+  getIt.registerLazySingleton(
+    () => TreatmentPlansDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   // specs/031: the person model (stage by hand, numbers and their owners, possible duplicates).
   getIt.registerLazySingleton<PersonCrmRepo>(

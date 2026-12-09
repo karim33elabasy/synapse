@@ -278,6 +278,8 @@ import 'package:synapse/features/tags/presentation/tags_settings_screen.dart';
 import 'package:synapse/features/tags/presentation/temperature_settings_screen.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
+import 'package:synapse/features/treatment_plans/data/treatment_plans_datasource.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
 import 'package:synapse/features/vendors/domain/vendor_entities.dart';
 import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 import 'package:synapse/features/vendors/presentation/vendor_payables_card.dart';
@@ -962,6 +964,7 @@ abstract class AppRouter {
                                   _can(c, Permission.patientsEdit) ||
                                   _can(c, Permission.tagsManage),
                               canMerge: _can(c, Permission.patientsMerge),
+                              canPlan: _can(c, Permission.visitsRecord),
                               canCreate: _can(c, Permission.patientsCreate),
                               canManagePayers: _can(c, Permission.settingsClinic),
                               payerKinds: <PayerKind>[
@@ -2796,6 +2799,9 @@ abstract class AppRouter {
           : null,
       createDuplicatesCubit: getIt.isRegistered<PersonCrmRepo>()
           ? () => DuplicatesCubit(repo: getIt())
+          : null,
+      createTreatmentPlansCubit: getIt.isRegistered<TreatmentPlansDatasource>()
+          ? () => TreatmentPlansCubit(source: getIt())
           : null,
       // The saved filter is a convenience: without a local database (tests) it is skipped.
       createTimelineCubit: () => TimelineCubit(

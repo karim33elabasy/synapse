@@ -55,6 +55,8 @@ import 'package:synapse/features/patients/presentation/widgets/person_crm_panel.
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tags_section.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_section.dart';
 
 /// A patient's file: who they are, their details, family and history. One primary
 /// action: Edit.
@@ -65,6 +67,7 @@ class PatientProfileScreen extends StatefulWidget {
     this.canEditAlerts = false,
     this.canTag = false,
     this.canMerge = false,
+    this.canPlan = false,
     this.canCreate = false,
     this.canManagePayers = false,
     this.payerKinds = const <PayerKind>[],
@@ -90,6 +93,9 @@ class PatientProfileScreen extends StatefulWidget {
 
   /// May merge this file into another (permission `patients.merge`).
   final bool canMerge;
+
+  /// May propose and record treatment plans (`visits.record`).
+  final bool canPlan;
 
   /// May register a new patient from the family sheet (permission `patients.create`).
   final bool canCreate;
@@ -418,6 +424,14 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             ),
             PatientAdsShareSection(canWrite: LicenceWriteScope.canWrite(context)),
             const CameFromSection(),
+            if (_maybeFactory()?.createTreatmentPlansCubit
+                case final TreatmentPlansCubit Function() create)
+              TreatmentPlansSection(
+                key: ValueKey<String>('plans_${p.id}'),
+                contactId: p.id,
+                create: create,
+                canEdit: widget.canPlan && LicenceWriteScope.canWrite(context),
+              ),
             PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
             PatientFlowsSection(personName: p.fullName),
           ],

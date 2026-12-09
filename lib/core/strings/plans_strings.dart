@@ -1,0 +1,39 @@
+/// Treatment plans (specs/031).
+abstract class PlansStrings {
+  static const String title = 'plans.title';
+  static const String help = 'plans.help';
+  static const String none = 'plans.none';
+  static const String newPlan = 'plans.new';
+  static const String planTitle = 'plans.plan_title';
+  static const String planTitleHint = 'plans.plan_title_hint';
+  static const String doctor = 'plans.doctor';
+  static const String statusProposed = 'plans.status.proposed';
+  static const String statusAccepted = 'plans.status.accepted';
+  static const String statusDeclined = 'plans.status.declined';
+  static const String statusDone = 'plans.status.done';
+  static const String statusCancelled = 'plans.status.cancelled';
+  static const String accept = 'plans.accept';
+  static const String decline = 'plans.decline';
+  static const String declineTitle = 'plans.decline_title';
+  static const String cancel = 'plans.cancel';
+  static const String addStep = 'plans.add_step';
+  static const String service = 'plans.service';
+  static const String orWords = 'plans.or_words';
+  static const String teeth = 'plans.teeth';
+  static const String visitNo = 'plans.visit_no';
+  static const String visitLabel = 'plans.visit_label';
+  static const String price = 'plans.price';
+  static const String progress = 'plans.progress';
+  static const String total = 'plans.total';
+  static const String stepDone = 'plans.step_done';
+  static const String stepSkip = 'plans.step_skip';
+  static const String needWhat = 'plans.need_what';
+  static const String saved = 'plans.saved';
+  static const String lab = 'plans.lab';
+  static const String labDue = 'plans.lab_due';
+  static const String permanent = 'plans.permanent';
+  static const String primary = 'plans.primary';
+  static const String upper = 'plans.upper';
+  static const String lower = 'plans.lower';
+  static const String toothTip = 'plans.tooth_tip';
+}
