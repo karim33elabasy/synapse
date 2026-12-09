@@ -2,13 +2,15 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
 import 'package:synapse/core/db/tables.dart';
-import 'package:synapse/core/files/image_compress.dart';
+import 'package:synapse/core/files/clinic_storage.dart';
+import 'package:synapse/core/files/leave_guard.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:uuid/uuid.dart';
@@ -26,11 +28,24 @@ class UploadQueue {
     Future<Directory> Function()? directory,
     this.tick = const Duration(minutes: 1),
     bool? inMemory,
+    ClinicStorage Function(SupabaseClient client)? storageFor,
   }) : _directory = directory ?? getApplicationSupportDirectory,
+       _storageFor = storageFor ?? _r2,
        // The web build has no folder to keep a file in (specs/031 W-09): it is kept in memory until it goes up.
        inMemory = inMemory ?? kIsWeb;
 
-  /// The private bucket of clinic files (bill photos now, other attachments later).
+  /// The clinic's storage for the member signed in on [client] (R2 through the Worker; owner rule).
+  final ClinicStorage Function(SupabaseClient client) _storageFor;
+
+  static final http.Client _http = http.Client();
+  static ClinicStorage _r2(SupabaseClient c) => R2ClinicStorage(
+    client: _http,
+    token: () => c.auth.currentSession?.accessToken,
+    timeout: uploadTimeout,
+  );
+
+  /// The legacy Supabase Storage bucket the clinic files were in before R2 (now read-only for members): a file
+  /// saved there before the move is still read from it, and copied to R2 the first time it is opened.
   static const String clinicFiles = 'clinic-files';
 
   /// The wait after the 1st, 2nd, 3rd... failure; the last one repeats.
@@ -80,6 +95,7 @@ class UploadQueue {
       : !kIsWeb && File(path).existsSync();
 
   StreamSubscription<ConnectionStatus>? _connection;
+  StreamSubscription<bool>? _pending;
   Timer? _timer;
   bool _online = false;
   bool _running = false;
@@ -222,6 +238,17 @@ class UploadQueue {
       return null;
     }
     try {
+      final String? url = await _storageFor(c).link(path);
+      if (url != null) {
+        return url;
+      }
+    } on ClinicStorageException catch (e) {
+      if (e.isOffline) {
+        return null;
+      }
+    }
+    try {
+      // Saved before the move to R2: the old bucket still opens it.
       return await c.storage
           .from(bucket)
           .createSignedUrl(path, 600)
@@ -237,8 +264,25 @@ class UploadQueue {
     if (c == null) {
       return null;
     }
+    final ClinicStorage r2 = _storageFor(c);
     try {
-      return await c.storage.from(bucket).download(path).timeout(const Duration(seconds: 30));
+      final Uint8List? b = await r2.get(path);
+      if (b != null) {
+        return b;
+      }
+    } on ClinicStorageException catch (e) {
+      if (e.isOffline) {
+        return null;
+      }
+    }
+    try {
+      // Saved before the move to R2: read from the old bucket and copied to R2 once (best effort).
+      final Uint8List old = await c.storage
+          .from(bucket)
+          .download(path)
+          .timeout(const Duration(seconds: 30));
+      unawaited(r2.put(path, old).catchError((Object _) {}));
+      return old;
     } on Object {
       return null;
     }
@@ -283,6 +327,13 @@ class UploadQueue {
     if (_connection != null) {
       return;
     }
+    // Web: the browser warns before the tab is closed while a file still waits to go up (kept in memory only).
+    if (inMemory) {
+      _pending = db
+          .watch('SELECT COUNT(*) AS n FROM ${Tables.uploadQueue}')
+          .map((List<DbRow> rows) => rows.isNotEmpty && ((rows.first['n'] as num?) ?? 0) > 0)
+          .listen((bool p) => LeaveGuard.set(pending: p));
+    }
     _connection = db.watchConnection().listen((ConnectionStatus s) {
       final bool was = _online;
       _online = s.connected;
@@ -302,6 +353,9 @@ class UploadQueue {
     _timer = null;
     await _connection?.cancel();
     _connection = null;
+    await _pending?.cancel();
+    _pending = null;
+    LeaveGuard.set(pending: false);
     _online = false;
   }
 
@@ -349,22 +403,10 @@ class UploadQueue {
       return false;
     }
     try {
-      await client.storage
-          .from((r[UploadQueueCols.bucket] as String?) ?? clinicFiles)
-          .uploadBinary(
-            r[UploadQueueCols.path]! as String,
-            kept,
-            fileOptions: FileOptions(
-              contentType: ImageCompress.contentTypeOf(r[UploadQueueCols.path]! as String),
-            ),
-          )
-          .timeout(uploadTimeout);
-    } on StorageException catch (e) {
-      // Already there (an earlier try went up but its answer was lost): done.
-      if (e.statusCode != '409') {
-        await _failed(r, await _errorOf(client, r, e));
-        return false;
-      }
+      await _storageFor(client).put(r[UploadQueueCols.path]! as String, kept);
+    } on ClinicStorageException catch (e) {
+      await _failed(r, await _errorOf(client, r, e));
+      return false;
     } on Object catch (e) {
       await _failed(r, e.runtimeType.toString());
       return false;
@@ -373,26 +415,25 @@ class UploadQueue {
     return true;
   }
 
-  /// The stored error of a refused upload: `quota:<MB>` when the clinic's storage is full (spec 025: the bucket's
-  /// policy refuses with a plain 403, so the server's own count `org_storage_usage` decides), else `storage <status>`.
-  Future<String> _errorOf(SupabaseClient client, DbRow r, StorageException e) async {
-    final String plain = 'storage ${e.statusCode ?? ''}';
-    if (e.statusCode != '403') {
-      return plain;
+  /// The stored error of a refused upload: `quota:<MB>` when the clinic's storage is full (the server's own
+  /// count `org_storage_usage` gives the limit), else `storage <status> <code>`.
+  Future<String> _errorOf(SupabaseClient client, DbRow r, ClinicStorageException e) async {
+    if (!e.isQuota) {
+      return 'storage ${e.status} ${e.code}';
     }
     try {
       final String org = ((r[UploadQueueCols.path] as String?) ?? '').split('/').first;
       final Object? usage = await client
           .rpc<Object?>('org_storage_usage', params: <String, dynamic>{'p_org': org})
           .timeout(const Duration(seconds: 10));
-      if (usage is Map && usage['over'] == true) {
-        final num? limit = usage['limit'] as num?;
-        return limit == null ? quotaError : '$quotaError:${limit ~/ (1024 * 1024)}';
+      final num? limit = usage is Map ? usage['limit'] as num? : null;
+      if (limit != null) {
+        return '$quotaError:${limit ~/ (1024 * 1024)}';
       }
     } on Object catch (_) {
       AppLogger.warn('upload queue: storage count not read');
     }
-    return plain;
+    return quotaError;
   }
 
   /// [UploadQueueCols.lastError] of a file refused because the clinic's storage is full (`quota` or `quota:<MB>`).

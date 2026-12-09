@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/files/clinic_storage.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/utils/app_logger.dart';
@@ -44,6 +45,13 @@ abstract class FailureMapper {
     }
     if (error is ServerCodeException) {
       return fromServerCode(error.code);
+    }
+    if (error is ClinicStorageException) {
+      // The clinic's files on R2: a full storage has its own message; the rest are the usual codes.
+      if (error.isQuota) {
+        return const Failure(errorMessage: 'quota', messageKey: 'settings.storage.full');
+      }
+      return error.isOffline ? const NeedsInternetFailure() : fromServerCode(error.code);
     }
     if (error is AuthException) {
       return _fromAuth(error);
