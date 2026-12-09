@@ -277,14 +277,15 @@ async function pointerNow(env: Env, label: string, fallback: Omit<Pointer, "at">
 }
 
 // ------------------------------------------------------------------------------------------------ visits (T031)
-const counts = new Map<string, { visits: number; form_opens: number }>();
+type Counts = { visits: number; form_opens: number; wa_clicks: number; call_clicks: number };
+const counts = new Map<string, Counts>();
 let pending = 0;
 let lastFlush = Date.now();
 
-function count(env: Env, ctx: Ctx, host: string, page: string, kind: "visits" | "form_opens"): void {
+function count(env: Env, ctx: Ctx, host: string, page: string, kind: keyof Counts): void {
   const day = new Date().toISOString().slice(0, 10);
   const key = `${host}|${page}|${day}`;
-  const c = counts.get(key) ?? { visits: 0, form_opens: 0 };
+  const c = counts.get(key) ?? { visits: 0, form_opens: 0, wa_clicks: 0, call_clicks: 0 };
   c[kind]++;
   counts.set(key, c);
   pending++;
@@ -483,6 +484,28 @@ async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: s
     } catch { /* no referer */ }
   }
   return json(200, { form: open ? "open" : "closed", turnstile: env.TURNSTILE_SITE_KEY });
+}
+
+/**
+ * Spec 030: `POST /_api/click?k=wa|call` (a beacon from the page): a tap on the WhatsApp or the call button, counted per
+ * page and day without anything personal. A chat that follows carries the page's code (the person gets the page as
+ * their source then); a call cannot be tied to a person here, only counted.
+ */
+async function apiClick(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+  if (req.method !== "POST") return notFound();
+  if (!sameOrigin(req.headers.get("origin"), host) || BOT.test(req.headers.get("user-agent") ?? "")) return new Response(null, { status: 204 });
+  const k = new URL(req.url).searchParams.get("k");
+  if (k !== "wa" && k !== "call") return new Response(null, { status: 204 });
+  const p = await readPointer(env, label);
+  if (!p || p.state !== "live") return new Response(null, { status: 204 });
+  const ip = req.headers.get("cf-connecting-ip") ?? "";
+  if (await readsOver(env, "click|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return new Response(null, { status: 204 });
+  try {
+    const ref = new URL(req.headers.get("referer") ?? "");
+    const slug = ref.hostname === host ? pageSlug(ref.pathname, p.langs) : null;
+    if (slug !== null) count(env, ctx, host, slug, k === "wa" ? "wa_clicks" : "call_clicks");
+  } catch { /* no referer */ }
+  return new Response(null, { status: 204 });
 }
 
 async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
@@ -1059,6 +1082,7 @@ export default {
       }
       if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
       if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
+      if (path === "/_api/click") return await apiClick(req, env, ctx, host, label);
       if (path.startsWith("/_api/booking/")) return await apiBooking(req, env, ctx, host, label, path);
       if (path === "/_api/wa-code") return await apiWaCode(req, env, ctx, host, label);
       if (path.startsWith("/_preview/")) return req.method === "GET" ? await servePreview(env, label, path) : notFound();

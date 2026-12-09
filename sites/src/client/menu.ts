@@ -6,6 +6,18 @@ export function wireMenu(): void {
   const root = document.documentElement;
   if (root.dataset.menuJs) return;
   root.dataset.menuJs = "1";
+  // Spec 030: a tap on the call or the WhatsApp button is counted per page (no personal data; the Worker derives the
+  // page from the referrer). Only the first script that loads wires it.
+  document.addEventListener("click", (ev) => {
+    const a = (ev.target as Element | null)?.closest?.("a[href]");
+    const h = a?.getAttribute("href") ?? "";
+    const k = h.startsWith("tel:") ? "call" : h.startsWith("https://wa.me/") ? "wa" : "";
+    if (k && navigator.sendBeacon) {
+      try {
+        navigator.sendBeacon("/_api/click?k=" + k);
+      } catch (_) { /* counting is best effort */ }
+    }
+  });
   const menus = () => [...document.querySelectorAll<HTMLDetailsElement>("details.menu[open]")];
   const close = (d: HTMLDetailsElement, focus: boolean) => {
     if (!d.open) return;

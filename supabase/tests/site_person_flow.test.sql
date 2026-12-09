@@ -2,7 +2,7 @@
 -- person record (spec 031 `person_touch`): the form and the online booking go through it. QA / fake data only.
 -- Run: python3 tool/pgtap_wrap.py supabase/tests/site_person_flow.test.sql (one rolled-back transaction).
 begin;
-select plan(46);
+select plan(52);
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 create function pg_temp.f(p text) returns uuid language sql as $$ select v from fx where k = p $$;
@@ -188,6 +188,31 @@ values (gen_random_uuid(), pg_temp.f('org'), 'whatsapp', '+201044455566', 'refus
 select pg_temp.form('01044455566', 'Refuser One');
 select is((select status from public.channel_consents where org_id = pg_temp.f('org') and channel = 'whatsapp' and address = '+201044455566'),
   'refused', '46: a later refusal is never overwritten by an earlier consent');
+
+-- 10 the owner's report counts PEOPLE (a merged file counts once), WhatsApp people and the taps on the buttons
+insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle, source) values
+  ('c0000000-0000-4000-8000-0000000000a4', pg_temp.f('org'), 'WA-SPF1', 'Wa Person', '+201066677788', 'lead', 'whatsapp');
+insert into public.ad_touches (id, org_id, contact_id, channel, headline, source_url, source_type, touched_at)
+values ('d0000000-0000-4000-8000-0000000000a4', pg_temp.f('org'), 'c0000000-0000-4000-8000-0000000000a4', 'whatsapp', 'page:home',
+        'https://spf-test.bondxtech.com/', 'page', now());
+update public.contacts set first_touch_id = 'd0000000-0000-4000-8000-0000000000a4' where id = 'c0000000-0000-4000-8000-0000000000a4';
+select public.site_stats_add(jsonb_build_array(jsonb_build_object('host', 'spf-test.bondxtech.com', 'page', '',
+  'day', current_date::text, 'visits', 40, 'wa_clicks', 3, 'call_clicks', 2)));
+create temp table rep (j jsonb);
+grant all on rep to public;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-0000000000f1","role":"authenticated"}';
+insert into rep select public.site_report(pg_temp.f('org'), current_date - 1, current_date + 1);
+reset role;
+select is((select (j -> 'totals' ->> 'leads')::int from rep),
+  (select count(distinct coalesce(c.merged_into_id, x.contact_id))::int + 1 from public.site_submissions x join public.contacts c on c.id = x.contact_id
+    where x.org_id = pg_temp.f('org')),
+  '47: the report counts people, not submissions (a folded file counts once; the WhatsApp person is one more)');
+select ok((select (j -> 'totals' ->> 'requests')::int > (j -> 'totals' ->> 'leads')::int - 1 from rep), '48: requests are submissions, so there are more of them than people');
+select is((select j -> 'totals' ->> 'from_whatsapp' from rep), '1', '49: the person who came by WhatsApp from the page is a lead of the page');
+select is((select (j -> 'totals' ->> 'wa_clicks') || '/' || (j -> 'totals' ->> 'call_clicks') from rep), '3/2', '50: taps on WhatsApp and call are counted');
+select is((select (e ->> 'wa_clicks') || '/' || (e ->> 'visits') from rep, jsonb_array_elements(j -> 'pages') e where e ->> 'slug' = ''), '3/40', '51: per page too');
+select ok((select (j -> 'totals' ->> 'booked')::int >= 3 from rep), '52: bookings are counted by person');
 
 select * from finish();
 rollback;

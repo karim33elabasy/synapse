@@ -214,6 +214,8 @@ Deno.serve(async (req: Request) => {
           day: typeof r.day === "string" ? r.day.slice(0, 10) : "",
           visits: Number.isInteger(r.visits) ? r.visits : 0,
           form_opens: Number.isInteger(r.form_opens) ? r.form_opens : 0,
+          wa_clicks: Number.isInteger(r.wa_clicks) ? r.wa_clicks : 0,
+          call_clicks: Number.isInteger(r.call_clicks) ? r.call_clicks : 0,
         }));
       const { data, error } = await admin.rpc("site_stats_add", { p_rows: clean });
       if (error) return json(500, { code: "server_error" });
