@@ -67,6 +67,7 @@ void main() {
       Tables.phoneOwners,
       Tables.vendors,
       Tables.vendorBills,
+      Tables.paymentSchedules,
       Tables.treatmentPlans,
       Tables.treatmentPlanItems,
       Tables.consentChanges,
