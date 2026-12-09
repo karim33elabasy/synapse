@@ -1919,7 +1919,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `room.age` | {} سنة | {} years |
 | `room.alerts` | تنبيهات | Alerts |
 | `room.record_services` | سجّلي الخدمات | Record services |
-| `room.not_linked` | حسابك مش مربوط بدكتور. اسألي صاحب العيادة. | Your account is not linked to a doctor. Ask the owner. |
+| `room.not_linked` | حسابك مش مربوط بدكتور. اطلبي من صاحب العيادة يختار دكتورك من الإعدادات › الفريق. | Your account is not linked to a doctor. Ask the owner to pick your doctor for you in Settings › Team. |
 | `booking_policy.title` | سياسات الحجز | Booking policies |
 | `booking_policy.level.institution` | المؤسسة | Institution |
 | `booking_policy.level.branch` | الفرع | Branch |
@@ -8068,3 +8068,4 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `plans.lab_date_order` | مينفعش يرجع من المعمل قبل ما يتبعت. | Back from the lab cannot be before it was sent. |
 | `patients.card.nba_instalment_late` | أقساط متأخرة: {} | Instalments overdue: {} |
 | `patients.card.nba_instalment_soon` | قسط {} ميعاده {} | Instalment of {} due {} |
+| `desk.open_schedules` | افتح مواعيد الدكاترة | Open doctors' hours |

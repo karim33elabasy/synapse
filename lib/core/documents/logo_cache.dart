@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path_provider/path_provider.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
@@ -35,6 +36,10 @@ class LogoCache {
 
   String? _failedFor;
   DateTime? _failedAt;
+
+  /// The web build has no files: the logo is kept in memory for the session (walkthrough: the receipt printed
+  /// without the logo on the web, the file path threw).
+  ({String key, Uint8List bytes})? _memory;
 
   /// True for PNG or JPEG bytes (checked by their first bytes); anything else is never printed.
   static bool isImage(List<int> b) =>
@@ -76,6 +81,9 @@ class LogoCache {
       if (source == null) {
         return null;
       }
+      if (kIsWeb) {
+        return await _web(source);
+      }
       final File f = await _file();
       final List<int>? cached = await _cached(f);
       if (cached != null && await settings.readValue(_key) == source.key) {
@@ -104,6 +112,30 @@ class LogoCache {
       }
     } on Object {
       return null;
+    }
+  }
+
+  Future<List<int>?> _web(({String path, String key}) source) async {
+    final ({String key, Uint8List bytes})? m = _memory;
+    if (m != null && m.key == source.key) {
+      return m.bytes;
+    }
+    final DateTime now = DateTime.now();
+    if (_failedFor == source.key && _failedAt != null && now.difference(_failedAt!) < retryAfter) {
+      return m?.bytes;
+    }
+    try {
+      final Uint8List fresh = await download(source.path).timeout(downloadTimeout);
+      if (!isImage(fresh)) {
+        throw const FormatException('not_an_image');
+      }
+      _memory = (key: source.key, bytes: fresh);
+      _failedFor = null;
+      return fresh;
+    } on Object {
+      _failedFor = source.key;
+      _failedAt = now;
+      return m?.bytes;
     }
   }
 }

@@ -181,4 +181,5 @@ abstract class DeskStrings {
   static const String deskWebRequestAsk = 'desk.web_request.ask_reception';
   static const String deskWebRequestRepeat = 'desk.web_request.repeat';
   static const String deskWebRequestUpcoming = 'desk.web_request.upcoming';
+  static const String deskOpenSchedules = 'desk.open_schedules';
 }

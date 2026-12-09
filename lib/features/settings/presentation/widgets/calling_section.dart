@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/region/call_settings.dart';
@@ -182,8 +183,9 @@ class _CallingSectionState extends State<CallingSection> {
                     ),
             ),
           ),
-          // Saying the call aloud on this PC (its own settings, saved on the PC).
-          const VoiceCallingPanel(),
+          // Saying the call aloud on this PC (its own settings, saved on the PC). The voice is a file on the
+          // PC; the web build has no files, so the panel only shows on installed apps.
+          if (!kIsWeb) const VoiceCallingPanel(),
         ],
       ),
     );

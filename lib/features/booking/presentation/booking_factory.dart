@@ -66,7 +66,14 @@ Future<void> openBookSheet(
     createCubit: f.createBookCubit,
     approvals: f.approvals,
     patient: patient,
-    onNewPatient: newPatientCallback(context),
+    onNewPatient: newPatientCallback(
+      context,
+      source: switch (source) {
+        AppointmentSource.phone => 'call',
+        AppointmentSource.whatsapp => 'whatsapp',
+        _ => 'walk_in',
+      },
+    ),
     doctorId: doctorId,
     day: day,
     kind: kind,
@@ -103,8 +110,9 @@ WalkInOpener? walkInOpener(BuildContext context) {
 /// Opens the quick register and returns the new patient, or null when the route has no
 /// patients factory. The picker's search [query] prefills the name, or the phone when it is digits.
 Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? newPatientCallback(
-  BuildContext context,
-) {
+  BuildContext context, {
+  String source = 'walk_in',
+}) {
   final PatientsFactory? patients = _read<PatientsFactory>(context);
   if (patients == null) {
     return null;
@@ -116,6 +124,7 @@ Future<PatientSummaryEntity?> Function(BuildContext context, {String? query})? n
       factory: patients,
       initialName: q.name,
       initialPhone: q.phone,
+      source: source,
     );
     final PatientEntity? p = r?.patient;
     return p == null

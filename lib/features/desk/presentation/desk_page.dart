@@ -1069,6 +1069,13 @@ class _DeskPageState extends State<DeskPage> {
         key: const ValueKey<String>('desk_empty'),
         icon: Icons.meeting_room_outlined,
         title: DeskStrings.deskEmpty.tr(),
+        // The empty desk said "open schedules" with nothing to tap (walkthrough).
+        action: AppButton(
+          key: const ValueKey<String>('desk_open_schedules'),
+          label: DeskStrings.deskOpenSchedules.tr(),
+          variant: AppButtonVariant.secondary,
+          onPressed: () => context.go(AppRoutes.doctors),
+        ),
       );
     }
     final Map<String, String> doctorNames = <String, String>{

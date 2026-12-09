@@ -132,7 +132,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ContactsCols.phoneRelation: familyId == null
             ? null
             : (params.phoneRelation ?? PhoneRelation.other).value,
-        ContactsCols.source: 'walk_in',
+        ContactsCols.source: params.source,
         ContactsCols.lifecycle: 'active',
         ContactsCols.firstBranchId: identity.branchId,
         ContactsCols.searchText: SearchNormalizer.buildSearchText(

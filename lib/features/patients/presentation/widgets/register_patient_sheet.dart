@@ -54,6 +54,7 @@ Future<RegisterSheetResult?> showRegisterPatientSheet(
   String? initialName,
   String? initialPhone,
   String? leadId,
+  String source = 'walk_in',
 }) {
   final LeadMatchCubit Function()? leads = factory.createLeadMatchCubit;
   return showAppSideSheet<RegisterSheetResult>(
@@ -68,6 +69,7 @@ Future<RegisterSheetResult?> showRegisterPatientSheet(
         initialName: initialName,
         initialPhone: initialPhone,
         leadId: leadId,
+        source: source,
       ),
     ),
   );
@@ -79,7 +81,16 @@ Future<RegisterSheetResult?> showRegisterPatientSheet(
 /// phone match, people who wrote in the last 30 days with a similar name are offered as "Is this the
 /// same person?". A link is queued with the registration and reaches the clinic once online.
 class RegisterPatientSheet extends StatefulWidget {
-  const RegisterPatientSheet({this.initialName, this.initialPhone, this.leadId, super.key});
+  const RegisterPatientSheet({
+    this.initialName,
+    this.initialPhone,
+    this.leadId,
+    this.source = 'walk_in',
+    super.key,
+  });
+
+  /// `contacts.source` of the new person (see [RegisterPatientParams.source]).
+  final String source;
 
   final String? initialName;
   final String? initialPhone;
@@ -221,6 +232,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
 
   Future<void> _register(String? leadId) => context.read<PatientCubit>().register(
     RegisterPatientParams(
+      source: widget.source,
       fullName: _name.text,
       phoneInput: _phone.text,
       linkLeadId: leadId,
@@ -258,6 +270,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     }
     await context.read<PatientCubit>().register(
       RegisterPatientParams(
+        source: widget.source,
         fullName: _name.text,
         phoneInput: _phone.text,
         familyOfPatientId: matches.first.id,
@@ -272,6 +285,7 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
   Future<void> _saveTakingNumber() async {
     await context.read<PatientCubit>().register(
       RegisterPatientParams(
+        source: widget.source,
         fullName: _name.text,
         phoneInput: _phone.text,
         linkLeadId: _knownLead,

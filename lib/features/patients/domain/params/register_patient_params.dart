@@ -10,6 +10,7 @@ class RegisterPatientParams {
     this.gender,
     this.phoneRelation,
     this.takeNumber = false,
+    this.source = 'walk_in',
   });
 
   final String fullName;
@@ -32,4 +33,8 @@ class RegisterPatientParams {
 
   /// The number changed hands: it is the new person's; the people on it lose it.
   final bool takeNumber;
+
+  /// How they first reached the clinic (`contacts.source`): `walk_in` at the desk, `call` when registered while
+  /// booking a phone call, `whatsapp`. The person card shows it as "First came from".
+  final String source;
 }

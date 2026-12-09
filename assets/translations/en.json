@@ -4872,7 +4872,8 @@
       "repeat": "Sent {} times",
       "upcoming": "Has a booking {}"
     },
-    "age_days": "{} d ago"
+    "age_days": "{} d ago",
+    "open_schedules": "Open doctors' hours"
   },
   "room": {
     "title": "Room",
@@ -4884,7 +4885,7 @@
     "age": "{} years",
     "alerts": "Alerts",
     "record_services": "Record services",
-    "not_linked": "Your account is not linked to a doctor. Ask the owner.",
+    "not_linked": "Your account is not linked to a doctor. Ask the owner to pick your doctor for you in Settings › Team.",
     "away_today": "You are marked away today",
     "closed_stopped": "Bookings closed — not taking patients"
   },
