@@ -1350,7 +1350,30 @@ void registerDependencies({
   getIt.registerLazySingleton(() => ReverseVendorBillUsecase(repo: getIt()));
   // Doctor pay (specs/015): plans, rules, shift marks, insert-only earnings and money rows.
   getIt.registerLazySingleton(
-    () => LocalDoctorPayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+    () => LocalDoctorPayDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      // A doctor's own PC has no payments: "still to come" is worked out on the server.
+      remoteOwed: (String doctorId) async {
+        final CurrentIdentity who = getIt<CurrentIdentity>();
+        final SupabaseClient? client = getIt<MemberSessionPool>().clientFor(who.memberId);
+        if (client == null) {
+          throw StateError('offline');
+        }
+        final Object? rows = await client
+            .rpc(
+              'doctor_owed_lines',
+              params: <String, dynamic>{'p_org': who.orgId, 'p_doctor': doctorId},
+            )
+            .timeout(const Duration(seconds: 8));
+        return <Map<String, dynamic>>[
+          if (rows is List)
+            for (final Object? r in rows)
+              if (r is Map) Map<String, dynamic>.from(r),
+        ];
+      },
+    ),
   );
   getIt.registerLazySingleton<DoctorPayRepo>(() => DoctorPayRepoImpl(local: getIt()));
   // The clinic of the member at work names the earning ids, so it is read when used.
