@@ -7964,3 +7964,27 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.filter.plan` | خطة العلاج | Treatment plan |
 | `patients.filter.plan_proposed` | مقترحة ومن غير رد | Proposed, not answered |
 | `patients.filter.plan_unfinished` | موافق عليها وفاضل خطوات | Accepted, steps left |
+| `patients.timeline.f_contact` | التواصل | Contact |
+| `patients.timeline.t_messages_day` | {} رسايل على {} | {} messages on {} |
+| `patients.timeline.t_messages_replies` | ردّينا {} مرة | {} replies from us |
+| `patients.timeline.t_from_ad` | من إعلان | from an ad |
+| `patients.timeline.t_form` | ملا فورم على الموقع | Filled a form on the website |
+| `patients.timeline.t_comment` | علّق على {} | Commented on {} |
+| `patients.timeline.t_call_logged` | مكالمة تليفون | Phone call |
+| `patients.timeline.t_reminder_call` | مكالمة تذكير: {} | Reminder call: {} |
+| `patients.timeline.t_touch` | تواصل معانا على {} | Got in touch on {} |
+| `patients.timeline.t_source` | جه من: {} | Came from: {} |
+| `patients.timeline.t_lead_created` | عميل جديد من {} | New lead from {} |
+| `patients.timeline.t_note` | ملاحظة: {} | Note: {} |
+| `patients.timeline.t_task` | مهمة: {} | Task: {} |
+| `patients.timeline.t_task_done` | المهمة خلصت: {} | Task done: {} |
+| `patients.timeline.t_task_call` | الاتصال بيه | Call the person |
+| `patients.timeline.t_task_request` | طلب حجز من الموقع | Website booking request |
+| `patients.timeline.t_plan_proposed` | اتعرضت خطة علاج: {} | Treatment plan proposed: {} |
+| `patients.timeline.t_plan_accepted` | وافق على الخطة: {} | Plan accepted: {} |
+| `patients.timeline.t_plan_declined` | رفض الخطة: {} | Plan declined: {} |
+| `patients.timeline.t_plan_step_done` | خطوة في الخطة خلصت: {} | Plan step done: {} |
+| `patients.timeline.t_stage_set` | المرحلة اتغيرت باليد: {} | Stage set by hand: {} |
+| `patients.timeline.t_stage_auto` | المرحلة رجعت تلقائي | Stage back to automatic |
+| `patients.timeline.t_phone_released` | الرقم بقى بتاع حد تاني | The number moved to someone else |
+| `patients.timeline.t_balance_reminded` | اتفكّر بالمبلغ المتبقي | Reminded of the balance |
