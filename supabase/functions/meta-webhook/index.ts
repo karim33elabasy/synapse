@@ -26,14 +26,45 @@ function inBackground(work: Promise<unknown>) {
 
 type Cfg = { app_secret: string | null; verify_token: string; graph_version: string };
 
+let cached: { at: number; cfg: Cfg } | null = null;
+
+/** The app's settings, kept 60 s in the isolate so unsigned floods cannot make every request read Vault (M7). */
 async function config(admin: SupabaseClient): Promise<Cfg> {
+  if (cached && Date.now() - cached.at < 60_000) return cached.cfg;
   const { data } = await admin.rpc("meta_app_config");
   const c = (data ?? {}) as Cfg;
-  return {
+  const cfg = {
     app_secret: Deno.env.get("META_APP_SECRET") || c.app_secret,
     verify_token: Deno.env.get("META_VERIFY_TOKEN") || c.verify_token,
     graph_version: c.graph_version || "v26.0",
   };
+  if (cfg.app_secret) cached = { at: Date.now(), cfg };
+  return cfg;
+}
+
+/** Reads the body with a hard limit, without trusting content-length (M7). Null when it is too large. */
+async function readLimited(req: Request, max: number): Promise<Uint8Array<ArrayBuffer> | null> {
+  if (!req.body) return new Uint8Array(0);
+  const reader = req.body.getReader();
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    parts.push(value);
+  }
+  const out = new Uint8Array(size);
+  let at = 0;
+  for (const p of parts) {
+    out.set(p, at);
+    at += p.byteLength;
+  }
+  return out;
 }
 
 async function fetchProfiles(admin: SupabaseClient, graphVersion: string, list: NewProfile[]) {
@@ -85,19 +116,29 @@ Deno.serve(async (req: Request) => {
       return new Response(JSON.stringify({ replayed: n }), { headers: { "content-type": "application/json" } });
     }
 
+    const callback = tail === "deauth" || tail === "data-deletion";
+    // Nothing is read from the database before the request at least looks signed (M7).
+    if (!callback && !/^sha256=[0-9a-f]{64}$/i.test(req.headers.get("x-hub-signature-256") ?? "")) {
+      return text(401, "bad signature");
+    }
     const length = Number(req.headers.get("content-length") ?? "0");
     if (length > MAX_BYTES) return text(413, "too large");
-    const raw = new Uint8Array(await req.arrayBuffer());
-    if (raw.byteLength > MAX_BYTES) return text(413, "too large");
+    const raw = await readLimited(req, callback ? 16 * 1024 : MAX_BYTES);
+    if (!raw) return text(413, "too large");
+    if (callback && !new TextDecoder().decode(raw).includes("signed_request=")) return text(400, "bad request");
     const cfg = await config(admin);
     if (!cfg.app_secret) return text(503, "not configured");
 
-    if (tail === "deauth" || tail === "data-deletion") {
+    if (callback) {
       const form = new URLSearchParams(new TextDecoder().decode(raw));
       const signed = await parseSignedRequest(form.get("signed_request") ?? "", cfg.app_secret);
-      if (!signed?.user_id) return text(400, "bad request");
+      if (!signed?.user_id || !/^[0-9]{3,40}$/.test(String(signed.user_id))) return text(400, "bad request");
       const kind = tail === "deauth" ? "deauthorize" : "data_deletion";
-      const { data: code } = await admin.rpc("meta_data_request", { p_kind: kind, p_user: String(signed.user_id) });
+      // H3: tokens leave Vault, the Meta user id and scopes are cleared, the assets show as disconnected; a deletion
+      // request is carried out at once and gets a code whose status the deletion page reads back.
+      const { data: code, error } = await admin.rpc("meta_data_request", { p_kind: kind, p_user: String(signed.user_id),
+        p_issued: Number(signed.issued_at ?? 0) });
+      if (error) return text(500, "error");
       if (kind === "deauthorize") return text(200, "ok");
       const status = `https://app.bondxtech.com/meta/deletion.html?code=${encodeURIComponent(String(code ?? ""))}`;
       return new Response(JSON.stringify({ url: status, confirmation_code: code }), {

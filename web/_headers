@@ -15,3 +15,8 @@
   Cache-Control: no-store
 /manifest.json
   Cache-Control: no-store
+/meta/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; connect-src https://cusbnavrvygblecvqlcj.supabase.co https://*.facebook.com https://*.facebook.net; frame-src https://*.facebook.com; img-src 'self' data: https://*.facebook.com https://*.fbcdn.net; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'

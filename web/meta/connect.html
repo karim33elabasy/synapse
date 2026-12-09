@@ -66,7 +66,9 @@
   history.replaceState(null, "", location.pathname); // the secret leaves the address bar
 
   window.addEventListener("message", function (ev) {
-    if (!/(^|\.)facebook\.com$/.test(new URL(ev.origin).hostname)) return;
+    // Only Meta's own windows (exact origins, https only, L1).
+    if (ev.origin !== "https://www.facebook.com" && ev.origin !== "https://web.facebook.com"
+        && ev.origin !== "https://business.facebook.com") return;
     try {
       var d = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
       if (d && d.type === "WA_EMBEDDED_SIGNUP") {
@@ -87,8 +89,14 @@
              phone_number_id: signup.phone_number_id || null })
         .then(function (j) {
           if (j.ok) {
-            var names = (j.connections || []).map(function (c) { return c.channel + ": " + (c.name || ""); }).join(" · ");
-            show("ok", "تم الربط ✓ ارجع للبرنامج. " + names, "Connected. Go back to the app. ");
+            // Nothing is attached yet: the owner confirms these names in the BondX app (H2).
+            var s = j.summary || {}, names = [];
+            if (s.business) names.push(s.business);
+            if (s.whatsapp) names.push("WhatsApp " + (s.whatsapp.display_phone || "") + " " + (s.whatsapp.verified_name || ""));
+            if (s.page) names.push("Facebook: " + (s.page.name || ""));
+            if (s.instagram) names.push("Instagram: @" + (s.instagram.username || ""));
+            show("ok", "خطوة أخيرة: ارجع لبرنامج BondX وأكّد الربط هناك. " + names.join(" · "),
+                 "Last step: go back to the BondX app and confirm there. ");
           } else { err(j.code || "failed"); }
           wa.disabled = !cfg.es_config_id; fb.disabled = !cfg.fb_config_id;
         }).catch(function () { err("network"); });

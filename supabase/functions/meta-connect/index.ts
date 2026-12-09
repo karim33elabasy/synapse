@@ -8,8 +8,13 @@
 //   disconnect {org_id, channels[], reason} -> unsubscribes, removes the tokens from Vault, keeps conversations.
 // From the connect page (web/meta/connect.html; it holds the session id and secret from the URL fragment):
 //   session {sid, secret}        -> what the page needs to open Meta's window (app id, config ids, clinic name).
-//   exchange {sid, secret, code, waba_id?, phone_number_id?} -> code exchanged on the server, assets discovered,
-//                                   webhooks subscribed, number registered, tokens saved in Vault.
+//   exchange {sid, secret, code, waba_id?, phone_number_id?} -> code exchanged on the server and the assets
+//                                   discovered; NOTHING is attached yet: the tokens wait in Vault (15 minutes) and
+//                                   the names (business, number, Page, Instagram) go to the app (H2).
+// From the app again (the SAME member who started, settings.clinic):
+//   confirm {org_id, session_id} -> after the owner saw the names in the app: webhooks subscribed, number
+//                                   registered, tokens saved for the clinic.
+//   cancel {org_id, session_id}  -> the held tokens are dropped.
 // From the minute tick (x-engine-secret): health_all -> every embedded connection, once a day.
 // Tokens never leave this function except to Meta; answers carry codes only.
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
@@ -108,6 +113,22 @@ Deno.serve(withCors(async (req: Request) => {
       if (error) return fail(error.message?.includes("limited") ? 429 : 400, error.message?.includes("limited") ? "limited" : "not_allowed");
       return json(200, { session_id: sid, url: `${cfg.connect_url}#s=${sid}.${secret}` });
     }
+    if (action === "confirm" || action === "cancel") {
+      const sid = String(body.session_id ?? "");
+      if (!UUID.test(sid)) return fail(400, "invalid_input");
+      if (action === "cancel") {
+        await admin.rpc("meta_session_cancel", { p_id: sid, p_org: org, p_member: member });
+        return json(200, { ok: true });
+      }
+      // Only the member who started the connection, in the clinic it was started for, while it waits (H2).
+      const { data: held, error } = await admin.rpc("meta_session_take", { p_id: sid, p_org: org, p_member: member });
+      if (error || !held) return fail(409, "expired");
+      const result = await attach(admin, cfg, org, member, held as Assets);
+      await admin.rpc("meta_session_finish", {
+        p_id: sid, p_ok: result.ok, p_result: result, p_error: result.ok ? null : String(result.code ?? "failed"),
+      });
+      return json(result.ok ? 200 : 409, result);
+    }
     if (action === "status") {
       const { data } = await caller.rpc("meta_session_status", { p_org: org });
       return json(200, { session: data ?? null });
@@ -148,25 +169,42 @@ async function pageAction(admin: SupabaseClient, action: string, body: Record<st
   }
   const code = String(body.code ?? "");
   if (code.length < 10 || code.length > 2000 || /\s/.test(code)) return fail(400, "invalid_input");
-  const { data: s } = await admin.rpc("meta_session_get", { p_id: sid, p_hash: hash, p_claim: false });
-  const sess = s as { org_id: string; member_id: string; status: string } | null;
-  if (!sess) return fail(404, "expired");
-  if (sess.status === "working") return fail(409, "already_used");
-  await admin.rpc("meta_session_get", { p_id: sid, p_hash: hash, p_claim: true });
-  const result = await exchange(admin, cfg, sess.org_id, sess.member_id, code,
+  // One atomic claim: pending -> working, so a double click cannot run twice (L2).
+  const { data: s } = await admin.rpc("meta_session_claim", { p_id: sid, p_hash: hash });
+  const sess = s as { org_id: string; member_id: string } | null;
+  if (!sess) return fail(409, "already_used");
+  const found = await discover(cfg, code,
     ID.test(String(body.waba_id ?? "")) ? String(body.waba_id) : null,
     ID.test(String(body.phone_number_id ?? "")) ? String(body.phone_number_id) : null);
-  await admin.rpc("meta_session_finish", {
-    p_id: sid, p_ok: result.ok, p_result: result, p_error: result.ok ? null : String(result.code ?? "failed"),
-  });
-  return json(result.ok ? 200 : 409, result);
+  if (!found.ok) {
+    await admin.rpc("meta_session_finish", { p_id: sid, p_ok: false, p_result: found, p_error: String(found.code) });
+    return json(409, found);
+  }
+  // Held until the owner confirms the names in the app; the page alone can never attach anything (H2).
+  const summary = summarize(found.assets as Assets);
+  const { error } = await admin.rpc("meta_session_hold", { p_id: sid, p_assets: found.assets, p_summary: summary });
+  if (error) return fail(409, "expired");
+  return json(200, { ok: true, confirm_in_app: true, summary });
+}
+
+/** The names the owner checks in the app before anything is attached (no tokens). */
+function summarize(a: Assets): Record<string, unknown> {
+  const wa = a.whatsapp as Record<string, unknown> | undefined;
+  const page = a.page as Record<string, unknown> | undefined;
+  const ig = a.instagram as Record<string, unknown> | undefined;
+  return {
+    business: a.business_name ?? null,
+    whatsapp: wa ? { display_phone: wa.display_phone ?? null, verified_name: wa.verified_name ?? null } : null,
+    page: page ? { name: page.name ?? null, id: page.id } : null,
+    instagram: ig ? { username: ig.username ?? null } : null,
+  };
 }
 
 type Assets = Record<string, unknown>;
 
-/** Code -> token -> assets -> subscriptions -> Vault. */
-async function exchange(admin: SupabaseClient, cfg: Cfg, org: string, member: string, code: string,
-  wabaHint: string | null, phoneHint: string | null): Promise<Record<string, unknown>> {
+/** Code -> token -> the assets the user granted (read only: nothing is subscribed or saved here). */
+async function discover(cfg: Cfg, code: string, wabaHint: string | null, phoneHint: string | null):
+  Promise<{ ok: boolean; code?: string; detail?: string; assets?: Assets }> {
   if (!cfg.app_id || !cfg.app_secret) return { ok: false, code: "not_configured" };
   const tok = await graph(cfg, `oauth/access_token?${new URLSearchParams({
     client_id: cfg.app_id, client_secret: cfg.app_secret, code,
@@ -185,47 +223,63 @@ async function exchange(admin: SupabaseClient, cfg: Cfg, org: string, member: st
   const scopes = Array.isArray(d.scopes) ? d.scopes : [];
   const targets = (scope: string) => (d.granular_scopes ?? []).find((g) => g.scope === scope)?.target_ids ?? [];
   const assets: Assets = {
-    user_id: d.user_id ?? null, scopes,
+    user_id: d.user_id ?? null, scopes, user_token: token,
     token_expires_at: d.expires_at && d.expires_at > 0 ? new Date(d.expires_at * 1000).toISOString() : null,
   };
-  const notes: string[] = [];
 
   // WhatsApp
   const waba = wabaHint ?? targets("whatsapp_business_management")[0] ?? null;
   if (waba && ID.test(waba)) {
     const nums = await graph(cfg, `${waba}/phone_numbers?fields=id,display_phone_number,verified_name,quality_rating`, token);
     const list = (nums.payload.data ?? []) as { id: string; display_phone_number?: string; verified_name?: string }[];
-    const num = list.find((n) => n.id === phoneHint) ?? list[0];
+    const num = list.find((n) => n.id === phoneHint) ?? (list.length === 1 ? list[0] : undefined);
     if (num && ID.test(num.id)) {
-      const sub = await graph(cfg, `${waba}/subscribed_apps`, token, { method: "POST" });
-      const reg = await registerNumber(admin, cfg, org, num.id, token);
       const biz = await graph(cfg, `${waba}?fields=owner_business_info`, token);
-      assets.business_id = (biz.payload.owner_business_info as { id?: string } | undefined)?.id ?? null;
+      const owner = biz.payload.owner_business_info as { id?: string; name?: string } | undefined;
+      assets.business_id = owner?.id ?? null;
+      assets.business_name = owner?.name ?? null;
       assets.whatsapp = { waba_id: waba, phone_number_id: num.id, display_phone: num.display_phone_number ?? null,
-        verified_name: num.verified_name ?? null, token, subscribed: sub.ok, registered: reg };
-      if (!sub.ok) notes.push("whatsapp_webhook");
-    } else {
-      notes.push("whatsapp_no_number");
+        verified_name: num.verified_name ?? null, token };
     }
   }
 
-  // Facebook Page + Instagram
+  // Facebook Page + Instagram: only a Page the user granted (L3); with no granular list, only a single Page.
   const pages = await graph(cfg, "me/accounts?fields=id,name,access_token,instagram_business_account{id,username}&limit=50", token);
   const plist = (pages.payload.data ?? []) as { id: string; name?: string; access_token?: string;
     instagram_business_account?: { id?: string; username?: string } }[];
   const allowedPages = targets("pages_messaging").concat(targets("pages_show_list"));
-  const page = plist.find((p) => allowedPages.includes(p.id)) ?? plist[0];
+  const page = allowedPages.length > 0 ? plist.find((p) => allowedPages.includes(p.id))
+    : plist.length === 1 ? plist[0] : undefined;
   if (page && ID.test(page.id) && page.access_token) {
-    const sub = await graph(cfg, `${page.id}/subscribed_apps`, page.access_token, {
-      method: "POST", form: { subscribed_fields: PAGE_FIELDS },
-    });
-    assets.page = { id: page.id, name: page.name ?? null, token: page.access_token, subscribed: sub.ok };
-    if (!sub.ok) notes.push("page_webhook");
+    assets.page = { id: page.id, name: page.name ?? null, token: page.access_token };
     const ig = page.instagram_business_account;
     if (ig?.id && ID.test(ig.id)) assets.instagram = { id: ig.id, username: ig.username ?? null };
   }
   if (!assets.whatsapp && !assets.page) return { ok: false, code: "nothing_granted" };
+  return { ok: true, assets };
+}
 
+/** After the owner's confirmation in the app: subscriptions, number registration, tokens to Vault for the clinic. */
+async function attach(admin: SupabaseClient, cfg: Cfg, org: string, member: string, held: Assets): Promise<Record<string, unknown>> {
+  const assets: Assets = { ...held };
+  delete assets.user_token;
+  delete assets.business_name;
+  const notes: string[] = [];
+  const wa = assets.whatsapp as Record<string, unknown> | undefined;
+  if (wa && typeof wa.token === "string" && typeof wa.waba_id === "string" && typeof wa.phone_number_id === "string") {
+    const sub = await graph(cfg, `${wa.waba_id}/subscribed_apps`, wa.token, { method: "POST" });
+    const reg = await registerNumber(admin, cfg, org, wa.phone_number_id, wa.token);
+    assets.whatsapp = { ...wa, subscribed: sub.ok, registered: reg };
+    if (!sub.ok) notes.push("whatsapp_webhook");
+  }
+  const page = assets.page as Record<string, unknown> | undefined;
+  if (page && typeof page.token === "string" && typeof page.id === "string") {
+    const sub = await graph(cfg, `${page.id}/subscribed_apps`, page.token, {
+      method: "POST", form: { subscribed_fields: PAGE_FIELDS },
+    });
+    assets.page = { ...page, subscribed: sub.ok };
+    if (!sub.ok) notes.push("page_webhook");
+  }
   const { data: saved, error } = await admin.rpc("meta_platform_save", { p_org: org, p_member: member, p_assets: assets });
   if (error) {
     const c = /asset_in_use|invalid_input|not_allowed/.exec(error.message ?? "")?.[0] ?? "save_failed";

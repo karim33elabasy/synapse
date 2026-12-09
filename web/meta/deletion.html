@@ -16,15 +16,34 @@
 <body>
 <main><div class="card">
   <h1>طلب حذف البيانات</h1>
-  <p>استلمنا طلبك. البيانات اللي وصلتنا من Meta عن حسابك هتتحذف خلال 30 يوم، والعيادة اللي كانت متربوطة هتتبلّغ.</p>
-  <p class="en">We received your data deletion request. Data we received from Meta about your account will be deleted
-    within 30 days and the connected clinic is notified.</p>
+  <p id="ar">جاري قراءة حالة الطلب…</p>
+  <p class="en" id="en">Reading the request status…</p>
   <p>رقم الطلب · Confirmation code: <code id="c"></code></p>
   <p class="en">Questions: support@bondxtech.com</p>
 </div></main>
 <script>
+  // The real status of the request (H3): read back by its code; nothing else is exposed.
   var c = new URLSearchParams(location.search).get("code") || "";
-  document.getElementById("c").textContent = /^[0-9a-f]{16}$/.test(c) ? c : "-";
+  var ok = /^[0-9a-f]{16}$/.test(c);
+  document.getElementById("c").textContent = ok ? c : "-";
+  function say(ar, en) { document.getElementById("ar").textContent = ar; document.getElementById("en").textContent = en; }
+  if (!ok) { say("رقم الطلب غير صحيح.", "This confirmation code is not valid."); }
+  else {
+    fetch("https://cusbnavrvygblecvqlcj.supabase.co/rest/v1/rpc/meta_data_status", {
+      method: "POST",
+      headers: { "content-type": "application/json", "apikey": "sb_publishable_EIR0Ifbi9qHL25GDS991fA_XZiUoBGE" },
+      body: JSON.stringify({ p_code: c })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.status === "done") {
+        say("تم الحذف بتاريخ " + String(j.done_at || "").slice(0, 10) + ": التوكنات اتمسحت ورقم حسابك على Meta اتشال من بياناتنا، والعيادة اتبلّغت إن الربط اتقطع.",
+            "Done on " + String(j.done_at || "").slice(0, 10) + ": the access tokens were deleted, your Meta account id was removed from our data and the clinic was told the connection ended.");
+      } else if (j && j.status === "received") {
+        say("الطلب وصلنا وجاري تنفيذه.", "We received the request and are carrying it out.");
+      } else {
+        say("مفيش طلب بالرقم ده.", "No request has this code.");
+      }
+    }).catch(function () { say("تعذر قراءة الحالة الآن.", "The status could not be read right now."); });
+  }
 </script>
 </body>
 </html>

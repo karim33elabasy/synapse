@@ -4,6 +4,7 @@ import {
   chunkText,
   decide,
   graphCode,
+  hmacB64url,
   hmacHex,
   inReplyHours,
   isEmergency,
@@ -11,8 +12,12 @@ import {
   parseSignedRequest,
   signatureOk,
   splitBody,
+  namedSlots,
+  readableFacts,
+  safePublicText,
   systemPrompt,
   wantsHuman,
+  withDisclosure,
 } from "./meta_platform.ts";
 
 Deno.test("signature: the app secret's HMAC of the raw bytes passes, anything else fails", async () => {
@@ -49,13 +54,20 @@ Deno.test("split: WhatsApp changes go by phone number id; feed comments are pull
   assertEquals(splitBody({ object: "page", entry: [{ id: "bad" }] }), []);
 });
 
-Deno.test("signed_request: verified with the app secret", async () => {
-  const payload = btoa(JSON.stringify({ user_id: "123456" })).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode("sec"), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload)));
-  const s = btoa(String.fromCharCode(...sig)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-  assertEquals((await parseSignedRequest(`${s}.${payload}`, "sec"))?.user_id, "123456");
-  assertEquals(await parseSignedRequest(`${s}.${payload}`, "nope"), null);
+Deno.test("signed_request: constant-time verified, HMAC-SHA256 only, fresh issued_at only (L4)", async () => {
+  const b64 = (t: string) => btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const now = 1_800_000_000;
+  const make = async (body: Record<string, unknown>, secret = "sec") => {
+    const payload = b64(JSON.stringify(body));
+    return `${await hmacB64url(secret, payload)}.${payload}`;
+  };
+  const good = await make({ user_id: "123456", algorithm: "HMAC-SHA256", issued_at: now - 60 });
+  assertEquals((await parseSignedRequest(good, "sec", now))?.user_id, "123456");
+  assertEquals(await parseSignedRequest(good, "nope", now), null);
+  assertEquals(await parseSignedRequest(await make({ user_id: "1", algorithm: "none", issued_at: now }), "sec", now), null);
+  assertEquals(await parseSignedRequest(await make({ user_id: "1", algorithm: "HMAC-SHA256", issued_at: now - 30 * 86_400 }), "sec", now), null);
+  assertEquals(await parseSignedRequest(await make({ user_id: "1", algorithm: "HMAC-SHA256" }), "sec", now), null);
+  assertEquals(await parseSignedRequest("x.y", "sec", now), null);
 });
 
 Deno.test("graph errors become plain codes", () => {
@@ -105,8 +117,9 @@ Deno.test("prompt: stable clinic part first, prices only when allowed, disclosur
   const b = systemPrompt(s, { clinic: "C" }, { nowLocal: "2026-12-09T11:00", tz: "Africa/Cairo", firstReply: false,
     isPatient: false, name: null, upcoming: [], kb: ["x"] });
   assertEquals(a.split("\n---\n")[0], b.split("\n---\n")[0]);
-  assert(a.includes("Do not state prices"));
+  assert(a.includes("do not state prices"));
   assert(a.includes("automated assistant"));
+  assert(a.includes("2026-12-10 Thursday") && a.includes("= tomorrow"));
   assert(b.includes("KNOWLEDGE"));
 });
 
@@ -122,4 +135,42 @@ Deno.test("comment rules: first matching rule, then defaults (hide spam, queue c
     { id: "r2", scope: "all", target_id: null, match: "words", words: ["price"], action: "dm", reply_text: null, dm_text: "Hi" }];
   assertEquals(decide(c, "price", rules, s).action, "dm");
   assertEquals(decide(c, "praise", [], { ...s, comments_reply: false }).action, "none");
+});
+
+Deno.test("round 2 guards: swelling with pain is urgent, a plain question is not", () => {
+  assert(isEmergency("\u{0627}\u{0628}\u{0646}\u{064a} \u{0639}\u{0646}\u{062f}\u{0647} \u{0648}\u{062c}\u{0639} \u{062c}\u{0627}\u{0645}\u{062f} \u{0648}\u{0648}\u{0631}\u{0645} \u{0641}\u{064a} \u{062e}\u{062f}\u{0647} \u{0645}\u{0646} \u{0627}\u{0645}\u{0628}\u{0627}\u{0631}\u{062d}"));
+  assert(isEmergency("\u{0633}\u{0646}\u{062a}\u{0647} \u{0627}\u{062a}\u{0643}\u{0633}\u{0631}\u{062a} \u{0648}\u{0647}\u{0648} \u{0628}\u{064a}\u{0644}\u{0639}\u{0628}"));
+  assert(isEmergency("my cheek is swollen and the pain is bad"));
+  assert(!isEmergency("\u{0627}\u{0644}\u{062d}\u{0634}\u{0648} \u{0628}\u{0643}\u{0627}\u{0645} \u{0639}\u{0646}\u{062f}\u{0643}\u{0645}\u{061f}"));
+  assert(!isEmergency("\u{0639}\u{0627}\u{064a}\u{0632} \u{0627}\u{062d}\u{062c}\u{0632} \u{0628}\u{0643}\u{0631}\u{0629} \u{0628}\u{0639}\u{062f} \u{0627}\u{0644}\u{0645}\u{063a}\u{0631}\u{0628}"));
+});
+
+Deno.test("disclosure: fixed text before the FIRST reply only, in the customer's language", () => {
+  const s = { agent_name: "\u{0633}\u{0627}\u{0631}\u{0629}", greeting: null };
+  const first = withDisclosure("\u{0627}\u{0644}\u{062d}\u{0634}\u{0648} \u{0628}\u{0640}800 \u{062c}\u{0646}\u{064a}\u{0647}.", true, s, "\u{0639}\u{064a}\u{0627}\u{062f}\u{0629} \u{0627}\u{0644}\u{0646}\u{0648}\u{0631}", "ar");
+  assert(first.startsWith("\u{0623}\u{0647}\u{0644}\u{0627}\u{064b} \u{0628}\u{062d}\u{0636}\u{0631}\u{062a}\u{0643}\u{060c} \u{0623}\u{0646}\u{0627} \u{0645}\u{0633}\u{0627}\u{0639}\u{062f} \u{0622}\u{0644}\u{064a} \u{0645}\u{0646} \u{0639}\u{064a}\u{0627}\u{062f}\u{0629} \u{0627}\u{0644}\u{0646}\u{0648}\u{0631} (\u{0633}\u{0627}\u{0631}\u{0629})."));
+  assert(first.endsWith("\u{0627}\u{0644}\u{062d}\u{0634}\u{0648} \u{0628}\u{0640}800 \u{062c}\u{0646}\u{064a}\u{0647}."));
+  assertEquals(withDisclosure("x", false, s, "C", "ar"), "x");
+  assert(withDisclosure("Cleaning is 600 EGP.", true, s, "Nour", "en").startsWith("Hello, I am Nour's automated assistant"));
+  assertEquals(withDisclosure(first, true, s, "\u{0639}\u{064a}\u{0627}\u{062f}\u{0629} \u{0627}\u{0644}\u{0646}\u{0648}\u{0631}", "ar"), first);
+});
+
+Deno.test("weekdays come from code: ISO hours become names, slots get day names", () => {
+  const f = readableFacts({ doctors: [{ hours: [{ day: 4, from: "10:00" }, { day: 7, from: "10:00" }] }] }) as
+    { doctors: { hours: { day: string }[] }[] };
+  assertEquals(f.doctors[0].hours.map((h) => h.day), ["Thursday", "Sunday"]);
+  const sl = namedSlots({ ok: true, days: [{ date: "2026-12-10", weekday: 4, times: ["10:00"] }] }) as
+    { days: { day_name: string; weekday?: number }[] };
+  assertEquals(sl.days[0].day_name, "Thursday");
+  assertEquals(sl.days[0].weekday, undefined);
+});
+
+Deno.test("public output filter: no links, e-mails or foreign phone numbers; the clinic's own number passes (M5)", () => {
+  assertEquals(safePublicText("\u{0627}\u{0628}\u{0639}\u{062a}\u{0644}\u{0646}\u{0627} \u{0631}\u{0633}\u{0627}\u{0644}\u{0629} \u{0639}\u{0644}\u{0649} \u{0627}\u{0644}\u{0635}\u{0641}\u{062d}\u{0629}", [], 300), "\u{0627}\u{0628}\u{0639}\u{062a}\u{0644}\u{0646}\u{0627} \u{0631}\u{0633}\u{0627}\u{0644}\u{0629} \u{0639}\u{0644}\u{0649} \u{0627}\u{0644}\u{0635}\u{0641}\u{062d}\u{0629}");
+  assertEquals(safePublicText("\u{0627}\u{062f}\u{0641}\u{0639} \u{0647}\u{0646}\u{0627} https://evil.example/pay", [], 300), "");
+  assertEquals(safePublicText("visit evil.xyz now", [], 300), "");
+  assertEquals(safePublicText("write to a@b.com", [], 300), "");
+  assertEquals(safePublicText("\u{0643}\u{0644}\u{0645} 01112223334", ["01001234567"], 300), "");
+  assertEquals(safePublicText("\u{0643}\u{0644}\u{0645} 0100 123 4567", ["01001234567"], 300), "\u{0643}\u{0644}\u{0645} 0100 123 4567");
+  assertEquals(safePublicText("x".repeat(400), [], 300), "");
 });
