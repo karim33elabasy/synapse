@@ -6462,7 +6462,17 @@
       "from": "From: {}",
       "saved": "Saved. It applies to what comes next.",
       "agreement_label": "How the doctor earns on this agreement",
-      "only_owner": "Only the owner or whoever manages doctors' pay can change this."
+      "only_owner": "Only the owner or whoever manages doctors' pay can change this.",
+      "plan_button": "Doctor's pay on this plan",
+      "plan_title": "Doctor's pay on this plan",
+      "plan_mode": "How the doctor earns on this plan",
+      "case_fee": "Fixed fee for the whole case (earned when the plan is done)",
+      "step_doctor": "Who does it",
+      "plan_doctor": "The plan's doctor",
+      "step_fee": "Fixed fee for this step",
+      "steps": "Steps",
+      "save": "Save",
+      "saved_plan": "Saved. It applies to what comes next."
     }
   },
   "reports": {

@@ -363,3 +363,53 @@ class AgreementEarning extends Equatable {
     shareValue,
   ];
 }
+
+/// One step's earning terms: the doctor who does it (null: the plan's) and his fixed fee.
+class PlanStepTerms extends Equatable {
+  const PlanStepTerms({required this.id, required this.name, this.doctorId, this.feeMinor});
+
+  final String id;
+  final String name;
+  final String? doctorId;
+  final int? feeMinor;
+
+  PlanStepTerms copyWith({String? Function()? doctorId, int? Function()? feeMinor}) =>
+      PlanStepTerms(
+        id: id,
+        name: name,
+        doctorId: doctorId == null ? this.doctorId : doctorId(),
+        feeMinor: feeMinor == null ? this.feeMinor : feeMinor(),
+      );
+
+  @override
+  List<Object?> get props => <Object?>[id, name, doctorId, feeMinor];
+}
+
+/// A treatment plan's earning terms (specs/032 §E) and the clinic's doctors to choose from.
+class PlanEarningTerms extends Equatable {
+  const PlanEarningTerms({
+    this.mode,
+    this.caseFeeMinor,
+    this.steps = const <PlanStepTerms>[],
+    this.doctors = const <String, String>{},
+  });
+
+  final EarningMode? mode;
+  final int? caseFeeMinor;
+  final List<PlanStepTerms> steps;
+  final Map<String, String> doctors;
+
+  PlanEarningTerms copyWith({
+    EarningMode? Function()? mode,
+    int? Function()? caseFeeMinor,
+    List<PlanStepTerms>? steps,
+  }) => PlanEarningTerms(
+    mode: mode == null ? this.mode : mode(),
+    caseFeeMinor: caseFeeMinor == null ? this.caseFeeMinor : caseFeeMinor(),
+    steps: steps ?? this.steps,
+    doctors: doctors,
+  );
+
+  @override
+  List<Object?> get props => <Object?>[mode, caseFeeMinor, steps, doctors];
+}

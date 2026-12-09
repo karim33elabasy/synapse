@@ -195,6 +195,67 @@ class InstalmentsDatasource {
     );
   }
 
+  /// The earning terms of a treatment plan (specs/032 §E): its mode, its fee per case, and per step
+  /// the doctor who does it (null: the plan's) and his fixed fee (null: none).
+  Future<PlanEarningTerms> planTerms(String planId) async {
+    final DbRow? p = await db.getOptional(
+      'SELECT earning_mode, doctor_fee_minor FROM ${Tables.treatmentPlans} WHERE id = ?',
+      <Object?>[planId],
+    );
+    final List<DbRow> steps = await db.getAll(
+      'SELECT t.id, COALESCE(c.name, t.label, \'\') AS name, t.site, t.doctor_id, t.doctor_fee_minor '
+      'FROM ${Tables.treatmentPlanItems} t LEFT JOIN ${Tables.catalogItems} c ON c.id = t.item_id '
+      'WHERE t.plan_id = ? AND t.deleted_at IS NULL ORDER BY t.stage, t.sort',
+      <Object?>[planId],
+    );
+    final List<DbRow> doctors = await db.getAll(
+      'SELECT id, name FROM ${Tables.doctors} WHERE deleted_at IS NULL ORDER BY name',
+    );
+    int? n(Object? v) => (v as num?)?.toInt();
+    return PlanEarningTerms(
+      mode: EarningMode.of(p?['earning_mode'] as String?),
+      caseFeeMinor: n(p?['doctor_fee_minor']),
+      steps: <PlanStepTerms>[
+        for (final DbRow r in steps)
+          PlanStepTerms(
+            id: r['id']! as String,
+            name: <String>[
+              (r['name'] as String?) ?? '',
+              if ((r['site'] as String?)?.isNotEmpty ?? false) r['site']! as String,
+            ].join(' · '),
+            doctorId: r['doctor_id'] as String?,
+            feeMinor: n(r['doctor_fee_minor']),
+          ),
+      ],
+      doctors: <String, String>{
+        for (final DbRow d in doctors) d['id']! as String: (d['name'] as String?) ?? '',
+      },
+    );
+  }
+
+  /// Saves what [planTerms] gives (only the changed rows are written; the server lets only the
+  /// owner / doctors.manage set them).
+  Future<void> savePlanTerms(String planId, PlanEarningTerms before, PlanEarningTerms after) =>
+      db.writeTransaction((DbTransaction tx) async {
+        if (before.mode != after.mode || before.caseFeeMinor != after.caseFeeMinor) {
+          await tx.update(Tables.treatmentPlans, planId, <String, Object?>{
+            'earning_mode': after.mode?.wire,
+            'doctor_fee_minor': after.caseFeeMinor,
+          });
+        }
+        for (final PlanStepTerms s in after.steps) {
+          final PlanStepTerms? old = before.steps
+              .where((PlanStepTerms x) => x.id == s.id)
+              .firstOrNull;
+          if (old == null || old.doctorId != s.doctorId || old.feeMinor != s.feeMinor) {
+            await tx.update(Tables.treatmentPlanItems, s.id, <String, Object?>{
+              'doctor_id': s.doctorId,
+              'doctor_fee_minor': s.feeMinor,
+            });
+          }
+        }
+      });
+
   /// Saves an agreement: a new row, or the edited rows of [id]. The rows must add up to [totalMinor]
   /// (checked here and by the server).
   Future<String> save({

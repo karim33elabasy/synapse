@@ -92,6 +92,62 @@ a patient's service line (`bad_row` / `pays_vendor_with_service`); Money at a gl
 review line **"Whole clinic"** when a branch is chosen (vendors are billed and paid across branches, so a per-branch
 figure would be wrong).
 
+## E — When the doctor earns on long treatments (round 4: built)
+
+Owner decision: *"For orthodontics and implants the doctor by default earns from what the patient has actually
+PAID; the owner can change it: the doctor takes his full share at once (the clinic finances the instalments), an
+outside doctor settled with by a fixed fee, or a pay per step (e.g. implant placement)."* The existing share rules
+(percent / amount, service / category / branch rules, discount rule, lab deduction, vendor-bill corrections) are
+unchanged; the **earning mode** says only **when** the share is earned.
+
+| Mode | When the doctor earns | Refund / void | Agreement or plan cancelled mid-way | Lab cost |
+|---|---|---|---|---|
+| `on_collection` — "من كل دفعة يدفعها المريض" (**default for every instalment agreement**) | proportionally as the patient pays the case's invoice: target = share of what is paid, booked on the payment's day; a fully paid case = the full share exactly | a refund takes back proportionally; a void takes back everything earned on the invoice | keeps what was earned; unpaid instalments earn nothing ("still to come" drops to 0 for a cancelled agreement); if the patient later pays the balance anyway, it earns | **up-front**: the whole lab cost comes off the first collections (40% × (paid − lab)), so the doctor never earns on money that only covered the lab; vendor-bill corrections (`cost_link`) unchanged |
+| `on_invoice` — "نصيبه كله مرة واحدة" (clinic finances) | the whole share at once (from the invoice, or from the moment the mode is set) | refund: nothing changes (the clinic financed); void: taken back | keeps the full share (the clinic bears non-payment) | in the share, as today |
+| `on_step` — "عن كل خطوة تخلص" | when a treatment-plan step is marked done: the step's price × the doctor's rate (service → category → branch → plan rule), independent of payments. **Capped**: when the agreed price is below the plan's estimate every step is scaled by agreed ÷ estimate, so the steps never exceed the doctor's share of the agreed price. Payments earn nothing on the case's invoice lines | a step set back to "not done" (or deleted) is taken back; refunds/voids of the invoice change nothing | keeps the steps done; nothing for steps not done | catalogue lab estimate of the step's service comes off when the plan deducts lab |
+| `fixed_fee` — outside / visiting doctor | a fixed amount per step (set on the step, with the step's doctor) when the step is done; and/or a fixed fee per case (on the plan) when the plan is marked done. No percentage | step undone: taken back; refunds/voids: nothing | steps done stay; a per-case fee is earned only when the plan is done (otherwise the owner adds an adjustment) | none (a fixed fee) |
+
+**Where it is set (most specific wins), and shown in plain Arabic where it is set:**
+a fixed fee on one of the doctor's steps of the case (he is then paid by fees only in that case) → the agreement
+(`payment_schedules.earning_mode`, at agreement time in the instalment editor) → the treatment plan
+(`treatment_plans.earning_mode`, "أجر الدكتور في الخطة دي" on the plan card) → the doctor's service/category rule
+(`doctor_pay_rules.earning_mode`, server-ready; no editor yet) → the doctor (`doctor_pay_plans.long_mode`, Settings ›
+Doctors › Pay › Advanced) → the clinic (`organizations.settings.doctor_long_mode`, same screen, `set_doctor_long_mode`)
+→ `on_collection`. Ordinary invoices (no agreement, no plan terms) keep the pay plan's basis exactly as before.
+Each place shows the mode in force in one sentence: "د. أحمد بياخد 40% من كل دفعة يدفعها المريض." and where it comes
+from. Only the owner or doctors.manage may set modes and fees (server trigger `earning_terms_guard`; reception still
+makes agreements).
+
+**Who computes (money correctness).** The server books the earnings of **case invoices** (an invoice with an agreement,
+or an invoice of a treatment plan with an agreement or earning terms): for every line and earner it replays the events
+(invoice, payments, refunds, mode changes, void) into a cumulative target and books the difference to what is already
+booked as one `doctor_earnings` row (`accrual = 'case'`; steps `step` / `step_fee`; per case `case_fee`). Hence:
+to the piastre; idempotent (a re-sync or a second PC books nothing); a PC that wrote a row before it saw the agreement
+is corrected; held payments (`money_holds`) earn nothing until accepted (accepting inserts the payment and books its
+share then); partial payments are just less paid. PCs leave case invoices to the server (`EarningsHook.isCase`).
+**A mode change** applies to later events only (`earning_mode_changes` is the audit and the history); switching to
+`on_invoice` books the rest at once; a mode set when the agreement is made applies from the case's start (this is how
+the default takes back a production-basis doctor's invoice share when the invoice is split into instalments).
+**Payouts never exceed earned**: case rows are ordinary earnings, so the existing payout limit counts them.
+**Outside doctor**: a doctor record with no login (no member) — nothing new; reports and statements stay per doctor.
+
+**Statement and month-end**: shares (incl. instalment shares), "for treatment steps", "fixed fees" are separate totals;
+"still to come" = unpaid ordinary invoices + unpaid instalments (shown "of which from unpaid instalments"), plus
+"steps still to do" and "fixed fees still to come" (server `doctor_case_dues`; `doctor_owed_lines` now leaves case
+invoices out so nothing is counted twice; hidden offline rather than wrong).
+
+| Piece | Where |
+|---|---|
+| Migration (applied) | `20270520040000_acct_earning_modes` (columns, `earning_mode_changes`, guards, engine, triggers, `doctor_case_dues`, `set_doctor_long_mode`, `save_payment_schedule` + `merge_row` learn the new columns) |
+| pgTAP | `supabase/tests/acct_earning_modes.test.sql` 30/30: ortho 12 instalments with a refund and the production-basis takeback, implant on_step (placement + crown, cap, undo, steps to come), outside doctor fixed fee + case fee, clinic-financed on_invoice with non-payment, mode change mid-plan (audited), held payment, idempotent re-sync, permissions. `acct_instalments` 24/24, `015_doctor_pay` 22/22 still pass |
+| Dart | `EarningMode`/`EarningModes` (resolve, preview), `Earning.accrual`, statement kinds `stepPay`/`fixedFee` and the to-come figures, `EarningModePicker`, `PlanEarningSlot`; tests `earning_modes_test.dart`, `earning_mode_picker_test.dart` |
+| PowerSync | new columns in `sync-config.yaml` (doctor_earnings.accrual, doctor_pay_plans.long_mode, doctor_pay_rules.earning_mode, payment_schedules.earning_mode, treatment_plans.earning_mode/doctor_fee_minor, treatment_plan_items.doctor_id/doctor_fee_minor) — **deploy pending** |
+
+Decisions to confirm (round 4): lab cost up-front on `on_collection`; card fees not deducted on case invoices;
+`on_step` capped by scaling to the agreed price; a doctor with any fixed step fee in a case is paid by fees only in
+that case; a per-case fee is earned only when the plan is marked done; a cancelled agreement shows nothing still to
+come; the rule-level mode has no editor yet (server and sync ready).
+
 ## Decisions for the owner to confirm
 - Money at a glance is for `reports.view` only (never a partial figure on a PC without payments).
 - Visits not invoiced counts an arrival-fee invoice of the appointment as "invoiced" (same rule as the Desk).

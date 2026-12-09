@@ -21,6 +21,7 @@ import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
+import 'package:synapse/features/instalments/presentation/plan_earning_slot.dart';
 import 'package:synapse/features/patient_files/presentation/patient_files_access.dart';
 import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
 import 'package:synapse/features/patient_files/presentation/patient_files_section.dart';
@@ -442,12 +443,20 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 contactId: p.id,
                 create: create,
                 canEdit: widget.canPlan && LicenceWriteScope.canWrite(context),
-                money: (TreatmentPlan plan, Future<void> Function()? accept) => PlanInstalmentsSlot(
-                  contactId: p.id,
-                  planId: plan.id,
-                  estimateMinor: plan.totalMinor,
-                  open: plan.status.isOpen,
-                  onAgreed: accept,
+                money: (TreatmentPlan plan, Future<void> Function()? accept) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    PlanInstalmentsSlot(
+                      contactId: p.id,
+                      planId: plan.id,
+                      estimateMinor: plan.totalMinor,
+                      open: plan.status.isOpen,
+                      onAgreed: accept,
+                    ),
+                    // specs/032 §E: how the doctor earns on this plan.
+                    PlanEarningSlot(planId: plan.id),
+                  ],
                 ),
               ),
             if (_maybeFactory()?.createPatientFilesCubit

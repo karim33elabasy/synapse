@@ -390,4 +390,14 @@ abstract class DoctorPayStrings {
   static const String modeSaved = 'doctor_pay.mode.saved';
   static const String modeAgreementLabel = 'doctor_pay.mode.agreement_label';
   static const String modeOnlyOwner = 'doctor_pay.mode.only_owner';
+  static const String modePlanButton = 'doctor_pay.mode.plan_button';
+  static const String modePlanTitle = 'doctor_pay.mode.plan_title';
+  static const String modePlanMode = 'doctor_pay.mode.plan_mode';
+  static const String modeCaseFee = 'doctor_pay.mode.case_fee';
+  static const String modeStepDoctor = 'doctor_pay.mode.step_doctor';
+  static const String modePlanDoctor = 'doctor_pay.mode.plan_doctor';
+  static const String modeStepFee = 'doctor_pay.mode.step_fee';
+  static const String modeSteps = 'doctor_pay.mode.steps';
+  static const String modeSave = 'doctor_pay.mode.save';
+  static const String modeSavedPlan = 'doctor_pay.mode.saved_plan';
 }
