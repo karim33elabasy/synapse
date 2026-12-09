@@ -75,6 +75,9 @@ abstract class Tables {
   /// specs/031: treatment plans and their steps (merge_row, visits.record).
   static const String treatmentPlans = 'treatment_plans';
   static const String treatmentPlanItems = 'treatment_plan_items';
+
+  /// specs/031 W-12: files of a patient (X-rays, photos, consent forms); merge_row, patients.edit or visits.record.
+  static const String patientFiles = 'patient_files';
   static const String consentChanges = 'consent_changes';
   static const String contactMerges = 'contact_merges';
   // Staff tasks and reminder calls (beta): all three merge through merge_row.
@@ -179,6 +182,7 @@ abstract class Tables {
     contacts,
     treatmentPlans,
     treatmentPlanItems,
+    patientFiles,
     contactAlerts,
     payers,
     patientFlags,

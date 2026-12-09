@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
@@ -25,7 +25,10 @@ class UploadQueue {
     required this.memberId,
     Future<Directory> Function()? directory,
     this.tick = const Duration(minutes: 1),
-  }) : _directory = directory ?? getApplicationSupportDirectory;
+    bool? inMemory,
+  }) : _directory = directory ?? getApplicationSupportDirectory,
+       // The web build has no folder to keep a file in (specs/031 W-09): it is kept in memory until it goes up.
+       inMemory = inMemory ?? kIsWeb;
 
   /// The private bucket of clinic files (bill photos now, other attachments later).
   static const String clinicFiles = 'clinic-files';
@@ -52,7 +55,29 @@ class UploadQueue {
   final Duration tick;
   final Future<Directory> Function() _directory;
 
+  /// Files are kept in memory (a path starting `mem:`), not in a folder: the web build.
+  final bool inMemory;
+
   static const Uuid _uuid = Uuid();
+  static const String memoryPrefix = 'mem:';
+  static final Map<String, Uint8List> _memory = <String, Uint8List>{};
+
+  /// The bytes of a kept file (in memory or on this PC), null when it is gone. Shows a file on every platform.
+  static Future<Uint8List?> readKept(String path) async {
+    if (path.startsWith(memoryPrefix)) {
+      return _memory[path];
+    }
+    if (kIsWeb) {
+      return null;
+    }
+    final File f = File(path);
+    return f.existsSync() ? f.readAsBytes() : null;
+  }
+
+  /// Whether [path] is still there to read.
+  static bool keptExists(String path) => path.startsWith(memoryPrefix)
+      ? _memory.containsKey(path)
+      : !kIsWeb && File(path).existsSync();
 
   StreamSubscription<ConnectionStatus>? _connection;
   Timer? _timer;
@@ -75,6 +100,11 @@ class UploadQueue {
 
   /// Keeps [bytes] in the app's folder on this PC and returns the file's path.
   Future<String> keep(Uint8List bytes, {String extension = 'jpg'}) async {
+    if (inMemory) {
+      final String key = '$memoryPrefix${_uuid.v4()}.$extension';
+      _memory[key] = bytes;
+      return key;
+    }
     final Directory dir = Directory('${(await _directory()).path}${Platform.pathSeparator}uploads');
     if (!dir.existsSync()) {
       await dir.create(recursive: true);
@@ -86,6 +116,10 @@ class UploadQueue {
 
   /// Deletes a kept file that will not be sent after all (a photo removed before saving).
   Future<void> discard(String localPath) async {
+    if (localPath.startsWith(memoryPrefix)) {
+      _memory.remove(localPath);
+      return;
+    }
     try {
       final File f = File(localPath);
       if (f.existsSync()) {
@@ -178,7 +212,7 @@ class UploadQueue {
       <Object?>[entityId],
     );
     final String? p = r?['p'] as String?;
-    return p != null && File(p).existsSync() ? p : null;
+    return p != null && keptExists(p) ? p : null;
   }
 
   /// A link that opens the file for ten minutes; null when offline, signed out or not there yet.
@@ -271,8 +305,8 @@ class UploadQueue {
   Future<bool> _send(DbRow r) async {
     final String id = r['id']! as String;
     final String localPath = (r[UploadQueueCols.localPath] as String?) ?? '';
-    final File file = File(localPath);
-    if (localPath.isEmpty || !file.existsSync()) {
+    final Uint8List? kept = localPath.isEmpty ? null : await readKept(localPath);
+    if (kept == null) {
       // Nothing left to send: the copy on this PC is gone for good.
       AppLogger.warn('upload queue: local file missing, row dropped');
       await _forget(id, null);
@@ -287,7 +321,7 @@ class UploadQueue {
           .from((r[UploadQueueCols.bucket] as String?) ?? clinicFiles)
           .uploadBinary(
             r[UploadQueueCols.path]! as String,
-            await file.readAsBytes(),
+            kept,
             fileOptions: FileOptions(
               contentType: ImageCompress.contentTypeOf(r[UploadQueueCols.path]! as String),
             ),
@@ -303,7 +337,7 @@ class UploadQueue {
       await _failed(r, e.runtimeType.toString());
       return false;
     }
-    await _forget(id, file);
+    await _forget(id, localPath);
     return true;
   }
 
@@ -352,13 +386,21 @@ class UploadQueue {
     );
   }
 
-  Future<void> _forget(String id, File? file) async {
+  Future<void> _forget(String id, String? localPath) async {
     await db.writeTransaction(
       (DbTransaction tx) =>
           tx.executeLocal('DELETE FROM ${Tables.uploadQueue} WHERE id = ?', <Object?>[id]),
     );
+    if (localPath == null) {
+      return;
+    }
+    if (localPath.startsWith(memoryPrefix)) {
+      _memory.remove(localPath);
+      return;
+    }
     try {
-      if (file != null && file.existsSync()) {
+      final File file = File(localPath);
+      if (file.existsSync()) {
         await file.delete();
       }
     } on Object {

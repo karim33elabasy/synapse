@@ -1,5 +1,7 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
+import 'package:synapse/core/files/file_opener.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_extras.dart';
 import 'package:uuid/uuid.dart';
 
@@ -27,6 +29,10 @@ class InboxMediaStore {
 
   /// Writes [file] to a temporary copy and opens it; false when no app could open it.
   Future<bool> open(MediaFile file) async {
+    // The web build has no folder: the shared helper opens the bytes through a browser link (specs/031 W-09).
+    if (kIsWeb) {
+      return FileOpener.open(file.bytes, name: 'file.${extensionOf(file.mime)}', mime: file.mime);
+    }
     final Directory d = await _dir();
     final File f = File(
       '${d.path}${Platform.pathSeparator}${_uuid.v4()}.${extensionOf(file.mime)}',
@@ -36,6 +42,9 @@ class InboxMediaStore {
   }
 
   Future<void> discardAll() async {
+    if (kIsWeb) {
+      return;
+    }
     final Directory d = Directory('${(await tempDir()).path}${Platform.pathSeparator}$_folder');
     if (d.existsSync()) {
       try {

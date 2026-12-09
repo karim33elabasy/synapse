@@ -30,6 +30,16 @@ class CompressProfile {
     keepAlpha: true,
   );
 
+  /// A patient's X-ray, photo or scanned paper (specs/031 W-12): 2400 px keeps detail a dentist reads, up to
+  /// 4 MB (the bucket allows 5 MB), a PDF (a consent form, a lab slip) is kept as it is.
+  static const CompressProfile clinical = CompressProfile(
+    longSide: 2400,
+    quality: 80,
+    maxBytes: 4 * 1024 * 1024,
+    allowPdf: true,
+    maxPdfBytes: 4 * 1024 * 1024,
+  );
+
   /// A picture for the clinic's website (wide screens need a little more).
   static const CompressProfile site = CompressProfile(
     longSide: 2000,

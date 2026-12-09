@@ -26,6 +26,7 @@ import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
+import 'package:synapse/core/db/cols/patient_file_cols.dart';
 import 'package:synapse/core/db/cols/payment_schedule_cols.dart';
 import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
@@ -884,6 +885,31 @@ const Schema appSchema = Schema(<Table>[
       Index('treatment_plan_items_plan', <IndexedColumn>[
         IndexedColumn(TreatmentPlanItemsCols.planId),
       ]),
+    ],
+  ),
+  Table(
+    Tables.patientFiles,
+    <Column>[
+      Column.text(PatientFilesCols.branchId),
+      Column.text(PatientFilesCols.contactId),
+      Column.text(PatientFilesCols.kind),
+      Column.text(PatientFilesCols.title),
+      Column.text(PatientFilesCols.takenAt),
+      Column.text(PatientFilesCols.teeth),
+      Column.text(PatientFilesCols.visitId),
+      Column.text(PatientFilesCols.planId),
+      Column.text(PatientFilesCols.phase),
+      Column.text(PatientFilesCols.pairOf),
+      Column.integer(PatientFilesCols.sizeBytes),
+      Column.text(PatientFilesCols.mime),
+      Column.text(PatientFilesCols.storageKey),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('patient_files_contact', <IndexedColumn>[IndexedColumn(PatientFilesCols.contactId)]),
     ],
   ),
   Table(

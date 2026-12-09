@@ -1,8 +1,11 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/files/file_opener.dart';
+import 'package:synapse/core/files/image_compress.dart';
+import 'package:synapse/core/files/kept_image.dart';
 import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -91,6 +94,22 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
     super.dispose();
   }
 
+  /// Opens the PDF: the copy on this PC from its bytes (no file path, so the web build works too), else the link.
+  Future<void> _openPdf() async {
+    final String? local = _local;
+    if (local != null) {
+      final Uint8List? bytes = await UploadQueue.readKept(local);
+      if (bytes != null) {
+        await FileOpener.open(bytes, name: 'bill.pdf', mime: ImageCompress.pdf);
+        return;
+      }
+    }
+    final String? url = _url;
+    if (url != null) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    }
+  }
+
   Widget _missing(BuildContext context) {
     final AppColors c = context.colors;
     final String text = widget.pcName.isEmpty
@@ -125,16 +144,11 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
               label: ExpenseStrings.photoOpenPdf.tr(),
               icon: AppIcons.file,
               variant: AppButtonVariant.secondary,
-              onPressed: () => unawaited(
-                launchUrl(
-                  _local != null ? Uri.file(_local!) : Uri.parse(_url!),
-                  mode: LaunchMode.externalApplication,
-                ),
-              ),
+              onPressed: () => unawaited(_openPdf()),
             ),
           )
         : _local != null
-        ? Image.file(File(_local!), height: widget.height, fit: BoxFit.contain)
+        ? KeptImage(path: _local!, height: widget.height)
         : _url != null
         ? Image.network(
             _url!,

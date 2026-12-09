@@ -70,6 +70,7 @@ void main() {
       Tables.paymentSchedules,
       Tables.treatmentPlans,
       Tables.treatmentPlanItems,
+      Tables.patientFiles,
       Tables.consentChanges,
       Tables.contactMerges,
       Tables.taskRoutines,

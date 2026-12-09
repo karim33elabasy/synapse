@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart' as ip;
 import 'package:synapse/core/files/image_compress.dart';
+import 'package:synapse/core/files/kept_image.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -163,13 +162,13 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
               else
                 ClipRRect(
                   borderRadius: BorderRadius.circular(AppSizes.rSm),
-                  child: Image.file(
-                    File(path),
+                  child: KeptImage(
                     key: const ValueKey<String>('bill_photo_thumb'),
+                    path: path,
                     width: 72,
                     height: 72,
                     fit: BoxFit.cover,
-                    errorBuilder: (_, _, _) => Icon(AppIcons.error, color: c.textMuted),
+                    errorBuilder: (_) => Icon(AppIcons.error, color: c.textMuted),
                   ),
                 ),
               AppButton(

@@ -64,6 +64,12 @@ class FakeStaffRepo implements StaffRepo {
     return _result();
   }
 
+  @override
+  Future<Either<Failure, Unit>> setAssistsDoctor({required SetMemberDoctorParams params}) async {
+    calls.add('assists:${params.memberId}:${params.doctorId}');
+    return _result();
+  }
+
   /// Members whose sign-in is paused (review D item 9).
   Set<String> locked = <String>{};
 
