@@ -3,6 +3,7 @@ import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
+import 'package:synapse/features/patients/data/datasources/patient_search_sql.dart';
 
 /// SQL of the patients feature. Always bound parameters; never string-built values.
 abstract class PatientsSql {
@@ -20,30 +21,19 @@ abstract class PatientsSql {
       'AND ${ContactsCols.mergedIntoId} IS NULL '
       'ORDER BY ${CommonCols.updatedAt} DESC LIMIT ?';
 
-  /// Ranked search on the normalised column: starts-with, then a word starts-with, then
-  /// contains; ties by most recently changed.
-  /// Merged-away rows are hidden, but their text still finds the record they went into.
-  /// Parameters: contains, contains (merged rows), startsWith, wordStartsWith, limit.
-  static const String search =
+  /// Ranked search on the normalised column: every word typed must be found (any order); the text
+  /// starting with the first word comes first, then a word starting with it; ties by most recently
+  /// changed. Merged-away rows are hidden, but their text still finds the record they went into.
+  static String search(PatientSearchSql q) =>
       'SELECT $_summaryCols FROM ${Tables.contacts} '
-      'WHERE $_alive AND ${ContactsCols.mergedIntoId} IS NULL AND ('
-      "${ContactsCols.searchText} LIKE ? ESCAPE '\\' "
-      'OR EXISTS (SELECT 1 FROM ${Tables.contacts} m '
-      'WHERE m.${ContactsCols.mergedIntoId} = ${Tables.contacts}.${CommonCols.id} '
-      "AND m.${ContactsCols.searchText} LIKE ? ESCAPE '\\')) "
-      'ORDER BY CASE '
-      "WHEN ${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 0 "
-      "WHEN ${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 1 "
-      'ELSE 2 END, ${CommonCols.updatedAt} DESC LIMIT ?';
+      'WHERE $_alive AND ${ContactsCols.mergedIntoId} IS NULL AND ${q.where(Tables.contacts)} '
+      'ORDER BY ${q.rank(Tables.contacts)}, ${CommonCols.updatedAt} DESC LIMIT ?';
 
-  static String _escape(String term) {
-    return term.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
-  }
-
-  static List<Object?> searchParams(String normalizedQuery, int limit) {
-    final String t = _escape(normalizedQuery);
-    return <Object?>['%$t%', '%$t%', '$t%', '% $t%', limit];
-  }
+  static List<Object?> searchParams(PatientSearchSql q, int limit) => <Object?>[
+    ...q.whereParams,
+    ...q.rankParams,
+    limit,
+  ];
 
   static const String byId =
       'SELECT * FROM ${Tables.contacts} WHERE ${CommonCols.id} = ? AND $_alive';

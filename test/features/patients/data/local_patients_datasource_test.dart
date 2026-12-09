@@ -113,6 +113,25 @@ void main() {
       expect(await find('0101234'), <String>['أحمد مصطفى']);
     });
 
+    test('every word is looked for, in any order and across spaces (specs/031 F-01)', () async {
+      h.tick();
+      await h.add('محمد أحمد علي', '01011112222');
+      h.tick();
+      await h.add('عبد الله حسن', '01033334444');
+      expect(await find('محمد علي'), <String>['محمد أحمد علي']);
+      expect(await find('علي محمد'), <String>['محمد أحمد علي']);
+      expect(await find('عبدالله'), <String>['عبد الله حسن']);
+      expect(await find('ahmed mohamed'), <String>['Mohamed Ahmed']);
+      expect(await find('ahmed zzz'), isEmpty);
+    });
+
+    test('a phone typed with spaces, dashes, +20 or 0020 (specs/031 F-01)', () async {
+      expect(await find('010 1234 5678'), <String>['أحمد مصطفى']);
+      expect(await find('+20 101 234 5678'), <String>['أحمد مصطفى']);
+      expect(await find('0020-101-234-5678'), <String>['أحمد مصطفى']);
+      expect(await find('ahmed 0155'), <String>['Ahmed Samir']);
+    });
+
     test('part of the patient number', () async {
       expect(await find('a-000003'), <String>['Mohamed Ahmed']);
     });

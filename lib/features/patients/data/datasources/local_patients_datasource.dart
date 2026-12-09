@@ -13,6 +13,7 @@ import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/patient_search_sql.dart';
 import 'package:synapse/features/patients/data/datasources/patients_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_history_entry_model.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
@@ -41,9 +42,10 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
 
   @override
   Stream<List<PatientSummaryModel>> watchPatients({required String query, required int limit}) {
-    final Stream<List<DbRow>> rows = query.isEmpty
+    final PatientSearchSql search = PatientSearchSql(query);
+    final Stream<List<DbRow>> rows = search.isEmpty
         ? db.watch(PatientsSql.recent, parameters: <Object?>[limit])
-        : db.watch(PatientsSql.search, parameters: PatientsSql.searchParams(query, limit));
+        : db.watch(PatientsSql.search(search), parameters: PatientsSql.searchParams(search, limit));
     return rows.map((List<DbRow> r) => r.map(PatientSummaryModel.fromRow).toList(growable: false));
   }
 

@@ -5,6 +5,7 @@ import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
+import 'package:synapse/features/patients/data/datasources/patient_search_sql.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/tags/data/tags_sql.dart';
@@ -69,10 +70,6 @@ abstract class PatientFilterSql {
       '${money ? ' UNION ALL $_moneyRows' : ''}'
       ') GROUP BY cid)';
 
-  static String _escape(String term) {
-    return term.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
-  }
-
   static String _dateText(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
@@ -111,16 +108,10 @@ abstract class PatientFilterSql {
     bool needRoots = needVisits || needBalance;
 
     // ── Search text ──
-    final String q = normalizedQuery.trim();
-    if (q.isNotEmpty) {
-      final String t = _escape(q);
-      where.add(
-        "($_c.${ContactsCols.searchText} LIKE ? ESCAPE '\\' "
-        'OR EXISTS (SELECT 1 FROM ${Tables.contacts} m '
-        'WHERE m.${ContactsCols.mergedIntoId} = $_c.${CommonCols.id} '
-        "AND m.${ContactsCols.searchText} LIKE ? ESCAPE '\\'))",
-      );
-      params.addAll(<Object?>['%$t%', '%$t%']);
+    final PatientSearchSql search = PatientSearchSql(normalizedQuery);
+    if (!search.isEmpty) {
+      where.add(search.where(_c));
+      params.addAll(search.whereParams);
     }
 
     // ── Who they are ──
@@ -308,13 +299,9 @@ abstract class PatientFilterSql {
     sql.write(' WHERE ${where.join(' AND ')} ORDER BY ');
     switch (sort) {
       case PatientSort.recent:
-        if (q.isNotEmpty) {
-          final String t = _escape(q);
-          sql.write(
-            "CASE WHEN $_c.${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 0 "
-            "WHEN $_c.${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END, ",
-          );
-          params.addAll(<Object?>['$t%', '% $t%']);
+        if (!search.isEmpty) {
+          sql.write('${search.rank(_c)}, ');
+          params.addAll(search.rankParams);
         }
         sql.write('$_c.${CommonCols.updatedAt} DESC');
       case PatientSort.name:
