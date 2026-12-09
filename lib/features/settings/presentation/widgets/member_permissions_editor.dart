@@ -199,11 +199,8 @@ class _GroupState extends State<_Group> {
         crossAxisAlignment: CrossAxisAlignment.start,
         spacing: AppSizes.s4,
         children: <Widget>[
-          Text('permissions.${d.key}.title'.tr(), style: context.type.body),
-          Text(
-            'permissions.${d.key}.hint'.tr(),
-            style: context.type.caption.copyWith(color: c.textMuted),
-          ),
+          Text(_title(d.key), style: context.type.body),
+          Text(_hint(d.key), style: context.type.caption.copyWith(color: c.textMuted)),
           IgnorePointer(
             ignoring: !widget.enabled,
             child: AppSegmented<PermissionOverride>(
@@ -245,3 +242,7 @@ class _GroupState extends State<_Group> {
     );
   }
 }
+
+String _title(String key) => 'permissions.$key.title'.tr();
+
+String _hint(String key) => 'permissions.$key.hint'.tr();
