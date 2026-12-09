@@ -2636,8 +2636,17 @@ abstract class AppRouter {
   }
 
   /// Where a room-only member must go instead of [path]; `null` when [path] is fine.
+  /// A doctor or assistant may still open one patient's file from the room (history, treatment plans, the
+  /// visit), and their own panel (PIN, password); the patient list and everything else stays closed.
   static String? roomOnlyRedirect(CurrentMember? member, String path) {
     if (member == null || !member.isRoomOnly || path == AppRoutes.room) {
+      return null;
+    }
+    final bool file =
+        member.can(Permission.patientsView) &&
+        path.startsWith('${AppRoutes.patients}/') &&
+        path != AppRoutes.patientsNew;
+    if (file || path == AppRoutes.myPanel) {
       return null;
     }
     return AppRoutes.room;
