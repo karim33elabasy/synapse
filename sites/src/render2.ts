@@ -29,6 +29,7 @@ import { SAMPLES, sampleOf } from "./samples.ts";
 import { Sheet } from "./style.ts";
 import { cspFor, pixelAllowed } from "./pixel.ts";
 import { CODE_SANDBOX, codeFile } from "./code.ts";
+import { EMBED_SANDBOX, embedHost, embedParts, hostKey, keyHost } from "./embed.ts";
 import { WIDGETS3, headerHtml as header3, waFor } from "./widgets3.ts";
 import { plateHtml } from "./plates.ts";
 import type { PlateKind } from "./themes/index.ts";
@@ -92,13 +93,34 @@ export const CSP2 = "default-src 'none'; style-src 'self'; script-src 'self' htt
   "frame-src https://challenges.cloudflare.com; img-src 'self' data:; font-src 'self'; connect-src 'self'; form-action 'self'; " +
   "base-uri 'none'; frame-ancestors 'none'";
 
+/** Spec 030: Google Analytics 4 hosts (the measurement id is set by the owner in the editor's settings). */
+export const GA_HOSTS = { script: "https://www.googletagmanager.com", connect: "https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com" } as const;
+export const GA4_ID = /^G-[A-Z0-9]{4,16}$/;
+/** The site's Google Analytics id (the home page's settings), or null. Never on a preview. */
+export function ga4Of(sh: { pages: { slug: string; draft: PageDraftV2 }[]; opts: RenderOptions }): string | null {
+  const v = sh.pages.find((p) => p.slug === "")?.draft.page?.ga4;
+  return !sh.opts.preview && !sh.opts.editor && typeof v === "string" && GA4_ID.test(v) ? v : null;
+}
+/** `assets/an.js`: Google's tag without an inline snippet (the page's CSP allows only files). */
+export function gaLoader(id: string): string {
+  return `(function(){var id=${JSON.stringify(id)};if(!/^G-[A-Z0-9]{4,16}$/.test(id))return;window.dataLayer=window.dataLayer||[];` +
+    `function gtag(){dataLayer.push(arguments)}window.gtag=gtag;gtag("js",new Date());gtag("config",id);` +
+    `var s=document.createElement("script");s.async=!0;s.src="${GA_HOSTS.script}/gtag/js?id="+encodeURIComponent(id);document.head.appendChild(s);})();\n`;
+}
+
 /** A page's policy: the base, plus the allow-listed frame hosts its embeds use, plus Meta's hosts with a pixel. */
 export function pageCsp(base: string, frames: Iterable<string>, pixel: boolean, codeOrigin?: string | null): string {
   const keys = [...frames];
-  const hosts = [...new Set(keys.map((k) => k === "code" ? codeOrigin ?? null : (EMBEDS as Record<string, { host: string }>)[k]?.host).filter((h): h is string => !!h))].sort();
+  const hosts = [...new Set(keys.map((k) => k === "code" ? codeOrigin ?? null : keyHost(k) ? "https://" + keyHost(k) : (EMBEDS as Record<string, { host: string }>)[k]?.host).filter((h): h is string => !!h))].sort();
   let out = hosts.length ? base.replace("frame-src https://challenges.cloudflare.com", `frame-src https://challenges.cloudflare.com ${hosts.join(" ")}`) : base;
   // Spec 026: hotlinked Unsplash starter photos, only on pages that show one (key `unsplash` in the page's `frames`).
   if (keys.includes("unsplash")) out = out.replace("img-src 'self' data:", `img-src 'self' data: ${STOCK_HOST}`);
+  // Spec 030: Google Analytics 4 (key `ga`): the tag from Google's host, hits to its collection hosts.
+  if (keys.includes("ga")) {
+    out = out.replace("script-src 'self'", `script-src 'self' ${GA_HOSTS.script}`)
+      .replace("img-src 'self'", `img-src 'self' ${GA_HOSTS.connect}`)
+      .replace("connect-src 'self'", `connect-src 'self' ${GA_HOSTS.connect}`);
+  }
   return cspFor(out, pixel);
 }
 
@@ -142,6 +164,10 @@ export function pageNeeds(sh: Shared2, page: PageV2): { form: boolean; booking: 
     // Scroll fix S2: a header with a menu needs ui.js, which closes the phone menu sheet on a link, Esc, an outside
     // tap or a hash change (a minimal-chrome page has no menu).
     if (n.type === "header" && chrome === "full" && p.menu !== "none") out.ui = true;
+    if (n.type === "embed") {
+      const h = embedHost(p.url);
+      if (h) out.frames.add(hostKey(h));
+    }
     for (const f of d.frames ?? []) {
       if (n.type === "code" && !sh.code) continue;
       if (n.type === "video") out.frames.add(n.props?.provider === "vimeo" ? "vimeo" : "youtube");
@@ -691,6 +717,32 @@ const ELEMENTS: Record<string, El> = {
       ? `<nav class="dots">${items.map((_, i) => `<a href="#ss-${n.id}-${i}" aria-label="${i + 1}"></a>`).join("")}</nav>` : "";
     return `<div class="${classes(r, n, "e e-slides")}"><div class="ss" tabindex="0">${items.join("")}</div>${dots}</div>`;
   },
+  embed: (r, n) => {
+    const p = P(n);
+    const u = embedParts(p.url);
+    if (!u) return null;
+    const title = txt(r.c, p.title) || u.hostname;
+    const size = typeof p.size === "string" && /^(16:9|4:3|1:1|9:16|sm|md|lg|xl)$/.test(p.size) ? p.size.replace(":", "-") : "md";
+    // The editor's canvas never loads other sites: a labelled card stands for the frame (the preview shows it live).
+    if (r.sh.opts.editor || r.sh.opts.embedCards) return `<div class="${classes(r, n, "e e-embed s-" + size)}"><div class="emb-ph">${icon("globe")}<b>${escHtml(u.hostname)}</b><span>${escHtml(title)}</span></div></div>`;
+    return `<div class="${classes(r, n, "e e-embed s-" + size)}"><iframe src="${escAttr(u.href)}" title="${escAttr(title)}" sandbox="${EMBED_SANDBOX}" ` +
+      `loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allow="fullscreen; picture-in-picture; encrypted-media; clipboard-write" allowfullscreen></iframe></div>`;
+  },
+  table: (r, n) => {
+    const p = P(n);
+    const cols = Math.min(6, Math.max(1, int(p.cols, 3)));
+    const rows = (Array.isArray(p.rows) ? p.rows as Record<string, unknown>[] : []).map((row, i) => ({ i, cells: Array.from({ length: cols }, (_, c) => textHtml(r.c, row?.[`c${c + 1}`])) }))
+      .filter((x) => x.cells.some((c) => c));
+    if (!rows.length) return null;
+    const head = p.header === true && rows.length > 1 ? rows[0] : null;
+    const body = head ? rows.slice(1) : rows;
+    const cap = txt(r.c, p.caption);
+    const cell = (tag: string, row: { i: number; cells: string[] }, c: number, extra = "") => `<${tag}${extra}${ef(r, `rows.${row.i}.c${c + 1}`)}>${row.cells[c]}</${tag}>`;
+    return `<div class="${classes(r, n, "e e-table" + (p.striped === true ? " zebra" : "") + (p.first === true ? " first" : ""))}"><div class="tb-w" tabindex="0"><table>` +
+      (cap ? `<caption>${escHtml(cap)}</caption>` : "") +
+      (head ? `<thead><tr>${head.cells.map((_, c) => cell("th", head, c, ' scope="col"')).join("")}</tr></thead>` : "") +
+      `<tbody>${body.map((row) => `<tr>${row.cells.map((_, c) => (c === 0 && p.first === true ? cell("th", row, c, ' scope="row"') : cell("td", row, c))).join("")}</tr>`).join("")}</tbody></table></div></div>`;
+  },
   code: (r, n) => {
     // The owner's code never enters this page: a sandboxed frame (no same-origin) on the separate code origin.
     const code = r.sh.code;
@@ -865,7 +917,18 @@ function headerHtml(r: R, p: Record<string, unknown>): string {
         // Fix round 2 (critique N5): no menu link to a section that collapsed on this page.
         if (l && typeof s.props?.anchor === "string" && (!r.shown || r.shown.has(anchorOf(s)))) nav.push({ href: "#" + anchorOf(s), label: cut(l, 28) });
       }
-      if (page.slug !== "") nav.unshift({ href: c.href(""), label: c.ui.home });
+      // Spec 030: a site with more pages lists them (a new page used to be unreachable until the owner built a
+      // custom menu): Home, then the content pages in their order; a page opts out with «تظهر في قائمة الموقع».
+      const others = r.sh.pages.filter((x) => x.slug !== "" && x.kind === "page" && x.draft.page?.nav !== false && x.draft.page?.noindex !== true &&
+        !/^(privacy|terms|thanks|thank-you|404)(-|$)/.test(x.slug) && !(x.slug in r.sh.variants));
+      if (others.length) {
+        nav.length = 0;
+        for (const x of others.slice(0, 7)) {
+          const l = pick(x.title, c.lang, r.sh.def).text.trim() || x.slug;
+          nav.push({ href: c.href(x.slug), label: cut(l, 28) });
+        }
+      }
+      if (page.slug !== "" || others.length) nav.unshift({ href: c.href(""), label: c.ui.home });
     }
   }
   return header3(r, minimal ? { ...p, util: false } : p, nav);
@@ -1052,6 +1115,12 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
   const withPx = !!sh.px && !notFound && pixelAllowed(sh.site.subdomain, page.slug) && (variantOf === undefined || pixelAllowed(sh.site.subdomain, variantOf));
   const canonical = sh.origin + (variantOf !== undefined ? pagePath(variantOf, lang.code, def) : path);
   const og = !notFound && media(ps.og_image) ? `<meta property="og:image" content="${escAttr(sh.origin + ps.og_image)}">` : "";
+  // Spec 030: site-wide settings kept on the home page — the tab icon, Google Analytics, Search Console.
+  const homeSet = sh.pages.find((p) => p.slug === "")?.draft.page ?? {};
+  const ga = notFound ? null : ga4Of(sh);
+  if (ga) needs.frames.add("ga");
+  const favicon = media(homeSet.favicon) ?? (safeImage(sh.data.clinic.logo_url)?.startsWith("/") ? sh.data.clinic.logo_url! : null);
+  const gsc = typeof homeSet.gsc === "string" && /^[A-Za-z0-9_-]{20,100}$/.test(homeSet.gsc) && !sh.opts.preview ? homeSet.gsc : null;
   const csp = pageCsp(CSP2, needs.frames, withPx, sh.code?.origin).replace(/; frame-ancestors 'none'$/, "");
   const pageSlug = notFound ? "" : page.slug;
   const pcss = sh.pageCss.get(pageSlug) ?? "";
@@ -1063,7 +1132,8 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
     (notFound ? "" : `<link rel="canonical" href="${escAttr(canonical)}">`) + (variantOf !== undefined ? "" : alternates) +
     `<meta property="og:type" content="website"><meta property="og:title" content="${escAttr(cut(title, 90))}">` +
     (desc ? `<meta property="og:description" content="${escAttr(desc)}">` : "") + og +
-    `<link rel="icon" href="${safeImage(sh.data.clinic.logo_url)?.startsWith("/") ? escAttr(sh.data.clinic.logo_url!) : "data:,"}">` +
+    `<link rel="icon" href="${favicon ? escAttr(favicon) : "data:,"}">` + (favicon ? `<link rel="apple-touch-icon" href="${escAttr(favicon)}">` : "") +
+    (gsc && page.slug === "" && !notFound ? `<meta name="google-site-verification" content="${escAttr(gsc)}">` : "") +
     sh.theme.pack.preload.map((f) => `<link rel="preload" href="/_fonts/${escAttr(f)}" as="font" type="font/woff2" crossorigin>`).join("") +
     `<link rel="stylesheet" href="${escAttr(root)}assets/site.css">` +
     (pcss ? `<link rel="stylesheet" href="${escAttr(root)}${pageCssFile(pageSlug)}">` : "") + `</head>`;
@@ -1099,6 +1169,7 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
     (needs.booking && !notFound ? `<script src="${escAttr(root)}assets/booking.js" defer></script>` : "") +
     (needs.ui && !notFound ? `<script src="${escAttr(root)}assets/ui.js" defer></script>` : "") +
     (withPx ? `<script src="${escAttr(root)}assets/px.js" defer></script>` : "") +
+    (ga ? `<script src="${escAttr(root)}assets/an.js" defer></script>` : "") +
     `</body></html>\n`;
 }
 

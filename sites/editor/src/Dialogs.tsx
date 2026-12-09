@@ -16,7 +16,7 @@ import { mediaSizes } from "./medialib.ts";
 /** A page as a self-contained document for a sandboxed frame (no scripts, no CSP meta, styles inline). */
 export function previewDoc(b: NonNullable<ReturnType<typeof getState>["bundle"]>, pages: { slug: string; kind: string; title: unknown; draft: unknown }[], slug: string, lang: string): string {
   try {
-    const r = previewPage(b.site, pages as never, b.data, slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media) });
+    const r = previewPage(b.site, pages as never, b.data, slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media), embedCards: true });
     return r.html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
       .replace(/<link rel="stylesheet"[^>]*>/g, "").replace("</head>", `<style>${r.css.replace(/<\/style/gi, "")}.an{opacity:1!important;transform:none!important}</style></head>`)
       .replace(/<script[^>]*><\/script>/g, "")
@@ -40,7 +40,7 @@ export function Preview() {
     if (!page) return "";
     const pages = b.pages.map((p) => ({ slug: p.slug, kind: p.kind, title: p.title, draft: working[p.id] ?? p.draft }));
     try {
-      const r = previewPage(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media) });
+      const r = previewPage(b.site, pages, b.data, page.slug, lang, { languages: b.languages, pageCodes: b.page_codes, rootDomain: b.site.root_domain, media: mediaSizes(b.media), embedCards: true });
       return r.html.replace(/<meta http-equiv="Content-Security-Policy"[^>]*>/, "")
         .replace(/<link rel="stylesheet"[^>]*>/g, "").replace("</head>", `<style>${r.css.replace(/<\/style/gi, "")}.an{opacity:1!important;transform:none!important}</style></head>`)
         .replace(/<script[^>]*><\/script>/g, "")

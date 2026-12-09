@@ -133,6 +133,10 @@ export function runChecks(b: Bundle, pageId: string, working: Record<string, Pag
     return false;
   };
   for (const n of nodes) {
+    if (n.type === "image" && (n.props?.src || n.props?.stock) && n.props?.decorative !== true &&
+      !(n.props?.alt && Object.values(n.props.alt as Record<string, string>).some((x) => String(x).trim()))) {
+      out.push({ level: "warn", text: t.chk_alt, node: n.id, key: "alt" + n.id });
+    }
     if (n.type === "button" && n.props?.fallback !== true && dead(n.props?.link)) out.push({ level: "warn", text: t.chk_link, node: n.id, key: "l" + n.id });
     if (n.type === "buttons") {
       const items = Array.isArray(n.props?.items) ? n.props!.items as Record<string, unknown>[] : [];

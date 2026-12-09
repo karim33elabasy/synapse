@@ -16,7 +16,7 @@ import { UI_JS } from "./client/ui_js.ts";
 import { pixelAllowed, pixelLoader, pixelOf } from "./pixel.ts";
 import { upgradePages } from "./upgrade.ts";
 import type { PageV2, Shared2 } from "./render2.ts";
-import { canvasParts, compileSheets, CSP2, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
+import { canvasParts, compileSheets, CSP2, ga4Of, gaLoader, pageCssFile, pageNeeds, pagePath, renderPageV2, sectionPreview } from "./render2.ts";
 import { codeFiles, codeOrigin } from "./code.ts";
 import { clinicVertical, heldLanding, kinServices, listVertical, pageFacts, prepDraft, siteFacts, stockIds } from "./honesty.ts";
 import type { PageDraftV2 } from "./catalog.ts";
@@ -89,7 +89,7 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
   }
   for (const lang of langs) {
     for (const page of pages) {
-      const frames = [...pageNeeds(sh, page).frames].sort();
+      const frames = [...pageNeeds(sh, page).frames, ...(ga4Of(sh) ? ["ga"] : [])].sort();
       files.push({ path: pageFile(page.slug, lang.code, def), type: CONTENT_TYPES.html, body: renderPageV2(sh, page, lang), ...(frames.length ? { frames } : {}) });
     }
     const home = pages.find((p) => p.slug === "")!;
@@ -100,6 +100,8 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
   if (sh.px && pages.some((p) => pixelAllowed(site.subdomain, p.slug))) {
     files.push({ path: "assets/px.js", type: CONTENT_TYPES.js, body: pixelLoader(sh.px) });
   }
+  const ga = ga4Of(sh);
+  if (ga) files.push({ path: "assets/an.js", type: CONTENT_TYPES.js, body: gaLoader(ga) });
   if (need.form) files.push({ path: "assets/form.js", type: CONTENT_TYPES.js, body: FORM_JS });
   if (need.booking) files.push({ path: "assets/booking.js", type: CONTENT_TYPES.js, body: BOOKING_JS });
   if (need.ui) files.push({ path: "assets/ui.js", type: CONTENT_TYPES.js, body: UI_JS });

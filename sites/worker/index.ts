@@ -6,7 +6,7 @@
 // touching KV or R2. A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
 // once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
 
-import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteError, META_PIXEL_ID, pageCsp, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteError, keyHost, META_PIXEL_ID, pageCsp, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
   ADMIN_CONSOLE,
@@ -330,7 +330,8 @@ async function fromStore(
 /** Spec 025: allow-listed frame keys of a page (R2 metadata written at publish); anything else is dropped. */
 const FRAME_KEYS = ["youtube", "vimeo", "gmaps", "code", "unsplash"];
 function framesOf(v: string | null | undefined): string[] {
-  return typeof v === "string" ? v.split(",").filter((k) => FRAME_KEYS.includes(k)) : [];
+  // Spec 030: `h:<host>` is the host of a free embed (checked again by keyHost), `ga` Google Analytics.
+  return typeof v === "string" ? v.split(",").filter((k) => FRAME_KEYS.includes(k) || k === "ga" || keyHost(k) !== null) : [];
 }
 
 async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {

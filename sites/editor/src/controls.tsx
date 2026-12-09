@@ -2,14 +2,14 @@
 // the editor's language, with the default language as placeholder when editing another language.
 
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
-import { CONSENTS, COLOR_TOKENS, ICON_NAMES, parseLink } from "../../src/index.ts";
+import { CONSENTS, COLOR_TOKENS, embedHost, embedUrl, ICON_NAMES, parseLink } from "../../src/index.ts";
 import type { Field2, I18n, Stock } from "../../src/index.ts";
 import { resolveTheme } from "../../src/theme.ts";
 import { addConsent, listConsents } from "./api.ts";
 import { fill, valueLabel } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { forestOf, getState, openMedia, setState, useStore, useT } from "./state.ts";
-import { clamp } from "./util.ts";
+import { clamp, normaliseLink } from "./util.ts";
 
 type On<T> = (v: T) => void;
 
@@ -222,10 +222,58 @@ export function LinkPick({ value, onChange }: { value: string | undefined; onCha
           {anchors.map((a) => <option key={a} value={"#" + a}>#{a}</option>)}
         </select>
       ) : (
-        <input className={"ed-input" + (value && !l ? " bad" : "")} dir="ltr" value={value ?? ""} placeholder={k === "tel" ? "tel:+20100…" : k === "mail" ? "mailto:…" : "https://…"}
-          onChange={(e) => onChange(e.target.value.trim() || undefined)} />
+        <FreeLink value={value} kind={k} onChange={onChange} />
       )}
     </div>
+  );
+}
+
+/**
+ * Spec 030: a typed link never enters the page half-written (a bad link used to stop the whole page from saving).
+ * The text lives here while it is typed; it is stored once it reads as a link — `www.x.com` gets https, a phone number
+ * becomes tel:, an e-mail mailto: — and a line under the field says what is missing otherwise.
+ */
+function FreeLink({ value, kind, onChange }: { value: string | undefined; kind: string; onChange: On<string | undefined> }) {
+  const ui = useStore((s) => s.ui);
+  const [text, setText] = useState(value ?? "");
+  useEffect(() => { if ((value ?? "") !== normaliseLink(text)) setText(value ?? ""); }, [value]);
+  const norm = normaliseLink(text);
+  const bad = text.trim() !== "" && !parseLink(norm);
+  return (
+    <>
+      <input className={"ed-input" + (bad ? " bad" : "")} dir="ltr" value={text} placeholder={kind === "tel" ? "0100 123 4567" : kind === "mail" ? "name@example.com" : "https://…"}
+        onChange={(e) => {
+          setText(e.target.value);
+          const n = normaliseLink(e.target.value);
+          if (!e.target.value.trim()) onChange(undefined);
+          else if (parseLink(n)) onChange(n);
+        }}
+        onBlur={() => { if (!bad && norm !== text) setText(norm); }} />
+      {bad ? <p className="ed-err small">{ui === "ar" ? "الرابط لسه مش كامل — اكتب عنوان زي example.com أو رقم تليفون أو إيميل. مش هيتحفظ غير لما يبقى صح." : "Not a link yet — type an address like example.com, a phone number or an e-mail. It is kept once it is valid."}</p> : null}
+    </>
+  );
+}
+
+/** Spec 030: the embed address — a share link or the whole <iframe> snippet is turned into the address to frame. */
+function EmbedInput({ value, onChange }: { value: string | undefined; onChange: On<string | undefined> }) {
+  const ui = useStore((s) => s.ui);
+  const [text, setText] = useState(value ?? "");
+  useEffect(() => { if (value !== undefined && embedUrl(text) !== value) setText(value); }, [value]);
+  const out = text.trim() ? embedUrl(text) : null;
+  const bad = text.trim() !== "" && !out;
+  return (
+    <>
+      <textarea className={"ed-input" + (bad ? " bad" : "")} dir="ltr" rows={3} value={text} placeholder="https://… / <iframe src=…>"
+        onChange={(e) => {
+          setText(e.target.value);
+          const u = e.target.value.trim() ? embedUrl(e.target.value) : null;
+          if (!e.target.value.trim()) onChange(undefined);
+          else if (u) onChange(u);
+        }} />
+      {bad ? <p className="ed-err small">{ui === "ar" ? "الصق رابط https أو كود التضمين (iframe) من الموقع التاني." : "Paste an https link or the embed (iframe) code of the other site."}</p>
+        : out ? <p className="ed-hint small" dir="ltr">{embedHost(out)}</p>
+        : <p className="ed-hint small">{ui === "ar" ? "ينفع: Google Forms، Calendly، إنستجرام، تيك توك، فيسبوك، يوتيوب، Spotify، Google Drive… الصق الرابط وبس. بيشتغل على الموقع بعد النشر (وفي معاينة التطبيق)؛ هنا بيبان ككارت." : "Works with Google Forms, Calendly, Instagram, TikTok, Facebook, YouTube, Spotify, Google Drive… just paste the link. It runs on the site once published (and in the app preview); here it shows as a card."}</p>}
+    </>
   );
 }
 
@@ -345,6 +393,7 @@ export function FieldControl({ k, f, value, onChange, type }: { k: string; f: Fi
     case "icon": return <IconPick value={value as string | undefined} onChange={onChange} />;
     case "ref": return <RefPick of={f.of} value={value as string | undefined} onChange={onChange} />;
     case "items": return <ItemsPick value={value} onChange={onChange} source={type === "services" ? "services" : "doctors"} />;
+    case "embed": return <EmbedInput value={value as string | undefined} onChange={onChange} />;
     case "datetime": return <input className="ed-input" type="datetime-local" value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || undefined)} />;
     case "date": return <input className="ed-input" type="date" value={typeof value === "string" ? value : ""} onChange={(e) => onChange(e.target.value || undefined)} />;
     case "vid": return (

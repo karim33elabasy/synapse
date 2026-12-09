@@ -184,6 +184,8 @@ export interface Language {
 }
 
 export interface RenderOptions {
+  /** Spec 030: free embeds as a labelled card instead of a live frame (the editor's own preview: its CSP loads no other site). */
+  embedCards?: boolean;
   /** Rows of `site_languages`; defaults to ar + en. */
   languages?: Language[];
   /** Public origin, default `https://<subdomain>.<rootDomain>`. */

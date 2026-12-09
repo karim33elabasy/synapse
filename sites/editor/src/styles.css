@@ -681,3 +681,7 @@ kbd{font:600 12px ui-monospace,monospace;background:#f1f5f9;border:1px solid #cb
 .ed-check input { margin-top: 3px; flex: none; }
 .ed-sold { display: grid; gap: 6px; }
 .ed-sold .ed-hint { margin: 0; }
+/* Spec 030: the table element cells */
+.ed-tgrid{display:grid;gap:4px;align-items:center;margin-bottom:8px}
+.ed-tgrid .ed-input{padding:5px 6px;font-size:12.5px;min-width:0}
+.ed-tgrid .ed-input.head{font-weight:700;background:#f1f5f9}

@@ -25,7 +25,7 @@ const AR = {
   dropHere: "سيبه هنا", addSection: "أضف سكشن", addHere: "أضف هنا",
   credit: "من SYNAPSE — بتديره المنصة", creditTip: "شريط المنصة: مش جزء من صفحتك ومش بيتعدل",
   globalHeader: "هيدر الموقع (في كل الصفحات)", globalFooter: "فوتر الموقع (في كل الصفحات)", autoHeader: "هيدر تلقائي — دوس عشان تضيف هيدر تعدّله",
-  ph: "مفيش محتوى", phData: "مفيش بيانات للعيادة هنا لسه (مش هيظهر في الصفحة المنشورة)", phImage: "اسحب صورة هنا أو اختار من المكتبة",
+  ph: "مفيش محتوى", phData: "مفيش بيانات للعيادة هنا لسه (مش هيظهر في الصفحة المنشورة)", phFill: "فاضي — دوس عليه وكمّل بياناته من اليمين (مش هيظهر في الصفحة المنشورة لحد ما تكمّله)", phImage: "اسحب صورة هنا أو اختار من المكتبة",
   phCode: "كود مخصص — بيشتغل في إطار معزول بعد النشر", uploading: "جارٍ الرفع…", phText: "اكتب هنا…",
   hiddenOn: "مخفي على {bp}",
   // toolbar / menu
@@ -136,7 +136,7 @@ const EN: typeof AR = {
   dropHere: "Drop here", addSection: "Add section", addHere: "Add here",
   credit: "From SYNAPSE — managed by the platform", creditTip: "Platform strip: not part of your page, cannot be edited",
   globalHeader: "Site header (on every page)", globalFooter: "Site footer (on every page)", autoHeader: "Automatic header — click to add an editable header",
-  ph: "No content", phData: "No clinic data here yet (left out of the published page)", phImage: "Drop a picture here or pick one from the library",
+  ph: "No content", phData: "No clinic data here yet (left out of the published page)", phFill: "Empty — select it and fill it in on the side (left out of the published page until then)", phImage: "Drop a picture here or pick one from the library",
   phCode: "Custom code — runs in a sandboxed frame once published", uploading: "Uploading…", phText: "Write here…",
   hiddenOn: "Hidden on {bp}",
   selectParent: "Select parent", moveUp: "Move up", moveDown: "Move down", duplicate: "Duplicate", delete: "Delete", copy: "Copy", cut: "Cut",
@@ -251,4 +251,18 @@ export const VALUE_LABELS: Record<string, { ar: string; en: string }> = {
   teal: { ar: "أخضر مزرق", en: "Teal" }, blue: { ar: "أزرق", en: "Blue" }, coral: { ar: "مرجاني", en: "Coral" }, green: { ar: "أخضر", en: "Green" },
   plum: { ar: "بنفسجي", en: "Plum" }, slate: { ar: "رمادي", en: "Slate" },
 };
-export const valueLabel = (v: string | number, ui: UiLang) => VALUE_LABELS[String(v)]?.[ui] ?? String(v);
+// Spec 030: every ready touch has a name a person can read (the Advanced tab showed raw class names).
+const CLASS_LABELS: Record<string, { ar: string; en: string }> = {
+  "hairline-list": { ar: "قائمة بخطوط رفيعة", en: "Ruled list" }, "cols-2": { ar: "قائمة عمودين", en: "Two-column list" },
+  "nx-strip": { ar: "شريط أرقام", en: "Number strip" }, numbered: { ar: "ترقيم تلقائي", en: "Numbered" },
+  "overlap-corner": { ar: "فوق ركن الصورة", en: "Over the corner" }, "overlap-end": { ar: "فوق طرف الصورة", en: "Over the edge" },
+  "overlap-top": { ar: "طالع لفوق", en: "Lifted up" }, "bleed-start": { ar: "لحد حافة البداية", en: "Bleed to start" },
+  "bleed-end": { ar: "لحد حافة النهاية", en: "Bleed to end" }, "sticky-intro": { ar: "عمود ثابت مع التمرير", en: "Sticky column" },
+  grain: { ar: "حبيبات فيلم", en: "Film grain" }, "snap-row": { ar: "صف بيتسحب أفقي", en: "Swipe row" },
+  tabular: { ar: "أرقام متساوية العرض", en: "Tabular numbers" }, "split-head": { ar: "عنوان على الطرفين", en: "Split header" },
+  vcap: { ar: "تعليق رأسي", en: "Vertical caption" }, pretty: { ar: "سطور متوازنة", en: "Pretty wrapping" },
+  "hero-scale": { ar: "تكبير هادي للصورة", en: "Quiet picture zoom" }, backdrop: { ar: "خلفية خلف المحتوى", en: "Backdrop" },
+  "sell-photo": { ar: "صورة عرض (شريط على الموبايل)", en: "Offer photo (band on phone)" }, ledger: { ar: "جدول أسعار بخطوط", en: "Price ledger" },
+  poster: { ar: "بوستر بخط كبير", en: "Poster type" },
+};
+export const valueLabel = (v: string | number, ui: UiLang) => VALUE_LABELS[String(v)]?.[ui] ?? CLASS_LABELS[String(v)]?.[ui] ?? String(v);

@@ -1,13 +1,13 @@
 // Settings tab: the site's languages, storage used of the clinic's 100 MB (by kind), custom code and the platform
 // strip notes, the editor's language and the keyboard shortcuts.
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { storageUsage } from "./api.ts";
 import { fill } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
-import { clinicVertical, VERTICALS } from "../../src/index.ts";
-import type { I18n, Node, PageDraftV2 } from "../../src/index.ts";
-import { I18nInput, Row } from "./controls.tsx";
+import { clinicVertical, GA4_ID, PAGE_SETTINGS, VERTICALS } from "../../src/index.ts";
+import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
+import { I18nInput, ImagePick, Row } from "./controls.tsx";
 import { editDraft, homePage, setState, useStore, useT } from "./state.ts";
 import { fmtBytes } from "./util.ts";
 
@@ -99,6 +99,64 @@ function ClinicIdentity() {
   );
 }
 
+/**
+ * Spec 030: what the whole site carries — the browser-tab icon, Google Analytics, Google Search Console. Kept in the
+ * home page's settings (saved and published with it); the Meta pixel stays in the app (Sites › Tracking).
+ */
+function SiteWide() {
+  const s = useStore((x) => x);
+  const ar = s.ui !== "en";
+  const home = homePage(s);
+  if (!home) return null;
+  const ps = (s.working[home.id]?.page ?? {}) as PageSettings;
+  const set = (k: keyof PageSettings, v: unknown) => editDraft(home.id, (x) => {
+    const p = { ...(x.page ?? {}) } as Record<string, unknown>;
+    if (v === undefined || v === "") delete p[k];
+    else p[k] = v;
+    const out = { ...x, page: p as PageSettings };
+    if (!Object.keys(p).length) delete out.page;
+    return out;
+  }, "page:" + k);
+  return (
+    <section className="ed-pages ed-pad">
+      <h3>{ar ? "الموقع كله" : "Whole site"}</h3>
+      <Row label={PAGE_SETTINGS.favicon.label?.[s.ui] ?? "favicon"} hint={ar ? "صورة مربعة صغيرة بتظهر في تبويب المتصفح. من غيرها بنستخدم اللوجو." : "A small square picture shown on the browser tab. Without it the logo is used."}>
+        <ImagePick value={ps.favicon} onChange={(v) => set("favicon", v)} />
+      </Row>
+      <CodeLine label="Google Analytics 4" placeholder="G-XXXXXXXXXX" value={ps.ga4} ok={GA4_ID} up
+        hint={ar ? "رقم القياس من Google Analytics › Admin › Data streams. بيشتغل على الموقع المنشور بس (مش المعاينة)." : "The measurement id from Google Analytics › Admin › Data streams. Runs on the published site only (not the preview)."}
+        bad={ar ? "الشكل الصحيح: G- وبعدها حروف وأرقام" : "Expected: G- followed by letters and digits"} onChange={(v) => set("ga4", v)} />
+      <CodeLine label="Google Search Console" placeholder='<meta name="google-site-verification" content="…">' value={ps.gsc} ok={/^[A-Za-z0-9_-]{20,100}$/}
+        hint={ar ? "الصق كود التأكيد (أو التاج كله) من Search Console › HTML tag، وانشر، وبعدين دوس Verify هناك." : "Paste the verification code (or the whole tag) from Search Console › HTML tag, publish, then press Verify there."}
+        bad={ar ? "الصق الكود اللي جوه content=\"…\"" : "Paste the code inside content=\"…\""} onChange={(v) => set("gsc", v)} />
+      <p className="ed-hint small">{ar ? "بيكسل ميتا وربطه بالإعلانات: من التطبيق › الموقع › التتبع." : "Meta pixel and ads: in the app › Site › Tracking."}</p>
+    </section>
+  );
+}
+
+/** A short code typed by hand: stored only when it has the right shape (the text stays here meanwhile). */
+function CodeLine({ label, placeholder, value, ok, up, hint, bad, onChange }: { label: string; placeholder: string; value: string | undefined; ok: RegExp; up?: boolean; hint: string; bad: string; onChange: (v: string | undefined) => void }) {
+  const [text, setText] = useState(value ?? "");
+  const clean = (v: string) => {
+    const m = /content\s*=\s*["']([^"']+)["']/.exec(v);
+    const x = (m ? m[1] : v).trim();
+    return up ? x.toUpperCase() : x;
+  };
+  const cur = clean(text);
+  const wrong = cur !== "" && !ok.test(cur);
+  return (
+    <Row label={label} hint={wrong ? null : hint} err={wrong ? bad : null}>
+      <input className={"ed-input" + (wrong ? " bad" : "")} dir="ltr" value={text} placeholder={placeholder} maxLength={300}
+        onChange={(e) => {
+          setText(e.target.value);
+          const c = clean(e.target.value);
+          if (!c) onChange(undefined);
+          else if (ok.test(c)) onChange(c);
+        }} onBlur={() => { if (!wrong) setText(cur); }} />
+    </Row>
+  );
+}
+
 export default function SettingsPanel() {
   const t = useT();
   const ui = useStore((s) => s.ui);
@@ -109,6 +167,7 @@ export default function SettingsPanel() {
     <div className="ed-panel">
       <div className="ed-left-head"><h2>{t.tabSettings}</h2></div>
       <ClinicIdentity />
+      <SiteWide />
       <section className="ed-pages ed-pad">
         <h3>{t.languages}</h3>
         <ul className="ed-langs">

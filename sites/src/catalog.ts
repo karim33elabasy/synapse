@@ -41,6 +41,8 @@ export type Field2 = (
   | { k: "plain"; max: number; pattern?: string }
   /** Spec 026: a hotlinked starter photo of the official Unsplash API with its attribution (src/stock.ts). */
   | { k: "stock" }
+  /** Spec 030: the https address of a page shown in a sandboxed frame (src/embed.ts). */
+  | { k: "embed" }
 ) & { label?: I18n };
 
 const L = (ar: string, en: string): I18n => ({ ar, en });
@@ -248,6 +250,14 @@ export interface PageSettings {
   sells_vertical?: string;
   /** Fix round 3: a bundle landing (exam + X-ray + cleaning): priced only by the owner's own offer price. */
   sells_bundle?: boolean;
+  /** Spec 030: `false` keeps this page out of the header's automatic menu. */
+  nav?: boolean;
+  /** Spec 030 (home page only, site-wide): the browser-tab icon — a picture of the site's library (else the logo). */
+  favicon?: string;
+  /** Spec 030 (home page only, site-wide): Google Analytics 4 measurement id (`G-XXXXXXXX`). */
+  ga4?: string;
+  /** Spec 030 (home page only, site-wide): Google Search Console verification token (the meta tag's content). */
+  gsc?: string;
 }
 
 /** A v2 page draft. `header` / `footer` are the site's global blocks and live on the home page only. */
@@ -272,6 +282,10 @@ export const PAGE_SETTINGS: Record<string, Field2> = {
   sells_match: { k: "plain", max: 160, label: L("كلمات الخدمة (من القالب)", "Service keywords (from the template)") },
   sells_vertical: e(["dental", "derma", "pediatrics", "physio", "eye", "ivf", "general", "polyclinic"], "تخصص الصفحة (من القالب)", "Page specialty (from the template)"),
   sells_bundle: b("باقة بسعر العرض بتاعك", "A bundle priced by your own offer"),
+  nav: b("تظهر في قائمة الموقع", "Shown in the site menu"),
+  favicon: img("أيقونة التبويب (favicon)", "Browser-tab icon (favicon)"),
+  ga4: { k: "plain", max: 20, pattern: "^G-[A-Z0-9]{4,16}$", label: L("Google Analytics 4 (G-…)", "Google Analytics 4 (G-…)") },
+  gsc: { k: "plain", max: 100, pattern: "^[A-Za-z0-9_-]{20,100}$", label: L("كود تأكيد Google Search Console", "Google Search Console verification") },
 };
 
 /** Limits (contracts/builder-v2.md). */
@@ -388,7 +402,7 @@ export const NODES: Record<string, NodeDef> = {
     props: { text: t(160, "النص", "Text"), level: e(["h1", "h2", "h3", "h4"], "المستوى", "Level") },
     defaults: { text: { ar: "عنوان جديد", en: "New heading" }, level: "h2" } },
   text: { type: "text", kind: "element", palette: "build", label: L("نص", "Text"), icon: "menu", ai: true,
-    props: { text: rich(2000, "النص", "Text") }, defaults: { text: { ar: "اكتب هنا…", en: "Write here…" } } },
+    props: { text: rich(12000, "النص", "Text") }, defaults: { text: { ar: "اكتب هنا…", en: "Write here…" } } },
   image: { type: "image", kind: "element", palette: "build", label: L("صورة", "Image"), icon: "sparkle",
     props: {
       src: img(), alt: t(160, "وصف الصورة", "Alt text"), decorative: b("زخرفية (بدون وصف)", "Decorative"),
@@ -449,11 +463,13 @@ export const NODES: Record<string, NodeDef> = {
     props: { items: list(8, { network: e(SOCIAL, "الشبكة", "Network"), url: link("الرابط", "URL") }, "الحسابات", "Accounts"), shape: e(["circle", "square", "plain"], "الشكل", "Shape") },
     defaults: { items: [], shape: "circle" } },
   accordion: { type: "accordion", kind: "element", palette: "build", label: L("أكورديون", "Accordion"), icon: "plus", ai: true,
-    props: { items: list(20, { title: t(160, "العنوان", "Title"), body: rich(1500, "المحتوى", "Content") }, "البنود", "Items"), first_open: b("أول بند مفتوح", "First open") },
-    defaults: { items: [] } },
+    props: { items: list(20, { title: t(160, "العنوان", "Title"), body: rich(4000, "المحتوى", "Content") }, "البنود", "Items"), first_open: b("أول بند مفتوح", "First open") },
+    defaults: { first_open: true, items: [{ title: { ar: "سؤال أو عنوان", en: "A question or a title" }, body: { ar: "اكتب الإجابة هنا.", en: "Write the answer here." } },
+      { title: { ar: "سؤال تاني", en: "Another question" }, body: { ar: "اكتب الإجابة هنا.", en: "Write the answer here." } }] } },
   tabs: { type: "tabs", kind: "element", palette: "build", label: L("تبويبات", "Tabs"), icon: "menu", script: ["ui"], ai: true,
-    props: { items: list(8, { label: t(40, "اسم التبويب", "Tab"), body: rich(2000, "المحتوى", "Content") }, "التبويبات", "Tabs") },
-    defaults: { items: [] } },
+    props: { items: list(8, { label: t(40, "اسم التبويب", "Tab"), body: rich(4000, "المحتوى", "Content") }, "التبويبات", "Tabs") },
+    defaults: { items: [{ label: { ar: "التبويب الأول", en: "First tab" }, body: { ar: "اكتب المحتوى هنا.", en: "Write the content here." } },
+      { label: { ar: "التبويب التاني", en: "Second tab" }, body: { ar: "اكتب المحتوى هنا.", en: "Write the content here." } }] } },
   card: { type: "card", kind: "element", palette: "build", label: L("كارت صورة ونص", "Image + text card"), icon: "card", ai: true,
     props: { image: img(), stock: stock(), alt: t(160, "وصف الصورة", "Alt text"), icon: ic(), title: t(120, "العنوان", "Title"), text: rich(600, "النص", "Text"), link: link(), cta: t(30, "نص الرابط", "Link label") },
     defaults: { title: { ar: "عنوان", en: "Title" } } },
@@ -466,6 +482,24 @@ export const NODES: Record<string, NodeDef> = {
   menu: { type: "menu", kind: "element", palette: "build", label: L("روابط / قائمة", "Menu links"), icon: "menu",
     props: { items: list(10, { label: t(40, "النص", "Label"), link: link() }, "الروابط", "Links"), layout: e(["row", "column"], "الاتجاه", "Direction") },
     defaults: { items: [], layout: "row" } },
+
+  // Spec 030 (builder freedom): any https page in a sandboxed frame — a Google Form, Calendly, an Instagram post, a
+  // TikTok, a Facebook video, Spotify … (src/embed.ts turns a share link or an <iframe> snippet into the address).
+  embed: { type: "embed", kind: "element", palette: "build", label: L("تضمين (فورم، إنستجرام، تيك توك…)", "Embed (form, Instagram, TikTok…)"), icon: "code", ai: false,
+    props: {
+      url: { k: "embed", label: L("الرابط أو كود التضمين", "Link or embed code") }, title: t(120, "عنوان للقارئ", "Title (accessibility)"),
+      size: e(["16:9", "4:3", "1:1", "9:16", "sm", "md", "lg", "xl"], "المقاس", "Size"),
+    }, defaults: { size: "md" } },
+  // Spec 030: a plain table (price lists, schedules, comparisons). Up to 6 columns; the first row may be the header.
+  table: { type: "table", kind: "element", palette: "build", label: L("جدول", "Table"), icon: "grid", ai: true,
+    props: {
+      cols: n(1, 6, "عدد الأعمدة", "Columns"), header: b("أول صف عناوين", "First row is the header"), striped: b("صفوف متبادلة اللون", "Striped rows"),
+      first: b("أول عمود بخط تقيل", "Bold first column"), caption: t(120, "عنوان الجدول", "Caption"),
+      rows: list(40, { c1: t(200, "1", "1"), c2: t(200, "2", "2"), c3: t(200, "3", "3"), c4: t(200, "4", "4"), c5: t(200, "5", "5"), c6: t(200, "6", "6") }, "الصفوف", "Rows"),
+    }, defaults: { cols: 3, header: true, rows: [
+      { c1: { ar: "الخدمة", en: "Service" }, c2: { ar: "المدة", en: "Duration" }, c3: { ar: "السعر", en: "Price" } },
+      { c1: { ar: "اكتب هنا", en: "Write here" }, c2: { ar: "—", en: "—" }, c3: { ar: "—", en: "—" } },
+      { c1: { ar: "اكتب هنا", en: "Write here" }, c2: { ar: "—", en: "—" }, c3: { ar: "—", en: "—" } }] } },
 
   // Spec 026: the label over a heading (a rule, a section number «01 — الخدمات», caps or a sticker, by theme) and a small
   // floating card (next free slot, a rating, a fact) that may overlap a picture's corner.
@@ -583,7 +617,7 @@ const GROUP_OF: Record<string, Group> = {
   eyebrow: "basic", callout: "interactive",
   divider: "structure", spacer: "structure", menu: "structure",
   video: "media", logos: "media", map: "media",
-  accordion: "interactive", tabs: "interactive", countdown: "interactive", counter: "interactive", card: "interactive", social: "interactive",
+  accordion: "interactive", tabs: "interactive", table: "interactive", embed: "media", countdown: "interactive", counter: "interactive", card: "interactive", social: "interactive",
   services: "clinic", doctors: "clinic", doctor: "clinic", specialties: "clinic", hours: "clinic", branches: "clinic", stats: "clinic", insurance: "clinic",
   booking: "actions", form: "actions", whatsapp: "actions", call: "actions", contact: "actions", qr: "actions", offer: "actions",
   testimonials: "trust", before_after: "trust", faq: "trust",

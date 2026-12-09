@@ -96,7 +96,7 @@ function Content({ n }: { n: Node }) {
   const k = kindOf(n.type);
   const set = (key: string) => (v: unknown) => setNodeProps(n.id, { [key]: v });
   const altMissing = n.type === "image" && p.src && p.decorative !== true && !(p.alt && Object.values(p.alt as Record<string, string>).some((x) => x.trim()));
-  const skip = new Set(n.type === "image" ? ["fx", "fy", "w", "h"] : n.type === "code" ? ["h_desktop", "h_tablet", "h_phone", "height", "html", "css", "js"] : n.type === "row" ? ["layout"] : []);
+  const skip = new Set(n.type === "image" ? ["fx", "fy", "w", "h"] : n.type === "code" ? ["h_desktop", "h_tablet", "h_phone", "height", "html", "css", "js"] : n.type === "row" ? ["layout"] : n.type === "table" ? ["rows", "cols"] : []);
   return (
     <>
       {k === "row" ? <RowControls n={n} /> : null}
@@ -130,6 +130,7 @@ function Content({ n }: { n: Node }) {
           <FieldControl k={key} f={f} value={p[key]} onChange={set(key)} type={n.type} />
         </Row>
       ))}
+      {n.type === "table" ? <TableGrid n={n} /> : null}
       {n.type === "code" ? <Suspense fallback={<p className="ed-hint">{t.codeLoading}</p>}><CodePanel n={n} /></Suspense> : null}
       {n.type === "code" ? <CodeHeights n={n} /> : null}
       {n.type === "booking" || n.type === "form" ? <p className="ed-note"><Icon n="info" size={14} />{t.safeMode}</p> : null}
@@ -138,6 +139,49 @@ function Content({ n }: { n: Node }) {
       ) : null}
       {k === "section" ? <Suspense fallback={null}><RestylePanel id={n.id} /></Suspense> : null}
     </>
+  );
+}
+
+/** Spec 030: the table's cells as a grid of inputs (the open site language), with rows and columns added or removed. */
+function TableGrid({ n }: { n: Node }) {
+  const ui = useStore((s) => s.ui);
+  const lang = useStore((s) => s.lang);
+  const L = (ar: string, en: string) => (ui === "ar" ? ar : en);
+  const p = n.props ?? {};
+  const cols = Math.min(6, Math.max(1, typeof p.cols === "number" ? p.cols : 3));
+  const rows = Array.isArray(p.rows) ? p.rows as Record<string, Record<string, string> | undefined>[] : [];
+  const put = (next: typeof rows, c = cols) => setNodeProps(n.id, { rows: next, cols: c }, "table");
+  const cell = (r: number, c: number, v: string) => put(rows.map((row, i) => {
+    if (i !== r) return row;
+    const out = { ...row };
+    const map = { ...(out[`c${c + 1}`] ?? {}) };
+    if (v) map[lang] = v;
+    else delete map[lang];
+    if (Object.keys(map).length) out[`c${c + 1}`] = map;
+    else delete out[`c${c + 1}`];
+    return out;
+  }));
+  return (
+    <div className="ed-f">
+      <div className="ed-f-l"><span>{L("خانات الجدول", "Table cells")}</span></div>
+      <div className="ed-tgrid" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0,1fr)) 26px` }}>
+        {rows.map((row, r) => (
+          <div className="ed-tgrid-row" key={r} style={{ display: "contents" }}>
+            {Array.from({ length: cols }, (_, c) => (
+              <input key={c} className={"ed-input" + (r === 0 && p.header === true ? " head" : "")} value={row[`c${c + 1}`]?.[lang] ?? ""} maxLength={200}
+                aria-label={`${r + 1} × ${c + 1}`} onChange={(e) => cell(r, c, e.target.value)} />
+            ))}
+            <button type="button" className="ed-iconbtn" aria-label={L("احذف الصف", "Remove row")} title={L("احذف الصف", "Remove row")} disabled={rows.length <= 1} onClick={() => put(rows.filter((_, i) => i !== r))}><Icon n="close" size={12} /></button>
+          </div>
+        ))}
+      </div>
+      <div className="ed-row wrap">
+        <button type="button" className="ed-btn sm" disabled={rows.length >= 40} onClick={() => put([...rows, {}])}><Icon n="plus" size={14} />{L("صف", "Row")}</button>
+        <button type="button" className="ed-btn sm" disabled={cols >= 6} onClick={() => put(rows, cols + 1)}><Icon n="plus" size={14} />{L("عمود", "Column")}</button>
+        <button type="button" className="ed-btn sm ghost" disabled={cols <= 1} onClick={() => put(rows.map((row) => { const o = { ...row }; delete o[`c${cols}`]; return o; }), cols - 1)}>{L("احذف آخر عمود", "Remove last column")}</button>
+      </div>
+      <p className="ed-hint small">{L("ممكن كمان تدوس مرتين على أي خانة في الصفحة وتكتب فيها.", "You can also double-click any cell on the page and type in it.")}</p>
+    </div>
   );
 }
 
