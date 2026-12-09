@@ -46,6 +46,7 @@ import {
   viewCapOver,
 } from "./guards.ts";
 import { editorRoutes, serveMedia } from "./editor_routes.ts";
+import { FILES_PREFIX, filesRoute } from "./files.ts";
 
 // Minimal binding types (no @cloudflare/workers-types dependency; wrangler bundles without type checking).
 interface R2Object {
@@ -58,6 +59,7 @@ interface R2Bucket {
   get(key: string): Promise<R2Object | null>;
   head(key: string): Promise<Omit<R2Object, "body"> | null>;
   put(key: string, value: string | Uint8Array | ArrayBuffer, opts?: Record<string, unknown>): Promise<unknown>;
+  delete?(key: string): Promise<void>;
 }
 interface KVNamespace {
   get(key: string, opts: { type: "json"; cacheTtl?: number }): Promise<unknown>;
@@ -76,6 +78,8 @@ interface Env {
   FORM_LIMIT?: RateLimit;
   /** Per-IP limit of the cached reads (booking options / slots, QR, wa-code) across isolates of a data centre. */
   READ_LIMIT?: RateLimit;
+  /** Per-IP limit of the clinic file routes (`/_files/*` on the app host; files.ts). */
+  FILES_LIMIT?: RateLimit;
   ROOT_DOMAIN: string;
   SUPABASE_URL: string;
   SUPABASE_ANON_KEY: string;
@@ -1064,7 +1068,11 @@ export default {
     // The apex route is the prefix `bondxtech.com/admincontrol*`: a neighbour such as `/admincontrol-x` is not ours and
     // goes on to the apex's own origin (the Pages project) exactly as before.
     if (isApexHost(host, env.ROOT_DOMAIN) && url.pathname.startsWith(ADMIN_CONSOLE)) return await fetch(req);
-    if (isWebappHost(host, env.ROOT_DOMAIN)) return await serveWebapp(req, env, url).catch(() => notFound());
+    if (isWebappHost(host, env.ROOT_DOMAIN)) {
+      // Clinic files on R2 (bill photos, patient files, logo): the app's own host, member JWT checked by SQL.
+      if (url.pathname.startsWith(FILES_PREFIX)) return await filesRoute(req, env as never, url).catch(() => json(500, { code: "server_error" }));
+      return await serveWebapp(req, env, url).catch(() => notFound());
+    }
     const label = siteLabel(host, env.ROOT_DOMAIN);
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;
