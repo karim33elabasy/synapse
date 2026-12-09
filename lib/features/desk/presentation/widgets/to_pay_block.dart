@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
+import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -19,8 +20,12 @@ class ToPayBlock extends StatelessWidget {
     required this.fmt,
     required this.onSettle,
     this.doctorName,
+    this.onOlder,
     super.key,
   });
+
+  /// Opens "Visits not invoiced" for older days than the Desk keeps (null: hidden).
+  final VoidCallback? onOlder;
 
   final List<ToPayRow> rows;
   final DateTime now;
@@ -78,6 +83,15 @@ class ToPayBlock extends StatelessWidget {
       emptyText: DeskStrings.deskToPayEmpty.tr(),
       emptyKey: const ValueKey<String>('desk_to_pay_empty'),
       tone: AppTone.warning,
+      footer: onOlder == null
+          ? null
+          : AppButton(
+              key: const ValueKey<String>('desk_to_pay_older'),
+              label: NotInvoicedStrings.title.tr(),
+              help: NotInvoicedStrings.help.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: onOlder,
+            ),
       children: <Widget>[
         for (final ToPayRow r in rows)
           DeskRow(

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
+import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -32,10 +33,18 @@ class ReportsScreen extends StatelessWidget {
     this.onOpenFunnel,
     this.onOpenFlows,
     this.onOpenWeekly,
+    this.onOpenMoneyGlance,
+    this.onOpenNotInvoiced,
     super.key,
   });
 
   final String currency;
+
+  /// Opens Reports › Money at a glance (the owner's 30-second view, accounts round 2), listed first in Money.
+  final VoidCallback? onOpenMoneyGlance;
+
+  /// Opens Reports › Visits not invoiced (accounts round 2).
+  final VoidCallback? onOpenNotInvoiced;
 
   /// Opens Reports › From ad to cash (specs/018); given only to `reports.money_ads`, so the entry is listed first
   /// in the Money section for the owner and the Synapse team only.
@@ -78,6 +87,8 @@ class ReportsScreen extends StatelessWidget {
                 onOpenFunnel: onOpenFunnel,
                 onOpenFlows: onOpenFlows,
                 onOpenWeekly: onOpenWeekly,
+                onOpenMoneyGlance: onOpenMoneyGlance,
+                onOpenNotInvoiced: onOpenNotInvoiced,
               );
               if (box.maxWidth < 960) {
                 return SingleChildScrollView(
@@ -183,9 +194,13 @@ class _List extends StatelessWidget {
     this.onOpenFunnel,
     this.onOpenFlows,
     this.onOpenWeekly,
+    this.onOpenMoneyGlance,
+    this.onOpenNotInvoiced,
   });
 
   final void Function(String reportId, {String? day, String? branchId}) onOpen;
+  final VoidCallback? onOpenMoneyGlance;
+  final VoidCallback? onOpenNotInvoiced;
   final VoidCallback? onOpenAdToCash;
   final VoidCallback? onOpenGrowth;
   final VoidCallback? onOpenFunnel;
@@ -276,6 +291,24 @@ class _List extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                if (section == ReportSection.money && onOpenMoneyGlance != null)
+                  _entry(
+                    context,
+                    'report_money_glance',
+                    MoneyGlanceStrings.title.tr(),
+                    MoneyGlanceStrings.listHint.tr(),
+                    AppIcons.money,
+                    onOpenMoneyGlance!,
+                  ),
+                if (section == ReportSection.money && onOpenNotInvoiced != null)
+                  _entry(
+                    context,
+                    'report_not_invoiced',
+                    NotInvoicedStrings.title.tr(),
+                    NotInvoicedStrings.help.tr(),
+                    AppIcons.receipt,
+                    onOpenNotInvoiced!,
+                  ),
                 if (section == ReportSection.money && onOpenAdToCash != null)
                   _entry(
                     context,

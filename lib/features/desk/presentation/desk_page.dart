@@ -1124,6 +1124,7 @@ class _DeskPageState extends State<DeskPage> {
         fmt: _fmt,
         onSettle: _settle,
         doctorName: (String id) => doctorNames[id],
+        onOlder: () => context.go(AppRoutes.notInvoiced),
       ),
       DayStrip(appts: s.appts),
       if (_cash != null) DayPanel(clock: widget.clock, cash: _cash, branchId: widget.branchId),

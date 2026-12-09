@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/strings/vendor_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -23,6 +24,7 @@ import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
 import 'package:synapse/features/expenses/presentation/manager/expense_form_cubit.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
+import 'package:synapse/features/vendors/domain/vendor_entities.dart';
 
 /// The item as chips (the clinic's order).
 class ExpenseCategoryChips extends StatelessWidget {
@@ -201,10 +203,16 @@ class ExpenseDateField extends StatelessWidget {
 
 /// Paid to (with recent names), reference, doctor and note.
 class ExpenseTextFields extends StatefulWidget {
-  const ExpenseTextFields({required this.state, required this.cubit, super.key});
+  const ExpenseTextFields({
+    required this.state,
+    required this.cubit,
+    required this.currency,
+    super.key,
+  });
 
   final ExpenseFormState state;
   final ExpenseFormCubit cubit;
+  final CurrencyCode currency;
 
   @override
   State<ExpenseTextFields> createState() => _ExpenseTextFieldsState();
@@ -238,6 +246,16 @@ class _ExpenseTextFieldsState extends State<ExpenseTextFields> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s16,
       children: <Widget>[
+        if (s.vendors.isNotEmpty || s.draft.vendorId != null)
+          ExpenseVendorField(
+            state: s,
+            currency: widget.currency,
+            onVendor: (String? id) => setState(() {
+              cubit.setVendor(id);
+              _paidTo.text = cubit.state.draft.paidTo;
+            }),
+            onPays: cubit.setPaysVendor,
+          ),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSizes.s8,
@@ -359,6 +377,67 @@ class _ExpenseVatFieldsState extends State<ExpenseVatFields> {
           ltr: true,
           onChanged: widget.cubit.setTaxNo,
         ),
+      ],
+    );
+  }
+}
+
+/// The vendor a one-off expense is for (lab, supplier, company), and whether it pays their bills
+/// (lowers what the clinic owes them) or is a purchase paid on the spot.
+class ExpenseVendorField extends StatelessWidget {
+  const ExpenseVendorField({
+    required this.state,
+    required this.currency,
+    required this.onVendor,
+    required this.onPays,
+    super.key,
+  });
+
+  final ExpenseFormState state;
+  final CurrencyCode currency;
+  final ValueChanged<String?> onVendor;
+  final ValueChanged<bool> onPays;
+
+  @override
+  Widget build(BuildContext context) {
+    final Vendor? chosen = state.vendor;
+    final int owed = chosen == null ? 0 : (state.vendorTotals[chosen.id]?.owedMinor ?? 0);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        AppSelect<Vendor?>(
+          key: const ValueKey<String>('expense_form_vendor'),
+          items: <Vendor?>[null, ...state.vendors],
+          labelOf: (Vendor? v) => v?.name ?? VendorStrings.formVendorNone.tr(),
+          value: chosen,
+          placeholder: VendorStrings.formVendorNone.tr(),
+          label: VendorStrings.formVendor.tr(),
+          help: VendorStrings.formVendorHelp.tr(),
+          onChanged: (Vendor? v) => onVendor(v?.id),
+        ),
+        if (chosen != null) ...<Widget>[
+          AppSegmented<bool>(
+            key: const ValueKey<String>('expense_form_vendor_mode'),
+            label: VendorStrings.formVendorMode.tr(),
+            help: VendorStrings.formVendorModeHelp.tr(),
+            segments: <AppSegment<bool>>[
+              AppSegment<bool>(value: true, label: VendorStrings.formVendorPays.tr()),
+              AppSegment<bool>(value: false, label: VendorStrings.formVendorSpot.tr()),
+            ],
+            value: state.draft.paysVendor,
+            onChanged: onPays,
+          ),
+          Text(
+            owed > 0
+                ? VendorStrings.formVendorOwed.tr(
+                    args: <String>[ExpenseLabels.money(owed, currency)],
+                  )
+                : VendorStrings.formVendorNothingOwed.tr(),
+            key: const ValueKey<String>('expense_form_vendor_owed'),
+            style: context.type.caption.copyWith(color: context.colors.textMuted),
+          ),
+        ],
       ],
     );
   }

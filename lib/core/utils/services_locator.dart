@@ -295,6 +295,9 @@ import 'package:synapse/features/inbox/domain/repo/rating_repo.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
+import 'package:synapse/features/money_glance/data/local_money_glance_datasource.dart';
+import 'package:synapse/features/money_glance/data/money_glance_repo_impl.dart';
+import 'package:synapse/features/money_glance/domain/money_glance_repo.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
@@ -1497,6 +1500,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchDaysClosedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SeenNoticesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MarkNoticesSeenUsecase(repo: getIt()));
+  // Reports › Money at a glance and Visits not invoiced (accounts round 2).
+  getIt.registerLazySingleton(
+    () => LocalMoneyGlanceDatasource(db: getIt(), reports: getIt<LocalReportsDatasource>()),
+  );
+  getIt.registerLazySingleton<MoneyGlanceRepo>(() => MoneyGlanceRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchMoneyGlanceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchNotInvoicedUsecase(repo: getIt()));
   getIt.registerSingleton<LicenceRecheck>(LicenceRecheck());
   getIt.registerLazySingleton(
     () => LicenceLocalDatasource(db: getIt(), orgId: () => getIt<CurrentIdentity>().orgId),

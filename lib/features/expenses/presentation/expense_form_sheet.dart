@@ -32,6 +32,7 @@ import 'package:synapse/features/expenses/presentation/widgets/bill_photo_field.
 import 'package:synapse/features/expenses/presentation/widgets/expense_form_fields.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/linked_line_field.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 
 /// Opens the full expense form ("Add expense", specs/014 US3), prefilled from [template] when given
 /// (US4 "Record"). The bill photo (US6) shows when this PC keeps photos. [payVendor] opens it as a
@@ -80,6 +81,12 @@ Future<void> openExpenseForm(
         recentPayees: getIt(),
         record: getIt(),
         saveTemplate: getIt(),
+        watchVendors: getIt.isRegistered<WatchVendorsUsecase>()
+            ? getIt<WatchVendorsUsecase>()
+            : null,
+        watchVendorTotals: getIt.isRegistered<WatchVendorTotalsUsecase>()
+            ? getIt<WatchVendorTotalsUsecase>()
+            : null,
         orgId: who.orgId,
         uploads: getIt.isRegistered<UploadQueue>() ? getIt<UploadQueue>() : null,
       )..start(),
@@ -165,7 +172,7 @@ class ExpenseFormSheet extends StatelessWidget {
                   value: s.draft.invoiceLineId,
                   onChanged: cubit.setLinkedLine,
                 ),
-              ExpenseTextFields(state: s, cubit: cubit),
+              ExpenseTextFields(state: s, cubit: cubit, currency: currency),
               if (s.recordVat) ExpenseVatFields(currency: currency, state: s, cubit: cubit),
               if (cubit.uploads != null)
                 BillPhotoField(

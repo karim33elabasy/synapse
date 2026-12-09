@@ -13,6 +13,8 @@ import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/domain/expenses_repo.dart';
 import 'package:synapse/features/expenses/domain/expenses_usecases.dart';
 import 'package:synapse/features/expenses/domain/rules/expense_rules.dart';
+import 'package:synapse/features/vendors/domain/vendor_entities.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 import 'package:uuid/uuid.dart';
 
 class ExpenseFormState extends Equatable {
@@ -25,6 +27,8 @@ class ExpenseFormState extends Equatable {
     this.recordVat = false,
     this.doctors = const <DoctorEntity>[],
     this.payees = const <String>[],
+    this.vendors = const <Vendor>[],
+    this.vendorTotals = const <String, VendorTotals>{},
     this.draft = const ExpenseDraft(),
     this.useAmountFromNow = false,
     this.approvalId,
@@ -51,6 +55,12 @@ class ExpenseFormState extends Equatable {
 
   /// The last names expenses were paid to.
   final List<String> payees;
+
+  /// The clinic's active vendors (and the chosen one even when turned off).
+  final List<Vendor> vendors;
+
+  /// What each vendor is owed, from this PC's data.
+  final Map<String, VendorTotals> vendorTotals;
   final ExpenseDraft draft;
   final bool useAmountFromNow;
   final String? approvalId;
@@ -60,6 +70,8 @@ class ExpenseFormState extends Equatable {
   final bool busy;
   final Failure? failure;
   final String? savedId;
+
+  Vendor? get vendor => vendors.where((Vendor v) => v.id == draft.vendorId).firstOrNull;
 
   ExpenseAccount? get account =>
       accounts.where((ExpenseAccount a) => a.id == draft.accountId).firstOrNull;
@@ -75,6 +87,8 @@ class ExpenseFormState extends Equatable {
     bool? recordVat,
     List<DoctorEntity>? doctors,
     List<String>? payees,
+    List<Vendor>? vendors,
+    Map<String, VendorTotals>? vendorTotals,
     ExpenseDraft? draft,
     bool? useAmountFromNow,
     String? Function()? approvalId,
@@ -91,6 +105,8 @@ class ExpenseFormState extends Equatable {
     recordVat: recordVat ?? this.recordVat,
     doctors: doctors ?? this.doctors,
     payees: payees ?? this.payees,
+    vendors: vendors ?? this.vendors,
+    vendorTotals: vendorTotals ?? this.vendorTotals,
     draft: draft ?? this.draft,
     useAmountFromNow: useAmountFromNow ?? this.useAmountFromNow,
     approvalId: approvalId == null ? this.approvalId : approvalId(),
@@ -110,6 +126,8 @@ class ExpenseFormState extends Equatable {
     recordVat,
     doctors,
     payees,
+    vendors,
+    vendorTotals,
     draft,
     useAmountFromNow,
     approvalId,
@@ -141,6 +159,8 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
     this.orgId = '',
     this.uploads,
     this.payVendor,
+    this.watchVendors,
+    this.watchVendorTotals,
   }) : super(
          ExpenseFormState(
            draft: payVendor != null
@@ -186,6 +206,10 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
   final RecentPayeesUsecase recentPayees;
   final RecordExpenseUsecase record;
   final SaveExpenseTemplateUsecase saveTemplate;
+
+  /// The vendors a one-off expense can be linked to (null: no vendor field on this PC).
+  final WatchVendorsUsecase? watchVendors;
+  final WatchVendorTotalsUsecase? watchVendorTotals;
 
   /// The id the expense will be saved with (an approval request names it).
   final String expenseId = const Uuid().v4();
@@ -234,6 +258,26 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
       watchDoctors(params: const WatchDoctorsParams()),
       (List<DoctorEntity> v) => _emit(state.copyWith(doctors: v)),
     );
+    final WatchVendorsUsecase? vendors = watchVendors;
+    if (vendors != null) {
+      on<List<Vendor>>(vendors(params: const NoParams()), (List<Vendor> v) {
+        _emit(
+          state.copyWith(
+            vendors: <Vendor>[
+              for (final Vendor x in v)
+                if (x.isActive || x.id == state.draft.vendorId) x,
+            ],
+          ),
+        );
+      });
+    }
+    final WatchVendorTotalsUsecase? totals = watchVendorTotals;
+    if (totals != null) {
+      on<Map<String, VendorTotals>>(
+        totals(params: const NoParams()),
+        (Map<String, VendorTotals> v) => _emit(state.copyWith(vendorTotals: v)),
+      );
+    }
     unawaited(
       recentPayees(params: const NoParams()).then(
         (Either<Failure, List<String>> r) =>
@@ -323,6 +367,31 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
 
   /// Kept for callers that ask about the Lab item: any item charged to doctors.
   bool get isLab => forDoctor;
+
+  /// Links the expense to a vendor (null: none). A new vendor fills "Paid to" and, when no item is
+  /// chosen yet, their usual item; whether it pays their bills follows what is owed to them.
+  void setVendor(String? id) {
+    if (id == null) {
+      _draft(state.draft.copyWith(clearVendor: true));
+      return;
+    }
+    final Vendor? v = state.vendors.where((Vendor x) => x.id == id).firstOrNull;
+    final int owed = state.vendorTotals[id]?.owedMinor ?? 0;
+    ExpenseDraft d = state.draft.copyWith(vendorId: id, paysVendor: owed > 0);
+    if (v != null && (d.paidTo.trim().isEmpty || d.paidTo == state.vendor?.name)) {
+      d = d.copyWith(paidTo: v.name);
+    }
+    _draft(d);
+    final String? cat = v?.defaultCategoryId;
+    if (state.draft.categoryId == null &&
+        cat != null &&
+        state.categories.any((ExpenseCategory c) => c.id == cat)) {
+      setCategory(cat);
+    }
+  }
+
+  /// True: the payment lowers what the clinic owes the vendor; false: bought and paid on the spot.
+  void setPaysVendor(bool v) => _draft(state.draft.copyWith(paysVendor: v));
 
   void setPaidTo(String v) => _draft(state.draft.copyWith(paidTo: v));
 

@@ -168,6 +168,16 @@ abstract class AppRoutes {
   static const String growthWeekPage = '/reports/growth/weekly/:week';
   static String growthWeek(String week) => '/reports/growth/weekly/$week';
 
+  /// Reports › Money at a glance and Visits not invoiced (accounts round 2). Matched before [reportPage].
+  static const String moneyGlance = '/reports/money';
+  static const String notInvoiced = '/reports/not-invoiced';
+
+  /// Visits not invoiced from [from] to [to] (`yyyy-MM-dd`), of [branchId] when given.
+  static String notInvoicedOf({String? from, String? to, String? branchId}) {
+    final Map<String, String> q = <String, String>{'from': ?from, 'to': ?to, 'branch': ?branchId};
+    return q.isEmpty ? notInvoiced : Uri(path: notInvoiced, queryParameters: q).toString();
+  }
+
   /// One report (`daily_summary`, `income`, …).
   static const String reportPage = '/reports/:id';
 

@@ -50,6 +50,7 @@ import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/router/growth_routes.dart';
 import 'package:synapse/core/router/growth_weekly_routes.dart';
 import 'package:synapse/core/router/inbox_routes.dart';
+import 'package:synapse/core/router/money_glance_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/reports_routes.dart';
@@ -831,6 +832,12 @@ abstract class AppRouter {
             ...growthRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...sitesRoutes(lock: lock, page: _page, can: _can, member: _currentMember),
             ...vendorsRoutes(lock: lock, page: _page, member: _currentMember, today: _clinicToday),
+            ...moneyGlanceRoutes(
+              lock: lock,
+              page: _page,
+              member: _currentMember,
+              today: _clinicToday,
+            ),
             ...growthWeeklyRoutes(lock: lock, page: _page, can: _can),
             GoRoute(
               path: AppRoutes.reportPage,

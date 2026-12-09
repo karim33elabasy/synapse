@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/documents/document_printer.dart';
+import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/files/upload_queue.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -200,6 +201,13 @@ Future<bool> _print(
 }) async {
   final String lang = context.locale.languageCode;
   final ({String clinic, String branch}) h = await getIt<LocalVendorsDatasource>().header();
+  // The clinic's logo on the header, like the invoices and the reports (null: the name only).
+  List<int>? logo;
+  try {
+    logo = getIt.isRegistered<LogoCache>() ? await getIt<LogoCache>().bytes() : null;
+  } on Object {
+    logo = null;
+  }
   final Uint8List bytes;
   try {
     bytes = await VendorStatementPdf.build(
@@ -210,6 +218,7 @@ Future<bool> _print(
       currency: getIt<ClinicRulesWatcher>().current.currency,
       language: lang,
       printedAt: getIt<ClockService>().now().toLocal(),
+      logo: logo,
     );
   } on Object {
     return false;

@@ -58,6 +58,9 @@ abstract class ReportsRoutes {
         onOpenFlows: growth ? () => context.go(AppRoutes.growthFlows) : null,
         // Weekly reports: reports.money_ads only (specs/019 FR-003).
         onOpenWeekly: growth && weekly ? () => context.go(AppRoutes.growthWeekly) : null,
+        // The owner's 30-second money view and the revenue-leak list (accounts round 2).
+        onOpenMoneyGlance: () => context.go(AppRoutes.moneyGlance),
+        onOpenNotInvoiced: () => context.go(AppRoutes.notInvoiced),
       ),
     );
   }
