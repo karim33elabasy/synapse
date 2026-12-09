@@ -22,6 +22,7 @@ class MemberModel extends MemberEntity {
     this.locale,
     super.gender,
     super.doctorId,
+    super.assistsDoctorId,
     super.isSystem,
   });
 
@@ -55,6 +56,7 @@ class MemberModel extends MemberEntity {
       locale: member['locale'] as String?,
       gender: MemberGender.fromValue(member['gender'] as String?),
       doctorId: member['doctor_id'] as String?,
+      assistsDoctorId: member['assists_doctor_id'] as String?,
       isSystem: member['is_system'] as bool? ?? false,
     );
   }
@@ -79,6 +81,7 @@ class MemberModel extends MemberEntity {
     roleKey: roleKey,
     permissions: permissions,
     doctorId: doctorId,
+    assistsDoctorId: assistsDoctorId,
     isSystem: isSystem,
   );
 }

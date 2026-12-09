@@ -1867,6 +1867,7 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RemoveDeviceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => UnlockSignInUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffDoctorUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffAssistsDoctorUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => GetStorageUsageUsecase(repo: getIt()));

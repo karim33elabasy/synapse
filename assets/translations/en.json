@@ -1133,7 +1133,10 @@
       "back": "Back",
       "doctor_field": "Linked doctor",
       "doctor_none": "Not linked",
-      "doctor_save": "Save linked doctor"
+      "doctor_save": "Save linked doctor",
+      "assists_field": "Assists doctor",
+      "assists_none": "No one in particular",
+      "assists_save": "Save assisted doctor"
     },
     "done": {
       "added": "Member added.",
@@ -1150,15 +1153,17 @@
       "password": "A password you give them for the first sign-in only. They are asked to choose their own password as soon as they sign in, so you never know it.",
       "role": "Decides what this person may see and do. A receptionist does the daily desk work: patients, bookings, the queue and collecting. An owner can also change settings and staff. What each role may do is set in Settings, under Roles.",
       "gender": "Only chooses how the app speaks to this person in Egyptian Arabic: feminine or masculine words. It changes nothing else.",
-      "doctor": "Link this account to a doctor when the doctor, or the doctor's assistant, signs in to use the room screen: the account then works with that doctor's day. Keep \"Not linked\" for reception staff.",
-      "reason": "Why the account is turned off. It is saved with the change so you can see it later. Example: \"Left the clinic\"."
+      "doctor": "Link this account to a doctor when the doctor signs in to use the room screen: the account then works with that doctor's day. For the doctor's assistant use \"Assists doctor\" below. Keep \"Not linked\" for reception staff.",
+      "reason": "Why the account is turned off. It is saved with the change so you can see it later. Example: \"Left the clinic\".",
+      "assists": "For an assistant: the account then sees that doctor's room (queue, waiting patients, visits to record). Several assistants may assist the same doctor. Leave \"No one in particular\" to see the whole branch queue."
     },
     "desc": {
       "name": "Shown in the staff list, on the lock screen and beside their work.",
       "role": "Decides what this person may see and do in the app.",
       "gender": "Only changes how the app speaks to them in Egyptian Arabic.",
       "doctor": "Used on the room screen: this account works with that doctor's day.",
-      "reason": "Saved with the change, so you can see later why the account was turned off."
+      "reason": "Saved with the change, so you can see later why the account was turned off.",
+      "assists": "Used on the room screen: the assistant works on this doctor's day."
     },
     "role_lines": {
       "owner": "Everything, including settings and staff.",

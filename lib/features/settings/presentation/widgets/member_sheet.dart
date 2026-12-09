@@ -109,6 +109,7 @@ class _MemberBodyState extends State<_MemberBody> {
   late MemberGender? _gender = widget.member.gender;
   late String? _roleId = widget.member.roleId;
   late String? _doctorId = widget.member.doctorId;
+  late String? _assistsId = widget.member.assistsDoctorId;
   Future<bool>? _locked;
 
   @override
@@ -196,6 +197,29 @@ class _MemberBodyState extends State<_MemberBody> {
                 onPressed: canAct && _doctorId != m.doctorId
                     ? () => cubit.setDoctor(
                         SetMemberDoctorParams(memberId: m.id, doctorId: _doctorId),
+                      )
+                    : null,
+              ),
+            ],
+            if (cubit.setAssistsDoctorUsecase != null && m.doctorId == null) ...<Widget>[
+              AppSelect<DoctorEntity?>(
+                key: const ValueKey<String>('member_assists_select'),
+                items: <DoctorEntity?>[null, ...widget.doctors],
+                labelOf: (DoctorEntity? d) => d?.displayName ?? StaffStrings.assistsNone.tr(),
+                value: widget.doctors.where((DoctorEntity d) => d.id == _assistsId).firstOrNull,
+                label: StaffStrings.assistsField.tr(),
+                help: StaffStrings.infoAssists.tr(),
+                description: StaffStrings.descAssists.tr(),
+                placeholder: StaffStrings.assistsNone.tr(),
+                onChanged: (DoctorEntity? d) => setState(() => _assistsId = d?.id),
+              ),
+              AppButton(
+                key: const ValueKey<String>('member_assists_save'),
+                label: StaffStrings.assistsSave.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: canAct && _assistsId != m.assistsDoctorId
+                    ? () => cubit.setAssistsDoctor(
+                        SetMemberDoctorParams(memberId: m.id, doctorId: _assistsId),
                       )
                     : null,
               ),

@@ -50,7 +50,8 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
             'r.key AS role_key, m.role_id AS role_id, '
             "CASE WHEN r.key IN ('owner', 'receptionist') THEN NULL ELSE r.name END AS role_name, "
             'm.pin_set_at AS pin_set_at, '
-            'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender '
+            'm.must_change_password AS must_change, m.is_active AS is_active, m.gender AS gender, '
+            'm.doctor_id AS doctor_id, m.assists_doctor_id AS assists_doctor_id '
             'FROM ${Tables.members} m LEFT JOIN ${Tables.roles} r ON r.id = m.role_id '
             'WHERE ${SystemMember.staffOnlySql('m')} '
             'ORDER BY m.is_active DESC, m.display_name',
@@ -69,6 +70,8 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
                     gender: MemberGender.fromValue(r['gender'] as String?),
                     roleId: r['role_id'] as String?,
                     roleName: r['role_name'] as String?,
+                    doctorId: r['doctor_id'] as String?,
+                    assistsDoctorId: r['assists_doctor_id'] as String?,
                   ),
                 )
                 .toList(),
@@ -211,6 +214,18 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
     return execute<Unit>(() async {
       await _act(<String, Object?>{
         'action': 'set_doctor',
+        'member_id': params.memberId,
+        'doctor_id': params.doctorId,
+      });
+      return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, Unit>> setAssistsDoctor({required SetMemberDoctorParams params}) {
+    return execute<Unit>(() async {
+      await _act(<String, Object?>{
+        'action': 'set_assists_doctor',
         'member_id': params.memberId,
         'doctor_id': params.doctorId,
       });

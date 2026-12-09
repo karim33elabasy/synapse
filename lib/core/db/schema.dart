@@ -235,6 +235,7 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MembersCols.gender),
     Column.text(MembersCols.locale),
     Column.text(MembersCols.doctorId),
+    Column.text(MembersCols.assistsDoctorId),
     Column.text(MembersCols.helpMode),
     Column.integer(MembersCols.helpDays),
     Column.text(MembersCols.helpLastDay),

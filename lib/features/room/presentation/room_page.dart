@@ -154,7 +154,9 @@ class RoomPage extends StatelessWidget {
                       ),
                     ),
                     // The doctor's own statement, when their plan allows it (specs/015 T040).
-                    MyStatementButton(doctorId: cubit.doctorId),
+                    // Never for an assistant: the pay statement is the doctor's own (W-06).
+                    if (cubit.member == null || cubit.member!.doctorId == cubit.doctorId)
+                      MyStatementButton(doctorId: cubit.doctorId),
                   ],
                 ),
                 const SizedBox(height: AppSizes.s16),

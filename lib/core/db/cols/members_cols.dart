@@ -18,6 +18,9 @@ abstract class MembersCols {
   /// The doctor this member is (slice 010); null for non-doctors.
   static const String doctorId = 'doctor_id';
 
+  /// The doctor this member assists (specs/031 W-06): several assistants may assist one doctor.
+  static const String assistsDoctorId = 'assists_doctor_id';
+
   /// The Help switch (specs/013): null = automatic (on for the first 10 sign-in days), `on` or `off`.
   static const String helpMode = 'help_mode';
 

@@ -40,6 +40,11 @@ abstract class StaffStrings {
   static const String doctorField = 'staff.sheet.doctor_field';
   static const String doctorNone = 'staff.sheet.doctor_none';
   static const String doctorSave = 'staff.sheet.doctor_save';
+  static const String assistsField = 'staff.sheet.assists_field';
+  static const String assistsNone = 'staff.sheet.assists_none';
+  static const String assistsSave = 'staff.sheet.assists_save';
+  static const String infoAssists = 'staff.info.assists';
+  static const String descAssists = 'staff.desc.assists';
   static const String doctorDone = 'staff.done.doctor';
   static const String doctorLinked = 'staff.errors.doctor_linked';
   static const String genderDone = 'staff.done.gender';

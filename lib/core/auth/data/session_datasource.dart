@@ -28,6 +28,8 @@ class SessionRow {
     this.limits = const RoleLimits(),
     this.sessionEnded = false,
     this.pinStale = false,
+    this.doctorId,
+    this.assistsDoctorId,
   });
 
   final String memberId;
@@ -46,6 +48,10 @@ class SessionRow {
 
   /// The member's PIN changed on another PC since [pinHash] was stored here (see [PinState]).
   final bool pinStale;
+
+  /// From the synced member row (specs/031 W-06): the doctor they are / assist.
+  final String? doctorId;
+  final String? assistsDoctorId;
 
   bool get hasPin => pinHash != null && pinHash!.isNotEmpty;
 
@@ -66,6 +72,8 @@ class SessionRow {
     roleKey: roleKey,
     permissions: permissions,
     limits: limits,
+    doctorId: doctorId,
+    assistsDoctorId: assistsDoctorId,
   );
 }
 
@@ -134,6 +142,8 @@ SELECT s.id AS member_id,
   CASE WHEN r.id IS NOT NULL THEN r.key ELSE s.role_key END AS role_key,
   CASE WHEN r.id IS NOT NULL THEN r.permissions ELSE s.permissions END AS permissions,
   r.limits AS limits,
+  m.doctor_id AS doctor_id,
+  m.assists_doctor_id AS assists_doctor_id,
   s.pin_hash AS pin_hash,
   s.pin_set_at AS local_pin_set_at,
   m.pin_set_at AS server_pin_set_at,
@@ -205,6 +215,8 @@ LEFT JOIN roles r ON r.id = m.role_id
       limits: _limits(r['limits']),
       pinHash: pin.hash,
       pinStale: pin.stale,
+      doctorId: r['doctor_id'] as String?,
+      assistsDoctorId: r['assists_doctor_id'] as String?,
       failedPinAttempts: (r['failed_pin_attempts'] as int?) ?? 0,
       pinBlocked: ((r['pin_blocked'] as int?) ?? 0) == 1,
       needsPasswordChange: ((r['needs_password_change'] as int?) ?? 0) == 1,

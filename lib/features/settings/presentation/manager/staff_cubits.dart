@@ -69,6 +69,7 @@ class StaffActionCubit extends Cubit<StaffActionState> {
     required this.setGenderUsecase,
     this.setMemberRoleUsecase,
     this.setDoctorUsecase,
+    this.setAssistsDoctorUsecase,
     this.signInLockedUsecase,
     this.unlockSignInUsecase,
   }) : super(const StaffActionIdle());
@@ -103,6 +104,9 @@ class StaffActionCubit extends Cubit<StaffActionState> {
 
   /// Links a member to a doctor (slice 010). Null hides the picker.
   final SetStaffDoctorUsecase? setDoctorUsecase;
+
+  /// Sets the doctor an assistant works with (specs/031 W-06). Null hides the picker.
+  final SetStaffAssistsDoctorUsecase? setAssistsDoctorUsecase;
 
   Future<void> _run(Future<Either<Failure, Unit>> call, StaffDone done) async {
     emit(const StaffActionBusy());
@@ -139,6 +143,14 @@ class StaffActionCubit extends Cubit<StaffActionState> {
 
   Future<void> setDoctor(SetMemberDoctorParams p) {
     final SetStaffDoctorUsecase? u = setDoctorUsecase;
+    if (u == null) {
+      return Future<void>.value();
+    }
+    return _run(u(params: p), StaffDone.doctorChanged);
+  }
+
+  Future<void> setAssistsDoctor(SetMemberDoctorParams p) {
+    final SetStaffAssistsDoctorUsecase? u = setAssistsDoctorUsecase;
     if (u == null) {
       return Future<void>.value();
     }

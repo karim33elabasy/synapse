@@ -551,7 +551,8 @@ abstract class AppRouter {
             GoRoute(
               path: AppRoutes.room,
               pageBuilder: (BuildContext c, GoRouterState s) {
-                final String? doctorId = _currentMember(c)?.doctorId;
+                // specs/031 W-06: an assistant works in the room of the doctor they assist.
+                final String? doctorId = _currentMember(c)?.roomDoctorId;
                 // specs/031 F-08: lab cases for who records visits (the doctor and the assistant).
                 final DateTime today = ClinicTime.at(
                   getIt<ClockService>().now(),
@@ -1206,6 +1207,7 @@ abstract class AppRouter {
                               setGenderUsecase: getIt(),
                               setMemberRoleUsecase: getIt(),
                               setDoctorUsecase: getIt(),
+                              setAssistsDoctorUsecase: getIt(),
                               signInLockedUsecase: getIt(),
                               unlockSignInUsecase: getIt(),
                             ),

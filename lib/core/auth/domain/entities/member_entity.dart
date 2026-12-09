@@ -16,6 +16,7 @@ class MemberEntity extends Equatable {
     this.roleId,
     this.roleName,
     this.doctorId,
+    this.assistsDoctorId,
     this.isSystem = false,
   });
 
@@ -39,6 +40,9 @@ class MemberEntity extends Equatable {
   /// The doctor this member is (slice 010): a Doctor sign-in sees only that doctor's room.
   final String? doctorId;
 
+  /// The doctor this member assists (specs/031 W-06); null = no one in particular.
+  final String? assistsDoctorId;
+
   /// The hidden "Synapse team" member (specs/016 US7): kept in memory only, never listed.
   final bool isSystem;
 
@@ -55,6 +59,7 @@ class MemberEntity extends Equatable {
     roleId,
     roleName,
     doctorId,
+    assistsDoctorId,
     isSystem,
   ];
 }

@@ -17,6 +17,9 @@ abstract class StaffRepo {
 
   Future<Either<Failure, Unit>> setDoctor({required SetMemberDoctorParams params});
 
+  /// The doctor an assistant works with (specs/031 W-06); several assistants may share one doctor.
+  Future<Either<Failure, Unit>> setAssistsDoctor({required SetMemberDoctorParams params});
+
   /// Whether [memberId]'s password sign-in waits or is locked after wrong passwords (online; false offline).
   Future<Either<Failure, bool>> signInLocked({required String memberId});
 
