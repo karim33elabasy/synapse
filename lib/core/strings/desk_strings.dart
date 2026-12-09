@@ -171,4 +171,11 @@ abstract class DeskStrings {
   static const String deskWebRequestReason = 'desk.web_request.reason';
   static const String deskWebRequestHeld = 'desk.web_request.held';
   static const String deskWebRequestConfirm = 'desk.web_request.confirm';
+  static const String deskWebRequestPatient = 'desk.web_request.patient';
+  static const String deskWebRequestLead = 'desk.web_request.lead';
+  static const String deskWebRequestNew = 'desk.web_request.new';
+  static const String deskWebRequestOtherName = 'desk.web_request.other_name';
+  static const String deskWebRequestSamePhone = 'desk.web_request.same_phone';
+  static const String deskWebRequestRepeat = 'desk.web_request.repeat';
+  static const String deskWebRequestUpcoming = 'desk.web_request.upcoming';
 }

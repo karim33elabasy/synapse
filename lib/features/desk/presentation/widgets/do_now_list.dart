@@ -14,6 +14,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_window_chip.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
 /// The most items shown before "Show all".
@@ -355,6 +356,30 @@ class DoNowRow extends StatelessWidget {
     }
   }
 
+  /// Who a website request is from (specs/030): new, a lead or a patient; the file's name when it is not the typed
+  /// name (a parent's phone); how many times they asked; the visit they already hold.
+  List<String> _webPerson(BuildContext context, DoNowItem i) {
+    final WebRequestDuty? w = i.web;
+    if (w == null) {
+      return const <String>[];
+    }
+    return <String>[
+      if (w.person == 'patient')
+        DeskStrings.deskWebRequestPatient.tr()
+      else if (w.person == 'lead')
+        DeskStrings.deskWebRequestLead.tr()
+      else if (w.person == 'new')
+        DeskStrings.deskWebRequestNew.tr(),
+      if (w.nameDiffers && (w.fileName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestOtherName.tr(args: <String>[w.fileName!])
+      else if (w.person == 'new' && w.samePhone > 0 && (w.fileName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestSamePhone.tr(args: <String>[w.fileName!]),
+      if (w.repeat > 1) DeskStrings.deskWebRequestRepeat.tr(args: <String>['${w.repeat}']),
+      if (w.upcomingDate != null)
+        DeskStrings.deskWebRequestUpcoming.tr(args: <String>[_day(context, w.upcomingDate!)]),
+    ];
+  }
+
   String _day(BuildContext context, String date) {
     final DateTime? d = DateTime.tryParse(date);
     return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
@@ -396,6 +421,7 @@ class DoNowRow extends StatelessWidget {
             )
           else if (i.date != null)
             _day(context, i.date!),
+          ..._webPerson(context, i),
           if ((i.detail ?? '').isNotEmpty) i.detail!,
           deskAge(now, i.since),
         ].join(' · ');

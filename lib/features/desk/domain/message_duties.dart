@@ -215,11 +215,37 @@ class WebRequestDuty extends Equatable {
     this.heldDate,
     this.heldStarts,
     this.urgent = false,
+    this.typedName,
+    this.person,
+    this.fileName,
+    this.nameDiffers = false,
+    this.samePhone = 0,
+    this.repeat = 1,
+    this.upcomingDate,
   });
 
   final String taskId;
   final String contactId;
   final String name;
+
+  /// The name the visitor typed on the site (the file's name may be another: a parent books for a child).
+  final String? typedName;
+
+  /// Who the phone belongs to in the clinic's files: `new`, `lead` or `patient` (null on older requests).
+  final String? person;
+
+  /// The name on the matched file when it does not read like the typed name, or the file that shares the phone.
+  final String? fileName;
+  final bool nameDiffers;
+
+  /// How many files share this phone (a family), when more than one.
+  final int samePhone;
+
+  /// How many times the person sent this request (one Desk line for all of them).
+  final int repeat;
+
+  /// The person's next booked visit (yyyy-MM-dd), when they already have one.
+  final String? upcomingDate;
   final DateTime createdAt;
   final String? phone;
   final String? note;
@@ -259,6 +285,13 @@ class WebRequestDuty extends Equatable {
     heldDate,
     heldStarts,
     urgent,
+    typedName,
+    person,
+    fileName,
+    nameDiffers,
+    samePhone,
+    repeat,
+    upcomingDate,
   ];
 }
 

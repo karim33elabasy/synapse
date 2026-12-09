@@ -161,6 +161,7 @@ class DoNowItem {
     this.flow,
     this.suggestion,
     this.urgent = false,
+    this.web,
   });
 
   final DoNowKind kind;
@@ -205,6 +206,9 @@ class DoNowItem {
 
   /// A website request for the urgent visit today (specs/024 US10): the line is marked «مستعجل».
   final bool urgent;
+
+  /// A website request: who the phone belongs to, the typed name against the file, repeats (specs/030).
+  final WebRequestDuty? web;
 
   /// Stable: the same cause keeps the same id, so the list does not flicker.
   String get id => '${kind.value}:$subjectId';

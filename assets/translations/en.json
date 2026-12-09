@@ -4692,7 +4692,14 @@
       "decline_title": "Decline this request?",
       "reason": "Reason (at least 3 letters)",
       "held": "Holds a place: {}",
-      "confirm": "Confirm"
+      "confirm": "Confirm",
+      "patient": "Existing patient",
+      "lead": "Existing lead",
+      "new": "New",
+      "other_name": "Name on file: {} (may be a relative)",
+      "same_phone": "Same phone as {}",
+      "repeat": "Sent {} times",
+      "upcoming": "Has a booking {}"
     }
   },
   "room": {
