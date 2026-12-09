@@ -280,4 +280,14 @@ class LocalVendorsDatasource {
       ((await db.getOptional('SELECT currency FROM ${Tables.organizations} LIMIT 1'))?['currency']
           as String?) ??
       'EGP';
+
+  /// The clinic's and this PC's branch names, for the printed statement.
+  Future<({String clinic, String branch})> header() async {
+    final DbRow? o = await db.getOptional('SELECT name FROM ${Tables.organizations} LIMIT 1');
+    final DbRow? b = await db.getOptional(
+      'SELECT name FROM ${Tables.branches} WHERE id = ?',
+      <Object?>[identity.branchId],
+    );
+    return (clinic: (o?['name'] as String?) ?? '', branch: (b?['name'] as String?) ?? '');
+  }
 }

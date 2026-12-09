@@ -140,9 +140,18 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
     this.template,
     this.orgId = '',
     this.uploads,
+    this.payVendor,
   }) : super(
          ExpenseFormState(
-           draft: template == null
+           draft: payVendor != null
+               ? ExpenseDraft(
+                   categoryId: payVendor.categoryId,
+                   amountMinor: payVendor.amountMinor > 0 ? payVendor.amountMinor : 0,
+                   paidTo: payVendor.name,
+                   vendorId: payVendor.id,
+                   paysVendor: true,
+                 )
+               : template == null
                ? const ExpenseDraft()
                : ExpenseDraft(
                    categoryId: template.categoryId,
@@ -160,6 +169,9 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
   final String deviceId;
   final DateTime today;
   final ExpenseTemplate? template;
+
+  /// Paying a vendor from their statement: who, what is owed, and their usual expense item.
+  final ({String id, String name, int amountMinor, String? categoryId})? payVendor;
 
   /// The clinic, for the bill photo's storage path.
   final String orgId;
@@ -270,8 +282,18 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
 
   void _draft(ExpenseDraft d) => _emit(state.copyWith(draft: d, failure: () => null));
 
-  void setCategory(String id) =>
-      _draft(state.draft.copyWith(categoryId: id, clearLine: id != state.draft.categoryId));
+  /// A new item. An item not charged to doctors drops the doctor and the patient's service (the server
+  /// drops them too), so an electricity bill can never land on a doctor.
+  void setCategory(String id) {
+    final bool doctorItem = state.categories.any((ExpenseCategory c) => c.id == id && c.forDoctor);
+    _draft(
+      state.draft.copyWith(
+        categoryId: id,
+        clearLine: id != state.draft.categoryId || !doctorItem,
+        clearDoctor: !doctorItem,
+      ),
+    );
+  }
 
   /// A new amount; an approval for a smaller amount no longer covers it.
   void setAmount(int minor) {
@@ -294,10 +316,13 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
   void setLinkedLine(String? id) =>
       _draft(state.draft.copyWith(invoiceLineId: id, clearLine: id == null));
 
-  /// The chosen item is the clinic's Lab item: the bill can name the patient's service.
-  bool get isLab => state.categories.any(
-    (ExpenseCategory c) => c.id == state.draft.categoryId && c.presetKey == 'lab',
-  );
+  /// The chosen item is charged to doctors (lab work, a doctor's materials): the expense may name a
+  /// doctor and the patient's service it is for.
+  bool get forDoctor =>
+      state.categories.any((ExpenseCategory c) => c.id == state.draft.categoryId && c.forDoctor);
+
+  /// Kept for callers that ask about the Lab item: any item charged to doctors.
+  bool get isLab => forDoctor;
 
   void setPaidTo(String v) => _draft(state.draft.copyWith(paidTo: v));
 
@@ -350,9 +375,12 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
       return;
     }
     _emit(state.copyWith(busy: true, failure: () => null));
-    final ExpenseDraft d = state.recordVat
+    final ExpenseDraft base = forDoctor
         ? state.draft
-        : state.draft.copyWith(clearVat: true, supplierTaxNo: '');
+        : state.draft.copyWith(clearDoctor: true, clearLine: true);
+    final ExpenseDraft d = state.recordVat
+        ? base
+        : base.copyWith(clearVat: true, supplierTaxNo: '');
     final String? local = uploads == null || orgId.isEmpty ? null : d.photoLocalPath;
     final String? photoPath = local == null
         ? null

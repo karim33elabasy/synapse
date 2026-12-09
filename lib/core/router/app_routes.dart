@@ -62,6 +62,11 @@ abstract class AppRoutes {
   static const String expenses = '/expenses';
   static const String expensesMonth = '/expenses/month';
 
+  /// Vendors and labs (accounts round): the list, and one vendor's statement.
+  static const String vendors = '/expenses/vendors';
+  static const String vendor = '/expenses/vendors/:id';
+  static String vendorOf(String id) => '/expenses/vendors/$id';
+
   /// The expenses list filtered by category, month (`yyyy-MM`) and branch (from the month page).
   static String expensesOf({String? categoryId, String? month, String? branchId}) {
     final Map<String, String> q = <String, String>{

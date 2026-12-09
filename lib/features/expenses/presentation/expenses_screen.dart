@@ -8,6 +8,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/strings/vendor_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -162,6 +163,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               variant: AppButtonVariant.secondary,
               onPressed: () => context.go(AppRoutes.expensesMonth),
             ),
+          // Labs and suppliers: their bills on account and what the clinic still owes them.
+          AppButton(
+            key: const ValueKey<String>('expenses_vendors'),
+            label: VendorStrings.open.tr(),
+            icon: AppIcons.contactCard,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => context.go(AppRoutes.vendors),
+          ),
           if (onAdd != null)
             AppButton(
               key: const ValueKey<String>('expenses_add'),

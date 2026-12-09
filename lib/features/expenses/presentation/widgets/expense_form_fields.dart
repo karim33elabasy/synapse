@@ -278,7 +278,8 @@ class _ExpenseTextFieldsState extends State<ExpenseTextFields> {
           ltr: true,
           onChanged: cubit.setReference,
         ),
-        if (doctors.isNotEmpty)
+        // Only an item charged to doctors (lab work, materials) may name one (owner finding 1).
+        if (doctors.isNotEmpty && cubit.forDoctor)
           AppSelect<String>(
             key: const ValueKey<String>('expense_form_doctor'),
             items: <String>['', ...doctors.keys],

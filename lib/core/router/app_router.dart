@@ -54,6 +54,7 @@ import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/reports_routes.dart';
 import 'package:synapse/core/router/sites_routes.dart';
+import 'package:synapse/core/router/vendors_routes.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -806,6 +807,7 @@ abstract class AppRouter {
             ...adToCashRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...growthRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...sitesRoutes(lock: lock, page: _page, can: _can, member: _currentMember),
+            ...vendorsRoutes(lock: lock, page: _page, member: _currentMember, today: _clinicToday),
             ...growthWeeklyRoutes(lock: lock, page: _page, can: _can),
             GoRoute(
               path: AppRoutes.reportPage,

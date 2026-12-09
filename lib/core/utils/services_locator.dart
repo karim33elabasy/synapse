@@ -407,6 +407,10 @@ import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
 import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
+import 'package:synapse/features/vendors/data/local_vendors_datasource.dart';
+import 'package:synapse/features/vendors/data/vendors_repo_impl.dart';
+import 'package:synapse/features/vendors/domain/vendors_repo.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -1334,6 +1338,16 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchMonthRowsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchRecordVatUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAccountExpensesUsecase(repo: getIt()));
+  // Vendors and labs (accounts round): cards, bills on account, payments are expenses.
+  getIt.registerLazySingleton(() => LocalVendorsDatasource(db: getIt(), identity: getIt()));
+  getIt.registerLazySingleton<VendorsRepo>(() => VendorsRepoImpl(local: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorTotalsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveVendorUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorBillsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorPaymentsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordVendorBillUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReverseVendorBillUsecase(repo: getIt()));
   // Doctor pay (specs/015): plans, rules, shift marks, insert-only earnings and money rows.
   getIt.registerLazySingleton(
     () => LocalDoctorPayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
