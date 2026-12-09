@@ -102,6 +102,11 @@ abstract class AppRoutes {
   /// Help and support: the Synapse team's contact details (migration 20270511010000_support_settings).
   static const String settingsSupport = '/settings/support';
 
+  /// Settings › AI agent, Settings › Channels (Meta connect) and the Comments page (specs/028).
+  static const String settingsAiAgent = '/settings/ai-agent';
+  static const String settingsChannels = '/settings/channels';
+  static const String comments = '/settings/comments';
+
   static String roleOf(String id) => '/settings/roles/$id';
 
   static String doctorOf(String id) => '/doctors/$id';

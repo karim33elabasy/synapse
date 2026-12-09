@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
+import 'package:synapse/core/strings/ai_agent_strings.dart';
 import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
@@ -189,6 +190,33 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.chat, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.messagesSettings),
+                        ),
+                      if (canMessages)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_ai_agent'),
+                          title: AiAgentStrings.agentEntry.tr(),
+                          description: AiAgentStrings.entryDesc.tr(),
+                          leading: const Icon(AppIcons.chat, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsAiAgent),
+                        ),
+                      if (canMessages)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_comments'),
+                          title: AiAgentStrings.commentsTitle.tr(),
+                          description: AiAgentStrings.commentsEntryDesc.tr(),
+                          leading: const Icon(AppIcons.megaphone, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.comments),
+                        ),
+                      if (canEditClinic)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_channels'),
+                          title: AiAgentStrings.channelsTitle.tr(),
+                          description: AiAgentStrings.channelsEntryDesc.tr(),
+                          leading: const Icon(AppIcons.link, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.settingsChannels),
                         ),
                       if (canSites)
                         AppListTile(

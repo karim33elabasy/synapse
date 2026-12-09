@@ -72,6 +72,12 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ads_share_usecases.dart';
+import 'package:synapse/features/ai_agent/data/ai_agent_remote.dart';
+import 'package:synapse/features/ai_agent/presentation/ai_agent_cubit.dart';
+import 'package:synapse/features/ai_agent/presentation/ai_agent_screen.dart';
+import 'package:synapse/features/ai_agent/presentation/channels_cubit.dart';
+import 'package:synapse/features/ai_agent/presentation/channels_screen.dart';
+import 'package:synapse/features/ai_agent/presentation/comments_screen.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
@@ -287,6 +293,7 @@ import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 import 'package:synapse/features/vendors/presentation/vendor_payables_card.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
@@ -1585,6 +1592,70 @@ abstract class AppRouter {
                         return BlocProvider<LicencePageCubit>(
                           create: (_) => LicencePageCubit(watchHistory: getIt())..watch(),
                           child: LicencePage(canSeeDetails: details),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                // specs/028: the AI agent (read by inbox.view, changed by settings.clinic), the Meta channels
+                // (settings.clinic) and the comments page (inbox.view; replies need inbox.reply).
+                GoRoute(
+                  path: 'ai-agent',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_canMessages(c)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<AiAgentCubit>(
+                          create: (_) => AiAgentCubit(
+                            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+                            canEdit: !lock || _can(c, Permission.settingsClinic),
+                          )..load(),
+                          child: AiAgentScreen(onBack: () => c.go(AppRoutes.settings)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'channels',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<ChannelsCubit>(
+                          create: (_) => ChannelsCubit(
+                            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+                            openUrl: (Uri u) => launchUrl(u, mode: LaunchMode.externalApplication),
+                            canEdit: true,
+                          )..load(),
+                          child: ChannelsScreen(onBack: () => c.go(AppRoutes.settings)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'comments',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    Builder(
+                      builder: (BuildContext c) {
+                        if (lock && !_canMessages(c)) {
+                          return const NotFoundScreen();
+                        }
+                        return BlocProvider<CommentsCubit>(
+                          create: (_) => CommentsCubit(
+                            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+                            canReply: !lock || _can(c, Permission.inboxReply),
+                            canEditRules: !lock || _can(c, Permission.settingsClinic),
+                          )..load(),
+                          child: CommentsScreen(onBack: () => c.go(AppRoutes.settings)),
                         );
                       },
                     ),

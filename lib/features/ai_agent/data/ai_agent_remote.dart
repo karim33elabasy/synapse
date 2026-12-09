@@ -1,0 +1,278 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:supabase_flutter/supabase_flutter.dart'
+    show FunctionException, PostgrestException, SupabaseClient;
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/data/member_session_pool.dart';
+import 'package:synapse/core/failure/failure.dart';
+
+/// A refusal of the AI agent / Meta platform calls, with the server's plain code
+/// (`not_configured`, `ai_no_key`, `limit_reached`, `asset_in_use`, `too_large`, ...).
+class AiAgentFailure extends Failure {
+  const AiAgentFailure(this.code)
+    : super(errorMessage: 'ai_agent', messageKey: 'ai_agent.error.generic');
+
+  final String code;
+
+  /// The translation key of [code]; unknown codes read as the generic message.
+  String get key => _known.contains(code) ? 'ai_agent.error.$code' : 'ai_agent.error.generic';
+
+  static const Set<String> _known = <String>{
+    'not_configured',
+    'ai_no_key',
+    'limit_reached',
+    'limited',
+    'asset_in_use',
+    'too_large',
+    'invalid_input',
+    'not_allowed',
+    'offline',
+    'ai_provider_down',
+    'already_done',
+    'window_closed',
+    'token_expired',
+    'permission_missing',
+    'rate_limited',
+    'shortcut_taken',
+  };
+}
+
+/// Everything online of Settings › AI agent, Settings › Channels and the Comments page, made with
+/// the working member's own session (specs/028). The tables are read through RLS; every write goes
+/// through a database function or an Edge Function that checks the member again.
+class AiAgentRemote {
+  AiAgentRemote({required this.pool, required this.identity});
+
+  static const Duration timeout = Duration(seconds: 20);
+  static const Duration slow = Duration(seconds: 90);
+
+  final MemberSessionPool pool;
+  final CurrentIdentity identity;
+
+  String get orgId => identity.orgId;
+
+  SupabaseClient get _c {
+    final SupabaseClient? c = pool.clientFor(identity.memberId);
+    if (c == null) {
+      throw const NoActiveMemberException();
+    }
+    return c;
+  }
+
+  Future<T> _guard<T>(Future<T> Function() run) async {
+    try {
+      return await run();
+    } on FunctionException catch (e) {
+      final Object? d = e.details;
+      Object? code = d is Map ? d['code'] : null;
+      if (code == null && d is String) {
+        try {
+          final Object? j = jsonDecode(d);
+          code = j is Map ? j['code'] : null;
+        } on FormatException {
+          code = null;
+        }
+      }
+      if (e.status == 0) {
+        throw const AiAgentFailure('offline');
+      }
+      if (e.status == 401 || e.status == 403) {
+        throw const AiAgentFailure('not_allowed');
+      }
+      throw AiAgentFailure(code is String ? code : 'generic');
+    } on PostgrestException catch (e) {
+      final String m = e.message;
+      final String code = RegExp('^[a-z_]+').stringMatch(m) ?? 'generic';
+      throw AiAgentFailure(code);
+    } on TimeoutException {
+      throw const AiAgentFailure('offline');
+    } on AiAgentFailure {
+      rethrow;
+    } catch (e) {
+      final String type = e.runtimeType.toString();
+      if (type.contains('Socket') ||
+          type.contains('ClientException') ||
+          type.contains('Http') ||
+          type.contains('Handshake') ||
+          type.contains('AuthRetryableFetch')) {
+        throw const AiAgentFailure('offline');
+      }
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> _fn(String name, Map<String, Object?> body, {Duration? wait}) =>
+      _guard(() async {
+        final dynamic r = await _c.functions
+            .invoke(name, body: body)
+            .timeout(wait ?? timeout)
+            .then((dynamic x) => x.data);
+        return r is Map<String, dynamic> ? r : <String, dynamic>{};
+      });
+
+  Future<dynamic> _rpc(String name, Map<String, Object?> params) =>
+      _guard(() => _c.rpc(name, params: params).timeout(timeout));
+
+  Future<List<Map<String, dynamic>>> _rows(Future<dynamic> Function(SupabaseClient c) q) =>
+      _guard(() async {
+        final dynamic r = await q(_c).timeout(timeout);
+        return (r as List<dynamic>).cast<Map<String, dynamic>>();
+      });
+
+  // ── AI agent settings ──────────────────────────────────────────────────────────────────────
+  Future<Map<String, dynamic>?> settings() async {
+    final List<Map<String, dynamic>> r = await _rows(
+      (SupabaseClient c) => c.from('ai_agent_settings').select().eq('org_id', orgId).limit(1),
+    );
+    return r.isEmpty ? null : r.first;
+  }
+
+  Future<void> saveSettings(Map<String, Object?> patch) =>
+      _rpc('ai_agent_settings_save', <String, Object?>{'p_org': orgId, 'p': patch});
+
+  Future<Map<String, dynamic>> usage() async {
+    final dynamic r = await _rpc('ai_agent_usage_now', <String, Object?>{'p_org': orgId});
+    return r is Map<String, dynamic> ? r : <String, dynamic>{};
+  }
+
+  /// One turn of the test chat: nothing is sent to Meta and nothing is booked.
+  Future<Map<String, dynamic>> test(List<Map<String, String>> turns) => _fn(
+    'ai-agent',
+    <String, Object?>{'action': 'test', 'org_id': orgId, 'messages': turns},
+    wait: slow,
+  );
+
+  // ── Knowledge base ─────────────────────────────────────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> knowledge() => _rows(
+    (SupabaseClient c) => c
+        .from('ai_kb_documents')
+        .select('id, kind, title, body, file_name, bytes, status, error, chunk_count, updated_at')
+        .eq('org_id', orgId)
+        .isFilter('deleted_at', null)
+        .order('updated_at', ascending: false),
+  );
+
+  Future<void> saveNote({
+    String? id,
+    required String kind,
+    required String title,
+    required String body,
+  }) => _rpc('ai_kb_save', <String, Object?>{
+    'p_id': id,
+    'p_org': orgId,
+    'p_kind': kind,
+    'p_title': title,
+    'p_body': body,
+  });
+
+  Future<void> deleteKnowledge(String id) => _rpc('ai_kb_delete', <String, Object?>{'p_id': id});
+
+  Future<String> uploadFile({required String name, required Uint8List bytes, String? title}) async {
+    final Map<String, dynamic> r = await _fn('ai-agent', <String, Object?>{
+      'action': 'kb_file',
+      'org_id': orgId,
+      'file_name': name,
+      'title': title ?? name,
+      'data': base64Encode(bytes),
+    }, wait: slow);
+    return (r['state'] as String?) ?? 'failed';
+  }
+
+  // ── Channels (Meta connect) ────────────────────────────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> connections() => _rows(
+    (SupabaseClient c) => c
+        .from('channel_connections')
+        .select(
+          'id, channel, status, provider, display_phone, asset_name, verified_name, quality, '
+          'messaging_limit, broken_reason, token_expires_at, webhook_subscribed_at, webhook_last_at, '
+          'last_error, connected_at, checked_at',
+        )
+        .eq('org_id', orgId)
+        .isFilter('deleted_at', null),
+  );
+
+  Future<List<Map<String, dynamic>>> errors() => _rows(
+    (SupabaseClient c) => c
+        .from('channel_errors')
+        .select('id, kind, code, detail, count, last_at')
+        .eq('org_id', orgId)
+        .isFilter('resolved_at', null)
+        .order('last_at', ascending: false)
+        .limit(30),
+  );
+
+  Future<void> dismissError(String id) =>
+      _rpc('channel_error_dismiss', <String, Object?>{'p_id': id});
+
+  /// Starts a connect session; returns the address the browser opens.
+  Future<String> connectStart() async {
+    final Map<String, dynamic> r = await _fn('meta-connect', <String, Object?>{
+      'action': 'start',
+      'org_id': orgId,
+    });
+    final Object? url = r['url'];
+    if (url is! String || !url.startsWith('https://')) {
+      throw const AiAgentFailure('generic');
+    }
+    return url;
+  }
+
+  Future<Map<String, dynamic>?> connectStatus() async {
+    final Map<String, dynamic> r = await _fn('meta-connect', <String, Object?>{
+      'action': 'status',
+      'org_id': orgId,
+    });
+    final Object? s = r['session'];
+    return s is Map<String, dynamic> ? s : null;
+  }
+
+  Future<void> checkHealth() =>
+      _fn('meta-connect', <String, Object?>{'action': 'health', 'org_id': orgId}, wait: slow);
+
+  Future<void> disconnect(List<String> channels, String reason) =>
+      _fn('meta-connect', <String, Object?>{
+        'action': 'disconnect',
+        'org_id': orgId,
+        'channels': channels,
+        'reason': reason,
+      });
+
+  // ── Comments ──────────────────────────────────────────────────────────────────────────────
+  Future<List<Map<String, dynamic>>> comments({required bool queueOnly}) => _rows((
+    SupabaseClient c,
+  ) {
+    final dynamic q = c
+        .from('social_comments')
+        .select(
+          'id, platform, post_id, ad_id, from_name, body, commented_at, category, state, reply_text, '
+          'replied_by, replied_at, dm_at, hidden, error',
+        )
+        .eq('org_id', orgId)
+        .isFilter('deleted_at', null);
+    return (queueOnly ? q.inFilter('state', <String>['new', 'queued']) : q)
+        .order('commented_at', ascending: false)
+        .limit(200);
+  });
+
+  Future<void> commentAction(String id, String kind, {String? text}) => _fn(
+    'ai-agent',
+    <String, Object?>{'action': 'comment', 'comment_id': id, 'kind': kind, 'text': ?text},
+  );
+
+  Future<List<Map<String, dynamic>>> commentRules() => _rows(
+    (SupabaseClient c) => c
+        .from('comment_rules')
+        .select()
+        .eq('org_id', orgId)
+        .isFilter('deleted_at', null)
+        .order('sort'),
+  );
+
+  Future<void> saveCommentRule(String? id, Map<String, Object?> rule) =>
+      _rpc('comment_rule_save', <String, Object?>{'p_id': id, 'p_org': orgId, 'p': rule});
+
+  Future<void> deleteCommentRule(String id) =>
+      _rpc('comment_rule_delete', <String, Object?>{'p_id': id});
+}
