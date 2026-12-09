@@ -34,6 +34,7 @@ import 'package:synapse/features/catalog/domain/entities/visit_charge_rule.dart'
 import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
+import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:uuid/uuid.dart';
 
@@ -1357,6 +1358,16 @@ class LocalBillingDatasource implements ArrivalHooks {
         'notes': _blank(l.notes),
       });
     }
+    // specs/031 F-07: a service done on the planned teeth ticks the accepted plan's step (and may finish it).
+    await PlanVisitTicks.tick(
+      tx,
+      contactId: p.contactId,
+      visitId: visitId,
+      lines: <({String itemId, String? site})>[
+        for (final VisitLineParams l in p.lines) (itemId: l.itemId, site: l.site),
+      ],
+      now: _stamp,
+    );
     for (final String d in p.diagnosisItemIds) {
       await tx.insert(Tables.visitItems, <String, Object?>{
         'visit_id': visitId,

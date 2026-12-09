@@ -45,6 +45,9 @@ class PlanStep extends Equatable {
     this.qty = 1,
     this.labName,
     this.labDueOn,
+    this.labSentOn,
+    this.labReceivedOn,
+    this.labTryInOn,
   });
 
   final String id;
@@ -67,6 +70,11 @@ class PlanStep extends Equatable {
   final String? labName;
   final DateTime? labDueOn;
 
+  /// specs/031 F-08: the lab case's clinical dates (the lab's bill is a vendor bill, `lib/features/vendors`).
+  final DateTime? labSentOn;
+  final DateTime? labReceivedOn;
+  final DateTime? labTryInOn;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -77,7 +85,11 @@ class PlanStep extends Equatable {
     qty,
     priceMinor,
     status,
+    labName,
     labDueOn,
+    labSentOn,
+    labReceivedOn,
+    labTryInOn,
   ];
 }
 

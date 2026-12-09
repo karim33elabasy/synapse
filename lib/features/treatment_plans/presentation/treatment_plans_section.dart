@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/plans_strings.dart';
@@ -11,11 +13,13 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_date_field.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money.dart';
@@ -368,6 +372,21 @@ class _StepRow extends StatelessWidget {
             ),
           ),
         AppMoney(Money(step.priceMinor, currency)),
+        if (canTick && step.status != StepStatus.skipped)
+          AppButton(
+            key: ValueKey<String>('plan_lab_${step.id}'),
+            label: PlansStrings.lab.tr(),
+            variant: AppButtonVariant.ghost,
+            onPressed: () => unawaited(
+              showAppDialog<void>(
+                context,
+                builder: (_) => BlocProvider<TreatmentPlansCubit>.value(
+                  value: cubit,
+                  child: _LabDialog(step: step),
+                ),
+              ),
+            ),
+          ),
         if (canTick && step.status == StepStatus.planned)
           AppButton(
             key: ValueKey<String>('plan_skip_${step.id}'),
@@ -668,6 +687,174 @@ class _DeclineDialogState extends State<_DeclineDialog> {
           label: CommonStrings.save.tr(),
           disabledReason: _reason == null ? GrowthStrings.lostNeedReason.tr() : null,
           onPressed: _reason == null ? null : () => unawaited(_save()),
+        ),
+      ],
+    );
+  }
+}
+
+/// specs/031 F-08: the lab case of one step: which lab, sent, due back, back, try-in. The lab's bill is recorded
+/// on the lab's account (Expenses > Vendors), which this links to on PCs that hold it.
+class _LabDialog extends StatefulWidget {
+  const _LabDialog({required this.step});
+
+  final PlanStep step;
+
+  @override
+  State<_LabDialog> createState() => _LabDialogState();
+}
+
+class _LabDialogState extends State<_LabDialog> {
+  late final TextEditingController _name = TextEditingController(text: widget.step.labName ?? '');
+  late final TextEditingController _sentText = TextEditingController(
+    text: _fmt(widget.step.labSentOn),
+  );
+  late final TextEditingController _dueText = TextEditingController(
+    text: _fmt(widget.step.labDueOn),
+  );
+  late final TextEditingController _backText = TextEditingController(
+    text: _fmt(widget.step.labReceivedOn),
+  );
+  late final TextEditingController _tryText = TextEditingController(
+    text: _fmt(widget.step.labTryInOn),
+  );
+  late DateTime? _sent = widget.step.labSentOn;
+  late DateTime? _due = widget.step.labDueOn;
+  late DateTime? _back = widget.step.labReceivedOn;
+  late DateTime? _try = widget.step.labTryInOn;
+  List<({String id, String name})> _labs = const <({String id, String name})>[];
+  bool _saving = false;
+
+  static String _fmt(DateTime? d) => d == null ? '' : DateInput.format(d);
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(
+      context.read<TreatmentPlansCubit>().labs().then((List<({String id, String name})> l) {
+        if (mounted) {
+          setState(() => _labs = l);
+        }
+      }),
+    );
+  }
+
+  @override
+  void dispose() {
+    for (final TextEditingController c in <TextEditingController>[
+      _name,
+      _sentText,
+      _dueText,
+      _backText,
+      _tryText,
+    ]) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _orderOk => _sent == null || _back == null || !_back!.isBefore(_sent!);
+
+  ({String id, String name})? get _vendor {
+    final String n = _name.text.trim();
+    for (final ({String id, String name}) l in _labs) {
+      if (l.name.trim() == n) {
+        return l;
+      }
+    }
+    return null;
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    final Failure? f = await context.read<TreatmentPlansCubit>().setLab(
+      widget.step,
+      labName: _name.text,
+      sent: _sent,
+      due: _due,
+      received: _back,
+      tryIn: _try,
+    );
+    if (!mounted) {
+      return;
+    }
+    setState(() => _saving = false);
+    if (f != null) {
+      _report(context, f);
+      return;
+    }
+    AppToast.show(context, message: PlansStrings.labSaved.tr(), tone: AppTone.success);
+    Navigator.of(context).pop();
+  }
+
+  Widget _date(String key, String label, TextEditingController c, ValueChanged<DateTime?> set) =>
+      AppDateField(
+        key: ValueKey<String>(key),
+        controller: c,
+        label: label,
+        onDateParsed: (DateTime? d) => setState(() => set(d)),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final ({String id, String name})? vendor = _vendor;
+    return AppDialog(
+      title: PlansStrings.labTitle.tr(args: <String>[widget.step.name]),
+      body: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: AppSizes.s16,
+          children: <Widget>[
+            if (_labs.isNotEmpty)
+              AppSelect<({String id, String name})>(
+                key: const ValueKey<String>('lab_pick'),
+                items: _labs,
+                labelOf: (({String id, String name}) l) => l.name,
+                value: vendor,
+                label: PlansStrings.labPick.tr(),
+                placeholder: PlansStrings.labPick.tr(),
+                onChanged: (({String id, String name}) l) => setState(() => _name.text = l.name),
+              ),
+            AppTextField(
+              key: const ValueKey<String>('lab_name'),
+              controller: _name,
+              label: PlansStrings.labName.tr(),
+              maxLength: 80,
+              onChanged: (_) => setState(() {}),
+            ),
+            _date('lab_sent', PlansStrings.labSent.tr(), _sentText, (DateTime? d) => _sent = d),
+            _date('lab_due', PlansStrings.labDueBack.tr(), _dueText, (DateTime? d) => _due = d),
+            _date('lab_back', PlansStrings.labReceived.tr(), _backText, (DateTime? d) => _back = d),
+            _date('lab_try', PlansStrings.labTryIn.tr(), _tryText, (DateTime? d) => _try = d),
+            if (vendor != null)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: AppButton(
+                  key: const ValueKey<String>('lab_account'),
+                  label: PlansStrings.labOpenAccount.tr(),
+                  variant: AppButtonVariant.ghost,
+                  onPressed: () {
+                    Navigator.of(context).pop();
+                    context.go(AppRoutes.vendorOf(vendor.id));
+                  },
+                ),
+              ),
+          ],
+        ),
+      ),
+      actions: <Widget>[
+        AppButton(
+          label: CommonStrings.cancel.tr(),
+          variant: AppButtonVariant.ghost,
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        AppButton(
+          key: const ValueKey<String>('lab_save'),
+          label: CommonStrings.save.tr(),
+          isLoading: _saving,
+          disabledReason: _orderOk ? null : PlansStrings.labDateOrder.tr(),
+          onPressed: _orderOk ? () => unawaited(_save()) : null,
         ),
       ],
     );

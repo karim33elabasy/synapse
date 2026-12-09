@@ -36,4 +36,24 @@ abstract class PlansStrings {
   static const String upper = 'plans.upper';
   static const String lower = 'plans.lower';
   static const String toothTip = 'plans.tooth_tip';
+  static const String fromPlan = 'plans.from_plan';
+  static const String fromPlanHelp = 'plans.from_plan_help';
+  static const String stepNotOffered = 'plans.step_not_offered';
+  static const String chooseTeeth = 'plans.choose_teeth';
+  static const String teethFor = 'plans.teeth_for';
+  static const String labTitle = 'plans.lab_title';
+  static const String labName = 'plans.lab_name';
+  static const String labPick = 'plans.lab_pick';
+  static const String labSent = 'plans.lab_sent';
+  static const String labDueBack = 'plans.lab_due_back';
+  static const String labReceived = 'plans.lab_received';
+  static const String labTryIn = 'plans.lab_try_in';
+  static const String labSaved = 'plans.lab_saved';
+  static const String labOpenAccount = 'plans.lab_open_account';
+  static const String labCasesTitle = 'plans.lab_cases_title';
+  static const String labCaseLate = 'plans.lab_case_late';
+  static const String labCaseDue = 'plans.lab_case_due';
+  static const String labCaseBack = 'plans.lab_case_back';
+  static const String labCaseNoDate = 'plans.lab_case_no_date';
+  static const String labDateOrder = 'plans.lab_date_order';
 }

@@ -290,6 +290,8 @@ import 'package:synapse/features/tags/presentation/tags_settings_screen.dart';
 import 'package:synapse/features/tags/presentation/temperature_settings_screen.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
+import 'package:synapse/features/treatment_plans/data/lab_cases.dart';
+import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
 import 'package:synapse/features/treatment_plans/data/treatment_plans_datasource.dart';
 import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
 import 'package:synapse/features/vendors/domain/vendor_entities.dart';
@@ -548,10 +550,26 @@ abstract class AppRouter {
               path: AppRoutes.room,
               pageBuilder: (BuildContext c, GoRouterState s) {
                 final String? doctorId = _currentMember(c)?.doctorId;
+                // specs/031 F-08: lab cases for who records visits (the doctor and the assistant).
+                final DateTime today = ClinicTime.at(
+                  getIt<ClockService>().now(),
+                  ClinicTime.clinicZone,
+                ).date;
+                final Stream<List<LabCase>>? labs =
+                    (!lock || _can(c, Permission.visitsRecord)) && getIt.isRegistered<AppDatabase>()
+                    ? LabCases.watch(
+                        getIt(),
+                        today:
+                            '${today.year.toString().padLeft(4, '0')}-'
+                            '${today.month.toString().padLeft(2, '0')}-'
+                            '${today.day.toString().padLeft(2, '0')}',
+                        doctorId: doctorId,
+                      )
+                    : null;
                 return _page(
                   s,
                   doctorId == null
-                      ? const RoomPage(linked: false)
+                      ? RoomPage(linked: false, labCases: labs, today: today)
                       : BlocProvider<RoomCubit>(
                           create: (_) => RoomCubit(
                             doctorId: doctorId,
@@ -562,7 +580,7 @@ abstract class AppRouter {
                             member: lock ? _currentMember(c) : null,
                             roomStepUsecase: getIt(),
                           )..start(),
-                          child: const RoomPage(),
+                          child: RoomPage(labCases: labs, today: today),
                         ),
                 );
               },
@@ -2413,6 +2431,10 @@ abstract class AppRouter {
         autoCharges: getIt(),
         advise: getIt(),
         today: () => ClinicTime.at(getIt<ClockService>().now(), ClinicTime.clinicZone).date,
+        // specs/031 F-07: "From the plan" (the doctor's role holds the plans; others see nothing to pick).
+        loadPlanSteps: getIt.isRegistered<AppDatabase>()
+            ? (String contactId) => PlanVisitTicks.openSteps(getIt(), contactId)
+            : null,
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(

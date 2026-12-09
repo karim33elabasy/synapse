@@ -8,6 +8,8 @@ import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/plans_strings.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -20,6 +22,7 @@ import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money.dart';
@@ -27,6 +30,8 @@ import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/core/widgets/app_tooth_chart.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
@@ -40,6 +45,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
 
 /// Opens the record-and-collect sheet. Returns what was saved, or null when closed.
 Future<RecordVisitResult?> showRecordVisitSheet(
@@ -143,6 +149,7 @@ class _ServicesPane extends StatelessWidget {
               const _DiagnosisBlock(),
               const SizedBox(height: AppSizes.s24),
             ],
+            if (cubit.clinical && cubit.loadPlanSteps != null) const _PlanSteps(),
             Text(BillingStrings.servicesTitle.tr(), style: context.type.subtitle),
             const SizedBox(height: AppSizes.s8),
             AppTextField(
@@ -174,6 +181,170 @@ class _ServicesPane extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// specs/031 F-07: the steps left on the person's accepted treatment plans; a tap adds the service with its teeth.
+class _PlanSteps extends StatefulWidget {
+  const _PlanSteps();
+
+  @override
+  State<_PlanSteps> createState() => _PlanStepsState();
+}
+
+class _PlanStepsState extends State<_PlanSteps> {
+  Future<List<OpenPlanStep>>? _steps;
+
+  @override
+  void initState() {
+    super.initState();
+    final RecordVisitCubit cubit = context.read<RecordVisitCubit>();
+    _steps = cubit.loadPlanSteps?.call(cubit.args.contactId);
+  }
+
+  Future<void> _use(OpenPlanStep step) async {
+    final bool ok = await context.read<RecordVisitCubit>().useStep(step);
+    if (!ok && mounted) {
+      AppToast.show(
+        context,
+        message: PlansStrings.stepNotOffered.tr(args: <String>[step.name]),
+        tone: AppTone.warning,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<List<OpenPlanStep>>(
+      future: _steps,
+      builder: (BuildContext context, AsyncSnapshot<List<OpenPlanStep>> snap) {
+        final List<OpenPlanStep> steps = snap.data ?? const <OpenPlanStep>[];
+        if (steps.isEmpty) {
+          return const SizedBox.shrink();
+        }
+        return Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.s8,
+            children: <Widget>[
+              Text(PlansStrings.fromPlan.tr(), style: context.type.subtitle),
+              Text(
+                PlansStrings.fromPlanHelp.tr(),
+                style: context.type.caption.copyWith(color: context.colors.textMuted),
+              ),
+              Wrap(
+                spacing: AppSizes.s8,
+                runSpacing: AppSizes.s8,
+                children: <Widget>[
+                  for (final OpenPlanStep st in steps)
+                    AppChip(
+                      key: ValueKey<String>('plan_step_${st.id}'),
+                      label: <String>[st.name, if (st.site != null) st.site!].join(' · '),
+                      onPressed: () => unawaited(_use(st)),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Where on the body the service was done: free words, or teeth picked on the chart (FDI, `16,26`).
+class _SiteField extends StatefulWidget {
+  const _SiteField({
+    required this.serviceName,
+    required this.value,
+    required this.onChanged,
+    super.key,
+  });
+
+  final String serviceName;
+  final String value;
+  final ValueChanged<String> onChanged;
+
+  @override
+  State<_SiteField> createState() => _SiteFieldState();
+}
+
+class _SiteFieldState extends State<_SiteField> {
+  late final TextEditingController _text = TextEditingController(text: widget.value);
+
+  @override
+  void didUpdateWidget(_SiteField old) {
+    super.didUpdateWidget(old);
+    // A plan step or the chart changed the line: show it (typing keeps its own text).
+    if (widget.value != _text.text && widget.value != old.value) {
+      _text.text = widget.value;
+    }
+  }
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chart() async {
+    Set<int> teeth = ToothNumbers.parse(_text.text);
+    final bool? ok = await showAppDialog<bool>(
+      context,
+      builder: (BuildContext ctx) => StatefulBuilder(
+        builder: (BuildContext ctx, StateSetter set) => AppDialog(
+          title: PlansStrings.teethFor.tr(args: <String>[widget.serviceName]),
+          body: AppToothChart(selected: teeth, onChanged: (Set<int> t) => set(() => teeth = t)),
+          actions: <Widget>[
+            AppButton(
+              label: CommonStrings.cancel.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Navigator.of(ctx).pop(false),
+            ),
+            AppButton(
+              key: const ValueKey<String>('teeth_ok'),
+              label: CommonStrings.save.tr(),
+              onPressed: () => Navigator.of(ctx).pop(true),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (ok != true || !mounted) {
+      return;
+    }
+    final String v = ToothNumbers.format(teeth);
+    _text.text = v;
+    widget.onChanged(v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        Expanded(
+          child: AppTextField(
+            controller: _text,
+            label: VisitStrings.siteLabel.tr(),
+            help: VisitStrings.siteHelp.tr(),
+            placeholder: VisitStrings.siteHint.tr(),
+            maxLength: 40,
+            onChanged: widget.onChanged,
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
+          child: AppButton(
+            label: PlansStrings.chooseTeeth.tr(),
+            variant: AppButtonVariant.secondary,
+            onPressed: () => unawaited(_chart()),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -572,12 +743,10 @@ class _LineRow extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSizes.s4),
-          AppTextField(
+          _SiteField(
             key: ValueKey<String>('site_$id'),
-            label: VisitStrings.siteLabel.tr(),
-            help: VisitStrings.siteHelp.tr(),
-            placeholder: VisitStrings.siteHint.tr(),
-            maxLength: 40,
+            serviceName: line.service.name,
+            value: line.site,
             onChanged: (String v) => cubit.setSite(id, v),
           ),
           if (cubit.watchDoctors != null)

@@ -124,4 +124,25 @@ class TreatmentPlansCubit extends Cubit<TreatmentPlansState> {
     unawaited(_sub?.cancel());
     return super.close();
   }
+
+  /// specs/031 F-08: the lab case of a step.
+  Future<Failure?> setLab(
+    PlanStep step, {
+    String? labName,
+    DateTime? sent,
+    DateTime? due,
+    DateTime? received,
+    DateTime? tryIn,
+  }) => _run(
+    () => source.setLab(
+      stepId: step.id,
+      labName: labName,
+      sent: sent,
+      due: due,
+      received: received,
+      tryIn: tryIn,
+    ),
+  );
+
+  Future<List<({String id, String name})>> labs() => source.labs();
 }

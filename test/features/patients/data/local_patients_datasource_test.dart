@@ -132,6 +132,30 @@ void main() {
       expect(await find('ahmed 0155'), <String>['Ahmed Samir']);
     });
 
+    test(
+      'a number lists its primary owner first, people reached through it last (specs/031 F-10)',
+      () async {
+        final mother = await h.add('Salma Ali', '01099887766');
+        h.tick();
+        final son = await h.add('Youssef Karim', '01099887766', familyOf: mother.id);
+        await h.t.db.writeTransaction((DbTransaction tx) async {
+          await tx.update(Tables.contacts, son.id, <String, Object?>{'phone_relation': 'son'});
+        });
+        await h.t.db.writeTransaction(
+          (DbTransaction tx) => tx.executeLocal(
+            'INSERT INTO ${Tables.phoneOwners} (id, phone_e164, contact_id) VALUES (?, ?, ?)',
+            <Object?>['owner1', mother.phone, mother.id],
+          ),
+        );
+        h.tick();
+        // The son was changed last, so without the rule he would come first.
+        await h.t.db.writeTransaction(
+          (DbTransaction tx) => tx.update(Tables.contacts, son.id, <String, Object?>{'area': 'x'}),
+        );
+        expect(await find('01099887766'), <String>['Salma Ali', 'Youssef Karim']);
+      },
+    );
+
     test('part of the patient number', () async {
       expect(await find('a-000003'), <String>['Mohamed Ahmed']);
     });

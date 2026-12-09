@@ -65,10 +65,21 @@ class PatientSearchSql {
 
   List<Object?> get whereParams => <Object?>[..._allParams, ..._allParams];
 
-  /// Best match first: the text starts with the first word, then one of its words does, then the rest.
+  /// A phone was typed (a word of digits only).
+  bool get hasPhone => words.any((String w) => RegExp(r'^\d{4,}$').hasMatch(w));
+
+  /// Best match first: the text starts with the first word, then one of its words does, then the rest. When a
+  /// number is searched (specs/031 F-10), the number's primary owner comes first, then people who hold it
+  /// themselves, then people reached through it (a child on the mother's number).
   String rank(String alias) =>
+      "${hasPhone ? '${_ownerRank(alias)}, ' : ''}"
       "CASE WHEN $alias.${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 0 "
       "WHEN $alias.${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END";
+
+  static String _ownerRank(String alias) =>
+      'CASE WHEN EXISTS (SELECT 1 FROM ${Tables.phoneOwners} o '
+      'WHERE o.${PhoneOwnersCols.contactId} = $alias.${CommonCols.id} AND o.${CommonCols.deletedAt} IS NULL) '
+      'THEN 0 WHEN $alias.${ContactsCols.phoneRelation} IS NULL THEN 1 ELSE 2 END';
 
   List<Object?> get rankParams {
     final String t = _escape(words.first);

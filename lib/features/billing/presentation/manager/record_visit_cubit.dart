@@ -12,6 +12,7 @@ import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
+import 'package:synapse/core/widgets/app_tooth_chart.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/rules/discount_math.dart';
@@ -23,6 +24,7 @@ import 'package:synapse/features/booking/domain/usecases/booking_usecases.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
+import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
 import 'package:uuid/uuid.dart';
 
 /// Who and what the sheet is for.
@@ -490,6 +492,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     this.autoCharges,
     this.advise,
     this.today,
+    this.loadPlanSteps,
     WatchPatientMoneyUsecase? watchMoney,
   }) : _hasMoney = watchMoney != null,
        super(
@@ -810,6 +813,36 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
   void search(String text) => _emit(state.copyWith(query: text));
 
   bool isPicked(String serviceId) => state.picked.any((LineDraft l) => l.service.id == serviceId);
+
+  /// The steps left on the person's accepted treatment plans (specs/031 F-07); null hides "From the plan".
+  final Future<List<OpenPlanStep>> Function(String contactId)? loadPlanSteps;
+
+  /// The doctor picks a step of the plan: its service is ticked and its teeth added to the line, so saving the
+  /// visit ticks the step done. Answers false when the doctor does not offer that service.
+  Future<bool> useStep(OpenPlanStep step) async {
+    final String? itemId = step.itemId;
+    final ServiceEntity? svc = itemId == null
+        ? null
+        : state.offered.where((ServiceEntity x) => x.id == itemId).firstOrNull;
+    if (svc == null) {
+      return false;
+    }
+    if (!isPicked(svc.id)) {
+      await toggle(svc);
+    }
+    final Set<int> teeth = ToothNumbers.parse(step.site);
+    if (teeth.isNotEmpty) {
+      final LineDraft? line = state.picked
+          .where((LineDraft l) => l.service.id == svc.id)
+          .firstOrNull;
+      final Set<int> all = <int>{...ToothNumbers.parse(line?.site), ...teeth};
+      setSite(svc.id, ToothNumbers.format(all));
+      if (all.length > (line?.qty ?? 1)) {
+        setQty(svc.id, all.length);
+      }
+    }
+    return true;
+  }
 
   /// Ticks or unticks a service; a newly ticked one gets its list price.
   Future<void> toggle(ServiceEntity s) async {

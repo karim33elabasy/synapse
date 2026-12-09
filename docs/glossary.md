@@ -8046,3 +8046,23 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.card.task_tomorrow` | بكرة | Tomorrow |
 | `patients.card.task_next_week` | بعد أسبوع | In a week |
 | `patients.card.task_saved` | اتضافت لمكالمات الاستقبال | Added to the calls in Reception |
+| `plans.from_plan` | من خطة العلاج | From the treatment plan |
+| `plans.from_plan_help` | دوسي على خطوة تتضاف للزيارة دي. لما تحفظي الزيارة الخطوة بتتعلّم إنها خلصت. | Tap a step to add it to this visit. Saving the visit marks the step done. |
+| `plans.step_not_offered` | الدكتور ده مش بيقدّم «{}». اختاري الخدمة بإيدك. | This doctor does not offer «{}». Pick the service by hand. |
+| `plans.choose_teeth` | الأسنان | Teeth |
+| `plans.teeth_for` | أسنان {} | Teeth for {} |
+| `plans.lab_title` | شغل المعمل: {} | Lab work: {} |
+| `plans.lab_name` | المعمل | Lab |
+| `plans.lab_pick` | اختاري معمل من معامل العيادة | Pick one of the clinic's labs |
+| `plans.lab_sent` | اتبعت للمعمل | Sent to the lab |
+| `plans.lab_due_back` | المفروض يرجع | Due back |
+| `plans.lab_received` | رجع من المعمل | Back from the lab |
+| `plans.lab_try_in` | البروفة | Try-in |
+| `plans.lab_saved` | مواعيد المعمل اتحفظت | Lab dates saved |
+| `plans.lab_open_account` | حساب المعمل وفواتيره | Lab's account and bills |
+| `plans.lab_cases_title` | شغل المعامل | Lab cases |
+| `plans.lab_case_late` | متأخر من {} | Late since {} |
+| `plans.lab_case_due` | راجع {} | Due {} |
+| `plans.lab_case_back` | رجع، البروفة {} | Back, try-in {} |
+| `plans.lab_case_no_date` | في المعمل، من غير ميعاد | At the lab, no date |
+| `plans.lab_date_order` | مينفعش يرجع من المعمل قبل ما يتبعت. | Back from the lab cannot be before it was sent. |

@@ -19,13 +19,30 @@ import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/room/domain/room_view.dart';
 import 'package:synapse/features/room/presentation/manager/room_cubit.dart';
+import 'package:synapse/features/treatment_plans/data/lab_cases.dart';
+import 'package:synapse/features/treatment_plans/presentation/lab_cases_list.dart';
 
 /// The doctor's room screen: large type, one big button. No booking, no money, no other doctors.
 class RoomPage extends StatelessWidget {
-  const RoomPage({this.linked = true, super.key});
+  const RoomPage({this.linked = true, this.labCases, this.today, super.key});
 
   /// `false` when the signed-in member has no linked doctor.
   final bool linked;
+
+  /// specs/031 F-08: the lab cases (the doctor's, or everyone's when not linked); null hides them.
+  final Stream<List<LabCase>>? labCases;
+  final DateTime? today;
+
+  Widget _labs() {
+    final Stream<List<LabCase>>? cases = labCases;
+    if (cases == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppSizes.s16),
+      child: LabCasesList(cases: cases, today: today ?? DateTime.now()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +50,15 @@ class RoomPage extends StatelessWidget {
     if (!linked) {
       return Scaffold(
         backgroundColor: c.canvas,
-        body: AppEmptyState(icon: Icons.link_off, title: RoomStrings.roomNotLinked.tr()),
+        body: labCases == null
+            ? AppEmptyState(icon: Icons.link_off, title: RoomStrings.roomNotLinked.tr())
+            : ListView(
+                padding: const EdgeInsetsDirectional.all(AppSizes.s24),
+                children: <Widget>[
+                  AppEmptyState(icon: Icons.link_off, title: RoomStrings.roomNotLinked.tr()),
+                  _labs(),
+                ],
+              ),
       );
     }
     return Scaffold(
@@ -162,6 +187,7 @@ class RoomPage extends StatelessWidget {
                       ),
                     ),
                 ],
+                _labs(),
                 const Spacer(),
                 if (showNextIn && v.current != null)
                   Padding(

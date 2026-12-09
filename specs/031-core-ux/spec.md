@@ -250,10 +250,10 @@ work the stage out locally with the same rule.
 | F-04 | High | Person API | One number = one person; families share numbers | Fixed (primary owner model, 20270560011000) |
 | F-05 | Medium | Stage / reports | "Came" counted tickets only; an appointment marked arrived did not count | Fixed (`person_attended_at`, one definition) |
 | F-06 | Medium | Messaging | A WhatsApp profile name was used as evidence of a different person | Fixed (nickname → primary owner) |
-| F-07 | Medium | Visits | The tooth chart is not yet on visit recording, and a recorded visit does not tick the plan's step by itself | Open: add `AppToothChart` to the visit item sheet (`visit_items.site`) and offer the patient's open plan steps when recording |
-| F-08 | Medium | Plans | Lab dates (sent / due / received / try-in) are stored per step but have no editor yet | Open: small "Lab" dialog on a step; due dates feed the follow-up board |
+| F-07 | Medium | Visits | The tooth chart was not on visit recording, and a recorded visit did not tick the plan's step | Fixed: "Teeth" beside each service's site field opens the FDI chart; "From the treatment plan" chips add a step's service + teeth; saving the visit ticks every accepted-plan step done on the same service and teeth (`PlanVisitTicks`, same transaction, offline) and finishes the plan when nothing is left |
+| F-08 | Medium | Plans | Lab dates (sent / due / received / try-in) were stored per step but had no editor | Fixed: "Lab" on each step (lab picked from the clinic's lab vendors or typed, four dates, back-before-sent refused, link to the lab's account and bills in Expenses > Vendors); "Lab cases" on the Room page for who records visits (late in red, back waiting for try-in) |
 | F-09 | Low | Inbox (agent meta) | A conversation from a shared number should open on the primary owner with "People on this number"; reminders about a child should go to the owner naming the child, one message per number | Contract in section 6 (`phone_people`, `person_reach`); app/inbox part belongs to meta |
-| F-10 | Low | Patient search | Searching a number lists everyone on it, but not owner first | Open |
+| F-10 | Low | Patient search | Searching a number listed everyone on it, but not owner first | Fixed: owner, then people holding the number, then people reached through it |
 
 ## Decisions for the owner to confirm
 

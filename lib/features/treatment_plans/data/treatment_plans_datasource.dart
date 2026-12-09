@@ -35,7 +35,10 @@ class TreatmentPlansDatasource {
           '$_i.${TreatmentPlanItemsCols.site} AS site, $_i.${TreatmentPlanItemsCols.stage} AS stage, '
           '$_i.${TreatmentPlanItemsCols.qty} AS qty, $_i.${TreatmentPlanItemsCols.priceMinor} AS price_minor, '
           '$_i.${TreatmentPlanItemsCols.status} AS step_status, $_i.${TreatmentPlanItemsCols.labName} AS lab_name, '
-          '$_i.${TreatmentPlanItemsCols.labDueOn} AS lab_due_on '
+          '$_i.${TreatmentPlanItemsCols.labDueOn} AS lab_due_on, '
+          '$_i.${TreatmentPlanItemsCols.labSentOn} AS lab_sent_on, '
+          '$_i.${TreatmentPlanItemsCols.labReceivedOn} AS lab_received_on, '
+          '$_i.${TreatmentPlanItemsCols.labTryInOn} AS lab_try_in_on '
           'FROM ${Tables.treatmentPlans} $_p '
           'LEFT JOIN ${Tables.treatmentPlanItems} $_i ON $_i.${TreatmentPlanItemsCols.planId} = $_p.${CommonCols.id} '
           'AND $_i.${CommonCols.deletedAt} IS NULL '
@@ -74,6 +77,9 @@ class TreatmentPlansDatasource {
             status: StepStatus.fromValue(r['step_status']),
             labName: r['lab_name'] as String?,
             labDueOn: DateTime.tryParse(r['lab_due_on'] as String? ?? ''),
+            labSentOn: DateTime.tryParse(r['lab_sent_on'] as String? ?? ''),
+            labReceivedOn: DateTime.tryParse(r['lab_received_on'] as String? ?? ''),
+            labTryInOn: DateTime.tryParse(r['lab_try_in_on'] as String? ?? ''),
           ),
         );
       }
@@ -206,6 +212,43 @@ class TreatmentPlansDatasource {
         });
       }
     });
+  }
+
+  static String? _day(DateTime? d) => d == null
+      ? null
+      : '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
+            '${d.day.toString().padLeft(2, '0')}';
+
+  /// specs/031 F-08: the lab case of a step (name and its four dates; null clears a date).
+  Future<void> setLab({
+    required String stepId,
+    String? labName,
+    DateTime? sent,
+    DateTime? due,
+    DateTime? received,
+    DateTime? tryIn,
+  }) {
+    final String name = (labName ?? '').trim();
+    return db.writeTransaction(
+      (DbTransaction tx) => tx.update(Tables.treatmentPlanItems, stepId, <String, Object?>{
+        TreatmentPlanItemsCols.labName: name.isEmpty ? null : name,
+        TreatmentPlanItemsCols.labSentOn: _day(sent),
+        TreatmentPlanItemsCols.labDueOn: _day(due),
+        TreatmentPlanItemsCols.labReceivedOn: _day(received),
+        TreatmentPlanItemsCols.labTryInOn: _day(tryIn),
+      }),
+    );
+  }
+
+  /// The clinic's labs (vendors of kind lab), on PCs that hold the vendors (expenses roles); id and name.
+  Future<List<({String id, String name})>> labs() async {
+    final List<DbRow> rows = await db.getAll(
+      "SELECT id, name FROM ${Tables.vendors} WHERE kind = 'lab' AND deleted_at IS NULL "
+      'AND COALESCE(is_active, 1) = 1 ORDER BY name',
+    );
+    return <({String id, String name})>[
+      for (final DbRow r in rows) (id: r['id']! as String, name: r['name'] as String? ?? ''),
+    ];
   }
 
   /// The patient's answer: accepted, or declined with a reason (a journey lost reason code).
