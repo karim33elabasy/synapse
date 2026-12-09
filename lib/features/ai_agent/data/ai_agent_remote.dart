@@ -228,6 +228,20 @@ class AiAgentRemote {
     return s is Map<String, dynamic> ? s : null;
   }
 
+  /// After the owner saw the names the connect page found: attaches them to this clinic (specs/028 H2). Only the
+  /// member who started the connection can confirm it, inside 15 minutes.
+  Future<Map<String, dynamic>> connectConfirm(String sessionId) => _fn(
+    'meta-connect',
+    <String, Object?>{'action': 'confirm', 'org_id': orgId, 'session_id': sessionId},
+    wait: slow,
+  );
+
+  Future<void> connectCancel(String sessionId) => _fn('meta-connect', <String, Object?>{
+    'action': 'cancel',
+    'org_id': orgId,
+    'session_id': sessionId,
+  });
+
   Future<void> checkHealth() =>
       _fn('meta-connect', <String, Object?>{'action': 'health', 'org_id': orgId}, wait: slow);
 

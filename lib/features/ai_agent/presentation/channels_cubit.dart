@@ -11,6 +11,7 @@ class ChannelsState extends Equatable {
     this.errors = const <Map<String, dynamic>>[],
     this.connecting = false,
     this.checking = false,
+    this.confirming = false,
     this.session,
     this.error,
   });
@@ -22,6 +23,9 @@ class ChannelsState extends Equatable {
   /// The browser is open on the connect page; the screen waits for its result.
   final bool connecting;
   final bool checking;
+
+  /// The owner pressed Confirm on the accounts the connect page found.
+  final bool confirming;
 
   /// The last connect attempt ({status, error, result}).
   final Map<String, dynamic>? session;
@@ -35,6 +39,7 @@ class ChannelsState extends Equatable {
     List<Map<String, dynamic>>? errors,
     bool? connecting,
     bool? checking,
+    bool? confirming,
     Map<String, dynamic>? Function()? session,
     String? Function()? error,
   }) => ChannelsState(
@@ -43,6 +48,7 @@ class ChannelsState extends Equatable {
     errors: errors ?? this.errors,
     connecting: connecting ?? this.connecting,
     checking: checking ?? this.checking,
+    confirming: confirming ?? this.confirming,
     session: session == null ? this.session : session(),
     error: error == null ? this.error : error(),
   );
@@ -54,6 +60,7 @@ class ChannelsState extends Equatable {
     errors,
     connecting,
     checking,
+    confirming,
     session,
     error,
   ];
@@ -116,7 +123,7 @@ class ChannelsCubit extends Cubit<ChannelsState> {
         return;
       }
       final String status = (s['status'] as String?) ?? 'pending';
-      if (status == 'done' || status == 'failed') {
+      if (status == 'done' || status == 'failed' || status == 'confirm' || status == 'cancelled') {
         _poll?.cancel();
         emit(state.copyWith(connecting: false, session: () => s));
         await load();
@@ -126,6 +133,42 @@ class ChannelsCubit extends Cubit<ChannelsState> {
     } on AiAgentFailure {
       // Offline for a moment: the next tick asks again.
     }
+  }
+
+  /// The owner checked the business, number, Page and Instagram names and attaches them to this clinic.
+  Future<void> confirm() async {
+    final String? id = state.session?['id'] as String?;
+    if (!canEdit || id == null || state.confirming) {
+      return;
+    }
+    emit(state.copyWith(confirming: true, error: () => null));
+    try {
+      await remote.connectConfirm(id);
+      emit(
+        state.copyWith(
+          confirming: false,
+          session: () => <String, dynamic>{'id': id, 'status': 'done'},
+        ),
+      );
+      await load();
+    } catch (e) {
+      emit(state.copyWith(confirming: false, error: () => _key(e)));
+      await _check();
+    }
+  }
+
+  /// Not these accounts: the held tokens are dropped and nothing is attached.
+  Future<void> cancelFound() async {
+    final String? id = state.session?['id'] as String?;
+    if (id == null) {
+      return;
+    }
+    try {
+      await remote.connectCancel(id);
+    } on AiAgentFailure {
+      // Expires by itself in 15 minutes anyway.
+    }
+    emit(state.copyWith(session: () => null));
   }
 
   void stopWaiting() {

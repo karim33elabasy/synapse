@@ -10333,7 +10333,16 @@
       "rate_limited": "Meta طلبت نبطّأ. جرّب كمان دقيقة.",
       "shortcut_taken": "الاختصار ده مستخدم.",
       "cannot_open": "معرفناش نفتح المتصفح."
-    }
+    },
+    "confirm_title": "أكّد الحسابات قبل الربط",
+    "confirm_body": "هذه الحسابات التي اخترتها في نافذة Meta. تأكد أنها تخص عيادتك ثم اضغط ربط. لن يُربط شيء قبل تأكيدك.",
+    "confirm_connect": "ربط الحسابات دي",
+    "confirm_cancel": "ليست هذه الحسابات",
+    "confirm_not_mine": "فقط من بدأ الربط يستطيع تأكيده من حسابه.",
+    "found_business": "النشاط التجاري",
+    "found_whatsapp": "رقم واتساب",
+    "found_page": "صفحة فيسبوك",
+    "found_instagram": "إنستجرام"
   },
   "instalments": {
     "title": "الأقساط",

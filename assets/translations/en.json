@@ -10333,7 +10333,16 @@
       "rate_limited": "Meta asked us to slow down. Try again in a minute.",
       "shortcut_taken": "This shortcut is already used.",
       "cannot_open": "The browser could not be opened."
-    }
+    },
+    "confirm_title": "Confirm the accounts before connecting",
+    "confirm_body": "These are the accounts you chose in Meta's window. Check they belong to your clinic, then press Connect. Nothing is connected before you confirm.",
+    "confirm_connect": "Connect these accounts",
+    "confirm_cancel": "Not these accounts",
+    "confirm_not_mine": "Only the person who started the connection can confirm it from their account.",
+    "found_business": "Business",
+    "found_whatsapp": "WhatsApp number",
+    "found_page": "Facebook Page",
+    "found_instagram": "Instagram"
   },
   "instalments": {
     "title": "Instalments",

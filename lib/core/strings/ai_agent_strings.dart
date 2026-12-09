@@ -103,6 +103,15 @@ abstract class AiAgentStrings {
   static const String connectWaiting = 'ai_agent.connect_waiting';
   static const String connectStop = 'ai_agent.connect_stop';
   static const String connectDone = 'ai_agent.connect_done';
+  static const String confirmTitle = 'ai_agent.confirm_title';
+  static const String confirmBody = 'ai_agent.confirm_body';
+  static const String confirmConnect = 'ai_agent.confirm_connect';
+  static const String confirmCancel = 'ai_agent.confirm_cancel';
+  static const String confirmNotMine = 'ai_agent.confirm_not_mine';
+  static const String foundBusiness = 'ai_agent.found_business';
+  static const String foundWhatsapp = 'ai_agent.found_whatsapp';
+  static const String foundPage = 'ai_agent.found_page';
+  static const String foundInstagram = 'ai_agent.found_instagram';
   static const String checkNow = 'ai_agent.check_now';
   static const String problems = 'ai_agent.problems';
   static const String problemGeneric = 'ai_agent.problem_generic';

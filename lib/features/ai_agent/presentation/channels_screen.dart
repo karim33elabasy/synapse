@@ -78,6 +78,16 @@ class ChannelsScreen extends StatelessWidget {
                                     fg: c.warning,
                                     bg: c.warningSoft,
                                   ),
+                                if (session?['status'] == 'confirm')
+                                  _ConfirmCard(
+                                    found:
+                                        (session!['result'] as Map<String, dynamic>?) ??
+                                        const <String, dynamic>{},
+                                    mine: session['mine'] == true && cubit.canEdit,
+                                    busy: s.confirming,
+                                    onConfirm: cubit.confirm,
+                                    onCancel: cubit.cancelFound,
+                                  ),
                                 if (session?['status'] == 'done')
                                   AppBanner(
                                     message: AiAgentStrings.connectDone.tr(),
@@ -299,6 +309,89 @@ class _ConnectionCard extends StatelessWidget {
                 },
               ),
             ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The accounts the connect page found, shown in the app before anything is attached (specs/028 H2): only the
+/// member who started the connection confirms them, so a link opened by someone else attaches nothing.
+class _ConfirmCard extends StatelessWidget {
+  const _ConfirmCard({
+    required this.found,
+    required this.mine,
+    required this.busy,
+    required this.onConfirm,
+    required this.onCancel,
+  });
+
+  final Map<String, dynamic> found;
+  final bool mine;
+  final bool busy;
+  final VoidCallback onConfirm;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final Map<String, dynamic>? wa = found['whatsapp'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? page = found['page'] as Map<String, dynamic>?;
+    final Map<String, dynamic>? ig = found['instagram'] as Map<String, dynamic>?;
+    final List<(String, String)> rows = <(String, String)>[
+      if (found['business'] is String)
+        (AiAgentStrings.foundBusiness.tr(), found['business'] as String),
+      if (wa != null)
+        (
+          AiAgentStrings.foundWhatsapp.tr(),
+          <String>[
+            if (wa['display_phone'] is String) wa['display_phone'] as String,
+            if (wa['verified_name'] is String) wa['verified_name'] as String,
+          ].join(' · '),
+        ),
+      if (page != null) (AiAgentStrings.foundPage.tr(), (page['name'] as String?) ?? ''),
+      if (ig != null) (AiAgentStrings.foundInstagram.tr(), '@${(ig['username'] as String?) ?? ''}'),
+    ];
+    return AppCard(
+      key: const ValueKey<String>('channels_confirm'),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: AppSizes.s12,
+        children: <Widget>[
+          Text(AiAgentStrings.confirmTitle.tr(), style: context.type.title),
+          Text(AiAgentStrings.confirmBody.tr(), style: context.type.body),
+          for (final (String label, String value) in rows)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                SizedBox(width: 120, child: Text(label, style: context.type.caption)),
+                Expanded(child: Text(value, style: context.type.bodyStrong)),
+              ],
+            ),
+          if (!mine)
+            Text(
+              AiAgentStrings.confirmNotMine.tr(),
+              style: context.type.caption.copyWith(color: context.colors.textSecondary),
+            ),
+          Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            children: <Widget>[
+              AppButton(
+                key: const ValueKey<String>('channels_confirm_ok'),
+                label: AiAgentStrings.confirmConnect.tr(),
+                icon: AppIcons.checkCircle,
+                isLoading: busy,
+                onPressed: mine && !busy ? onConfirm : null,
+                disabledReason: AiAgentStrings.confirmNotMine.tr(),
+              ),
+              AppButton(
+                label: AiAgentStrings.confirmCancel.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: busy ? null : onCancel,
+              ),
+            ],
+          ),
         ],
       ),
     );
