@@ -108,10 +108,8 @@ select is(pg_temp.people('+201112345678'), 1::bigint, '19: reception registering
 select is((select count(*) from public.appointments a where a.org_id = pg_temp.f('org')
             and a.contact_id in (select public.contact_ids_of('c0000000-0000-4000-8000-0000000000a1'))), 1::bigint,
   '20: the booking follows the registered person');
-update public.appointments set status = 'arrived' where org_id = pg_temp.f('org')
-   and contact_id in (select public.contact_ids_of('c0000000-0000-4000-8000-0000000000a1'));
-select is((select string_agg(stage, ',') from public.contacts where phone_e164 = '+201112345678' and merged_into_id is null), 'patient',
-  '21: after the visit starts the stage is "patient"');
+select is((select stage from public.contacts where id = 'c0000000-0000-4000-8000-0000000000a1'), 'booked',
+  '21: the registered person is at "booked": the website booking is part of their history');
 
 -- 5 an existing patient fills the form: no duplicate, a line on the patient
 insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle) values
