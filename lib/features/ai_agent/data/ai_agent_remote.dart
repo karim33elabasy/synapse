@@ -239,6 +239,27 @@ class AiAgentRemote {
         'reason': reason,
       });
 
+  // ── Inbox: the AI's state in one conversation ──────────────────────────────────────────────
+  /// { enabled, ai_state, ai_paused_until, ai_handover_reason } or null when the agent is not on.
+  Future<Map<String, dynamic>?> aiState(String conversationId) async {
+    final Map<String, dynamic>? s = await settings();
+    if (s == null || s['enabled'] != true) {
+      return null;
+    }
+    final List<Map<String, dynamic>> r = await _rows(
+      (SupabaseClient c) => c
+          .from('conversations')
+          .select('ai_state, ai_paused_until, ai_handover_reason')
+          .eq('id', conversationId)
+          .limit(1),
+    );
+    return r.isEmpty ? null : r.first;
+  }
+
+  /// `take_over` (the AI stops here until given back) or `give_back`.
+  Future<void> aiSet(String conversationId, String action) =>
+      _rpc('inbox_ai_set', <String, Object?>{'p_conversation': conversationId, 'p_action': action});
+
   // ── Comments ──────────────────────────────────────────────────────────────────────────────
   Future<List<Map<String, dynamic>>> comments({required bool queueOnly}) => _rows((
     SupabaseClient c,

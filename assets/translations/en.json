@@ -10053,6 +10053,12 @@
     "rule_text_desc": "Leave empty to let the AI write it.",
     "rule_line": "{} → {}",
     "rule_ai_writes": "The AI writes the text",
+    "strip_replying": "AI agent is replying in this conversation",
+    "strip_paused_until": "AI paused until {}",
+    "strip_taken_over": "You took over; the AI is quiet here",
+    "strip_waiting": "Waiting for you",
+    "take_over": "Take over",
+    "give_back": "Give back to AI",
     "agent_entry": "AI agent",
     "booking": {
       "off": "Off: the agent takes the wish and hands over",
@@ -10160,6 +10166,17 @@
       "hidden": "Hidden",
       "deleted": "Deleted",
       "ignored": "No action needed"
+    },
+    "handover_reason": {
+      "asked": "the customer asked for a person",
+      "emergency": "possible emergency",
+      "media": "sent a voice note or file",
+      "unknown": "the AI did not know",
+      "quota": "monthly AI limit reached",
+      "ai_error": "the AI could not answer",
+      "booking": "booking request",
+      "complaint": "complaint",
+      "staff": "taken over"
     },
     "by": {
       "ai": "AI",

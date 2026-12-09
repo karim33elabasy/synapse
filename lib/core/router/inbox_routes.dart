@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
@@ -11,6 +12,8 @@ import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/ai_agent/data/ai_agent_remote.dart';
+import 'package:synapse/features/ai_agent/presentation/ai_state_strip.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
@@ -158,6 +161,15 @@ InboxFactory inboxFactory({
               enterFlowUsecase: getIt(),
               stopFlowRunUsecase: getIt(),
             ),
+          ),
+    // specs/028: the AI agent's state in the conversation, Take over / Give back (online only).
+    aiStrip: !getIt.isRegistered<MemberSessionPool>()
+        ? null
+        : (String conversationId) => AiStateStrip(
+            key: ValueKey<String>('inbox_ai_$conversationId'),
+            conversationId: conversationId,
+            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+            canReply: canReply,
           ),
     // specs/017 T049: the conversation's rating, Change and Rate now.
     rating: !getIt.isRegistered<WatchConversationRatingUsecase>()

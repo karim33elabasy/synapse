@@ -20,6 +20,7 @@ class InboxFactory {
     this.journeys,
     this.flows,
     this.rating,
+    this.aiStrip,
   });
 
   final InboxListCubit Function() createList;
@@ -53,4 +54,7 @@ class InboxFactory {
 
   /// The conversation's rating card in the person pane (specs/017 T049); null hides it.
   final Widget Function(String conversationId)? rating;
+
+  /// The AI agent's state in the open conversation with Take over / Give back (specs/028); null hides it.
+  final Widget Function(String conversationId)? aiStrip;
 }

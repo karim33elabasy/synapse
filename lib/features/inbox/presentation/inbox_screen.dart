@@ -270,6 +270,7 @@ class _Panes extends StatelessWidget {
       onOpenProfile: onOpenProfile,
       composerFocus: composerFocus,
       flows: factory.flows,
+      aiStrip: factory.aiStrip,
     ),
   );
 

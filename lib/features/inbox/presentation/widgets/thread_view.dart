@@ -39,6 +39,7 @@ class ThreadView extends StatelessWidget {
     this.onOpenProfile,
     this.composerFocus,
     this.flows,
+    this.aiStrip,
     super.key,
   });
 
@@ -53,6 +54,9 @@ class ThreadView extends StatelessWidget {
 
   /// The person's flow chips in the header (specs/017 T032); null hides them.
   final Widget Function(String contactId, String name)? flows;
+
+  /// The AI agent's state with Take over / Give back (specs/028); null hides it.
+  final Widget Function(String conversationId)? aiStrip;
 
   void _toast(BuildContext context, Failure? f) {
     if (f == null || !context.mounted) {
@@ -147,6 +151,7 @@ class ThreadView extends StatelessWidget {
                   params: cv.id,
                 )).fold((_) => const <SharedPerson>[], (List<SharedPerson> p) => p),
               ),
+            if (aiStrip != null) aiStrip!(cv.id),
             if (!BlockingQuestions.blocks(cv))
               Composer(
                 key: ValueKey<String>('composer_${cv.id}'),

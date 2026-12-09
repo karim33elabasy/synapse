@@ -150,5 +150,11 @@ abstract class AiAgentStrings {
   static const String ruleTextDesc = 'ai_agent.rule_text_desc';
   static const String ruleLine = 'ai_agent.rule_line';
   static const String ruleAiWrites = 'ai_agent.rule_ai_writes';
+  static const String stripReplying = 'ai_agent.strip_replying';
+  static const String stripPausedUntil = 'ai_agent.strip_paused_until';
+  static const String stripTakenOver = 'ai_agent.strip_taken_over';
+  static const String stripWaiting = 'ai_agent.strip_waiting';
+  static const String takeOver = 'ai_agent.take_over';
+  static const String giveBack = 'ai_agent.give_back';
   static const String agentEntry = 'ai_agent.agent_entry';
 }
