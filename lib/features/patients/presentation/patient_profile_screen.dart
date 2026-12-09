@@ -51,6 +51,7 @@ import 'package:synapse/features/patients/presentation/widgets/patient_profile_s
 import 'package:synapse/features/patients/presentation/widgets/patient_reach.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_card.dart';
 import 'package:synapse/features/patients/presentation/widgets/person_crm_panel.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
@@ -489,6 +490,13 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   ),
                 _alertStrip(p),
                 const PatientProfileStrip(),
+                // specs/031 section 7: the 360 card (next step, quick actions, where they came from).
+                if (!p.isMerged)
+                  PersonCard(
+                    key: ValueKey<String>('person_card_${p.id}'),
+                    contactId: p.id,
+                    canEdit: widget.canEditAlerts,
+                  ),
                 const SizedBox(height: AppSizes.s16),
                 if (wide)
                   Row(

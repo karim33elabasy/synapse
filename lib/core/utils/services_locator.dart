@@ -312,6 +312,7 @@ import 'package:synapse/features/patients/data/datasources/main_merge_datasource
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_profile_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_timeline_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/person_card_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/person_crm_datasource.dart';
 import 'package:synapse/features/patients/data/repo/journeys_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/leads_repo_impl.dart';
@@ -606,6 +607,10 @@ void registerDependencies({
   // specs/031: treatment plans on this PC.
   getIt.registerLazySingleton(
     () => TreatmentPlansDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/031 section 7: the person's 360 card (this PC only).
+  getIt.registerLazySingleton<PersonCardDatasource>(
+    () => PersonCardDatasource(db: getIt(), clock: getIt()),
   );
   // specs/031: the person model (stage by hand, numbers and their owners, possible duplicates).
   getIt.registerLazySingleton<PersonCrmRepo>(

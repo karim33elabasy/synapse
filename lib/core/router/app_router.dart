@@ -183,6 +183,7 @@ import 'package:synapse/features/my_panel/presentation/manager/change_password_c
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/my_panel_screen.dart';
 import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
+import 'package:synapse/features/patients/data/datasources/person_card_datasource.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
@@ -207,6 +208,7 @@ import 'package:synapse/features/patients/presentation/manager/patient_messages_
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_reach_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_card_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
@@ -2875,6 +2877,9 @@ abstract class AppRouter {
           : null,
       createFollowUpCubit: getIt.isRegistered<PatientFilterRepo>()
           ? () => FollowUpCubit(repo: getIt(), clock: getIt())
+          : null,
+      createPersonCardCubit: getIt.isRegistered<PersonCardDatasource>()
+          ? () => PersonCardCubit(source: getIt())
           : null,
       createTreatmentPlansCubit: getIt.isRegistered<TreatmentPlansDatasource>()
           ? () => TreatmentPlansCubit(source: getIt())

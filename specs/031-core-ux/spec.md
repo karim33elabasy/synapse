@@ -167,6 +167,46 @@ Migration `20270560011000_phone_owners.sql` (applied). pgTAP `supabase/tests/per
 - Agents `builder` (site_book / site_form_submit) and `ads` (lead forms with a "for someone else" answer) pass
   `for_other`, `person_name`, `relation` when the form says so; otherwise nothing changes for them.
 
+### 7. The 360° card and timeline (agents `meta`, `accounts`: embed, do not rebuild)
+
+**Card widget**: `lib/features/patients/presentation/widgets/person_card.dart`
+
+```dart
+PersonCard(contactId: id)                         // full, on the profile under the header
+PersonCard(contactId: id, compact: true,          // inbox side panel, Reception desk
+           canEdit: can(Permission.patientsEdit),
+           onOpenFile: () => context.go(AppRoutes.patient(id)))   // optional; this is the default
+```
+
+Works anywhere inside the shell (it reads `PatientsFactory.createPersonCardCubit` and `BookingFactory` from the
+context; without them it shows nothing). It reads **this PC only** (`PersonCardDatasource.cardSql`, one query), so it
+works offline; what a PC does not hold is simply absent (money for roles without it, conversations without
+`inbox.view`, ad touches without the inbox / ads report).
+
+- **Shows**: name + stage (compact), first-touch and last-touch source (channel + ad/post headline or page),
+  with us since, last visit, next booking (time, confirmed or not), no-shows, the staff member who looks after them,
+  balance (only when `BookingFactory.canSeeMoney`: billing.collect or reports.view, the readiness rule), WhatsApp
+  consent / "asked for no messages", tags (compact), latest note.
+- **Next step** (`PersonNextAction.of`, one rule, tested): website request waiting → unconfirmed booking within 2 days
+  → open call task ("call back") → lead never booked → plan proposed and not answered → accepted plan with steps
+  left and nothing booked → owes money (money roles only) → last visit older than 6 months (recall) → nothing. Its
+  button: Call (most), Book (plan steps), Open file (money, compact).
+- **Quick actions**: Call (copies the number, opens `tel:`, then "what came of the call?" → `call_logged` event with
+  outcome + note), WhatsApp (opens the person's conversation in the inbox, else `wa.me`; disabled with the reason
+  when they asked for no messages), Book (the normal book sheet), Task (a call task due today / tomorrow / in a week
+  → appears in Reception's calls; uploaded through `merge_row` → `_growth_merge_task` with key `person`, migration
+  `20270560030000`, needs patients.edit or appointments.manage), Note (`note_added` event). All offline.
+
+**Timeline** (`PatientTimelineSql`, profile "History"): visits, money (only rows synced to this PC = role rule),
+appointments, **Contact** (new filter, Alt+5): messages as **one line per conversation and day** from the
+`message_received` events every PC holds ("3 messages on WhatsApp · we replied 2 times · from an ad"; the reply count
+only where the inbox is on the PC, never the text), website forms (page / campaign), comments, calls logged,
+reminder calls with outcome, first contact (`lead_created`, `person_touched`), each ad / post / page touch, notes,
+call tasks made and done; **Visits** also carries plan proposed / accepted / declined (+ reason) / step done;
+**Changes** keeps stage set by hand, merges, consent, family, a number that changed hands. New sources that want a line
+write an `events` row with one of the keys above (`form_filled`, `comment_received`, `call_logged`,
+`person_touched`, `note_added`, `stage_set`) through `person_touch` — no timeline code needed.
+
 ### PowerSync (owner step, pending)
 
 `contacts` gains `stage, stage_at, stage_manual, stage_reason, stage_note, stage_set_by, stage_set_at, last_touch_id,
@@ -205,7 +245,7 @@ work the stage out locally with the same rule.
 | # | Severity | Where | Finding | State |
 |---|---|---|---|---|
 | F-01 | High | Patients search | Words in another order / phones with spaces or +20 were not found | Fixed (add4ad6) |
-| F-02 | High | Person API | `person_set_stage` / `person_assign` failed: their audit actions were not allowed by `audit_log_action_check` | Fixed (`_audit_safe`); widening the check is `20270560011200_..._destructive.sql` (owner applies) |
+| F-02 | High | Person API | `person_set_stage` / `person_assign` failed: their audit actions were not allowed by `audit_log_action_check` | Fixed: the check now allows the four actions (`20270560011200_..._destructive.sql`, applied); `_audit_safe` stays as a guard |
 | F-03 | High | Person API | Same first name = same person merged brothers / cousins on one number | Fixed (token-prefix rule, 20270560011300) |
 | F-04 | High | Person API | One number = one person; families share numbers | Fixed (primary owner model, 20270560011000) |
 | F-05 | Medium | Stage / reports | "Came" counted tickets only; an appointment marked arrived did not count | Fixed (`person_attended_at`, one definition) |

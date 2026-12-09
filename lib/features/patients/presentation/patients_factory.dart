@@ -8,6 +8,7 @@ import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_card_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
@@ -43,6 +44,7 @@ class PatientsFactory {
     this.createPhonePeopleCubit,
     this.createDuplicatesCubit,
     this.createTreatmentPlansCubit,
+    this.createPersonCardCubit,
     this.createFollowUpCubit,
   });
 
@@ -77,6 +79,9 @@ class PatientsFactory {
 
   /// Treatment plans (specs/031); null where they are not set up.
   final TreatmentPlansCubit Function()? createTreatmentPlansCubit;
+
+  /// The person's 360 card (specs/031 section 7); null where it is not set up (tests).
+  final PersonCardCubit Function()? createPersonCardCubit;
 
   /// The follow-up board's counts (specs/031); null where filtering is not set up.
   final FollowUpCubit Function()? createFollowUpCubit;

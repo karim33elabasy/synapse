@@ -7988,3 +7988,61 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.timeline.t_stage_auto` | المرحلة رجعت تلقائي | Stage back to automatic |
 | `patients.timeline.t_phone_released` | الرقم بقى بتاع حد تاني | The number moved to someone else |
 | `patients.timeline.t_balance_reminded` | اتفكّر بالمبلغ المتبقي | Reminded of the balance |
+| `patients.card.title` | نظرة سريعة | At a glance |
+| `patients.card.next` | الخطوة الجاية | Next step |
+| `patients.card.nba_confirm_request` | فيه طلب حجز من الموقع مستني: كلّمه وأكّد | A website request is waiting: call and confirm it |
+| `patients.card.nba_confirm_booking` | حاجز يوم {} ومأكّدش: كلّمه يأكّد | Booked for {} and not confirmed: call to confirm |
+| `patients.card.nba_call_back` | طالب نكلّمه | Asked to be called back |
+| `patients.card.nba_call_lead` | لسه ما حجزش: كلّمه واحجزله | Not booked yet: call and book |
+| `patients.card.nba_answer_plan` | خطة «{}» مستنية رده | Plan «{}» is waiting for an answer |
+| `patients.card.nba_book_next_step` | فاضل {} خطوات في الخطة ومفيش حجز | {} plan steps left and nothing booked |
+| `patients.card.nba_collect` | عليه {} | Owes {} |
+| `patients.card.nba_recall` | آخر زيارة {}: وقت المتابعة | Last visit {}: time for a check-up |
+| `patients.card.nba_none` | مفيش حاجة مستنية | Nothing waiting |
+| `patients.card.act_call` | اتصال | Call |
+| `patients.card.act_whatsapp` | واتساب | WhatsApp |
+| `patients.card.act_book` | حجز | Book |
+| `patients.card.act_task` | مهمة | Task |
+| `patients.card.act_note` | ملاحظة | Note |
+| `patients.card.act_open` | افتح الملف | Open file |
+| `patients.card.first_from` | أول مرة جه من | First came from |
+| `patients.card.last_from` | آخر تواصل | Last contact |
+| `patients.card.since` | معانا من | With us since |
+| `patients.card.last_visit` | آخر زيارة | Last visit |
+| `patients.card.next_booking` | الحجز الجاي | Next booking |
+| `patients.card.no_booking` | مفيش | None |
+| `patients.card.never` | لسه | Not yet |
+| `patients.card.no_shows` | غاب عن {} مواعيد | No-shows: {} |
+| `patients.card.assigned` | المسؤول عنه | Looked after by |
+| `patients.card.nobody` | لسه محدش | Nobody yet |
+| `patients.card.balance` | الحساب | Balance |
+| `patients.card.credit` | ليه رصيد {} | In credit {} |
+| `patients.card.settled` | مفيش عليه حاجة | Nothing owed |
+| `patients.card.whatsapp` | رسايل واتساب | WhatsApp messages |
+| `patients.card.consent_yes` | موافق | agreed |
+| `patients.card.consent_no` | رافض | refused |
+| `patients.card.consent_unknown` | لسه ما اتسألش | not asked yet |
+| `patients.card.no_messages` | طالب ميتبعتلوش رسايل | Asked for no messages |
+| `patients.card.last_note` | آخر ملاحظة | Latest note |
+| `patients.card.src_walk_in` | من العيادة | At the clinic |
+| `patients.card.src_import` | قايمة اتنقلت | Imported list |
+| `patients.card.src_website` | الموقع | Website |
+| `patients.card.src_phone` | مكالمة | Phone call |
+| `patients.card.src_lead_form` | فورم إعلان | Ad form |
+| `patients.card.src_unknown` | مش معروف | Not known |
+| `patients.card.call_title` | المكالمة مع {} وصلت لإيه؟ | What came of the call with {}? |
+| `patients.card.call_copied` | الرقم اتنسخ: {} | Number copied: {} |
+| `patients.card.call_outcome` | النتيجة | Outcome |
+| `patients.card.call_note` | ملاحظة (لو حابب) | Note (optional) |
+| `patients.card.call_saved` | المكالمة اتسجلت في السجل | Call saved on the timeline |
+| `patients.card.note_title` | ملاحظة عن {} | Note about {} |
+| `patients.card.note_label` | الملاحظة | Note |
+| `patients.card.note_saved` | الملاحظة اتحفظت | Note saved |
+| `patients.card.task_title` | مهمة اتصال بـ{} | Call task for {} |
+| `patients.card.task_what` | المطلوب | What to do |
+| `patients.card.task_default` | نكلّمه تاني | Call back |
+| `patients.card.task_when` | إمتى | When |
+| `patients.card.task_today` | النهارده | Today |
+| `patients.card.task_tomorrow` | بكرة | Tomorrow |
+| `patients.card.task_next_week` | بعد أسبوع | In a week |
+| `patients.card.task_saved` | اتضافت لمكالمات الاستقبال | Added to the calls in Reception |
