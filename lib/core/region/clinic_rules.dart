@@ -6,6 +6,7 @@ import 'package:synapse/core/region/not_here_rule.dart';
 import 'package:synapse/core/region/patient_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
+import 'package:synapse/core/region/web_replies.dart';
 import 'package:synapse/core/region/when_closed.dart';
 
 /// A move or cancel reason (research R6). Starting codes are translated by glossary key; owner
@@ -73,6 +74,7 @@ class ClinicRules {
     this.whenClosed = WhenClosed.recommended,
     this.notHereAfter = NotHereRule.recommended,
     this.patientWhatsapp,
+    this.webReplies = const WebReplies(),
   });
 
   factory ClinicRules.fromSettings(
@@ -120,6 +122,7 @@ class ClinicRules {
       whenClosed: WhenClosed.of(settings['when_closed']),
       notHereAfter: NotHereRule.of(settings['not_here_after']),
       patientWhatsapp: whatsappOf(settings['patient_whatsapp']),
+      webReplies: WebReplies.fromMap(settings['web_replies']),
     );
   }
 
@@ -224,6 +227,9 @@ class ClinicRules {
   /// The clinic's WhatsApp number (`settings.patient_whatsapp`, E.164): with it, each call about a
   /// change offers a prepared WhatsApp message (specs/011 R10). Null: no WhatsApp button.
   final String? patientWhatsapp;
+
+  /// The WhatsApp replies offered after a website request is confirmed or declined (specs/031 C).
+  final WebReplies webReplies;
 
   String get phoneRegion => RegionDefaults.forCountry(country).phoneRegion;
 }

@@ -140,7 +140,7 @@ abstract class PatientTimelineSql {
         "WHEN 'note_added' THEN 'note' WHEN 'person_touched' THEN 'touch' ELSE event_type_key END AS type, "
         'branch_id, actor_member_id AS actor_id, data AS args '
         "FROM ${Tables.events} WHERE event_type_key IN ('form_filled', 'comment_received', 'call_logged', "
-        "'lead_created', 'note_added', 'person_touched', 'stage_set', 'phone_released') "
+        "'lead_created', 'note_added', 'person_touched', 'stage_set', 'phone_released', 'whatsapp_reply_sent') "
         'AND contact_id IN ($_ids)',
       );
       // Calls made by reception before a booking (reminders and confirmations) and their outcome.

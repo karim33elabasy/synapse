@@ -195,4 +195,19 @@ abstract class SettingsStrings {
   static const String storageFull = 'settings.storage.full';
   static const String storageFailed = 'settings.storage.failed';
   static const String storageRetry = 'settings.storage.retry';
+
+  // specs/031 C: replies to website booking requests.
+  static const String webRepliesTitle = 'settings.web_replies.title';
+  static const String webRepliesIntro = 'settings.web_replies.intro';
+  static const String webRepliesWords = 'settings.web_replies.words';
+  static const String webRepliesOffer = 'settings.web_replies.offer';
+  static const String webRepliesOfferHint = 'settings.web_replies.offer_hint';
+  static const String webRepliesConfirmAr = 'settings.web_replies.confirm_ar';
+  static const String webRepliesConfirmEn = 'settings.web_replies.confirm_en';
+  static const String webRepliesDeclineAr = 'settings.web_replies.decline_ar';
+  static const String webRepliesDeclineEn = 'settings.web_replies.decline_en';
+  static const String webRepliesBookingLink = 'settings.web_replies.booking_link';
+  static const String webRepliesMapLink = 'settings.web_replies.map_link';
+  static const String webRepliesLinkBad = 'settings.web_replies.link_bad';
+  static const String webRepliesSave = 'settings.web_replies.save';
 }

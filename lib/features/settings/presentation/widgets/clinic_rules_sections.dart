@@ -3,16 +3,19 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/region/call_reminders.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/region_defaults.dart';
 import 'package:synapse/core/region/visit_settings.dart';
+import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
@@ -34,6 +37,7 @@ import 'package:synapse/features/settings/presentation/widgets/call_reminders_se
 import 'package:synapse/features/settings/presentation/widgets/calling_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/not_here_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/patient_messages_section.dart';
+import 'package:synapse/features/settings/presentation/widgets/web_replies_section.dart';
 import 'package:synapse/features/settings/presentation/widgets/when_closed_section.dart';
 
 /// Region and calendar, and Booking and queue (specs/004 T057). Shown only when the route provides
@@ -110,6 +114,20 @@ class ClinicRulesSections extends StatelessWidget {
                 key: ValueKey<String>('patient_whatsapp_${rules.patientWhatsapp}'),
                 initial: rules.patientWhatsapp,
                 busy: s.busy,
+              ),
+            ),
+            SettingsAnchor(
+              id: SettingsAnchors.clinicWebReplies,
+              child: WebRepliesSection(
+                key: ValueKey<String>('web_replies_${rules.webReplies.toJson()}'),
+                initial: rules.webReplies,
+                busy: s.busy,
+                readSetting: getIt.isRegistered<AppDatabase>()
+                    ? LocalDeviceSettingsDatasource(db: getIt()).readValue
+                    : null,
+                writeSetting: getIt.isRegistered<AppDatabase>()
+                    ? LocalDeviceSettingsDatasource(db: getIt()).writeValue
+                    : null,
               ),
             ),
             SettingsAnchor(

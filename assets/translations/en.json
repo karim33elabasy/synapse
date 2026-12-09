@@ -398,7 +398,9 @@
       "t_stage_auto": "Stage back to automatic",
       "t_phone_released": "The number moved to someone else",
       "t_balance_reminded": "Reminded of the balance",
-      "t_file_added": "File added: {}"
+      "t_file_added": "File added: {}",
+      "t_wa_reply_confirmed": "WhatsApp confirmation of the website request opened to send ({})",
+      "t_wa_reply_declined": "WhatsApp apology for the website request opened to send ({})"
     },
     "merge": {
       "title": "Merge patients",
@@ -1455,6 +1457,21 @@
       "full": "Storage is full. New pictures cannot go up until you delete old ones or contact support.",
       "failed": "Could not read the storage right now.",
       "retry": "Try again"
+    },
+    "web_replies": {
+      "title": "Replies to website requests",
+      "intro": "After reception confirms or declines a booking request from your website, the Desk offers this message on WhatsApp, ready to send. Nothing is sent by itself.",
+      "words": "Words you can use: {}. A line whose word has no value is left out.",
+      "offer": "Offer the message on this PC",
+      "offer_hint": "Off when someone chose \"Don't ask again\" here.",
+      "confirm_ar": "Confirmed (Arabic)",
+      "confirm_en": "Confirmed (English)",
+      "decline_ar": "Declined (Arabic)",
+      "decline_en": "Declined (English)",
+      "booking_link": "Your booking page link {booking}",
+      "map_link": "Map link {map} (empty: the branch address on Google Maps)",
+      "link_bad": "A link starts with https:// and has no spaces.",
+      "save": "Save the replies"
     }
   },
   "sync": {
@@ -4909,7 +4926,27 @@
       "upcoming": "Has a booking {}"
     },
     "age_days": "{} d ago",
-    "open_schedules": "Open doctors' hours"
+    "open_schedules": "Open doctors' hours",
+    "web_reply": {
+      "title_confirm": "Send the confirmation on WhatsApp?",
+      "title_decline": "Send the apology on WhatsApp?",
+      "to": "To: {} · {}",
+      "to_for": "To: {} · {} (about {})",
+      "refused": "This number does not want WhatsApp messages. Call instead.",
+      "arabic": "Arabic",
+      "english": "English",
+      "message": "Message (you can change it)",
+      "via_inbox": "Opens their conversation in the inbox with the text copied: paste it and send.",
+      "via_web": "Opens WhatsApp Web with the message ready; you press send there.",
+      "never": "Don't ask again on this PC",
+      "never_hint": "Turn it back on in Settings › Clinic rules › Replies to website requests.",
+      "skip": "Skip",
+      "send": "Send on WhatsApp",
+      "copy_number": "Copy the number",
+      "copied": "Message copied. Paste it in the conversation.",
+      "message_help": "The words come from Settings › Clinic rules › Replies to website requests. Change them here for this person only; the person sees exactly this text.",
+      "empty": "Write a message first"
+    }
   },
   "room": {
     "title": "Room",

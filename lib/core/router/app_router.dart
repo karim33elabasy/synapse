@@ -132,11 +132,13 @@ import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
 import 'package:synapse/features/conflicts/presentation/conflict_sheet.dart';
 import 'package:synapse/features/conflicts/presentation/manager/conflict_cubit.dart';
 import 'package:synapse/features/desk/data/open_conflicts_count.dart';
+import 'package:synapse/features/desk/data/web_reply_source.dart';
 import 'package:synapse/features/desk/presentation/desk_page.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_message_actions.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
     show showCompleteOnArrival;
+import 'package:synapse/features/desk/presentation/widgets/web_reply_sheet.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
@@ -649,6 +651,19 @@ abstract class AppRouter {
                         syncSlot: const SyncStatusSlot(compact: true),
                         branchId: getIt<CurrentIdentity>().branchId,
                         cancelReasons: () => getIt<ClinicRulesWatcher>().current.cancelReasons,
+                        offerWebReply: (BuildContext ctx, WebReplyRequest r) {
+                          final LocalDeviceSettingsDatasource prefs = LocalDeviceSettingsDatasource(
+                            db: getIt(),
+                          );
+                          return offerWebReply(
+                            ctx,
+                            request: r,
+                            replies: getIt<ClinicRulesWatcher>().current.webReplies,
+                            source: WebReplySource(db: getIt()),
+                            readSetting: prefs.readValue,
+                            writeSetting: prefs.writeValue,
+                          );
+                        },
                         createNextSteps: () {
                           late final NextStepsCubit cubit;
                           cubit = NextStepsCubit(

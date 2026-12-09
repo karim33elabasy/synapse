@@ -503,6 +503,8 @@ abstract class PatientsStrings {
   static const String tlTaskCall = 'patients.timeline.t_task_call';
   static const String tlTaskRequest = 'patients.timeline.t_task_request';
   static const String tlFileAdded = 'patients.timeline.t_file_added';
+  static const String tlWaReplyConfirmed = 'patients.timeline.t_wa_reply_confirmed';
+  static const String tlWaReplyDeclined = 'patients.timeline.t_wa_reply_declined';
   static const String tlPlanProposed = 'patients.timeline.t_plan_proposed';
   static const String tlPlanAccepted = 'patients.timeline.t_plan_accepted';
   static const String tlPlanDeclined = 'patients.timeline.t_plan_declined';

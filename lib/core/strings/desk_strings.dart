@@ -182,4 +182,24 @@ abstract class DeskStrings {
   static const String deskWebRequestRepeat = 'desk.web_request.repeat';
   static const String deskWebRequestUpcoming = 'desk.web_request.upcoming';
   static const String deskOpenSchedules = 'desk.open_schedules';
+
+  // specs/031 C: the WhatsApp reply after a website request is confirmed or declined.
+  static const String webReplyTitleConfirm = 'desk.web_reply.title_confirm';
+  static const String webReplyTitleDecline = 'desk.web_reply.title_decline';
+  static const String webReplyTo = 'desk.web_reply.to';
+  static const String webReplyToFor = 'desk.web_reply.to_for';
+  static const String webReplyRefused = 'desk.web_reply.refused';
+  static const String webReplyArabic = 'desk.web_reply.arabic';
+  static const String webReplyEnglish = 'desk.web_reply.english';
+  static const String webReplyMessage = 'desk.web_reply.message';
+  static const String webReplyViaInbox = 'desk.web_reply.via_inbox';
+  static const String webReplyViaWeb = 'desk.web_reply.via_web';
+  static const String webReplyNever = 'desk.web_reply.never';
+  static const String webReplyNeverHint = 'desk.web_reply.never_hint';
+  static const String webReplySkip = 'desk.web_reply.skip';
+  static const String webReplySend = 'desk.web_reply.send';
+  static const String webReplyCopyNumber = 'desk.web_reply.copy_number';
+  static const String webReplyCopied = 'desk.web_reply.copied';
+  static const String webReplyMessageHelp = 'desk.web_reply.message_help';
+  static const String webReplyEmpty = 'desk.web_reply.empty';
 }

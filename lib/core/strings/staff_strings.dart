@@ -113,4 +113,9 @@ abstract class StaffStrings {
   static const String ownPermsDone = 'staff.own_perms.done';
   static const String ownPermsOwner = 'staff.own_perms.owner';
   static const String ownPermsSelf = 'staff.own_perms.self';
+  static const String ownPermsErrEscalation = 'staff.own_perms.err_not_allowed_escalation';
+  static const String ownPermsErrOwner = 'staff.own_perms.err_owner_protected';
+  static const String ownPermsErrOwn = 'staff.own_perms.err_own_permissions';
+  static const String ownPermsErrDependency = 'staff.own_perms.err_missing_dependency';
+  static const String ownPermsErrOwnerOnly = 'staff.own_perms.err_owner_only_permission';
 }

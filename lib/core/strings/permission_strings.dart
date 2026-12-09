@@ -52,6 +52,8 @@ abstract class PermissionStrings {
   static const String permissionGroupsApprovalsAudit = 'permission_groups.approvals_audit';
   static const String permissionsPatientsAlertsViewTitle = 'permissions.patients.alerts.view.title';
   static const String permissionsPatientsAlertsViewHint = 'permissions.patients.alerts.view.hint';
+  static const String permissionsPatientsFilesTitle = 'permissions.patients.files.title';
+  static const String permissionsPatientsFilesHint = 'permissions.patients.files.hint';
   static const String permissionsPatientsMergeTitle = 'permissions.patients.merge.title';
   static const String permissionsPatientsMergeHint = 'permissions.patients.merge.hint';
   static const String permissionsAppointmentsOverbookTitle =

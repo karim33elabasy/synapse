@@ -11,6 +11,7 @@ import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
+import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/features/settings/data/settings_remote.dart';
 import 'package:synapse/features/settings/domain/params/staff_params.dart';
 import 'package:synapse/features/settings/domain/repo/staff_repo.dart';
@@ -238,12 +239,12 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
   }
 
   /// Server refusals of `set_member_permissions` shown in the sheet in plain words.
-  static const Set<String> _permissionCodes = <String>{
-    'not_allowed_escalation',
-    'owner_protected',
-    'own_permissions',
-    'missing_dependency',
-    'owner_only_permission',
+  static const Map<String, String> _permissionCodes = <String, String>{
+    'not_allowed_escalation': StaffStrings.ownPermsErrEscalation,
+    'owner_protected': StaffStrings.ownPermsErrOwner,
+    'own_permissions': StaffStrings.ownPermsErrOwn,
+    'missing_dependency': StaffStrings.ownPermsErrDependency,
+    'owner_only_permission': StaffStrings.ownPermsErrOwnerOnly,
   };
 
   @override
@@ -260,8 +261,9 @@ class StaffRepoImpl with RepoExecutor implements StaffRepo {
         );
       } on PostgrestException catch (e) {
         final String code = e.message.trim();
-        if (_permissionCodes.contains(code)) {
-          throw Failure(errorMessage: code, messageKey: 'staff.own_perms.err_$code');
+        final String? key = _permissionCodes[code];
+        if (key != null) {
+          throw Failure(errorMessage: code, messageKey: key);
         }
         rethrow;
       }

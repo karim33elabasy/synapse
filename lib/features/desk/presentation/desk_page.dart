@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/not_here_rule.dart';
+import 'package:synapse/core/region/web_replies.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -59,6 +60,7 @@ import 'package:synapse/features/desk/presentation/widgets/doctor_card.dart';
 import 'package:synapse/features/desk/presentation/widgets/doctor_day_sheet.dart';
 import 'package:synapse/features/desk/presentation/widgets/message_outcome_dialog.dart';
 import 'package:synapse/features/desk/presentation/widgets/to_pay_block.dart';
+import 'package:synapse/features/desk/presentation/widgets/web_reply_sheet.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/day_status_look.dart';
 import 'package:synapse/features/doctor_pay/presentation/desk_doctor_pay.dart';
 import 'package:synapse/features/expenses/presentation/quick_expense_sheet.dart';
@@ -126,6 +128,7 @@ class DeskPage extends StatefulWidget {
     this.onWalkInMoney = promptWalkInMoney,
     this.onSettle = settleToPay,
     this.cancelReasons,
+    this.offerWebReply,
     super.key,
   });
 
@@ -158,6 +161,10 @@ class DeskPage extends StatefulWidget {
 
   /// The clinic's reasons for cancelling a booking (the cancel rule asks for one).
   final List<Reason> Function()? cancelReasons;
+
+  /// After a website request is confirmed or declined: the ready WhatsApp message to send (specs/031 C). Null in
+  /// tests: nothing is offered.
+  final Future<void> Function(BuildContext context, WebReplyRequest request)? offerWebReply;
 
   @override
   State<DeskPage> createState() => _DeskPageState();
@@ -669,6 +676,31 @@ class _DeskPageState extends State<DeskPage> {
     }
   }
 
+  /// specs/031 C: the WhatsApp reply after Confirm / Decline, to the number's primary owner naming the patient.
+  void _offerReply(WebRequestDuty? w, WebReplyKind kind, {String? appointmentId, String? reason}) {
+    final Future<void> Function(BuildContext, WebReplyRequest)? offer = widget.offerWebReply;
+    if (offer == null || w == null || (w.phone ?? '').isEmpty || !mounted) {
+      return;
+    }
+    unawaited(
+      offer(
+        context,
+        WebReplyRequest(
+          kind: kind,
+          contactId: w.contactId,
+          phone: w.phone!,
+          recipient: w.forOther && (w.ownerName ?? '').isNotEmpty ? w.ownerName! : w.name,
+          patient: w.name,
+          appointmentId: appointmentId ?? w.heldId,
+          heldDate: w.heldDate,
+          heldTime: w.heldStarts,
+          doctorName: w.doctorName,
+          reason: reason,
+        ),
+      ),
+    );
+  }
+
   /// «طلب من الموقع» · confirm: the Book sheet opens for this person with the doctor and day they asked for; once
   /// the booking is saved the request is closed as booked (specs/024).
   void _bookWebRequest(DoNowItem item) {
@@ -698,7 +730,10 @@ class _DeskPageState extends State<DeskPage> {
         doctorId: w.doctorId,
         day: future ? wished : null,
         source: AppointmentSource.website,
-        onBooked: (_) => unawaited(_cubit.recordOutcome(item, MessageOutcome.booked)),
+        onBooked: (String id) {
+          unawaited(_cubit.recordOutcome(item, MessageOutcome.booked));
+          _offerReply(w, WebReplyKind.confirmed, appointmentId: id);
+        },
       ),
     );
   }
@@ -706,6 +741,7 @@ class _DeskPageState extends State<DeskPage> {
   /// «طلب من الموقع» that holds a place · confirm: the request is closed as booked (offline too); the server
   /// then turns the held place into a normal booking (specs/024 FR-034a).
   Future<void> _confirmHeldRequest(DoNowItem item) async {
+    final WebRequestDuty? w = _cubit.webRequestOf(item);
     final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
       item,
       MessageOutcome.booked,
@@ -717,6 +753,9 @@ class _DeskPageState extends State<DeskPage> {
             : r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'),
         InboxStrings.boardOutcomeSaved,
       );
+      if (r.recorded) {
+        _offerReply(w, WebReplyKind.confirmed);
+      }
     }
   }
 
@@ -734,6 +773,7 @@ class _DeskPageState extends State<DeskPage> {
     if (reason == null || reason.trim().length < 3 || !mounted) {
       return;
     }
+    final WebRequestDuty? w = _cubit.webRequestOf(item);
     final ({bool recorded, Failure? effect}) r = await _cubit.recordOutcome(
       item,
       MessageOutcome.declined,
@@ -746,6 +786,9 @@ class _DeskPageState extends State<DeskPage> {
             : r.effect ?? const Failure(errorMessage: 'outcome', messageKey: 'errors.generic'),
         InboxStrings.boardOutcomeSaved,
       );
+      if (r.recorded) {
+        _offerReply(w, WebReplyKind.declined, reason: reason.trim());
+      }
     }
   }
 
