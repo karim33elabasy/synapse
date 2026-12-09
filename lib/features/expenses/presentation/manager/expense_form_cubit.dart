@@ -362,8 +362,14 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
 
   /// The chosen item is charged to doctors (lab work, a doctor's materials): the expense may name a
   /// doctor and the patient's service it is for.
+  /// Paying down a vendor's bills never names a doctor or a service: the bill on account already
+  /// carries the lab cost to the doctor, so naming it again would charge the doctor twice.
   bool get forDoctor =>
+      !payingVendorBills &&
       state.categories.any((ExpenseCategory c) => c.id == state.draft.categoryId && c.forDoctor);
+
+  /// The expense pays what the clinic owes a vendor (not a purchase paid on the spot).
+  bool get payingVendorBills => state.draft.vendorId != null && state.draft.paysVendor;
 
   /// Kept for callers that ask about the Lab item: any item charged to doctors.
   bool get isLab => forDoctor;
@@ -378,6 +384,9 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
     final Vendor? v = state.vendors.where((Vendor x) => x.id == id).firstOrNull;
     final int owed = state.vendorTotals[id]?.owedMinor ?? 0;
     ExpenseDraft d = state.draft.copyWith(vendorId: id, paysVendor: owed > 0);
+    if (owed > 0) {
+      d = d.copyWith(clearDoctor: true, clearLine: true);
+    }
     if (v != null && (d.paidTo.trim().isEmpty || d.paidTo == state.vendor?.name)) {
       d = d.copyWith(paidTo: v.name);
     }
@@ -391,7 +400,11 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
   }
 
   /// True: the payment lowers what the clinic owes the vendor; false: bought and paid on the spot.
-  void setPaysVendor(bool v) => _draft(state.draft.copyWith(paysVendor: v));
+  void setPaysVendor(bool v) => _draft(
+    v
+        ? state.draft.copyWith(paysVendor: true, clearDoctor: true, clearLine: true)
+        : state.draft.copyWith(paysVendor: false),
+  );
 
   void setPaidTo(String v) => _draft(state.draft.copyWith(paidTo: v));
 
