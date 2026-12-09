@@ -2006,7 +2006,9 @@ abstract class AppRouter {
                   // `?doctor=<id>` (from a Desk card) opens that doctor's line.
                   create: (_) {
                     final QueueCubit q = _queueCubit(c, lock)..start();
-                    final String doctor = s.uri.queryParameters['doctor'] ?? '';
+                    // An assistant (or a doctor) opens the line of their own doctor (specs/031 W-06).
+                    final String doctor =
+                        s.uri.queryParameters['doctor'] ?? _currentMember(c)?.roomDoctorId ?? '';
                     if (doctor.isNotEmpty) {
                       q.chooseDoctor(doctor);
                     }

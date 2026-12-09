@@ -207,12 +207,36 @@ call tasks made and done; **Visits** also carries plan proposed / accepted / dec
 write an `events` row with one of the keys above (`form_filled`, `comment_received`, `call_logged`,
 `person_touched`, `note_added`, `stage_set`) through `person_touch` — no timeline code needed.
 
+### 8. Patient files (W-12, agent `core-3`)
+
+X-rays, photos (with before / after pairs), consent forms, lab slips, referral letters.
+
+- **Table** `patient_files` (org, branch, contact, `kind` xray / photo / consent / lab / referral / other, title, `taken_at`,
+  `teeth` (FDI, only where teeth make sense), optional `visit_id` and `plan_id`, `phase` before / after + `pair_of`,
+  `size_bytes`, `mime` jpeg / png / pdf, `storage_key`). Uploaded by = `created_by`. Written on the PC and sent through
+  `merge_row` (needs `patients.edit` or `visits.record`); read by `patients.view` (RLS); the object key must sit under
+  `<org>/patients/<contact>/` and never changes; removing is a soft delete (`deleted_at`), audited (`patient_file_added`
+  / `patient_file_deleted`, skipped by `_audit_safe` until `20270560040100_patient_audit_actions_destructive.sql` is applied).
+- **File storage**: the private bucket `clinic-files` (Supabase Storage today, the same place as bill photos; the 100 MB
+  per clinic limit counts them). Bucket now accepts PDF, 5 MB; policies: folder `patients` read = `patients.view`,
+  add = `patients.edit` or `visits.record`. Images go through `ImageCompress` with `CompressProfile.clinical` (2400 px,
+  JPEG 80, no metadata; a PDF is kept) and the existing `UploadQueue` (offline, retry). On the web the file is kept in
+  memory until it goes up.
+- **App**: `lib/features/patient_files` — "Files" section on the profile (filter by kind, thumbnails, "Compare before
+  and after", storage warning from 80 % and when full), viewer (swipe, zoom, save a copy, share, edit, remove), card
+  buttons "Files (n)" and "File" (works in `compact`), timeline line `file_added` in Visits.
+- **Not done**: a "Files" tab (the profile is one page, so it is a section); linking a file to a visit from the visit
+  sheet (the column and the datasource take `visit_id`); an automatic resize of thumbnails (an image is downloaded to
+  show it); freeing storage when a file is removed.
+
 ### PowerSync (owner step, pending)
 
 `contacts` gains `stage, stage_at, stage_manual, stage_reason, stage_note, stage_set_by, stage_set_at, last_touch_id,
 owner_member_id, phone_relation, phone_preferred`, and the new table `phone_owners` is synced. They are added to
 `powersync/sync-config.yaml`; until the owner deploys it, PCs keep working and
-work the stage out locally with the same rule.
+work the stage out locally with the same rule. Also pending (core-3): `members.assists_doctor_id` (the staff list and
+the PIN unlock read it) and the table `patient_files`; without the deploy the assistant link and the files stay on
+the PC that wrote them.
 
 ---
 
@@ -285,13 +309,13 @@ work the stage out locally with the same rule.
 | W-03 | Medium | Reception desk | Empty desk said "open schedules" with no button | Fixed: "Open doctors' hours" |
 | W-04 | Medium | Room | Alerts shown as raw codes (English) in the Arabic UI | Fixed (alert words) |
 | W-05 | Low | Room | "Not linked to a doctor. Ask the owner." gave no next step | Fixed: says Settings › Team |
-| W-06 | High | Team / Room | A member can be linked to one doctor and a doctor to one member (`members_org_doctor_uniq`), so the assistant preset (room-only) can never be linked to the doctor they assist: their Room page is always "not linked" | Open: add `members.assists_doctor_id` (additive; the room uses `doctor_id ?? assists_doctor_id`; "Assists" picker in the member sheet; staff-admin/merge rules) |
+| W-06 | High | Team / Room | A member can be linked to one doctor and a doctor to one member (`members_org_doctor_uniq`), so the assistant preset (room-only) can never be linked to the doctor they assist: their Room page is always "not linked" | Fixed (core-3): `members.assists_doctor_id` (several assistants per doctor, null = nobody in particular), set in Settings > Team ("Assists doctor") through `staff_set_assists_doctor` (staff.manage, audit `assistant_set`); `CurrentMember.roomDoctorId` (own doctor, else assisted) opens the Room page and the Queue line of that doctor; `merge_row` room guard accepts the assisted doctor; the pay statement button stays the doctor's only. PIN unlock now carries the doctor link too (it did not before). Migrations `20270560040000`, `…0300`; pgTAP `assists_doctor` 9/9. PowerSync pending |
 | W-07 | Medium | Web build | Clinic logo cache wrote a file (throws on web): receipts without logo | Fixed (in-memory on web) |
 | W-08 | Low | Web build | Voice calling panel installs a voice file (throws on web) | Fixed (hidden on web) |
-| W-09 | Medium | Web build (agents meta, accounts) | `InboxMediaStore.open` writes a temp file, `ExpensePhotoView` / `BillPhotoField` use `Image.file(File(path))`: both throw on the web | Open for meta / accounts: open media from bytes (`Image.memory`, blob URL) when `kIsWeb` |
-| W-10 | Low | Desk golden tests | `desk_page_golden_test` fails before and after this round on SDK 3.50 (CI pins 3.47.9) | Open: re-run on CI's SDK |
-| W-11 | Low | Visit sheet | The "Teeth" button shows for every clinic kind (a dermatology clinic sees it too) | Open: show it only when a department has the `dentistry` preset or the clinic kind is dental |
-| W-12 | Medium | Person card | Files on a person (X-rays, consent forms) have no store: the card and timeline cannot show them | Open: `contact_files` table + upload queue (photo, PDF), a "Files" quick action and timeline lines |
+| W-09 | Medium | Web build (agents meta, accounts) | `InboxMediaStore.open` writes a temp file, `ExpensePhotoView` / `BillPhotoField` use `Image.file(File(path))`: both throw on the web | Fixed (core-3): shared `FileOpener` (bytes: Blob link on the web, temp file on devices), `KeptImage` (from bytes), `UploadQueue` keeps files in memory on the web; inbox media, bill photo field and expense photo view switched to them |
+| W-10 | Low | Desk golden tests | `desk_page_golden_test` fails before and after this round on SDK 3.50 (CI pins 3.47.9) | Open (core-3): the desk golden differs by 7-9% on SDK 3.50 (tolerance 1%); not regenerated here because CI pins 3.47.9. Re-generate on CI's SDK |
+| W-11 | Low | Visit sheet | The "Teeth" button shows for every clinic kind (a dermatology clinic sees it too) | Fixed (core-3): `DentalScope` (clinic kind dental or a service of a `dentistry` specialty) decides the "Teeth" button on the visit sheet; patient files show the tooth chart only where teeth make sense |
+| W-12 | Medium | Person card | Files on a person (X-rays, consent forms) have no store: the card and timeline cannot show them | Fixed (core-3): `patient_files` (migration `20270560040200`), see "Patient files" below. PowerSync pending |
 
 ## Decisions for the owner to confirm
 
