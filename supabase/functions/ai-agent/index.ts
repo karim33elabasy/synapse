@@ -299,6 +299,14 @@ async function replyJob(admin: SupabaseClient, key: string, job: Job) {
   const ctx = data as Ctx | null;
   const s = ctx?.settings;
   if (!ctx || !s || s.enabled !== true || ctx.cfg?.enabled === false) return;
+  if (job.kind === "followup" && ctx.window_open === false && ctx.channel === "whatsapp") {
+    // The 24 h window has closed on a silent customer: one approved template, if the clinic chose one.
+    if (s.ch_whatsapp !== false && ctx.ai_state === "auto" && !ctx.blocked && ctx.connected &&
+      inReplyHours(String(s.reply_mode), (s.reply_schedule ?? {}) as Json, ctx.dow, ctx.now_local)) {
+      await templateFollowup(admin, ctx);
+    }
+    return;
+  }
   if (s[`ch_${ctx.channel}`] === false || ctx.ai_state !== "auto" || ctx.blocked || !ctx.window_open) return;
   if (!inReplyHours(String(s.reply_mode), (s.reply_schedule ?? {}) as Json, ctx.dow, ctx.now_local)) return;
   const followup = job.kind === "followup";
@@ -521,6 +529,69 @@ async function sendAi(admin: SupabaseClient, ctx: Ctx, text: string, followup: b
   else await admin.rpc("channel_error_add", { p_org: ctx.org_id, p_connection: b.connection_id, p_kind: "send",
     p_code: sent.code, p_detail: null });
   return sent.id ? "sent" : sent.code;
+}
+
+
+/** Follow-up after the window: the clinic's approved template, once per silence (ai_template_followup_begin claims it).
+ *  Consent, opt-out, quiet hours and marketing limits are checked by the scan and by wa_template_outbound; the
+ *  monthly quota by ai_agent_gate. Whatever happens, the silence is not tried again. */
+async function templateFollowup(admin: SupabaseClient, ctx: Ctx) {
+  const conv = ctx.conversation_id!;
+  const { data: b } = await admin.rpc("ai_template_followup_begin", { p_conversation: conv });
+  const who = b as { member?: string; template_id?: string; name?: string | null } | null;
+  if (!who?.member || !who.template_id) return;
+  const record = (outcome: string, billable: boolean) => admin.rpc("ai_agent_run_add", { p: { org_id: ctx.org_id,
+    kind: "followup", channel: ctx.channel, conversation_id: conv, model: "template", calls: 0, billable,
+    units: billable ? 1 : 0, outcome } });
+  const gate = await gateSays(admin, ctx.org_id, "followup");
+  if (gate !== "ok") {
+    await record(`followup_template_${gate}`, false);
+    return;
+  }
+  const id = crypto.randomUUID();
+  const first = String(who.name ?? "").trim().split(/\s+/)[0] || "";
+  const values: Record<string, string> = { name: first, clinic: clinicName(ctx) };
+  const { data: out, error } = await admin.rpc("wa_template_outbound", {
+    p_member: who.member, p_conversation: conv, p_id: id, p_template: who.template_id, p_values: values });
+  if (error || !out || (out as { state?: string }).state !== "queued") {
+    await record("followup_template_refused", false);
+    return;
+  }
+  const o = out as { to?: string | null; recipient?: string | null; connection_id?: string;
+    template: { name: string; language: string; header: { name: string; value: string }[];
+      body: { name: string; value: string }[]; buttons: { index: number; payload: string }[] } };
+  const { data: tokRows } = await admin.rpc("wa_token_for", { p_connection: o.connection_id });
+  const tok = (Array.isArray(tokRows) ? tokRows[0] : null) as { phone_number_id: string | null; token: string | null } | null;
+  let providerId: string | null = null;
+  let code = "not_connected";
+  if (tok?.token && tok.phone_number_id) {
+    const param = (p: { name: string; value: string }) => ({ type: "text", parameter_name: p.name, text: p.value });
+    const comps: Record<string, unknown>[] = [];
+    if (o.template.header.length) comps.push({ type: "header", parameters: o.template.header.map(param) });
+    if (o.template.body.length) comps.push({ type: "body", parameters: o.template.body.map(param) });
+    for (const bt of o.template.buttons) {
+      comps.push({ type: "button", sub_type: "quick_reply", index: String(bt.index),
+        parameters: [{ type: "payload", payload: bt.payload }] });
+    }
+    const v = await graphVersion(admin);
+    try {
+      const res = await fetch(`https://graph.facebook.com/${v}/${tok.phone_number_id}/messages`, {
+        method: "POST", headers: { Authorization: `Bearer ${tok.token}`, "content-type": "application/json" },
+        signal: AbortSignal.timeout(20_000),
+        body: JSON.stringify({ messaging_product: "whatsapp", recipient_type: "individual",
+          ...(o.to ? { to: o.to } : { recipient: o.recipient }), type: "template",
+          template: { name: o.template.name, language: { code: o.template.language },
+            ...(comps.length ? { components: comps } : {}) } }) });
+      const p = await res.json().catch(() => ({})) as { messages?: { id?: string }[]; error?: { code?: number } };
+      providerId = p.messages?.[0]?.id ?? null;
+      code = providerId ? "" : (p.error?.code ? `meta_${p.error.code}` : "send_failed");
+    } catch (_) {
+      code = "send_failed";
+    }
+  }
+  await admin.rpc("wa_template_result", { p_id: id, p_provider: providerId, p_error: providerId ? null : code });
+  await admin.rpc("ai_template_followup_done", { p_conversation: conv, p_message: id });
+  await record(providerId ? "followup_template_sent" : `followup_template_${code}`, providerId !== null);
 }
 
 /** Phone numbers the clinic itself publishes (the agent's emergency number and branch phones). */

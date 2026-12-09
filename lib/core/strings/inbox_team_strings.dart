@@ -39,4 +39,18 @@ abstract class InboxTeamStrings {
   static const String attachWindow = 'inbox_team.attach_window';
   static const String attachChannel = 'inbox_team.attach_channel';
   static const String attachFailed = 'inbox_team.attach_failed';
+
+  // Looked up by value at run time (for example 'ai_agent.tone_v.$value'): one constant each.
+  static const String relationBrother = 'inbox_team.relation.brother';
+  static const String relationCompanion = 'inbox_team.relation.companion';
+  static const String relationDaughter = 'inbox_team.relation.daughter';
+  static const String relationFather = 'inbox_team.relation.father';
+  static const String relationHusband = 'inbox_team.relation.husband';
+  static const String relationMother = 'inbox_team.relation.mother';
+  static const String relationOther = 'inbox_team.relation.other';
+  static const String relationRelative = 'inbox_team.relation.relative';
+  static const String relationSister = 'inbox_team.relation.sister';
+  static const String relationSon = 'inbox_team.relation.son';
+  static const String relationUnknown = 'inbox_team.relation.unknown';
+  static const String relationWife = 'inbox_team.relation.wife';
 }

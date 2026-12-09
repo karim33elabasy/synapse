@@ -10352,7 +10352,10 @@
     "found_business": "Business",
     "found_whatsapp": "WhatsApp number",
     "found_page": "Facebook Page",
-    "found_instagram": "Instagram"
+    "found_instagram": "Instagram",
+    "followup_template": "Follow-up after 24 hours (template)",
+    "followup_template_desc": "When the customer stays silent and the 24-hour window has closed, the AI sends this approved WhatsApp template once. Never to people who opted out or asked not to be messaged.",
+    "followup_template_none": "No template (no follow-up after the window)"
   },
   "instalments": {
     "title": "Instalments",

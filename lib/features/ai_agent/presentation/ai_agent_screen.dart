@@ -225,6 +225,15 @@ class _SettingsTab extends StatelessWidget {
                         onTap: can ? () => _editFollowup(context, cubit, a) : null,
                       ),
                       _Row(
+                        k: 'followup_template',
+                        title: AiAgentStrings.followupTemplate.tr(),
+                        value: a.followupTemplateId == null
+                            ? AiAgentStrings.followupTemplateNone.tr()
+                            : AiAgentStrings.on.tr(),
+                        description: AiAgentStrings.followupTemplateDesc.tr(),
+                        onTap: can ? () => _editFollowupTemplate(context, cubit, a) : null,
+                      ),
+                      _Row(
                         k: 'pause',
                         title: AiAgentStrings.pause.tr(),
                         value: _duration(a.pauseMinutes),
@@ -515,6 +524,38 @@ class _SettingsTab extends StatelessWidget {
       return;
     }
     await cubit.save(<String, Object?>{'reply_mode': mode, 'reply_schedule': sch});
+  }
+
+  Future<void> _editFollowupTemplate(
+    BuildContext context,
+    AiAgentCubit cubit,
+    AgentSettings a,
+  ) async {
+    final bool ar = context.locale.languageCode == 'ar';
+    final List<Map<String, dynamic>> all = await cubit.remote.approvedTemplates();
+    if (!context.mounted) {
+      return;
+    }
+    String nameOf(String id) {
+      for (final Map<String, dynamic> t in all) {
+        if (t['id'] == id) {
+          return ((ar ? t['name_ar'] : t['name_en']) as String?) ?? (t['key'] as String? ?? '');
+        }
+      }
+      return AiAgentStrings.followupTemplateNone.tr();
+    }
+
+    final String? id = await _pick<String>(
+      context,
+      AiAgentStrings.followupTemplate.tr(),
+      <String>['', ...all.map((Map<String, dynamic> t) => t['id'] as String)],
+      (String v) => v.isEmpty ? AiAgentStrings.followupTemplateNone.tr() : nameOf(v),
+      a.followupTemplateId ?? '',
+    );
+    if (id == null) {
+      return;
+    }
+    await cubit.save(<String, Object?>{'followup_template_id': id.isEmpty ? null : id});
   }
 
   Future<void> _editFollowup(BuildContext context, AiAgentCubit cubit, AgentSettings a) async {

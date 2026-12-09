@@ -44,6 +44,9 @@ class AgentSettings extends Equatable {
   bool get followupEnabled => _v<bool>('followup_enabled', false);
   int get followupDelayMin => _v<int>('followup_delay_min', 180);
   int get followupMax => _v<int>('followup_max', 1);
+
+  /// An approved WhatsApp template sent once when the 24 h window has closed on a silent customer.
+  String? get followupTemplateId => raw['followup_template_id'] as String?;
   int get pauseMinutes => _v<int>('pause_minutes', 60);
   bool get autoPause => _v<bool>('auto_pause', true);
   bool get chWhatsapp => _v<bool>('ch_whatsapp', true);

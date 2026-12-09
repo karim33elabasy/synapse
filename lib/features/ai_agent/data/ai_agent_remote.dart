@@ -270,6 +270,19 @@ class AiAgentRemote {
     };
   }
 
+  /// The clinic's approved WhatsApp templates (the follow-up after the 24 h window).
+  Future<List<Map<String, dynamic>>> approvedTemplates() => _rows(
+    (SupabaseClient c) => c
+        .from('message_templates')
+        .select('id, key, name_ar, name_en')
+        .eq('org_id', orgId)
+        .eq('kind', 'template')
+        .eq('status', 'approved')
+        .isFilter('deleted_at', null)
+        .order('key')
+        .limit(100),
+  );
+
   // ── Inbox: team tools in one conversation (specs/028 round 2) ─────────────────────────────
   /// { me, assignee, members[], notes[], ai, window_ends_at, contact, people[], claim } in one call.
   Future<Map<String, dynamic>> team(String conversationId) async {
