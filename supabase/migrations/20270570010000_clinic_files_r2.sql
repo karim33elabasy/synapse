@@ -57,7 +57,8 @@ end;
 $$;
 
 -- Whether the caller may read (p_write false) or write a file of [p_area] in [p_org].
---   patients      read patients.view + (edit, visits.record or patients.files)   write patients.edit or visits.record
+--   patients      read can_read_patient_files (patients.view + patients.files)   write can_write_patient_files
+--                 (patients.files + patients.edit or visits.record) -- specs/031 decision B, one definition
 --   expenses      read expenses.record/manage, cash.oversee      write expenses.record/manage
 --   vendor_bills  read the vendor bills' readers (+ cash.manage, reports.view)  write expenses.record/manage
 --   logo          read any member                  write settings.clinic
@@ -71,12 +72,10 @@ as $$
   select (select auth.uid()) is not null
      and p_org in (select t.x from public.my_org_ids() as t(x))
      and case
-       -- Owner decision: patient files are not shown to roles that only view patients (the accountant); a role or
-       -- person may be given `patients.files` to see them anyway.
-       when p_area = 'patients' and not p_write then public.has_permission(p_org, 'patients.view')
-         and (public.has_permission(p_org, 'patients.edit') or public.has_permission(p_org, 'visits.record')
-              or public.has_permission(p_org, 'patients.files'))
-       when p_area = 'patients' then public.has_permission(p_org, 'patients.edit') or public.has_permission(p_org, 'visits.record')
+       -- Owner decision (specs/031 B): patient files need `patients.files` (off for the accountant and cashier presets;
+       -- a role or a person may be given it). The helpers are the one definition (migration 20270560050100).
+       when p_area = 'patients' and not p_write then public.can_read_patient_files(p_org)
+       when p_area = 'patients' then public.can_write_patient_files(p_org)
        when p_area in ('expenses', 'vendor_bills') and p_write then
          public.has_permission(p_org, 'expenses.record') or public.has_permission(p_org, 'expenses.manage')
        when p_area = 'expenses' then public.has_permission(p_org, 'expenses.record')
