@@ -1,0 +1,209 @@
+import 'dart:convert';
+
+import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/db/cols/common_cols.dart';
+import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/payment_schedule_cols.dart';
+import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/utils/clinic_time.dart';
+import 'package:synapse/core/utils/clock_service.dart';
+import 'package:synapse/features/instalments/domain/instalments.dart';
+import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
+
+/// Instalment agreements on this PC (specs/032 §D). Sent through `save_payment_schedule`; the server checks the
+/// totals again. What is paid is the net of the ordinary payments on the agreement's invoices (the same rule as
+/// the server's `payment_schedule_lines`): this PC holds every payment its role may see, and a role that holds
+/// no payments sees no agreement figures (the screens are behind billing.collect / reports.view).
+class InstalmentsDatasource {
+  const InstalmentsDatasource({required this.db, required this.identity, required this.clock});
+
+  final AppDatabase db;
+  final CurrentIdentity identity;
+  final ClockService clock;
+
+  static const String _s = 's';
+
+  /// Net paid on the agreement's live invoices: its own invoice and those of the visits its plan's steps were
+  /// done in. A voided invoice's payments became credit and are not counted.
+  static const String _paid =
+      '(SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p '
+      'WHERE p.invoice_id IN (SELECT $_s.invoice_id UNION SELECT i.id FROM ${Tables.invoices} i '
+      'WHERE $_s.treatment_plan_id IS NOT NULL AND i.visit_id IN (SELECT t.visit_id FROM ${Tables.treatmentPlanItems} t '
+      'WHERE t.plan_id = $_s.treatment_plan_id AND t.deleted_at IS NULL AND t.visit_id IS NOT NULL)) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = p.invoice_id))';
+
+  static const String _select =
+      'SELECT $_s.*, $_paid AS paid, '
+      "($_s.status = 'cancelled' OR EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v "
+      'WHERE v.invoice_id = $_s.invoice_id)) AS stopped, '
+      'c.${ContactsCols.fullName} AS contact_name, c.${ContactsCols.phoneE164} AS contact_phone, '
+      '(SELECT number FROM ${Tables.invoices} WHERE id = $_s.invoice_id) AS invoice_number, '
+      '(SELECT title FROM ${Tables.treatmentPlans} WHERE id = $_s.treatment_plan_id) AS plan_title '
+      'FROM ${Tables.paymentSchedules} $_s '
+      'LEFT JOIN ${Tables.contacts} c ON c.${CommonCols.id} = $_s.contact_id ';
+
+  DateTime get _today => ClinicTime.at(clock.now(), ClinicTime.clinicZone).date;
+
+  /// One person's live agreements (merged records roll up), newest first.
+  Stream<List<InstalmentPlan>> watchForContact(String contactId) => db
+      .watch(
+        '$_select WHERE $_s.contact_id IN (${ContactRoot.ids}) '
+        "AND $_s.status = 'active' ORDER BY $_s.created_at DESC",
+        parameters: <Object?>[contactId],
+      )
+      .map(_plans);
+
+  /// Every live agreement of the clinic (the due list, Money at a glance, the Desk).
+  Stream<List<InstalmentPlan>> watchAll() =>
+      db.watch("$_select WHERE $_s.status = 'active' ORDER BY $_s.created_at").map(_plans);
+
+  /// The live agreement on an invoice or on a treatment plan, if any.
+  Future<InstalmentPlan?> find({String? invoiceId, String? planId}) async {
+    final List<DbRow> rows = await db.getAll(
+      "$_select WHERE $_s.status = 'active' AND ($_s.invoice_id = ? OR $_s.treatment_plan_id = ?) "
+      'ORDER BY ($_s.invoice_id = ?) DESC LIMIT 1',
+      <Object?>[invoiceId, planId, invoiceId],
+    );
+    final List<InstalmentPlan> out = _plans(rows);
+    return out.isEmpty ? null : out.first;
+  }
+
+  /// The person's unpaid invoices that have no live plan, newest first: (id, number, total, owed).
+  Future<List<(String, String, int, int)>> openInvoices(String contactId) async {
+    final List<DbRow> rows = await db.getAll(
+      'SELECT i.id, i.number, i.total_minor, i.total_minor - '
+      '(SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p WHERE p.invoice_id = i.id) AS owed '
+      'FROM ${Tables.invoices} i WHERE i.contact_id IN (${ContactRoot.ids}) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = i.id) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.paymentSchedules} s WHERE s.invoice_id = i.id '
+      "AND s.status = 'active') AND i.total_minor > 0 ORDER BY i.issued_at DESC",
+      <Object?>[contactId],
+    );
+    return <(String, String, int, int)>[
+      for (final DbRow r in rows)
+        if (_int(r['owed']) > 0)
+          (
+            r['id']! as String,
+            r['number'] as String? ?? '',
+            _int(r['total_minor']),
+            _int(r['owed']),
+          ),
+    ];
+  }
+
+  /// The live plans of the patient a receipt was written for (the receipt's "left" line).
+  Future<List<InstalmentPlan>> forReceipt(String receiptNo) async {
+    final DbRow? r = await db.getOptional(
+      'SELECT contact_id FROM ${Tables.payments} WHERE receipt_no = ? LIMIT 1',
+      <Object?>[receiptNo],
+    );
+    final String? contact = r?['contact_id'] as String?;
+    if (contact == null) {
+      return const <InstalmentPlan>[];
+    }
+    return _plans(
+      await db.getAll(
+        '$_select WHERE $_s.contact_id IN (${ContactRoot.ids}) '
+        "AND $_s.status = 'active' ORDER BY $_s.created_at",
+        <Object?>[contact],
+      ),
+    );
+  }
+
+  Future<String> clinicName() async {
+    final DbRow? org = await db.getOptional('SELECT name FROM ${Tables.organizations} LIMIT 1');
+    return (org?['name'] as String?) ?? '';
+  }
+
+  /// Saves an agreement: a new row, or the edited rows of [id]. The rows must add up to [totalMinor]
+  /// (checked here and by the server).
+  Future<String> save({
+    required String contactId,
+    required int totalMinor,
+    required List<Instalment> rows,
+    String? id,
+    String? invoiceId,
+    String? planId,
+    String? note,
+  }) {
+    if (InstalmentSplit.check(rows, totalMinor) != null || (invoiceId == null && planId == null)) {
+      throw ArgumentError('instalments do not add up');
+    }
+    final String json = jsonEncode(<Map<String, Object?>>[
+      for (final Instalment r in rows) r.toJson(),
+    ]);
+    return db.writeTransaction((DbTransaction tx) async {
+      final Map<String, Object?> data = <String, Object?>{
+        PaymentSchedulesCols.contactId: contactId,
+        PaymentSchedulesCols.invoiceId: invoiceId,
+        PaymentSchedulesCols.treatmentPlanId: planId,
+        PaymentSchedulesCols.totalMinor: totalMinor,
+        PaymentSchedulesCols.instalments: json,
+        PaymentSchedulesCols.status: 'active',
+        PaymentSchedulesCols.note: note == null || note.trim().isEmpty ? null : note.trim(),
+      };
+      if (id != null) {
+        await tx.update(Tables.paymentSchedules, id, data);
+        return id;
+      }
+      final DbRow? org = await tx.getOptional(
+        'SELECT currency FROM ${Tables.organizations} LIMIT 1',
+      );
+      return tx.insert(Tables.paymentSchedules, <String, Object?>{
+        ...data,
+        PaymentSchedulesCols.branchId: identity.branchId,
+        PaymentSchedulesCols.currency: (org?['currency'] as String?) ?? 'EGP',
+      });
+    });
+  }
+
+  Future<void> cancel(String id) => db.writeTransaction(
+    (DbTransaction tx) => tx.update(Tables.paymentSchedules, id, <String, Object?>{
+      PaymentSchedulesCols.status: 'cancelled',
+    }),
+  );
+
+  List<InstalmentPlan> _plans(List<DbRow> rows) {
+    final DateTime today = _today;
+    return <InstalmentPlan>[for (final DbRow r in rows) planOf(r, today)];
+  }
+
+  static int _int(Object? v) => v is int ? v : (v is num ? v.toInt() : 0);
+
+  /// One row of [_select] worked out for [today].
+  static InstalmentPlan planOf(DbRow r, DateTime today) {
+    final List<Instalment> rows = <Instalment>[];
+    try {
+      final Object? raw = jsonDecode(r[PaymentSchedulesCols.instalments] as String? ?? '[]');
+      if (raw is List) {
+        for (final Object? e in raw) {
+          final Instalment? i = Instalment.fromJson(e);
+          if (i != null) {
+            rows.add(i);
+          }
+        }
+      }
+    } on FormatException {
+      // an unreadable row shows no instalments
+    }
+    final int paid = _int(r['paid']);
+    final bool stopped = _int(r['stopped']) == 1;
+    return InstalmentPlan(
+      id: r[CommonCols.id]! as String,
+      contactId: r[PaymentSchedulesCols.contactId] as String? ?? '',
+      contactName: r['contact_name'] as String?,
+      contactPhone: r['contact_phone'] as String?,
+      invoiceId: r[PaymentSchedulesCols.invoiceId] as String?,
+      invoiceNumber: r['invoice_number'] as String?,
+      treatmentPlanId: r[PaymentSchedulesCols.treatmentPlanId] as String?,
+      planTitle: r['plan_title'] as String?,
+      branchId: r[PaymentSchedulesCols.branchId] as String?,
+      note: r[PaymentSchedulesCols.note] as String?,
+      totalMinor: _int(r[PaymentSchedulesCols.totalMinor]),
+      paidMinor: paid,
+      stopped: stopped,
+      lines: InstalmentRules.allocate(rows: rows, paidMinor: paid, today: today, stopped: stopped),
+    );
+  }
+}

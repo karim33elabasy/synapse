@@ -26,6 +26,7 @@ import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
+import 'package:synapse/core/db/cols/payment_schedule_cols.dart';
 import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
@@ -798,6 +799,32 @@ const Schema appSchema = Schema(<Table>[
       Index('visits_contact', <IndexedColumn>[IndexedColumn(VisitsCols.contactId)]),
       Index('visits_doctor', <IndexedColumn>[IndexedColumn(VisitsCols.doctorId)]),
       Index('visits_day', <IndexedColumn>[IndexedColumn(VisitsCols.visitedAt)]),
+    ],
+  ),
+  // specs/032 §D: instalment agreements (save_payment_schedule).
+  Table(
+    Tables.paymentSchedules,
+    <Column>[
+      Column.text(PaymentSchedulesCols.branchId),
+      Column.text(PaymentSchedulesCols.contactId),
+      Column.text(PaymentSchedulesCols.invoiceId),
+      Column.text(PaymentSchedulesCols.treatmentPlanId),
+      Column.integer(PaymentSchedulesCols.totalMinor),
+      Column.text(PaymentSchedulesCols.currency),
+      Column.text(PaymentSchedulesCols.instalments),
+      Column.text(PaymentSchedulesCols.status),
+      Column.text(PaymentSchedulesCols.note),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('payment_schedules_contact', <IndexedColumn>[
+        IndexedColumn(PaymentSchedulesCols.contactId),
+      ]),
+      Index('payment_schedules_invoice', <IndexedColumn>[
+        IndexedColumn(PaymentSchedulesCols.invoiceId),
+      ]),
     ],
   ),
   // specs/031: treatment plans (merge_row, visits.record).

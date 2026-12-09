@@ -96,6 +96,9 @@ abstract class Tables {
   // through record_vendor_bill (insert-only).
   static const String vendors = 'vendors';
   static const String vendorBills = 'vendor_bills';
+  // Instalment agreements (specs/032 §D): the agreement and its instalments in one row, sent through
+  // save_payment_schedule (billing.collect or billing.issue). Collections stay ordinary payments.
+  static const String paymentSchedules = 'payment_schedules';
   // Doctor pay (specs/015): plans, rules and shift marks merge through merge_row; earnings go
   // through record_doctor_earnings and money rows through record_doctor_money (both insert-only).
   static const String doctorPayPlans = 'doctor_pay_plans';

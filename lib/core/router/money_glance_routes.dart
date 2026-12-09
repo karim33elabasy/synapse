@@ -9,6 +9,8 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
+import 'package:synapse/features/instalments/presentation/instalments_due_screen.dart';
+import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/money_glance/domain/money_glance.dart';
 import 'package:synapse/features/money_glance/domain/money_glance_repo.dart';
 import 'package:synapse/features/money_glance/presentation/manager/money_glance_cubit.dart';
@@ -84,6 +86,23 @@ List<RouteBase> moneyGlanceRoutes({
                 openVendors: () => c.go(AppRoutes.vendors),
               ),
             ),
+          ),
+        );
+      },
+    ),
+    // specs/032 §D: "Instalments due" for the roles whose PC holds the payments.
+    GoRoute(
+      path: AppRoutes.instalmentsDue,
+      pageBuilder: (BuildContext c, GoRouterState s) {
+        final InstalmentsFactory? f = readInstalmentsFactory(c);
+        if (f == null || !f.canSee) {
+          return page(s, const NotFoundScreen());
+        }
+        return page(
+          s,
+          InstalmentsDueScreen(
+            factory: f,
+            onBack: can(c, Permission.reportsView) ? () => c.go(AppRoutes.moneyGlance) : null,
           ),
         );
       },

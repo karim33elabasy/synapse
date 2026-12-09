@@ -295,6 +295,7 @@ import 'package:synapse/features/inbox/domain/repo/rating_repo.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
+import 'package:synapse/features/instalments/data/instalments_datasource.dart';
 import 'package:synapse/features/money_glance/data/local_money_glance_datasource.dart';
 import 'package:synapse/features/money_glance/data/money_glance_repo_impl.dart';
 import 'package:synapse/features/money_glance/domain/money_glance_repo.dart';
@@ -603,6 +604,10 @@ void registerDependencies({
   getIt.registerLazySingleton<MainTimelineDatasource>(() => LocalTimelineDatasource(db: getIt()));
   getIt.registerLazySingleton<MainMergeDatasource>(
     () => LocalMergeDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/032 §D: instalment plans on this PC.
+  getIt.registerLazySingleton(
+    () => InstalmentsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
   // specs/031: treatment plans on this PC.
   getIt.registerLazySingleton(

@@ -176,6 +176,7 @@ abstract class AppRoutes {
   /// Reports › Money at a glance and Visits not invoiced (accounts round 2). Matched before [reportPage].
   static const String moneyGlance = '/reports/money';
   static const String notInvoiced = '/reports/not-invoiced';
+  static const String instalmentsDue = '/reports/instalments';
 
   /// Visits not invoiced from [from] to [to] (`yyyy-MM-dd`), of [branchId] when given.
   static String notInvoicedOf({String? from, String? to, String? branchId}) {

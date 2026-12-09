@@ -50,6 +50,7 @@ import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/router/growth_routes.dart';
 import 'package:synapse/core/router/growth_weekly_routes.dart';
 import 'package:synapse/core/router/inbox_routes.dart';
+import 'package:synapse/core/router/instalments_wiring.dart';
 import 'package:synapse/core/router/money_glance_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
@@ -178,6 +179,7 @@ import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_waiting_count.dart';
+import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
@@ -448,6 +450,15 @@ abstract class AppRouter {
                   ),
                 ),
                 RepositoryProvider<BillingFactory>.value(value: _billingFactory(context, lock)),
+                // specs/032 §D: instalment plans (profile, treatment plans, Desk, Money at a glance).
+                if (buildInstalmentsFactory(
+                      context,
+                      lock: lock,
+                      member: lock ? _currentMember(context) : null,
+                      canWrite: !lock || (context.read<LicenceCubit?>()?.state.canWrite ?? true),
+                    )
+                    case final InstalmentsFactory f)
+                  RepositoryProvider<InstalmentsFactory>.value(value: f),
                 RepositoryProvider<CashFactory>.value(value: _cashFactory(context, lock)),
                 RepositoryProvider<QuickExpenseFactory>.value(
                   value: buildQuickExpenseFactory(
@@ -2489,7 +2500,12 @@ abstract class AppRouter {
           return false;
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
-        final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
+        final Uint8List bytes = await ReceiptPdf.build(
+          r,
+          language: lang,
+          copy: copy,
+          instalmentNote: await instalmentNoteForReceipt(receiptNo, r.currency),
+        );
         return _printOrExplain(context.mounted ? context : null, bytes, name: receiptNo);
       },
     );

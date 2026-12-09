@@ -43,6 +43,7 @@ Future<MoneyEntry?> showMoneyEntryDialog(
   required List<OpenInvoice> open,
   required int creditMinor,
   bool deposit = false,
+  int? initialMinor,
 }) {
   return showDialog<MoneyEntry>(
     context: context,
@@ -54,6 +55,7 @@ Future<MoneyEntry?> showMoneyEntryDialog(
       open: open,
       creditMinor: creditMinor,
       deposit: deposit,
+      initialMinor: initialMinor,
     ),
   );
 }
@@ -66,8 +68,11 @@ class _MoneyEntryDialog extends StatefulWidget {
     required this.open,
     required this.creditMinor,
     required this.deposit,
+    this.initialMinor,
   });
 
+  /// The amount the dialog starts with (an instalment); null starts with everything owed.
+  final int? initialMinor;
   final String title;
   final CurrencyCode currency;
   final List<PaymentMethodEntity> methods;
@@ -80,9 +85,9 @@ class _MoneyEntryDialog extends StatefulWidget {
 }
 
 class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
-  late int _amount = widget.deposit
-      ? 0
-      : widget.open.fold<int>(0, (int a, OpenInvoice o) => a + o.owedMinor);
+  late int _amount =
+      widget.initialMinor ??
+      (widget.deposit ? 0 : widget.open.fold<int>(0, (int a, OpenInvoice o) => a + o.owedMinor));
   late String _methodId = widget.methods.isEmpty ? '' : widget.methods.first.id;
   String _reference = '';
   bool _useCredit = false;

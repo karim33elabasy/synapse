@@ -20,6 +20,7 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_section.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
+import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_profile.dart';
@@ -56,6 +57,7 @@ import 'package:synapse/features/patients/presentation/widgets/person_crm_panel.
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tags_section.dart';
+import 'package:synapse/features/treatment_plans/domain/treatment_plan.dart';
 import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
 import 'package:synapse/features/treatment_plans/presentation/treatment_plans_section.dart';
 
@@ -400,6 +402,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             FamilyPanel(patientId: p.id, onAdd: widget.canEditAlerts ? _addFamily : null),
             PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
+            PatientInstalmentsSection(contactId: p.id),
           ],
         );
         final Widget side = Column(
@@ -432,6 +435,13 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                 contactId: p.id,
                 create: create,
                 canEdit: widget.canPlan && LicenceWriteScope.canWrite(context),
+                money: (TreatmentPlan plan, Future<void> Function()? accept) => PlanInstalmentsSlot(
+                  contactId: p.id,
+                  planId: plan.id,
+                  estimateMinor: plan.totalMinor,
+                  open: plan.status.isOpen,
+                  onAgreed: accept,
+                ),
               ),
             PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
             PatientFlowsSection(personName: p.fullName),

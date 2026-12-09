@@ -24,6 +24,7 @@ abstract class ReceiptPdf {
     ReceiptEntity r, {
     required String language,
     bool copy = false,
+    String? instalmentNote,
   }) async {
     final DocumentFonts fonts = await DocumentFonts.load();
     final bool ar = language == 'ar';
@@ -180,6 +181,15 @@ abstract class ReceiptPdf {
               ),
             if (r.settings.showBalance)
               row(BillingStrings.receiptBalance.tr(), money(r.balanceMinor)),
+            // specs/032 §D: what is left of the patient's instalment plan.
+            if (instalmentNote != null)
+              pw.Padding(
+                padding: const pw.EdgeInsets.only(top: 4),
+                child: pw.Text(
+                  instalmentNote,
+                  style: const PdfStyle(fontWeight: pw.FontWeight.bold),
+                ),
+              ),
             pw.Spacer(),
             row(BillingStrings.receiptReceivedBy.tr(), r.receivedBy),
             if (footer.isNotEmpty)

@@ -67,11 +67,16 @@ class TreatmentPlansSection extends StatefulWidget {
     required this.contactId,
     required this.create,
     required this.canEdit,
+    this.money,
     super.key,
   });
 
   final String contactId;
   final TreatmentPlansCubit Function() create;
+
+  /// The plan's money (specs/032 §D: "Agree on price and instalments" and the plan's instalments); [accept]
+  /// accepts a proposed plan once the price is agreed. Null shows nothing.
+  final Widget Function(TreatmentPlan plan, Future<void> Function()? accept)? money;
 
   /// `visits.record` and the licence allows writing.
   final bool canEdit;
@@ -132,6 +137,7 @@ class _TreatmentPlansSectionState extends State<TreatmentPlansSection> {
                             plan: p,
                             currency: CurrencyCode.of(s.currency),
                             canEdit: widget.canEdit,
+                            money: widget.money,
                           ),
                       ],
                     ),
@@ -159,11 +165,12 @@ class _TreatmentPlansSectionState extends State<TreatmentPlansSection> {
 }
 
 class _PlanCard extends StatelessWidget {
-  const _PlanCard({required this.plan, required this.currency, required this.canEdit});
+  const _PlanCard({required this.plan, required this.currency, required this.canEdit, this.money});
 
   final TreatmentPlan plan;
   final CurrencyCode currency;
   final bool canEdit;
+  final Widget Function(TreatmentPlan plan, Future<void> Function()? accept)? money;
 
   @override
   Widget build(BuildContext context) {
@@ -224,6 +231,15 @@ class _PlanCard extends StatelessWidget {
             for (final PlanStep st in v.value)
               _StepRow(step: st, currency: currency, canTick: canEdit && doing),
           ],
+          if (money != null &&
+              plan.status != PlanStatus.declined &&
+              plan.status != PlanStatus.cancelled)
+            money!(
+              plan,
+              plan.status == PlanStatus.proposed && canEdit
+                  ? () async => _act(context, cubit.accept(plan.id))
+                  : null,
+            ),
           if (canEdit && open)
             Wrap(
               spacing: AppSizes.s8,

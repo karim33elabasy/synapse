@@ -533,6 +533,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           throw const ChangeNotSendable('insert_only');
         }
         await remote.recordVendorBill(memberId: memberId, row: _moneyRow(e));
+      case Tables.paymentSchedules:
+        if (e.op == UpdateType.delete) {
+          // An agreement is cancelled (status), never removed.
+          throw const ChangeNotSendable('delete_not_allowed');
+        }
+        await remote.savePaymentSchedule(memberId: memberId, row: _moneyRow(e));
       case Tables.doctorMoney:
         if (e.op != UpdateType.put) {
           // A payout, advance or adjustment is insert-only: a mistake is a reversing row.
@@ -815,7 +821,11 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     return row;
   }
 
-  static const Set<String> _moneyJsonColumns = <String>{'count_details', 'method_totals'};
+  static const Set<String> _moneyJsonColumns = <String>{
+    'count_details',
+    'method_totals',
+    'instalments',
+  };
   static const Set<String> _moneyBooleanColumns = <String>{
     'auto_opened',
     'closed_elsewhere',

@@ -6,6 +6,7 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
+import 'package:synapse/features/billing/domain/rules/money_rules.dart';
 import 'package:synapse/features/billing/presentation/billing_actions.dart';
 import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
@@ -25,7 +26,15 @@ typedef DeskSettle = Future<void> Function(BuildContext context, ToPayRow row, S
 
 /// "Collect" for a patient whose visit is already billed: the collect dialog opens at once with
 /// what is owed, and the receipt prints. Returns true when money was taken.
-Future<bool> collectFromPatient(BuildContext context, {required String contactId}) async {
+///
+/// With [invoiceId] (an instalment agreement's invoice) the payment goes on that invoice and the dialog starts
+/// with [amountMinor] (the instalment); what is paid above it becomes credit as usual.
+Future<bool> collectFromPatient(
+  BuildContext context, {
+  required String contactId,
+  String? invoiceId,
+  int? amountMinor,
+}) async {
   final BillingFactory? f = readBillingFactory(context);
   if (f == null || !f.canCollect) {
     return false;
@@ -43,14 +52,21 @@ Future<bool> collectFromPatient(BuildContext context, {required String contactId
       title: BillingStrings.collectTitle.tr(),
       currency: currency,
       methods: s.methods,
-      open: s.open,
+      open: invoiceId == null
+          ? s.open
+          : <OpenInvoice>[
+              for (final OpenInvoice o in s.open)
+                if (o.id == invoiceId) o,
+            ],
       creditMinor: m.balance.creditMinor,
+      initialMinor: amountMinor,
     );
     if (e == null || !context.mounted) {
       return false;
     }
     final CollectParams params = CollectParams(
       contactId: contactId,
+      invoiceId: s.open.any((OpenInvoice o) => o.id == invoiceId) ? invoiceId : null,
       amountMinor: e.amountMinor,
       methodId: e.methodId,
       reference: e.reference,

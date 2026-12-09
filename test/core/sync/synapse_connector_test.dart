@@ -40,6 +40,12 @@ class _Call {
 
 class _Remote implements UploadRemote {
   @override
+  Future<void> savePaymentSchedule({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {}
+
+  @override
   Future<void> recordVendorBill({
     required String memberId,
     required Map<String, dynamic> row,
