@@ -145,6 +145,9 @@ void main() {
     expect(find.text('Direct message'), findsWidgets);
     expect(find.textContaining('Print'), findsNothing);
     expect(find.textContaining('Excel'), findsNothing);
+    // The sample banner and the status lines push the tree below the fold: scroll to the button.
+    await tester.ensureVisible(find.byKey(const ValueKey<String>('adcash_people_3')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey<String>('adcash_people_3')));
     await tester.pumpAndSettle();
     expect(find.text('People of First visit offer'), findsOneWidget);

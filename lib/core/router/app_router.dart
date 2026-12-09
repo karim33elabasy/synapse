@@ -968,7 +968,7 @@ abstract class AppRouter {
                     ],
                     child: Builder(
                       builder: (BuildContext c) => PatientsScreen(
-                        canMerge: _can(c, Permission.patientsMerge),
+                        canMerge: lock && _can(c, Permission.patientsMerge),
                         registerRequest: q['new'] == '1'
                             ? RegisterRequest(name: q['name'], phone: q['phone'])
                             : null,
