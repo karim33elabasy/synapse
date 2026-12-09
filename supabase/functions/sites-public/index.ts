@@ -30,6 +30,8 @@ const FORM_KEYS = [
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
   // US6: the browser's event id, shared with the pixel's generic event (Conversions API dedup; SQL keeps a UUID only).
   "event_id",
+  // Spec 030: the visit is for someone else on this phone.
+  "for_other", "relation", "booker",
 ];
 const QR_CODE = /^[a-z0-9]{6}$/;
 
@@ -38,6 +40,7 @@ const BOOK_LIMITS: Record<string, number> = {
   page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
   period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
   fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+  for_other: 1, relation: 10, booker: 80,
   // US10: "1" = the urgent visit today (spec 024 T063); SQL decides whether it is offered.
   urgent: 1,
 };

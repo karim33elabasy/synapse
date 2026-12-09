@@ -59,6 +59,13 @@ export const BOOKING_UI: Record<string, Record<string, string>> = {
     minutes: "دقيقة",
     again: "حجز آخر",
     pickHint: "اختر الطبيب، وتظهر لك أقرب المواعيد المتاحة.",
+    forOther: "الحجز لشخص آخر (ابني، زوجي، والدي…) — اكتب اسمه فوق",
+    relation: "صلتك بالمريض",
+    relChild: "ابني / ابنتي",
+    relSpouse: "زوجي / زوجتي",
+    relParent: "والدي / والدتي",
+    relOther: "آخر",
+    yourName: "اسمك أنت (اختياري)",
   },
   en: {
     title: "Book a visit",
@@ -106,6 +113,13 @@ export const BOOKING_UI: Record<string, Record<string, string>> = {
     minutes: "min",
     again: "Book another visit",
     pickHint: "Pick a doctor to see the nearest open times.",
+    forOther: "Booking for someone else (my child, spouse, parent…) — type their name above",
+    relation: "Your relation to the patient",
+    relChild: "My child",
+    relSpouse: "My spouse",
+    relParent: "My parent",
+    relOther: "Other",
+    yourName: "Your own name (optional)",
   },
 };
 

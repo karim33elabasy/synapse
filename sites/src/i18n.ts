@@ -48,6 +48,13 @@ export interface Ui {
   servicesLabel: string;
   branchesLabel: string;
   optional: string;
+  forOther: string;
+  relation: string;
+  relChild: string;
+  relSpouse: string;
+  relParent: string;
+  relOther: string;
+  yourName: string;
   dockCall: string;
   dockBook: string;
   other: string;
@@ -100,6 +107,13 @@ const AR: Ui = {
   servicesLabel: "الخدمات",
   branchesLabel: "الفروع",
   optional: "اختياري",
+  forOther: "الطلب لشخص آخر (ابني، زوجي، والدي…) — اكتب اسمه فوق",
+  relation: "صلتك بالمريض",
+  relChild: "ابني / ابنتي",
+  relSpouse: "زوجي / زوجتي",
+  relParent: "والدي / والدتي",
+  relOther: "آخر",
+  yourName: "اسمك أنت (اختياري)",
   dockCall: "اتصال",
   dockBook: "احجز",
   other: "خدمات أخرى",
@@ -152,6 +166,13 @@ const EN: Ui = {
   servicesLabel: "Services",
   branchesLabel: "Branches",
   optional: "optional",
+  forOther: "This request is for someone else (my child, spouse, parent…) — type their name above",
+  relation: "Your relation to the patient",
+  relChild: "My child",
+  relSpouse: "My spouse",
+  relParent: "My parent",
+  relOther: "Other",
+  yourName: "Your own name (optional)",
   dockCall: "Call",
   dockBook: "Book",
   other: "Other services",

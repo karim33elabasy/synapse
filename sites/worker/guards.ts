@@ -161,12 +161,14 @@ export const FORM_KEYS = [
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
   // US6: a UUID the pixel's generic event shares with the server event (SQL keeps a UUID only).
   "event_id",
+  // Spec 030: the visit is for someone else on this phone (SQL keeps "1", a known relation and a clean name).
+  "for_other", "relation", "booker",
 ] as const;
 
 const LIMITS: Record<string, number> = {
   page: 40, name: 80, phone: 30, doctor_id: 36, item_id: 36, day: 10, note: 500, consent: 40,
   utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100, fbclid: 300, gclid: 300, ad_id: 30,
-  ref_host: 100, event_id: 36,
+  ref_host: 100, event_id: 36, for_other: 1, relation: 10, booker: 80,
 };
 
 export type FormCheck =
@@ -258,6 +260,8 @@ export const BOOK_LIMITS: Record<string, number> = {
   page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
   period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
   fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+  // Spec 030: "for someone else" (SQL keeps "1" and a known relation only).
+  for_other: 1, relation: 10, booker: 80,
   // US10: "1" asks for the urgent visit today (SQL decides whether it is offered and books it).
   urgent: 1,
 };
