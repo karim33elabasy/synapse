@@ -127,6 +127,24 @@ abstract final class AdReportSql {
       '(SELECT ${OrganizationsCols.currency} FROM ${Tables.organizations} LIMIT 1) AS clinic_currency, '
       '(SELECT ${OrganizationsCols.timezone} FROM ${Tables.organizations} LIMIT 1) AS clinic_zone';
 
+  /// Money collected per service from the people whose ids fill the `IN (…)` list ([marks] is "?, ?, …"): each
+  /// invoice's payments, deposits and refunds, capped at its total, split over its lines in proportion to their
+  /// totals. Voided invoices never count. Most money first, 12 services.
+  static String services(String marks) =>
+      "SELECT COALESCE(l.${InvoiceLinesCols.itemId}, '') AS item_id, "
+      'MAX(l.${InvoiceLinesCols.description}) AS name, '
+      'COUNT(DISTINCT i.${InvoicesCols.contactId}) AS people, '
+      'SUM(CASE WHEN i.${InvoicesCols.totalMinor} > 0 THEN '
+      '(l.${InvoiceLinesCols.totalMinor} * MAX(MIN(COALESCE(p.paid, 0), i.${InvoicesCols.totalMinor}), 0)) '
+      '/ i.${InvoicesCols.totalMinor} ELSE 0 END) AS collected '
+      'FROM ${Tables.invoiceLines} l JOIN ${Tables.invoices} i ON i.$_id = l.${InvoiceLinesCols.invoiceId} '
+      'LEFT JOIN (SELECT ${PaymentsCols.invoiceId} AS invoice_id, SUM(${PaymentsCols.amountMinor}) AS paid '
+      "FROM ${Tables.payments} WHERE ${PaymentsCols.kind} IN ('payment', 'deposit', 'refund') "
+      'AND ${PaymentsCols.invoiceId} IS NOT NULL GROUP BY ${PaymentsCols.invoiceId}) p ON p.invoice_id = i.$_id '
+      'WHERE i.${InvoicesCols.contactId} IN ($marks) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.${InvoiceVoidsCols.invoiceId} = i.$_id) '
+      'GROUP BY 1 HAVING collected > 0 ORDER BY collected DESC LIMIT 12';
+
   /// Re-emits whenever a table the report reads changes (the report is then worked out again).
   static const String changes =
       'SELECT (SELECT COUNT(*) FROM ${Tables.adSpendDays}) + (SELECT COUNT(*) FROM ${Tables.adObjects}) '

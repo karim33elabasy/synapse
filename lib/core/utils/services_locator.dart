@@ -131,10 +131,13 @@ import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 import 'package:synapse/core/utils/trusted_clock_service.dart';
 import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
+import 'package:synapse/features/ad_cash/data/ads_manager_remote.dart';
+import 'package:synapse/features/ad_cash/data/ads_manager_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/ads_share_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
 import 'package:synapse/features/ad_cash/data/local_ads_share_datasource.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
+import 'package:synapse/features/ad_cash/domain/repo/ads_manager_repo.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ads_share_repo.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ads_share_usecases.dart';
@@ -924,6 +927,11 @@ void registerDependencies({
   // Reports › From ad to cash (specs/018 T027–T028).
   getIt.registerLazySingleton(() => LocalAdCashDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<AdCashRepo>(() => AdCashRepoImpl(local: getIt()));
+  // The owner's online ads actions (specs/029): accounts, pause / resume, daily budget, through meta-ads.
+  getIt.registerLazySingleton<AdsManagerRemote>(() => SupabaseAdsManagerRemote(pool: getIt()));
+  getIt.registerLazySingleton<AdsManagerRepo>(
+    () => AdsManagerRepoImpl(remote: getIt(), identity: getIt()),
+  );
   getIt.registerLazySingleton(() => WatchAdReportUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAdConnectionUsecase(repo: getIt()));
   // A patient's "Share with Meta" (specs/023 US1), on this PC.

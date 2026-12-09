@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/features/ad_cash/domain/repo/ads_manager_repo.dart';
+import 'package:synapse/features/ad_cash/presentation/manager/ads_manager_cubit.dart';
 import 'package:synapse/features/settings/domain/usecases/ads_settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/ads_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/ads_settings_cubit.dart';
@@ -29,6 +31,11 @@ List<RouteBase> adsRoutes({
             !getIt.isRegistered<WatchAdsSettingsUsecase>()) {
           return page(s, const NotFoundScreen());
         }
+        final bool owner = !lock || can(c, Permission.reportsMoneyAds);
+        final Widget screen = AdsSettingsScreen(
+          isOwner: owner && getIt.isRegistered<AdsManagerRepo>(),
+          onOpenMeta: () => c.go(AppRoutes.messagesSettings),
+        );
         return page(
           s,
           BlocProvider<AdsSettingsCubit>(
@@ -38,7 +45,12 @@ List<RouteBase> adsRoutes({
               watchUsecase: getIt(),
               sendUsecase: getIt(),
             )..start(),
-            child: const AdsSettingsScreen(),
+            child: getIt.isRegistered<AdsManagerRepo>()
+                ? BlocProvider<AdsManagerCubit>(
+                    create: (_) => AdsManagerCubit(repo: getIt()),
+                    child: screen,
+                  )
+                : screen,
           ),
         );
       },

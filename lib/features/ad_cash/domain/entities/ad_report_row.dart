@@ -140,6 +140,27 @@ class AdRateUse extends Equatable {
   List<Object?> get props => <Object?>[fromCurrency, month, ratePpm, rateMonth];
 }
 
+/// Money collected from the period's new ad patients for one service (specs/029 US3). A part payment of an invoice
+/// is split over its lines in proportion to their totals (integer arithmetic, rounded down).
+class AdServiceRow extends Equatable {
+  const AdServiceRow({
+    required this.name,
+    required this.people,
+    required this.collectedMinor,
+    this.itemId,
+  });
+
+  final String? itemId;
+
+  /// The service as the invoice line names it; empty when the line has no name.
+  final String name;
+  final int people;
+  final int collectedMinor;
+
+  @override
+  List<Object?> get props => <Object?>[itemId, name, people, collectedMinor];
+}
+
 /// The whole report of one period (research R22): the same figures as the server's `ads_report`.
 class AdReport extends Equatable {
   const AdReport({
@@ -155,7 +176,27 @@ class AdReport extends Equatable {
     this.rates = const <AdRateUse>[],
     this.accountCurrency,
     this.clinicCurrency = 'EGP',
+    this.services = const <AdServiceRow>[],
   });
+
+  /// What the period's new ad patients paid for, most money first (at most 12 services).
+  final List<AdServiceRow> services;
+
+  AdReport withServices(List<AdServiceRow> rows) => AdReport(
+    campaigns: campaigns,
+    account: account,
+    buckets: buckets,
+    knownAd: knownAd,
+    direct: direct,
+    unknown: unknown,
+    returningPeople: returningPeople,
+    stillCounting: stillCounting,
+    mayChange: mayChange,
+    rates: rates,
+    accountCurrency: accountCurrency,
+    clinicCurrency: clinicCurrency,
+    services: rows,
+  );
 
   final List<AdReportRow> campaigns;
   final AdFigures account;
@@ -195,5 +236,6 @@ class AdReport extends Equatable {
     rates,
     accountCurrency,
     clinicCurrency,
+    services,
   ];
 }

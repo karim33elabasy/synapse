@@ -7731,3 +7731,129 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `app_gate.lock.install.body` | لم تُثبَّت هذه النسخة من SYNAPSE من {}. للمتابعة على هذا الجهاز يلزم تثبيتها من هناك. | This copy of SYNAPSE was not installed from {}. To keep working on this device, install it from there. |
 | `app_gate.action.open_store` | فتح {} | Open {} |
 | `app_gate.pending.install` | {} تغيير على هذه النسخة لم يُرفع بعد. يلزم الإبقاء عليها والتواصل مع الدعم قبل حذفها حتى لا يضيع شيء. | {} changes made on this copy are not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost. |
+| `adcash.manage.insights.title` | الأرقام بتقول إيه | What the numbers say |
+| `adcash.manage.insights.help` | قراءة بسيطة للمدة دي، محسوبة على الجهاز ده من نفس أرقام الجدول اللي تحت. من غير ذكاء اصطناعي ومن غير تكلفة. | A plain reading of this period, worked out on this PC from the same numbers as the table below. No AI is used and it costs nothing. |
+| `adcash.manage.insights.cost_per_came` | تكلفة المريض اللي حضر | Cost of a patient who came |
+| `adcash.manage.insights.cost_per_came_help` | صرف الإعلانات مقسوم على الناس اللي جت من الإعلانات وحضرت العيادة فعلًا. الشرطة معناها إن لسه محدش حضر، أو الصرف ملوش سعر صرف. | Ad spend divided by the people from ads who actually arrived at the clinic. A dash means nobody from ads has arrived yet, or the spend has no exchange rate. |
+| `adcash.manage.insights.leak_title` | الناس وقعت فين | Where people were lost |
+| `adcash.manage.insights.leak_help` | من الناس الجديدة اللي جت من الإعلانات في المدة دي: مين محجزش، مين حجز ومجاش، ومين حضر ولسه مدفعش. | Of the new people who came from ads in this period: who never booked, who booked and did not come, and who came and has not paid yet. |
+| `adcash.manage.insights.leak_not_booked` | {} من {} عميل محتمل محجزوش | {} of {} leads did not book |
+| `adcash.manage.insights.leak_no_show` | {} حجزوا ومجوش | {} booked and did not come |
+| `adcash.manage.insights.leak_not_paid` | {} حضروا ولسه مدفعوش | {} came and have not paid yet |
+| `adcash.manage.insights.best_ad` | أحسن إعلان: {} (رجّع {}) | Best ad: {} (returned {}) |
+| `adcash.manage.insights.worst_ad` | أضعف إعلان: {} (رجّع {}) | Weakest ad: {} (returned {}) |
+| `adcash.manage.advice.title` | المطلوب إيه | What to do |
+| `adcash.manage.advice.pause_no_leads` | «{}» صرفت {} ومجابتش حد. الأفضل إيقافها. | “{}” spent {} and brought no one. Pause it. |
+| `adcash.manage.advice.pause_losing` | «{}» صرفت {} ورجّعت {} لكل 1 اتصرف. الأفضل إيقافها أو تغيير الإعلان. | “{}” spent {} and returned {} for each 1 spent. Pause it or change the ad. |
+| `adcash.manage.advice.leads_not_booking` | «{}»: {} من {} عميل محتمل محجزوش. الإعلان شغّال والمشكلة في المتابعة: رد أسرع واتصال تاني. | “{}”: {} of {} leads did not book. The ad works; the leak is in the follow-up. Answer faster and call them back. |
+| `adcash.manage.advice.no_shows` | «{}»: {} من {} حجز مجوش. تشغيل التذكير والتأكيد قبلها بيوم هيفرق. | “{}”: {} of {} bookings did not come. Turn on reminders and confirm the day before. |
+| `adcash.manage.advice.more_budget` | «{}» بترجّع {} لكل 1 بيتصرف. أي ميزانية زيادة تروح لها الأول. | “{}” returns {} for each 1 spent. More budget goes here first. |
+| `adcash.manage.advice.weak_tracking` | {} من {} شخص جديد مصدرهم مش معروف، فالأرقام دي ناقصة. تسجيل «عرفنا منين» لكل مريض جديد بيكمّلها. | {} of {} new people have no known source, so these numbers are partial. Record how every new patient heard about the clinic. |
+| `adcash.manage.advice.none` | مفيش حاجة محتاجة تغيير في المدة دي. | Nothing needs changing in this period. |
+| `adcash.manage.advice.act` | فتح التحكم فيها | Open its controls |
+| `adcash.manage.services.title` | مرضى الإعلانات دفعوا في إيه | What ad patients paid for |
+| `adcash.manage.services.help` | الفلوس اللي اتحصّلت من المرضى الجداد اللي جم من الإعلانات في المدة دي، حسب الخدمة. الدفعة الجزئية بتتقسم على خدمات الفاتورة بنسبة أسعارها. | Money collected from the new patients who came from ads in this period, by service. A part payment is split over the invoice's services in proportion to their prices. |
+| `adcash.manage.services.col_service` | الخدمة | Service |
+| `adcash.manage.services.col_people` | المرضى | Patients |
+| `adcash.manage.services.col_collected` | المتحصّل | Collected |
+| `adcash.manage.services.empty` | لسه مفيش خدمة مدفوعة من مرضى الإعلانات في المدة دي. | No paid service from ad patients in this period yet. |
+| `adcash.manage.services.other` | أخرى | Other |
+| `adcash.manage.sample_banner` | بيانات تجربة. دي مش إعلانات العيادة الحقيقية ولا مرضاها ولا فلوسها. | SAMPLE DATA. These are not the clinic's real ads, patients or money. |
+| `adcash.manage.open` | التحكم في الحملات | Campaign controls |
+| `adcash.manage.open_help` | إيقاف حملة أو تشغيلها، تغيير ميزانيتها اليومية، تحديث الصرف دلوقتي، ومعرفة التغييرات اللي اتعملت من هنا. محتاج إنترنت. | Pause or resume a campaign, change its daily budget, update the spend now, and see the changes made from here. Needs the internet. |
+| `adcash.manage.intro` | من هنا: إيقاف، تشغيل، أو تغيير الميزانية اليومية. أي حاجة تانية (إعلانات جديدة، جمهور، تصميمات) من مدير الإعلانات. | Pause, resume or change a daily budget here. Everything else (new ads, audiences, creatives) is done in Ads Manager. |
+| `adcash.manage.offline` | تغيير الإعلانات محتاج إنترنت. التقرير نفسه شغّال من غير إنترنت. | Changing ads needs the internet. The report itself works offline. |
+| `adcash.manage.sample` | عيادة تجربة: مفيش حاجة هنا بتوصل ميتا. أي تغيير بيتسجل كتجربة بس. | Sample clinic: nothing here reaches Meta. A change is only recorded as a trial. |
+| `adcash.manage.read_only` | توصيل ميتا ده بيقرا الإعلانات بس ومبيغيّرهاش. الحل: توصيل ميتا تاني مع السماح بإدارة الإعلانات، أو استخدام مدير الإعلانات. | This Meta connection can read ads but not change them. Connect Meta again and allow managing ads, or use Ads Manager. |
+| `adcash.manage.empty` | مفيش حملة شغّالة أو واقفة في حسابات الإعلانات المتوصّلة. | No running or paused campaign was found in the connected ad accounts. |
+| `adcash.manage.status.running` | شغّالة | Running |
+| `adcash.manage.status.paused` | واقفة | Paused |
+| `adcash.manage.status.parent_paused` | مفتوحة بس حملتها واقفة | On, but its campaign is paused |
+| `adcash.manage.status.review` | تحت المراجعة عند ميتا | In review at Meta |
+| `adcash.manage.status.issue` | فيها مشكلة عند ميتا | Has a problem at Meta |
+| `adcash.manage.pause` | إيقاف | Pause |
+| `adcash.manage.resume` | تشغيل | Resume |
+| `adcash.manage.pause_confirm_title` | إيقاف «{}»؟ | Pause “{}”? |
+| `adcash.manage.pause_confirm_body` | هتقف عن الصرف دلوقتي. مفيش حاجة بتتمسح وممكن تتشغّل تاني في أي وقت. التغيير بيتسجل بالاسم. | It stops spending now. Nothing is deleted and it can be resumed any time. The change is recorded with your name. |
+| `adcash.manage.resume_confirm_title` | تشغيل «{}»؟ | Resume “{}”? |
+| `adcash.manage.resume_confirm_body` | هترجع تصرف بميزانيتها اليومية. التغيير بيتسجل بالاسم. | It starts spending again with its daily budget. The change is recorded with your name. |
+| `adcash.manage.budget.daily` | {} في اليوم | {} a day |
+| `adcash.manage.budget.elsewhere` | الميزانية متحددة على المجموعات الإعلانية | Budget is set on its ad sets |
+| `adcash.manage.budget.lifetime` | ميزانية إجمالية (تتغير من مدير الإعلانات) | Lifetime budget (changed in Ads Manager) |
+| `adcash.manage.budget.change` | تغيير الميزانية | Change budget |
+| `adcash.manage.budget.dialog_title` | الميزانية اليومية لـ«{}» | Daily budget of “{}” |
+| `adcash.manage.budget.now` | دلوقتي: {} في اليوم | Now: {} a day |
+| `adcash.manage.budget.new_label` | الميزانية اليومية الجديدة | New daily budget |
+| `adcash.manage.budget.new_help` | بعملة حساب الإعلانات. لحد 3 أضعاف الميزانية الحالية. القفزة الأكبر من مدير الإعلانات عن قصد، لأن ميتا بتتعلم من الأول بعد أي تغيير كبير. | In the ad account's currency. Up to 3 times the current budget; a bigger jump is made in Ads Manager on purpose, because Meta re-learns after a big change. |
+| `adcash.manage.budget.confirm_title` | تغيير الميزانية اليومية؟ | Change the daily budget? |
+| `adcash.manage.budget.confirm_body` | «{}»: من {} إلى {} في اليوم. يعني حوالي {} في الشهر. التغيير بيتسجل بالاسم. | “{}”: from {} to {} a day. That is about {} a month. The change is recorded with your name. |
+| `adcash.manage.budget.invalid` | المبلغ لازم يكون أكبر من صفر. | Write an amount greater than zero. |
+| `adcash.manage.done` | اتنفّذ عند ميتا. | Done at Meta. |
+| `adcash.manage.done_sample` | اتسجل كتجربة. مفيش حاجة اتغيرت عند ميتا (عيادة تجربة). | Recorded as a trial. Nothing was changed at Meta (sample clinic). |
+| `adcash.manage.open_ads_manager` | فتح مدير الإعلانات | Open Ads Manager |
+| `adcash.manage.refresh` | قراءة تاني | Read again |
+| `adcash.manage.sync_now` | تحديث الصرف دلوقتي | Update spend now |
+| `adcash.manage.sync_now_help` | الصرف بيتقري من ميتا كل ليلة. ده بيقرا آخر 28 يوم تاني دلوقتي، بحد أقصى 4 مرات في الساعة. | Spend is read from Meta every night. This reads the last 28 days again now, at most 4 times an hour. |
+| `adcash.manage.sync_done` | الصرف اتقرى تاني. التقرير هيتحدّث خلال لحظات. | Spend was read again. The report updates in a moment. |
+| `adcash.manage.log.title` | التغييرات اللي اتعملت من هنا | Changes made from here |
+| `adcash.manage.log.empty` | لسه مفيش تغيير اتعمل من هنا. | No change was made from here yet. |
+| `adcash.manage.log.pause` | إيقاف «{}» | Paused “{}” |
+| `adcash.manage.log.resume` | تشغيل «{}» | Resumed “{}” |
+| `adcash.manage.log.budget` | الميزانية اليومية لـ«{}»: {} ← {} | Daily budget of “{}”: {} → {} |
+| `adcash.manage.log.refused` | ميتا رفضت | Refused by Meta |
+| `adcash.manage.log.sample` | تجربة | Trial |
+| `adcash.manage.log.by` | {} · {} | {} · {} |
+| `adcash.manage.leads.title` | العملاء من نماذج الإعلانات | Leads from ad forms |
+| `adcash.manage.leads.help` | أي حد بيملا نموذج في إعلان بيوصل كعميل محتمل ومعاه الإعلان، وبتتفتح مهمة للرد عليه فورًا. كل ما الرد أسرع، الحجز بيزيد. | Someone who fills an instant form in an ad arrives as a lead with the ad attached, and a task to answer is opened right away. The sooner the answer, the more of them book. |
+| `adcash.manage.leads.line` | {} في آخر 30 يوم · {} مستنيين رد | {} in the last 30 days · {} waiting for an answer |
+| `adcash.manage.leads.median` | نصهم اترد عليهم خلال {} دقيقة. | Half of them were answered within {} minutes. |
+| `adcash.manage.leads.sync` | قراءة العملاء الجداد دلوقتي | Read new leads now |
+| `adcash.manage.leads.synced` | اتضاف {} شخص جديد. | {} new people added. |
+| `adcash.manage.leads.no_page` | عشان عملاء النماذج يوصلوا، صفحة فيسبوك بتاعة العيادة لازم تكون ضمن توصيل ميتا. | To receive form leads, the clinic's Facebook Page must be part of the Meta connection. |
+| `adcash.manage.connect.title` | حسابات إعلانات العيادة | The clinic's ad accounts |
+| `adcash.manage.connect.intro` | هنا بيتحدد أنهي حسابات إعلانات على ميتا تبع العيادة دي (ممكن حساب لكل فرع، لحد 5). صرفها بيتقري كل ليلة وبيتربط بالمرضى اللي جابتهم. | Choose which Meta ad accounts belong to this clinic (one per branch is fine, up to 5). Their spend is read every night and matched to the patients they brought. |
+| `adcash.manage.connect.need_meta` | الأول العيادة تتوصّل بميتا مرة واحدة، مع السماح بقراءة الإعلانات. نفس التوصيل بيخدم الواتساب والرسائل والإعلانات: من غير تسجيل دخول تاني. | First connect the clinic to Meta once, with permission to read ads. The same connection serves WhatsApp, the inbox and the ads: no second sign-in. |
+| `adcash.manage.connect.open_meta` | فتح توصيل ميتا | Open the Meta connection |
+| `adcash.manage.connect.choose` | اختيار حسابات الإعلانات | Choose ad accounts |
+| `adcash.manage.connect.change` | تغيير حسابات الإعلانات | Change ad accounts |
+| `adcash.manage.connect.save` | حفظ الحسابات | Save accounts |
+| `adcash.manage.connect.saved` | اتوصّل. صرف الأيام اللي فاتت بيتقري دلوقتي. | Connected. The spend of the last days is being read now. |
+| `adcash.manage.connect.none` | تسجيل ميتا ده مفيش عليه حساب إعلانات. اللي بيدير الإعلانات يقدر يدّيه صلاحية من إعدادات ميتا للأعمال، وبعدها هيظهر هنا. | This Meta sign-in has no ad account. The person who runs the ads can give it access in Meta Business settings, then it appears here. |
+| `adcash.manage.connect.pick_one` | لازم حساب واحد على الأقل. | Tick at least one account. |
+| `adcash.manage.connect.account_line` | {} · {} | {} · {} |
+| `adcash.manage.connect.owner_only` | صاحب العيادة بس هو اللي بيحدد حسابات الإعلانات. | Only the clinic owner chooses the ad accounts. |
+| `adcash.manage.connect.disconnect` | فصل | Disconnect |
+| `adcash.manage.connect.disconnect_title` | فصل «{}»؟ | Disconnect “{}”? |
+| `adcash.manage.connect.disconnect_body` | صرفه هيبطل يتقري. اللي اتقرى قبل كده هيفضل في التقارير. | Its spend stops being read. What was already read stays in the reports. |
+| `adcash.manage.connect.disconnected` | اتفصل. | Disconnected. |
+| `adcash.manage.connect.cap_manage` | الحملات ممكن تتوقف وميزانيتها تتغير من التقرير. | Campaigns can be paused and re-budgeted from the report. |
+| `adcash.manage.connect.cap_read_only` | قراءة بس: الصرف والنتايج بيظهروا، والتغيير من مدير الإعلانات. | Read only: spend and results are shown; changes are made in Ads Manager. |
+| `adcash.manage.connect.cap_events_off` | التوصيل ده لسه مبيبعتش النتايج لميتا، فميتا مش بتعرف مين بقى مريض دافع. | This connection cannot send outcomes to Meta yet, so Meta does not learn who became a paying patient. |
+| `adcash.manage.problem.account_disabled` | ميتا قفلته | Disabled by Meta |
+| `adcash.manage.problem.account_unpaid` | عليه فاتورة مش مدفوعة عند ميتا | Has an unpaid bill at Meta |
+| `adcash.manage.problem.account_review` | تحت المراجعة عند ميتا | Under review at Meta |
+| `adcash.manage.problem.account_closed` | مقفول | Closed |
+| `adcash.manage.problem.unknown_currency` | عملته لسه مش مدعومة | Its currency is not supported yet |
+| `adcash.manage.problem.account_in_other_clinic` | متوصّل بعيادة تانية | Already connected to another clinic |
+| `adcash.manage.error.no_meta_connection` | العيادة لسه مش متوصّلة بميتا. التوصيل الأول وبعدين الرجوع هنا. | The clinic is not connected to Meta yet. Connect it first, then come back here. |
+| `adcash.manage.error.token_expired` | تسجيل ميتا انتهى. توصيل ميتا تاني بيحلّها، ومفيش حاجة بتضيع. | The Meta sign-in has expired. Connect Meta again; nothing is lost. |
+| `adcash.manage.error.token_revoked` | ميتا مبقتش تقبل التسجيل ده (كلمة السر اتغيرت أو الصلاحية اتشالت). الحل توصيل ميتا تاني. | Meta no longer accepts this sign-in (the password changed or the access was removed). Connect Meta again. |
+| `adcash.manage.error.no_ads_read` | توصيل ميتا اتعمل من غير صلاحية قراءة الإعلانات. الحل توصيل ميتا تاني مع ترك «الإعلانات» متعلّمة. | The Meta connection was made without permission to read ads. Connect Meta again and keep “ads” ticked. |
+| `adcash.manage.error.no_ads_manage` | ميتا رفضت التغيير: التوصيل ده بيقرا الإعلانات بس. الحل مدير الإعلانات، أو توصيل ميتا تاني مع السماح بإدارة الإعلانات. | Meta refused the change: this connection may read ads but not change them. Use Ads Manager, or connect Meta again and allow managing ads. |
+| `adcash.manage.error.account_not_assigned` | تسجيل ميتا ده مبقاش له صلاحية على حساب الإعلانات ده. | This Meta sign-in has no access to that ad account any more. |
+| `adcash.manage.error.account_in_other_clinic` | واحد من الحسابات دي متوصّل بعيادة تانية. حساب الإعلانات بيكون لعيادة واحدة بس. | One of these ad accounts is already connected to another clinic. An ad account belongs to one clinic only. |
+| `adcash.manage.error.unknown_currency` | واحد من الحسابات دي بيدفع بعملة لسه مش مدعومة. | One of these ad accounts pays in a currency that is not supported yet. |
+| `adcash.manage.error.too_many_accounts` | الحد الأقصى 5 حسابات إعلانات للعيادة. | At most 5 ad accounts per clinic. |
+| `adcash.manage.error.sample_mode` | العيادة دي عليها بيانات تجربة. فريق سينابس بيحوّلها لإعلانات حقيقية الأول. | This clinic shows sample data. The Synapse team switches it to real ads first. |
+| `adcash.manage.error.not_connected` | لسه مفيش حساب إعلانات متوصّل. اختيار حسابات العيادة من الإعدادات › الإعلانات. | No ad account is connected yet. Choose the clinic's ad accounts in Settings › Ads. |
+| `adcash.manage.error.not_found` | الحملة دي لسه مش معروفة هنا. هتظهر بعد تحديث الصرف الجاي. | This campaign is not known here yet. It appears after the next spend update. |
+| `adcash.manage.error.actions_limit` | تغييرات كتير في ساعة واحدة (30). شوية وقت، أو مدير الإعلانات. | Too many changes in one hour (30). Wait a little, or use Ads Manager. |
+| `adcash.manage.error.pull_now_limit` | الصرف اتحدّث 4 مرات في الساعة دي. هيتقري تاني الليلة في كل الأحوال. | The spend was already updated 4 times this hour. It is read again tonight anyway. |
+| `adcash.manage.error.no_daily_budget` | ملهاش ميزانية يومية هنا (الميزانية متحددة في مكان تاني أو إجمالية). التغيير من مدير الإعلانات. | It has no daily budget here (the budget is set elsewhere or is a lifetime budget). Change it in Ads Manager. |
+| `adcash.manage.error.budget_too_big` | أكتر من 3 أضعاف الميزانية الحالية. قفزة بالحجم ده بتتعمل من مدير الإعلانات عن قصد. | More than 3 times the current budget. A jump this big is made in Ads Manager on purpose. |
+| `adcash.manage.error.budget_currency` | الميزانيات بالعملة دي بتتغير من مدير الإعلانات. | Budgets in this currency are changed in Ads Manager. |
+| `adcash.manage.error.same_budget` | دي الميزانية اليومية الحالية فعلًا. | That is already the daily budget. |
+| `adcash.manage.error.busy` | ميتا طالبة تهدئة. المحاولة تاني بعد دقايق. | Meta is asking us to slow down. Try again in a few minutes. |
+| `adcash.manage.error.no_page` | لسه مفيش صفحة فيسبوك مربوطة، فعملاء النماذج مينفعش يتقروا. | No Facebook Page is linked yet, so form leads cannot be read. |
+| `adcash.manage.error.no_leads_permission` | توصيل ميتا ملوش صلاحية قراءة عملاء النماذج. الحل توصيل ميتا تاني مع السماح بالعملاء المحتملين. | The Meta connection may not read form leads. Connect Meta again and allow leads. |
+| `adcash.manage.error.other` | ميتا مقبلتش ده. مفيش حاجة اتغيرت. المحاولة تاني، أو مدير الإعلانات. | Meta did not accept this. Nothing was changed. Try again, or use Ads Manager. |
