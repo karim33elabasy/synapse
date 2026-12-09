@@ -135,25 +135,25 @@ select is((select (data ->> 'name_differs')::boolean from public.flow_tasks
 -- 7 a parent books for a child on the parent's phone
 insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle) values
   ('c0000000-0000-4000-8000-0000000000a3', pg_temp.f('org'), 'SPF-P3', 'Mohamed Hassan', '+201554443332', 'active');
-select is(pg_temp.book('docI', '01554443332', 'Mohamed Ali', '{"time": "10:30", "for_other": "1", "relation": "child"}') ->> 'kind', 'booked',
+select is(pg_temp.book('docI', '01554443332', 'Mohamed Ali', '{"time": "10:30", "for_other": "1", "relation": "son"}') ->> 'kind', 'booked',
   '28: the parent books for the child');
 select is(pg_temp.people('+201554443332'), 2::bigint, '29: the child is a separate person on the parent''s phone');
-select is((select guardian_contact_id from public.contacts where id = pg_temp.pid('+201554443332', 'Mohamed Ali')),
-  'c0000000-0000-4000-8000-0000000000a3'::uuid, '30: the child is attached to the parent, who stays the owner of the phone');
+select is((select c.phone_relation || '/' || (public.phone_owner_of(c.org_id, c.phone_e164) = 'c0000000-0000-4000-8000-0000000000a3')::text
+            from public.contacts c where c.id = pg_temp.pid('+201554443332', 'Mohamed Ali')),
+  'son/true', '30: the child is "son" on the parent''s phone; the parent stays the primary owner');
 select is((select count(*) from public.appointments where contact_id = 'c0000000-0000-4000-8000-0000000000a3'), 0::bigint,
   '31: the parent has no visit; it is the child''s');
 select is((select count(*) from public.appointments where contact_id = pg_temp.pid('+201554443332', 'Mohamed Ali')), 1::bigint, '32: the child has the visit');
-select pg_temp.book('docI', '01554443332', 'Mohamed Ali', '{"time": "11:00", "for_other": "1", "relation": "child"}');
+select pg_temp.book('docI', '01554443332', 'Mohamed Ali', '{"time": "11:00", "for_other": "1", "relation": "son"}');
 select is(pg_temp.people('+201554443332'), 2::bigint, '33: the child booking again is the same child');
 select is((select string_agg(data ->> 'for_other' || '/' || (data ->> 'relation') || '/' || (data ->> 'owner_name'), ',') from public.flow_tasks
             where contact_id = pg_temp.pid('+201554443332', 'Mohamed Ali') and kind = 'web_request' and data ->> 'time' = '11:00'),
-  'true/child/Mohamed Hassan', '34: the line says: for a child, on Mohamed Hassan''s phone');
+  'true/son/Mohamed Hassan', '34: the line says: for a son, on Mohamed Hassan''s phone');
 -- the booker gives their own name and is not in the system yet: they become the owner
-select pg_temp.book('docI', '01533344455', 'Layla Tarek', '{"time": "12:00", "for_other": "1", "relation": "child", "booker": "Dina Tarek"}');
-select is((select string_agg(full_name, ',') from public.contacts where id = (select guardian_contact_id from public.contacts where id = pg_temp.pid('+201533344455', 'Layla Tarek'))),
+select pg_temp.book('docI', '01533344455', 'Layla Tarek', '{"time": "12:00", "for_other": "1", "relation": "son", "booker": "Dina Tarek"}');
+select is((select string_agg(full_name, ',') from public.contacts where id = public.phone_owner_of(pg_temp.f('org'), '+201533344455')),
   'Dina Tarek', '35: the booker is the primary owner of the phone');
 
--- 8 booking requests: requested -> confirmed / declined, and what the visitor is told
 create function pg_temp.period() returns text language sql as $$
   select (public.site_booking_slots('spf-test.bondxtech.com', pg_temp.f('docR'), null, null, pg_temp.day(), pg_temp.day())) #>> '{days,0,periods,0,id}'
 $$;

@@ -13,6 +13,12 @@ function options(c: Ctx, rows: { id: string; html: string }[], sel?: string): st
     rows.filter((r) => r.html).map((r) => `<option value="${escAttr(r.id)}"${r.id === sel ? " selected" : ""}>${r.html}</option>`).join("");
 }
 
+/** The visitor's relation to the person the visit is for: core's words (`person_touch.relation`) and the interface strings. */
+export const REL_KEYS: [string, "relSon" | "relDaughter" | "relHusband" | "relWife" | "relFather" | "relMother" | "relBrother" | "relSister" | "relRelative" | "relOther"][] = [
+  ["son", "relSon"], ["daughter", "relDaughter"], ["husband", "relHusband"], ["wife", "relWife"], ["father", "relFather"],
+  ["mother", "relMother"], ["brother", "relBrother"], ["sister", "relSister"], ["relative", "relRelative"], ["other", "relOther"],
+];
+
 export function form(s: Section, c: Ctx, anchor: string): string | null {
   return `<div class="fm wide">${head(c, s, c.ui.book)}${requestForm(s, c, anchor)}</div>`;
 }
@@ -38,9 +44,7 @@ export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: b
     `<div class="fld wide"><label class="chk"><input type="checkbox" name="for_other" value="1"> ${escHtml(c.ui.forOther)}</label></div>`,
     `<div class="f-grid wide f-other" hidden>${
       field("relation", c.ui.relation,
-        `<select id="${id("relation")}" name="relation"><option value="child">${escHtml(c.ui.relChild)}</option><option value="spouse">${
-          escHtml(c.ui.relSpouse)
-        }</option><option value="parent">${escHtml(c.ui.relParent)}</option><option value="other">${escHtml(c.ui.relOther)}</option></select>`)
+        `<select id="${id("relation")}" name="relation">${REL_KEYS.map((k) => `<option value="${k[0]}">${escHtml(c.ui[k[1]])}</option>`).join("")}</select>`)
     }${field("booker", c.ui.yourName, `<input id="${id("booker")}" name="booker" type="text" maxlength="80" autocomplete="off">`)}</div>`,
   );
   if (s.content.ask_doctor === true && c.data.doctors.length) {

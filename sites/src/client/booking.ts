@@ -542,7 +542,7 @@ function setup(app: HTMLElement): void {
       grid.append(forRow);
       const rel = el("select");
       rel.name = "relation";
-      for (const [v, k] of [["child", "relChild"], ["spouse", "relSpouse"], ["parent", "relParent"], ["other", "relOther"]]) {
+      for (const [v, k] of [["son", "relSon"], ["daughter", "relDaughter"], ["husband", "relHusband"], ["wife", "relWife"], ["father", "relFather"], ["mother", "relMother"], ["brother", "relBrother"], ["sister", "relSister"], ["relative", "relRelative"], ["other", "relOther"]]) {
         const o = el("option", undefined, u[k] ?? v);
         o.value = v;
         rel.append(o);
