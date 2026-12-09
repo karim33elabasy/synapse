@@ -51,10 +51,13 @@ abstract final class SiteGrowthParse {
       stillCounting: raw['still_counting'] == true,
       totals: ReportTotals(
         visits: _int(t['visits']),
-        requests: _int(t['requests']),
+        // People, not submissions: one person who asked three times is one (older servers sent only `requests`).
+        requests: _int(t.containsKey('leads') ? t['leads'] : t['requests']),
         booked: _int(t['booked']),
         came: _int(t['came']),
         paidMinor: _intOrNull(t['paid_90_minor']),
+        waClicks: _int(t['wa_clicks']),
+        callClicks: _int(t['call_clicks']),
       ),
       pages: <ReportPage>[
         for (final Map<String, dynamic> p in _rows(raw['pages']))
@@ -66,7 +69,7 @@ abstract final class SiteGrowthParse {
             archived: p['archived'] == true,
             removed: p['removed'] == true,
             visits: _int(p['visits']),
-            requests: _int(p['requests']),
+            requests: _int(p.containsKey('leads') ? p['leads'] : p['requests']),
             booked: _int(p['booked']),
             came: _int(p['came']),
             paidMinor: _intOrNull(p['paid_90_minor']),

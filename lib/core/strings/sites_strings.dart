@@ -171,6 +171,8 @@ abstract class SitesStrings {
   static const String rangeBad = 'sites.range_bad';
   static const String tileVisits = 'sites.tile_visits';
   static const String tileRequests = 'sites.tile_requests';
+  static const String tileWaClicks = 'sites.tile_wa_clicks';
+  static const String tileCallClicks = 'sites.tile_call_clicks';
   static const String tileBooked = 'sites.tile_booked';
   static const String tileCame = 'sites.tile_came';
   static const String tileCash = 'sites.tile_cash';

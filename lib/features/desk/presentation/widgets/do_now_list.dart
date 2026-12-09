@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -370,7 +371,13 @@ class DoNowRow extends StatelessWidget {
         DeskStrings.deskWebRequestLead.tr()
       else if (w.person == 'new')
         DeskStrings.deskWebRequestNew.tr(),
-      if (w.nameDiffers && (w.fileName ?? '').isNotEmpty)
+      if (w.forOther && (w.ownerName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestForOther.tr(
+          args: <String>[_relationLabel(w.relation), w.ownerName!],
+        )
+      else if (w.askReception && (w.fileName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestAsk.tr(args: <String>[w.fileName!])
+      else if (w.nameDiffers && (w.fileName ?? '').isNotEmpty)
         DeskStrings.deskWebRequestOtherName.tr(args: <String>[w.fileName!])
       else if (w.person == 'new' && w.samePhone > 0 && (w.fileName ?? '').isNotEmpty)
         DeskStrings.deskWebRequestSamePhone.tr(args: <String>[w.fileName!]),
@@ -379,6 +386,20 @@ class DoNowRow extends StatelessWidget {
         DeskStrings.deskWebRequestUpcoming.tr(args: <String>[_day(context, w.upcomingDate!)]),
     ];
   }
+
+  String _relationLabel(String? relation) => switch (relation) {
+    'son' => PatientsStrings.relSon,
+    'daughter' => PatientsStrings.relDaughter,
+    'husband' => PatientsStrings.relHusband,
+    'wife' => PatientsStrings.relWife,
+    'father' => PatientsStrings.relFather,
+    'mother' => PatientsStrings.relMother,
+    'brother' => PatientsStrings.relBrother,
+    'sister' => PatientsStrings.relSister,
+    'relative' => PatientsStrings.relRelative,
+    'companion' => PatientsStrings.relCompanion,
+    _ => PatientsStrings.relOther,
+  }.tr();
 
   String _day(BuildContext context, String date) {
     final DateTime? d = DateTime.tryParse(date);

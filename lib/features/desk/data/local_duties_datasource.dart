@@ -340,6 +340,10 @@ class LocalDutiesDatasource {
       upcomingDate: data['upcoming'] is Map<String, dynamic>
           ? text((data['upcoming'] as Map<String, dynamic>)['date'])
           : null,
+      forOther: data['for_other'] == true,
+      relation: text(data['relation']),
+      ownerName: text(data['owner_name']),
+      askReception: data['ask_reception'] == true,
     );
   }
 

@@ -255,6 +255,8 @@ class _Report extends StatelessWidget {
                 (SitesStrings.tileBooked, n.format(t.booked)),
                 (SitesStrings.tileCame, n.format(t.came)),
                 if (cash != null) (SitesStrings.tileCash, cash),
+                if (t.waClicks > 0) (SitesStrings.tileWaClicks, n.format(t.waClicks)),
+                if (t.callClicks > 0) (SitesStrings.tileCallClicks, n.format(t.callClicks)),
               ])
                 SizedBox(
                   width: 200,

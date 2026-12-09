@@ -222,6 +222,10 @@ class WebRequestDuty extends Equatable {
     this.samePhone = 0,
     this.repeat = 1,
     this.upcomingDate,
+    this.forOther = false,
+    this.relation,
+    this.ownerName,
+    this.askReception = false,
   });
 
   final String taskId;
@@ -246,6 +250,13 @@ class WebRequestDuty extends Equatable {
 
   /// The person's next booked visit (yyyy-MM-dd), when they already have one.
   final String? upcomingDate;
+
+  /// The visit is for someone else on this phone (a child, a spouse): their relation to the phone's owner
+  /// (`son`, `wife` ...) and the owner's name. [askReception]: a different name on a shared number, who is this?
+  final bool forOther;
+  final String? relation;
+  final String? ownerName;
+  final bool askReception;
   final DateTime createdAt;
   final String? phone;
   final String? note;
@@ -292,6 +303,10 @@ class WebRequestDuty extends Equatable {
     samePhone,
     repeat,
     upcomingDate,
+    forOther,
+    relation,
+    ownerName,
+    askReception,
   ];
 }
 
