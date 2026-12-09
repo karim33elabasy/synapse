@@ -121,9 +121,10 @@ class CommentsCubit extends Cubit<CommentsState> {
 enum _View { queue, all, rules }
 
 class CommentsScreen extends StatefulWidget {
-  const CommentsScreen({required this.onBack, super.key});
+  const CommentsScreen({this.onBack, super.key});
 
-  final VoidCallback onBack;
+  /// Back to Settings; null when the screen sits inside the Inbox (no page header there).
+  final VoidCallback? onBack;
 
   @override
   State<CommentsScreen> createState() => _CommentsScreenState();
@@ -141,16 +142,17 @@ class _CommentsScreenState extends State<CommentsScreen> {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
-            AppPageHeader(
-              leading: AppIconButton(
-                key: const ValueKey<String>('comments_back'),
-                icon: AppIcons.back(context),
-                tooltip: CommonStrings.back.tr(),
-                onPressed: widget.onBack,
+            if (widget.onBack != null)
+              AppPageHeader(
+                leading: AppIconButton(
+                  key: const ValueKey<String>('comments_back'),
+                  icon: AppIcons.back(context),
+                  tooltip: CommonStrings.back.tr(),
+                  onPressed: widget.onBack,
+                ),
+                title: AiAgentStrings.commentsTitle.tr(),
+                help: AiAgentStrings.commentsHelp.tr(),
               ),
-              title: AiAgentStrings.commentsTitle.tr(),
-              help: AiAgentStrings.commentsHelp.tr(),
-            ),
             AppTabs<_View>(
               tabs: <AppTab<_View>>[
                 AppTab<_View>(value: _View.queue, label: AiAgentStrings.commentsQueue.tr()),

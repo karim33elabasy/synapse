@@ -21,6 +21,8 @@ class InboxFilter extends Equatable {
     this.waStates = const <WaState>{},
     this.noPersonOnly = false,
     this.people = InboxPeople.all,
+    this.channels = const <InboxChannel>{},
+    this.unreadOnly = false,
   });
 
   /// Rows per page; the list asks for one more page on scroll.
@@ -41,6 +43,12 @@ class InboxFilter extends Equatable {
   final bool noPersonOnly;
   final InboxPeople people;
 
+  /// Only these channels (WhatsApp, Messenger, Instagram); empty = all.
+  final Set<InboxChannel> channels;
+
+  /// Only conversations with messages nobody read yet.
+  final bool unreadOnly;
+
   /// How many filters of the sheet are on (the tab and the search are not counted).
   int get activeCount =>
       (temperatures.isEmpty ? 0 : 1) +
@@ -48,7 +56,9 @@ class InboxFilter extends Equatable {
       (source == InboxSource.any ? 0 : 1) +
       (waStates.isEmpty ? 0 : 1) +
       (noPersonOnly ? 1 : 0) +
-      (people == InboxPeople.all ? 0 : 1);
+      (people == InboxPeople.all ? 0 : 1) +
+      (channels.isEmpty ? 0 : 1) +
+      (unreadOnly ? 1 : 0);
 
   bool get isNarrowed => activeCount > 0 || search.trim().isNotEmpty;
 
@@ -61,6 +71,8 @@ class InboxFilter extends Equatable {
     Set<WaState>? waStates,
     bool? noPersonOnly,
     InboxPeople? people,
+    Set<InboxChannel>? channels,
+    bool? unreadOnly,
   }) => InboxFilter(
     tab: tab ?? this.tab,
     search: search ?? this.search,
@@ -70,6 +82,8 @@ class InboxFilter extends Equatable {
     waStates: waStates ?? this.waStates,
     noPersonOnly: noPersonOnly ?? this.noPersonOnly,
     people: people ?? this.people,
+    channels: channels ?? this.channels,
+    unreadOnly: unreadOnly ?? this.unreadOnly,
   );
 
   /// The same tab and search with the sheet's filters cleared.
@@ -85,6 +99,8 @@ class InboxFilter extends Equatable {
     waStates,
     noPersonOnly,
     people,
+    channels,
+    unreadOnly,
   ];
 }
 

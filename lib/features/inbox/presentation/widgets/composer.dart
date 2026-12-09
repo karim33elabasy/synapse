@@ -42,6 +42,7 @@ class Composer extends StatefulWidget {
     this.savedReplies,
     this.fillVariables,
     this.onManageReplies,
+    this.onAttach,
     super.key,
   });
 
@@ -70,10 +71,13 @@ class Composer extends StatefulWidget {
   final Future<List<SavedReply>> Function()? savedReplies;
 
   /// Fills {name}, {clinic}... in a saved reply for this conversation.
-  final String Function(String body)? fillVariables;
+  final Future<String> Function(String body)? fillVariables;
 
   /// Opens the saved replies list to add or edit one; null hides the link.
   final VoidCallback? onManageReplies;
+
+  /// The paper-clip: pick a photo or PDF and send it; null hides it.
+  final VoidCallback? onAttach;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -139,8 +143,16 @@ class _ComposerState extends State<Composer> {
     }
   }
 
-  void _insert(SavedReply r) {
-    final String body = widget.fillVariables?.call(r.body) ?? r.body;
+  Future<void> _insert(SavedReply r) async {
+    String body = r.body;
+    try {
+      body = await widget.fillVariables?.call(r.body) ?? r.body;
+    } on Object {
+      body = r.body;
+    }
+    if (!mounted) {
+      return;
+    }
     _text.value = TextEditingValue(
       text: body,
       selection: TextSelection.collapsed(offset: body.length),
@@ -163,7 +175,7 @@ class _ComposerState extends State<Composer> {
       if (e.logicalKey == LogicalKeyboardKey.enter ||
           e.logicalKey == LogicalKeyboardKey.numpadEnter ||
           e.logicalKey == LogicalKeyboardKey.tab) {
-        _insert(m[_pick.clamp(0, m.length - 1)]);
+        unawaited(_insert(m[_pick.clamp(0, m.length - 1)]));
         return KeyEventResult.handled;
       }
       if (e.logicalKey == LogicalKeyboardKey.escape) {
@@ -320,6 +332,13 @@ class _ComposerState extends State<Composer> {
                     tooltip: InboxStrings.templateSessionTitle.tr(),
                     onPressed: offline ? null : widget.onConversationMessage,
                   ),
+                if (widget.onAttach != null)
+                  AppIconButton(
+                    key: const ValueKey<String>('inbox_attach'),
+                    icon: AppIcons.image,
+                    tooltip: InboxTeamStrings.attach.tr(),
+                    onPressed: offline ? null : widget.onAttach,
+                  ),
                 Expanded(
                   child: AppTextField(
                     key: const ValueKey<String>('inbox_composer'),
@@ -397,7 +416,7 @@ class _ComposerState extends State<Composer> {
           for (int i = 0; i < m.length; i++)
             AppPressable(
               key: ValueKey<String>('saved_reply_${m[i].shortcut}'),
-              onPressed: () => _insert(m[i]),
+              onPressed: () => unawaited(_insert(m[i])),
               builder: (BuildContext context, PressState _) => Container(
                 color: i == _pick ? c.surfaceSunken : AppColors.transparent,
                 padding: const EdgeInsets.all(AppSizes.s8),

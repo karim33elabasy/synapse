@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -10,10 +11,15 @@ import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/inbox_team_strings.dart';
+import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/features/ai_agent/data/ai_agent_remote.dart';
 import 'package:synapse/features/ai_agent/presentation/ai_state_strip.dart';
+import 'package:synapse/features/ai_agent/presentation/comments_screen.dart';
+import 'package:synapse/features/ai_agent/presentation/inbox_attach.dart';
 import 'package:synapse/features/ai_agent/presentation/inbox_team_panel.dart';
 import 'package:synapse/features/ai_agent/presentation/saved_replies_dialog.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
@@ -74,7 +80,13 @@ List<RouteBase> inboxRoutes({
       FeatureGate(
         config: config,
         feature: AppConfig.inbox,
-        child: _InboxHost(factory: f, conversationId: id, canSettings: canSettings, book: book),
+        child: _InboxHost(
+          factory: f,
+          conversationId: id,
+          canSettings: canSettings,
+          canReply: !lock || can(c, Permission.inboxReply),
+          book: book,
+        ),
       ),
     );
   }
@@ -199,6 +211,30 @@ InboxFactory inboxFactory({
         ? null
         : (BuildContext context) =>
               showSavedRepliesDialog(context, AiAgentRemote(pool: getIt(), identity: getIt())),
+    fillReply: !getIt.isRegistered<MemberSessionPool>()
+        ? null
+        : (String conversationId, String body) async {
+            final Map<String, dynamic> t = await AiAgentRemote(
+              pool: getIt(),
+              identity: getIt(),
+            ).team(conversationId);
+            final Object? v = t['vars'];
+            final Map<String, dynamic> vars = v is Map<String, dynamic> ? v : <String, dynamic>{};
+            String pick(String k) => (vars[k] as String?) ?? '';
+            return body
+                .replaceAll('{clinic}', pick('clinic'))
+                .replaceAll('{clinic_phone}', pick('clinic_phone'))
+                .replaceAll('{next_appointment}', pick('next_appointment'));
+          },
+    attach: !getIt.isRegistered<MemberSessionPool>() || !canReply
+        ? null
+        : (BuildContext context, String conversationId) => unawaited(
+            pickAndSendAttachment(
+              context,
+              AiAgentRemote(pool: getIt(), identity: getIt()),
+              conversationId,
+            ),
+          ),
     // specs/017 T049: the conversation's rating, Change and Rate now.
     rating: !getIt.isRegistered<WatchConversationRatingUsecase>()
         ? null
@@ -242,12 +278,14 @@ class _InboxHost extends StatefulWidget {
     required this.factory,
     required this.conversationId,
     required this.canSettings,
+    required this.canReply,
     required this.book,
   });
 
   final InboxFactory factory;
   final String? conversationId;
   final bool canSettings;
+  final bool canReply;
   final void Function(BuildContext context, InboxPerson person) book;
 
   @override
@@ -256,16 +294,20 @@ class _InboxHost extends StatefulWidget {
 
 class _InboxHostState extends State<_InboxHost> {
   late final InboxListCubit _list = widget.factory.createList()..start();
+  bool _showComments = false;
+  CommentsCubit? _comments;
 
   @override
   void dispose() {
     _list.close();
+    unawaited(_comments?.close());
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocProvider<InboxListCubit>.value(
+    final bool online = getIt.isRegistered<MemberSessionPool>();
+    final Widget chats = BlocProvider<InboxListCubit>.value(
       value: _list,
       child: InboxScreen(
         factory: widget.factory,
@@ -276,6 +318,40 @@ class _InboxHostState extends State<_InboxHost> {
         onBook: (InboxPerson p) => widget.book(context, p),
         onHowToConnect: widget.canSettings ? () => context.go(AppRoutes.messagesSettings) : null,
       ),
+    );
+    if (!online) {
+      return chats;
+    }
+    // Chats and Facebook / Instagram comments in one place (specs/028 round 2): comments are read online.
+    final CommentsCubit comments = _comments ??= CommentsCubit(
+      remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+      canReply: widget.canReply,
+      canEditRules: widget.canSettings,
+    )..load();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Padding(
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s12),
+          child: AppTabs<bool>(
+            value: _showComments,
+            onChanged: (bool v) => setState(() => _showComments = v),
+            tabs: <AppTab<bool>>[
+              AppTab<bool>(value: false, label: InboxTeamStrings.tabChats.tr()),
+              AppTab<bool>(value: true, label: InboxTeamStrings.tabComments.tr()),
+            ],
+          ),
+        ),
+        Expanded(
+          child: IndexedStack(
+            index: _showComments ? 1 : 0,
+            children: <Widget>[
+              chats,
+              BlocProvider<CommentsCubit>.value(value: comments, child: const CommentsScreen()),
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

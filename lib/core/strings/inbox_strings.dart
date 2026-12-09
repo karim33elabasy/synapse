@@ -36,6 +36,8 @@ abstract class InboxStrings {
   static const String filtersSourceAd = 'inbox.filters.source_ad';
   static const String filtersWhatsapp = 'inbox.filters.whatsapp';
   static const String filtersNoPerson = 'inbox.filters.no_person';
+  static const String filtersChannel = 'inbox.filters.channel';
+  static const String filtersUnread = 'inbox.filters.unread';
   static const String filtersShow = 'inbox.filters.show';
   static const String filtersClear = 'inbox.filters.clear';
   static const String filtersActive = 'inbox.filters.active';

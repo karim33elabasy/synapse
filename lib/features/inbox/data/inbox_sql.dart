@@ -117,6 +117,13 @@ abstract final class InboxSql {
       );
       p.addAll(f.waStates.map((WaState s) => s.value));
     }
+    if (f.channels.isNotEmpty) {
+      w.write('AND i.${ChannelIdentitiesCols.channel} IN (${_marks(f.channels.length)}) ');
+      p.addAll(f.channels.map((InboxChannel c) => c.value));
+    }
+    if (f.unreadOnly) {
+      w.write('AND COALESCE(c.${ConversationsCols.unreadCount}, 0) > 0 ');
+    }
     if (f.noPersonOnly) {
       w.write('AND c.${ConversationsCols.contactId} IS NULL ');
     }

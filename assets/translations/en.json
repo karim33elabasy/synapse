@@ -6637,7 +6637,9 @@
       "active": "{} filters on",
       "people": "Leads or patients",
       "people_leads": "Leads",
-      "people_patients": "Patients"
+      "people_patients": "Patients",
+      "channel": "Channel",
+      "unread": "Unread only"
     },
     "state": {
       "empty": "Messages to the clinic's WhatsApp appear here",
@@ -10565,7 +10567,7 @@
     "reply_shortcut": "Shortcut (typed after /)",
     "reply_title": "Title",
     "reply_body": "Text",
-    "reply_body_help": "{name} and {first_name} are filled with the person's name.",
+    "reply_body_help": "Variables: {name}, {first_name}, {clinic}, {clinic_phone}, {next_appointment}.",
     "reply_save": "Save",
     "reply_edit": "Edit",
     "reply_delete": "Delete",
@@ -10584,6 +10586,14 @@
       "companion": "companion",
       "other": "other",
       "unknown": "not asked yet"
-    }
+    },
+    "attach": "Attach a photo or PDF",
+    "attach_big": "That file is too big (5 MB at most).",
+    "attach_bad": "Choose a photo (JPG, PNG, WebP) or a PDF.",
+    "attach_window": "The 24-hour window is closed: attachments can be sent only inside it.",
+    "attach_channel": "Instagram does not accept attachments from here.",
+    "attach_failed": "The attachment was not sent. Check the connection and try again.",
+    "tab_chats": "Chats",
+    "tab_comments": "Comments"
   }
 }

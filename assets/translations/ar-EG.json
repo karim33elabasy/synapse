@@ -6637,7 +6637,9 @@
       "active": "{} فلتر شغالين",
       "people": "عملاء محتملين ولا مرضى",
       "people_leads": "عملاء محتملين",
-      "people_patients": "مرضى"
+      "people_patients": "مرضى",
+      "channel": "القناة",
+      "unread": "غير المقروءة فقط"
     },
     "state": {
       "empty": "الرسايل اللي بتيجي على واتساب العيادة هتظهر هنا",
@@ -10565,7 +10567,7 @@
     "reply_shortcut": "الاختصار (بعد /)",
     "reply_title": "العنوان",
     "reply_body": "النص",
-    "reply_body_help": "{name} و{first_name} بيتملوا باسم الشخص.",
+    "reply_body_help": "المتغيرات: {name} و{first_name} و{clinic} و{clinic_phone} و{next_appointment}.",
     "reply_save": "حفظ",
     "reply_edit": "تعديل",
     "reply_delete": "مسح",
@@ -10584,6 +10586,14 @@
       "companion": "مرافق",
       "other": "غير ذلك",
       "unknown": "لسه متسألش"
-    }
+    },
+    "attach": "إرفاق صورة أو ملف PDF",
+    "attach_big": "الملف كبير جدًا (الحد 5 ميغابايت).",
+    "attach_bad": "اختر صورة (JPG أو PNG أو WebP) أو ملف PDF.",
+    "attach_window": "انتهت نافذة الـ 24 ساعة: لا يمكن إرسال مرفقات إلا خلالها.",
+    "attach_channel": "إنستغرام لا يقبل المرفقات من هنا.",
+    "attach_failed": "لم يُرسل المرفق. تحقق من الاتصال وحاول مرة أخرى.",
+    "tab_chats": "المحادثات",
+    "tab_comments": "التعليقات"
   }
 }

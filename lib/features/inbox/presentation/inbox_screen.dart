@@ -57,6 +57,7 @@ class _InboxScreenState extends State<InboxScreen> {
   final Map<String, String> _drafts = <String, String>{};
   final FocusNode _listFocus = FocusNode(debugLabel: 'inbox_list');
   final FocusNode _composerFocus = FocusNode(debugLabel: 'inbox_composer');
+  final FocusNode _searchFocus = FocusNode(debugLabel: 'inbox_search');
   bool _personOpen = false;
 
   @override
@@ -72,6 +73,7 @@ class _InboxScreenState extends State<InboxScreen> {
     unawaited(widget.factory.discardMedia?.call(params: const NoParams()));
     _listFocus.dispose();
     _composerFocus.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
@@ -110,6 +112,7 @@ class _InboxScreenState extends State<InboxScreen> {
       personOpen: _personOpen,
       listFocus: _listFocus,
       composerFocus: _composerFocus,
+      searchFocus: _searchFocus,
       onOpen: widget.onOpen,
       onBackToList: widget.onBackToList,
       onTogglePerson: () => setState(() => _personOpen = !_personOpen),
@@ -124,6 +127,8 @@ class _InboxScreenState extends State<InboxScreen> {
       bindings: <ShortcutActivator, VoidCallback>{
         const SingleActivator(LogicalKeyboardKey.arrowUp, control: true): () => _step(-1),
         const SingleActivator(LogicalKeyboardKey.arrowDown, control: true): () => _step(1),
+        // Ctrl+K: jump to the search box to find a conversation by name, number or word.
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true): _searchFocus.requestFocus,
         const SingleActivator(LogicalKeyboardKey.keyT, control: true): () {
           final PersonCubit? p = _personCubit;
           if (p != null && widget.factory.canTag) {
@@ -159,6 +164,7 @@ class _Panes extends StatelessWidget {
     required this.personOpen,
     required this.listFocus,
     required this.composerFocus,
+    required this.searchFocus,
     required this.onOpen,
     required this.onBackToList,
     required this.onTogglePerson,
@@ -176,6 +182,7 @@ class _Panes extends StatelessWidget {
   final bool personOpen;
   final FocusNode listFocus;
   final FocusNode composerFocus;
+  final FocusNode searchFocus;
   final ValueChanged<String> onOpen;
   final VoidCallback onBackToList;
   final VoidCallback onTogglePerson;
@@ -196,6 +203,7 @@ class _Panes extends StatelessWidget {
       onEnter: composerFocus.requestFocus,
       onHowToConnect: onHowToConnect,
       focusNode: listFocus,
+      searchFocus: searchFocus,
     );
     final Widget panes = id == null
         ? _frame(
@@ -274,6 +282,8 @@ class _Panes extends StatelessWidget {
       teamPanel: factory.teamPanel,
       savedReplies: factory.savedReplies,
       manageReplies: factory.manageReplies,
+      attach: factory.attach,
+      fillReply: factory.fillReply,
     ),
   );
 

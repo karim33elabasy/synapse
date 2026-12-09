@@ -43,6 +43,8 @@ class ThreadView extends StatelessWidget {
     this.teamPanel,
     this.savedReplies,
     this.manageReplies,
+    this.attach,
+    this.fillReply,
     super.key,
   });
 
@@ -67,6 +69,12 @@ class ThreadView extends StatelessWidget {
   /// Saved replies for `/` in the composer; null turns them off.
   final Future<List<SavedReply>> Function()? savedReplies;
   final void Function(BuildContext context)? manageReplies;
+
+  /// Picks and sends a photo or PDF in the open conversation; null hides the paper-clip.
+  final void Function(BuildContext context, String conversationId)? attach;
+
+  /// Fills {clinic}, {clinic_phone}, {next_appointment} of a saved reply from the server; null leaves them.
+  final Future<String> Function(String conversationId, String body)? fillReply;
 
   void _toast(BuildContext context, Failure? f) {
     if (f == null || !context.mounted) {
@@ -175,9 +183,13 @@ class ThreadView extends StatelessWidget {
                 onSend: cubit.send,
                 savedReplies: savedReplies,
                 // {name}: the person's name as saved (or the chat name); {first_name}: its first word.
-                fillVariables: (String body) => body
-                    .replaceAll('{name}', cv.title)
-                    .replaceAll('{first_name}', cv.title.split(' ').first),
+                fillVariables: (String body) async {
+                  final String named = body
+                      .replaceAll('{name}', cv.title)
+                      .replaceAll('{first_name}', cv.title.split(' ').first);
+                  return fillReply == null ? named : fillReply!(cv.id, named);
+                },
+                onAttach: attach == null ? null : () => attach!(context, cv.id),
                 onManageReplies: manageReplies == null ? null : () => manageReplies!(context),
                 // specs/017: an approved template when the window is closed; a conversation message with
                 // buttons while it is open. Both need Automation's messages on this PC.

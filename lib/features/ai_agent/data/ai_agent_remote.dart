@@ -317,6 +317,41 @@ class AiAgentRemote {
         'p_sort': 0,
       });
 
+  /// Sends a photo or a PDF in this conversation (wa-send `media_send`): the bytes are already compressed. Returns
+  /// the error code of the server, or null when it went.
+  Future<String?> sendMedia({
+    required String conversationId,
+    required String kind,
+    required String mime,
+    required String filename,
+    required Uint8List bytes,
+    String caption = '',
+  }) async {
+    try {
+      await _c.functions
+          .invoke(
+            'wa-send',
+            body: <String, Object?>{
+              'action': 'media_send',
+              'conversation_id': conversationId,
+              'client_id': _uuid(),
+              'kind': kind,
+              'mime': mime,
+              'filename': filename,
+              'caption': caption,
+              'data_base64': base64Encode(bytes),
+            },
+          )
+          .timeout(const Duration(seconds: 60));
+      return null;
+    } on FunctionException catch (e) {
+      final Object? d = e.details;
+      return d is Map && d['code'] is String ? d['code'] as String : 'server_error';
+    } on Object {
+      return 'offline';
+    }
+  }
+
   Future<void> deleteReply(String id) => _rpc('quick_reply_delete', <String, Object?>{'p_id': id});
 
   static String _uuid() {

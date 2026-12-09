@@ -33,6 +33,7 @@ class ConversationList extends StatelessWidget {
     required this.onEnter,
     this.onHowToConnect,
     this.focusNode,
+    this.searchFocus,
     super.key,
   });
 
@@ -46,6 +47,9 @@ class ConversationList extends StatelessWidget {
   /// "How to connect the number", for a member who may change the clinic's settings.
   final VoidCallback? onHowToConnect;
   final FocusNode? focusNode;
+
+  /// The search box (Ctrl+K).
+  final FocusNode? searchFocus;
 
   KeyEventResult _key(BuildContext context, KeyEvent e) {
     if (e is! KeyDownEvent && e is! KeyRepeatEvent) {
@@ -90,6 +94,7 @@ class ConversationList extends StatelessWidget {
                   Expanded(
                     child: AppTextField(
                       key: const ValueKey<String>('inbox_search'),
+                      focusNode: searchFocus,
                       kind: AppTextFieldKind.search,
                       placeholder: InboxStrings.listSearch.tr(),
                       help: InboxStrings.listSearchHelp.tr(),

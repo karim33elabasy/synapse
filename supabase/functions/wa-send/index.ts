@@ -45,6 +45,8 @@ Deno.serve(withCors(async (req: Request) => {
           body.template_id);
       case "resend":
         return await resend(ctx);
+      case "media_send":
+        return await mediaSend(ctx);
       case "media_url":
         return await media(ctx);
       case "test":
@@ -198,6 +200,107 @@ async function resend(ctx: Ctx) {
   if (msg.kind === "template") return fail(409, "use_template_send");
   return await reply(ctx, msg.conversation_id as string, String(ctx.body.client_id ?? ""), msg.body,
     msg.kind === "interactive" ? msg.template_id : undefined);
+}
+
+// A photo, voice note, video or document a member attaches (specs/028 round 2). The app sends the bytes (already
+// compressed, <= 5 MB) as base64; WhatsApp: uploaded to the number then sent by id; Messenger: sent as a file in the
+// Send API. Instagram takes media by public URL only, so it is refused. Same rules as a text reply: window, consent.
+const MEDIA_KINDS: Record<string, string[]> = {
+  image: ["image/jpeg", "image/png", "image/webp"],
+  video: ["video/mp4"],
+  audio: ["audio/ogg", "audio/mpeg", "audio/mp4", "audio/aac"],
+  document: ["application/pdf"],
+};
+async function mediaSend(ctx: Ctx) {
+  const conversationId = String(ctx.body.conversation_id ?? "");
+  const clientId = String(ctx.body.client_id ?? "");
+  const kind = String(ctx.body.kind ?? "");
+  const mime = String(ctx.body.mime ?? "");
+  const data = ctx.body.data_base64;
+  const caption = typeof ctx.body.caption === "string" ? (ctx.body.caption as string).slice(0, 1024) : "";
+  const name = String(ctx.body.filename ?? "file").replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 80) || "file";
+  if (!UUID.test(conversationId) || !UUID.test(clientId) || !(MEDIA_KINDS[kind] ?? []).includes(mime) ||
+    typeof data !== "string" || data.length < 4 || data.length > 7_200_000) return fail(400, "invalid_input");
+  const { data: conv } = await ctx.caller.from("conversations").select("id, org_id").eq("id", conversationId).maybeSingle();
+  if (!conv) return fail(404, "not_found");
+  const member = await memberWith(ctx.caller, conv.org_id as string, "inbox.reply");
+  if (!member) return fail(403, "not_allowed");
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0));
+  } catch {
+    return fail(400, "invalid_input");
+  }
+  if (bytes.length > 5_242_880) return fail(413, "too_large");
+  const { data: out, error } = await ctx.admin.rpc("inbox_media_begin", {
+    p_member: member, p_conversation: conversationId, p_id: clientId, p_kind: kind, p_mime: mime, p_caption: caption,
+  });
+  if (error) {
+    const code = /^[a-z_]+/.exec(error.message ?? "")?.[0] ?? "server_error";
+    return fail(code === "window_closed" || code === "do_not_message" ? 409 : 400, code);
+  }
+  if (out.state !== "queued") return json(200, { id: clientId, state: out.state });
+  const failWith = async (code: string, status: number) => {
+    await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: null, p_error: code });
+    return fail(status, code);
+  };
+  const { data: link } = await ctx.admin.from("channel_connections").select("channel, page_id, human_agent_tag")
+    .eq("id", out.connection_id as string).maybeSingle();
+  const blob = new Blob([bytes], { type: mime });
+  if (link && link.channel !== "whatsapp") {
+    if (link.channel !== "messenger") return await failWith("media_channel", 400);
+    const recipient = (out.recipient ?? out.to) as string | null;
+    const token = await pageToken(ctx.admin, conv.org_id as string, out.connection_id as string, (link as MetaLink).page_id, false);
+    if (!recipient || !token) return await failWith("not_connected", 409);
+    const form = new FormData();
+    form.set("recipient", JSON.stringify({ id: recipient }));
+    form.set("messaging_type", "RESPONSE");
+    form.set("message", JSON.stringify({ attachment: { type: kind === "document" ? "file" : kind, payload: { is_reusable: false } } }));
+    form.set("filedata", blob, name);
+    const res = await fetch(`${GRAPH}/me/messages`, { method: "POST", headers: { Authorization: `Bearer ${token}` }, body: form });
+    const payload = await res.json().catch(() => ({}));
+    const providerId = (payload as { message_id?: string })?.message_id ?? null;
+    if (!res.ok || !providerId) {
+      const code = metaSendCode(payload);
+      return await failWith(code, code === "window_closed" ? 409 : 502);
+    }
+    await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: providerId, p_error: null });
+    return json(200, { id: clientId, state: "sent" });
+  }
+  const tok = await tokenFor(ctx.admin, out.connection_id as string | null);
+  if (!tok) return await failWith("not_connected", 409);
+  const form = new FormData();
+  form.set("messaging_product", "whatsapp");
+  form.set("type", mime);
+  form.set("file", blob, name);
+  const up = await fetch(`${GRAPH}/${tok.phone_number_id}/media`, { method: "POST", headers: { Authorization: `Bearer ${tok.token}` }, body: form });
+  const upPayload = await up.json().catch(() => ({}));
+  const mediaId = (upPayload as { id?: string })?.id ?? null;
+  if (!up.ok || !mediaId) return await failWith(metaCode(upPayload), 502);
+  await ctx.admin.rpc("inbox_media_sent", { p_id: clientId, p_media: mediaId });
+  const media: Record<string, unknown> = { id: mediaId };
+  if (caption && (kind === "image" || kind === "video" || kind === "document")) media.caption = caption;
+  if (kind === "document") media.filename = name;
+  const res = await fetch(`${GRAPH}/${tok.phone_number_id}/messages`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${tok.token}`, "content-type": "application/json" },
+    body: JSON.stringify({
+      messaging_product: "whatsapp", recipient_type: "individual",
+      ...(out.to ? { to: out.to } : { recipient: out.recipient }), type: kind, [kind]: media,
+    }),
+  });
+  const payload = await res.json().catch(() => ({}));
+  const providerId = (payload as { messages?: { id?: string }[] })?.messages?.[0]?.id ?? null;
+  if (!res.ok || !providerId) {
+    const code = metaCode(payload);
+    if (code === "token_expired") {
+      await ctx.admin.from("channel_connections").update({ status: "broken", broken_reason: "token_expired" })
+        .eq("id", out.connection_id as string);
+    }
+    return await failWith(code, code === "window_closed" ? 409 : 502);
+  }
+  await ctx.admin.rpc("wa_outbound_result", { p_id: clientId, p_provider: providerId, p_error: null });
+  return json(200, { id: clientId, state: "sent" });
 }
 
 // Streams a photo, voice note, video or document from Meta; nothing is stored. Meta keeps media 7 days.

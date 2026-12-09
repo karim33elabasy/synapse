@@ -25,6 +25,8 @@ class InboxFactory {
     this.teamPanel,
     this.savedReplies,
     this.manageReplies,
+    this.attach,
+    this.fillReply,
   });
 
   final InboxListCubit Function() createList;
@@ -70,4 +72,10 @@ class InboxFactory {
 
   /// Opens the saved replies list (add / edit / delete); null hides the link.
   final void Function(BuildContext context)? manageReplies;
+
+  /// Photo or PDF in the open conversation (WhatsApp, Messenger, inside the 24 h window); null hides it.
+  final void Function(BuildContext context, String conversationId)? attach;
+
+  /// Fills {clinic}, {clinic_phone}, {next_appointment} in a saved reply; null leaves them as typed.
+  final Future<String> Function(String conversationId, String body)? fillReply;
 }

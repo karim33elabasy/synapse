@@ -31,4 +31,12 @@ abstract class InboxTeamStrings {
   static const String replyDelete = 'inbox_team.reply_delete';
   static const String replyNew = 'inbox_team.reply_new';
   static const String close = 'inbox_team.close';
+  static const String tabChats = 'inbox_team.tab_chats';
+  static const String tabComments = 'inbox_team.tab_comments';
+  static const String attach = 'inbox_team.attach';
+  static const String attachBig = 'inbox_team.attach_big';
+  static const String attachBad = 'inbox_team.attach_bad';
+  static const String attachWindow = 'inbox_team.attach_window';
+  static const String attachChannel = 'inbox_team.attach_channel';
+  static const String attachFailed = 'inbox_team.attach_failed';
 }
