@@ -84,6 +84,11 @@ abstract class Tables {
   static const String expenseCategories = 'expense_categories';
   static const String expenseTemplates = 'expense_templates';
   static const String expenses = 'expenses';
+
+  // Vendors (accounts round): the card merges through merge_row; bills on account are money rows sent
+  // through record_vendor_bill (insert-only).
+  static const String vendors = 'vendors';
+  static const String vendorBills = 'vendor_bills';
   // Doctor pay (specs/015): plans, rules and shift marks merge through merge_row; earnings go
   // through record_doctor_earnings and money rows through record_doctor_money (both insert-only).
   static const String doctorPayPlans = 'doctor_pay_plans';
@@ -216,6 +221,8 @@ abstract class Tables {
     cashIns,
     cashInConfirms,
     expenseAttachments,
+    vendors,
+    vendorBills,
     channelConnections,
     conversations,
     messages,

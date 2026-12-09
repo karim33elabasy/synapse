@@ -40,6 +40,23 @@ class _Call {
 
 class _Remote implements UploadRemote {
   @override
+  Future<void> recordVendorBill({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    final _Call c = _Call(
+      'record_vendor_bill',
+      memberId,
+      'vendor_bills',
+      '${row['id']}',
+      row,
+      null,
+    );
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row}) async {
     final _Call c = _Call('record_expense', memberId, 'expenses', '${row['id']}', row, null);
     _maybeFail(c);

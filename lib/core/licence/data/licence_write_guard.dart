@@ -32,6 +32,7 @@ class LicenceWriteGuard {
     Tables.cashDayClosings,
     Tables.cashTransfers,
     Tables.expenses,
+    Tables.vendorBills,
     Tables.doctorMoney,
     Tables.cashIns,
     Tables.approvals,

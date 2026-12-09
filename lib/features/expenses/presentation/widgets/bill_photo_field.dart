@@ -5,7 +5,7 @@ import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart' as ip;
-import 'package:synapse/core/files/photo_shrink.dart';
+import 'package:synapse/core/files/image_compress.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -15,9 +15,11 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_tip.dart';
 
-/// The bill photo of an expense (specs/014 US6). On a tablet or phone: "Take a photo" (the camera)
-/// and "Choose from gallery"; on a PC: "Choose a file" (JPG or PNG). The picture is shrunk, kept on
-/// this PC through [keep], and shown as a thumbnail with "Remove". Nothing here needs the internet.
+/// The bill photo of an expense or of a vendor's bill (specs/014 US6). On a tablet or phone: "Take a
+/// photo" (the camera) and "Choose from gallery"; on a PC: "Choose a file" (a picture or a PDF). A
+/// picture goes through [ImageCompress] (smaller, no metadata) to save the clinic's storage, a PDF is
+/// kept as it is; the file is kept on this PC through [keep] and shown as a thumbnail with "Remove".
+/// Nothing here needs the internet.
 class BillPhotoField extends StatefulWidget {
   const BillPhotoField({
     required this.localPath,
@@ -32,8 +34,8 @@ class BillPhotoField extends StatefulWidget {
   /// The new kept photo's path, or null when it was removed.
   final ValueChanged<String?> onChanged;
 
-  /// Keeps shrunk JPEG bytes on this PC and returns the file's path.
-  final Future<String> Function(Uint8List bytes) keep;
+  /// Keeps the ready bytes on this PC (as a file ending in [extension]) and returns its path.
+  final Future<String> Function(Uint8List bytes, {String extension}) keep;
 
   /// Android and iOS take pictures with the camera; every other system picks a file.
   static bool get hasCamera =>
@@ -47,6 +49,9 @@ class BillPhotoField extends StatefulWidget {
 class _BillPhotoFieldState extends State<BillPhotoField> {
   bool _busy = false;
   String? _messageKey;
+
+  /// "Made smaller: 240 KB instead of 3.1 MB", shown under the thumbnail when it helped.
+  String? _saved;
 
   Future<void> _take(ip.ImageSource source) async {
     try {
@@ -65,7 +70,7 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
     try {
       final fs.XFile? f = await fs.openFile(
         acceptedTypeGroups: const <fs.XTypeGroup>[
-          fs.XTypeGroup(label: 'images', extensions: <String>['jpg', 'jpeg', 'png']),
+          fs.XTypeGroup(label: 'bills', extensions: <String>['jpg', 'jpeg', 'png', 'webp', 'pdf']),
         ],
       );
       if (f != null) {
@@ -82,21 +87,32 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
       _busy = true;
       _messageKey = null;
     });
-    final PhotoShrinkResult r = await PhotoShrink.shrink(bytes);
-    final Uint8List? jpg = r.bytes;
-    if (jpg == null) {
+    final CompressResult r = await ImageCompress.run(bytes);
+    final Uint8List? ready = r.bytes;
+    if (ready == null) {
       _show(
-        r.problem == PhotoShrinkProblem.tooLarge
+        r.problem == CompressProblem.tooLarge
             ? ExpenseStrings.photoTooLarge
             : ExpenseStrings.photoNotImage,
       );
       return;
     }
-    final String path = await widget.keep(jpg);
+    final String path = await widget.keep(ready, extension: r.extension);
     if (!mounted) {
       return;
     }
-    setState(() => _busy = false);
+    setState(() {
+      _busy = false;
+      // Told only when it is worth telling (a tenth of the file or more).
+      _saved = r.savedBytes * 10 >= r.originalBytes && r.savedBytes > 20 * 1024
+          ? ExpenseStrings.photoSaved.tr(
+              args: <String>[
+                ImageCompress.sizeText(ready.length),
+                ImageCompress.sizeText(r.originalBytes),
+              ],
+            )
+          : null;
+    });
     widget.onChanged(path);
   }
 
@@ -132,17 +148,30 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
           Row(
             spacing: AppSizes.s12,
             children: <Widget>[
-              ClipRRect(
-                borderRadius: BorderRadius.circular(AppSizes.rSm),
-                child: Image.file(
-                  File(path),
-                  key: const ValueKey<String>('bill_photo_thumb'),
-                  width: 72,
-                  height: 72,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, _, _) => Icon(AppIcons.error, color: c.textMuted),
+              if (path.toLowerCase().endsWith('.pdf'))
+                Row(
+                  key: const ValueKey<String>('bill_photo_pdf'),
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    Icon(AppIcons.file, size: 28, color: c.textSecondary),
+                    Text(
+                      ExpenseStrings.photoPdf.tr(),
+                      style: context.type.body.copyWith(color: c.textPrimary),
+                    ),
+                  ],
+                )
+              else
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(AppSizes.rSm),
+                  child: Image.file(
+                    File(path),
+                    key: const ValueKey<String>('bill_photo_thumb'),
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Icon(AppIcons.error, color: c.textMuted),
+                  ),
                 ),
-              ),
               AppButton(
                 key: const ValueKey<String>('bill_photo_remove'),
                 label: ExpenseStrings.photoRemove.tr(),
@@ -185,6 +214,12 @@ class _BillPhotoFieldState extends State<BillPhotoField> {
                   onPressed: _chooseFile,
                 ),
             ],
+          ),
+        if (path != null && _saved != null)
+          Text(
+            _saved!,
+            key: const ValueKey<String>('bill_photo_saved'),
+            style: context.type.caption.copyWith(color: c.textMuted),
           ),
         if (_messageKey != null)
           Text(_messageKey!.tr(), style: context.type.caption.copyWith(color: c.danger)),

@@ -354,7 +354,9 @@ class ExpenseFormCubit extends Cubit<ExpenseFormState> {
         ? state.draft
         : state.draft.copyWith(clearVat: true, supplierTaxNo: '');
     final String? local = uploads == null || orgId.isEmpty ? null : d.photoLocalPath;
-    final String? photoPath = local == null ? null : UploadQueue.expensePhotoPath(orgId, expenseId);
+    final String? photoPath = local == null
+        ? null
+        : UploadQueue.expensePhotoPath(orgId, expenseId, localPath: local);
     final Either<Failure, String> r = await record(
       params: RecordExpenseParams(
         id: expenseId,

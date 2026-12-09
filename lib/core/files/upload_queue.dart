@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/expenses_cols.dart';
 import 'package:synapse/core/db/tables.dart';
+import 'package:synapse/core/files/image_compress.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:uuid/uuid.dart';
@@ -58,9 +59,16 @@ class UploadQueue {
   bool _online = false;
   bool _running = false;
 
-  /// Where a bill photo of an expense lives in the bucket.
-  static String expensePhotoPath(String orgId, String expenseId) =>
-      '$orgId/expenses/$expenseId.jpg';
+  /// Where a bill photo of an expense lives in the bucket. [localPath] is the kept file: a PDF keeps its
+  /// ending, a picture is always a JPEG.
+  static String expensePhotoPath(String orgId, String expenseId, {String? localPath}) =>
+      '$orgId/expenses/$expenseId.${extensionOf(localPath)}';
+
+  /// `pdf` or `png` for a kept file that ends so, else `jpg`.
+  static String extensionOf(String? localPath) {
+    final String p = (localPath ?? '').toLowerCase();
+    return p.endsWith('.pdf') ? 'pdf' : (p.endsWith('.png') ? 'png' : 'jpg');
+  }
 
   /// The wait before trying again after [attempts] failures.
   static Duration delayAfter(int attempts) => backoff[(attempts - 1).clamp(0, backoff.length - 1)];
@@ -280,7 +288,9 @@ class UploadQueue {
           .uploadBinary(
             r[UploadQueueCols.path]! as String,
             await file.readAsBytes(),
-            fileOptions: const FileOptions(contentType: 'image/jpeg'),
+            fileOptions: FileOptions(
+              contentType: ImageCompress.contentTypeOf(r[UploadQueueCols.path]! as String),
+            ),
           )
           .timeout(uploadTimeout);
     } on StorageException catch (e) {

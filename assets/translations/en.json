@@ -5462,7 +5462,9 @@
       "vat": "VAT on expenses",
       "sync_note": "Figures as of the last sync, {}",
       "never_synced": "Figures from this PC only. It has not synced yet.",
-      "failed": "The month's figures could not be worked out."
+      "failed": "The month's figures could not be worked out.",
+      "payables": "Owed to vendors",
+      "payables_help": "What the clinic still owes labs and suppliers."
     },
     "settings": {
       "title": "Expenses",
@@ -5499,7 +5501,9 @@
       "vat_off": "VAT on expenses is not recorded.",
       "reasons": "Reasons to reverse an expense",
       "reasons_help": "Offered when someone reverses an expense recorded by mistake. A reason can also be typed.",
-      "reasons_desc": "Shown when an expense is reversed"
+      "reasons_desc": "Shown when an expense is reversed",
+      "scope": "Charged to",
+      "scope_help": "Clinic: overhead such as salaries. Branch: rent, electricity. Doctor: lab work or a doctor's own materials; only these can name a doctor."
     },
     "err": {
       "category_name": "Write a name of up to 40 letters.",
@@ -5579,7 +5583,10 @@
       "state_failed": "Upload failed: {}. It is tried again.",
       "state_uploaded": "Uploaded",
       "uploaded_offline": "Saved in clinic storage; opens when online.",
-      "quota": "The clinic's {} MB of space is full: delete old pictures or contact support. The expense itself is saved."
+      "quota": "The clinic's {} MB of space is full: delete old pictures or contact support. The expense itself is saved.",
+      "saved": "Made smaller: {} instead of {}",
+      "pdf": "PDF file",
+      "open_pdf": "Open the PDF"
     },
     "list": {
       "help": "Money paid out of the clinic: rent, salaries, supplies. Pick dates and filters to find an expense; open one to see every detail or reverse it.",
@@ -5729,7 +5736,29 @@
       "why_vat": "VAT must be from 0 to the amount",
       "why_loading": "Loading the accounts",
       "accounts_today": "Expenses today",
-      "accounts_today_desc": "Paid today from the safe, the bank, the owner or a wallet, from this PC's data"
+      "accounts_today_desc": "Paid today from the safe, the bank, the owner or a wallet, from this PC's data",
+      "vendor": "Vendor",
+      "vendor_help": "The lab, supplier or company you paid.",
+      "vendor_none": "No vendor",
+      "vendor_add": "Add a vendor",
+      "vendor_mode": "This payment",
+      "vendor_mode_help": "Paying a bill lowers what you owe them; paying on the spot is a purchase paid at once.",
+      "vendor_pays": "Pays their bills",
+      "vendor_spot": "Paid on the spot",
+      "vendor_owed": "We owe them {}",
+      "vendor_nothing_owed": "Nothing owed to them",
+      "title_pay": "Pay {}",
+      "branch": "Branch",
+      "branch_help": "The branch this cost belongs to."
+    },
+    "scope": {
+      "clinic": "Clinic",
+      "branch": "Branch",
+      "doctor": "Doctor"
+    },
+    "details": {
+      "vendor": "Vendor",
+      "pays_vendor": "Pays their bills"
     }
   },
   "doctor_pay": {
@@ -9511,6 +9540,168 @@
     },
     "errors": {
       "lease": "This PC could not be checked. Contact support."
+    }
+  },
+  "vendors": {
+    "title": "Vendors and labs",
+    "help": "The outside parties the clinic deals with: labs, suppliers and service companies, what they billed and what the clinic still owes them.",
+    "open": "Vendors and labs",
+    "add": "Add a vendor",
+    "search": "Search by name or phone",
+    "search_help": "Finds a vendor by part of the name or the phone number.",
+    "not_allowed": "Your role does not allow this.",
+    "saved": "Saved.",
+    "back": "Back",
+    "kind": {
+      "all": "All",
+      "lab": "Lab",
+      "supplier": "Supplier",
+      "service": "Service company",
+      "other": "Other"
+    },
+    "filter": {
+      "owing": "We owe them",
+      "help": "Shows only the vendors the clinic still owes money."
+    },
+    "kpi": {
+      "owed": "We owe in total",
+      "owed_help": "Everything vendors billed on account minus what the clinic paid them.",
+      "count": "Vendors we owe",
+      "count_help": "How many vendors still have an unpaid balance.",
+      "ahead": "Paid in advance",
+      "ahead_help": "The clinic paid more than was billed: the next bills are already covered."
+    },
+    "row": {
+      "owed": "We owe {}",
+      "clear": "Nothing owed",
+      "ahead": "Paid {} ahead",
+      "off": "Not in use",
+      "since": "since {}"
+    },
+    "empty": {
+      "title": "No vendors yet",
+      "body": "Add the lab or supplier you deal with, then record their bills and payments to always know what you owe.",
+      "no_match": "No vendor matches this search."
+    },
+    "failed": "Could not load vendors.",
+    "retry": "Try again",
+    "form": {
+      "title_new": "New vendor",
+      "title_edit": "Edit vendor",
+      "name": "Name",
+      "name_help": "The name you know them by, e.g. the lab's name.",
+      "kind": "Type",
+      "kind_help": "A lab's bills can be linked to a patient's case and its doctor.",
+      "phone": "Phone",
+      "phone_help": "For calling or messaging them.",
+      "phone2": "Second phone",
+      "address": "Address",
+      "address_help": "Where they are.",
+      "tax_no": "Tax number",
+      "tax_no_help": "Printed on their bills; needed for VAT records.",
+      "notes": "Notes",
+      "notes_help": "Anything worth remembering: terms, contact person.",
+      "category": "Usual expense item",
+      "category_help": "Picked for you when you record their bill or payment.",
+      "category_none": "None",
+      "active": "In use",
+      "active_help": "Turn off a vendor you no longer deal with; their history stays.",
+      "save": "Save",
+      "why_name": "Write the name first.",
+      "optional": "Optional",
+      "close": "Close"
+    },
+    "err": {
+      "card": "Could not save the vendor. Try again.",
+      "bill": "Could not save the bill. Try again."
+    },
+    "one": {
+      "billed": "Billed",
+      "billed_help": "Everything they billed on account.",
+      "paid": "Paid",
+      "paid_help": "What the clinic paid towards their bills.",
+      "owed": "We owe",
+      "owed_help": "Bills minus payments.",
+      "bought": "Bought and paid on the spot",
+      "bought_help": "Purchases paid in cash at once; they do not change what is owed.",
+      "add_bill": "Record a bill",
+      "add_bill_help": "A bill they sent that you will pay later.",
+      "pay": "Pay",
+      "pay_help": "Pay all or part of what you owe from a cash account.",
+      "print": "Print statement",
+      "print_help": "Prints every bill and payment with the balance.",
+      "save_pdf": "Save as PDF",
+      "save_pdf_help": "To send the statement to the vendor.",
+      "edit": "Edit",
+      "edit_help": "Change the name, phones or type.",
+      "statement": "Statement",
+      "statement_help": "Bills and payments, oldest first, with the balance after each.",
+      "empty_title": "Nothing recorded yet",
+      "empty_body": "Record their first bill, or pay them from the expense form.",
+      "missing": "This vendor was not found.",
+      "print_failed": "Could not make the statement. Try again."
+    },
+    "col": {
+      "date": "Date",
+      "what": "What",
+      "billed": "Billed",
+      "paid": "Paid",
+      "balance": "Balance"
+    },
+    "line": {
+      "bill": "Bill",
+      "bill_reversal": "Bill cancelled",
+      "payment": "Payment",
+      "payment_reversal": "Payment cancelled",
+      "purchase": "Paid on the spot",
+      "purchase_reversal": "Purchase cancelled",
+      "settled": "Paid",
+      "open": "Open",
+      "cancelled": "Cancelled",
+      "due": "Due {}",
+      "from": "From {}",
+      "case": "Patient case"
+    },
+    "bill": {
+      "title": "Bill from {}",
+      "intro": "A bill you will pay later. No money leaves a cash account now.",
+      "amount": "Amount",
+      "amount_help": "The total on their bill.",
+      "date": "Bill date",
+      "date_help": "The date on their bill.",
+      "date_today": "Today",
+      "due": "Due date",
+      "due_help": "When you agreed to pay it.",
+      "reference": "Bill number",
+      "reference_help": "The number on their bill, to find it later.",
+      "category": "Expense item",
+      "category_help": "Where the cost is counted in the reports.",
+      "doctor": "Doctor",
+      "doctor_help": "A lab case's cost is taken from this doctor's share, as the pay plan says.",
+      "no_doctor": "No doctor",
+      "note": "Note",
+      "note_help": "What the bill is for.",
+      "save": "Save bill",
+      "saved": "Bill recorded.",
+      "why_amount": "Write the amount first.",
+      "why_long": "A field is too long.",
+      "why_due": "The due date cannot be before the bill date.",
+      "reverse": "Cancel bill",
+      "reverse_title": "Cancel this bill?",
+      "reverse_body": "A cancelling line is added; the bill stays in the history.",
+      "reverse_reason": "Reason",
+      "reverse_confirm": "Cancel bill",
+      "reverse_mistake": "Recorded by mistake",
+      "reverse_returned": "Goods or work returned",
+      "reversed": "Bill cancelled.",
+      "details": "Bill details",
+      "recorded_by": "Recorded by {}",
+      "photo_waiting": "The bill photo is waiting to upload."
+    },
+    "pdf": {
+      "title": "Statement: {}",
+      "balance": "Balance owed",
+      "file": "vendor-statement"
     }
   }
 }

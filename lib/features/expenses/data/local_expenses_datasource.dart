@@ -61,6 +61,10 @@ class LocalExpensesDatasource {
       desk: _bool(r[ExpenseCategoriesCols.desk]),
       isActive:
           r[ExpenseCategoriesCols.isActive] == null || _bool(r[ExpenseCategoriesCols.isActive]),
+      // A row synced before the column existed: the preset's own scope.
+      scope: r[ExpenseCategoriesCols.scope] == null
+          ? ExpenseScope.ofPreset(r[ExpenseCategoriesCols.presetKey] as String?)
+          : ExpenseScope.parse(r[ExpenseCategoriesCols.scope]),
     );
   }
 
@@ -82,7 +86,7 @@ class LocalExpensesDatasource {
   Future<void> attachPhoto(String expenseId, String localPath, String now) =>
       db.writeTransaction((DbTransaction tx) async {
         final String id = DeterministicId.of(identity.orgId, 'expense_attachment|$expenseId|$now');
-        final String path = UploadQueue.expensePhotoPath(identity.orgId, id);
+        final String path = UploadQueue.expensePhotoPath(identity.orgId, id, localPath: localPath);
         await tx.insert(Tables.expenseAttachments, <String, Object?>{
           'id': id,
           'expense_id': expenseId,
@@ -107,6 +111,7 @@ class LocalExpensesDatasource {
       ExpenseCategoriesCols.sort: c.sort,
       ExpenseCategoriesCols.desk: c.desk ? 1 : 0,
       ExpenseCategoriesCols.isActive: c.isActive ? 1 : 0,
+      ExpenseCategoriesCols.scope: c.scope.wire,
     };
     final DbRow? old = await tx.getOptional(
       'SELECT id FROM ${Tables.expenseCategories} WHERE id = ?',
@@ -244,6 +249,8 @@ class LocalExpensesDatasource {
       recordedByName: (r['recorded_by_name'] as String?) ?? '',
       deviceId: r[CommonCols.deviceId] as String?,
       toReview: _bool(r['to_review']),
+      vendorId: r[ExpensesCols.vendorId] as String?,
+      paysVendor: _bool(r[ExpensesCols.paysVendor]),
     );
   }
 
@@ -270,6 +277,8 @@ class LocalExpensesDatasource {
     String? photoPath,
     String? photoLocalPath,
     String? invoiceLineId,
+    String? vendorId,
+    bool paysVendor = false,
   }) => db.writeTransaction((DbTransaction tx) async {
     String? clean(String? v) => v == null || v.trim().isEmpty ? null : v.trim();
     final String saved = await tx.insert(Tables.expenses, <String, Object?>{
@@ -294,6 +303,8 @@ class LocalExpensesDatasource {
       ExpensesCols.spentAt: spentAt,
       ExpensesCols.recordedBy: identity.memberId,
       ExpensesCols.invoiceLineId: invoiceLineId,
+      ExpensesCols.vendorId: vendorId,
+      ExpensesCols.paysVendor: vendorId != null && paysVendor ? 1 : 0,
     });
     // The bill photo's place in the upload line, in the same transaction (review C item 18).
     if (photoPath != null && photoLocalPath != null) {

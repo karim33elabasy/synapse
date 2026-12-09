@@ -8,7 +8,9 @@ import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// The bill photo of an expense, for its details (specs/014 T036): the copy on this PC while it
 /// waits to go up, else the clinic's copy through a short-lived link (online), else
@@ -114,7 +116,24 @@ class _ExpensePhotoViewState extends State<ExpensePhotoView> {
         child: const Center(child: CircularProgressIndicator()),
       );
     }
-    final Widget? image = _local != null
+    final bool isPdf = widget.photoPath.toLowerCase().endsWith('.pdf');
+    final Widget? image = isPdf && (_local != null || _url != null)
+        ? Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: AppButton(
+              key: const ValueKey<String>('expense_photo_open_pdf'),
+              label: ExpenseStrings.photoOpenPdf.tr(),
+              icon: AppIcons.file,
+              variant: AppButtonVariant.secondary,
+              onPressed: () => unawaited(
+                launchUrl(
+                  _local != null ? Uri.file(_local!) : Uri.parse(_url!),
+                  mode: LaunchMode.externalApplication,
+                ),
+              ),
+            ),
+          )
+        : _local != null
         ? Image.file(File(_local!), height: widget.height, fit: BoxFit.contain)
         : _url != null
         ? Image.network(

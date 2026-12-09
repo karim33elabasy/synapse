@@ -1,5 +1,28 @@
 import 'package:equatable/equatable.dart';
 
+/// Who an expense item is charged to: the whole clinic (overhead: salaries, marketing), one branch (rent,
+/// electricity), or possibly one doctor (lab work, a doctor's own materials). Only a [doctor] item
+/// lets an expense name a doctor or a patient's service.
+enum ExpenseScope {
+  clinic('clinic'),
+  branch('branch'),
+  doctor('doctor');
+
+  const ExpenseScope(this.wire);
+
+  final String wire;
+
+  static ExpenseScope parse(Object? v) =>
+      values.where((ExpenseScope s) => s.wire == v).firstOrNull ?? clinic;
+
+  /// The scope a preset item starts with (the server gives the same one).
+  static ExpenseScope ofPreset(String? key) => switch (key) {
+    'lab' || 'medical_materials' => doctor,
+    'rent' || 'utilities' || 'internet' || 'maintenance' || 'cleaning' => branch,
+    _ => clinic,
+  };
+}
+
 /// One of the clinic's expense items (specs/014 R4).
 class ExpenseCategory extends Equatable {
   const ExpenseCategory({
@@ -10,6 +33,7 @@ class ExpenseCategory extends Equatable {
     this.sort = 0,
     this.desk = false,
     this.isActive = true,
+    this.scope = ExpenseScope.clinic,
   });
 
   final String id;
@@ -21,6 +45,12 @@ class ExpenseCategory extends Equatable {
   /// Offered in the receptionist's quick sheet.
   final bool desk;
   final bool isActive;
+
+  /// Who the item is charged to.
+  final ExpenseScope scope;
+
+  /// An expense of this item may name a doctor (and a patient's service).
+  bool get forDoctor => scope == ExpenseScope.doctor;
 
   /// The name in the app's language, falling back to the other one.
   String name(String languageCode) {
@@ -34,6 +64,7 @@ class ExpenseCategory extends Equatable {
     int? sort,
     bool? desk,
     bool? isActive,
+    ExpenseScope? scope,
   }) => ExpenseCategory(
     id: id,
     nameAr: nameAr ?? this.nameAr,
@@ -42,10 +73,11 @@ class ExpenseCategory extends Equatable {
     sort: sort ?? this.sort,
     desk: desk ?? this.desk,
     isActive: isActive ?? this.isActive,
+    scope: scope ?? this.scope,
   );
 
   @override
-  List<Object?> get props => <Object?>[id, nameAr, nameEn, presetKey, sort, desk, isActive];
+  List<Object?> get props => <Object?>[id, nameAr, nameEn, presetKey, sort, desk, isActive, scope];
 }
 
 /// Where a bill photo stands.
@@ -79,6 +111,8 @@ class Expense extends Equatable {
     this.recordedByName = '',
     this.deviceId,
     this.toReview = false,
+    this.vendorId,
+    this.paysVendor = false,
   });
 
   final String id;
@@ -115,6 +149,12 @@ class Expense extends Equatable {
   /// An open "To review" flag on this row (synced from the server's `review_flags`).
   final bool toReview;
 
+  /// The outside party (lab, supplier) this expense is for.
+  final String? vendorId;
+
+  /// It pays down what the clinic owes [vendorId] (false: bought and paid on the spot).
+  final bool paysVendor;
+
   bool get isReversal => reversesExpenseId != null;
 
   bool get isReversed => reversedBy != null;
@@ -146,6 +186,8 @@ class Expense extends Equatable {
     recordedByName,
     deviceId,
     toReview,
+    vendorId,
+    paysVendor,
   ];
 }
 
@@ -249,6 +291,8 @@ class ExpenseDraft extends Equatable {
     this.templateId,
     this.photoLocalPath,
     this.invoiceLineId,
+    this.vendorId,
+    this.paysVendor = false,
   });
 
   final String? categoryId;
@@ -271,6 +315,10 @@ class ExpenseDraft extends Equatable {
   /// A lab bill's patient and service (specs/015 T028): the line its cost is taken from.
   final String? invoiceLineId;
 
+  /// The outside party the expense is for, and whether it pays down what the clinic owes them.
+  final String? vendorId;
+  final bool paysVendor;
+
   ExpenseDraft copyWith({
     String? categoryId,
     int? amountMinor,
@@ -290,6 +338,9 @@ class ExpenseDraft extends Equatable {
     bool clearPhoto = false,
     String? invoiceLineId,
     bool clearLine = false,
+    String? vendorId,
+    bool clearVendor = false,
+    bool? paysVendor,
   }) => ExpenseDraft(
     categoryId: categoryId ?? this.categoryId,
     amountMinor: amountMinor ?? this.amountMinor,
@@ -304,6 +355,8 @@ class ExpenseDraft extends Equatable {
     templateId: templateId ?? this.templateId,
     photoLocalPath: clearPhoto ? null : (photoLocalPath ?? this.photoLocalPath),
     invoiceLineId: clearLine ? null : (invoiceLineId ?? this.invoiceLineId),
+    vendorId: clearVendor ? null : (vendorId ?? this.vendorId),
+    paysVendor: clearVendor ? false : (paysVendor ?? this.paysVendor),
   );
 
   @override
@@ -321,6 +374,8 @@ class ExpenseDraft extends Equatable {
     templateId,
     photoLocalPath,
     invoiceLineId,
+    vendorId,
+    paysVendor,
   ];
 }
 

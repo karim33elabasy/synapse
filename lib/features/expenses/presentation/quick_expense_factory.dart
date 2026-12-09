@@ -36,7 +36,7 @@ class QuickExpenseFactory {
   final UploadQueue? uploads;
 
   /// Keeps shrunk photo bytes on this PC and returns the file's path.
-  Future<String> Function(Uint8List bytes)? get keepPhoto => uploads?.keep;
+  Future<String> Function(Uint8List bytes, {String extension})? get keepPhoto => uploads?.keep;
 }
 
 /// The factory the route provides, or null when it does not (tests of one screen).

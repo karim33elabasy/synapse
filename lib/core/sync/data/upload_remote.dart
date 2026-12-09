@@ -57,6 +57,10 @@ abstract class UploadRemote {
   /// `record_expense`: one expense (specs/014), kept even when it breaks a rule (then flagged).
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row});
 
+  /// `record_vendor_bill`: one bill a vendor sent on account (insert-only; the same id twice is a
+  /// duplicate).
+  Future<void> recordVendorBill({required String memberId, required Map<String, dynamic> row});
+
   /// `record_doctor_money`: one payout, advance or adjustment (specs/015), kept and flagged when it
   /// breaks a rule; the same id twice is a duplicate.
   Future<void> recordDoctorMoney({required String memberId, required Map<String, dynamic> row});
@@ -242,6 +246,14 @@ class SupabaseUploadRemote implements UploadRemote {
   @override
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row}) async {
     await _client(memberId).rpc('record_expense', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
+  Future<void> recordVendorBill({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).rpc('record_vendor_bill', params: <String, dynamic>{'p_row': row});
   }
 
   @override

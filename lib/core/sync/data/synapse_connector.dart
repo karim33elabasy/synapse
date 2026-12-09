@@ -417,6 +417,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.guideMarks:
       case Tables.expenseCategories:
       case Tables.expenseTemplates:
+      case Tables.vendors:
       case Tables.doctorPayPlans:
       case Tables.doctorPayRules:
       case Tables.doctorShiftsWorked:
@@ -524,6 +525,12 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           throw const ChangeNotSendable('insert_only');
         }
         await remote.recordExpense(memberId: memberId, row: _moneyRow(e));
+      case Tables.vendorBills:
+        if (e.op != UpdateType.put) {
+          // A vendor's bill is insert-only: a mistake is a reversing row.
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.recordVendorBill(memberId: memberId, row: _moneyRow(e));
       case Tables.doctorMoney:
         if (e.op != UpdateType.put) {
           // A payout, advance or adjustment is insert-only: a mistake is a reversing row.
@@ -807,7 +814,11 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   }
 
   static const Set<String> _moneyJsonColumns = <String>{'count_details', 'method_totals'};
-  static const Set<String> _moneyBooleanColumns = <String>{'auto_opened', 'closed_elsewhere'};
+  static const Set<String> _moneyBooleanColumns = <String>{
+    'auto_opened',
+    'closed_elsewhere',
+    'pays_vendor',
+  };
 
   /// The row to insert. The app stores JSON columns as text; the server wants real JSON.
   static Map<String, dynamic> _jsonColumns(CrudEntry e) {
