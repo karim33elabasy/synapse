@@ -4700,7 +4700,8 @@
       "same_phone": "Same phone as {}",
       "repeat": "Sent {} times",
       "upcoming": "Has a booking {}"
-    }
+    },
+    "age_days": "{} d ago"
   },
   "room": {
     "title": "Room",

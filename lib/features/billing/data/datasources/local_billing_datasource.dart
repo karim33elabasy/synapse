@@ -817,6 +817,27 @@ class LocalBillingDatasource implements ArrivalHooks {
     return r?['item_id'] as String?;
   }
 
+  /// The services the doctor already recorded on the appointment's visit (a doctor without
+  /// billing.issue records the visit; reception issues the invoice later). Reception's checkout starts
+  /// with exactly these ticked, so nothing the doctor did is lost or left unbilled.
+  Future<List<RecordedService>> recordedServices(String appointmentId) async {
+    final List<DbRow> rows = await db.getAll(
+      'SELECT vi.item_id, vi.qty, vi.site FROM ${Tables.visitItems} vi '
+      'JOIN ${Tables.visits} v ON v.id = vi.visit_id '
+      "WHERE v.appointment_id = ? AND v.deleted_at IS NULL AND vi.deleted_at IS NULL "
+      "AND vi.kind = 'service' ORDER BY vi.created_at",
+      <Object?>[appointmentId],
+    );
+    return RecordedService.merge(<RecordedService>[
+      for (final DbRow r in rows)
+        RecordedService(
+          itemId: r['item_id']! as String,
+          qty: (r['qty'] as num?)?.toInt() ?? 1,
+          site: (r['site'] as String?) ?? '',
+        ),
+    ]);
+  }
+
   /// The clinic currency code.
   Future<String> currencyCode() async {
     final DbRow? org = await db.getOptional('SELECT currency FROM ${Tables.organizations} LIMIT 1');

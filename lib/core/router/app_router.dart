@@ -77,6 +77,7 @@ import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/presentation/entry/flow_entry_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/flow_problem_count.dart';
+import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
@@ -2353,6 +2354,9 @@ abstract class AppRouter {
       )).getOrElse(() => 'EGP'),
       loadBookedItem: (String appointmentId) async =>
           (await getIt<LoadBookedItemUsecase>()(params: appointmentId)).getOrElse(() => null),
+      loadRecorded: getIt.isRegistered<LocalBillingDatasource>()
+          ? getIt<LocalBillingDatasource>().recordedServices
+          : null,
       printSlip: (String appointmentId) async {
         final VisitSlipEntity? slip = (await getIt<BuildVisitSlipUsecase>()(
           params: appointmentId,

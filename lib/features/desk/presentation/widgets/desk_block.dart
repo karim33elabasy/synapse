@@ -20,6 +20,10 @@ String deskAge(DateTime now, DateTime? since) {
     return '';
   }
   final int m = now.difference(since).inMinutes;
+  // A visit left unbilled on an earlier day (the "To pay" list keeps a week) reads in days.
+  if (m >= 24 * 60) {
+    return DeskStrings.deskAgeDays.tr(args: <String>['${m ~/ (24 * 60)}']);
+  }
   return m <= 0 ? '' : DeskStrings.deskAgeMin.tr(args: <String>['$m']);
 }
 

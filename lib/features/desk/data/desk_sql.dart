@@ -49,7 +49,7 @@ ORDER BY a.date, COALESCE(a.starts, p.starts), a.booking_no
       '(i.appointment_id = t.appointment_id OR i.visit_id = v.id) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} x WHERE x.invoice_id = i.id)';
 
-  /// Everyone who left the room today, with the visit (when one is recorded), its service total,
+  /// Everyone who left the room in the last 7 days (a visit left unbilled yesterday is a leak), with the visit (when one is recorded), its service total,
   /// what was billed and what was paid. The patient is listed from the moment of "Out", before
   /// anything is recorded, so reception never forgets a checkout.
   static const String unpaid =
@@ -68,8 +68,9 @@ SELECT t.appointment_id, t.contact_id, t.doctor_id, t.done_at, c.full_name AS pa
 FROM ${Tables.queueTickets} t
 LEFT JOIN ${Tables.visits} v ON v.appointment_id = t.appointment_id AND v.deleted_at IS NULL
 LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id
-WHERE t.branch_id = ? AND t.date = ? AND t.status = 'done' AND t.deleted_at IS NULL
-ORDER BY t.done_at
+WHERE t.branch_id = ?1 AND t.date > date(?2, '-7 day') AND t.date <= ?2
+  AND t.status = 'done' AND t.deleted_at IS NULL
+ORDER BY t.date, t.done_at
 ''';
 
   static const String signals =

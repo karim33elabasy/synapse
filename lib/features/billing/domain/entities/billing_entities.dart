@@ -742,3 +742,33 @@ class PatientDiagnosis extends Equatable {
   @override
   List<Object?> get props => <Object?>[name, lastAt];
 }
+
+/// A service the doctor recorded on a visit (before reception issued the invoice).
+class RecordedService extends Equatable {
+  const RecordedService({required this.itemId, this.qty = 1, this.site = ''});
+
+  final String itemId;
+  final int qty;
+
+  /// Teeth or area, as the doctor wrote it.
+  final String site;
+
+  /// One line per service: quantities added, sites joined (the checkout ticks a service once).
+  static List<RecordedService> merge(List<RecordedService> rows) {
+    final Map<String, RecordedService> by = <String, RecordedService>{};
+    for (final RecordedService r in rows) {
+      final RecordedService? had = by[r.itemId];
+      by[r.itemId] = had == null
+          ? r
+          : RecordedService(
+              itemId: r.itemId,
+              qty: had.qty + r.qty,
+              site: <String>[had.site, r.site].where((String x) => x.isNotEmpty).join(', '),
+            );
+    }
+    return by.values.toList();
+  }
+
+  @override
+  List<Object?> get props => <Object?>[itemId, qty, site];
+}

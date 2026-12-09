@@ -38,6 +38,9 @@ Future<RecordVisitResult?> openRecordVisit(
   final String? booked =
       bookedItemId ?? (appointmentId == null ? null : await f.loadBookedItem(appointmentId));
   final CheckoutFollowUp? checkout = await f.loadCheckout?.call(doctorId, appointmentId);
+  final List<RecordedService> recorded = appointmentId == null || f.loadRecorded == null
+      ? const <RecordedService>[]
+      : await f.loadRecorded!(appointmentId);
   if (!context.mounted) {
     return null;
   }
@@ -51,6 +54,7 @@ Future<RecordVisitResult?> openRecordVisit(
     bookedItemId: booked,
     checkout: checkout,
     oldDuesDefault: settings.oldDuesAtCheckout && f.canCollect,
+    recorded: recorded,
   );
   RecordVisitCubit? made;
   final RecordVisitResult? r = await showRecordVisitSheet(

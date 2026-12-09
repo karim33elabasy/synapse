@@ -37,6 +37,7 @@ class RecordVisitArgs extends Equatable {
     this.bookedItemId,
     this.checkout,
     this.oldDuesDefault = false,
+    this.recorded = const <RecordedService>[],
   });
 
   final String contactId;
@@ -57,6 +58,10 @@ class RecordVisitArgs extends Equatable {
   /// What the patient owes from earlier visits starts ticked for today's payment (clinic setting).
   final bool oldDuesDefault;
 
+  /// The services the doctor already recorded on this visit: ticked at the start instead of the entry
+  /// service, so reception bills what was done.
+  final List<RecordedService> recorded;
+
   @override
   List<Object?> get props => <Object?>[
     contactId,
@@ -68,6 +73,7 @@ class RecordVisitArgs extends Equatable {
     bookedItemId,
     checkout,
     oldDuesDefault,
+    recorded,
   ];
 }
 
@@ -699,6 +705,11 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       return;
     }
     _entryDecided = true;
+    if (args.recorded.isNotEmpty) {
+      // The doctor recorded the services: bill those (minus what was billed at arrival).
+      unawaited(_tickRecorded());
+      return;
+    }
     if (state.billed.isNotEmpty || state.freeFollowUp) {
       return;
     }
@@ -732,6 +743,25 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
       followUp: co.isFollowUpVisit,
       fee: co.visitFee ?? FollowUpFee.paid,
     );
+  }
+
+  Future<void> _tickRecorded() async {
+    final Set<String> billed = <String>{for (final AlreadyBilled b in state.billed) ?b.line.itemId};
+    for (final RecordedService r in args.recorded) {
+      final ServiceEntity? svc = state.offered
+          .where((ServiceEntity x) => x.id == r.itemId)
+          .firstOrNull;
+      if (isClosed || svc == null || billed.contains(r.itemId) || isPicked(r.itemId)) {
+        continue;
+      }
+      await toggle(svc);
+      if (r.qty > 1) {
+        setQty(r.itemId, r.qty);
+      }
+      if (r.site.isNotEmpty) {
+        setSite(r.itemId, r.site);
+      }
+    }
   }
 
   /// Ticks the services the specialty's or doctor's rules charge with every visit (or the first one),

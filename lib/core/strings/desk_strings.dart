@@ -56,6 +56,7 @@ abstract class DeskStrings {
   static const String deskDoNowConfirmOne = 'desk.do_now.confirm_one';
   static const String deskDoNowEmpty = 'desk.do_now.empty';
   static const String deskAgeMin = 'desk.age_min';
+  static const String deskAgeDays = 'desk.age_days';
   static const String deskActCheckout = 'desk.act.checkout';
   static const String deskActCollectAmount = 'desk.act.collect_amount';
   static const String deskActSeeQueue = 'desk.act.see_queue';

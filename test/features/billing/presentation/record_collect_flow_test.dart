@@ -144,14 +144,18 @@ class _Asker implements ApprovalAsker {
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
 }
 
-RecordVisitCubit _cubit(_Billing repo, {ApprovalAsker? approvals}) => RecordVisitCubit(
-  args: const RecordVisitArgs(
+RecordVisitCubit _cubit(
+  _Billing repo, {
+  ApprovalAsker? approvals,
+  RecordVisitArgs args = const RecordVisitArgs(
     contactId: 'c1',
     patientName: 'Ahmed',
     doctorId: 'd1',
     branchId: 'b1',
     currency: 'EGP',
   ),
+}) => RecordVisitCubit(
+  args: args,
   member: const CurrentMember(
     memberId: 'm',
     displayName: 'Mona',
@@ -213,6 +217,46 @@ void main() {
       await cubit.close();
     },
   );
+
+  test(
+    'accounts: the services the doctor recorded start ticked, with their teeth and count',
+    () async {
+      final _Billing repo = _Billing();
+      final RecordVisitCubit cubit = _cubit(
+        repo,
+        args: const RecordVisitArgs(
+          contactId: 'c1',
+          patientName: 'Ahmed',
+          doctorId: 'd1',
+          branchId: 'b1',
+          currency: 'EGP',
+          appointmentId: 'a1',
+          recorded: <RecordedService>[RecordedService(itemId: 's1', qty: 2, site: '16, 17')],
+        ),
+      );
+      await _settle();
+      await _settle();
+      final LineDraft line = cubit.state.picked.single;
+      expect(line.service.id, 's1');
+      expect(line.qty, 2);
+      expect(line.site, '16, 17');
+      await cubit.close();
+    },
+  );
+
+  test('accounts: recorded rows of one service merge into one line', () {
+    expect(
+      RecordedService.merge(const <RecordedService>[
+        RecordedService(itemId: 's1', site: '16'),
+        RecordedService(itemId: 's1', site: '17'),
+        RecordedService(itemId: 's2'),
+      ]),
+      const <RecordedService>[
+        RecordedService(itemId: 's1', qty: 2, site: '16, 17'),
+        RecordedService(itemId: 's2'),
+      ],
+    );
+  });
 
   test('T043: within the limit no approval is sent with the bill', () async {
     final _Billing repo = _Billing(limit: 50);

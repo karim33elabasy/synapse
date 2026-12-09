@@ -19,6 +19,7 @@ class BillingFactory {
     this.openCashDay,
     this.recordReminder,
     this.loadCheckout,
+    this.loadRecorded,
     this.bookNext,
     this.watchPatientDiagnoses,
     this.canRecord = false,
@@ -55,6 +56,9 @@ class BillingFactory {
 
   /// The service booked for an appointment (null for a walk-in).
   final Future<String?> Function(String appointmentId) loadBookedItem;
+
+  /// The services the doctor already recorded on the appointment's visit (null: not known here).
+  final Future<List<RecordedService>> Function(String appointmentId)? loadRecorded;
 
   /// Builds the receipt of the number and sends it to the print dialog. False when it could not.
   final Future<bool> Function(String receiptNo, {bool copy}) printReceipt;
