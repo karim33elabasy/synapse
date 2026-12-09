@@ -1,0 +1,129 @@
+# 031 · Core UX round: one person, the clinic day, treatment plans
+
+Status: in progress (agent `core`). Migrations `2027056…`.
+
+## Person API (read this first: agents `meta`, `ads`, `builder`, `accounts`)
+
+**There is one person record: `public.contacts`.** A lead and a patient are the same row at different stages.
+Do not create another lead / customer / subscriber store. Whatever your source learns about a human, hand it to
+`person_touch` and keep only the returned `person_id` (`contacts.id`) on your own rows.
+
+Migration: `supabase/migrations/20270560010000_person_api.sql` (applied on `cusbnavrvygblecvqlcj`).
+
+### 1. The single entry point
+
+```sql
+select public.person_touch(p_org => :org_id, p_touch => :json);   -- service_role only (Edge Functions, SQL
+                                                                  -- SECURITY DEFINER functions, webhooks)
+```
+
+`p_touch` (everything optional except `channel`):
+
+| key | meaning |
+| --- | --- |
+| `channel` | `whatsapp`, `messenger`, `instagram`, `comment`, `form` (website form), `online_booking`, `lead_form` (Meta lead ad), `call` (phone call typed by reception), `walk_in`, `import`, `other` |
+| `phone` | as typed, any format: `010 0123 4567`, `+20 100…`, `0020100…`, Arabic digits, Gulf numbers |
+| `region` | `EG`, `SA`, `AE`, `KW`, `QA`, `BH`, `OM` for numbers without a country code (default: `organizations.settings.country`, then `EG`) |
+| `platform_user_id` | the person's id on the platform: PSID, IGSID, WhatsApp BSUID or `+phone` |
+| `identity_channel` | `whatsapp` / `messenger` / `instagram` when `channel` is `comment` or `lead_form` and you hold a platform id |
+| `name`, `email` | as given by the person. From `whatsapp` / `messenger` / `instagram` / `comment` the name is a profile nickname: it names a new lead and the identity, but is never used to decide that someone on a known phone is a different person |
+| `source` | `{ ad_id, click_id, campaign, headline, url, type: ad|post|page|direct, utm_source, utm_medium, utm_campaign, utm_content, utm_term }` |
+| `consent` | `{ channel: whatsapp|sms|call|email, status: agreed|refused }` |
+| `event` | `{ key: <event_type_key>, data: {…} }`: the line written on the person's timeline (default key `person_touched`). Use the keys the timeline already knows where one fits: `message_received`, `form_filled`, `appointment_booked`, `comment_received`, `call_logged` |
+| `idempotency_key` | your own id of this touch (message id, leadgen id, submission id, comment id). The same key twice changes nothing and answers the same person |
+| `occurred_at` | ISO time (default now; never in the future) |
+
+Answer:
+
+```json
+{ "person_id": "…", "is_new": true, "matched_by": "identity | phone | new | seen",
+  "stage": "new", "lifecycle": "lead", "touch_id": "… | null", "identity_id": "… | null",
+  "same_phone": ["other people on that phone"] }
+```
+
+What it does, in one transaction (advisory lock per phone / platform id, so two sources arriving together still
+make one person):
+
+1. **Finds the person**: by platform identity (`channel_identities`), then by normalised phone (`phone_e164` or
+   `phone2`) among people whose **name can be the same** (`person_same_name`: one name missing or a placeholder,
+   same first word, or one inside the other). A registered patient is preferred to a lead, the oldest first.
+2. **Family phones**: a different name on a known phone is a different person. A new lead is made on the same
+   phone and `same_phone` lists the others; reception gets the explicit "same person?" choice in the app (link the
+   lead, or keep them as family). Nothing with a different name is ever merged silently.
+3. **Nobody found**: a new person with `lifecycle = 'lead'`, an open journey (`opportunities.stage = 'lead'`) and a
+   `lead_created` event.
+4. **Learns**: fills a missing phone / e-mail, replaces a placeholder name, links the platform identity to the
+   person.
+5. **Attribution**: when `source` is given (or the person is new) an `ad_touches` row is written;
+   `contacts.first_touch_id` is set once, `contacts.last_touch_id` moves.
+6. **Consent**: upserts `channel_consents` when asked.
+7. **Timeline**: writes the event (its id is derived from `idempotency_key`).
+8. **Stage**: an inbound touch reopens a person who was "lost by hand"; the stage is refreshed.
+
+It does **not** create conversations, messages, bookings or tasks: those stay with the source that owns them
+(call `person_touch` first, then write your own rows with the returned `person_id`).
+
+Existing ingestion functions that still resolve people on their own and should move to `person_touch`:
+`_wa_message` / `_wa_link_phone` and `_meta_person` (agent `meta`), `ads_lead_ingest` (agent `ads`),
+`site_form_submit` and `site_book` (agent `builder`). They already write to `contacts`, so nothing is lost while they
+are being moved; the difference is the shared matching rule (phone + name, phone2, Gulf formats) and attribution.
+
+### 2. Phone normalisation
+
+`public.phone_e164(text, region default 'EG') → text | null` is the only normaliser for server code (IMMUTABLE):
+Arabic and Persian digits, spaces, dashes, brackets, `+`, `00`, the trunk `0`, `+20 010…` typed with the extra 0,
+Egyptian mobiles and landlines, Saudi / UAE (`05…`, `5…`), Kuwait / Qatar / Bahrain / Oman (8 digits), any other
+`+` number of 8 to 15 digits. The app does the same on the PC with `PhoneUtil.parse` (libphonenumber data).
+
+### 3. The lifecycle stage
+
+`contacts.stage` is worked out by `person_stage(contact)` from what really happened; no screen sets it.
+`contacts.lifecycle` (`lead` / `active` / `merged` …) keeps its old meaning for existing code.
+
+| stage | Arabic (ar-EG) | rule (first that matches) |
+| --- | --- | --- |
+| `archived` | مؤرشف | the record was merged away, archived or deleted |
+| `lost` | مش مهتم | marked lost by hand (`stage_manual = 'lost'`, with a reason) |
+| `in_treatment` | تحت العلاج | an accepted treatment plan with steps left (or an open journey at "plan") and the person has booked or come at least once |
+| `patient` | مريض | came at least once (a visit, or a ticket that reached the room) and has an upcoming booking or came in the last 12 months |
+| `dormant` | مريض خامل | came at least once, nothing upcoming, last visit older than 12 months (`organizations.settings.crm.dormant_months`) |
+| `booked` | حجز | never came, has an upcoming booking (a website request not yet confirmed does not count) |
+| `lost` | مش مهتم | never came and said not interested (`temperature = 'not_interested'`) or every journey is lost |
+| `contacted` | تم التواصل | never came; staff talked to them (`talked_at`), or they once had a booking (no-show / cancelled), or marked by hand |
+| `new` | جديد | none of the above |
+
+- Triggers on `appointments`, `queue_tickets`, `visits`, `opportunities`, `treatment_plans` and `contacts` call
+  `person_stage_refresh`; a nightly job (`person-stage-nightly`, 01:50 UTC) moves people across the dormant line.
+- Events in any order converge: the rule reads the facts, not the order they arrived in. A booking, an arrival, a
+  visit or an inbound touch clears "lost by hand".
+- By hand (online, audited in `audit_log` + a `stage_set` event):
+  `person_set_stage(contact, 'lost' | 'contacted' | null, reason, note)`; reasons are the journey ones
+  (`price`, `other_clinic`, `far_or_timing`, `fear`, `later`, `no_answer`, `wrong_number`, `not_interested`, `other`).
+- `person_assign(contact, member | null)` sets `contacts.owner_member_id` (the staff member who looks after them).
+- Segments: filter on `contacts.stage` (indexed per clinic). Rules and flows can use it as a condition field.
+
+### 4. One person per phone + name
+
+- A trigger on `contacts` folds a lead into a patient when the patient is registered (or their phone changes), exactly
+  one registered person holds that phone and the names can be the same. It uses the shared `_fold_contact` (ledger
+  row in `contact_merges`, audit, `lead_linked` event; all history follows the survivor).
+- `person_duplicates(org, limit)` lists pairs that look like one person twice (same phone, compatible names) for the
+  "possible duplicates" list; merging stays `merge_contacts` (one click in the app, every row of history kept).
+- Always resolve a person through `_contact_root(id)` / `merged_into_id` before writing new rows for an old id.
+
+### 5. The card
+
+`person_card(contact) → jsonb` (authenticated members of the clinic, or service_role): identity, phones, stage,
+temperature, owner, first and last touch, last visit, no-shows, next booking, `next_action`
+(`confirm_request`, `confirm_booking`, `call_lead`, `book`, `book_next_step`, `recall`, `none`) and the platform
+identities. No money in it (money follows the caller's role inside the app).
+
+### PowerSync (owner step, pending)
+
+`contacts` gains `stage, stage_at, stage_manual, stage_reason, stage_note, stage_set_by, stage_set_at, last_touch_id,
+owner_member_id`. They are added to `powersync/sync-config.yaml`; until the owner deploys it, PCs keep working and
+work the stage out locally with the same rule.
+
+---
+
+(The stories, the findings table and the decisions follow below as the round proceeds.)

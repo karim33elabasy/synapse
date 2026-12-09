@@ -47,6 +47,20 @@ abstract class ContactsCols {
   // Milestones stamped once by the server (specs/019 R5); never written by a PC.
   static const String talkedAt = 'talked_at';
   static const String readyAt = 'ready_at';
+
+  // The person's lifecycle stage (specs/031 Person API): worked out by the server from real events and synced
+  // down; a PC that has not received it yet works it out locally with the same rule. Never written by a PC.
+  static const String stage = 'stage';
+  static const String stageAt = 'stage_at';
+
+  /// `lost` or `contacted` when set by hand (`person_set_stage`), with its reason and note.
+  static const String stageManual = 'stage_manual';
+  static const String stageReason = 'stage_reason';
+  static const String stageNote = 'stage_note';
+  static const String lastTouchId = 'last_touch_id';
+
+  /// The staff member who looks after this person (`person_assign`).
+  static const String ownerMemberId = 'owner_member_id';
 }
 
 abstract class ContactAlertsCols {
