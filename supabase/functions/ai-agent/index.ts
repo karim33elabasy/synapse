@@ -395,6 +395,8 @@ async function optoutJob(admin: SupabaseClient, job: Job) {
 
 type Turn = { role: string; text: string };
 
+const HANDOVER_SAID = /(\u{062a}\u{062d}\u{0648}\u{064a}\u{0644}|\u{062d}\u{0648}\u{0651}?\u{0644}\u{062a}|\u{0647}\u{062d}\u{0648}\u{0651}?\u{0644}|\u{0647}\u{0623}\u{062d}\u{0648}\u{0651}?\u{0644}|pass(ing)? (you|this|the conversation) (on )?to|transferr?(ed|ing)? (you|this|the conversation))/iu;
+
 /** The model conversation with tools; shared by real replies and the test chat. */
 async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Turn[],
   o: { followup: boolean; dry: boolean; usage: Usage; lastText: string }) {
@@ -413,10 +415,11 @@ async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Tur
       if (row.distance < 0.6) kb.push(`${row.title}: ${row.content}`.slice(0, 1000));
     }
   }
+  // The reply language is decided in code from the customer's last message (the model alone drifted to Arabic).
   const sys = systemPrompt(s as AgentSettings, ctx.facts, {
     nowLocal: ctx.now_local, tz: ctx.tz, firstReply: (ctx.ai_replies ?? 0) === 0, isPatient: ctx.contact.is_patient,
     name: ctx.contact.name, upcoming: ctx.upcoming, kb,
-  });
+  }) + (o.lastText ? `\nREPLY LANGUAGE for this reply: ${lang(o.lastText) === "ar" ? "Arabic" : "English"}.` : "");
   const contents: Content[] = [];
   for (const t of turns.slice(-12)) {
     if (!t.text) continue;
@@ -442,6 +445,13 @@ async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Tur
     const calls = (answer.parts ?? []).filter((p) => p.functionCall);
     if (calls.length === 0) {
       result.text = finalText(answer.parts);
+      // The model said it passes the chat to the team but did not call handover: do it, so nobody waits for an AI
+      // that has stopped answering.
+      if (!result.handover && HANDOVER_SAID.test(result.text)) {
+        await runTool(admin, ctx, "handover", { reason: "other" }, o.dry);
+        result.handover = true;
+        result.handoverReason = "said";
+      }
       break;
     }
     contents.push({ role: "model", parts: answer.parts });
