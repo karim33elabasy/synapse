@@ -240,6 +240,32 @@ work the stage out locally with the same rule.
   finished with nothing booked, recall due (6 months). A tap shows the list, where "Enter into a flow" and the other
   bulk actions work on everyone in it.
 
+## Daily story walkthrough (round 2, an Egyptian dental clinic; from code and targeted tests)
+
+- **Owner, first run**: setup guide → clinic kind (dental) → doctors and hours → services and prices → team with
+  roles → this PC. Settings search finds every page. Checked: no "coming soon" left in the rail (every destination is
+  live), no English left in the Arabic files (only the app name, "Excel" and a sample link), every untranslated key
+  falls back to nothing missing (all five files hold every key).
+- **Receptionist, morning (Reception desk)**: the desk lists today's doctors; with none working it said "open
+  schedules" with nothing to tap → now has the button (W-03). A phone call: F3 → Book → new patient → the person is
+  now recorded as coming by phone, so the 360 card and the reports say "Phone call", not "At the clinic" (W-01). A
+  walk-in: Queue → walk-in → register stays "At the clinic".
+- **Receptionist, a lead calls back**: search the number → the primary owner first (F-10) → profile → the card's
+  next step ("Not booked yet: call and book") with Call → "what came of the call?" → saved on the timeline; Book from
+  the card; a task "call back Thursday" lands in Reception's calls.
+- **Doctor (room-only role)**: the Room page is their only page. They could not record the visit nor open the
+  patient's file (and so never saw or proposed a treatment plan) → the room now has **Record visit** and **Open
+  file**, and a room-only member may open one patient's file and their own panel (not the patient list) (W-02).
+  Alerts showed raw codes ("allergy") in the Arabic room → words (W-04). Recording the visit: teeth on the chart,
+  "From the treatment plan" chips, the step ticks itself (F-07).
+- **Room assistant**: "Lab cases" on the Room page (late in red, back waiting for try-in), tap opens the patient;
+  the lab editor on each plan step (F-08). An assistant not linked to a doctor sees the lab cases and a message that
+  says where the owner fixes it (W-05), but see W-06.
+- **Accountant / owner money**: the card shows balance and instalments only for money roles (readiness rule).
+- **Web build (app.bondxtech.com)**: receipts printed without the clinic logo because the logo cache wrote a file
+  (no files on the web) → kept in memory there (W-07); the voice-calling panel (voice files on the PC) is hidden on
+  the web instead of failing (W-08).
+
 ## Findings
 
 | # | Severity | Where | Finding | State |
@@ -254,6 +280,18 @@ work the stage out locally with the same rule.
 | F-08 | Medium | Plans | Lab dates (sent / due / received / try-in) were stored per step but had no editor | Fixed: "Lab" on each step (lab picked from the clinic's lab vendors or typed, four dates, back-before-sent refused, link to the lab's account and bills in Expenses > Vendors); "Lab cases" on the Room page for who records visits (late in red, back waiting for try-in) |
 | F-09 | Low | Inbox (agent meta) | A conversation from a shared number should open on the primary owner with "People on this number"; reminders about a child should go to the owner naming the child, one message per number | Contract in section 6 (`phone_people`, `person_reach`); app/inbox part belongs to meta |
 | F-10 | Low | Patient search | Searching a number listed everyone on it, but not owner first | Fixed: owner, then people holding the number, then people reached through it |
+| W-01 | Medium | Booking by phone | A patient registered while booking a phone call was stored as "walk in": first-touch and reports lied | Fixed (`RegisterPatientParams.source`, book sheet passes `call` / `whatsapp`) |
+| W-02 | High | Room (doctor, assistant presets) | Room-only roles could not record the visit or open the patient's file, so treatment plans and history were unreachable for doctors | Fixed: Record visit + Open file in the room; room-only members may open `/patients/<id>` (with patients.view) and `/me` |
+| W-03 | Medium | Reception desk | Empty desk said "open schedules" with no button | Fixed: "Open doctors' hours" |
+| W-04 | Medium | Room | Alerts shown as raw codes (English) in the Arabic UI | Fixed (alert words) |
+| W-05 | Low | Room | "Not linked to a doctor. Ask the owner." gave no next step | Fixed: says Settings › Team |
+| W-06 | High | Team / Room | A member can be linked to one doctor and a doctor to one member (`members_org_doctor_uniq`), so the assistant preset (room-only) can never be linked to the doctor they assist: their Room page is always "not linked" | Open: add `members.assists_doctor_id` (additive; the room uses `doctor_id ?? assists_doctor_id`; "Assists" picker in the member sheet; staff-admin/merge rules) |
+| W-07 | Medium | Web build | Clinic logo cache wrote a file (throws on web): receipts without logo | Fixed (in-memory on web) |
+| W-08 | Low | Web build | Voice calling panel installs a voice file (throws on web) | Fixed (hidden on web) |
+| W-09 | Medium | Web build (agents meta, accounts) | `InboxMediaStore.open` writes a temp file, `ExpensePhotoView` / `BillPhotoField` use `Image.file(File(path))`: both throw on the web | Open for meta / accounts: open media from bytes (`Image.memory`, blob URL) when `kIsWeb` |
+| W-10 | Low | Desk golden tests | `desk_page_golden_test` fails before and after this round on SDK 3.50 (CI pins 3.47.9) | Open: re-run on CI's SDK |
+| W-11 | Low | Visit sheet | The "Teeth" button shows for every clinic kind (a dermatology clinic sees it too) | Open: show it only when a department has the `dentistry` preset or the clinic kind is dental |
+| W-12 | Medium | Person card | Files on a person (X-rays, consent forms) have no store: the card and timeline cannot show them | Open: `contact_files` table + upload queue (photo, PDF), a "Files" quick action and timeline lines |
 
 ## Decisions for the owner to confirm
 
@@ -266,5 +304,10 @@ work the stage out locally with the same rule.
 - `phone2` is always the person's own number; the relation applies to the main number.
 - Treatment plans use the `visits.record` permission; prices on plans are estimates per tooth (money is billed on
   the visit as before).
+- The person card's next step is one fixed order (request → confirm → call back → lead → plan answer → next plan
+  step → instalment → balance → recall); recall after 6 months. A call task from the card goes to Reception's calls.
+- A plan step with teeth is ticked by a visit only when the visit names all its teeth (no partial ticks); a step
+  without teeth is ticked by any line of its service.
+- Room-only members (doctor, assistant presets) may open a single patient's file but not the patient list.
 - Follow-up board thresholds: leads "gone quiet" after 14 days, recall after 6 months, dormant after 12 months
   (`organizations.settings.crm.dormant_months`).
