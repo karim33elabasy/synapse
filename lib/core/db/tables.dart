@@ -68,6 +68,9 @@ abstract class Tables {
   static const String patientFlags = 'patient_flags';
   static const String contactFlags = 'contact_flags';
   static const String channelConsents = 'channel_consents';
+
+  /// specs/031: the primary owner of each number. Downloaded only.
+  static const String phoneOwners = 'phone_owners';
   static const String consentChanges = 'consent_changes';
   static const String contactMerges = 'contact_merges';
   // Staff tasks and reminder calls (beta): all three merge through merge_row.

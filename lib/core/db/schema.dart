@@ -103,6 +103,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ContactsCols.stageNote),
       Column.text(ContactsCols.lastTouchId),
       Column.text(ContactsCols.ownerMemberId),
+      Column.text(ContactsCols.phoneRelation),
+      Column.text(ContactsCols.phonePreferred),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -188,6 +190,22 @@ const Schema appSchema = Schema(<Table>[
     Column.text(RolesCols.copiedFrom),
     Column.text(RolesCols.deletedAt),
   ]),
+  // specs/031: the primary owner of each number. Downloaded, never written here.
+  Table(
+    Tables.phoneOwners,
+    <Column>[
+      Column.text(CommonCols.orgId),
+      Column.text(PhoneOwnersCols.phoneE164),
+      Column.text(PhoneOwnersCols.contactId),
+      Column.text(PhoneOwnersCols.setAt),
+      Column.text(CommonCols.updatedAt),
+      Column.text(CommonCols.deletedAt),
+    ],
+    indexes: <Index>[
+      Index('phone_owners_phone', <IndexedColumn>[IndexedColumn(PhoneOwnersCols.phoneE164)]),
+      Index('phone_owners_contact', <IndexedColumn>[IndexedColumn(PhoneOwnersCols.contactId)]),
+    ],
+  ),
   // Slice 008: licence periods and the renewal contact. Downloaded, never written here.
   Table(Tables.subscriptions, <Column>[
     Column.text(CommonCols.orgId),

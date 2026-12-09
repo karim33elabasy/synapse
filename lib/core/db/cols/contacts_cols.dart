@@ -61,6 +61,21 @@ abstract class ContactsCols {
 
   /// The staff member who looks after this person (`person_assign`).
   static const String ownerMemberId = 'owner_member_id';
+
+  /// specs/031 shared numbers: how this person is related to the PRIMARY OWNER of their main number (`son`,
+  /// `daughter`, `husband`, `wife`, `father`, `mother`, `brother`, `sister`, `relative`, `companion`, `other`), or
+  /// `unknown` when reception still has to answer "same person, or who?". Null: they hold the number themselves.
+  static const String phoneRelation = 'phone_relation';
+
+  /// `phone` (default) or `phone2`: the number to call or message first.
+  static const String phonePreferred = 'phone_preferred';
+}
+
+/// `phone_owners` (specs/031): the primary owner of each number. Written by the server only; synced down.
+abstract class PhoneOwnersCols {
+  static const String phoneE164 = 'phone_e164';
+  static const String contactId = 'contact_id';
+  static const String setAt = 'set_at';
 }
 
 abstract class ContactAlertsCols {

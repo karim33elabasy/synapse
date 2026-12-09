@@ -32,13 +32,19 @@ select public.person_touch(p_org => :org_id, p_touch => :json);   -- service_rol
 | `event` | `{ key: <event_type_key>, data: {…} }`: the line written on the person's timeline (default key `person_touched`). Use the keys the timeline already knows where one fits: `message_received`, `form_filled`, `appointment_booked`, `comment_received`, `call_logged` |
 | `idempotency_key` | your own id of this touch (message id, leadgen id, submission id, comment id). The same key twice changes nothing and answers the same person |
 | `occurred_at` | ISO time (default now; never in the future) |
+| `for_other` | `true` when the source **says** the touch is for someone else (reception typing "booking for my son", a website form's "booking for someone else" box, an AI reply that asked). `name` is then the person writing / calling (the holder of the number) and `person_name` the person it is for |
+| `person_name` | with `for_other`: the name of the person the booking / request is about |
+| `relation` | with `for_other`: that person's relation to the holder: `son`, `daughter`, `husband`, `wife`, `father`, `mother`, `brother`, `sister`, `relative`, `companion`, `other` |
 
 Answer:
 
 ```json
-{ "person_id": "…", "is_new": true, "matched_by": "identity | phone | new | seen",
-  "stage": "new", "lifecycle": "lead", "touch_id": "… | null", "identity_id": "… | null",
-  "same_phone": ["other people on that phone"] }
+{ "person_id": "…", "is_new": true,
+  "matched_by": "identity | phone | phone_owner | new | new_on_shared_phone | new_for_other | seen",
+  "stage": "new", "lifecycle": "lead", "touch_id": "…", "identity_id": "…",
+  "same_phone": ["other people on that phone"],
+  "phone_owner_id": "the primary owner of the number", "holder_id": "the person writing, when not the person",
+  "relation": "son | … | unknown", "ask_reception": true }
 ```
 
 What it does, in one transaction (advisory lock per phone / platform id, so two sources arriving together still
@@ -47,9 +53,11 @@ make one person):
 1. **Finds the person**: by platform identity (`channel_identities`), then by normalised phone (`phone_e164` or
    `phone2`) among people whose **name can be the same** (`person_same_name`: one name missing or a placeholder,
    same first word, or one inside the other). A registered patient is preferred to a lead, the oldest first.
-2. **Family phones**: a different name on a known phone is a different person. A new lead is made on the same
-   phone and `same_phone` lists the others; reception gets the explicit "same person?" choice in the app (link the
-   lead, or keep them as family). Nothing with a different name is ever merged silently.
+2. **Shared numbers** (section 6): same number is **not** same person. On a known number: a compatible name is
+   that person; a messaging nickname (or no name) is the number's **primary owner**; `for_other` finds or makes the
+   named person on the owner's number with the given relation; any other unexplained name is a new person on the
+   number with `phone_relation = 'unknown'` and `ask_reception = true` (the app asks "same person, or who?").
+   Nothing with a different name is ever merged silently.
 3. **Nobody found**: a new person with `lifecycle = 'lead'`, an open journey (`opportunities.stage = 'lead'`) and a
    `lead_created` event.
 4. **Learns**: fills a missing phone / e-mail, replaces a placeholder name, links the platform identity to the
@@ -118,10 +126,42 @@ temperature, owner, first and last touch, last visit, no-shows, next booking, `n
 (`confirm_request`, `confirm_booking`, `call_lead`, `book`, `book_next_step`, `recall`, `none`) and the platform
 identities. No money in it (money follows the caller's role inside the app).
 
+### 6. Shared numbers: one primary owner, people reached through it (owner refinement)
+
+Migration `20270560011000_phone_owners.sql` (applied). pgTAP `supabase/tests/person_phones.test.sql` (20).
+
+- **A number has exactly one primary owner** (`phone_owners`: `org_id, phone_e164, contact_id`, one live row per
+  number, id `_uuid_v5(org || 'phone_owner|' || phone)`). The server keeps it (trigger on `contacts`): the first
+  person who holds a number themselves owns it; a merged-away owner hands it to the survivor; an owner who loses the
+  number hands it to the oldest other holder. Synced down, read-only on the PC.
+- **People reached through a number**: `contacts.phone_relation` says how a person whose main number
+  (`phone_e164`) belongs to someone else is related to that owner (`son`, `daughter`, `husband`, `wife`, `father`,
+  `mother`, `brother`, `sister`, `relative`, `companion`, `other`), or `unknown` = reception has not answered yet.
+  Null = they hold their main number. `phone2` is always the person's own other number (they own it unless someone
+  else does already). `contacts.phone_preferred` (`phone` / `phone2`) picks the number to call / message first.
+  Both are written by the PC through `merge_contact` (last-wins).
+- **Change the owner**: `phone_set_owner(contact, phone, mode default 'family', old_relation default null)`
+  (patients.edit, audited). `family`: everyone keeps the number, the old owner becomes `old_relation` of the new
+  one. `changed_hands`: the number is taken from everyone else (their timeline gets `phone_released`).
+- **Everyone on a number**: `phone_people(org, phone)` → `person_id, name, is_owner, relation, stage, lifecycle`,
+  owner first. Search by number in the app lists the same, owner first.
+- **Reaching a person**: `person_reach(contact)` → `{ phone, owner_id, owner_name, through_owner, relation }`.
+  Agent `meta` (outbound reminders, inbox) MUST: send a reminder about a person reached through someone else to the
+  owner's number and name the person ("موعد ابنك/ابنتك …" from `relation`); group people on one number into ONE
+  message (never two identical messages to one number); open an inbound message / call from a shared number on the
+  **primary owner's** conversation and show "أشخاص على هذا الرقم" (`phone_people`) so staff can pick who it is about;
+  a booking made from that chat can be for any person on the number (pass `for_other` + `person_name` + `relation`
+  when the person is new).
+- **Consent** is per number (`channel_consents` is keyed by address already): the owner's choice governs marketing to
+  that number. Money and clinical data stay per person.
+- Agents `builder` (site_book / site_form_submit) and `ads` (lead forms with a "for someone else" answer) pass
+  `for_other`, `person_name`, `relation` when the form says so; otherwise nothing changes for them.
+
 ### PowerSync (owner step, pending)
 
 `contacts` gains `stage, stage_at, stage_manual, stage_reason, stage_note, stage_set_by, stage_set_at, last_touch_id,
-owner_member_id`. They are added to `powersync/sync-config.yaml`; until the owner deploys it, PCs keep working and
+owner_member_id, phone_relation, phone_preferred`, and the new table `phone_owners` is synced. They are added to
+`powersync/sync-config.yaml`; until the owner deploys it, PCs keep working and
 work the stage out locally with the same rule.
 
 ---
