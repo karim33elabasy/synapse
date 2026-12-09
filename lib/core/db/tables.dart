@@ -71,6 +71,10 @@ abstract class Tables {
 
   /// specs/031: the primary owner of each number. Downloaded only.
   static const String phoneOwners = 'phone_owners';
+
+  /// specs/031: treatment plans and their steps (merge_row, visits.record).
+  static const String treatmentPlans = 'treatment_plans';
+  static const String treatmentPlanItems = 'treatment_plan_items';
   static const String consentChanges = 'consent_changes';
   static const String contactMerges = 'contact_merges';
   // Staff tasks and reminder calls (beta): all three merge through merge_row.
@@ -170,6 +174,8 @@ abstract class Tables {
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
     contacts,
+    treatmentPlans,
+    treatmentPlanItems,
     contactAlerts,
     payers,
     patientFlags,

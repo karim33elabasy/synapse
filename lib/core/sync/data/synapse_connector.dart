@@ -402,6 +402,8 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.paymentMethods:
       case Tables.visits:
       case Tables.visitItems:
+      case Tables.treatmentPlans:
+      case Tables.treatmentPlanItems:
       case Tables.cashAccounts:
       case Tables.approvals:
       case Tables.payers:

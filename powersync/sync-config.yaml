@@ -54,6 +54,9 @@ streams:
       - SELECT id, org_id, channel, phone_number_id, display_phone, status, broken_reason, quality, messaging_limit, token_expires_at, checked_at, free_service_used, free_window_hours, reply_limit_minutes, manual_daily_limit, waba_status_fields, setup_error, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM channel_connections WHERE org_id IN my_org
       - SELECT id, org_id, switches, min_version, message_en, message_ar, updated_at FROM app_config WHERE org_id IN my_org
       - SELECT id, org_id, channel, address, status, source, changed_at, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM channel_consents WHERE org_id IN my_org
+      # specs/031: treatment plans and their steps.
+      - SELECT id, org_id, branch_id, contact_id, doctor_id, title, notes, status, proposed_at, decided_at, decided_by, decline_reason, decline_note, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM treatment_plans WHERE org_id IN my_org
+      - SELECT id, org_id, plan_id, item_id, label, site, stage, sort, qty, price_minor, status, done_at, visit_id, notes, lab_name, lab_sent_on, lab_due_on, lab_received_on, lab_try_in_on, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM treatment_plan_items WHERE org_id IN my_org
       # specs/031: the primary owner of each number (server-written).
       - SELECT id, org_id, phone_e164, contact_id, set_at, updated_at, deleted_at FROM phone_owners WHERE org_id IN my_org
       - SELECT id, org_id, consent_id, contact_id, from_status, to_status, source, created_at, updated_at, created_by, updated_by, device_id, deleted_at, server_received_at FROM consent_changes WHERE org_id IN my_org

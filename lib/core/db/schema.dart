@@ -32,6 +32,7 @@ import 'package:synapse/core/db/cols/roles_cols.dart';
 import 'package:synapse/core/db/cols/room_signals_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/cols/subscriptions_cols.dart';
+import 'package:synapse/core/db/cols/treatment_plan_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/engine_schema.dart';
@@ -797,6 +798,64 @@ const Schema appSchema = Schema(<Table>[
       Index('visits_contact', <IndexedColumn>[IndexedColumn(VisitsCols.contactId)]),
       Index('visits_doctor', <IndexedColumn>[IndexedColumn(VisitsCols.doctorId)]),
       Index('visits_day', <IndexedColumn>[IndexedColumn(VisitsCols.visitedAt)]),
+    ],
+  ),
+  // specs/031: treatment plans (merge_row, visits.record).
+  Table(
+    Tables.treatmentPlans,
+    <Column>[
+      Column.text(TreatmentPlansCols.branchId),
+      Column.text(TreatmentPlansCols.contactId),
+      Column.text(TreatmentPlansCols.doctorId),
+      Column.text(TreatmentPlansCols.title),
+      Column.text(TreatmentPlansCols.notes),
+      Column.text(TreatmentPlansCols.status),
+      Column.text(TreatmentPlansCols.proposedAt),
+      Column.text(TreatmentPlansCols.decidedAt),
+      Column.text(TreatmentPlansCols.decidedBy),
+      Column.text(TreatmentPlansCols.declineReason),
+      Column.text(TreatmentPlansCols.declineNote),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('treatment_plans_contact', <IndexedColumn>[
+        IndexedColumn(TreatmentPlansCols.contactId),
+      ]),
+      Index('treatment_plans_status', <IndexedColumn>[IndexedColumn(TreatmentPlansCols.status)]),
+    ],
+  ),
+  Table(
+    Tables.treatmentPlanItems,
+    <Column>[
+      Column.text(TreatmentPlanItemsCols.planId),
+      Column.text(TreatmentPlanItemsCols.itemId),
+      Column.text(TreatmentPlanItemsCols.label),
+      Column.text(TreatmentPlanItemsCols.site),
+      Column.integer(TreatmentPlanItemsCols.stage),
+      Column.integer(TreatmentPlanItemsCols.sort),
+      Column.integer(TreatmentPlanItemsCols.qty),
+      Column.integer(TreatmentPlanItemsCols.priceMinor),
+      Column.text(TreatmentPlanItemsCols.status),
+      Column.text(TreatmentPlanItemsCols.doneAt),
+      Column.text(TreatmentPlanItemsCols.visitId),
+      Column.text(TreatmentPlanItemsCols.notes),
+      Column.text(TreatmentPlanItemsCols.labName),
+      Column.text(TreatmentPlanItemsCols.labSentOn),
+      Column.text(TreatmentPlanItemsCols.labDueOn),
+      Column.text(TreatmentPlanItemsCols.labReceivedOn),
+      Column.text(TreatmentPlanItemsCols.labTryInOn),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('treatment_plan_items_plan', <IndexedColumn>[
+        IndexedColumn(TreatmentPlanItemsCols.planId),
+      ]),
     ],
   ),
   Table(
