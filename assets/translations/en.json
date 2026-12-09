@@ -1425,6 +1425,7 @@
       "mb": "{} MB",
       "site_media": "Website pictures",
       "bill_photos": "Bill photos",
+      "patient_files": "Patient files (X-rays, photos)",
       "brand": "Brand files",
       "other": "Other files",
       "warn": "Storage is almost full ({}%). Delete old pictures you no longer need.",

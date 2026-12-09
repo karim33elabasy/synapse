@@ -39,6 +39,7 @@ void main() {
       final StorageUsage? u = StorageUsage.fromJson(<String, Object?>{
         'site_media': 10,
         'bill_photos': 20,
+        'patient_files': 5,
         'brand': 30,
         'other': 40,
         'total': 100,
@@ -47,6 +48,7 @@ void main() {
         'over': false,
       });
       expect(u?.billPhotos, 20);
+      expect(u?.patientFiles, 5);
       expect(u?.limit, 1000);
       expect(StorageUsage.fromJson(<String, Object?>{'total': 1}), isNull);
       expect(StorageUsage.fromJson('x'), isNull);

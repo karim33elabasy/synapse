@@ -125,6 +125,7 @@ class _Loaded extends StatelessWidget {
         for (final (String, int) row in <(String, int)>[
           (SettingsStrings.storageSiteMedia, usage.siteMedia),
           (SettingsStrings.storageBillPhotos, usage.billPhotos),
+          (SettingsStrings.storagePatientFiles, usage.patientFiles),
           (SettingsStrings.storageBrand, usage.brand),
           (SettingsStrings.storageOther, usage.other),
         ])

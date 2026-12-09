@@ -188,6 +188,7 @@ abstract class SettingsStrings {
   static const String storageMb = 'settings.storage.mb';
   static const String storageSiteMedia = 'settings.storage.site_media';
   static const String storageBillPhotos = 'settings.storage.bill_photos';
+  static const String storagePatientFiles = 'settings.storage.patient_files';
   static const String storageBrand = 'settings.storage.brand';
   static const String storageOther = 'settings.storage.other';
   static const String storageWarn = 'settings.storage.warn';
