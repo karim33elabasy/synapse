@@ -20,6 +20,7 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
+import 'package:synapse/core/utils/whatsapp_link.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -292,16 +293,12 @@ Future<void> _whatsapp(BuildContext context, _Ctx x) async {
     context.go(AppRoutes.inboxOf(conv));
     return;
   }
-  final String digits = x.d.phone.replaceAll(RegExp(r'[^0-9]'), '');
-  if (digits.isEmpty) {
+  // The owner's rule: every "Open in WhatsApp" opens WhatsApp Web (never the desktop app).
+  final Uri? uri = WhatsappLink.web(x.d.phone);
+  if (uri == null) {
     return;
   }
-  unawaited(
-    launchUrl(
-      Uri.parse('https://wa.me/$digits'),
-      mode: LaunchMode.externalApplication,
-    ).catchError((Object _) => false),
-  );
+  unawaited(launchUrl(uri, mode: LaunchMode.externalApplication).catchError((Object _) => false));
 }
 
 Future<void> _book(BuildContext context, _Ctx x) => openBookSheet(

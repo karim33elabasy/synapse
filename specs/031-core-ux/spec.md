@@ -229,6 +229,53 @@ X-rays, photos (with before / after pairs), consent forms, lab slips, referral l
   sheet (the column and the datasource take `visit_id`); an automatic resize of thumbnails (an image is downloaded to
   show it); freeing storage when a file is removed.
 
+### 9. Permissions per person, patient-files permission, website-request replies (agent `core-4`)
+
+**A. Per-member overrides (owner decision: open or close things for a role AND for a specific person).**
+- `members.permission_overrides` `{key: "allow" | "deny"}` (a key left out = as the role). `members.effective_permissions`
+  `{key: true}` = role + allows − denies, **deny wins**, a key whose requirement is closed goes too; the owner and
+  Synapse-team roles ignore overrides. Kept by triggers (member insert/update, role permission change) from ONE SQL
+  rule `public.effective_permissions(role_perms, role_key, overrides)`; the Dart mirror is
+  `lib/core/auth/domain/entities/effective_permissions.dart` (same tests both sides).
+- **Every reader uses the effective set**: `has_permission` (so every RLS policy, RPC guard and Edge Function),
+  `member_has`, `my_orgs_with_any` (money SELECT policies), `_money_hold` / `_money_hold_check` (money holds),
+  `approver_ok`, `doctor_owed_lines`, `record_money` / `record_expense` / `record_doctor_money` / `record_vendor_bill`,
+  `save_payment_schedule`, `staff_assert_manager`; every PowerSync parameter query (money, audit, alerts, web requests,
+  inbox, automation, ads, growth, files) reads `m.effective_permissions`. pgTAP `031_member_overrides` (test 24) fails
+  if a function reads `r.permissions` for a member again — **new code: call `has_permission` / `member_has`, never
+  join roles for a member's permission**.
+- Writing: `set_member_permissions(p_member, p_overrides)` only: needs `roles.edit`; never your own (`own_permissions`);
+  never the owner (`owner_protected`); every key the member newly gets must be held by the caller
+  (`not_allowed_escalation`); an allow must bring its requirements (`missing_dependency`); `reports.money_ads` stays
+  owner-only. Only differences from the role are stored. Audited as `role_changed` on `members` (diff
+  `{kind: permission_overrides, before, after}`). Moving a member to another role clears their overrides.
+- **Limits stay per role** (discount cap, edit days, branches, payout caps): they are numbers on the role, not
+  open/close switches; a person who needs other limits gets their own role (copy role).
+- Takes effect: server at once; PCs at their next sync (members row + streams); the app recomputes at sign-in, team
+  enter, PIN unlock (from the synced role + overrides, else the set saved at sign-in) and live while unlocked
+  (`watchCurrent` → "your role changed" banner).
+- UI: Settings › Team › member › **صلاحيات خاصة** (three-state per permission, grouped like the role editor; "مختلف
+  عن الدور في n صلاحيات"; "رجّع للدور"); the member row shows the same line; Roles list and the role editor show
+  "n لهم صلاحيات خاصة".
+
+**B. `patients.files` (X-rays, photos, consents, lab slips).** Needs `patients.view`. Default ON: owner, branch
+manager, doctor, room assistant, receptionist; OFF: accountant, cashier. Live roles updated by that rule; custom roles
+get it when they record visits or use the room. **One definition, both sides use it:**
+`can_read_patient_files(org)` = patients.view + patients.files; `can_write_patient_files(org)` = patients.files +
+(patients.edit or visits.record). Used by: `patient_files` RLS, `merge_row` (file rows), Storage policies (folder
+`patients`), the R2 gate `_clinic_file_may` (agent files-r2: `clinic_file_begin/open/remove`), the PowerSync stream
+`files` (the list no longer reaches the accountant). App: profile Files section, card "Files" buttons and timeline
+"file added" lines follow it (`PatientFilesAccess`).
+
+**C. Website request replies.** After Confirm (book sheet saved, or held place confirmed) or Decline on the Desk line,
+a dialog shows the ready WhatsApp message — to the number's primary owner, naming the patient when booked for someone
+else; confirmed: day / time / doctor / branch + map link; declined: the reason + the booking page link — with [Send on
+WhatsApp] (WhatsApp Web; or the person's inbox conversation with the text copied when the inbox has one) and [Skip];
+"don't ask again on this PC" (re-enable in Settings › Clinic rules › Replies to website requests). A refused WhatsApp
+consent / do-not-message shows "call instead" + copy number. Texts (ar/en) and the two links are the owner's
+(`settings.web_replies` through `set_clinic_rules`); a line whose word has no value is dropped. Opening the message to
+send writes `events.whatsapp_reply_sent` (timeline line). Nothing is sent automatically.
+
 ### PowerSync (owner step, pending)
 
 `contacts` gains `stage, stage_at, stage_manual, stage_reason, stage_note, stage_set_by, stage_set_at, last_touch_id,
@@ -236,7 +283,8 @@ owner_member_id, phone_relation, phone_preferred`, and the new table `phone_owne
 `powersync/sync-config.yaml`; until the owner deploys it, PCs keep working and
 work the stage out locally with the same rule. Also pending (core-3): `members.assists_doctor_id` (the staff list and
 the PIN unlock read it) and the table `patient_files`; without the deploy the assistant link and the files stay on
-the PC that wrote them.
+the PC that wrote them. Also pending (core-4): `members.permission_overrides` column, every permission-gated stream
+now reads `members.effective_permissions`, and the new `files` stream (patient_files moved out of `clinic`).
 
 ---
 
@@ -335,3 +383,9 @@ the PC that wrote them.
 - Room-only members (doctor, assistant presets) may open a single patient's file but not the patient list.
 - Follow-up board thresholds: leads "gone quiet" after 14 days, recall after 6 months, dormant after 12 months
   (`organizations.settings.crm.dormant_months`).
+- (core-4) Per-person permissions: deny wins; a closed requirement closes what needs it; limits stay per role; a role
+  change clears the person's overrides; only a member with `roles.edit` edits them, never their own, never the owner.
+- (core-4) `patients.files` is off for the accountant and cashier presets; custom roles got it only if they record
+  visits or use the room. Writing files needs it too (plus edit or visits.record).
+- (core-4) Website-request reply: offered every time by default (per-PC "don't ask again"); the patient-facing text is
+  editable in the dialog before sending; logged when opened to send (we cannot know it was really sent).
