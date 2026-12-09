@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/strings/inbox_team_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -12,14 +13,19 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_pressable.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/inbox/domain/rules/inbox_rules.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
 
+/// One saved reply (`/shortcut` in the composer, specs/028 round 2).
+typedef SavedReply = ({String shortcut, String title, String body});
+
 /// The reply box (specs/016 "Composer"): grows from one to six lines, Enter sends and Shift+Enter
-/// adds a line, a counter past 3,500 of 4,096. Offline it is disabled and says so; the text stays
+/// adds a line, a counter past 3,500 of 4,096. Typing `/` lists the clinic's saved replies: arrows pick,
+/// Enter or Tab puts the text in with its variables filled ({name}, {clinic}), Esc closes the list. Offline it is disabled and says so; the text stays
 /// as this conversation's draft. When the reply window has closed it becomes **Send by hand**.
 class Composer extends StatefulWidget {
   const Composer({
@@ -33,6 +39,9 @@ class Composer extends StatefulWidget {
     this.focusNode,
     this.onSendTemplate,
     this.onConversationMessage,
+    this.savedReplies,
+    this.fillVariables,
+    this.onManageReplies,
     super.key,
   });
 
@@ -56,6 +65,15 @@ class Composer extends StatefulWidget {
 
   /// The "+" that sends an approved conversation message with its buttons (specs/017 R5); null hides it.
   final VoidCallback? onConversationMessage;
+
+  /// The clinic's saved replies, read when `/` is first typed; null turns the feature off.
+  final Future<List<SavedReply>> Function()? savedReplies;
+
+  /// Fills {name}, {clinic}... in a saved reply for this conversation.
+  final String Function(String body)? fillVariables;
+
+  /// Opens the saved replies list to add or edit one; null hides the link.
+  final VoidCallback? onManageReplies;
 
   @override
   State<Composer> createState() => _ComposerState();
@@ -81,7 +99,79 @@ class _ComposerState extends State<Composer> {
     super.dispose();
   }
 
+  List<SavedReply>? _replies;
+  bool _loadingReplies = false;
+  int _pick = 0;
+
+  /// The saved replies matching what follows `/` (nothing when the text is not a `/` query).
+  List<SavedReply> get _matches {
+    final String t = _text.text;
+    if (widget.savedReplies == null || !t.startsWith('/') || t.contains(RegExp(r'\s'))) {
+      return const <SavedReply>[];
+    }
+    final String q = t.substring(1).toLowerCase();
+    return (_replies ?? const <SavedReply>[])
+        .where(
+          (SavedReply r) =>
+              r.shortcut.toLowerCase().startsWith(q) || r.title.toLowerCase().contains(q),
+        )
+        .take(6)
+        .toList();
+  }
+
+  bool get _slash =>
+      widget.savedReplies != null &&
+      _text.text.startsWith('/') &&
+      !_text.text.contains(RegExp(r'\s'));
+
+  Future<void> _ensureReplies() async {
+    if (_replies != null || _loadingReplies || widget.savedReplies == null) {
+      return;
+    }
+    _loadingReplies = true;
+    try {
+      final List<SavedReply> r = await widget.savedReplies!();
+      if (mounted) setState(() => _replies = r);
+    } on Object {
+      if (mounted) setState(() => _replies = const <SavedReply>[]);
+    } finally {
+      _loadingReplies = false;
+    }
+  }
+
+  void _insert(SavedReply r) {
+    final String body = widget.fillVariables?.call(r.body) ?? r.body;
+    _text.value = TextEditingValue(
+      text: body,
+      selection: TextSelection.collapsed(offset: body.length),
+    );
+    widget.onDraft(body);
+    _pick = 0;
+  }
+
   KeyEventResult _onKey(FocusNode node, KeyEvent e) {
+    final List<SavedReply> m = _matches;
+    if (m.isNotEmpty && (e is KeyDownEvent || e is KeyRepeatEvent)) {
+      if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+        setState(() => _pick = (_pick + 1) % m.length);
+        return KeyEventResult.handled;
+      }
+      if (e.logicalKey == LogicalKeyboardKey.arrowUp) {
+        setState(() => _pick = (_pick - 1 + m.length) % m.length);
+        return KeyEventResult.handled;
+      }
+      if (e.logicalKey == LogicalKeyboardKey.enter ||
+          e.logicalKey == LogicalKeyboardKey.numpadEnter ||
+          e.logicalKey == LogicalKeyboardKey.tab) {
+        _insert(m[_pick.clamp(0, m.length - 1)]);
+        return KeyEventResult.handled;
+      }
+      if (e.logicalKey == LogicalKeyboardKey.escape) {
+        _text.clear();
+        widget.onDraft('');
+        return KeyEventResult.handled;
+      }
+    }
     if (e is KeyDownEvent &&
         (e.logicalKey == LogicalKeyboardKey.enter ||
             e.logicalKey == LogicalKeyboardKey.numpadEnter) &&
@@ -218,6 +308,7 @@ class _ComposerState extends State<Composer> {
           mainAxisSize: MainAxisSize.min,
           spacing: AppSizes.s4,
           children: <Widget>[
+            if (_slash) _replyList(context),
             Row(
               crossAxisAlignment: CrossAxisAlignment.end,
               spacing: AppSizes.s8,
@@ -241,8 +332,16 @@ class _ComposerState extends State<Composer> {
                     placeholder: offline
                         ? InboxStrings.composerOffline.tr()
                         : InboxStrings.composerHint.tr(),
-                    help: InboxStrings.composerKeys.tr(),
-                    onChanged: widget.onDraft,
+                    help: widget.savedReplies == null
+                        ? InboxStrings.composerKeys.tr()
+                        : '${InboxStrings.composerKeys.tr()} · ${InboxTeamStrings.repliesHint.tr()}',
+                    onChanged: (String v) {
+                      widget.onDraft(v);
+                      if (v.startsWith('/')) {
+                        _pick = 0;
+                        unawaited(_ensureReplies());
+                      }
+                    },
                   ),
                 ),
                 AppButton(
@@ -272,6 +371,55 @@ class _ComposerState extends State<Composer> {
           ],
         );
       },
+    );
+  }
+
+  Widget _replyList(BuildContext context) {
+    final AppColors c = context.colors;
+    final List<SavedReply> m = _matches;
+    return Container(
+      key: const ValueKey<String>('inbox_saved_replies'),
+      decoration: BoxDecoration(
+        color: c.surface,
+        border: Border.all(color: c.border),
+        borderRadius: BorderRadius.circular(AppSizes.rMd),
+      ),
+      padding: const EdgeInsets.all(AppSizes.s4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (m.isEmpty)
+            Padding(
+              padding: const EdgeInsets.all(AppSizes.s8),
+              child: Text(InboxTeamStrings.repliesNone.tr(), style: context.type.caption),
+            ),
+          for (int i = 0; i < m.length; i++)
+            AppPressable(
+              key: ValueKey<String>('saved_reply_${m[i].shortcut}'),
+              onPressed: () => _insert(m[i]),
+              builder: (BuildContext context, PressState _) => Container(
+                color: i == _pick ? c.surfaceSunken : AppColors.transparent,
+                padding: const EdgeInsets.all(AppSizes.s8),
+                child: Text(
+                  '/${m[i].shortcut}  ${m[i].title}\n${m[i].body}',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.type.caption,
+                ),
+              ),
+            ),
+          if (widget.onManageReplies != null)
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: AppButton(
+                label: InboxTeamStrings.repliesManage.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: widget.onManageReplies,
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

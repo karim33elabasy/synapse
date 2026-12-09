@@ -4,6 +4,7 @@ import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/manager/thread_cubit.dart';
+import 'package:synapse/features/inbox/presentation/widgets/composer.dart';
 
 /// What the Inbox route hands the screen: how to make its cubits, and what the member may do.
 class InboxFactory {
@@ -21,6 +22,9 @@ class InboxFactory {
     this.flows,
     this.rating,
     this.aiStrip,
+    this.teamPanel,
+    this.savedReplies,
+    this.manageReplies,
   });
 
   final InboxListCubit Function() createList;
@@ -57,4 +61,13 @@ class InboxFactory {
 
   /// The AI agent's state in the open conversation with Take over / Give back (specs/028); null hides it.
   final Widget Function(String conversationId)? aiStrip;
+
+  /// Assign, internal notes, people on this number, a typed phone to confirm (specs/028 round 2); null hides it.
+  final Widget Function(String conversationId, ValueChanged<String>? openPerson)? teamPanel;
+
+  /// The clinic's saved replies for `/` in the composer; null turns them off.
+  final Future<List<SavedReply>> Function()? savedReplies;
+
+  /// Opens the saved replies list (add / edit / delete); null hides the link.
+  final void Function(BuildContext context)? manageReplies;
 }

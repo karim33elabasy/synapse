@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:supabase_flutter/supabase_flutter.dart'
@@ -254,20 +255,77 @@ class AiAgentRemote {
       });
 
   // ── Inbox: the AI's state in one conversation ──────────────────────────────────────────────
-  /// { enabled, ai_state, ai_paused_until, ai_handover_reason } or null when the agent is not on.
+  /// { ai_state, ai_paused_until, ai_handover_reason } or null when the agent is not on. Read through
+  /// `inbox_team` (inbox.view), so a receptionist without the settings permission still sees the strip.
   Future<Map<String, dynamic>?> aiState(String conversationId) async {
-    final Map<String, dynamic>? s = await settings();
-    if (s == null || s['enabled'] != true) {
+    final Map<String, dynamic> t = await team(conversationId);
+    final Object? ai = t['ai'];
+    if (ai is! Map<String, dynamic>) {
       return null;
     }
-    final List<Map<String, dynamic>> r = await _rows(
-      (SupabaseClient c) => c
-          .from('conversations')
-          .select('ai_state, ai_paused_until, ai_handover_reason')
-          .eq('id', conversationId)
-          .limit(1),
-    );
-    return r.isEmpty ? null : r.first;
+    return <String, dynamic>{
+      'ai_state': ai['state'],
+      'ai_paused_until': ai['paused_until'],
+      'ai_handover_reason': ai['reason'],
+    };
+  }
+
+  // ── Inbox: team tools in one conversation (specs/028 round 2) ─────────────────────────────
+  /// { me, assignee, members[], notes[], ai, window_ends_at, contact, people[], claim } in one call.
+  Future<Map<String, dynamic>> team(String conversationId) async {
+    final dynamic r = await _rpc('inbox_team', <String, Object?>{'p_conversation': conversationId});
+    return r is Map<String, dynamic> ? r : <String, dynamic>{};
+  }
+
+  Future<void> assign(String conversationId, String? memberId) => _rpc(
+    'inbox_assign',
+    <String, Object?>{'p_conversation': conversationId, 'p_member': memberId},
+  );
+
+  Future<void> addNote(String conversationId, String body) => _rpc(
+    'inbox_note_add',
+    <String, Object?>{'p_id': _uuid(), 'p_conversation': conversationId, 'p_body': body},
+  );
+
+  Future<void> deleteNote(String id) => _rpc('inbox_note_delete', <String, Object?>{'p_id': id});
+
+  /// Reception confirms who wrote: the conversation moves to that person (a phone typed in a chat is never
+  /// linked by itself, specs/028 H1).
+  Future<void> confirmClaim(String conversationId, String contactId) => _rpc(
+    'inbox_claim_confirm',
+    <String, Object?>{'p_conversation': conversationId, 'p_contact': contactId},
+  );
+
+  /// The clinic's saved replies (`/shortcut` in the composer).
+  Future<List<Map<String, dynamic>>> savedReplies() => _rows(
+    (SupabaseClient c) => c
+        .from('quick_replies')
+        .select('id, shortcut, title, body, sort')
+        .eq('org_id', orgId)
+        .isFilter('deleted_at', null)
+        .order('sort')
+        .limit(200),
+  );
+
+  Future<void> saveReply(String? id, String shortcut, String title, String body) =>
+      _rpc('quick_reply_save', <String, Object?>{
+        'p_id': id ?? _uuid(),
+        'p_org': orgId,
+        'p_shortcut': shortcut,
+        'p_title': title,
+        'p_body': body,
+        'p_sort': 0,
+      });
+
+  Future<void> deleteReply(String id) => _rpc('quick_reply_delete', <String, Object?>{'p_id': id});
+
+  static String _uuid() {
+    final math.Random r = math.Random.secure();
+    final List<int> b = List<int>.generate(16, (_) => r.nextInt(256));
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    final String h = b.map((int x) => x.toRadixString(16).padLeft(2, '0')).join();
+    return '${h.substring(0, 8)}-${h.substring(8, 12)}-${h.substring(12, 16)}-${h.substring(16, 20)}-${h.substring(20)}';
   }
 
   /// `take_over` (the AI stops here until given back) or `give_back`.

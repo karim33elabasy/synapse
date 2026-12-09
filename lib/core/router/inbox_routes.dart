@@ -14,6 +14,8 @@ import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/ai_agent/data/ai_agent_remote.dart';
 import 'package:synapse/features/ai_agent/presentation/ai_state_strip.dart';
+import 'package:synapse/features/ai_agent/presentation/inbox_team_panel.dart';
+import 'package:synapse/features/ai_agent/presentation/saved_replies_dialog.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
@@ -171,6 +173,32 @@ InboxFactory inboxFactory({
             remote: AiAgentRemote(pool: getIt(), identity: getIt()),
             canReply: canReply,
           ),
+    // specs/028 round 2: assign, internal notes, people on this number, a typed phone to confirm (online only).
+    teamPanel: !getIt.isRegistered<MemberSessionPool>()
+        ? null
+        : (String conversationId, ValueChanged<String>? openPerson) => InboxTeamPanel(
+            key: ValueKey<String>('inbox_team_$conversationId'),
+            conversationId: conversationId,
+            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+            canReply: canReply,
+            onOpenPerson: openPerson,
+          ),
+    // Saved replies: `/` in the composer, and their list to add / edit / delete.
+    savedReplies: !getIt.isRegistered<MemberSessionPool>()
+        ? null
+        : () async => (await AiAgentRemote(pool: getIt(), identity: getIt()).savedReplies())
+              .map(
+                (Map<String, dynamic> r) => (
+                  shortcut: (r['shortcut'] as String?) ?? '',
+                  title: (r['title'] as String?) ?? '',
+                  body: (r['body'] as String?) ?? '',
+                ),
+              )
+              .toList(),
+    manageReplies: !getIt.isRegistered<MemberSessionPool>() || !canReply
+        ? null
+        : (BuildContext context) =>
+              showSavedRepliesDialog(context, AiAgentRemote(pool: getIt(), identity: getIt())),
     // specs/017 T049: the conversation's rating, Change and Rate now.
     rating: !getIt.isRegistered<WatchConversationRatingUsecase>()
         ? null

@@ -40,6 +40,9 @@ class ThreadView extends StatelessWidget {
     this.composerFocus,
     this.flows,
     this.aiStrip,
+    this.teamPanel,
+    this.savedReplies,
+    this.manageReplies,
     super.key,
   });
 
@@ -57,6 +60,13 @@ class ThreadView extends StatelessWidget {
 
   /// The AI agent's state with Take over / Give back (specs/028); null hides it.
   final Widget Function(String conversationId)? aiStrip;
+
+  /// Assign, internal notes, people on this number (specs/028 round 2); null hides it.
+  final Widget Function(String conversationId, ValueChanged<String>? openPerson)? teamPanel;
+
+  /// Saved replies for `/` in the composer; null turns them off.
+  final Future<List<SavedReply>> Function()? savedReplies;
+  final void Function(BuildContext context)? manageReplies;
 
   void _toast(BuildContext context, Failure? f) {
     if (f == null || !context.mounted) {
@@ -152,6 +162,7 @@ class ThreadView extends StatelessWidget {
                 )).fold((_) => const <SharedPerson>[], (List<SharedPerson> p) => p),
               ),
             if (aiStrip != null) aiStrip!(cv.id),
+            if (teamPanel != null) teamPanel!(cv.id, onOpenProfile),
             if (!BlockingQuestions.blocks(cv))
               Composer(
                 key: ValueKey<String>('composer_${cv.id}'),
@@ -162,6 +173,12 @@ class ThreadView extends StatelessWidget {
                 focusNode: composerFocus,
                 manualLeft: s.manualLeft,
                 onSend: cubit.send,
+                savedReplies: savedReplies,
+                // {name}: the person's name as saved (or the chat name); {first_name}: its first word.
+                fillVariables: (String body) => body
+                    .replaceAll('{name}', cv.title)
+                    .replaceAll('{first_name}', cv.title.split(' ').first),
+                onManageReplies: manageReplies == null ? null : () => manageReplies!(context),
                 // specs/017: an approved template when the window is closed; a conversation message with
                 // buttons while it is open. Both need Automation's messages on this PC.
                 onSendTemplate: cubit.canUseTemplates && !cv.channel.isMeta

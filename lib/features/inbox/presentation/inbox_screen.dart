@@ -271,6 +271,9 @@ class _Panes extends StatelessWidget {
       composerFocus: composerFocus,
       flows: factory.flows,
       aiStrip: factory.aiStrip,
+      teamPanel: factory.teamPanel,
+      savedReplies: factory.savedReplies,
+      manageReplies: factory.manageReplies,
     ),
   );
 
