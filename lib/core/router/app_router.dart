@@ -275,6 +275,9 @@ import 'package:synapse/features/tags/presentation/tags_settings_screen.dart';
 import 'package:synapse/features/tags/presentation/temperature_settings_screen.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
+import 'package:synapse/features/vendors/domain/vendor_entities.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
+import 'package:synapse/features/vendors/presentation/vendor_payables_card.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
 
@@ -778,7 +781,24 @@ abstract class AppRouter {
                         watchBranches: getIt(),
                         watchShares: getIt(),
                       )..start(),
-                      child: MonthScreen(currency: getIt<ClinicRulesWatcher>().current.currency),
+                      child: MonthScreen(
+                        currency: getIt<ClinicRulesWatcher>().current.currency,
+                        payables: VendorPayablesCard(
+                          currency: CurrencyCode.of(getIt<ClinicRulesWatcher>().current.currency),
+                          owedMinor: getIt<WatchVendorTotalsUsecase>()(params: const NoParams())
+                              .map(
+                                (Either<Failure, Map<String, VendorTotals>> r) => r
+                                    .getOrElse(() => const <String, VendorTotals>{})
+                                    .values
+                                    .fold<int>(
+                                      0,
+                                      (int a, VendorTotals t) =>
+                                          a + (t.owedMinor > 0 ? t.owedMinor : 0),
+                                    ),
+                              ),
+                          onOpen: () => c.go(AppRoutes.vendors),
+                        ),
+                      ),
                     );
                   },
                 ),

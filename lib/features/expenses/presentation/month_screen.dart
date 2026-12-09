@@ -30,10 +30,13 @@ import 'package:synapse/features/expenses/presentation/widgets/month_category_ba
 /// by category and the net, for the whole clinic or one branch, with last month beside each figure.
 /// Shown to `cash.oversee` (the route checks it). Needs a [MonthCubit] above it.
 class MonthScreen extends StatelessWidget {
-  const MonthScreen({required this.currency, super.key});
+  const MonthScreen({required this.currency, this.payables, super.key});
 
   /// The clinic's currency code (`EGP`, `SAR`…).
   final String currency;
+
+  /// What the clinic owes vendors now (null: not shown).
+  final Widget? payables;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +128,7 @@ class MonthScreen extends StatelessWidget {
                   lastMinor: last?.vatMinor ?? 0,
                   currency: code,
                 ),
+              ?payables,
             ],
           ),
           MonthCategoryBars(
