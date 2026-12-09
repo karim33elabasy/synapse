@@ -11,6 +11,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/region/visit_settings.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/dental_scope.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_tooth_chart.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
@@ -209,12 +210,16 @@ class RecordVisitState extends Equatable {
     this.freeFollowUp = false,
     this.advice,
     this.doctorName = '',
+    this.dental,
   });
 
   /// New visit or follow-up, worked out again for the visit day (review A item 17): its line shows the
   /// last visit's date and when the follow-up ends; null until known (or no booking).
   final VisitAdvice? advice;
   final String doctorName;
+
+  /// Where teeth make sense (specs/031 W-11); null while unknown or where nothing was given: the chart is offered.
+  final DentalScope? dental;
 
   final List<ServiceEntity> offered;
   final bool servicesLoaded;
@@ -387,7 +392,9 @@ class RecordVisitState extends Equatable {
     bool? freeFollowUp,
     VisitAdvice? advice,
     String? doctorName,
+    DentalScope? dental,
   }) => RecordVisitState(
+    dental: dental ?? this.dental,
     advice: advice ?? this.advice,
     doctorName: doctorName ?? this.doctorName,
     offered: offered ?? this.offered,
@@ -432,6 +439,7 @@ class RecordVisitState extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[
+    dental,
     advice,
     doctorName,
     offered,
@@ -493,6 +501,7 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
     this.advise,
     this.today,
     this.loadPlanSteps,
+    this.loadDental,
     WatchPatientMoneyUsecase? watchMoney,
   }) : _hasMoney = watchMoney != null,
        super(
@@ -504,6 +513,16 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
          ),
        ) {
     unawaited(_advise());
+    final Future<DentalScope> Function()? dentalLoader = loadDental;
+    if (dentalLoader != null) {
+      unawaited(
+        dentalLoader().then((DentalScope d) {
+          if (!isClosed) {
+            _emit(state.copyWith(dental: d));
+          }
+        }),
+      );
+    }
     final WatchDoctorsUsecase? doctors = watchDoctors;
     if (doctors != null) {
       _subs.add(
@@ -949,6 +968,9 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
 
   /// The doctors an "Assisted by" can name (specs/015 T057); null hides the field.
   final WatchDoctorsUsecase? watchDoctors;
+
+  /// Reads where teeth make sense (specs/031 W-11); null offers the chart on every service.
+  final Future<DentalScope> Function()? loadDental;
 
   void setAssistant(String serviceId, String? doctorId) => _update(
     serviceId,

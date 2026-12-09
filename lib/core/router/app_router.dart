@@ -65,6 +65,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/dental_scope.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
@@ -187,6 +188,8 @@ import 'package:synapse/features/my_panel/presentation/manager/change_password_c
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/my_panel_screen.dart';
 import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
+import 'package:synapse/features/patient_files/data/patient_files_datasource.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
 import 'package:synapse/features/patients/data/datasources/person_card_datasource.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -1008,6 +1011,9 @@ abstract class AppRouter {
                                   _can(c, Permission.tagsManage),
                               canMerge: _can(c, Permission.patientsMerge),
                               canPlan: _can(c, Permission.visitsRecord),
+                              canFiles:
+                                  _can(c, Permission.patientsEdit) ||
+                                  _can(c, Permission.visitsRecord),
                               canCreate: _can(c, Permission.patientsCreate),
                               canManagePayers: _can(c, Permission.settingsClinic),
                               payerKinds: <PayerKind>[
@@ -2439,6 +2445,10 @@ abstract class AppRouter {
         loadPlanSteps: getIt.isRegistered<AppDatabase>()
             ? (String contactId) => PlanVisitTicks.openSteps(getIt(), contactId)
             : null,
+        // specs/031 W-11: the teeth chart only where teeth make sense.
+        loadDental: getIt.isRegistered<AppDatabase>()
+            ? () => DentalScope.load(getIt<AppDatabase>())
+            : null,
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(
@@ -2945,6 +2955,9 @@ abstract class AppRouter {
           : null,
       createTreatmentPlansCubit: getIt.isRegistered<TreatmentPlansDatasource>()
           ? () => TreatmentPlansCubit(source: getIt())
+          : null,
+      createPatientFilesCubit: getIt.isRegistered<PatientFilesDatasource>()
+          ? () => PatientFilesCubit(source: getIt())
           : null,
       // The saved filter is a convenience: without a local database (tests) it is skipped.
       createTimelineCubit: () => TimelineCubit(

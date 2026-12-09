@@ -260,12 +260,16 @@ class _SiteField extends StatefulWidget {
     required this.serviceName,
     required this.value,
     required this.onChanged,
+    this.showChart = true,
     super.key,
   });
 
   final String serviceName;
   final String value;
   final ValueChanged<String> onChanged;
+
+  /// The tooth chart button: only for dental work (specs/031 W-11).
+  final bool showChart;
 
   @override
   State<_SiteField> createState() => _SiteFieldState();
@@ -336,14 +340,15 @@ class _SiteFieldState extends State<_SiteField> {
             onChanged: widget.onChanged,
           ),
         ),
-        Padding(
-          padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
-          child: AppButton(
-            label: PlansStrings.chooseTeeth.tr(),
-            variant: AppButtonVariant.secondary,
-            onPressed: () => unawaited(_chart()),
+        if (widget.showChart)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
+            child: AppButton(
+              label: PlansStrings.chooseTeeth.tr(),
+              variant: AppButtonVariant.secondary,
+              onPressed: () => unawaited(_chart()),
+            ),
           ),
-        ),
       ],
     );
   }
@@ -748,6 +753,7 @@ class _LineRow extends StatelessWidget {
             serviceName: line.service.name,
             value: line.site,
             onChanged: (String v) => cubit.setSite(id, v),
+            showChart: cubit.state.dental?.covers(line.service.departmentId) ?? true,
           ),
           if (cubit.watchDoctors != null)
             AssistantField(

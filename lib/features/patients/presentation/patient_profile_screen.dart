@@ -21,6 +21,8 @@ import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
 import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_section.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_profile.dart';
@@ -71,6 +73,7 @@ class PatientProfileScreen extends StatefulWidget {
     this.canTag = false,
     this.canMerge = false,
     this.canPlan = false,
+    this.canFiles = false,
     this.canCreate = false,
     this.canManagePayers = false,
     this.payerKinds = const <PayerKind>[],
@@ -99,6 +102,9 @@ class PatientProfileScreen extends StatefulWidget {
 
   /// May propose and record treatment plans (`visits.record`).
   final bool canPlan;
+
+  /// May add and remove the person's files (patients.edit or visits.record; specs/031 W-12).
+  final bool canFiles;
 
   /// May register a new patient from the family sheet (permission `patients.create`).
   final bool canCreate;
@@ -443,6 +449,14 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   onAgreed: accept,
                 ),
               ),
+            if (_maybeFactory()?.createPatientFilesCubit
+                case final PatientFilesCubit Function() create)
+              PatientFilesSection(
+                key: ValueKey<String>('files_${p.id}'),
+                contactId: p.id,
+                create: create,
+                canEdit: widget.canFiles && LicenceWriteScope.canWrite(context),
+              ),
             PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
             PatientFlowsSection(personName: p.fullName),
           ],
@@ -506,6 +520,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                     key: ValueKey<String>('person_card_${p.id}'),
                     contactId: p.id,
                     canEdit: widget.canEditAlerts,
+                    canAddFiles: widget.canFiles,
                   ),
                 const SizedBox(height: AppSizes.s16),
                 if (wide)

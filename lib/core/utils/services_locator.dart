@@ -302,6 +302,7 @@ import 'package:synapse/features/money_glance/domain/money_glance_repo.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
+import 'package:synapse/features/patient_files/data/patient_files_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_journeys_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_merge_datasource.dart';
@@ -612,6 +613,15 @@ void registerDependencies({
   // specs/031: treatment plans on this PC.
   getIt.registerLazySingleton(
     () => TreatmentPlansDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/031 W-12: patient files (X-rays, photos, consent forms): the row at once, the file through the upload queue.
+  getIt.registerLazySingleton(
+    () => PatientFilesDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      uploads: getIt<UploadQueue>(),
+    ),
   );
   // specs/031 section 7: the person's 360 card (this PC only).
   getIt.registerLazySingleton<PersonCardDatasource>(

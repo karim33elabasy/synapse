@@ -56,6 +56,14 @@ abstract class PatientTimelineSql {
         'AND p.contact_id IN ($_ids)',
       );
     }
+    if (groups.contains(TimelineGroup.visits)) {
+      // specs/031 W-12: a file added to the person (X-ray, photo, consent form).
+      add(
+        "SELECT created_at AS at, id, 'visits' AS grp, 'file_added' AS type, branch_id, "
+        "created_by AS actor_id, json_object('title', title, 'kind', kind) AS args "
+        'FROM ${Tables.patientFiles} WHERE deleted_at IS NULL AND contact_id IN ($_ids)',
+      );
+    }
     if (groups.contains(TimelineGroup.money)) {
       add(
         "SELECT occurred_at AS at, id, 'money' AS grp, 'balance_reminded' AS type, branch_id, "

@@ -1,3 +1,4 @@
+import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
@@ -44,6 +45,7 @@ class PatientsFactory {
     this.createPhonePeopleCubit,
     this.createDuplicatesCubit,
     this.createTreatmentPlansCubit,
+    this.createPatientFilesCubit,
     this.createPersonCardCubit,
     this.createFollowUpCubit,
   });
@@ -79,6 +81,9 @@ class PatientsFactory {
 
   /// Treatment plans (specs/031); null where they are not set up.
   final TreatmentPlansCubit Function()? createTreatmentPlansCubit;
+
+  /// The person's files (specs/031 W-12); null where they are not set up.
+  final PatientFilesCubit Function()? createPatientFilesCubit;
 
   /// The person's 360 card (specs/031 section 7); null where it is not set up (tests).
   final PersonCardCubit Function()? createPersonCardCubit;

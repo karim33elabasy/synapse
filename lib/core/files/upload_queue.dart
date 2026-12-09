@@ -231,6 +231,38 @@ class UploadQueue {
     }
   }
 
+  /// The clinic's copy of a file (online): its bytes, or null when offline, signed out or not there.
+  Future<Uint8List?> download(String path, {String bucket = clinicFiles}) async {
+    final SupabaseClient? c = _client();
+    if (c == null) {
+      return null;
+    }
+    try {
+      return await c.storage.from(bucket).download(path).timeout(const Duration(seconds: 30));
+    } on Object {
+      return null;
+    }
+  }
+
+  /// How much of the clinic's storage is used and its limit, in bytes (online); null when it cannot be read.
+  Future<({int used, int limit})?> storageUsage(String orgId) async {
+    final SupabaseClient? c = _client();
+    if (c == null) {
+      return null;
+    }
+    try {
+      final Object? usage = await c
+          .rpc<Object?>('org_storage_usage', params: <String, dynamic>{'p_org': orgId})
+          .timeout(const Duration(seconds: 10));
+      if (usage is Map && usage['total'] is num && usage['limit'] is num) {
+        return (used: (usage['total'] as num).toInt(), limit: (usage['limit'] as num).toInt());
+      }
+    } on Object {
+      AppLogger.warn('upload queue: storage count not read');
+    }
+    return null;
+  }
+
   SupabaseClient? _client() {
     final String? me = memberId();
     final SupabaseClient? mine = me == null ? null : pool.clientFor(me);

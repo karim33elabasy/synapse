@@ -345,6 +345,8 @@ class _Row extends StatelessWidget {
           if (a['outcome'] != null) TimelineEngineLabels.outcome(a['outcome']),
           _text(a['note']),
         ]);
+      case 'file_added':
+        return PatientsStrings.tlFileAdded.tr(args: <String>[_text(a['title'])]);
       case 'plan_proposed':
         return PatientsStrings.tlPlanProposed.tr(args: <String>[_text(a['title'])]);
       case 'plan_accepted':

@@ -29,6 +29,8 @@ import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/booking/presentation/booking_factory.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
+import 'package:synapse/features/patient_files/presentation/person_files_actions.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/person_card.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
@@ -49,6 +51,7 @@ class PersonCard extends StatefulWidget {
     required this.contactId,
     this.compact = false,
     this.canEdit = false,
+    this.canAddFiles,
     this.onOpenFile,
     super.key,
   });
@@ -60,6 +63,9 @@ class PersonCard extends StatefulWidget {
 
   /// May write notes / tasks / call outcomes (`patients.edit`); the licence is checked here too.
   final bool canEdit;
+
+  /// May add files (patients.edit or visits.record; specs/031 W-12); defaults to [canEdit].
+  final bool? canAddFiles;
 
   /// "Open file" in [compact] mode; defaults to the patient's profile.
   final VoidCallback? onOpenFile;
@@ -113,7 +119,12 @@ class _PersonCardState extends State<PersonCard> {
           if (d == null) {
             return const SizedBox.shrink();
           }
-          final _Ctx x = _Ctx.of(context, d, canEdit: widget.canEdit);
+          final _Ctx x = _Ctx.of(
+            context,
+            d,
+            canEdit: widget.canEdit,
+            canAddFiles: widget.canAddFiles ?? widget.canEdit,
+          );
           return widget.compact ? _Compact(x: x, onOpenFile: widget.onOpenFile) : _Full(x: x);
         },
       ),
@@ -130,9 +141,15 @@ class _Ctx {
     required this.canSeeMoney,
     required this.canBook,
     required this.canWrite,
+    required this.canFiles,
   });
 
-  factory _Ctx.of(BuildContext context, PersonCardData d, {required bool canEdit}) {
+  factory _Ctx.of(
+    BuildContext context,
+    PersonCardData d, {
+    required bool canEdit,
+    required bool canAddFiles,
+  }) {
     final BookingFactory? bf = _read<BookingFactory>(context);
     final DateTime today = ClinicTime.at(
       context.read<ClockService>().now(),
@@ -146,6 +163,7 @@ class _Ctx {
       canSeeMoney: money,
       canBook: bf?.canBook ?? false,
       canWrite: canEdit && LicenceWriteScope.canWrite(context),
+      canFiles: canAddFiles && LicenceWriteScope.canWrite(context),
     );
   }
 
@@ -155,6 +173,7 @@ class _Ctx {
   final bool canSeeMoney;
   final bool canBook;
   final bool canWrite;
+  final bool canFiles;
 }
 
 T? _read<T>(BuildContext context) {
@@ -395,6 +414,9 @@ class _QuickActions extends StatelessWidget {
             variant: AppButtonVariant.secondary,
             onPressed: () => unawaited(_book(context, x)),
           ),
+        if (_read<PatientsFactory>(context)?.createPatientFilesCubit
+            case final PatientFilesCubit Function() createFiles)
+          PersonFilesActions(contactId: d.id, create: createFiles, canAdd: x.canFiles),
         if (x.canWrite) ...<Widget>[
           AppButton(
             key: const ValueKey<String>('person_card_task'),
