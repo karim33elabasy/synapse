@@ -609,7 +609,10 @@
       "owner_changed": "The number changed hands: the others lose it",
       "old_relation": "{} is now reached through them as",
       "owner_saved": "Primary owner changed",
-      "needs_internet": "Changing the owner of a number needs the internet."
+      "needs_internet": "Changing the owner of a number needs the internet.",
+      "changed_hands": "The number changed hands: it is theirs now",
+      "changed_hands_body": "The people listed above lose this number on their files.",
+      "family_relation": "Their relation to the owner of the number"
     },
     "ask": {
       "title": "Same person, or someone else on this number?",

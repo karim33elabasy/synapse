@@ -339,7 +339,7 @@ class _EditPatientSheetState extends State<EditPatientSheet> {
                       onSamePerson: (PatientSummaryEntity p) {
                         Navigator.of(context).pop(EditSheetResult.openExisting(p.id));
                       },
-                      onFamilyMember: () => _save(familyOfPatientId: matches.first.id),
+                      onFamilyMember: (_) => _save(familyOfPatientId: matches.first.id),
                     )
                   : null,
             ),

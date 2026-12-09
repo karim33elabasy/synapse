@@ -25,6 +25,7 @@ import 'package:synapse/features/patients/domain/entities/lead_match.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
 import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
@@ -232,7 +233,10 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     await _register(_knownLead);
   }
 
-  Future<void> _saveAsFamilyMember(List<PatientSummaryEntity> matches) async {
+  Future<void> _saveAsFamilyMember(
+    List<PatientSummaryEntity> matches,
+    PhoneRelation relation,
+  ) async {
     if (!_validate()) {
       return;
     }
@@ -259,6 +263,20 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
         familyOfPatientId: matches.first.id,
         linkLeadId: _knownLead,
         gender: _gender,
+        phoneRelation: relation,
+      ),
+    );
+  }
+
+  /// The number changed hands: the new person owns it, the people on it lose it (specs/031).
+  Future<void> _saveTakingNumber() async {
+    await context.read<PatientCubit>().register(
+      RegisterPatientParams(
+        fullName: _name.text,
+        phoneInput: _phone.text,
+        linkLeadId: _knownLead,
+        gender: _gender,
+        takeNumber: true,
       ),
     );
   }
@@ -428,7 +446,8 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
                   onSamePerson: (PatientSummaryEntity p) {
                     Navigator.of(context).pop(RegisterSheetResult.openExisting(p.id));
                   },
-                  onFamilyMember: () => _saveAsFamilyMember(matches),
+                  onFamilyMember: (PhoneRelation r) => _saveAsFamilyMember(matches, r),
+                  onChangedHands: () => _saveTakingNumber(),
                 ),
               ],
             ],

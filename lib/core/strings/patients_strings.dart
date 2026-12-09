@@ -471,4 +471,7 @@ abstract class PatientsStrings {
   static const String dupMerge = 'patients.dup.merge';
   static const String dupNotSame = 'patients.dup.not_same';
   static const String dupOpen = 'patients.dup.open';
+  static const String phonesChangedHands = 'patients.phones.changed_hands';
+  static const String phonesChangedHandsBody = 'patients.phones.changed_hands_body';
+  static const String familyRelationLabel = 'patients.phones.family_relation';
 }

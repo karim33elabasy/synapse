@@ -28,6 +28,7 @@ import 'package:synapse/features/patients/domain/entities/payer.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
@@ -50,6 +51,7 @@ import 'package:synapse/features/patients/presentation/widgets/patient_profile_s
 import 'package:synapse/features/patients/presentation/widgets/patient_reach.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_crm_panel.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tags_section.dart';
@@ -245,7 +247,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     );
   }
 
-  Future<void> _merge() async {
+  Future<void> _merge([PatientSummaryEntity? other]) async {
     if (!LicenceWriteScope.canWriteNow(context)) {
       return;
     }
@@ -254,6 +256,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       context,
       factory: context.read<PatientsFactory>(),
       patientId: widget.patientId,
+      other: other,
     );
     if (survivor != null && mounted) {
       router.go(AppRoutes.patient(survivor));
@@ -300,6 +303,24 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The person model (specs/031): stage by hand, "who is this?", numbers and the people on them.
+  Widget _personCrm(PatientEntity p) {
+    final PatientsFactory? f = _maybeFactory();
+    final PersonCrmCubit Function()? crm = f?.createPersonCrmCubit;
+    final PhonePeopleCubit Function()? people = f?.createPhonePeopleCubit;
+    if (crm == null || people == null) {
+      return const SizedBox.shrink();
+    }
+    return PersonCrmPanel(
+      key: ValueKey<String>('person_crm_${p.id}'),
+      patient: p,
+      createCrm: crm,
+      createPeople: people,
+      canEdit: widget.canEditAlerts && LicenceWriteScope.canWrite(context),
+      onMerge: widget.canMerge ? _merge : null,
     );
   }
 
@@ -438,6 +459,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                     ),
                   ),
                 _mergedBanner(p),
+                if (!p.isMerged) _personCrm(p),
                 if (widget.canMerge && !p.isMerged && LicenceWriteScope.canWrite(context))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),

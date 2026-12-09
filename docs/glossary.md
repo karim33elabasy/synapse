@@ -7913,3 +7913,6 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.dup.merge` | دمج… | Merge… |
 | `patients.dup.not_same` | مش نفس الشخص: من العيلة | Not the same: family |
 | `patients.dup.open` | تكرار محتمل ({}) | Possible duplicates ({}) |
+| `patients.phones.changed_hands` | الرقم اتغيّر صاحبه: بقى بتاعه | The number changed hands: it is theirs now |
+| `patients.phones.changed_hands_body` | الناس اللي فوق هيتشال الرقم ده من ملفاتهم. | The people listed above lose this number on their files. |
+| `patients.phones.family_relation` | صلته بصاحب الرقم | Their relation to the owner of the number |

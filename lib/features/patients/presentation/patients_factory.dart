@@ -7,6 +7,7 @@ import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/set_guardian_cubit.dart';
@@ -36,6 +37,9 @@ class PatientsFactory {
     this.createCameFromCubit,
     this.createLinkLeadCubit,
     this.createPersonTagsCubit,
+    this.createPersonCrmCubit,
+    this.createPhonePeopleCubit,
+    this.createDuplicatesCubit,
   });
 
   final PatientCubit Function() createPatientCubit;
@@ -60,4 +64,10 @@ class PatientsFactory {
 
   /// A person's tags (specs/016 US3); null where tags are not set up.
   final PersonTagsCubit Function(String contactId)? createPersonTagsCubit;
+
+  /// The person model (specs/031): stage by hand, numbers and their owners, possible duplicates. Null where it
+  /// is not set up (tests of other screens).
+  final PersonCrmCubit Function()? createPersonCrmCubit;
+  final PhonePeopleCubit Function()? createPhonePeopleCubit;
+  final DuplicatesCubit Function()? createDuplicatesCubit;
 }

@@ -309,11 +309,13 @@ import 'package:synapse/features/patients/data/datasources/main_merge_datasource
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_profile_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_timeline_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/person_crm_datasource.dart';
 import 'package:synapse/features/patients/data/repo/journeys_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/leads_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/merge_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/patient_filter_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/patients_repo_impl.dart';
+import 'package:synapse/features/patients/data/repo/person_crm_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/profile_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/timeline_repo_impl.dart';
 import 'package:synapse/features/patients/domain/repo/journeys_repo.dart';
@@ -321,6 +323,7 @@ import 'package:synapse/features/patients/domain/repo/leads_repo.dart';
 import 'package:synapse/features/patients/domain/repo/merge_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
+import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
 import 'package:synapse/features/patients/domain/repo/timeline_repo.dart';
 import 'package:synapse/features/patients/domain/usecases/family_usecases.dart';
@@ -595,6 +598,12 @@ void registerDependencies({
   getIt.registerLazySingleton<MainTimelineDatasource>(() => LocalTimelineDatasource(db: getIt()));
   getIt.registerLazySingleton<MainMergeDatasource>(
     () => LocalMergeDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/031: the person model (stage by hand, numbers and their owners, possible duplicates).
+  getIt.registerLazySingleton<PersonCrmRepo>(
+    () => PersonCrmRepoImpl(
+      datasource: PersonCrmDatasource(db: getIt(), pool: getIt(), identity: getIt()),
+    ),
   );
   // specs/016 US2: leads and journeys
   getIt.registerLazySingleton(() => LocalLeadsDatasource(db: getIt(), clock: getIt()));

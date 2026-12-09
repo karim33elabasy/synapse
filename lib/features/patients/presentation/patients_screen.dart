@@ -42,6 +42,7 @@ import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/duplicates_sheet.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_bar.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_sheet.dart';
@@ -58,10 +59,13 @@ class RegisterRequest {
 
 /// The patient list: search, the recent or matching patients, and "New patient".
 class PatientsScreen extends StatefulWidget {
-  const PatientsScreen({this.registerRequest, super.key});
+  const PatientsScreen({this.registerRequest, this.canMerge = false, super.key});
 
   /// Set when the screen was opened to register (F2, or "register what I typed").
   final RegisterRequest? registerRequest;
+
+  /// `patients.merge`: the possible-duplicates list offers "Merge…".
+  final bool canMerge;
 
   @override
   State<PatientsScreen> createState() => _PatientsScreenState();
@@ -394,6 +398,10 @@ class _PatientsScreenState extends State<PatientsScreen> {
                     placeholder: PatientsStrings.sortLabel.tr(),
                     onChanged: cubit.setSort,
                   ),
+                ),
+                DuplicatesButton(
+                  factory: context.read<PatientsFactory>(),
+                  canMerge: widget.canMerge,
                 ),
               ],
             ),

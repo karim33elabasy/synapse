@@ -179,6 +179,7 @@ import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
+import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
 import 'package:synapse/features/patients/domain/usecases/journey_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/lead_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
@@ -197,6 +198,7 @@ import 'package:synapse/features/patients/presentation/manager/patient_messages_
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_reach_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/set_guardian_cubit.dart';
@@ -894,10 +896,13 @@ abstract class AppRouter {
                           )..start(),
                         ),
                     ],
-                    child: PatientsScreen(
-                      registerRequest: q['new'] == '1'
-                          ? RegisterRequest(name: q['name'], phone: q['phone'])
-                          : null,
+                    child: Builder(
+                      builder: (BuildContext c) => PatientsScreen(
+                        canMerge: _can(c, Permission.patientsMerge),
+                        registerRequest: q['new'] == '1'
+                            ? RegisterRequest(name: q['name'], phone: q['phone'])
+                            : null,
+                      ),
                     ),
                   ),
                 );
@@ -2775,6 +2780,16 @@ abstract class AppRouter {
             )
           : null,
       createMergeCubit: () => MergeCubit(mergePatientsUsecase: getIt()),
+      // The person model (specs/031); left out where it is not registered (tests).
+      createPersonCrmCubit: getIt.isRegistered<PersonCrmRepo>()
+          ? () => PersonCrmCubit(repo: getIt())
+          : null,
+      createPhonePeopleCubit: getIt.isRegistered<PersonCrmRepo>()
+          ? () => PhonePeopleCubit(repo: getIt())
+          : null,
+      createDuplicatesCubit: getIt.isRegistered<PersonCrmRepo>()
+          ? () => DuplicatesCubit(repo: getIt())
+          : null,
       // The saved filter is a convenience: without a local database (tests) it is skipped.
       createTimelineCubit: () => TimelineCubit(
         loadTimelinePageUsecase: getIt(),
