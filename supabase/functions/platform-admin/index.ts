@@ -21,7 +21,8 @@
 // close the form, the monthly cap, a new subdomain), site_reserved; they run as the caller (platform_sites,
 // platform_site_set, platform_site_reserved check the platform admin and write site_audit and platform_audit).
 // Templates from the team (specs/024 US11, T049): templates_list, template_save (the pages pass the renderer's own
-// validateSite, bundled in site_schema.js by sites/build_schema.mjs, before SQL checks them again), template_active
+// validateSite, bundled by sites/build_schema.mjs into an R2 file that load.ts fetches and checks by SHA-256 (503
+// schema_unavailable if it cannot; no other action needs it), before SQL checks them again), template_active
 // (retire / restore), template_from_site (a clinic page stripped of clinic data, images and phone numbers, to review
 // and save); they run as the caller (platform_templates, platform_template_save, platform_template_active,
 // platform_template_from_site check the platform admin and write platform_audit).
@@ -34,7 +35,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
-import { DEFAULT_LANGUAGES, errorDetail, validateSite } from "./site_schema.js";
+import { withCors } from "../_shared/cors.ts";
+import { schema } from "./load.ts";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
@@ -43,24 +45,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Actions a clinic's hidden Synapse team member may call too (the database checks the clinic).
 const TEAM_ACTIONS = new Set(["preset_list", "preset_get", "preset_save", "preset_apply"]);
 
-// The console is a static page served from another origin.
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// CORS (../_shared/cors.ts withCors): the console (https://bondxtech.com/admincontrol, localhost, or a file:// copy) and the web app.
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS, "content-type": "application/json" },
+    headers: { "content-type": "application/json" },
   });
 const fail = (status: number, code: string) => json(status, { code });
 
 type Admin = ReturnType<typeof createClient>;
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -329,6 +325,10 @@ Deno.serve(async (req: Request) => {
         const r = row as Record<string, unknown>;
         const theme = r.theme && typeof r.theme === "object" && !Array.isArray(r.theme) ? r.theme : undefined;
         // specs/025: a template may hold custom code only when the platform admin allows it explicitly on this save.
+        // The schema bundle lives in R2 (load.ts): fetched only here, checked by SHA-256; unavailable -> 503, nothing saved.
+        const S = await schema().catch(() => null);
+        if (!S) return fail(503, "schema_unavailable");
+        const { DEFAULT_LANGUAGES, errorDetail, validateSite } = S;
         const check = validateSite({ subdomain: "template-check", default_lang: "ar", extra_langs: ["en"], theme }, r.pages,
           DEFAULT_LANGUAGES, { customCode: body.allow_custom_code === true });
         if (!check.ok) {
@@ -349,7 +349,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}, { allowNull: true }));
 
 async function log(admin: Admin, adminId: string, action: string, orgId: string | null, detail: unknown) {
   await admin.from("platform_audit").insert({ admin_id: adminId, action, org_id: orgId, detail });

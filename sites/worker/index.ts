@@ -919,7 +919,7 @@ async function serveFont(req: Request, env: Env, ctx: Ctx, host: string, path: s
 }
 
 /**
- * `https://static.<root>/_edge/site_ai.<hash>.js`: the sites-ai bundle (R2 `platform/edge/<file>`), fetched by the Edge
+ * `https://static.<root>/_edge/site_{ai,schema}.<hash>.js`: the sites-ai / platform-admin bundle (R2 `platform/edge/<file>`), fetched by the Edge
  * Function on a cold start and used only when its SHA-256 is the one deployed with it. Content-hashed: immutable. Served
  * as text (never run by a browser), on the static host only.
  */

@@ -48,3 +48,17 @@ Deno.test("thrown error still carries headers", async () => {
 Deno.test("OPTIONS without origin passes to handler", async () => {
   assertEquals((await ok(req("OPTIONS"))).status, 200);
 });
+
+Deno.test("the platform console origin (apex) is allowed; lookalikes are not", async () => {
+  assertEquals((await ok(req("POST", "https://bondxtech.com"))).headers.get("access-control-allow-origin"), "https://bondxtech.com");
+  for (const o of ["https://www.bondxtech.com.evil.io", "http://bondxtech.com", "https://evilbondxtech.com", "https://x.bondxtech.com"]) {
+    assertEquals((await ok(req("POST", o))).headers.get("access-control-allow-origin"), null);
+  }
+});
+Deno.test("Origin null (file://) only with allowNull", async () => {
+  const strict = withCors(() => new Response("{}"));
+  const loose = withCors(() => new Response("{}"), { allowNull: true });
+  assertEquals((await strict(req("POST", "null"))).headers.get("access-control-allow-origin"), null);
+  assertEquals((await loose(req("POST", "null"))).headers.get("access-control-allow-origin"), "null");
+  assertEquals((await loose(req("OPTIONS", "null"))).status, 204);
+});

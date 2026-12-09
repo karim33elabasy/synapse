@@ -138,8 +138,9 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
   `src/pixel.ts` writes `assets/px.js` and the per-page CSP; the form shares `event_id` with the server event. The health
   words are one list in `supabase/functions/_shared/health_terms.ts` (pages and subdomains holding one never load it).
 - **WhatsApp per campaign**: `GET /_api/wa-code` → the form script swaps the page's code for the campaign's.
-- **Templates for platform-admin**: `npm run build:schema` bundles `validateSite` into
-  `supabase/functions/platform-admin/site_schema.js` (ASCII only); redeploy `platform-admin` after a schema change.
+- **Templates for platform-admin**: `npm run build:schema` bundles `validateSite` into `edge/site_schema.<sha16>.js`
+  (an R2 platform file, see "Edge bundle delivery" below); `platform-admin/site_schema.js` holds only its URL, SHA-256 and
+  size. Upload the file, then redeploy `platform-admin` after a schema change.
 - Tests: `npm test` (`deno test --allow-read`) and `npm run test:worker` include `us6.test.ts`; SQL:
   `supabase/tests/024_site_reports.test.sql`.
 
@@ -163,12 +164,23 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
   validator (`src/schema2.ts`), renderer (`src/render2.ts`, `style.ts`, `css2.ts`), AI (`src/ai2.ts`) and SQL read it.
 - **After changing the catalogue / library / templates**: `deno run -A build_sql.ts > sql/builder_v2_generated.sql`
   (a test fails until it is in sync; ship it as a new migration) and `node build_schema.mjs` (Edge bundles
-  `supabase/functions/sites-ai/site_ai.js`, `platform-admin/site_schema.js`; redeploy both, verify_jwt off).
-- **sites-ai bundle delivery**: the AI check + design data go to `edge/site_ai.<sha16>.js`; the build prints the
-  `wrangler r2 object put synapse-sites/platform/edge/…` upload (do it BEFORE redeploying `sites-ai`). The Worker serves
-  it at `https://static.<root>/_edge/` (immutable, text); `sites-ai/load.ts` fetches it on a cold start and uses it only
-  if its SHA-256 equals `site_ai.js` (else 503 `design_data_unavailable`). Deployed inline: `index.ts`, `load.ts`,
-  `site_ai.js` (ASCII, ~27 KB; `test/edge_bundle.test.ts`; `SITE_AI_LIVE=1` checks the published copy).
+  `supabase/functions/sites-ai/site_ai.js`, `platform-admin/site_schema.js`: upload both new `edge/` files to R2, then
+  redeploy both, verify_jwt off).
+- **Edge bundle delivery** (`sites-ai` AI check + design data, `platform-admin` schema check): neither fits an inline
+  deploy, so each goes to `edge/<name>.<sha16>.js` (`site_ai`, `site_schema`; IIFE, globals `__siteAi`, `__siteSchema`);
+  the build prints the `wrangler r2 object put synapse-sites/platform/edge/…` upload for each (do it BEFORE redeploying
+  the function; only the current file of each kind is kept in `edge/`). The Worker serves them at
+  `https://static.<root>/_edge/` (immutable, text; `EDGE_FILE` in `worker/guards.ts` allows `site_ai` and `site_schema`
+  names, so a new kind of file needs a Worker deploy first). Each function deploys only small ASCII files and the shared
+  loader `supabase/functions/_shared/edge_asset.ts`, which fetches the file (5 s, one retry), checks size and SHA-256
+  against the generated module and only then evaluates it; any mismatch is refused, never a fallback.
+  - `sites-ai`: `index.ts`, `load.ts`, `site_ai.js` (+ `_shared/cors.ts`, `_shared/edge_asset.ts`); fetched on a cold
+    start; unavailable -> 503 `design_data_unavailable`.
+  - `platform-admin`: `index.ts`, `load.ts`, `site_schema.js` (+ `_shared/cors.ts`, `_shared/edge_asset.ts`,
+    `_shared/wa_nightly.ts`, `_shared/wa_health.ts`); fetched lazily, only by `template_save` (every other admin action
+    never touches R2), cached per isolate; unavailable -> 503 `schema_unavailable`.
+  - `test/edge_bundle.test.ts` checks hashes, ASCII and size of what is deployed, and the loaders (`SITE_AI_LIVE=1`
+    also checks the published copies).
 - **Fonts**: `fonts/*.woff2` (OFL) are uploaded once to R2 `synapse-sites/fonts/` and served at `/_fonts/`.
 - **Custom code origin**: `<sub>--code.<root>` serves only `_code/` files of the live version (labels never contain
   `--`). The wildcard route already covers it; no DNS change.

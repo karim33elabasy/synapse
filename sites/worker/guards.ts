@@ -50,9 +50,9 @@ export const FONT_FILE = /^\/_fonts\/([a-z0-9-]{3,40}-(?:arabic|latin)-[47]00-no
 
 /**
  * A platform file for the Edge Functions on the platform's static host (`static.<root>`, a reserved name that never
- * serves a site): `/_edge/site_ai.<sha256 first 16 hex>.js`, the sites-ai bundle (sites/build_schema.mjs).
+ * serves a site): `/_edge/site_ai.<sha256 first 16 hex>.js` (sites-ai) or `/_edge/site_schema.<...>.js` (platform-admin), built by sites/build_schema.mjs.
  */
-export const EDGE_FILE = /^\/_edge\/(site_ai\.[0-9a-f]{16}\.js)$/;
+export const EDGE_FILE = /^\/_edge\/(site_(?:ai|schema)\.[0-9a-f]{16}\.js)$/;
 /** `static.<root>` (any case, optional port or trailing dot) → true. */
 export function isStaticHost(host: string, root: string): boolean {
   return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === "static." + root.toLowerCase();

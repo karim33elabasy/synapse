@@ -1,20 +1,28 @@
-// CORS for the web build (https://app.bondxtech.com) and local dev. Desktop/mobile builds and server-to-server callers
+// CORS for the web build (https://app.bondxtech.com), the platform console (https://bondxtech.com) and local dev. Desktop/mobile builds and server-to-server callers
 // send no Origin and get exactly the responses they got before. An allowed Origin is reflected (never "*"), with
 // Vary: Origin; a disallowed one gets no Access-Control headers. Preflight (OPTIONS) from an allowed Origin answers 204.
 
-const ALLOWED_ORIGIN = "https://app.bondxtech.com";
+// The web app and the platform console (https://bondxtech.com/admincontrol; the origin is the apex, never the path).
+const ALLOWED_ORIGINS = new Set(["https://app.bondxtech.com", "https://bondxtech.com"]);
 const DEV_ORIGIN = /^http:\/\/(localhost|127\.0\.0\.1)(:\d{1,5})?$/;
 
 export const ALLOW_HEADERS =
   "authorization, x-client-info, apikey, content-type, x-synapse-version, x-synapse-platform, x-synapse-source";
 
-export function allowedOrigin(origin: string | null): string | null {
+export type CorsOptions = {
+  /** Also accept the opaque Origin `null` (a page opened from file://). Only for functions whose callers are bearer-token
+   * staff consoles (platform-admin): no cookies are involved, so a `null` origin gains nothing. Off by default. */
+  allowNull?: boolean;
+};
+
+export function allowedOrigin(origin: string | null, o: CorsOptions = {}): string | null {
   if (!origin) return null;
-  return origin === ALLOWED_ORIGIN || DEV_ORIGIN.test(origin) ? origin : null;
+  if (origin === "null") return o.allowNull ? origin : null;
+  return ALLOWED_ORIGINS.has(origin) || DEV_ORIGIN.test(origin) ? origin : null;
 }
 
-export function corsHeaders(origin: string | null): Record<string, string> {
-  const o = allowedOrigin(origin);
+export function corsHeaders(origin: string | null, opts: CorsOptions = {}): Record<string, string> {
+  const o = allowedOrigin(origin, opts);
   if (!o) return {};
   return {
     "Access-Control-Allow-Origin": o,
@@ -26,9 +34,12 @@ export function corsHeaders(origin: string | null): Record<string, string> {
 }
 
 /** Wraps a handler so every response (success, error, thrown) carries the CORS headers for an allowed Origin. */
-export function withCors(handler: (req: Request) => Response | Promise<Response>): (req: Request) => Promise<Response> {
+export function withCors(
+  handler: (req: Request) => Response | Promise<Response>,
+  opts: CorsOptions = {},
+): (req: Request) => Promise<Response> {
   return async (req: Request) => {
-    const cors = corsHeaders(req.headers.get("origin"));
+    const cors = corsHeaders(req.headers.get("origin"), opts);
     const allowed = Object.keys(cors).length > 0;
     if (allowed && req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors });
     let res: Response;
