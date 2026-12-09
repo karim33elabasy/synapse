@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:synapse/core/strings/instalment_strings.dart';
 import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -29,7 +30,11 @@ class GlanceActions {
     this.openReview,
     this.openCashDays,
     this.openVendors,
+    this.instalments,
   });
+
+  /// The instalments leak for a branch (specs/032 §D: overdue with Collect, due this week). Null hides it.
+  final Widget Function(String? branchId)? instalments;
 
   final Future<void> Function(BuildContext context, String contactId)? collect;
   final void Function(GlanceRange range)? openDebts;
@@ -189,9 +194,14 @@ class _Body extends StatelessWidget {
             _tile('net', MoneyGlanceStrings.net.tr(), g.netMinor, MoneyGlanceStrings.netHelp.tr()),
             _tile(
               'vendors',
-              MoneyGlanceStrings.vendors.tr(),
+              // Vendors belong to the whole clinic: said when a branch is chosen.
+              range.branchId == null
+                  ? MoneyGlanceStrings.vendors.tr()
+                  : '${MoneyGlanceStrings.vendors.tr()} · ${InstalmentStrings.glanceScope.tr()}',
               g.vendorsOwedMinor,
-              MoneyGlanceStrings.vendorsHelp.tr(),
+              range.branchId == null
+                  ? MoneyGlanceStrings.vendorsHelp.tr()
+                  : '${MoneyGlanceStrings.vendorsHelp.tr()}\n${InstalmentStrings.glanceScopeHelp.tr()}',
               footer: actions.openVendors == null
                   ? null
                   : AppButton(
@@ -204,6 +214,7 @@ class _Body extends StatelessWidget {
           ],
         ),
         _Leaks(glance: g, text: text, actions: actions, range: range),
+        if (actions.instalments != null) actions.instalments!(range.branchId),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints box) {
             final Widget doctors = _Ranked(
@@ -401,9 +412,12 @@ class _Leaks extends StatelessWidget {
           context,
           id: 'held',
           title: MoneyGlanceStrings.held.tr(),
-          desc: MoneyGlanceStrings.heldDesc.tr(
-            args: <String>['${g.review.open}', '${g.review.held}'],
-          ),
+          desc: range.branchId == null
+              ? MoneyGlanceStrings.heldDesc.tr(
+                  args: <String>['${g.review.open}', '${g.review.held}'],
+                )
+              : '${MoneyGlanceStrings.heldDesc.tr(args: <String>['${g.review.open}', '${g.review.held}'])}'
+                    ' · ${InstalmentStrings.glanceScope.tr()}',
           action: MoneyGlanceStrings.openReview.tr(),
           onAction: actions.openReview,
         ),

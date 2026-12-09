@@ -529,3 +529,81 @@ class PlanInstalmentsSlot extends StatelessWidget {
     );
   }
 }
+
+/// The Desk's "Instalment due" chip for a patient who is here: an instalment overdue or due today. A tap opens
+/// the collect dialog on the plan's invoice with that amount. Nothing when no plan is due (or the role
+/// does not hold the payments).
+class InstalmentDueChip extends StatelessWidget {
+  const InstalmentDueChip({required this.contactId, super.key});
+
+  final String contactId;
+
+  @override
+  Widget build(BuildContext context) {
+    final InstalmentsFactory? f = readInstalmentsFactory(context);
+    if (f == null || !f.canSee) {
+      return const SizedBox.shrink();
+    }
+    return StreamBuilder<List<InstalmentPlan>>(
+      stream: f.data.watchForContact(contactId),
+      builder: (BuildContext context, AsyncSnapshot<List<InstalmentPlan>> snap) {
+        final DateTime today = f.today();
+        final InstalmentPlan? due = (snap.data ?? const <InstalmentPlan>[])
+            .where(
+              (InstalmentPlan p) =>
+                  !p.stopped && (p.overdueMinor > 0 || p.dueBetween(today, today) > 0),
+            )
+            .firstOrNull;
+        if (due == null) {
+          return const SizedBox.shrink();
+        }
+        final int amount = due.overdueMinor > 0 ? due.overdueMinor : due.dueBetween(today, today);
+        final Widget chip = Tooltip(
+          message: InstalmentStrings.digestDeskHelp.tr(),
+          child: AppStatusChip(
+            key: ValueKey<String>('instalment_due_$contactId'),
+            label: InstalmentStrings.digestDesk.tr(),
+            tone: due.overdueMinor > 0 ? AppTone.danger : AppTone.warning,
+            icon: AppIcons.calendar,
+          ),
+        );
+        if (!f.canCollect) {
+          return chip;
+        }
+        return MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            onTap: () => unawaited(
+              f.collect(
+                context,
+                contactId: due.contactId,
+                invoiceId: due.invoiceId,
+                amountMinor: amount,
+              ),
+            ),
+            child: chip,
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// What the person owes on invoices under a plan that is not due yet (later instalments): the arrival prompt
+/// leaves it out, so a patient in treatment is asked only for what is due.
+Future<int> notYetDueMinor(InstalmentsFactory f, String contactId) async {
+  final DateTime today = InstalmentDates.day(f.today());
+  final List<InstalmentPlan> plans = await f.data.watchForContact(contactId).first;
+  int out = 0;
+  for (final InstalmentPlan p in plans) {
+    if (p.stopped || p.invoiceId == null) {
+      continue;
+    }
+    for (final InstalmentLine l in p.lines) {
+      if (l.isOpen && l.instalment.dueOn.isAfter(today)) {
+        out += l.leftMinor;
+      }
+    }
+  }
+  return out;
+}

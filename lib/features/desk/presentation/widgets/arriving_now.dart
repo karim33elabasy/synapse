@@ -10,6 +10,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/presentation/widgets/website_mark.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
+import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
 
 /// Appointments due within this many minutes appear in "Arriving now".
 const int kArrivingWindowMin = 30;
@@ -70,6 +71,8 @@ class ArrivingNow extends StatelessWidget {
                 ),
                 if (clinicMinute != null && a.startsMin != null && a.startsMin! < clinicMinute!)
                   AppStatusChip(label: DeskStrings.deskLateChip.tr(), tone: AppTone.warning),
+                // specs/032 §D: "عليه قسط مستحق" with Collect on a tap.
+                InstalmentDueChip(contactId: a.contactId),
               ],
             ),
             title: a.patientName ?? '',

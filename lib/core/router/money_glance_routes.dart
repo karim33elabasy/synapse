@@ -11,6 +11,7 @@ import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
 import 'package:synapse/features/instalments/presentation/instalments_due_screen.dart';
 import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
+import 'package:synapse/features/instalments/presentation/instalments_leak.dart';
 import 'package:synapse/features/money_glance/domain/money_glance.dart';
 import 'package:synapse/features/money_glance/domain/money_glance_repo.dart';
 import 'package:synapse/features/money_glance/presentation/manager/money_glance_cubit.dart';
@@ -84,6 +85,14 @@ List<RouteBase> moneyGlanceRoutes({
                   ),
                 ),
                 openVendors: () => c.go(AppRoutes.vendors),
+                instalments: switch (readInstalmentsFactory(c)) {
+                  final InstalmentsFactory f when f.canSee => (String? branchId) => InstalmentsLeak(
+                    factory: f,
+                    branchId: branchId,
+                    openList: () => c.go(AppRoutes.instalmentsDue),
+                  ),
+                  _ => null,
+                },
               ),
             ),
           ),
