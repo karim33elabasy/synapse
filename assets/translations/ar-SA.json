@@ -725,7 +725,9 @@
       "task_today": "اليوم",
       "task_tomorrow": "بكرة",
       "task_next_week": "بعد أسبوع",
-      "task_saved": "أضيفت إلى مكالمات الاستقبال"
+      "task_saved": "أضيفت إلى مكالمات الاستقبال",
+      "nba_instalment_late": "أقساط متأخرة: {}",
+      "nba_instalment_soon": "قسط {} مستحق {}"
     }
   },
   "gallery": {

@@ -568,4 +568,6 @@ abstract class PatientsStrings {
   static const String taskTomorrow = 'patients.card.task_tomorrow';
   static const String taskNextWeek = 'patients.card.task_next_week';
   static const String taskSaved = 'patients.card.task_saved';
+  static const String nbaInstalmentLate = 'patients.card.nba_instalment_late';
+  static const String nbaInstalmentSoon = 'patients.card.nba_instalment_soon';
 }

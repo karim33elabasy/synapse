@@ -8066,3 +8066,5 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `plans.lab_case_back` | رجع، البروفة {} | Back, try-in {} |
 | `plans.lab_case_no_date` | في المعمل، من غير ميعاد | At the lab, no date |
 | `plans.lab_date_order` | مينفعش يرجع من المعمل قبل ما يتبعت. | Back from the lab cannot be before it was sent. |
+| `patients.card.nba_instalment_late` | أقساط متأخرة: {} | Instalments overdue: {} |
+| `patients.card.nba_instalment_soon` | قسط {} ميعاده {} | Instalment of {} due {} |

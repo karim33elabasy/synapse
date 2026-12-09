@@ -28,10 +28,24 @@ class PersonCardState {
 /// The 360° card of one person (specs/031 section 7), live from this PC, with its quick writes. Each write
 /// answers its failure, or null when it went through.
 class PersonCardCubit extends Cubit<PersonCardState> {
-  PersonCardCubit({required this.source}) : super(const PersonCardState());
+  PersonCardCubit({required this.source, this.instalments}) : super(const PersonCardState());
 
   final PersonCardDatasource source;
+
+  /// The person's instalments (overdue, next amount, next day); null where instalments are not on this PC.
+  final Stream<({int overdue, int? next, DateTime? on})> Function(String contactId)? instalments;
   StreamSubscription<PersonCardData?>? _sub;
+  StreamSubscription<({int overdue, int? next, DateTime? on})>? _inst;
+  ({int overdue, int? next, DateTime? on})? _digest;
+
+  PersonCardData? _merge(PersonCardData? d) {
+    final ({int overdue, int? next, DateTime? on})? g = _digest;
+    return d == null || g == null
+        ? d
+        : d.withInstalments(overdueMinor: g.overdue, nextMinor: g.next, nextOn: g.on);
+  }
+
+  PersonCardData? _raw;
   String? _id;
 
   void watch(String contactId) {
@@ -40,13 +54,23 @@ class PersonCardCubit extends Cubit<PersonCardState> {
     }
     _id = contactId;
     unawaited(_sub?.cancel());
+    unawaited(_inst?.cancel());
+    _digest = null;
+    _raw = null;
     emit(const PersonCardState());
+    _inst = instalments?.call(contactId).listen((({int overdue, int? next, DateTime? on}) g) {
+      _digest = g;
+      if (!isClosed && _raw != null) {
+        emit(state.copyWith(data: _merge(_raw)));
+      }
+    }, onError: (Object _) {});
     _sub = source
         .watch(contactId)
         .listen(
           (PersonCardData? d) {
+            _raw = d;
             if (!isClosed) {
-              emit(PersonCardState(data: d, loading: false));
+              emit(PersonCardState(data: _merge(d), loading: false));
             }
           },
           onError: (Object e, StackTrace t) {
@@ -86,6 +110,7 @@ class PersonCardCubit extends Cubit<PersonCardState> {
   @override
   Future<void> close() async {
     await _sub?.cancel();
+    await _inst?.cancel();
     return super.close();
   }
 }

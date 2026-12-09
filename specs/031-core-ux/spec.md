@@ -189,7 +189,7 @@ works offline; what a PC does not hold is simply absent (money for roles without
   consent / "asked for no messages", tags (compact), latest note.
 - **Next step** (`PersonNextAction.of`, one rule, tested): website request waiting → unconfirmed booking within 2 days
   → open call task ("call back") → lead never booked → plan proposed and not answered → accepted plan with steps
-  left and nothing booked → owes money (money roles only) → last visit older than 6 months (recall) → nothing. Its
+  left and nothing booked → instalment overdue or due within 3 days (money roles, `InstalmentDigest` from specs/032) → owes money (money roles only) → last visit older than 6 months (recall) → nothing. Its
   button: Call (most), Book (plan steps), Open file (money, compact).
 - **Quick actions**: Call (copies the number, opens `tel:`, then "what came of the call?" → `call_logged` event with
   outcome + note), WhatsApp (opens the person's conversation in the inbox, else `wa.me`; disabled with the reason

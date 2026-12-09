@@ -725,7 +725,9 @@
       "task_today": "Today",
       "task_tomorrow": "Tomorrow",
       "task_next_week": "In a week",
-      "task_saved": "Added to the calls in Reception"
+      "task_saved": "Added to the calls in Reception",
+      "nba_instalment_late": "Instalments overdue: {}",
+      "nba_instalment_soon": "Instalment of {} due {}"
     }
   },
   "gallery": {

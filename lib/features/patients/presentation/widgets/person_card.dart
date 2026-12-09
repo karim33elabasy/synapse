@@ -186,6 +186,17 @@ String _actionLine(BuildContext context, _Ctx x) {
     PersonNextAction.bookNextStep => PatientsStrings.nbaBookNextStep.tr(
       args: <String>['${d.planStepsLeft}'],
     ),
+    PersonNextAction.instalmentDue =>
+      d.instalmentOverdueMinor > 0
+          ? PatientsStrings.nbaInstalmentLate.tr(
+              args: <String>[_money(d, d.instalmentOverdueMinor)],
+            )
+          : PatientsStrings.nbaInstalmentSoon.tr(
+              args: <String>[
+                _money(d, d.instalmentNextMinor ?? 0),
+                _date(context, d.instalmentNextOn!),
+              ],
+            ),
     PersonNextAction.collect => PatientsStrings.nbaCollect.tr(
       args: <String>[_money(d, d.owedMinor)],
     ),
@@ -199,7 +210,7 @@ String _actionLine(BuildContext context, _Ctx x) {
 AppTone _actionTone(PersonNextAction a) => switch (a) {
   PersonNextAction.confirmRequest || PersonNextAction.confirmBooking => AppTone.warning,
   PersonNextAction.callBack || PersonNextAction.callLead => AppTone.primary,
-  PersonNextAction.collect => AppTone.danger,
+  PersonNextAction.collect || PersonNextAction.instalmentDue => AppTone.danger,
   PersonNextAction.none => AppTone.neutral,
   _ => AppTone.info,
 };
@@ -335,6 +346,7 @@ Widget? _actionButton(BuildContext context, _Ctx x, {VoidCallback? openFile}) {
         onPressed: () => unawaited(_book(context, x)),
       );
     case PersonNextAction.collect:
+    case PersonNextAction.instalmentDue:
       return openFile == null
           ? null
           : AppButton(

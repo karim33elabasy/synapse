@@ -78,7 +78,43 @@ class PersonCardData extends Equatable {
     this.conversationId,
     this.lastNote,
     this.currency = 'EGP',
+    this.instalmentOverdueMinor = 0,
+    this.instalmentNextMinor,
+    this.instalmentNextOn,
   });
+
+  /// The same card with the person's instalments (specs/032 `InstalmentDigest`; money roles only).
+  PersonCardData withInstalments({required int overdueMinor, int? nextMinor, DateTime? nextOn}) =>
+      PersonCardData(
+        id: id,
+        code: code,
+        name: name,
+        phone: phone,
+        stage: stage,
+        stageReason: stageReason,
+        temperature: temperature,
+        doNotMessage: doNotMessage,
+        ownerName: ownerName,
+        firstSource: firstSource,
+        lastSource: lastSource,
+        since: since,
+        lastVisit: lastVisit,
+        nextBooking: nextBooking,
+        noShows: noShows,
+        openRequest: openRequest,
+        openCalls: openCalls,
+        planAwaiting: planAwaiting,
+        planStepsLeft: planStepsLeft,
+        owedMinor: owedMinor,
+        tags: tags,
+        whatsappConsent: whatsappConsent,
+        conversationId: conversationId,
+        lastNote: lastNote,
+        currency: currency,
+        instalmentOverdueMinor: overdueMinor,
+        instalmentNextMinor: nextMinor,
+        instalmentNextOn: nextOn,
+      );
 
   final String id;
   final String code;
@@ -126,6 +162,11 @@ class PersonCardData extends Equatable {
   /// The clinic's currency (for [owedMinor]).
   final String currency;
 
+  /// Instalments past their day and not paid; the next one and its day (specs/032).
+  final int instalmentOverdueMinor;
+  final int? instalmentNextMinor;
+  final DateTime? instalmentNextOn;
+
   @override
   List<Object?> get props => <Object?>[
     id,
@@ -153,6 +194,9 @@ class PersonCardData extends Equatable {
     conversationId,
     lastNote,
     currency,
+    instalmentOverdueMinor,
+    instalmentNextMinor,
+    instalmentNextOn,
   ];
 }
 
@@ -176,6 +220,9 @@ enum PersonNextAction {
   /// Accepted plan, steps left, nothing booked.
   bookNextStep,
 
+  /// An instalment is overdue or falls due within [instalmentSoonDays] (money roles only).
+  instalmentDue,
+
   /// They owe money (only for roles that see money).
   collect,
 
@@ -185,6 +232,9 @@ enum PersonNextAction {
 
   /// Recall after this many months without a visit (the follow-up board uses the same).
   static const int recallMonths = 6;
+
+  /// An instalment this close is the next step.
+  static const int instalmentSoonDays = 3;
 
   static PersonNextAction of(
     PersonCardData p, {
@@ -214,6 +264,12 @@ enum PersonNextAction {
     }
     if (p.planStepsLeft > 0 && next == null) {
       return bookNextStep;
+    }
+    final DateTime? inst = p.instalmentNextOn;
+    if (canSeeMoney &&
+        (p.instalmentOverdueMinor > 0 ||
+            (inst != null && _day(inst).difference(_day(today)).inDays <= instalmentSoonDays))) {
+      return instalmentDue;
     }
     if (canSeeMoney && p.owedMinor > 0) {
       return collect;

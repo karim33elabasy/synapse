@@ -179,6 +179,8 @@ import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_waiting_count.dart';
+import 'package:synapse/features/instalments/data/instalments_datasource.dart';
+import 'package:synapse/features/instalments/domain/instalments.dart';
 import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
@@ -2917,7 +2919,18 @@ abstract class AppRouter {
           ? () => FollowUpCubit(repo: getIt(), clock: getIt())
           : null,
       createPersonCardCubit: getIt.isRegistered<PersonCardDatasource>()
-          ? () => PersonCardCubit(source: getIt())
+          ? () => PersonCardCubit(
+              source: getIt(),
+              // specs/032: instalments on the card (the rows reach only money roles' PCs).
+              instalments: getIt.isRegistered<InstalmentsDatasource>()
+                  ? (String id) => getIt<InstalmentsDatasource>().watchForContact(id).map((
+                      List<InstalmentPlan> plans,
+                    ) {
+                      final InstalmentDigest d = InstalmentDigest.of(plans);
+                      return (overdue: d.overdueMinor, next: d.nextAmountMinor, on: d.nextDueOn);
+                    })
+                  : null,
+            )
           : null,
       createTreatmentPlansCubit: getIt.isRegistered<TreatmentPlansDatasource>()
           ? () => TreatmentPlansCubit(source: getIt())
