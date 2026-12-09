@@ -176,4 +176,55 @@ work the stage out locally with the same rule.
 
 ---
 
-(The stories, the findings table and the decisions follow below as the round proceeds.)
+## Stories done in this round (app side)
+
+- **Reception, a lead calls back**: the patient list shows each person's stage (New, Contacted, Booked, In treatment,
+  Dormant, Not interested; plain "Patient" is not repeated on every row); the filter sheet filters by stage and saved
+  views keep it. On the profile: "Mark as contacted", "Not interested…" (reason from the journeys' list + note,
+  online, audited), "Back to automatic stage".
+- **Shared numbers**: the profile's "Numbers" section shows each number as "own number" or "through <owner>
+  (son / wife …)", the preferred number, and everyone on the main number (owner first) with their stage; "Make
+  primary owner" (same family / number changed hands) is one online action. A person created by a website form or
+  call under another name on a known number shows "Who is this?" on the list and a panel on the profile: same person
+  (opens the merge on both records) or someone else (pick the relation).
+- **Registering with a number that exists**: same person (open it) / family member with a relation / the number
+  changed hands (works offline: the others lose the number, the server moves the ownership).
+- **Possible duplicates**: "Possible duplicates (n)" on the patient list → pairs on one number with compatible names
+  → "Merge…" opens the merge already comparing the two, or "Not the same: family".
+- **Doctor, treatment plan** (dental first): on the profile, "New plan" (name, doctor) → "Add step" (service or words,
+  FDI tooth chart with permanent / milk teeth, the visit it belongs to, estimate per tooth) → "Patient accepted" or
+  "Patient declined…" with a reason → steps ticked done / "Not needed" → the plan finishes by itself. Accepted plans
+  with steps left make the person "In treatment".
+- **Owner / receptionist, follow-up board**: above the patient list, one chip per leak with its count: new leads not
+  booked (last 14 days), gone quiet (older leads), no-shows not rebooked, examined but plan not answered, plans not
+  finished with nothing booked, recall due (6 months). A tap shows the list, where "Enter into a flow" and the other
+  bulk actions work on everyone in it.
+
+## Findings
+
+| # | Severity | Where | Finding | State |
+|---|---|---|---|---|
+| F-01 | High | Patients search | Words in another order / phones with spaces or +20 were not found | Fixed (add4ad6) |
+| F-02 | High | Person API | `person_set_stage` / `person_assign` failed: their audit actions were not allowed by `audit_log_action_check` | Fixed (`_audit_safe`); widening the check is `20270560011200_..._destructive.sql` (owner applies) |
+| F-03 | High | Person API | Same first name = same person merged brothers / cousins on one number | Fixed (token-prefix rule, 20270560011300) |
+| F-04 | High | Person API | One number = one person; families share numbers | Fixed (primary owner model, 20270560011000) |
+| F-05 | Medium | Stage / reports | "Came" counted tickets only; an appointment marked arrived did not count | Fixed (`person_attended_at`, one definition) |
+| F-06 | Medium | Messaging | A WhatsApp profile name was used as evidence of a different person | Fixed (nickname → primary owner) |
+| F-07 | Medium | Visits | The tooth chart is not yet on visit recording, and a recorded visit does not tick the plan's step by itself | Open: add `AppToothChart` to the visit item sheet (`visit_items.site`) and offer the patient's open plan steps when recording |
+| F-08 | Medium | Plans | Lab dates (sent / due / received / try-in) are stored per step but have no editor yet | Open: small "Lab" dialog on a step; due dates feed the follow-up board |
+| F-09 | Low | Inbox (agent meta) | A conversation from a shared number should open on the primary owner with "People on this number"; reminders about a child should go to the owner naming the child, one message per number | Contract in section 6 (`phone_people`, `person_reach`); app/inbox part belongs to meta |
+| F-10 | Low | Patient search | Searching a number lists everyone on it, but not owner first | Open |
+
+## Decisions for the owner to confirm
+
+- The stage is worked out from real events (server column, same fallback on the PC); only "Not interested" and
+  "Contacted" are set by hand, and any new inbound message, booking or visit overrides "Not interested".
+- Shared numbers: a messaging profile name never decides who someone is; an unexplained other name from a form / call
+  is a new person on the number waiting for reception ("Who is this?").
+- Changing a number's owner (family or changed hands) from the profile is online only; choosing "changed hands"
+  while registering works offline.
+- `phone2` is always the person's own number; the relation applies to the main number.
+- Treatment plans use the `visits.record` permission; prices on plans are estimates per tooth (money is billed on
+  the visit as before).
+- Follow-up board thresholds: leads "gone quiet" after 14 days, recall after 6 months, dormant after 12 months
+  (`organizations.settings.crm.dormant_months`).
