@@ -153,6 +153,19 @@ List<ActiveFilterChip> activeFilterChips(PatientFilter f, PatientFilterOptions? 
   if (f.leadsOnly) {
     add('leads', PatientsStrings.viewLeads.tr(), f.copyWith(leadsOnly: false));
   }
+  if (f.plan != null) {
+    add(
+      'plan',
+      _lv(
+        PatientsStrings.filterPlan,
+        (f.plan == PlanFilter.proposed
+                ? PatientsStrings.filterPlanProposed
+                : PatientsStrings.filterPlanUnfinished)
+            .tr(),
+      ),
+      f.copyWith(plan: () => null),
+    );
+  }
   for (final PersonStage s in f.stages) {
     add(
       'stage_${s.value}',

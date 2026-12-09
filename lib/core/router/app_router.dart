@@ -180,11 +180,13 @@ import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
+import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
 import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
 import 'package:synapse/features/patients/domain/usecases/journey_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/lead_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
@@ -2799,6 +2801,9 @@ abstract class AppRouter {
           : null,
       createDuplicatesCubit: getIt.isRegistered<PersonCrmRepo>()
           ? () => DuplicatesCubit(repo: getIt())
+          : null,
+      createFollowUpCubit: getIt.isRegistered<PatientFilterRepo>()
+          ? () => FollowUpCubit(repo: getIt(), clock: getIt())
           : null,
       createTreatmentPlansCubit: getIt.isRegistered<TreatmentPlansDatasource>()
           ? () => TreatmentPlansCubit(source: getIt())

@@ -2,6 +2,7 @@ import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/treatment_plan_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
@@ -176,6 +177,19 @@ abstract class PatientFilterSql {
     }
     if (filter.leadsOnly) {
       where.add("$_c.${ContactsCols.lifecycle} = 'lead'");
+    }
+    if (filter.plan == PlanFilter.proposed) {
+      where.add(
+        'EXISTS (SELECT 1 FROM ${Tables.treatmentPlans} tp WHERE tp.${TreatmentPlansCols.contactId} = '
+        "$_c.${CommonCols.id} AND tp.${CommonCols.deletedAt} IS NULL AND tp.${TreatmentPlansCols.status} = 'proposed')",
+      );
+    } else if (filter.plan == PlanFilter.unfinished) {
+      where.add(
+        'EXISTS (SELECT 1 FROM ${Tables.treatmentPlans} tp WHERE tp.${TreatmentPlansCols.contactId} = '
+        "$_c.${CommonCols.id} AND tp.${CommonCols.deletedAt} IS NULL AND tp.${TreatmentPlansCols.status} = 'accepted' "
+        'AND EXISTS (SELECT 1 FROM ${Tables.treatmentPlanItems} ti WHERE ti.${TreatmentPlanItemsCols.planId} = '
+        "tp.${CommonCols.id} AND ti.${CommonCols.deletedAt} IS NULL AND ti.${TreatmentPlanItemsCols.status} = 'planned'))",
+      );
     }
     if (filter.stages.isNotEmpty) {
       // A row synced before the server worked its stage out reads from its lifecycle (PersonStage.fromRow).

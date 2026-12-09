@@ -39,10 +39,12 @@ import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
+import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/duplicates_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/follow_up_row.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_bar.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_sheet.dart';
@@ -406,6 +408,9 @@ class _PatientsScreenState extends State<PatientsScreen> {
               ],
             ),
             SavedViewsRow(filter: filter, sort: sort),
+            if (context.read<PatientsFactory>().createFollowUpCubit
+                case final FollowUpCubit Function() create)
+              FollowUpRow(create: create, filter: filter),
           ],
         );
       },

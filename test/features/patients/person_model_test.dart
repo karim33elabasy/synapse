@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/patients/data/datasources/person_crm_datasource.dart';
+import 'package:synapse/features/patients/domain/entities/follow_up_list.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/phone_person.dart';
@@ -41,6 +42,11 @@ void main() {
     expect(PersonNameRule.sameName('+201007770001', 'Youssef'), isTrue);
     expect(PersonNameRule.sameName('WhatsApp', 'Youssef'), isTrue);
     expect(PersonNameRule.sameName('Hany Mahmoud', 'Mahmoud Hany'), isFalse);
+    expect(PersonNameRule.sameName('محمد علي', 'محمد حسن'), isFalse);
+    expect(PersonNameRule.sameName('احمد', 'أحمد محمود'), isTrue);
+    expect(PersonNameRule.sameName('عبدالله سعيد', 'عبد الله سعيد'), isTrue);
+    expect(PersonNameRule.sameName('منى', 'مني'), isTrue);
+    expect(PersonNameRule.sameName('د. منى علي', 'منى علي حسن'), isTrue);
   });
 
   test(
@@ -85,5 +91,13 @@ void main() {
     final PatientFilter back = PatientFilter.fromJson(f.toJson());
     expect(back, f);
     expect(back.activeCount, 1);
+  });
+
+  test('a follow-up list is recognised from the filter it applies', () {
+    final DateTime today = DateTime(2026, 12, 9);
+    for (final FollowUpList l in FollowUpList.values) {
+      expect(FollowUpList.of(l.filter(today), today), l);
+    }
+    expect(FollowUpList.of(PatientFilter.none, today), isNull);
   });
 }

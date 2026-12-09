@@ -46,8 +46,10 @@ class DuplicatePair extends Equatable {
   List<Object?> get props => <Object?>[a.id, b.id];
 }
 
-/// The server's `person_same_name`, on the PC: one name missing or a placeholder, the same first word, or one
-/// inside the other (4 letters or more). "Sara" and "Ahmed" on one number are two people.
+/// The server's `person_same_name` on the PC (specs/031): names are compared as tokens after normalising (titles
+/// such as د. / أ. / الحاج / Dr dropped; "عبد X", "أبو X", "أم X" read as one token). Two names can be one person
+/// only when one is a token-prefix of the other: "احمد" / "أحمد محمود" yes, "محمد علي" / "محمد حسن" no (brothers).
+/// A missing name or a placeholder (a phone, a channel word) fits anyone.
 abstract class PersonNameRule {
   static const Set<String> _placeholders = <String>{
     'whatsapp',
@@ -58,22 +60,83 @@ abstract class PersonNameRule {
     'facebook',
   };
 
+  static const Set<String> _titles = <String>{
+    'د',
+    'دكتور',
+    'دكتوره',
+    'ا',
+    'استاذ',
+    'استاذه',
+    'الاستاذ',
+    'الاستاذه',
+    'م',
+    'مهندس',
+    'مهندسه',
+    'الحاج', //
+    'الحاجه',
+    'حاج',
+    'حاجه',
+    'السيد',
+    'السيده',
+    'سيد',
+    'مدام',
+    'dr',
+    'mr',
+    'mrs',
+    'ms',
+    'miss',
+    'eng',
+  };
+
+  static const Set<String> _joiners = <String>{'عبد', 'ابو', 'ام', 'ابن', 'بنت'};
+
   static final RegExp _phoneLike = RegExp(r'^[+0-9 ]+$');
+  static final RegExp _marks = RegExp(r'[.,_()\-/]+');
+
+  static List<String> tokens(String? name) {
+    final String v = SearchNormalizer.normalize(
+      SearchNormalizer.normalize(name ?? '').replaceAll(_marks, ' '),
+    );
+    if (v.isEmpty) {
+      return const <String>[];
+    }
+    final List<String> t = v.split(' ');
+    int i = 0;
+    while (i < t.length && _titles.contains(t[i])) {
+      i++;
+    }
+    final List<String> out = <String>[];
+    while (i < t.length) {
+      if (_joiners.contains(t[i]) && i + 1 < t.length) {
+        out.add('${t[i]}${t[i + 1]}');
+        i += 2;
+      } else {
+        out.add(t[i]);
+        i++;
+      }
+    }
+    return out;
+  }
 
   static bool sameName(String? a, String? b) {
-    final String x = SearchNormalizer.normalize(a ?? '').trim();
-    final String y = SearchNormalizer.normalize(b ?? '').trim();
+    final List<String> x = tokens(a);
+    final List<String> y = tokens(b);
+    final String xs = x.join(' ');
+    final String ys = y.join(' ');
     if (x.isEmpty ||
         y.isEmpty ||
-        _phoneLike.hasMatch(x) ||
-        _phoneLike.hasMatch(y) ||
-        _placeholders.contains(x) ||
-        _placeholders.contains(y)) {
+        _phoneLike.hasMatch(xs) ||
+        _phoneLike.hasMatch(ys) ||
+        _placeholders.contains(xs) ||
+        _placeholders.contains(ys)) {
       return true;
     }
-    if (x == y || x.split(' ').first == y.split(' ').first) {
-      return true;
+    final int n = x.length < y.length ? x.length : y.length;
+    for (int i = 0; i < n; i++) {
+      if (x[i] != y[i]) {
+        return false;
+      }
     }
-    return x.length >= 4 && y.length >= 4 && (x.contains(y) || y.contains(x));
+    return true;
   }
 }

@@ -1,4 +1,5 @@
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
@@ -42,6 +43,7 @@ class PatientsFactory {
     this.createPhonePeopleCubit,
     this.createDuplicatesCubit,
     this.createTreatmentPlansCubit,
+    this.createFollowUpCubit,
   });
 
   final PatientCubit Function() createPatientCubit;
@@ -75,4 +77,7 @@ class PatientsFactory {
 
   /// Treatment plans (specs/031); null where they are not set up.
   final TreatmentPlansCubit Function()? createTreatmentPlansCubit;
+
+  /// The follow-up board's counts (specs/031); null where filtering is not set up.
+  final FollowUpCubit Function()? createFollowUpCubit;
 }

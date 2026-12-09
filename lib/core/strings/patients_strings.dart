@@ -474,4 +474,16 @@ abstract class PatientsStrings {
   static const String phonesChangedHands = 'patients.phones.changed_hands';
   static const String phonesChangedHandsBody = 'patients.phones.changed_hands_body';
   static const String familyRelationLabel = 'patients.phones.family_relation';
+  static const String fuTitle = 'patients.fu.title';
+  static const String fuHelp = 'patients.fu.help';
+  static const String fuLeadsNotBooked = 'patients.fu.leads_not_booked';
+  static const String fuGoneQuiet = 'patients.fu.gone_quiet';
+  static const String fuNoShows = 'patients.fu.no_shows';
+  static const String fuExaminedNotStarted = 'patients.fu.examined_not_started';
+  static const String fuPlansNotFinished = 'patients.fu.plans_not_finished';
+  static const String fuRecallDue = 'patients.fu.recall_due';
+  static const String fuCount = 'patients.fu.count';
+  static const String filterPlan = 'patients.filter.plan';
+  static const String filterPlanProposed = 'patients.filter.plan_proposed';
+  static const String filterPlanUnfinished = 'patients.filter.plan_unfinished';
 }

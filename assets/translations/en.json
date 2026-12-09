@@ -553,7 +553,10 @@
       "no_matches": "No patient matches these filters",
       "no_matches_body": "Remove a filter, or clear them all.",
       "stage": "Stage",
-      "stage_help": "Shows people at any of the chosen stages."
+      "stage_help": "Shows people at any of the chosen stages.",
+      "plan": "Treatment plan",
+      "plan_proposed": "Proposed, not answered",
+      "plan_unfinished": "Accepted, steps left"
     },
     "help": {
       "name": "The patient's full name as on their ID, so the file is easy to find. Example: Ahmed Mohamed Ali."
@@ -628,6 +631,17 @@
       "merge": "Merge…",
       "not_same": "Not the same: family",
       "open": "Possible duplicates ({})"
+    },
+    "fu": {
+      "title": "Follow up",
+      "help": "Where patients slip away between the first message and a finished treatment. Tap a list, then call, message or enter them all into a flow.",
+      "leads_not_booked": "New leads, not booked",
+      "gone_quiet": "Gone quiet",
+      "no_shows": "No-shows, not rebooked",
+      "examined_not_started": "Examined, plan not answered",
+      "plans_not_finished": "Plans not finished",
+      "recall_due": "Recall due",
+      "count": "{} ({})"
     }
   },
   "gallery": {

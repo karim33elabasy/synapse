@@ -7952,3 +7952,15 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `plans.upper` | فوق | Upper |
 | `plans.lower` | تحت | Lower |
 | `plans.tooth_tip` | سنة {} (FDI) | Tooth {} (FDI) |
+| `patients.fu.title` | المتابعة | Follow up |
+| `patients.fu.help` | الأماكن اللي المرضى بيضيعوا فيها من أول رسالة لحد ما العلاج يخلص. دوسي على قايمة وبعدين اتصلي أو ابعتي رسالة أو دخّليهم كلهم في مسار. | Where patients slip away between the first message and a finished treatment. Tap a list, then call, message or enter them all into a flow. |
+| `patients.fu.leads_not_booked` | عملاء جداد ما حجزوش | New leads, not booked |
+| `patients.fu.gone_quiet` | اختفوا | Gone quiet |
+| `patients.fu.no_shows` | ما جوش ولا حجزوا تاني | No-shows, not rebooked |
+| `patients.fu.examined_not_started` | اتكشفوا والخطة لسه من غير رد | Examined, plan not answered |
+| `patients.fu.plans_not_finished` | خطط ما خلصتش | Plans not finished |
+| `patients.fu.recall_due` | وقت المتابعة الدورية | Recall due |
+| `patients.fu.count` | {} ({}) | {} ({}) |
+| `patients.filter.plan` | خطة العلاج | Treatment plan |
+| `patients.filter.plan_proposed` | مقترحة ومن غير رد | Proposed, not answered |
+| `patients.filter.plan_unfinished` | موافق عليها وفاضل خطوات | Accepted, steps left |

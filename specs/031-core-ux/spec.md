@@ -51,8 +51,14 @@ What it does, in one transaction (advisory lock per phone / platform id, so two 
 make one person):
 
 1. **Finds the person**: by platform identity (`channel_identities`), then by normalised phone (`phone_e164` or
-   `phone2`) among people whose **name can be the same** (`person_same_name`: one name missing or a placeholder,
-   same first word, or one inside the other). A registered patient is preferred to a lead, the oldest first.
+   `phone2`) among people whose **name can be the same** (`person_same_name`, migration 20270560011300: names are
+   compared as tokens after normalising hamza / ya / ta marbuta, diacritics, tatweel and spaces, titles such as
+   د. / أ. / الحاج / Dr dropped, "عبد X" / "أبو X" / "أم X" read as one token; compatible only when one is a
+   token-prefix of the other: "احمد" / "أحمد محمود" yes, "محمد علي" / "محمد حسن" no; a missing name or a placeholder
+   fits anyone; Latin and Arabic spellings stay different). A one-word name that fits several people on the number
+   lands on the best one with `matched_by = 'phone_ambiguous'` and `ask_reception = true`. A messaging profile name
+   is never evidence: a message from a known number opens the number's primary owner. A registered patient is
+   preferred to a lead, the oldest first.
 2. **Shared numbers** (section 6): same number is **not** same person. On a known number: a compatible name is
    that person; a messaging nickname (or no name) is the number's **primary owner**; `for_other` finds or makes the
    named person on the owner's number with the given relation; any other unexplained name is a new person on the
@@ -100,6 +106,10 @@ Egyptian mobiles and landlines, Saudi / UAE (`05…`, `5…`), Kuwait / Qatar / 
 | `contacted` | تم التواصل | never came; staff talked to them (`talked_at`), or they once had a booking (no-show / cancelled), or marked by hand |
 | `new` | جديد | none of the above |
 
+- **Attended** ("came") has one definition, used by the stage and by every report: a visit, a queue ticket that
+  reached the room, or an appointment marked `arrived` / `in_room` / `done`. Reports call
+  `person_attended_at(contact, 'first' | 'last')` (authenticated members of the clinic, or service_role; null =
+  never came) instead of counting tickets or visits on their own.
 - Triggers on `appointments`, `queue_tickets`, `visits`, `opportunities`, `treatment_plans` and `contacts` call
   `person_stage_refresh`; a nightly job (`person-stage-nightly`, 01:50 UTC) moves people across the dormant line.
 - Events in any order converge: the rule reads the facts, not the order they arrived in. A booking, an arrival, a
