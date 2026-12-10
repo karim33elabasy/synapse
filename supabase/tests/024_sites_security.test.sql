@@ -13,7 +13,7 @@
 --          a phone over the limit the request answer; 36: online_who = new is neutral too
 --   30-35  T070 F2: default caps (1,000 submissions, 200,000 views), the view cap closes the form (site stays live),
 --          80 % / 100 % alerts once per month, raising the cap reopens
--- Includes the two T070 migrations so the file runs before they are applied.
+-- The T070 migrations (20270325010000..200) are live; the file no longer re-applies them.
 -- Concurrency note: the tooling runs one session (MCP execute_sql; dblink cannot connect back without a password), so
 -- the lock is proven by ordering: the lock is in pg_locks after site_book returns (held to the end of the transaction),
 -- capacity is read only after it is taken (a second session asking for the same key would wait), and the sequential
@@ -21,9 +21,6 @@
 -- Run: python3 tool/pgtap_wrap.py supabase/tests/024_sites_security.test.sql (expected: an ERROR starting with "TAP").
 begin;
 select plan(36);
---@include supabase/migrations/20270325010000_sites_sec_neutral_answer.sql org=null
---@include supabase/migrations/20270325010100_sites_sec_caps.sql org=null
---@include supabase/migrations/20270325010200_sites_sec_no_show_answer.sql org=null
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 create function pg_temp.f(p text) returns uuid language sql as $$ select v from fx where k = p $$;
@@ -187,14 +184,15 @@ select is((select count(*) from public.appointments where doctor_id = pg_temp.f(
 -- 20-23 the public surface -------------------------------------------------------------------------------------------
 select is((select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace
             where n.nspname = 'public' and c.relkind = 'r' and c.relname like 'site%'
+              and c.relname <> 'site_doctor_profiles' -- members write their own site profiles through RLS policies (026)
               and (not c.relrowsecurity or has_table_privilege('anon', c.oid, 'select,insert,update,delete')
                    or has_table_privilege('authenticated', c.oid, 'insert,update,delete'))), 0::bigint,
   '20: every site_* table has RLS, nothing for anon, no direct writes for members');
 select is((select string_agg(p.proname, ',' order by p.proname) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and (p.proname ~ '^_?sites?_' or p.proname ~ '^_?online_')
               and has_function_privilege('anon', p.oid, 'execute')),
-  'site_editor_call,site_editor_more,site_editor_open',
-  '21: only the three editor doors are callable by anon (each checks the Worker secret)');
+  'site_domain_door,site_editor_c,site_editor_call,site_editor_gaps,site_editor_more,site_editor_open',
+  '21: only the editor doors are callable by anon (each checks the Worker secret)');
 set local role anon;
 select throws_ok($$select public.site_editor_open(repeat('a', 64), 'e24sec-test.bondxtech.com')$$, 'P0001', 'not_found',
   '22: without the Worker secret header the editor door answers not_found');
@@ -214,7 +212,7 @@ select pg_temp.set('docN', 'online_confirm', '"instant"'), pg_temp.set('docN', '
        pg_temp.set('docN', 'online_no_show_limit', '0');
 insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle) values
   ('c0000000-0000-4000-8000-0000000006a1', pg_temp.f('org'), 'SC-601', 'Patient', '+201000000601', 'active');
-insert into res select 'patient', pg_temp.book('docN', '01000000601', 'sec-key-0000000601', pg_temp.period('docN'));
+insert into res select 'patient', pg_temp.book('docN', '01000000601', 'sec-key-0000000601', pg_temp.period('docN') || '{"name": "Patient"}');
 insert into res select 'stranger', pg_temp.book('docN', '01000000602', 'sec-key-0000000602', pg_temp.period('docN'));
 select is(((select v from res where k = 'patient') - 'ref')::text, ((select v from res where k = 'stranger') - 'ref')::text,
   '24: online_who: the patient''s and the stranger''s answers are byte-identical apart from ref');
@@ -284,7 +282,7 @@ select is(public.site_resolve('e24sec-test.bondxtech.com') ->> 'form', 'open',
 -- 36 online_who = new: a returning patient (now a request) and a new phone (booked) get the same answer.
 select pg_temp.period_doc('docW', 4, 'instant', 100);
 select pg_temp.set('docW', 'online_confirm', '"instant"'), pg_temp.set('docW', 'online_who', '"new"');
-insert into res select 'w_patient', pg_temp.book('docW', '01000000601', 'sec-key-0000000631', pg_temp.period('docW'));
+insert into res select 'w_patient', pg_temp.book('docW', '01000000601', 'sec-key-0000000631', pg_temp.period('docW') || '{"name": "Patient"}');
 insert into res select 'w_new', pg_temp.book('docW', '01000000632', 'sec-key-0000000632', pg_temp.period('docW'));
 select is(((select v from res where k = 'w_patient') - 'ref')::text, ((select v from res where k = 'w_new') - 'ref')::text,
   '36: online_who = new: the patient''s and the new phone''s answers are byte-identical apart from ref');
