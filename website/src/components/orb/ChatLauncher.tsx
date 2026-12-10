@@ -100,7 +100,7 @@ export function ChatLauncher({
   );
 
   return (
-    <div className={`bo-launcher fixed bottom-5 z-50 flex flex-col items-end gap-3 end-5 ${className ?? ''}`}>
+    <div className={`bo-launcher fixed bottom-4 z-50 flex flex-col items-end gap-3 end-4 sm:bottom-5 sm:end-5 ${className ?? ''}`}>
       <AnimatePresence>
         {open && (
           <motion.section
@@ -219,7 +219,7 @@ export function ChatLauncher({
           }}
           aria-label={open ? 'Close chat with Bo' : 'Chat with Bo, automated assistant'}
           aria-expanded={open}
-          className="grid h-16 w-16 place-items-center rounded-full bg-white shadow-[0_14px_36px_-10px_rgb(10_16_48/0.5)] ring-1 ring-line transition-transform hover:scale-105 active:scale-95"
+          className="grid h-14 w-14 place-items-center rounded-full bg-white sm:h-16 sm:w-16 shadow-[0_14px_36px_-10px_rgb(10_16_48/0.5)] ring-1 ring-line transition-transform hover:scale-105 active:scale-95"
         >
           <BoAvatar state={open ? state : bubble ? 'happy' : 'idle'} size={50} />
         </button>
