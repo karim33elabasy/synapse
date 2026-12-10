@@ -42,7 +42,10 @@ void main() {
       (Either<Failure, int> e) => e.fold((_) {}, seen.add),
     );
     addTearDown(sub.cancel);
-    await Future<void>.delayed(const Duration(milliseconds: 100));
+    // Wait for the first emission (the default) before the clinic arrives; a fixed delay was flaky under load.
+    for (int i = 0; i < 100 && seen.isEmpty; i++) {
+      await Future<void>.delayed(const Duration(milliseconds: 50));
+    }
     await t.db.writeTransaction((DbTransaction tx) async {
       await tx.executeLocal(
         'INSERT INTO organizations (id, name, settings) VALUES (?, ?, ?)',
