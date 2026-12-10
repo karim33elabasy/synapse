@@ -1,23 +1,11 @@
 <!DOCTYPE html>
 <html>
 <head>
-  <!--
-    If you are serving your web app in a path other than the root, change the
-    href value below to reflect the base path you are serving from.
-
-    The path provided below has to start and end with a slash "/" in order for
-    it to work correctly.
-
-    For more details:
-    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
-
-    This is a placeholder for base href that will be replaced by the value of
-    the `--base-href` argument provided to `flutter build`.
-  -->
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="SYNAPSE - clinic management system">
 
   <!-- iOS meta tags & icons -->
@@ -25,22 +13,142 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="SYNAPSE">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
-
-  <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
   <title>SYNAPSE</title>
   <link rel="manifest" href="manifest.json">
+
+  <style>
+    html, body { margin: 0; height: 100%; background: #070A16; }
+    #bx-loader {
+      position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 22px; background: radial-gradient(120% 80% at 50% 0%, #141B3A 0%, #070A16 60%);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #F4F6FC;
+      transition: opacity .45s ease, visibility .45s;
+    }
+    #bx-loader.bx-done { opacity: 0; visibility: hidden; }
+    .bx-stage { position: relative; width: 168px; height: 168px; }
+    .bx-stage svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+    .bx-ring-bg { fill: none; stroke: #1E2647; stroke-width: 5; }
+    .bx-ring { fill: none; stroke: url(#bx-ring-g); stroke-width: 5; stroke-linecap: round;
+      transform: rotate(-90deg); transform-origin: 84px 84px; transition: stroke-dashoffset .35s ease; }
+    .bx-bo { animation: bx-float 3.2s ease-in-out infinite; transform-origin: 84px 84px; }
+    .bx-eyes { animation: bx-blink 4.2s infinite; transform-box: fill-box; transform-origin: center; }
+    .bx-l { animation: bx-sl 2.4s cubic-bezier(.45,0,.2,1) infinite; }
+    .bx-r { animation: bx-sr 2.4s cubic-bezier(.45,0,.2,1) infinite; }
+    @keyframes bx-float { 0%,100% { transform: translateY(0) } 50% { transform: translateY(-4px) } }
+    @keyframes bx-blink { 0%,92%,100% { transform: scaleY(1) } 95% { transform: scaleY(.1) } }
+    @keyframes bx-sl { 0%,100% { transform: translateX(0) } 45%,60% { transform: translateX(-46px) } }
+    @keyframes bx-sr { 0%,100% { transform: translateX(0) } 45%,60% { transform: translateX(46px) } }
+    .bx-pct { font-size: 28px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+    .bx-msg { margin-top: 6px; font-size: 14px; color: #A3ADC8; text-align: center; min-height: 20px; }
+    .bx-text { text-align: center; }
+    @media (prefers-reduced-motion: reduce) { .bx-bo, .bx-eyes, .bx-l, .bx-r { animation: none } }
+  </style>
 </head>
 <body>
-  <!--
-    You can customize the "flutter_bootstrap.js" script.
-    This is useful to provide a custom configuration to the Flutter loader
-    or to give the user feedback during the initialization process.
+  <div id="bx-loader" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+    <div class="bx-stage">
+      <svg viewBox="0 0 168 168" aria-hidden="true">
+        <defs>
+          <linearGradient id="bx-ring-g" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#7C63FF"/><stop offset="1" stop-color="#22B8D8"/>
+          </linearGradient>
+          <radialGradient id="bx-body" cx="38%" cy="32%" r="75%">
+            <stop offset="0" stop-color="#2B4FA8"/><stop offset=".55" stop-color="#14275A"/><stop offset="1" stop-color="#0A1030"/>
+          </radialGradient>
+          <linearGradient id="bx-link" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#22B8D8"/><stop offset="1" stop-color="#2D74F5"/>
+          </linearGradient>
+        </defs>
+        <circle class="bx-ring-bg" cx="84" cy="84" r="80"/>
+        <circle id="bx-ring" class="bx-ring" cx="84" cy="84" r="80" stroke-dasharray="502.65" stroke-dashoffset="502.65"/>
+        <g class="bx-bo">
+          <circle cx="84" cy="84" r="62" fill="url(#bx-body)"/>
+          <circle cx="84" cy="84" r="61" fill="none" stroke="#4F8BFF" stroke-opacity=".35" stroke-width="2"/>
+          <ellipse cx="62" cy="56" rx="16" ry="9" transform="rotate(-30 62 56)" fill="#fff" opacity=".14"/>
+          <g transform="translate(84 86) scale(.082) translate(-512 -512)">
+            <g class="bx-eyes" fill="none" stroke-width="70">
+              <g class="bx-r"><rect x="476" y="344" width="336" height="336" rx="106" transform="rotate(45 644 512)" stroke="url(#bx-link)"/></g>
+              <g class="bx-l"><rect x="212" y="344" width="336" height="336" rx="106" transform="rotate(45 380 512)" stroke="#F4F8FF"/></g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="bx-text">
+      <div class="bx-pct" id="bx-pct">0%</div>
+      <div class="bx-msg" id="bx-msg">Getting things ready…</div>
+    </div>
+  </div>
 
-    For more details:
-    * https://docs.flutter.dev/platform-integration/web/initialization
-  -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script>
+  (function () {
+    var root = document.getElementById('bx-loader');
+    var ring = document.getElementById('bx-ring');
+    var pctEl = document.getElementById('bx-pct');
+    var msgEl = document.getElementById('bx-msg');
+    var C = 502.65, shown = 0, target = 0, done = false;
+    var msgs = [[0, 'Getting things ready…'], [35, 'Loading your clinic…'], [80, 'Almost there…'], [96, 'Starting…']];
+    function paint() {
+      // ease the shown number toward the target, never backwards
+      if (shown < target) shown = Math.min(target, shown + Math.max(0.4, (target - shown) * 0.18));
+      var p = Math.floor(shown);
+      pctEl.textContent = p + '%';
+      root.setAttribute('aria-valuenow', String(p));
+      ring.style.strokeDashoffset = String(C * (1 - shown / 100));
+      for (var i = msgs.length - 1; i >= 0; i--) if (p >= msgs[i][0]) { if (msgEl.textContent !== msgs[i][1]) msgEl.textContent = msgs[i][1]; break; }
+      if (!done || shown < 100) requestAnimationFrame(paint);
+    }
+    requestAnimationFrame(paint);
+    function set(v) { target = Math.max(target, Math.min(100, v)); }
+
+    // After the app code arrives, the engine still has to start: creep slowly toward 97% until the first frame.
+    var creep = null;
+    function startCreep(from) {
+      set(from);
+      if (creep) return;
+      creep = setInterval(function () { set(target + (97 - target) * 0.06); }, 250);
+    }
+    window.addEventListener('flutter-first-frame', function () {
+      done = true;
+      if (creep) clearInterval(creep);
+      set(100);
+      setTimeout(function () {
+        root.classList.add('bx-done');
+        setTimeout(function () { root.remove(); }, 600);
+      }, 350);
+    });
+
+    function boot() {
+      var s = document.createElement('script');
+      s.src = 'flutter_bootstrap.js';
+      s.async = true;
+      document.body.appendChild(s);
+      startCreep(82);
+    }
+
+    // Download the app code ourselves to measure real progress (0–80%); the browser cache then serves it to Flutter.
+    try {
+      if (!window.fetch || !window.ReadableStream) throw 0;
+      fetch('main.dart.js', { credentials: 'same-origin' }).then(function (res) {
+        if (!res.ok || !res.body) throw 0;
+        var total = Number(res.headers.get('x-bx-size')) || Number(res.headers.get('content-length')) || 12700000;
+        var got = 0, reader = res.body.getReader();
+        function pump() {
+          return reader.read().then(function (r) {
+            if (r.done) return;
+            got += r.value.byteLength;
+            set(2 + 78 * Math.min(1, got / total));
+            return pump();
+          });
+        }
+        return pump();
+      }).then(boot, boot);
+    } catch (e) {
+      boot();
+    }
+  })();
+  </script>
 </body>
 </html>

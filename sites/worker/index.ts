@@ -1099,7 +1099,11 @@ async function serveWebapp(req: Request, env: Env, url: URL): Promise<Response> 
   const noStore = ["index.html", "flutter_bootstrap.js", "flutter.js", "flutter_service_worker.js", "version.json", "manifest.json"];
   const h = new Headers({
     "content-type": type,
-    "cache-control": noStore.includes(file) ? "no-store, no-transform" : "public, max-age=3600, no-transform",
+    // Assets may be compressed by Cloudflare (brotli/gzip): main.dart.js is ~12 MB raw and ~3 MB compressed, so
+    // `no-transform` (which blocks compression) stays only on the small no-store files. The raw size goes in
+    // `x-bx-size` so the loading screen can show real progress even when the compressed response has no length.
+    "cache-control": noStore.includes(file) ? "no-store, no-transform" : "public, max-age=3600",
+    "x-bx-size": String(obj.size),
     "X-Robots-Tag": "noindex, nofollow",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
