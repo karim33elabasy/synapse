@@ -16,10 +16,13 @@ const json = (status: number, body: Record<string, unknown>) =>
   });
 
 const fail = (status: number, code: string) => json(status, { code });
+// Auth refuses a password found in known leaks (leaked-password protection) with code weak_password.
+const isWeakPassword = (e: unknown) => (e as { code?: string } | null)?.code === "weak_password";
 
 type Branch = { name: string; code: string };
 
 import { withCors } from "../_shared/cors.ts";
+import { isCommonPassword } from "../_shared/common_passwords.ts";
 
 Deno.serve(withCors(async (req: Request) => {
   try {
@@ -104,6 +107,7 @@ async function createClinic(
     email_confirm: true,
   });
   if (created.error || !created.data.user) {
+    if (isWeakPassword(created.error)) return fail(400, "password_leaked");
     const already = (created.error?.message ?? "").toLowerCase().includes("already");
     return already ? fail(409, "sign_in_name_taken") : fail(500, "server_error");
   }
@@ -196,6 +200,7 @@ async function memberAction(
     if (password.length < 8 || password.length > 72 || password === signInName) {
       return fail(400, "password_invalid");
     }
+    if (isCommonPassword(password)) return fail(400, "password_leaked");
     const { data: taken } = await admin.from("members").select("id").eq("sign_in_name", signInName).maybeSingle();
     if (taken) return fail(409, "sign_in_name_taken");
 
@@ -205,6 +210,7 @@ async function memberAction(
       email_confirm: true,
     });
     if (created.error || !created.data.user) {
+      if (isWeakPassword(created.error)) return fail(400, "password_leaked");
       const already = (created.error?.message ?? "").toLowerCase().includes("already");
       return already ? fail(409, "sign_in_name_taken") : fail(500, "server_error");
     }
@@ -245,6 +251,7 @@ async function memberAction(
   if (action === "reset_password") {
     const temporary = typeof body.temporary_password === "string" ? body.temporary_password : "";
     if (temporary.length < 8 || temporary.length > 72) return fail(400, "password_invalid");
+    if (isCommonPassword(temporary)) return fail(400, "password_leaked");
     const flags = await admin.rpc("staff_reset_password_flags", {
       p_org_id: orgId,
       p_caller_member_id: callerMemberId,
@@ -252,7 +259,7 @@ async function memberAction(
     });
     if (flags.error) return sqlError(flags.error.message);
     const updated = await admin.auth.admin.updateUserById(targetUser, { password: temporary });
-    if (updated.error) return fail(500, "server_error");
+    if (updated.error) return isWeakPassword(updated.error) ? fail(400, "password_leaked") : fail(500, "server_error");
     return json(200, {});
   }
 

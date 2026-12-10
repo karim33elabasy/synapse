@@ -150,6 +150,11 @@ abstract class FailureMapper {
           errorMessage: 'unlink_unavailable',
           messageKey: 'patients.lead_fold.unavailable',
         );
+      case 'password_leaked':
+        return const ValidationFailure(
+          field: 'password',
+          messageKey: 'auth.validation.password_leaked',
+        );
       case 'reason_required':
         return const ValidationFailure(
           field: 'reason',

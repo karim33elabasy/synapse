@@ -28,6 +28,7 @@ Deno.serve(withCors(async (req: Request) => {
       return json(400, { code: "invalid_input" });
     }
     const opts = { auth: { persistSession: false, autoRefreshToken: false } };
+    let weakPassword = false;
     const admin = createClient(url, serviceKey, opts);
     const deps: SignInDeps = {
       pepper: pepper && pepper.length >= 32 ? pepper : null,
@@ -50,6 +51,8 @@ Deno.serve(withCors(async (req: Request) => {
       },
       async setPassword(userId, password) {
         const r = await admin.auth.admin.updateUserById(userId, { password });
+        // Leaked-password protection: Auth refuses a password found in known leaks (weak_password).
+        if (r.error && (r.error as { code?: string }).code === "weak_password") weakPassword = true;
         return !r.error;
       },
       async markPeppered(userId) {
@@ -62,6 +65,7 @@ Deno.serve(withCors(async (req: Request) => {
     };
     const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim().slice(0, 64);
     const r = await handle(deps, body, ip, req.headers.get("authorization"));
+    if (weakPassword && r.status === 500) return json(400, { code: "password_leaked" });
     return json(r.status, r.body);
   } catch (_) {
     return json(500, { code: "server_error" });

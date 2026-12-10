@@ -885,7 +885,8 @@
       "pin_too_simple": "This PIN is too easy to guess. Avoid 0000 or 1234.",
       "password_required": "Enter your password.",
       "password_mismatch": "The two passwords are not the same.",
-      "pin_six": "Your PIN needs exactly 6 digits because you can approve sensitive actions."
+      "pin_six": "Your PIN needs exactly 6 digits because you can approve sensitive actions.",
+      "password_leaked": "This password appears in known data leaks. Choose a different one."
     },
     "welcome": {
       "title": "Sign in to SYNAPSE",

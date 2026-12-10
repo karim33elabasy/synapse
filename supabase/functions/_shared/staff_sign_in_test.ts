@@ -118,3 +118,11 @@ Deno.test("change_password needs the member's own session and stores the peppere
   assertEquals(ok.status, 200);
   assertEquals(f.sets, [await pepperPassword(pepper, "brand-new-1")]);
 });
+
+Deno.test("change_password refuses a very common password", async () => {
+  const f = fake({}, null);
+  const r = await handle(f, { action: "change_password", new_password: "Password123" }, "", "Bearer good");
+  assertEquals(r.status, 400);
+  assertEquals(r.body.code, "password_leaked");
+  assertEquals(f.sets, []);
+});

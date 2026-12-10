@@ -11,6 +11,8 @@
 //     signs in here: from then on Auth alone (the public /token endpoint) no longer accepts the typed password.
 // `change_password` (the member's own session) stores the new password the same way.
 
+import { isCommonPassword } from "./common_passwords.ts";
+
 export const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
 const NAME = /^[a-z][a-z0-9.-]{2,31}$/;
 
@@ -123,6 +125,7 @@ export async function changePassword(
   if (!user) return reply(401, { code: "not_allowed" });
   const next = typeof body.new_password === "string" ? body.new_password : "";
   if (next.length < 8 || next.length > 72) return reply(400, { code: "invalid_input" });
+  if (isCommonPassword(next)) return reply(400, { code: "password_leaked" });
   const stored = deps.pepper ? await pepperPassword(deps.pepper, next) : next;
   if (!(await deps.setPassword(user.id, stored))) return reply(500, { code: "server_error" });
   if (deps.pepper) await deps.markPeppered(user.id);
