@@ -1,96 +1,35 @@
 'use client'
 
-import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { CSSProperties, MouseEvent, PointerEvent as ReactPointerEvent, ReactNode, SVGProps } from 'react'
-import { AnimatePresence, LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
+import { LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useReducedMotion, useSpring, useTransform } from 'motion/react'
 import type { MotionValue } from 'motion/react'
-import { CalendarCheck, ClipboardList, Menu, MessagesSquare, MousePointer2, Play, Sparkles, Wallet, WalletCards, WifiOff, Workflow, X } from 'lucide-react'
+import { ClipboardList, MessagesSquare, MousePointer2, Sparkles, WalletCards, Workflow } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import type { HeroCopy as HeroCopyT } from '@/content/hero'
 
-const CopyContext = createContext<HeroCopyT | null>(null)
-const useCopy = () => {
-  const c = useContext(CopyContext)
-  if (!c) throw new Error('BondX hero copy missing')
-  return c
+const useCopy = () => DEVICE_COPY
+
+const DEVICE_COPY = {
+  locale: 'en' as const,
+  stagesLabel: 'The five layers of BondX',
+  hintHover: 'Hover to look inside',
+  hintTap: 'Tap to look inside',
+  openLabel: 'Open the platform layers',
+  stages: [
+    { title: 'Every conversation', items: ['WhatsApp', 'Messenger', 'Instagram'] },
+    { title: 'Clinic records', items: ['Bookings', 'Treatment plans', 'Payments'] },
+    { title: 'BondX intelligence', items: ['Patient segments', 'Missed opportunities', 'Next best step'] },
+    { title: 'Lifecycle flows', items: ['Reminders', 'Follow-ups', 'Recalls'] },
+    { title: 'Collected revenue', items: ['Returning patients', 'Ad attribution', 'Reports'] },
+  ],
 }
 
-// Block stylesheet (was components/motionuikit/sections/bondx/index.css). Inlined because a published component is a single file.
+// Block stylesheet, scoped to the platform device.
 const BLOCK_CSS = `
-/* components/motionuikit/sections/bondx/index.css */
 :root {
-  --color-n3-page: #f5f7fb;
-  --color-n3-ink: #0b1736;
-  --color-n3-grey: #5d6681;
-  --color-n3-line: #d9dde7;
-  --color-n3-accent: #1b52e8;
-  --color-n3-brand: #e3192c;
-
-  /* Onest (Latin) and IBM Plex Sans Arabic, loaded with next/font in lib/fonts.ts. */
-  --font-n3-sans: var(--font-onest), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
-}
-
-/* Tokens are named for their role, so the markup survives a palette change. */
-
-/* ---------- One alignment system: the nav and the hero share it ---------- */
-.n3-root {
-  --n3-gutter: 20px;
-  --n3-nav-space: 76px; /* replaced by the measured height of the real nav */
-}
-
-@media (min-width: 640px) {
-  .n3-root {
-    --n3-gutter: 32px;
-  }
-}
-
-@media (min-width: 1024px) {
-  .n3-root {
-    --n3-gutter: 56px;
-  }
-}
-
-.n3-frame {
-  padding-left: var(--n3-gutter);
-  padding-right: var(--n3-gutter);
-}
-
-/* dvh, not vh: on mobile 100vh is the large viewport and would overflow under the URL bar. */
-.n3-hero {
-  min-height: calc(100dvh - var(--n3-nav-space));
-}
-
-@media (max-width: 1023px) {
-  .n3-hero {
-    min-height: 0;
-  }
-}
-
-/* ---------- Type ---------- */
-.n3-h1 {
-  font-size: clamp(2.5rem, 1.1rem + 3.6vw, 4.35rem);
-  line-height: 1.06;
-  letter-spacing: -0.035em;
-}
-
-[dir='rtl'] .n3-h1 {
-  font-size: clamp(2.6rem, 1.2rem + 3.8vw, 4.6rem);
-  line-height: 1.22;
-  letter-spacing: 0;
-  font-weight: 600;
-}
-
-[dir='rtl'] .n3-tight {
-  letter-spacing: 0 !important;
-}
-
-/* ---------- Background: warm paper, one soft light behind the visual ---------- */
-.n3-bg {
-  background:
-    radial-gradient(ellipse 60% 70% at 74% 52%, rgb(255 255 255 / 0.95) 0%, rgb(255 255 255 / 0) 70%),
-    radial-gradient(ellipse 40% 45% at 78% 58%, rgb(27 82 232 / 0.07) 0%, rgb(27 82 232 / 0) 70%),
-    radial-gradient(ellipse 50% 40% at 100% 0%, rgb(221 226 235 / 0.7) 0%, rgb(221 226 235 / 0) 70%),
-    var(--color-n3-page);
+  --color-n3-ink: #0b1235;
+  --color-n3-grey: #5e6b8c;
+  --color-n3-accent: #2d74f5;
 }
 
 .n3-halo {
@@ -98,187 +37,8 @@ const BLOCK_CSS = `
   background: radial-gradient(closest-side, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0));
 }
 
-/* The floor grid runs under the whole hero: clearest beneath the visual and along the bottom,
-   dissolving toward the top left so the headline sits on clean paper. */
-.n3-floor,
-.n3-floor-lit {
-  --n3-floor-area: radial-gradient(ellipse 75% 80% at 72% 70%, #000 20%, transparent 100%);
-
-  /* The lines also dissolve into the right edge and the bottom of the hero instead of stopping. */
-  --n3-floor-edges:
-    linear-gradient(to left, transparent 0%, #000 22%), linear-gradient(to top, transparent 0%, #000 28%);
-
-  -webkit-mask-image: var(--n3-floor-area), var(--n3-floor-edges);
-  mask-image: var(--n3-floor-area), var(--n3-floor-edges);
-  -webkit-mask-composite: source-in;
-  mask-composite: intersect;
-}
-
-.n3-floor {
-  opacity: 0.35;
-}
-
-/* The spotlight: a soft round window onto an orange copy of the grid. Both move by transform
-   only (see hero-floor.tsx), so following the cursor costs no repaints. */
-.n3-floor-spot {
-  position: absolute;
-  top: 0;
-  left: 0;
-  opacity: 0;
-  transition: opacity 400ms ease;
-  will-change: transform, opacity;
-  -webkit-mask-image: radial-gradient(closest-side, #000 0%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 0%, transparent 100%);
-}
-
-.n3-floor-lit {
-  position: absolute;
-  top: 0;
-  left: 0;
-  will-change: transform;
-}
-
-[data-spot='on'] > .n3-floor-spot {
-  opacity: 0.7;
-}
-
-@media (max-width: 1023px) {
-  .n3-floor,
-  .n3-floor-lit {
-    --n3-floor-area: radial-gradient(ellipse 90% 60% at 50% 75%, #000 20%, transparent 100%);
-  }
-}
-
-/* The orbits and construction lines dissolve toward the copy instead of running under it. */
-.n3-fade-edge {
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 14%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 14%);
-}
-
-@media (max-width: 1023px) {
-  .n3-fade-edge {
-    -webkit-mask-image: none;
-    mask-image: none;
-  }
-}
-
-/* ---------- Nav ---------- */
-/* backdrop-filter doesn't transition, so the background and border fade and the blur switches. */
-.n3-nav-bar {
-  border-bottom: 1px solid transparent;
-  transition:
-    background-color 300ms ease,
-    border-color 300ms ease;
-}
-
-.n3-nav-bar-scrolled {
-  background-color: rgb(245 247 251 / 0.8);
-  border-bottom-color: rgb(11 23 54 / 0.07);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
-}
-
-/* ---------- Label flip: every button's label turns over like a cube on hover ---------- */
-/* Two identical faces of a cube --d deep: the label in front, its twin on the bottom face.
-   The button never moves; only the cube rotates about its horizontal axis. */
-.n3-flip {
-  perspective: 600px;
-}
-
-.n3-flip-box {
-  --d: 0.75em;
-  display: inline-grid;
-  transform-style: preserve-3d;
-  transform: translateZ(calc(var(--d) * -1)) rotateX(0deg);
-  transition: transform 550ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.n3-flip-face {
-  grid-area: 1 / 1;
-  display: inline-flex;
-  height: 1.5em;
-  align-items: center;
-  justify-content: center;
-  line-height: 1.5em;
-  backface-visibility: hidden;
-  transform: translateZ(var(--d));
-}
-
-.n3-flip-back {
-  transform: rotateX(-90deg) translateZ(var(--d));
-}
-
-.n3-flip:hover .n3-flip-box,
-.n3-flip:focus-visible .n3-flip-box {
-  transform: translateZ(calc(var(--d) * -1)) rotateX(90deg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .n3-flip-box {
-    transition: none;
-  }
-
-  .n3-flip:hover .n3-flip-box,
-  .n3-flip:focus-visible .n3-flip-box {
-    transform: translateZ(calc(var(--d) * -1));
-  }
-}
-
-/* ---------- Eyebrow dot ---------- */
-.n3-dot {
-  box-shadow: 0 0 0 4px rgb(27 82 232 / 0.14);
-  animation: n3-live 2.4s ease-in-out infinite;
-}
-
-@keyframes n3-live {
-  50% {
-    box-shadow: 0 0 0 7px rgb(27 82 232 / 0.04);
-  }
-}
-
-.n3-cta {
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 10px 24px -10px rgb(227 25 44 / 0.55);
-  transition: box-shadow 250ms ease, background-color 250ms ease;
-}
-
-.n3-cta:hover {
-  background-color: #cc1124;
-  box-shadow:
-    0 1px 0 rgb(255 255 255 / 0.25) inset,
-    0 14px 30px -10px rgb(227 25 44 / 0.65);
-}
-
-/* ---------- Intro ---------- */
-/* CSS, not motion: the copy, nav and core play in from the first paint instead of waiting for
-   hydration, so the largest text is painted (and LCP recorded) without the JavaScript. Each
-   element sets its own animation-delay. Fill \`backwards\`, not \`both\`: a finished animation left
-   filling would keep the header a backdrop root and stop the nav bar's blur reaching the page. */
-.n3-rise {
-  animation: n3-rise 700ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
-.n3-drop {
-  animation: n3-drop 600ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
-}
-
 .n3-enter {
   animation: n3-enter 1100ms cubic-bezier(0.22, 1, 0.36, 1) 250ms backwards;
-}
-
-@keyframes n3-rise {
-  from {
-    opacity: 0;
-    translate: 0 18px;
-  }
-}
-
-@keyframes n3-drop {
-  from {
-    opacity: 0;
-    translate: 0 -12px;
-  }
 }
 
 @keyframes n3-enter {
@@ -289,11 +49,14 @@ const BLOCK_CSS = `
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .n3-rise,
-  .n3-drop,
   .n3-enter {
     animation: none;
   }
+}
+
+.n3-fade-edge {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* ---------- Core motion: all of it slow, none of it on the same property as a script ---------- */
@@ -347,10 +110,10 @@ const BLOCK_CSS = `
 }
 
 .n3-stage-card-lit {
-  border-color: rgb(27 82 232 / 0.35);
+  border-color: rgb(45 116 245 / 0.35);
   box-shadow:
     0 1px 2px rgb(36 45 64 / 0.04),
-    0 18px 38px -18px rgb(27 82 232 / 0.4),
+    0 18px 38px -18px rgb(45 116 245 / 0.4),
     inset 0 1px 0 rgb(255 255 255 / 0.9);
 }
 
@@ -511,19 +274,17 @@ const ringPath = (rx: number) => {
 
 // ───── assets/motionuikit/svg/bondx-leaves.tsx ─────
 // The BondX mark in a 54-unit plane: a navy crescent bonded to a red disc by a thin gap.
-const CRESCENT = 'M -1.94 -15.96 A 17.6 17.6 0 1 0 -1.94 15.96 A 19.55 19.55 0 0 1 -1.94 -15.96 Z'
-const DISC = { cx: 9.35, r: 17.6 }
-const NAVY = '#06215F'
-const RED = '#E3192C'
+const NAVY = '#14275A'
 
 type BondXMarkProps = { crescent: string; disc: string; stroke?: [string, string] }
 
-const BondXMarkShapes = ({ crescent, disc, stroke }: BondXMarkProps) => {
+// The BondX mark in a 56 x 36 plane: two interlocking rounded-diamond links.
+const BondXMarkShapes = ({ crescent, disc }: BondXMarkProps) => {
   return (
-    <>
-      <path d={CRESCENT} fill={crescent} stroke={stroke?.[0]} strokeWidth={stroke ? 0.6 : undefined} />
-      <circle cx={DISC.cx} cy='0' r={DISC.r} fill={disc} stroke={stroke?.[1]} strokeWidth={stroke ? 0.6 : undefined} />
-    </>
+    <g transform='scale(0.07) translate(-512 -512)' fill='none' strokeWidth='68'>
+      <rect x='212' y='344' width='336' height='336' rx='106' transform='rotate(45 380 512)' stroke={crescent} />
+      <rect x='476' y='344' width='336' height='336' rx='106' transform='rotate(45 644 512)' stroke={disc} />
+    </g>
   )
 }
 
@@ -534,7 +295,7 @@ const BondXMarkShapes = ({ crescent, disc, stroke }: BondXMarkProps) => {
  * that assume light from the upper left.
  */
 
-const ACCENT = '#1B52E8'
+const ACCENT = '#2D74F5'
 
 type FaceProps = { slab: SlabType; side: 'left' | 'right'; u: number; v: number }
 
@@ -622,8 +383,8 @@ const SlabTop = ({ slab, groove }: { slab: SlabType; groove?: number }) => {
 }
 
 // Side colours of the mark's extrusion, bottom layer first: darker where it meets the plate.
-const LOGO_SIDE_NAVY = ['#010A1F', '#020E2A', '#031335', '#041840', '#051C4B', '#061F56']
-const LOGO_SIDE_RED = ['#6E0710', '#850914', '#9C0C18', '#B00F1D', '#C21222', '#D11526']
+const LOGO_SIDE_NAVY = ['#050B1E', '#070E26', '#0A1430', '#0D1A3C', '#102148', '#14275A']
+const LOGO_SIDE_RED = ['#1D1456', '#271A6E', '#322088', '#3F2AA6', '#4A34C4', '#5B45E8']
 const LOGO_SCALE = 1.72
 
 /**
@@ -647,7 +408,7 @@ const CoreLogo = ({ x, y }: { x: number; y: number }) => {
         </g>
       ))}
       <g transform={plane(top)}>
-        <BondXMarkShapes crescent='url(#n3-logo-navy)' disc='url(#n3-logo-red)' stroke={['#5B7BD6', '#FF9CA6']} />
+        <BondXMarkShapes crescent='url(#n3-logo-navy)' disc='url(#n3-logo-red)'  />
       </g>
     </g>
   )
@@ -688,14 +449,14 @@ const CoreDefs = () => {
         <stop offset='1' stopColor='#788295' />
       </linearGradient>
       <linearGradient id='n3-logo-navy' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='#2B4FA8' />
-        <stop offset='0.6' stopColor='#0B2A72' />
+        <stop offset='0' stopColor='#2F4A92' />
+        <stop offset='0.6' stopColor='#1B3170' />
         <stop offset='1' stopColor={NAVY} />
       </linearGradient>
       <linearGradient id='n3-logo-red' x1='0' y1='0' x2='1' y2='1'>
-        <stop offset='0' stopColor='#FF5A68' />
-        <stop offset='0.55' stopColor='#EC2236' />
-        <stop offset='1' stopColor={RED} />
+        <stop offset='0' stopColor='#5B45E8' />
+        <stop offset='0.55' stopColor='#7557F2' />
+        <stop offset='1' stopColor='#2377F8' />
       </linearGradient>
       <radialGradient id='n3-hole' cx='0.5' cy='0.4' r='0.7'>
         <stop offset='0' stopColor='#C9CFDC' />
@@ -715,7 +476,7 @@ const CoreDefs = () => {
 }
 
 // ───── assets/motionuikit/svg/bondx-core-object.tsx ─────
-const ACCENT2 = '#1B52E8'
+const ACCENT2 = '#2D74F5'
 
 /**
  * The core at rest: three ceramic slabs (base, mid, cap), each a rounded square laid in an isometric
@@ -988,7 +749,7 @@ const cornerY = (i: number) => TARGET_TOPS[i] + PLATE_SLABS[i].depth / 2
 // ───── assets/motionuikit/svg/bondx-exploded-core.tsx ─────
 // Third-party Imports
 
-const ACCENT3 = '#1B52E8'
+const ACCENT3 = '#2D74F5'
 
 const clamp2 = (v: number) => Math.min(1, Math.max(0, v))
 
@@ -1282,8 +1043,8 @@ const BxParticles = ({ half, animate, paused = false, ...props }: BxParticlesPro
           <stop offset='1' stopColor='#1E409F' stopOpacity='0.55' />
         </linearGradient>
         <radialGradient id='n3-crystal-halo' cx='0.5' cy='0.5' r='0.5'>
-          <stop offset='0.5' stopColor='#1B52E8' stopOpacity='0.12' />
-          <stop offset='1' stopColor='#1B52E8' stopOpacity='0' />
+          <stop offset='0.5' stopColor='#2D74F5' stopOpacity='0.12' />
+          <stop offset='1' stopColor='#2D74F5' stopOpacity='0' />
         </radialGradient>
         <filter id='n3-crystal-shadow' x='-80%' y='-80%' width='260%' height='260%'>
           <feDropShadow dx='0' dy='2.5' stdDeviation='2.5' floodColor='#233B7B' floodOpacity='0.25' />
@@ -1508,7 +1269,7 @@ const StageCards = ({ progress, open, hovered, onHover }: StageCardsProps) => {
 // ───── assets/motionuikit/svg/bondx-stage-connector.tsx ─────
 // Third-party Imports
 
-const ACCENT4 = '#1B52E8'
+const ACCENT4 = '#2D74F5'
 
 /**
  * plate: x of the plate's corner tip; card: x of the card's inner edge; y: the line's height.
@@ -1880,7 +1641,7 @@ const CoreVisual = () => {
           {/* A quiet invitation under the core. Touch screens have no hover, so they are told to tap. */}
           <m.p
             aria-hidden
-            dir={copy.locale === 'ar' ? 'rtl' : 'ltr'}
+            dir='ltr'
             style={{ opacity: hintOpacity }}
             className='text-(color:--color-n3-grey) pointer-events-none absolute top-[84%] left-1/2 m-0 flex -translate-x-1/2 items-center gap-1.5 text-[12.5px] whitespace-nowrap'
           >
@@ -1906,395 +1667,19 @@ const CoreVisual = () => {
   )
 }
 
-// ───── components/motionuikit/sections/bondx/flip-label.tsx ─────
-// Third-party Imports
-
-/**
- * A button label drawn as two identical faces of a small cube. Put `n3-flip` on the button and
- * hovering it turns the cube over; the twin face is hidden from screen readers.
- */
-const FlipLabel = ({ children, className }: { children: ReactNode; className?: string }) => {
-  return (
-    <span className='n3-flip-box'>
-      <span className={cn('n3-flip-face', className)}>{children}</span>
-      <span aria-hidden className={cn('n3-flip-face n3-flip-back', className)}>
-        {children}
-      </span>
-    </span>
-  )
-}
-
-// ───── components/motionuikit/sections/bondx/hero-copy.tsx ─────
-// Third-party Imports
-
-const ICONS = { wallet: Wallet, calendar: CalendarCheck, wifi: WifiOff }
-
-/**
- * The rise is a CSS animation (n3-rise in index.css), so the copy plays in from the first paint
- * rather than after hydration.
- */
-const rise = (delay: number) => ({ style: { animationDelay: `${delay}s` } })
-
-const HeroCopy = () => {
-  const copy = useCopy()
-
-  return (
-    <div className='flex flex-col justify-center'>
-      <p
-        {...rise(0.1)}
-        className='n3-rise text-(color:--color-n3-grey) inline-flex items-center gap-3 self-start rounded-full border border-(color:--color-n3-line) bg-white/60 py-1.5 ps-3 pe-4 text-[13.5px] font-medium'
-      >
-        <span aria-hidden className='n3-dot bg-(color:--color-n3-accent) size-2 rounded-full' />
-        {copy.eyebrow}
-      </p>
-
-      <h1 id='n3-title' {...rise(0.18)} className='n3-rise n3-h1 text-(color:--color-n3-ink) mt-7 font-normal'>
-        {copy.headline.map(line => (
-          <span key={line} className='block'>
-            {line}
-          </span>
-        ))}
-      </h1>
-
-      <p {...rise(0.3)} className='n3-rise text-(color:--color-n3-grey) mt-7 max-w-[31rem] text-[17px] leading-[1.6] lg:text-[19px]'>
-        {copy.body}
-      </p>
-
-      <div {...rise(0.4)} className='n3-rise mt-9 flex flex-wrap items-center gap-3'>
-        <a
-          href={copy.demoHref}
-          className='n3-flip n3-cta bg-(color:--color-n3-brand) focus-visible:outline-(color:--color-n3-ink) inline-flex h-13 items-center rounded-full px-7 text-[16px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-14'
-        >
-          <FlipLabel>{copy.primaryCta}</FlipLabel>
-        </a>
-        <a
-          href='#how'
-          className='n3-flip border-(color:--color-n3-line) text-(color:--color-n3-ink) focus-visible:outline-(color:--color-n3-accent) inline-flex h-13 items-center rounded-full border bg-white/60 px-6 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-14'
-        >
-          <FlipLabel className='gap-3'>
-            <span className='border-(color:--color-n3-ink) grid size-5 place-items-center rounded-full border'>
-              <Play className='size-2.5 fill-current rtl:-scale-x-100' strokeWidth={0} aria-hidden />
-            </span>
-            {copy.secondaryCta}
-          </FlipLabel>
-        </a>
-      </div>
-
-      <dl {...rise(0.58)} className='n3-rise mt-12 grid grid-cols-3 sm:flex sm:items-stretch lg:mt-20'>
-        {copy.facts.map(({ value, label, icon }, i) => {
-          const Icon = ICONS[icon]
-
-          return (
-            <div
-              key={label}
-              className={cn(
-                'flex flex-col items-start gap-2 pe-3 sm:flex-row sm:items-center sm:gap-3 sm:pe-7 sm:whitespace-nowrap',
-                i > 0 && 'border-(color:--color-n3-line) border-s ps-4 sm:ps-7'
-              )}
-            >
-              <Icon className='text-(color:--color-n3-ink) size-7 shrink-0' strokeWidth={1.3} aria-hidden />
-              <div className='flex flex-col-reverse'>
-                <dt className='text-(color:--color-n3-grey) text-[13px] leading-5'>{label}</dt>
-                <dd className='text-(color:--color-n3-ink) text-[14px] leading-5 font-medium'>{value}</dd>
-              </div>
-            </div>
-          )
-        })}
-      </dl>
-    </div>
-  )
-}
-
-// ───── assets/motionuikit/svg/bondx-floor-grid.tsx ─────
-// One diamond of the isometric floor: the same 30° axes the core is drawn on, 48px along each edge.
-const CELL = { w: 84, h: 48 }
-
-/**
- * The floor grid behind the whole hero, as a repeating pattern. Where it shows is decided by the
- * CSS masks in index.css; see hero-floor.tsx for the two copies (quiet grey, and the orange spotlight).
- */
-type BxFloorGridProps = SVGProps< SVGSVGElement> & { id: string; stroke?: string; strokeWidth?: number }
-
-const BxFloorGrid = ({ id, stroke = '#C2C9D7', strokeWidth = 0.8, ...props }: BxFloorGridProps) => {
-  return (
-    <svg aria-hidden width='100%' height='100%' {...props}>
-      <defs>
-        <pattern id={id} width={CELL.w} height={CELL.h} patternUnits='userSpaceOnUse'>
-          <path
-            d={`M0 ${CELL.h / 2}L${CELL.w / 2} 0L${CELL.w} ${CELL.h / 2}M0 ${CELL.h / 2}L${CELL.w / 2} ${CELL.h}L${CELL.w} ${CELL.h / 2}`}
-            fill='none'
-            stroke={stroke}
-            strokeWidth={strokeWidth}
-          />
-        </pattern>
-      </defs>
-      <rect width='100%' height='100%' fill={`url(#${id})`} />
-    </svg>
-  )
-}
-
-// ───── components/motionuikit/sections/bondx/hero-floor.tsx ─────
-// Diameter of the cursor spotlight, in px.
-const SPOT = 340
-
-/**
- * The floor grid, plus an orange copy seen through a round window that follows the cursor. Window
- * and grid move only by opposite transforms, so nothing repaints and the orbits stay smooth; it
- * listens on the hero section, since the grid sits behind the content and never gets the pointer.
- */
-const HeroFloor = () => {
-  // Refs
-  const ref = useRef< HTMLDivElement>(null)
-  const spotRef = useRef< HTMLDivElement>(null)
-  const litRef = useRef< HTMLDivElement>(null)
-
-  useEffect(() => {
-    const el = ref.current
-    const spot = spotRef.current
-    const lit = litRef.current
-    const section = el?.parentElement
-
-    if (!el || !spot || !lit || !section) return
-
-    // The orange grid matches the section's size, so its pattern lines up with the grey one.
-    const resize = new ResizeObserver(([entry]) => {
-      lit.style.width = `${entry.contentRect.width}px`
-      lit.style.height = `${entry.contentRect.height}px`
-    })
-
-    resize.observe(section)
-
-    let frame = 0
-
-    const handlePointerMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse') return
-
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const box = section.getBoundingClientRect()
-        const x = e.clientX - box.left - SPOT / 2
-        const y = e.clientY - box.top - SPOT / 2
-
-        spot.style.transform = `translate3d(${x}px, ${y}px, 0)`
-        lit.style.transform = `translate3d(${-x}px, ${-y}px, 0)`
-        el.dataset.spot = 'on'
-      })
-    }
-
-    const handlePointerLeave = () => {
-      cancelAnimationFrame(frame)
-      el.dataset.spot = 'off'
-    }
-
-    section.addEventListener('pointermove', handlePointerMove)
-    section.addEventListener('pointerleave', handlePointerLeave)
-
-    return () => {
-      cancelAnimationFrame(frame)
-      resize.disconnect()
-      section.removeEventListener('pointermove', handlePointerMove)
-      section.removeEventListener('pointerleave', handlePointerLeave)
-    }
-  }, [])
-
-  return (
-    <div ref={ref} aria-hidden data-spot='off' className='pointer-events-none absolute inset-0 -z-10 overflow-hidden'>
-      <BxFloorGrid id='n3-floor-cell' className='n3-floor absolute inset-0' />
-      <div ref={spotRef} style={{ width: SPOT, height: SPOT }} className='n3-floor-spot'>
-        <div ref={litRef} className='n3-floor-lit'>
-          <BxFloorGrid id='n3-floor-cell-lit' stroke='#1B52E8' strokeWidth={1} className='block size-full' />
-        </div>
-      </div>
-    </div>
-  )
-}
-
-// ───── components/motionuikit/sections/bondx/hero.tsx ─────
-const Hero = () => {
-  return (
-    <section id='top' aria-labelledby='n3-title' className='n3-hero relative isolate overflow-x-clip'>
-      <HeroFloor />
-      <div className='n3-frame mx-auto grid max-w-360 items-center gap-6 pt-6 pb-12 lg:min-h-[inherit] lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-12 lg:py-10 xl:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)] xl:gap-20'>
-        <HeroCopy />
-        <CoreVisual />
-      </div>
-    </section>
-  )
-}
-
-// ───── assets/motionuikit/svg/bondx-mark.tsx ─────
-/**
- * The bondx mark: four leaves turned a quarter each around one centre. Each leaf is a square
- * with two opposite corners fully round, so the whole reads as a pinwheel of workflows meeting
- * in the middle. Drawn once, used flat in the nav and laid onto the core's top plane.
- */
-const BondXMark = (props: SVGProps< SVGSVGElement>) => {
-  return (
-    <svg viewBox='-28 -18 56 36' aria-hidden {...props}>
-      <BondXMarkShapes crescent={NAVY} disc={RED} />
-    </svg>
-  )
-}
-
-// ───── components/motionuikit/sections/bondx/navbar.tsx ─────
-// Third-party Imports
-
-const Navbar = () => {
-  const copy = useCopy()
-
-  // States
-  const [scrolled, setScrolled] = useState(false)
-  const [open, setOpen] = useState(false)
-
-  // Refs
-  const wrapRef = useRef< HTMLDivElement>(null)
-
-  // Hooks
-  const reduce = useReducedMotion()
-
-  useEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 12)
-
-    handleScroll()
-    window.addEventListener('scroll', handleScroll, { passive: true })
-
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  // The hero fills what the nav leaves, so the nav's real height is measured.
-  useEffect(() => {
-    const el = wrapRef.current
-    const root = el?.closest< HTMLElement>('.n3-root')
-
-    if (!el || !root) return
-
-    const measure = () => root.style.setProperty('--n3-nav-space', `${el.getBoundingClientRect().height}px`)
-    const observer = new ResizeObserver(measure)
-
-    measure()
-    observer.observe(el)
-    document.fonts?.ready.then(measure)
-
-    return () => observer.disconnect()
-  }, [])
-
-  const handleMenuToggle = () => {
-    setOpen(v => !v)
-  }
-
-  const handleMenuClose = () => {
-    setOpen(false)
-  }
-
-  return (
-    <LazyMotion features={domAnimation}>
-      <header ref={wrapRef} className='n3-drop sticky top-0 z-50'>
-        <div className={cn('n3-nav-bar', (scrolled || open) && 'n3-nav-bar-scrolled')}>
-          <nav aria-label='Primary' className='n3-frame mx-auto flex h-18 max-w-360 items-center justify-between lg:h-22'>
-            <a href={copy.locale === 'ar' ? '/ar/' : '/'} aria-label={copy.nav.home} dir='ltr' className='text-(color:--color-n3-ink) flex items-center gap-2.5'>
-              <BondXMark className='h-6 w-auto' />
-              <span className='font-(family-name:--font-onest) text-[24px] font-semibold tracking-[-0.03em]'>
-                Bond<span className='text-(color:--color-n3-brand)'>X</span>
-              </span>
-            </a>
-
-            <ul className='hidden items-center gap-9 lg:flex'>
-              {copy.nav.links.map(({ href, label }) => (
-                <li key={href}>
-                  <a
-                    href={href}
-                    className='text-(color:--color-n3-ink) hover:text-(color:--color-n3-accent) focus-visible:text-(color:--color-n3-accent) inline-flex items-center py-2 text-[15.5px] transition-colors duration-200 focus-visible:outline-none'
-                  >
-                    {label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-
-            <div className='flex items-center gap-2 sm:gap-3'>
-              <a
-                href={copy.nav.switchHref}
-                hrefLang={copy.nav.switchLang}
-                lang={copy.nav.switchLang}
-                className='text-(color:--color-n3-ink) hover:text-(color:--color-n3-accent) hidden px-3 py-2 text-[15.5px] transition-colors duration-200 sm:block'
-              >
-                {copy.nav.switchLabel}
-              </a>
-              <a
-                href={copy.demoHref}
-                className='n3-flip bg-(color:--color-n3-ink) focus-visible:outline-(color:--color-n3-accent) inline-flex h-11 items-center rounded-full px-5 text-[15px] font-medium text-white focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-12 sm:px-6'
-              >
-                <FlipLabel>{copy.nav.cta}</FlipLabel>
-              </a>
-              <button
-                type='button'
-                aria-label={open ? copy.nav.close : copy.nav.open}
-                aria-expanded={open}
-                aria-controls='n3-mobile-menu'
-                onClick={handleMenuToggle}
-                className='text-(color:--color-n3-ink) grid size-11 place-items-center rounded-full lg:hidden'
-              >
-                {open ? <X className='size-5' strokeWidth={1.6} /> : <Menu className='size-5' strokeWidth={1.6} />}
-              </button>
-            </div>
-          </nav>
-
-          <AnimatePresence initial={false}>
-            {open && (
-              <m.div
-                id='n3-mobile-menu'
-                initial={reduce ? false : { opacity: 0, y: -6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: EASE }}
-                className='n3-frame pb-5 lg:hidden'
-              >
-                <ul className='border-(color:--color-n3-ink)/8 flex flex-col border-t pt-2'>
-                  {copy.nav.links.map(({ href, label }) => (
-                    <li key={href}>
-                      <a href={href} onClick={handleMenuClose} className='text-(color:--color-n3-ink) flex h-12 items-center text-[16px]'>
-                        {label}
-                      </a>
-                    </li>
-                  ))}
-                  <li>
-                    <a
-                      href={copy.nav.switchHref}
-                      hrefLang={copy.nav.switchLang}
-                      lang={copy.nav.switchLang}
-                      className='text-(color:--color-n3-ink) flex h-12 items-center text-[16px]'
-                    >
-                      {copy.nav.switchLabel}
-                    </a>
-                  </li>
-                </ul>
-              </m.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </header>
-    </LazyMotion>
-  )
-}
-
-// ───── components/motionuikit/sections/bondx/index.tsx ─────
-
 const motionVars = {
   '--n3-float': MOTION.floatDistance,
   '--n3-float-seconds': `${MOTION.floatSeconds}s`
 } as CSSProperties
 
-type BondXHeroProps = { copy: HeroCopyT }
-
-/** The BondX hero: sticky nav plus the core that opens into the five layers of the patient journey. */
-const BondXHero = ({ copy }: BondXHeroProps) => (
-  <CopyContext.Provider value={copy}>
-    <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
-    <div style={motionVars} className='n3-root n3-bg font-(family-name:--font-n3-sans) text-(color:--color-n3-ink) w-full antialiased'>
-      <Navbar />
-      <Hero />
-    </div>
-  </CopyContext.Provider>
-)
-
-export default BondXHero
+/** The platform device: the BondX core that opens into the five layers of the patient journey. */
+export default function PlatformDevice() {
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
+      <div style={motionVars} className='text-(color:--color-n3-ink) w-full antialiased'>
+        <CoreVisual />
+      </div>
+    </>
+  )
+}
