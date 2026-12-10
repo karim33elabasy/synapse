@@ -425,3 +425,24 @@
 .bx-sim.is-hero .bxs-ad-id b { font-size: 13px; }
 .bx-sim.is-hero .bxs-cell .bxs-num, .bx-sim.is-hero .bxs-cell.is-collected .bxs-num { font-size: 16px; }
 .bxs-window:has(.bxs-recall) { aspect-ratio: auto; }
+
+/* hero ads on very narrow phones: name on its own line, labelled figures below */
+@container bxsim (max-width: 420px) {
+  .bx-sim.is-hero .bxs-ads-head { display: none; }
+  .bx-sim.is-hero .bxs-ads { gap: 6px; }
+  .bx-sim.is-hero .bxs-ad { grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 8px 12px; row-gap: 4px; }
+  .bx-sim.is-hero .bxs-ad-id { grid-column: 1 / -1; flex-direction: row; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .bx-sim.is-hero .bxs-ad-id b { font-size: 13px; }
+  .bx-sim.is-hero .bxs-cell { gap: 1px; }
+  .bx-sim.is-hero .bxs-cell-label { display: block; font-size: 11.5px; }
+  .bx-sim.is-hero .bxs-cell .bxs-num, .bx-sim.is-hero .bxs-cell.is-collected .bxs-num { font-size: 15px; }
+  .bx-sim.is-hero .bxs-adsim-head b { font-size: 14px; }
+  .bx-sim.is-hero .bxs-adsim-head span { font-size: 11.5px; }
+}
+.bx-sim.is-hero .bxs-body { min-height: 0; }
+.bx-sim.is-hero .bxs-comment span, .bx-sim.is-hero .bxs-comment b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@container bxsim (max-width: 420px) {
+  .bx-sim.is-hero .bxs-adsim-head span { display: none; }
+  .bx-sim.is-hero .bxs-ad-id span { display: none; }
+  .bx-sim.is-hero .bxs-ad { padding: 7px 12px; }
+}
