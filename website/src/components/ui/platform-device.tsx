@@ -1495,7 +1495,10 @@ const CoreVisual = () => {
   const visualRef = useRef< HTMLDivElement>(null)
 
   // Hooks
-  const reduce = useReducedMotion() ?? false
+  const reduceHook = useReducedMotion() ?? false
+  const [mountedMotion, setMountedMotion] = useState(false)
+  useEffect(() => setMountedMotion(true), [])
+  const reduce = mountedMotion && reduceHook // identical to the server render until mounted
 
   // The margin covers the outer orbit and its beads running a little past the visual's box
   const onScreen = useInView(visualRef, { initial: true, margin: '40px' })

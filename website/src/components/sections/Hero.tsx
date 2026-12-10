@@ -27,9 +27,9 @@ function HeroInner() {
       <div className="container-x grid items-center gap-2 lg:grid-cols-12 lg:gap-0">
         <div className="relative z-10 lg:col-span-6 lg:pe-6">
           <motion.p
-            initial={reduce ? false : { opacity: 0, y: 12 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, ease: EASE }}
+            transition={{ duration: reduce ? 0 : 0.7, ease: EASE }}
             className="eyebrow inline-flex items-center gap-2.5 rounded-full border border-line bg-white px-3.5 py-1.5"
           >
             <span className="size-1.5 rounded-full bg-blue" aria-hidden />

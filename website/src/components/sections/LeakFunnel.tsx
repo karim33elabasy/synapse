@@ -227,11 +227,14 @@ function Pipe({ vertical, running, reduce }: { vertical: boolean; running: boole
 export function LeakFunnel() {
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { margin: '0px 0px -10% 0px' });
-  const reduce = useReducedMotion() ?? false;
+  const reduceHook = useReducedMotion() ?? false;
+  const [mounted, setMounted] = useState(false);
+  const reduce = mounted && reduceHook;
   const [vertical, setVertical] = useState(false);
   const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    setMounted(true);
     const mq = window.matchMedia('(max-width: 1023px)');
     const on = () => setVertical(mq.matches);
     on();
