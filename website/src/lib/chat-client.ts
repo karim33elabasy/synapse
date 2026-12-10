@@ -62,3 +62,18 @@ export async function sendChat(text: string): Promise<string> {
     return CHAT_FALLBACK;
   }
 }
+
+/** Bo's switch and first line from the console (GET site-chat). null on any failure: the widget keeps its defaults. */
+export async function fetchChatConfig(): Promise<{ enabled: boolean; greeting: string } | null> {
+  try {
+    const r = await fetch(ENDPOINT, { method: "GET" });
+    if (!r.ok) return null;
+    const j = (await r.json()) as { enabled?: unknown; greeting?: unknown };
+    return {
+      enabled: j.enabled !== false,
+      greeting: typeof j.greeting === "string" ? j.greeting.trim().slice(0, 400) : "",
+    };
+  } catch {
+    return null;
+  }
+}

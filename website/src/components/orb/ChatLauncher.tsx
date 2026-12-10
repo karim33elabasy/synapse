@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, ArrowUp, X } from 'lucide-react';
 import { BoAvatar, type BoState } from './BoAvatar';
-import { sendChat } from '@/lib/chat-client';
+import { sendChat, fetchChatConfig } from '@/lib/chat-client';
 import { OPEN_CHAT_EVENT, useHeroOrbVisible } from '@/lib/bo';
 
 type Msg = { id: number; from: 'bo' | 'you'; text: string; at: number };
@@ -41,6 +41,8 @@ export function ChatLauncher({
 }) {
   const [open, setOpen] = useState(false);
   const [bubble, setBubble] = useState(false);
+  const [greeting, setGreeting] = useState(GREETING);
+  const [enabled, setEnabled] = useState(true);
   const [msgs, setMsgs] = useState<Msg[]>([{ id: 0, from: 'bo', text: GREETING, at: 0 }]);
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
@@ -61,18 +63,37 @@ export function ChatLauncher({
     };
   }, []);
 
-  // The big hero orb (Bo) opens the same panel.
+  // The console decides whether Bo is on and what it says first; on any failure keep the built-in text.
   useEffect(() => {
+    let live = true;
+    fetchChatConfig().then((c) => {
+      if (!live || !c) return;
+      setEnabled(c.enabled);
+      if (c.greeting) {
+        setGreeting(c.greeting);
+        // Replace the opening line only while the visitor has not written yet.
+        setMsgs((m) => (m.length === 1 && m[0].id === 0 ? [{ ...m[0], text: c.greeting }] : m));
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  // The big hero orb (Bo) opens the same panel (not while Bo is switched off).
+  useEffect(() => {
+    if (!enabled) return;
     const on = () => {
       setBubble(false);
       setOpen(true);
     };
     window.addEventListener(OPEN_CHAT_EVENT, on);
     return () => window.removeEventListener(OPEN_CHAT_EVENT, on);
-  }, []);
+  }, [enabled]);
 
   // Greeting bubble: once, after a few seconds.
   useEffect(() => {
+    if (!enabled) return;
     try {
       if (sessionStorage.getItem('bo-greeted')) return;
     } catch {}
@@ -87,7 +108,7 @@ export function ChatLauncher({
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, []);
+  }, [enabled]);
 
   const toBottom = useCallback((smooth = true) => {
     const el = listRef.current;
@@ -306,6 +327,8 @@ export function ChatLauncher({
     </form>
   );
 
+  if (!enabled) return null;
+
   return (
     <div className={`bo-launcher fixed bottom-4 z-50 flex flex-col items-end gap-3 end-4 sm:bottom-5 sm:end-5 ${className ?? ''}`}>
       <style>{`@keyframes bo-dot { 0%,60%,100% { transform: translateY(0); opacity: .45 } 30% { transform: translateY(-3px); opacity: 1 } } .bo-dot { animation: bo-dot 1.1s ease-in-out infinite } @media (prefers-reduced-motion: reduce) { .bo-dot { animation: none } }`}</style>
@@ -366,7 +389,7 @@ export function ChatLauncher({
                 <X size={14} />
               </button>
               <button type="button" onClick={() => { setBubble(false); setOpen(true); }} className="text-start">
-                {GREETING}
+                {greeting}
               </button>
             </motion.div>
           )}
