@@ -274,7 +274,9 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="admins">Synapse team</button>
     <button data-view="support">Support &amp; contact <span lang="ar" dir="rtl">(الدعم والتواصل)</span></button>
     <button data-view="metaai">Meta &amp; AI agent <span lang="ar" dir="rtl">(ميتا والمساعد)</span></button>
+    <button data-view="boctl">Website assistant (Bo)</button>
     <button data-view="webchat">Website chats</button>
+    <button data-view="agentctl">Clinic AI control <span lang="ar" dir="rtl">(التحكم في المساعد)</span></button>
     <button data-view="versions">Versions &amp; connectivity <span lang="ar" dir="rtl">(الإصدارات والاتصال)</span></button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
@@ -631,21 +633,221 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         <div id="wcMsgs" style="display:grid;gap:8px"></div>
       </div>
       <div class="card" style="margin-top:16px">
-        <div class="row" style="margin-bottom:8px"><strong class="grow">Bo settings</strong><span class="muted" id="wcSettingsState"></span></div>
-        <form id="wcForm" novalidate>
-          <div class="cfg-grid">
-            <div><label for="wcEnabled">Chat on the website</label><select id="wcEnabled"><option value="true">On</option><option value="false">Off (Bo answers with the contact address only)</option></select></div>
-            <div><label for="wcDaily">Messages a day (all visitors)</label><input id="wcDaily" type="number" min="0" max="100000"></div>
-            <div><label for="wcPerSession">Messages per conversation</label><input id="wcPerSession" type="number" min="0" max="1000"></div>
-            <div><label for="wcNotify">Notify email for new leads</label><input id="wcNotify" type="email" maxlength="200" autocomplete="off" dir="ltr"></div>
-          </div>
-          <p class="hint" style="margin-top:4px">The notify address is stored only. Sending lead emails is not built yet.</p>
-          <label for="wcKnowledge" style="margin-top:10px;display:block">What Bo knows (the only source of its answers)</label>
-          <textarea id="wcKnowledge" rows="16" maxlength="20000" style="width:100%" spellcheck="false"></textarea>
-          <div class="err" id="wcErr" role="alert"></div>
-          <div class="row" style="margin-top:8px"><span class="grow muted" id="wcSaved"></span><button class="btn primary" type="submit" id="wcSave">Save</button></div>
-        </form>
+        <div class="row"><strong class="grow">Bo's instructions, parameters and files</strong><button class="btn" type="button" id="wcGoCtl">Open Website assistant (Bo)</button></div>
       </div>
+    </section>
+
+    <section data-page="boctl" class="hidden">
+      <h1>Website assistant (Bo)</h1>
+      <p class="sub">Bo answers visitors on bondxtech.com. Write how it behaves, set how it answers, give it your company files, and test it here. Changes are saved as versions you can restore. Conversations are in <button class="btn ghost" type="button" id="boGoChats">Website chats</button>.</p>
+      <div class="row" style="gap:10px;margin-bottom:12px;flex-wrap:wrap">
+        <span class="chip" id="boState">…</span><span class="muted" id="boVer"></span><span class="grow"></span>
+        <button class="btn" type="button" id="boToggle">Switch off</button>
+      </div>
+      <div class="tabs" id="boTabs" role="tablist">
+        <button data-botab="instr" class="on" type="button">Instructions</button>
+        <button data-botab="params" type="button">Parameters</button>
+        <button data-botab="files" type="button">Knowledge files</button>
+        <button data-botab="hist" type="button">History</button>
+      </div>
+      <form id="boForm" novalidate>
+        <div data-bopane="instr">
+          <div class="card">
+            <label for="boGreeting">Greeting shown first (optional, up to 300 characters)</label>
+            <input id="boGreeting" maxlength="300" placeholder="Hi, I'm Bo, BondX's automated assistant. How can I help?">
+            <label for="boPersona" style="margin-top:12px;display:block">Personality: who Bo is and how it talks</label>
+            <textarea id="boPersona" rows="5" maxlength="3000"></textarea>
+            <div class="grid2" style="margin-top:12px">
+              <div><label for="boAlways">Always do (one rule per line)</label><textarea id="boAlways" rows="5" maxlength="2000" placeholder="Offer a demo when the visitor asks about the price"></textarea></div>
+              <div><label for="boNever">Never do (one rule per line)</label><textarea id="boNever" rows="5" maxlength="2000" placeholder="Never talk about other products"></textarea></div>
+            </div>
+            <div style="margin-top:12px;display:grid;gap:8px">
+              <label><input type="checkbox" id="boLang"> Answer in the visitor's language (off: always English)</label>
+              <label><input type="checkbox" id="boDemo"> Offer a demo when the visitor is interested</label>
+              <label><input type="checkbox" id="boLeads"> Collect lead details (name, clinic, WhatsApp or email)</label>
+              <label><input type="checkbox" id="boEmoji"> Allow an emoji now and then</label>
+            </div>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <strong>Core facts</strong>
+            <p class="hint">The main facts Bo answers from. Keep it short and true; longer material belongs in Knowledge files.</p>
+            <textarea id="boFacts" rows="14" maxlength="20000" style="width:100%" spellcheck="false"></textarea>
+          </div>
+          <div class="card" style="margin-top:16px">
+            <strong>Platform rules <span class="chip">read-only</span></strong>
+            <p class="hint">These always apply and sit after your text, so they win. They cannot be edited here.</p>
+            <ul id="boRules" style="margin:8px 0 0;padding-inline-start:20px"></ul>
+          </div>
+        </div>
+        <div data-bopane="params" class="hidden">
+          <div class="card">
+            <div class="cfg-grid">
+              <div><label for="boModel">Model (how smart and how fast)</label><select id="boModel"></select></div>
+              <div><label for="boOn">Chat on the website</label><select id="boOn"><option value="true">On</option><option value="false">Off (visitors get the contact address only)</option></select></div>
+            </div>
+            <label for="boTemp" style="margin-top:12px;display:block">Creativity: <span id="boTempV"></span> <span class="muted">(left: precise and steady, right: varied and playful)</span></label>
+            <input id="boTemp" type="range" min="0" max="1.2" step="0.1">
+            <label style="margin-top:12px;display:block">Reply length</label>
+            <div class="row" style="gap:8px;flex-wrap:wrap">
+              <button class="btn" type="button" data-bolen="300">Short</button><button class="btn" type="button" data-bolen="800">Normal</button><button class="btn" type="button" data-bolen="1500">Detailed</button>
+              <span class="muted">or exact limit</span><input id="boTokens" type="number" min="100" max="2000" step="50" style="max-width:110px"><span class="muted">tokens (about 3 characters each)</span>
+            </div>
+            <div class="cfg-grid" style="margin-top:14px">
+              <div><label for="boHist">Messages Bo remembers (2 to 20)</label><input id="boHist" type="number" min="2" max="20"></div>
+              <div><label for="boDaily">Messages a day, all visitors</label><input id="boDaily" type="number" min="0" max="100000"></div>
+              <div><label for="boSess">Messages per visitor conversation</label><input id="boSess" type="number" min="1" max="1000"></div>
+              <div><label for="boMin">Messages a minute per visitor (1 to 60)</label><input id="boMin" type="number" min="1" max="60"></div>
+              <div><label for="boNotify">Notify email for new leads</label><input id="boNotify" type="email" maxlength="200" dir="ltr" autocomplete="off"></div>
+            </div>
+            <p class="hint">The notify address is stored only; sending lead emails is not built yet.</p>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px" id="boSaveBar">
+          <div class="row" style="gap:10px;flex-wrap:wrap">
+            <input id="boNote" maxlength="200" placeholder="What did you change? (optional note for the history)" style="flex:1;min-width:200px">
+            <span class="muted" id="boDirty"></span>
+            <button class="btn" type="button" id="boDiscard">Discard changes</button>
+            <button class="btn primary" type="submit" id="boSave">Save changes</button>
+          </div>
+          <div class="err" id="boErr" role="alert"></div>
+        </div>
+      </form>
+      <div data-bopane="files" class="hidden">
+        <div class="card">
+          <strong>Company files Bo can use</strong>
+          <p class="hint">PDF, DOCX, TXT, MD or CSV, up to 5 MB each, or a public web page. The text is read and given to Bo; the original is kept in Cloudflare R2. Switch a file off to stop using it without deleting it.</p>
+          <div class="row" style="gap:8px;flex-wrap:wrap;margin-top:8px">
+            <input id="boFile" type="file" accept=".pdf,.docx,.txt,.md,.csv" style="max-width:280px"><button class="btn primary" type="button" id="boUpload">Upload file</button>
+            <span class="grow"></span>
+            <input id="boUrl" type="url" placeholder="https://example.com/about" dir="ltr" style="max-width:320px"><button class="btn" type="button" id="boAddUrl">Add web page</button>
+          </div>
+          <div class="err" id="boFileErr" role="alert"></div>
+          <p class="hint" id="boBudget"></p>
+          <div style="overflow:auto"><table>
+            <thead><tr><th>On</th><th>File</th><th class="hide-sm">Type</th><th class="num">Size</th><th class="num hide-sm">Text</th><th class="hide-sm">Updated</th><th></th></tr></thead>
+            <tbody id="boFiles"></tbody>
+          </table></div>
+        </div>
+      </div>
+      <div data-bopane="hist" class="hidden">
+        <div class="card">
+          <strong>Version history</strong>
+          <p class="hint">Every save of instructions or parameters. Restore puts that version back as a new version. Files are not part of a version.</p>
+          <div style="overflow:auto"><table>
+            <thead><tr><th class="num">Version</th><th>When</th><th>Who</th><th>Note</th><th></th></tr></thead>
+            <tbody id="boHistRows"></tbody>
+          </table></div>
+          <pre id="boDiff" class="hidden" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:10px"></pre>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Try it</strong>
+          <label class="muted"><input type="checkbox" id="boTryDraft" checked> use my unsaved changes</label>
+          <button class="btn" type="button" id="boTryClear">New test</button></div>
+        <p class="hint" style="margin:0 0 8px">Goes through the same prompt, rules and files as a real visitor. Nothing is saved as a conversation.</p>
+        <div id="boTryLog" style="display:grid;gap:8px;margin-bottom:8px"></div>
+        <div class="row" style="gap:8px"><input id="boTryIn" maxlength="1000" placeholder="Write as a visitor…" style="flex:1"><button class="btn primary" type="button" id="boTrySend">Send</button></div>
+        <div class="hint" id="boTryMeta"></div>
+      </div>
+    </section>
+
+    <section data-page="agentctl" class="hidden">
+      <h1>Clinic AI control <span lang="ar" dir="rtl" class="muted" style="font-size:16px">التحكم في مساعد العيادات</span></h1>
+      <p class="sub">The AI that answers clinics' WhatsApp, Messenger and Instagram messages. Here you set what applies to every clinic, and can switch one clinic off or change its limits. A clinic's own settings (name, tone, hours, instructions, channels) win where the clinic owns them.</p>
+      <div class="card">
+        <div class="row" style="gap:10px;flex-wrap:wrap"><strong class="grow">Master switch</strong><span class="chip" id="acState">…</span><button class="btn" type="button" id="acKill">Switch off for all clinics</button></div>
+        <p class="hint">Off: no clinic's AI answers; conversations go to the clinic team. Takes effect on the next message.</p>
+      </div>
+      <form id="acForm" novalidate>
+        <div class="card" style="margin-top:16px">
+          <strong>Platform rules</strong>
+          <p class="hint">Safety rules (read-only) are always on and win over everything below.</p>
+          <ul id="acRules" style="margin:8px 0 12px;padding-inline-start:20px"></ul>
+          <label for="acGuidance">Platform guidance for every clinic's agent (editable, up to 3000 characters)</label>
+          <textarea id="acGuidance" rows="6" maxlength="3000" placeholder="For example: always thank the customer for writing; keep answers under 40 words."></textarea>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <strong>Parameters for every clinic</strong>
+          <div class="cfg-grid" style="margin-top:8px">
+            <div><label for="acReply">Reply model</label><select id="acReply"></select></div>
+            <div><label for="acSmart">Booking model (smarter, used while booking)</label><select id="acSmart"></select></div>
+          </div>
+          <label for="acTemp" style="margin-top:12px;display:block">Creativity: <span id="acTempV"></span></label>
+          <input id="acTemp" type="range" min="0" max="1.2" step="0.1">
+          <label style="margin-top:12px;display:block">Reply length</label>
+          <div class="row" style="gap:8px;flex-wrap:wrap">
+            <button class="btn" type="button" data-aclen="200">Short</button><button class="btn" type="button" data-aclen="400">Normal</button><button class="btn" type="button" data-aclen="800">Detailed</button>
+            <input id="acTokens" type="number" min="100" max="1500" step="50" style="max-width:110px"><span class="muted">tokens</span>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <strong>Defaults for new clinics</strong>
+          <p class="hint">Applied when a clinic first opens its AI settings. Existing clinics keep their own values.</p>
+          <div class="cfg-grid">
+            <div><label for="acMode">Working hours</label><select id="acMode"><option value="always">Answer all the time</option><option value="schedule">Only during the clinic's hours</option><option value="outside_hours">Only outside the clinic's hours</option></select></div>
+            <div><label for="acHandover">Hand over after unanswered questions</label><select id="acHandover"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></div>
+            <div><label for="acAutoPause">When a person replies</label><select id="acAutoPause"><option value="true">Pause the AI</option><option value="false">Keep the AI on</option></select></div>
+            <div><label for="acPause">Pause length (minutes)</label><input id="acPause" type="number" min="5" max="1440"></div>
+            <div><label for="acTone">Tone</label><select id="acTone"><option value="friendly">Friendly</option><option value="formal">Formal</option><option value="brief">Brief</option></select></div>
+            <div><label for="acDialect">Language style</label><select id="acDialect"><option value="auto">Automatic</option><option value="egyptian">Egyptian</option><option value="gulf">Gulf</option><option value="msa">Modern standard</option><option value="english">English</option></select></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <strong>Limits for every clinic (a clinic can be given its own below)</strong>
+          <div class="cfg-grid" style="margin-top:8px">
+            <div><label for="acQMsgs">AI replies a month</label><input id="acQMsgs" type="number" min="0" max="1000000"></div>
+            <div><label for="acQComs">AI comment actions a month</label><input id="acQComs" type="number" min="0" max="1000000"></div>
+            <div><label for="acQDaily">AI replies a day (empty: no daily limit)</label><input id="acQDaily" type="number" min="0" max="1000000"></div>
+            <div><label for="acWarn">Warn at (% of the monthly quota)</label><input id="acWarn" type="number" min="1" max="100"></div>
+            <div><label for="acStop">At the quota</label><select id="acStop"><option value="true">Stop the AI and hand over</option><option value="false">Warn only</option></select></div>
+            <div><label for="acTests">Test messages a day per clinic</label><input id="acTests" type="number" min="0" max="1000"></div>
+          </div>
+          <div class="row" style="gap:10px;flex-wrap:wrap;margin-top:12px">
+            <input id="acNote" maxlength="200" placeholder="What did you change? (optional note)" style="flex:1;min-width:200px">
+            <button class="btn primary" type="submit" id="acSave">Save changes</button>
+          </div>
+          <div class="err" id="acErr" role="alert"></div>
+        </div>
+      </form>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Clinics</strong><button class="btn" type="button" id="acRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 8px">This month. "Platform off" stops that clinic's AI whatever the clinic chose.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>Agent</th><th class="hide-sm">Model</th><th class="num">Replies / quota</th><th class="num hide-sm">Cost USD</th><th class="hide-sm">Last error</th><th></th></tr></thead>
+          <tbody id="acRows"></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px;gap:8px;flex-wrap:wrap"><strong class="grow">Try it on a clinic</strong>
+          <label for="acTryOrg" class="muted">Clinic</label><select id="acTryOrg" style="max-width:260px"></select><button class="btn" type="button" id="acTryClear">New test</button></div>
+        <p class="hint" style="margin:0 0 8px">Uses that clinic's own facts, knowledge and settings. Nothing is sent to WhatsApp, Messenger or Instagram, and bookings are dry runs.</p>
+        <div id="acTryLog" style="display:grid;gap:8px;margin-bottom:8px"></div>
+        <div class="row" style="gap:8px"><input id="acTryIn" maxlength="600" placeholder="Write as the customer…" style="flex:1"><button class="btn primary" type="button" id="acTrySend">Send</button></div>
+        <div class="hint" id="acTryMeta"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <strong>Version history</strong>
+        <div style="overflow:auto"><table>
+          <thead><tr><th class="num">Version</th><th>When</th><th>Who</th><th>Note</th><th></th></tr></thead>
+          <tbody id="acHistRows"></tbody>
+        </table></div>
+      </div>
+      <dialog id="acDlg" style="max-width:480px;width:calc(100% - 32px);border:1px solid var(--border);border-radius:var(--r-md);background:var(--surface);color:var(--text)">
+        <form method="dialog" id="acDlgForm" novalidate>
+          <strong id="acDlgTitle">Clinic</strong>
+          <label style="margin-top:10px;display:block"><input type="checkbox" id="acDOff"> Platform off: stop this clinic's AI</label>
+          <input id="acDReason" maxlength="200" placeholder="Reason (kept in the log)" style="margin-top:6px">
+          <label for="acDModel" style="margin-top:10px;display:block">Model for this clinic</label><select id="acDModel"></select>
+          <div class="cfg-grid" style="margin-top:8px">
+            <div><label for="acDTemp">Creativity (empty: default)</label><input id="acDTemp" type="number" min="0" max="1.2" step="0.1"></div>
+            <div><label for="acDTokens">Reply length, tokens (empty: default)</label><input id="acDTokens" type="number" min="100" max="1500" step="50"></div>
+            <div><label for="acDQm">AI replies a month (empty: default)</label><input id="acDQm" type="number" min="0" max="1000000"></div>
+            <div><label for="acDQc">AI comment actions a month (empty: default)</label><input id="acDQc" type="number" min="0" max="1000000"></div>
+          </div>
+          <div class="err" id="acDErr" role="alert"></div>
+          <div class="row" style="gap:8px;margin-top:10px;justify-content:flex-end"><button class="btn" type="button" id="acDCancel">Cancel</button><button class="btn primary" type="submit" id="acDSave">Save</button></div>
+        </form>
+      </dialog>
     </section>
 
     <section data-page="versions" class="hidden">
@@ -1276,16 +1478,6 @@ async function openWebChat(id) {
   } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
 }
 
-async function loadWebChatSettings() {
-  try {
-    const { settings: s } = await action({ action: 'chat_settings_get' });
-    if (!s) return;
-    $('wcEnabled').value = String(s.enabled); $('wcDaily').value = s.daily_message_cap; $('wcPerSession').value = s.per_session_cap;
-    $('wcNotify').value = s.notify_email || ''; $('wcKnowledge').value = s.system_knowledge || '';
-    $('wcSettingsState').textContent = s.enabled ? 'Chat is on' : 'Chat is off';
-  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
-}
-
 $('wcFilter').addEventListener('change', () => loadWebChats(false));
 $('wcRefresh').addEventListener('click', () => loadWebChats(false));
 $('wcMore').addEventListener('click', () => loadWebChats(true));
@@ -1295,18 +1487,362 @@ $('wcCloseChat').addEventListener('click', async () => {
   try { await action({ action: 'chat_close', session_id: wcOpenId }); toast('Marked closed.'); openWebChat(wcOpenId); loadWebChats(false); }
   catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
 });
-$('wcForm').addEventListener('submit', async (ev) => {
-  ev.preventDefault();
-  $('wcErr').textContent = '';
-  const n = (id) => $(id).value === '' ? NaN : Number($(id).value);
-  try {
-    await action({ action: 'chat_settings_set', settings: {
-      enabled: $('wcEnabled').value === 'true', system_knowledge: $('wcKnowledge').value,
-      daily_message_cap: n('wcDaily'), per_session_cap: n('wcPerSession'), notify_email: $('wcNotify').value.trim() } });
-    $('wcSaved').textContent = 'Saved ' + new Date().toLocaleTimeString();
-    loadWebChatSettings();
-  } catch (e) { $('wcErr').textContent = 'Not saved: ' + (ERRORS[e.message] || ERRORS.server_error); }
+$('wcGoCtl').addEventListener('click', () => go('boctl'));
+
+// ------------------------------------------------------------------------- AI control (Bo and the clinics' agent)
+// platform-admin bo_* / agent_* / ai_* actions (supabase/functions/platform-admin/ai_control.ts). Everything typed by an
+// owner, a visitor, a customer or found in a file is shown with textContent only, never innerHTML.
+
+const AIERR = Object.assign({}, ERRORS, {
+  too_large: 'That file is too large (5 MB at most, 60 pages for a PDF).', unreadable: 'The file could not be read.',
+  empty_file: 'No text was found in it.', limit_reached: 'The limit of files was reached. Delete one first.',
+  ai_no_key: 'The AI key is not set (Engine and spend).', ai_failed: 'The AI did not answer. Try again.', ai_busy: 'The AI is busy. Try again in a minute.',
+  invalid_url: 'Use a public https address (no localhost or private addresses).', fetch_failed: 'The page could not be fetched.',
+  unsupported_type: 'Only web pages and text are supported.', storage_unavailable: 'The file store (R2) did not answer, so nothing was deleted. Try again.',
+  ai_off: 'The AI is switched off for that clinic.', not_found: 'Not found any more.', limit_reached_test: 'Test limit reached.',
 });
+const aiMsg = (e) => AIERR[e.message] || AIERR.server_error;
+const kel = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const fmtBytes = (n) => n >= 1048576 ? (n / 1048576).toFixed(1) + ' MB' : n >= 1024 ? Math.round(n / 1024) + ' KB' : n + ' B';
+const num = (id) => { const v = $(id).value.trim(); return v === '' ? null : Number(v); };
+
+function tabsOf(container, attr, pane, on) {
+  document.querySelectorAll(`#${container} button[${attr}]`).forEach((b) => b.classList.toggle('on', b.getAttribute(attr) === on));
+  document.querySelectorAll(`[${pane}]`).forEach((p) => p.classList.toggle('hidden', p.getAttribute(pane) !== on));
+}
+
+function chatBubble(box, who, text, mine) {
+  const d = kel('div', null, 'card');
+  d.style.padding = '8px 12px';
+  if (mine) d.style.borderInlineStart = '3px solid var(--accent)';
+  const w = kel('div', who, 'hint');
+  const b = kel('div', text);
+  b.style.whiteSpace = 'pre-wrap'; b.style.overflowWrap = 'anywhere'; b.dir = 'auto';
+  d.append(w, b); box.append(d); d.scrollIntoView({ block: 'nearest' });
+}
+
+async function renderVersions(scope, tbody, onRestored, diffEl, current) {
+  try {
+    const r = await action({ action: 'ai_versions', scope });
+    tbody.replaceChildren();
+    r.versions.forEach((v, i) => {
+      const tr = document.createElement('tr');
+      const act = kel('td');
+      const view = kel('button', 'What changed', 'btn ghost'); view.type = 'button';
+      view.addEventListener('click', async () => {
+        try {
+          const s = (await action({ action: 'ai_version_get', scope, version: v.version })).snapshot;
+          const prev = r.versions[i + 1] ? (await action({ action: 'ai_version_get', scope, version: r.versions[i + 1].version })).snapshot : {};
+          const lines = Object.keys(s).filter((k) => JSON.stringify(s[k]) !== JSON.stringify(prev[k]))
+            .map((k) => `${k}: ${JSON.stringify(prev[k] ?? null)} -> ${JSON.stringify(s[k])}`.slice(0, 600));
+          if (diffEl) { diffEl.textContent = lines.length ? `Version ${v.version} changed:\n` + lines.join('\n') : `Version ${v.version}: no field changed.`; diffEl.classList.remove('hidden'); }
+        } catch (e) { toast(aiMsg(e)); }
+      });
+      act.append(view);
+      if (i > 0) {
+        const rs = kel('button', 'Restore', 'btn'); rs.type = 'button';
+        rs.addEventListener('click', async () => {
+          if (!confirm(`Restore version ${v.version}? It is saved as a new version.`)) return;
+          try { await action({ action: 'ai_version_restore', scope, version: v.version }); toast('Restored.'); onRestored(); }
+          catch (e) { toast(aiMsg(e)); }
+        });
+        act.append(rs);
+      }
+      tr.append(kel('td', String(v.version), 'num'), kel('td', fmtWhen(v.changed_at)), kel('td', v.by), kel('td', v.note || (i === 0 ? 'current' : '—')), act);
+      tbody.append(tr);
+    });
+  } catch (e) { toast(aiMsg(e)); }
+}
+
+// ---- Bo ----
+let bo = null, boLoaded = null, boTry = [];
+const BO_IDS = { boGreeting: 'greeting', boPersona: 'persona', boAlways: 'always_rules', boNever: 'never_rules', boFacts: 'system_knowledge' };
+
+function boFill(s) {
+  for (const [id, k] of Object.entries(BO_IDS)) $(id).value = s[k] || '';
+  $('boLang').checked = s.reply_in_visitor_language !== false; $('boDemo').checked = s.offer_demo !== false;
+  $('boLeads').checked = s.collect_leads !== false; $('boEmoji').checked = s.allow_emoji !== false;
+  $('boModel').value = s.model || ''; $('boOn').value = String(s.enabled !== false);
+  $('boTemp').value = s.temperature ?? 0.4; $('boTempV').textContent = Number($('boTemp').value).toFixed(1);
+  $('boTokens').value = s.max_tokens ?? 800; $('boHist').value = s.history_limit ?? 12; $('boDaily').value = s.daily_message_cap ?? 0;
+  $('boSess').value = s.per_session_cap ?? 20; $('boMin').value = s.per_minute_cap ?? 8; $('boNotify').value = s.notify_email || '';
+  boLoaded = JSON.stringify(boCollect()); boDirtyMark();
+}
+function boCollect() {
+  return {
+    greeting: $('boGreeting').value, persona: $('boPersona').value, always_rules: $('boAlways').value, never_rules: $('boNever').value,
+    system_knowledge: $('boFacts').value, reply_in_visitor_language: $('boLang').checked, offer_demo: $('boDemo').checked,
+    collect_leads: $('boLeads').checked, allow_emoji: $('boEmoji').checked, model: $('boModel').value, enabled: $('boOn').value === 'true',
+    temperature: Number($('boTemp').value), max_tokens: num('boTokens'), history_limit: num('boHist'), daily_message_cap: num('boDaily'),
+    per_session_cap: num('boSess'), per_minute_cap: num('boMin'), notify_email: $('boNotify').value.trim(),
+  };
+}
+function boDirtyMark() {
+  const d = boLoaded !== null && JSON.stringify(boCollect()) !== boLoaded;
+  $('boDirty').textContent = d ? 'Unsaved changes' : '';
+  $('boState').textContent = $('boOn').value === 'true' ? 'Chat is on' : 'Chat is off';
+  $('boState').className = 'chip ' + ($('boOn').value === 'true' ? 'ok' : 'off');
+  $('boToggle').textContent = $('boOn').value === 'true' ? 'Switch off' : 'Switch on';
+}
+
+async function loadBo() {
+  try {
+    const r = await action({ action: 'bo_settings_get' });
+    bo = r;
+    const sel = $('boModel'); sel.replaceChildren();
+    const d = kel('option', `Platform default (${r.default_model})`); d.value = ''; sel.append(d);
+    for (const m of r.models) { const o = kel('option', m.label); o.value = m.id; sel.append(o); }
+    const ul = $('boRules'); ul.replaceChildren();
+    for (const t of r.platform_rules) ul.append(kel('li', t));
+    $('boVer').textContent = `Version ${r.settings.version}`;
+    boFill(r.settings);
+  } catch (e) { toast(aiMsg(e)); }
+  loadBoFiles(); loadBoHistory();
+}
+const loadBoHistory = () => renderVersions('bo', $('boHistRows'), loadBo, $('boDiff'));
+
+async function loadBoFiles() {
+  try {
+    const r = await action({ action: 'bo_files_list' });
+    const tb = $('boFiles'); tb.replaceChildren();
+    for (const f of r.files) {
+      const tr = document.createElement('tr');
+      const on = document.createElement('input'); on.type = 'checkbox'; on.checked = f.enabled; on.setAttribute('aria-label', `Use ${f.name}`);
+      on.addEventListener('change', async () => {
+        try { await action({ action: 'bo_file_set', id: f.id, enabled: on.checked }); loadBoFiles(); } catch (e) { on.checked = !on.checked; toast(aiMsg(e)); }
+      });
+      const name = kel('td', f.name); name.style.overflowWrap = 'anywhere';
+      if (f.source_url) name.append(kel('div', f.source_url, 'hint'));
+      if (!f.r2_key) name.append(kel('div', 'Original not stored (text only)', 'hint'));
+      const acts = kel('td');
+      if (f.kind === 'url') {
+        const rf = kel('button', 'Refresh', 'btn ghost'); rf.type = 'button';
+        rf.addEventListener('click', async () => { rf.disabled = true; try { await action({ action: 'bo_file_refresh', id: f.id }); loadBoFiles(); } catch (e) { toast(aiMsg(e)); rf.disabled = false; } });
+        acts.append(rf);
+      }
+      const del = kel('button', 'Delete', 'btn danger'); del.type = 'button';
+      del.addEventListener('click', async () => {
+        if (!confirm(`Delete "${f.name}"? Bo stops using it and the stored original is removed.`)) return;
+        try { await action({ action: 'bo_file_delete', id: f.id }); loadBoFiles(); } catch (e) { toast(aiMsg(e)); }
+      });
+      acts.append(del);
+      const c1 = kel('td'); c1.append(on);
+      tr.append(c1, name, kel('td', f.kind === 'url' ? 'Web page' : (f.mime || '').split('/').pop().toUpperCase().slice(0, 12), 'hide-sm'),
+        kel('td', fmtBytes(f.bytes), 'num'), kel('td', Number(f.chars).toLocaleString() + ' chars', 'num hide-sm'), kel('td', fmtWhen(f.updated_at), 'hide-sm'), acts);
+      if (f.status !== 'ready') tr.append(kel('td', 'failed'));
+      tb.append(tr);
+    }
+    if (!r.files.length) { const tr = document.createElement('tr'); const td = kel('td', 'No files yet.', 'empty'); td.colSpan = 7; tr.append(td); tb.append(tr); }
+    const pct = r.budget_chars ? Math.round(r.enabled_chars / r.budget_chars * 100) : 0;
+    $('boBudget').textContent = `Files in use: ${Number(r.enabled_chars).toLocaleString()} characters; about ${Number(r.budget_chars).toLocaleString()} fit in one reply (${pct}%). Above that, Bo uses the parts that match the visitor's question.`;
+  } catch (e) { toast(aiMsg(e)); }
+}
+
+function readB64(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(String(fr.result).split(',')[1] || '');
+    fr.onerror = () => rej(new Error('unreadable'));
+    fr.readAsDataURL(file);
+  });
+}
+
+function boInit() {
+  document.querySelectorAll('#boTabs button').forEach((b) => b.addEventListener('click', () => {
+    const t = b.dataset.botab; tabsOf('boTabs', 'data-botab', 'data-bopane', t);
+    $('boForm').classList.toggle('hidden', false);
+    $('boSaveBar').classList.toggle('hidden', t === 'files' || t === 'hist');
+  }));
+  $('boForm').addEventListener('input', boDirtyMark);
+  $('boForm').addEventListener('change', boDirtyMark);
+  $('boTemp').addEventListener('input', () => { $('boTempV').textContent = Number($('boTemp').value).toFixed(1); });
+  document.querySelectorAll('[data-bolen]').forEach((b) => b.addEventListener('click', () => { $('boTokens').value = b.dataset.bolen; boDirtyMark(); }));
+  $('boGoChats').addEventListener('click', () => go('webchat'));
+  $('boDiscard').addEventListener('click', () => { if (bo) boFill(bo.settings); });
+  $('boToggle').addEventListener('click', async () => {
+    const turnOn = $('boOn').value !== 'true';
+    if (!turnOn && !confirm('Switch the website chat off? Visitors will see the contact address only.')) return;
+    try { await action({ action: 'bo_settings_set', settings: { enabled: turnOn }, note: turnOn ? 'switched on' : 'switched off' }); toast(turnOn ? 'Chat is on.' : 'Chat is off.'); loadBo(); }
+    catch (e) { toast(aiMsg(e)); }
+  });
+  $('boForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); $('boErr').textContent = '';
+    $('boSave').disabled = true;
+    try {
+      await action({ action: 'bo_settings_set', settings: boCollect(), note: $('boNote').value.trim() });
+      $('boNote').value = ''; toast('Saved. Visitors get it within about 30 seconds.'); await loadBo();
+    } catch (e) { $('boErr').textContent = 'Not saved: ' + aiMsg(e); }
+    $('boSave').disabled = false;
+  });
+  $('boUpload').addEventListener('click', async () => {
+    $('boFileErr').textContent = '';
+    const f = $('boFile').files[0];
+    if (!f) { $('boFileErr').textContent = 'Choose a file first.'; return; }
+    if (f.size > 5 * 1024 * 1024) { $('boFileErr').textContent = AIERR.too_large; return; }
+    $('boUpload').disabled = true; $('boUpload').textContent = 'Reading…';
+    try {
+      const r = await action({ action: 'bo_file_add', name: f.name, data: await readB64(f) });
+      $('boFile').value = ''; toast(r.original_stored ? 'File added.' : 'File added (the original could not be stored; the text is used).'); loadBoFiles();
+    } catch (e) { $('boFileErr').textContent = aiMsg(e); }
+    $('boUpload').disabled = false; $('boUpload').textContent = 'Upload file';
+  });
+  $('boAddUrl').addEventListener('click', async () => {
+    $('boFileErr').textContent = '';
+    const u = $('boUrl').value.trim();
+    if (!u) { $('boFileErr').textContent = 'Paste a web address first.'; return; }
+    $('boAddUrl').disabled = true;
+    try { await action({ action: 'bo_file_url_add', url: u }); $('boUrl').value = ''; toast('Page added.'); loadBoFiles(); }
+    catch (e) { $('boFileErr').textContent = aiMsg(e); }
+    $('boAddUrl').disabled = false;
+  });
+  const send = async () => {
+    const text = $('boTryIn').value.trim();
+    if (!text) return;
+    $('boTryIn').value = ''; $('boTrySend').disabled = true;
+    chatBubble($('boTryLog'), 'You (as a visitor)', text, true);
+    try {
+      const body = { action: 'bo_try', message: text, history: boTry.slice(-10) };
+      if ($('boTryDraft').checked) body.settings = boCollect();
+      const r = await action(body);
+      boTry.push({ role: 'visitor', content: text }, { role: 'assistant', content: r.reply });
+      chatBubble($('boTryLog'), 'Bo', r.reply, false);
+      $('boTryMeta').textContent = r.failed ? 'The model gave no usable answer.' : `${r.model} · ${r.tokens_in} in / ${r.tokens_out} out tokens · ${r.files_used} file(s) in use${r.lead ? ' · lead: ' + [r.lead.name, r.lead.clinic, r.lead.contact].filter(Boolean).join(', ') : ''}`;
+    } catch (e) { chatBubble($('boTryLog'), 'Error', aiMsg(e), false); }
+    $('boTrySend').disabled = false; $('boTryIn').focus();
+  };
+  $('boTrySend').addEventListener('click', send);
+  $('boTryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+  $('boTryClear').addEventListener('click', () => { boTry = []; $('boTryLog').replaceChildren(); $('boTryMeta').textContent = ''; });
+}
+boInit();
+
+// ---- clinics' AI agent ----
+let ac = null, acLoaded = null, acClinics = [], acTry = [], acDlgOrg = null;
+
+function acModelOptions(sel, models, cur, defaultLabel) {
+  sel.replaceChildren();
+  if (defaultLabel) { const d = kel('option', defaultLabel); d.value = ''; sel.append(d); }
+  const ids = models.map((m) => m.id);
+  if (cur && !ids.includes(cur)) { const o = kel('option', cur); o.value = cur; sel.append(o); }
+  for (const m of models) { const o = kel('option', m.label); o.value = m.id; sel.append(o); }
+  sel.value = cur || '';
+}
+function acCollect() {
+  return {
+    guidance: $('acGuidance').value, temperature: Number($('acTemp').value), max_tokens: num('acTokens'), enabled: ac ? ac.enabled !== false : true,
+    models: { reply: $('acReply').value, smart: $('acSmart').value }, test_daily: num('acTests'),
+    quota: { messages: num('acQMsgs'), comments: num('acQComs'), daily_messages: num('acQDaily'), warn_pct: num('acWarn') ?? 80, hard_stop: $('acStop').value === 'true' },
+    defaults: { reply_mode: $('acMode').value, handover_after_unknown: Number($('acHandover').value), auto_pause: $('acAutoPause').value === 'true',
+      pause_minutes: num('acPause'), tone: $('acTone').value, dialect: $('acDialect').value },
+  };
+}
+function acFill(r) {
+  const q = r.quota || {}, md = r.models || {}, d = r.defaults || {};
+  $('acGuidance').value = r.guidance || '';
+  acModelOptions($('acReply'), r.models_list, md.reply || 'gemini-3.5-flash-lite'); acModelOptions($('acSmart'), r.models_list, md.smart || 'gemini-3.5-flash');
+  $('acTemp').value = r.temperature ?? 0.3; $('acTempV').textContent = Number($('acTemp').value).toFixed(1); $('acTokens').value = r.max_tokens ?? 400;
+  $('acMode').value = d.reply_mode || 'always'; $('acHandover').value = String(d.handover_after_unknown ?? 2); $('acAutoPause').value = String(d.auto_pause !== false);
+  $('acPause').value = d.pause_minutes ?? 60; $('acTone').value = d.tone || 'friendly'; $('acDialect').value = d.dialect || 'auto';
+  $('acQMsgs').value = q.messages ?? 1000; $('acQComs').value = q.comments ?? 500; $('acQDaily').value = q.daily_messages ?? ''; $('acWarn').value = q.warn_pct ?? 80;
+  $('acStop').value = String(q.hard_stop !== false); $('acTests').value = r.test_daily ?? 60;
+  $('acState').textContent = r.enabled === false ? 'AI is OFF for all clinics' : 'AI is on'; $('acState').className = 'chip ' + (r.enabled === false ? 'off' : 'ok');
+  $('acKill').textContent = r.enabled === false ? 'Switch on for all clinics' : 'Switch off for all clinics';
+}
+async function loadAgentCtl() {
+  try {
+    const r = await action({ action: 'agent_ctl_get' });
+    r.models_list = r.models; ac = r;
+    const ul = $('acRules'); ul.replaceChildren(); for (const t of r.safety_rules) ul.append(kel('li', t));
+    acFill(r);
+  } catch (e) { toast(aiMsg(e)); }
+  loadAgentClinics(); renderVersions('agent', $('acHistRows'), loadAgentCtl, null);
+}
+async function loadAgentClinics() {
+  try {
+    const r = await action({ action: 'agent_clinics' });
+    acClinics = r.clinics;
+    const tb = $('acRows'); tb.replaceChildren();
+    for (const c of acClinics) {
+      const tr = document.createElement('tr');
+      const st = kel('td');
+      st.append(kel('span', c.force_off ? 'platform off' : c.agent_on ? 'on' : 'off', 'chip ' + (c.force_off ? 'off' : c.agent_on ? 'ok' : '')));
+      if (c.stopped_at) st.append(' ', kel('span', 'quota stop', 'chip warn'));
+      const act = kel('td');
+      const sw = kel('button', c.force_off ? 'Switch on' : 'Switch off', 'btn'); sw.type = 'button';
+      sw.addEventListener('click', async () => {
+        if (!c.force_off && !confirm(`Stop the AI for ${c.name}? Its conversations go to the clinic team.`)) return;
+        try { await action({ action: 'agent_clinic_set', org_id: c.org_id, force_off: !c.force_off }); loadAgentClinics(); } catch (e) { toast(aiMsg(e)); }
+      });
+      const ed = kel('button', 'Limits', 'btn'); ed.type = 'button'; ed.addEventListener('click', () => acOpenDlg(c));
+      act.append(sw, ' ', ed);
+      tr.append(kel('td', c.name), st, kel('td', c.model || 'default', 'hide-sm'),
+        kel('td', `${c.messages} / ${c.quota_messages ?? (ac?.quota?.messages ?? '∞')}`, 'num'), kel('td', (Number(c.cost_usd_micro) / 1e6).toFixed(4), 'num hide-sm'),
+        kel('td', c.last_error ? `${c.last_error} · ${fmtWhen(c.last_error_at)}` : '—', 'hide-sm'), act);
+      tb.append(tr);
+    }
+    if (!acClinics.length) { const tr = document.createElement('tr'); const td = kel('td', 'No clinic has set up the AI agent yet.', 'empty'); td.colSpan = 7; tr.append(td); tb.append(tr); }
+    const cur = $('acTryOrg').value; const s = $('acTryOrg'); s.replaceChildren();
+    for (const c of acClinics) { const o = kel('option', c.name); o.value = c.org_id; s.append(o); }
+    if (cur) s.value = cur;
+  } catch (e) { toast(aiMsg(e)); }
+}
+function acOpenDlg(c) {
+  acDlgOrg = c.org_id; $('acDlgTitle').textContent = c.name;
+  $('acDOff').checked = !!c.force_off; $('acDReason').value = c.force_off_reason || '';
+  acModelOptions($('acDModel'), ac.models_list, c.model || '', 'Platform default');
+  $('acDTemp').value = c.temperature ?? ''; $('acDTokens').value = c.max_tokens ?? ''; $('acDQm').value = c.quota_messages ?? ''; $('acDQc').value = c.quota_comments ?? '';
+  $('acDErr').textContent = ''; $('acDlg').showModal();
+}
+
+function acInit() {
+  $('acTemp').addEventListener('input', () => { $('acTempV').textContent = Number($('acTemp').value).toFixed(1); });
+  document.querySelectorAll('[data-aclen]').forEach((b) => b.addEventListener('click', () => { $('acTokens').value = b.dataset.aclen; }));
+  $('acKill').addEventListener('click', async () => {
+    const turnOn = ac && ac.enabled === false;
+    if (!turnOn && !confirm('Switch the AI off for ALL clinics? No clinic will get an AI answer until you switch it on.')) return;
+    try { await action({ action: 'agent_ctl_set', settings: { enabled: turnOn }, note: turnOn ? 'master switch on' : 'master switch off' }); toast(turnOn ? 'AI is on.' : 'AI is off for all clinics.'); loadAgentCtl(); }
+    catch (e) { toast(aiMsg(e)); }
+  });
+  $('acForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); $('acErr').textContent = ''; $('acSave').disabled = true;
+    try {
+      const s = acCollect(); delete s.enabled;
+      await action({ action: 'agent_ctl_set', settings: s, note: $('acNote').value.trim() });
+      $('acNote').value = ''; toast('Saved. Applies from the next message.'); await loadAgentCtl();
+    } catch (e) { $('acErr').textContent = 'Not saved: ' + aiMsg(e); }
+    $('acSave').disabled = false;
+  });
+  $('acRefresh').addEventListener('click', loadAgentClinics);
+  $('acDCancel').addEventListener('click', () => $('acDlg').close());
+  $('acDlgForm').addEventListener('submit', async (ev) => {
+    ev.preventDefault(); $('acDErr').textContent = '';
+    try {
+      await action({ action: 'agent_clinic_set', org_id: acDlgOrg, force_off: $('acDOff').checked, force_off_reason: $('acDReason').value.trim(), model: $('acDModel').value,
+        temperature: num('acDTemp'), max_tokens: num('acDTokens'), quota_messages: num('acDQm'), quota_comments: num('acDQc') });
+      $('acDlg').close(); toast('Saved.'); loadAgentClinics();
+    } catch (e) { $('acDErr').textContent = aiMsg(e); }
+  });
+  const send = async () => {
+    const text = $('acTryIn').value.trim(); const org = $('acTryOrg').value;
+    if (!text || !org) return;
+    $('acTryIn').value = ''; $('acTrySend').disabled = true;
+    chatBubble($('acTryLog'), 'You (as the customer)', text, true);
+    acTry.push({ role: 'user', text });
+    try {
+      const r = await action({ action: 'agent_try', org_id: org, messages: acTry.slice(-10) });
+      acTry.push({ role: 'model', text: r.reply || '' });
+      chatBubble($('acTryLog'), 'AI agent', r.reply || '(no text)', false);
+      const tools = (r.tools || []).map((t) => `${t.name}${t.ok === false ? ' (refused: ' + t.code + ')' : ''}`).join(', ');
+      $('acTryMeta').textContent = [r.usage ? `${r.usage.tokens_in} in / ${r.usage.tokens_out} out tokens` : '', r.latency_ms ? `${r.latency_ms} ms` : '', r.handover ? 'hand-over: ' + r.handover : '', tools ? 'tools: ' + tools + ' (dry runs)' : ''].filter(Boolean).join(' · ');
+    } catch (e) { acTry.pop(); chatBubble($('acTryLog'), 'Error', aiMsg(e), false); }
+    $('acTrySend').disabled = false; $('acTryIn').focus();
+  };
+  $('acTrySend').addEventListener('click', send);
+  $('acTryIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); send(); } });
+  $('acTryOrg').addEventListener('change', () => { acTry = []; $('acTryLog').replaceChildren(); $('acTryMeta').textContent = ''; });
+  $('acTryClear').addEventListener('click', () => { acTry = []; $('acTryLog').replaceChildren(); $('acTryMeta').textContent = ''; });
+}
+acInit();
 
 // ----------------------------------------------------------------------------------- navigation
 
@@ -1327,7 +1863,9 @@ function go(view) {
   if (view === 'support') loadSupport();
   if (view === 'versions') loadVersions();
   if (view === 'metaai') loadMetaAi();
-  if (view === 'webchat') { loadWebChats(false); loadWebChatSettings(); }
+  if (view === 'webchat') loadWebChats(false);
+  if (view === 'boctl') loadBo();
+  if (view === 'agentctl') loadAgentCtl();
 }
 
 // ------------------------------------------------------------------------------------- overview
