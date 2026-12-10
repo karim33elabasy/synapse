@@ -11,7 +11,7 @@ import { FinalCta } from '@/components/sections/FinalCta';
 import { COMPANY, EMAILS, SITE_URL, pageMetadata } from '@/lib/site';
 
 export const metadata = pageMetadata({
-  title: 'BondX — Clinic growth platform for dental clinics',
+  title: 'Clinic growth platform for dental clinics',
   description: 'One system from the first message to the last visit: unified inbox, AI assistant, lead-to-patient record, ad spend to collected revenue, and automatic follow-up. Built by dentists.',
   path: '/',
 });
