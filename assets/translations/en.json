@@ -515,7 +515,7 @@
       "any": "Any",
       "remove": "Remove this filter",
       "sort": {
-        "label": "Order",
+        "label": "Sort by",
         "recent": "Recently changed",
         "name": "Name (A to Z)",
         "newest": "Newest registered",
@@ -589,7 +589,8 @@
       "stage_help": "Shows people at any of the chosen stages.",
       "plan": "Treatment plan",
       "plan_proposed": "Proposed, not answered",
-      "plan_unfinished": "Accepted, steps left"
+      "plan_unfinished": "Accepted, steps left",
+      "count_all": "Patients: {}"
     },
     "help": {
       "name": "The patient's full name as on their ID, so the file is easy to find. Example: Ahmed Mohamed Ali."

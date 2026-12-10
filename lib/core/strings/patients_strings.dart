@@ -326,6 +326,7 @@ abstract class PatientsStrings {
   static const String filterResultCount = 'patients.filter.result_count';
   static const String filterShowMore = 'patients.filter.show_more';
   static const String filterShowing = 'patients.filter.showing';
+  static const String countAll = 'patients.filter.count_all';
   static const String filterAny = 'patients.filter.any';
   static const String filterRemove = 'patients.filter.remove';
   static const String sortLabel = 'patients.filter.sort.label';

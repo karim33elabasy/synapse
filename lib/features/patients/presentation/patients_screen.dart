@@ -524,11 +524,37 @@ class _PatientsScreenState extends State<PatientsScreen> {
                     ),
                   );
                 }
-                return _table(context, state);
+                return _plainList(context, state);
               },
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// The list with no filter and the default order: the table, then how many of how many ("Showing 50 of 803" with
+  /// "Show more"), or just the count when everyone is shown (QA round D, F6).
+  Widget _plainList(BuildContext context, SuccessWatchPatientsState state) {
+    final int? total = state.total;
+    if (total == null) {
+      return _table(context, state);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(child: _table(context, state)),
+        if (total > state.patients.length)
+          ShowMoreRow(shown: state.patients.length, total: total)
+        else
+          Padding(
+            key: const ValueKey<String>('patients_count'),
+            padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
+            child: Text(
+              PatientsStrings.countAll.tr(args: <String>['$total']),
+              style: context.type.caption.copyWith(color: context.colors.textMuted),
+            ),
+          ),
       ],
     );
   }
