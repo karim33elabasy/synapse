@@ -35,7 +35,7 @@ changes what they receive at their next sync (rows they no longer qualify for le
 | Room assistant tied to a doctor | **that doctor's patients only** | yes, those patients | yes, those patients | no | none |
 | Room assistant not tied to a doctor | all (the app cannot tell which patients they need) | yes | yes | no | none |
 
-To narrow a room assistant: Settings > Team > set the doctor they assist. To narrow a front-desk person to one branch:
+To narrow a room assistant: Settings > Users > set the doctor they assist. To narrow a front-desk person to one branch:
 give their role a branch list (Settings > Roles).
 
 ## Not narrowed (and why)
@@ -73,7 +73,7 @@ Not browser-tested here: publish to a preview first and sign in once.
 
 ## When a member is removed
 
-`staff_set_active(false)` (Settings > Team > Turn off):
+`staff_set_active(false)` (Settings > Users > Turn off):
 1. their Auth login is banned (edge function `staff-admin`);
 2. every session they used on a clinic PC is listed in `revoked_sessions`: RLS, writes and the PC's next heartbeat refuse it
    (`revoked`: the PC erases the clinic's data);

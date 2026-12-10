@@ -36,7 +36,7 @@ Confirm each point with an Egyptian data-protection lawyer; this list is a remin
 - **Roles.** The clinic is the controller of its patients' data; BondX is a processor. Write that down.
 - **Data processing agreement** with every clinic (what BondX does with the data, security measures, sub-processors, deletion at
   the end, audit rights, breach duty). Sub-processors today: Supabase (database, auth, functions), PowerSync (sync), Cloudflare
-  (web app, website builder, file storage), Meta/WhatsApp (messaging), the AI provider used for replies, Google Fonts/Maps links.
+  (web app, website builder, file storage), Meta/WhatsApp (messaging), the AI provider used for replies, and any other service the clinic connects.
 - **Privacy notice** for patients, in Arabic and English, that the clinic can post and hand out: what is collected (health data is
   sensitive), why, who sees it, how long it is kept, the patient's rights (access, correction, deletion, objection), whom to ask.
   Marketing messages need the patient's consent (the app records opt-in and opt-out per channel).
@@ -45,7 +45,7 @@ Confirm each point with an Egyptian data-protection lawyer; this list is a remin
 - **Local representative and registration.** Check whether BondX (a foreign or Egyptian entity, as registered) needs a local
   representative, a licence/permit as processor, and a data-protection officer; register where required.
 - **Retention and deletion.** Decide how long patient records are kept after the last visit and how a deletion request is carried
-  out (the app has no hard-delete of patients today; merges and archive only).
+  out (check what the app offers today before promising it).
 - **Staff duties.** Each clinic tells its staff: do not share passwords, lock the screen, use the desktop app on shared desks, sign
   out of browsers. Use `Settings > Devices` to remove lost PCs at once.
 
