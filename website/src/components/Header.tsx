@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Logo } from './Logo';
-import { APP_URL, DEMO_HREF, NAV } from '@/lib/site';
+import { APP_URL, DEMO_HREF, NAV, STORE_URL } from '@/lib/site';
 
 export function Header() {
   const [scrolled, setScrolled] = useState(false);
@@ -47,6 +47,10 @@ export function Header() {
           ))}
         </nav>
         <div className="hidden items-center gap-2 lg:flex">
+          <a href={STORE_URL} target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-[15px] font-medium text-muted transition-colors hover:text-ink">
+            <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor"><path d="M3 5.5 10.5 4.4v7H3zm8.5-1.2L21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>
+            Download
+          </a>
           <a href={APP_URL} rel="noopener" className="rounded-full px-4 py-2 text-[15px] font-medium text-ink transition-colors hover:text-blue">
             Log in
           </a>
@@ -80,6 +84,10 @@ export function Header() {
             </Link>
             <a href={APP_URL} rel="noopener" className="inline-flex h-12 items-center justify-center rounded-full border border-line text-[15px] font-medium text-ink">
               Log in
+            </a>
+            <a href={STORE_URL} target="_blank" rel="noopener" className="inline-flex h-12 items-center justify-center gap-2 rounded-full border border-line text-[15px] font-medium text-ink">
+              <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4" fill="currentColor"><path d="M3 5.5 10.5 4.4v7H3zm8.5-1.2L21 3v8.4h-9.5zM3 12.6h7.5v7L3 18.5zm8.5 0H21V21l-9.5-1.3z"/></svg>
+              Download for Windows
             </a>
           </div>
         </div>

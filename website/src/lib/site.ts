@@ -2,6 +2,8 @@ import type { Metadata } from 'next';
 
 export const SITE_URL = 'https://bondxtech.com';
 export const APP_URL = 'https://app.bondxtech.com';
+/** The Windows app on the Microsoft Store. */
+export const STORE_URL = 'https://apps.microsoft.com/detail/9pjr50p7j2p4?cid=DevShareMTwPCBIL&hl=en-US&gl=EG';
 export const TAGLINE = 'Your Growth Is Our Commitment';
 
 export const COMPANY = {

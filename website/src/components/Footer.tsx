@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { Logo } from './Logo';
-import { APP_URL, COMPANY, EMAILS, LEGAL_LINKS, TAGLINE } from '@/lib/site';
+import { APP_URL, COMPANY, EMAILS, LEGAL_LINKS, STORE_URL, TAGLINE } from '@/lib/site';
 
 export function Footer() {
   return (
@@ -46,6 +46,11 @@ export function Footer() {
               <li>
                 <a href={APP_URL} rel="noopener" className="transition-colors hover:text-white">
                   Log in
+                </a>
+              </li>
+              <li>
+                <a href={STORE_URL} target="_blank" rel="noopener" className="transition-colors hover:text-white">
+                  Download for Windows
                 </a>
               </li>
             </ul>
