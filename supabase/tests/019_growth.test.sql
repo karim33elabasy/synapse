@@ -847,6 +847,13 @@ select pg_temp.th('{"sugg_race_min_leads": 6}'::jsonb);
 select is(pg_temp.sg(), 'none', '3.37 under the clinic''s minimum of leads: gone');
 
 -- 3. Turn on reminders (F4 paused): one no-show among the six appointments due in the last 30 days (17 %).
+-- The sample's appointments sit in November 2026, and this rule looks at the 30 days before today, so they are moved by
+-- the days since the sample's own "today" (2026-11-25) and moved back after 3.66e: the test no longer depends on the day
+-- it runs. (Triggers off: this is the fixture, not a product path.)
+set local session_replication_role = replica;
+update public.appointments set date = date + (current_date - date '2026-11-25')
+ where org_id = pg_temp.org() and created_at < timestamptz '2026-11-26 00:00+00' and date between date '2026-11-01' and date '2026-11-25';
+set local session_replication_role = origin;
 update public.appointments set status = 'no_show' where id = pg_temp.person('growth_sample', 'appt|L02|0');
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('turn_on_reminders') #>> '{numbers,rate_pct}'),
   'turn_on_reminders:1:121000:est:turn_on_flow/17', '3.38 turn on reminders: 1 no-show of 6 due (17 %), the paused flow');
@@ -998,11 +1005,11 @@ select is(pg_temp.sg() || '/' || (pg_temp.sgrule('weak_ad') ->> 'subject') || '/
 -- spend is (review fix; with them the account's cost per booking would be 100.00 and A2's multiple 3.0).
 insert into public.contacts (id, org_id, code, full_name, phone_e164, source, lifecycle, created_at, first_branch_id)
 select pg_temp.person('growth_test', 'M' || i), pg_temp.org(), 'GRT-M' || i, 'Sample lead M' || i, '+2010000198' || lpad(i::text, 3, '0'),
-       'whatsapp', 'lead', now() - interval '40 days', (select id from public.branches where org_id = pg_temp.org() limit 1)
+       'whatsapp', 'lead', least(now() - interval '40 days', timestamptz '2026-09-15 10:00+00'), (select id from public.branches where org_id = pg_temp.org() limit 1)
   from generate_series(1, 2) i;
 insert into public.ad_touches (id, org_id, contact_id, channel, ad_id, click_id, headline, source_type, touched_at, created_at)
 select gen_random_uuid(), pg_temp.org(), pg_temp.person('growth_test', 'M' || i), 'whatsapp', '120000000000103',
-       'SAMPLE-CLID-M' || i, 'Sample third ad', 'ad', now() - interval '40 days', now() - interval '40 days'
+       'SAMPLE-CLID-M' || i, 'Sample third ad', 'ad', least(now() - interval '40 days', timestamptz '2026-09-15 10:00+00'), least(now() - interval '40 days', timestamptz '2026-09-15 10:00+00')
   from generate_series(1, 2) i;
 insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, starts, ends, status,
                                  booking_mode, created_at)
@@ -1085,7 +1092,13 @@ select is((select string_agg(distinct rule, ',' order by rule) || '/' || count(*
              from sg_nm),
   'answer_faster,call_ready,change_message,old_balances,plan_not_done,recall_not_booked,service_no_next_step,turn_on_race,turn_on_reminders/0',
   '3.66e every rule but the weak ad held without money above, none with money');
+-- Invoices are insert-only (forbid_change trigger), so the test's own fixture row is moved with triggers off, not by a
+-- product path: the row only exists to prove the money ordering above.
+set local session_replication_role = replica;
 update public.invoices set issued_at = now() where id = pg_temp.v('inv2');
+update public.appointments set date = date - (current_date - date '2026-11-25')
+ where org_id = pg_temp.org() and created_at < timestamptz '2026-11-26 00:00+00' and date between date '2026-11-01' + (current_date - date '2026-11-25') and current_date;
+set local session_replication_role = origin;
 
 -- (4) Weekly report (T040, against M9 20270105100800_growth_weekly): the week of 2026-11-07 against the sheet
 -- (specs/019-reports/fixtures/expected_growth.json `weekly_2026_11_07`). (The setup's hand-made row is the week of
