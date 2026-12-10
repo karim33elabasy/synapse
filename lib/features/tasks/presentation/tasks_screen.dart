@@ -3,9 +3,11 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -114,6 +116,21 @@ class _TasksScreenState extends State<TasksScreen> {
                 ],
               ),
             ),
+            if (s.overdue > 0) ...<Widget>[
+              const SizedBox(height: AppSizes.s12),
+              AppBanner(
+                key: const ValueKey<String>('tasks_overdue_replies'),
+                message: TaskStrings.taskOverdueReplies.tr(args: <String>['${s.overdue}']),
+                icon: AppIcons.chat,
+                fg: context.colors.warning,
+                bg: context.colors.warningSoft,
+                action: AppButton(
+                  label: TaskStrings.taskOverdueOpen.tr(),
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => context.go(AppRoutes.desk),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSizes.s12),
             AppTabs<_Tab>(
               tabs: <AppTab<_Tab>>[

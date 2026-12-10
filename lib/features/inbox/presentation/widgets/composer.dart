@@ -274,34 +274,51 @@ class _ComposerState extends State<Composer> {
     final bool none = widget.manualLeft <= 0;
     final VoidCallback? go = widget.onSendByHand;
     final VoidCallback? template = widget.onSendTemplate;
-    return Row(
-      spacing: AppSizes.s12,
+    final TextStyle muted = context.type.caption.copyWith(color: context.colors.textMuted);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
       children: <Widget>[
-        if (template != null)
-          AppButton(
-            key: const ValueKey<String>('inbox_send_template'),
-            label: InboxStrings.templateSendButton.tr(),
-            icon: AppIcons.send,
-            onPressed: widget.online ? template : null,
-            disabledReason: InboxStrings.composerOffline.tr(),
-          ),
-        Expanded(
-          child: Text(
-            none
-                ? InboxStrings.manualLimitReached.tr()
-                : InboxStrings.manualLeftToday.tr(args: <String>['${widget.manualLeft}']),
-            style: context.type.caption.copyWith(color: context.colors.textMuted),
-          ),
+        // Why there is no typing box, and what to do instead.
+        Text(
+          template == null
+              ? '${InboxStrings.composerWindowClosedWhy.tr()} '
+                    '${InboxStrings.composerWindowClosedNoTemplates.tr()}'
+              : InboxStrings.composerWindowClosedWhy.tr(),
+          key: const ValueKey<String>('inbox_window_closed_why'),
+          style: muted,
         ),
-        AppButton(
-          key: const ValueKey<String>('inbox_send_by_hand'),
-          label: InboxStrings.manualButton.tr(),
-          icon: AppIcons.byHand,
-          variant: template != null ? AppButtonVariant.secondary : AppButtonVariant.primary,
-          onPressed: none || go == null ? null : go,
-          disabledReason: none
-              ? InboxStrings.manualLimitReached.tr()
-              : InboxStrings.manualNeedsPerson.tr(),
+        Row(
+          spacing: AppSizes.s12,
+          children: <Widget>[
+            if (template != null)
+              AppButton(
+                key: const ValueKey<String>('inbox_send_template'),
+                label: InboxStrings.templateSendButton.tr(),
+                icon: AppIcons.send,
+                onPressed: widget.online ? template : null,
+                disabledReason: InboxStrings.composerOffline.tr(),
+              ),
+            Expanded(
+              child: Text(
+                none
+                    ? InboxStrings.manualLimitReached.tr()
+                    : InboxStrings.manualLeftToday.tr(args: <String>['${widget.manualLeft}']),
+                style: muted,
+              ),
+            ),
+            AppButton(
+              key: const ValueKey<String>('inbox_send_by_hand'),
+              label: InboxStrings.manualButton.tr(),
+              icon: AppIcons.byHand,
+              variant: template != null ? AppButtonVariant.secondary : AppButtonVariant.primary,
+              onPressed: none || go == null ? null : go,
+              disabledReason: none
+                  ? InboxStrings.manualLimitReached.tr()
+                  : InboxStrings.manualNeedsPerson.tr(),
+            ),
+          ],
         ),
       ],
     );

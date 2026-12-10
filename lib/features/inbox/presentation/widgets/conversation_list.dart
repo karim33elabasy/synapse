@@ -130,10 +130,34 @@ class ConversationList extends StatelessWidget {
                     ),
                     AppTab<InboxTab>(value: InboxTab.all, label: InboxStrings.listTabAll.tr()),
                     AppTab<InboxTab>(value: InboxTab.mine, label: InboxStrings.listTabMine.tr()),
+                    // Messages we sent that never arrived: its own queue, so nobody stays unanswered
+                    // without anyone knowing. Shown only when there is something in it (or it is open).
+                    if (s.notDeliveredCount > 0 || s.filter.tab == InboxTab.notDelivered)
+                      AppTab<InboxTab>(
+                        value: InboxTab.notDelivered,
+                        label: s.notDeliveredCount > 0
+                            ? InboxStrings.listTabNotDeliveredCount.tr(
+                                args: <String>['${s.notDeliveredCount}'],
+                              )
+                            : InboxStrings.listTabNotDelivered.tr(),
+                      ),
                   ],
                 ),
               ),
             ),
+            // The ones that waited past the reply limit are also Reply lines in Desk, Do now.
+            if (s.overdueCount > 0 && s.filter.tab == InboxTab.waiting)
+              Padding(
+                padding: const EdgeInsetsDirectional.symmetric(
+                  horizontal: AppSizes.s12,
+                  vertical: AppSizes.s8,
+                ),
+                child: Text(
+                  InboxStrings.listOverdue.tr(args: <String>['${s.overdueCount}']),
+                  key: const ValueKey<String>('inbox_overdue'),
+                  style: context.type.caption.copyWith(color: context.colors.danger),
+                ),
+              ),
             Divider(height: 1, color: context.colors.border),
             Expanded(
               child: Focus(
@@ -264,6 +288,12 @@ class _Empty extends StatelessWidget {
     final bool neverConnected = !s.connection.connected && !s.connection.broken;
     if (!neverConnected && s.filter.tab == InboxTab.waiting) {
       return AppEmptyState(icon: AppIcons.checkCircle, title: InboxStrings.stateEmptyWaiting.tr());
+    }
+    if (!neverConnected && s.filter.tab == InboxTab.notDelivered) {
+      return AppEmptyState(
+        icon: AppIcons.checkCircle,
+        title: InboxStrings.stateEmptyNotDelivered.tr(),
+      );
     }
     if (!neverConnected && s.filter.tab == InboxTab.mine) {
       return AppEmptyState(icon: AppIcons.chat, title: InboxStrings.stateEmptyMine.tr());

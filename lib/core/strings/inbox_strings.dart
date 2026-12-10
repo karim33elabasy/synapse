@@ -404,4 +404,18 @@ abstract class InboxStrings {
   static const String personCameForm = 'inbox.person.came_form';
   static const String personCameFormCampaign = 'inbox.person.came_form_campaign';
   static const String personCameFormHome = 'inbox.person.came_form_home';
+  static const String messageReasonTestNumber = 'inbox.message.reason_test_number';
+  static const String messageReasonTemplateValues = 'inbox.message.reason_template_values';
+  static const String messageReasonQuality = 'inbox.message.reason_quality';
+  static const String messageReasonUnsupported = 'inbox.message.reason_unsupported';
+  static const String messageReasonRate = 'inbox.message.reason_rate';
+  static const String messageSendTemplate = 'inbox.message.send_template';
+  static const String composerWindowClosedWhy = 'inbox.composer.window_closed_why';
+  static const String composerWindowClosedNoTemplates = 'inbox.composer.window_closed_no_templates';
+  static const String listTabNotDelivered = 'inbox.list.tab_not_delivered';
+  static const String listTabNotDeliveredCount = 'inbox.list.tab_not_delivered_count';
+  static const String stateEmptyNotDelivered = 'inbox.state.empty_not_delivered';
+  static const String listOverdue = 'inbox.list.overdue';
+  static const String settingsTestNumber = 'inbox.settings.test_number';
+  static const String metaCheckName = 'inbox.meta.check_name';
 }

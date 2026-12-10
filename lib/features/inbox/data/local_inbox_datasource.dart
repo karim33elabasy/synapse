@@ -53,6 +53,14 @@ class LocalInboxDatasource {
       .watch(InboxSql.waitingCount)
       .map((List<DbRow> rows) => rows.isEmpty ? 0 : ((rows.first['n'] as num?)?.toInt() ?? 0));
 
+  Stream<int> watchOverdueCount() => db
+      .watch(InboxSql.overdueCount)
+      .map((List<DbRow> rows) => rows.isEmpty ? 0 : ((rows.first['n'] as num?)?.toInt() ?? 0));
+
+  Stream<int> watchNotDeliveredCount() => db
+      .watch(InboxSql.notDeliveredCount)
+      .map((List<DbRow> rows) => rows.isEmpty ? 0 : ((rows.first['n'] as num?)?.toInt() ?? 0));
+
   Stream<ConversationEntity?> watchConversation(String id) => db
       .watch(InboxSql.one, parameters: <Object?>[id])
       .map((List<DbRow> rows) => rows.isEmpty ? null : InboxModels.conversation(rows.first));

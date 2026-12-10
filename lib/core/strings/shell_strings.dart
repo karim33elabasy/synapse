@@ -34,5 +34,4 @@ abstract class ShellStrings {
   static const String noAccessBody = 'shell.no_access.body';
   static const String noAccessBack = 'shell.no_access.back';
   static const String noAccessRolesJoin = 'shell.no_access.join';
-
 }

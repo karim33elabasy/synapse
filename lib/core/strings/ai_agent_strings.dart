@@ -299,4 +299,5 @@ abstract class AiAgentStrings {
   static const String toneVFriendly = 'ai_agent.tone_v.friendly';
   static const String usageVerdictStop = 'ai_agent.usage_verdict.stop';
   static const String usageVerdictWarn = 'ai_agent.usage_verdict.warn';
+  static const String connNoWebhook = 'ai_agent.conn_no_webhook';
 }

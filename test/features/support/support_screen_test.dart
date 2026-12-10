@@ -64,10 +64,12 @@ Future<List<Uri>> _pump(
 }
 
 void main() {
-  testWidgets('nothing set: the empty state', (WidgetTester tester) async {
+  testWidgets('nothing set: never an empty page, the support e-mail shows', (
+    WidgetTester tester,
+  ) async {
     await _pump(tester, SupportInfo.empty);
-    expect(find.byKey(const ValueKey<String>('support_empty')), findsOneWidget);
-    expect(find.text('No support details yet'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('support_empty')), findsNothing);
+    expect(find.text('support@bondxtech.com'), findsOneWidget);
   });
 
   testWidgets('lists phones, WhatsApp, email, hours, message and links, and opens them', (

@@ -144,6 +144,12 @@ class ThreadView extends StatelessWidget {
                       if (context.mounted) _toast(context, f);
                     }),
                   ),
+                  windowOpen: window.canReply,
+                  onSendTemplate: cubit.canUseTemplates && !cv.channel.isMeta
+                      ? () => unawaited(
+                          showTemplateSendSheet(context, cubit: cubit, kind: TemplateKind.template),
+                        )
+                      : null,
                   onSendAgain: (MessageEntity m) => unawaited(
                     cubit.sendAgain(m).then((Failure? f) {
                       if (context.mounted) _toast(context, f);

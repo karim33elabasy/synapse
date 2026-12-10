@@ -16,6 +16,7 @@ class MessagingRules extends Equatable {
     this.testNumbers = '',
     this.paused = false,
     this.pausedReason,
+    this.egpPerUsd,
   });
 
   /// Decided defaults (spec.md "Decided" 1 and 2): quiet 22:00–09:00, 4 a week of which 2 marketing, USD 5 a day.
@@ -54,6 +55,16 @@ class MessagingRules extends Equatable {
   final bool paused;
   final String? pausedReason;
 
+  /// Pounds per dollar from the clinic's saved ad rates; null when none is saved (a guide is used).
+  final double? egpPerUsd;
+
+  /// Used for the pound figure of the cap when no rate is saved.
+  static const double guideEgpPerUsd = 50;
+
+  /// The cap in pounds, rounded to 10.
+  int get capEgpApprox =>
+      ((dailySpendCapUsdMicro / 1000000) * (egpPerUsd ?? guideEgpPerUsd) / 10).round() * 10;
+
   /// The weekly limits are whole numbers 0–50, marketing no more than the total.
   static bool limitsOk(int? weekly, int? marketing) =>
       weekly != null &&
@@ -79,6 +90,21 @@ class MessagingRules extends Equatable {
   /// Dollars with two decimals.
   static String usd(int micro) => (micro / 1000000).toStringAsFixed(2);
 
+  MessagingRules withRate(double rate) => MessagingRules(
+    id: id,
+    quietFrom: quietFrom,
+    quietTo: quietTo,
+    weeklyCap: weeklyCap,
+    weeklyMarketingCap: weeklyMarketingCap,
+    dailySpendCapUsdMicro: dailySpendCapUsdMicro,
+    spendTodayUsdMicro: spendTodayUsdMicro,
+    spendMonthUsdMicro: spendMonthUsdMicro,
+    testNumbers: testNumbers,
+    paused: paused,
+    pausedReason: pausedReason,
+    egpPerUsd: rate,
+  );
+
   MessagingRules copyWith({
     int? quietFrom,
     int? quietTo,
@@ -99,6 +125,7 @@ class MessagingRules extends Equatable {
     testNumbers: testNumbers ?? this.testNumbers,
     paused: paused ?? this.paused,
     pausedReason: pausedReason == null ? this.pausedReason : pausedReason(),
+    egpPerUsd: egpPerUsd,
   );
 
   @override
@@ -114,5 +141,6 @@ class MessagingRules extends Equatable {
     testNumbers,
     paused,
     pausedReason,
+    egpPerUsd,
   ];
 }

@@ -185,6 +185,11 @@ class _MetaSection extends StatelessWidget {
                     : InboxStrings.metaNotConnected.tr();
               }(),
             ),
+          if (s.meta.any((MetaChannel m) => m.connected))
+            Text(
+              InboxStrings.metaCheckName.tr(),
+              style: context.type.caption.copyWith(color: c.textMuted),
+            ),
           if (problem != null)
             AppBanner(
               key: const ValueKey<String>('messages_meta_problem'),
@@ -307,6 +312,17 @@ class _ConnectionSection extends StatelessWidget {
           : Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
+                if (conn.isTestNumber)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+                    child: AppBanner(
+                      key: const ValueKey<String>('messages_test_number'),
+                      message: InboxStrings.settingsTestNumber.tr(),
+                      icon: AppIcons.warning,
+                      fg: context.colors.warning,
+                      bg: context.colors.warningSoft,
+                    ),
+                  ),
                 AppInfoRow(
                   label: InboxStrings.settingsNumber.tr(),
                   value: (conn.displayPhone ?? '').isEmpty ? '—' : conn.displayPhone!,

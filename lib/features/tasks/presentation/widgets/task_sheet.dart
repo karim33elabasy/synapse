@@ -206,7 +206,6 @@ class _TaskSheetState extends State<_TaskSheet> {
     final TaskFor? who = _chosen(options);
     final bool editing = _old != null;
     final AppColors c = context.colors;
-    final Failure? other = _failure is ValidationFailure ? null : _failure;
     return AppSideSheet(
       title:
           (widget.routine
@@ -215,16 +214,33 @@ class _TaskSheetState extends State<_TaskSheet> {
               .tr(),
       closeTooltip: TaskStrings.close.tr(),
       onCloseRequested: widget.onClose,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s8,
         children: <Widget>[
-          AppButton(
-            key: const ValueKey<String>('task_save'),
-            label: TaskStrings.save.tr(),
-            isLoading: _busy,
-            onPressed: _busy || !LicenceWriteScope.canWrite(context)
-                ? null
-                : () => unawaited(_save(who)),
+          // Any refusal shows here, next to Save, where the eyes are (the sheet may be scrolled).
+          if (_failure != null)
+            Text(
+              key: const ValueKey<String>('task_error'),
+              _failure!.messageKey.tr(),
+              style: context.type.body.copyWith(color: c.danger),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              AppButton(
+                key: const ValueKey<String>('task_save'),
+                label: TaskStrings.save.tr(),
+                isLoading: _busy,
+                onPressed: _busy || !LicenceWriteScope.canWrite(context)
+                    ? null
+                    : () => unawaited(_save(who)),
+                disabledReason: LicenceWriteScope.canWrite(context)
+                    ? null
+                    : TaskStrings.taskReadOnly.tr(),
+              ),
+            ],
           ),
         ],
       ),
@@ -232,8 +248,6 @@ class _TaskSheetState extends State<_TaskSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s16,
         children: <Widget>[
-          if (other != null)
-            Text(other.messageKey.tr(), style: context.type.body.copyWith(color: c.danger)),
           AppTextField(
             key: const ValueKey<String>('task_title'),
             controller: _title,

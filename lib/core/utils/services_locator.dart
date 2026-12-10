@@ -790,6 +790,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchConversationsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => NextInboxPageUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchWaitingCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchNotDeliveredCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchOverdueRepliesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConversationUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchThreadUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadEarlierMessagesUsecase(repo: getIt()));

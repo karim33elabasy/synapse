@@ -4882,7 +4882,8 @@
       "doctor_late": "{} is late (the start was {}, hours until {}). Arrived?",
       "confirm_today": "Confirm {}'s booking today {}",
       "review": "{} money entries wait for your decision.",
-      "review_old": "{} money entries wait for your decision; the oldest has waited {} days."
+      "review_old": "{} money entries wait for your decision; the oldest has waited {} days.",
+      "replies_overdue": "{} waiting for a reply"
     },
     "show_all": "Show all",
     "day_strip": "Today",
@@ -5418,7 +5419,10 @@
     "alert_change_call_due": "A patient must be told about a change",
     "field_branch": "Branch",
     "field_branch_help": "Show it only to the staff of one branch, or to all branches.",
-    "every_branch": "All branches"
+    "every_branch": "All branches",
+    "overdue_replies": "{} waiting past the reply limit",
+    "overdue_open": "Open in Do now",
+    "read_only": "The licence is read-only: tasks cannot be saved now."
   },
   "tts": {
     "section": {
@@ -6864,7 +6868,10 @@
       "media_location": "Location",
       "media_contact": "Contact card",
       "media_other": "Message",
-      "search_help": "Finds a name, a number or a word from the last message"
+      "search_help": "Finds a name, a number or a word from the last message",
+      "tab_not_delivered": "Not delivered",
+      "tab_not_delivered_count": "Not delivered ({})",
+      "overdue": "{} waited longer than your reply limit"
     },
     "filters": {
       "title": "Filter conversations",
@@ -6893,7 +6900,8 @@
       "offline": "Offline: you can read; sending needs the internet",
       "broken": "The WhatsApp connection has stopped. The Synapse team was told",
       "no_selection": "Pick a conversation to read it",
-      "loading": "Loading conversations"
+      "loading": "Loading conversations",
+      "empty_not_delivered": "Every message you sent was delivered"
     },
     "thread": {
       "details": "Details",
@@ -6931,7 +6939,7 @@
       "failed_reason": "Not sent: {}",
       "reason_offline": "no internet",
       "reason_no_whatsapp": "this number has no WhatsApp",
-      "reason_window": "the reply window had closed",
+      "reason_window": "the 24-hour reply window had closed. Send a template instead",
       "reason_do_not_message": "this person asked not to be messaged",
       "reason_other": "WhatsApp refused it; try again later",
       "send_again": "Send again",
@@ -6949,7 +6957,13 @@
       "reason_token_expired": "Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it.",
       "reason": {
         "not_sent": "Not sent (couldn't send by hand)"
-      }
+      },
+      "reason_test_number": "this number cannot receive messages from a test WhatsApp number",
+      "reason_template_values": "the template values do not match what WhatsApp approved",
+      "reason_quality": "WhatsApp held it back to protect the number's quality. Wait, or send a template",
+      "reason_unsupported": "WhatsApp does not accept this kind of message",
+      "reason_rate": "WhatsApp asked us to slow down. Try again in a few minutes",
+      "send_template": "Send a template"
     },
     "question": {
       "number": "Is {} this person's number? It was typed in the chat",
@@ -6971,7 +6985,9 @@
       "do_not_message": "This person asked not to be messaged",
       "no_whatsapp": "This number has no WhatsApp. Update the number or call",
       "not_connected": "The clinic's WhatsApp is not connected",
-      "meta_window_closed": "More than 24 hours since their last message. Messenger and Instagram allow a reply only after they write again."
+      "meta_window_closed": "More than 24 hours since their last message. Messenger and Instagram allow a reply only after they write again.",
+      "window_closed_why": "More than 24 hours since their last message. WhatsApp now only takes an approved template. Sending by hand uses the clinic's phone.",
+      "window_closed_no_templates": "Templates are sent by people with Automation access. Ask them, or send by hand."
     },
     "manual": {
       "button": "Send by hand",
@@ -7208,7 +7224,7 @@
       "not_connected_title": "WhatsApp is not connected yet",
       "not_connected_body": "The Synapse team connects the clinic's number. Contact them to start.",
       "reply_limit": "Reply limit (minutes)",
-      "reply_limit_desc": "A message that waits longer than this becomes a task in Do now.",
+      "reply_limit_desc": "A message that waits longer than this shows as a Reply line in Desk, Do now. Open it there, or in the Inbox, Waiting tab.",
       "reply_limit_tip": "Default 30 minutes. Shorter means faster replies, and more tasks.",
       "manual_limit": "Manual messages a day",
       "manual_limit_desc": "How many messages the team may send by hand from WhatsApp each day.",
@@ -7236,7 +7252,8 @@
       "meta_refused": "Meta refused: the key needs the {} permission.",
       "meta_refused_other": "Meta refused the connection. Check the app's permissions for the Page.",
       "meta_needs_ads": "Connect Meta in Settings › Ads first: the Page key comes from there.",
-      "meta_done": "Facebook & Instagram connected"
+      "meta_done": "Facebook & Instagram connected",
+      "test_number": "Test number: patients cannot reach this clinic through it. Connect your clinic's own number."
     },
     "keys": {
       "open_inbox": "Open the Inbox",
@@ -7278,6 +7295,9 @@
     "channel": {
       "messenger": "Messenger",
       "instagram": "Instagram"
+    },
+    "meta": {
+      "check_name": "Check that this is your clinic's own page. A page with another name is not your clinic."
     }
   },
   "tags": {
@@ -8612,7 +8632,10 @@
       "fix_first": "Fix the fields marked in red first",
       "no_changes": "Nothing changed yet",
       "not_ready": "The clinic's messaging rules have not reached this PC yet. Connect it to the internet once.",
-      "read_only": "Only the clinic owner and the Synapse team change these rules."
+      "read_only": "Only the clinic owner and the Synapse team change these rules.",
+      "cap_value_egp": "USD {} a day (about EGP {}), set by the Synapse team",
+      "cap_why": "Meta bills WhatsApp in US dollars, so the cap is in dollars. The pound figure is only a guide.",
+      "quiet_summary": "Every day from {} to {}, no automatic message is sent."
     },
     "rules": {
       "title": "Rules",
@@ -10602,7 +10625,8 @@
     "found_instagram": "Instagram",
     "followup_template": "Follow-up after 24 hours (template)",
     "followup_template_desc": "When the customer stays silent and the 24-hour window has closed, the AI sends this approved WhatsApp template once. Never to people who opted out or asked not to be messaged.",
-    "followup_template_none": "No template (no follow-up after the window)"
+    "followup_template_none": "No template (no follow-up after the window)",
+    "conn_no_webhook": "No message has arrived through this connection yet. It is saved as connected, but not proven."
   },
   "instalments": {
     "title": "Instalments",

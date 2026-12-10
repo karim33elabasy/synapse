@@ -782,6 +782,11 @@ abstract class AppRouter {
                         saveRoutineUsecase: getIt(),
                         setRoutineActiveUsecase: getIt(),
                         cancelTaskUsecase: getIt(),
+                        overdueReplies: getIt.isRegistered<WatchOverdueRepliesUsecase>()
+                            ? getIt<WatchOverdueRepliesUsecase>()(
+                                params: const NoParams(),
+                              ).map((Either<Failure, int> r) => r.fold((_) => 0, (int n) => n))
+                            : null,
                       )..start(),
                       child: TasksScreen(today: today, branchId: getIt<CurrentIdentity>().branchId),
                     );

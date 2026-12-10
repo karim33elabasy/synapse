@@ -72,6 +72,13 @@ class MessagesConnection extends Equatable {
   final int replyLimitMinutes;
   final int manualDailyLimit;
 
+  /// Meta's free test numbers are American (+1 555…): patients cannot message one, so a clinic
+  /// connected to it receives nothing from real patients.
+  bool get isTestNumber {
+    final String digits = (displayPhone ?? '').replaceAll(RegExp(r'\D'), '');
+    return digits.startsWith('1555');
+  }
+
   @override
   List<Object?> get props => <Object?>[
     id,

@@ -27,6 +27,8 @@ class MessageList extends StatefulWidget {
     required this.onLoadEarlier,
     required this.onSendAgain,
     required this.mediaBuilder,
+    this.windowOpen = true,
+    this.onSendTemplate,
     super.key,
   });
 
@@ -39,6 +41,12 @@ class MessageList extends StatefulWidget {
   final bool earlierDone;
   final VoidCallback onLoadEarlier;
   final ValueChanged<MessageEntity> onSendAgain;
+
+  /// Whether the reply window is open: a failed message is retried only while it is.
+  final bool windowOpen;
+
+  /// Opens the template sheet from a failed bubble that can only go as a template; null hides it.
+  final VoidCallback? onSendTemplate;
   final Widget Function(MessageEntity m) mediaBuilder;
 
   @override
@@ -131,8 +139,13 @@ class _MessageListState extends State<MessageList> {
                   status: InboxLabels.status(m),
                   byHand: m.byHand,
                   failedReason: InboxLabels.failedReason(m),
-                  onSendAgain: m.ours && !m.byHand && InboxLabels.failedReason(m) != null
+                  onSendAgain: InboxLabels.canSendAgain(m, windowOpen: widget.windowOpen)
                       ? () => widget.onSendAgain(m)
+                      : null,
+                  onSendTemplate:
+                      widget.onSendTemplate != null &&
+                          InboxLabels.offersTemplate(m, windowOpen: widget.windowOpen)
+                      ? widget.onSendTemplate
                       : null,
                   senderName: widget.senderName,
                   media: m.kind.isMedia ? widget.mediaBuilder(m) : null,

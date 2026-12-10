@@ -21,7 +21,6 @@ import 'package:synapse/core/auth/domain/usecases/device_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/idle_lock_usecases.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/auth/manager/idle_lock_cubit.dart';
-import 'package:synapse/core/auth/manager/registration_gate.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_router.dart';
@@ -49,16 +48,11 @@ final DeviceRegistrationEntity _registration = DeviceRegistrationEntity(
 );
 
 class _Device implements DeviceRepo {
-  _Device([this.registrations]);
-
-  final Stream<Either<Failure, DeviceRegistrationEntity?>>? registrations;
-
   @override
   Stream<Either<Failure, DeviceRegistrationEntity?>> watchRegistration() {
-    return registrations ??
-        Stream<Either<Failure, DeviceRegistrationEntity?>>.value(
-          Right<Failure, DeviceRegistrationEntity?>(_registration),
-        );
+    return Stream<Either<Failure, DeviceRegistrationEntity?>>.value(
+      Right<Failure, DeviceRegistrationEntity?>(_registration),
+    );
   }
 
   @override

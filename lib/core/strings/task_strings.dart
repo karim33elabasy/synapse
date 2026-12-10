@@ -113,4 +113,7 @@ abstract class TaskStrings {
   static const String callListTitle = 'tasks.calls.list_title';
   static const String callListHint = 'tasks.calls.list_hint';
   static const String callListEmpty = 'tasks.calls.list_empty';
+  static const String taskOverdueReplies = 'tasks.overdue_replies';
+  static const String taskOverdueOpen = 'tasks.overdue_open';
+  static const String taskReadOnly = 'tasks.read_only';
 }

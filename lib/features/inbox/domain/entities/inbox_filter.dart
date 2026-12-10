@@ -1,8 +1,9 @@
 import 'package:equatable/equatable.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 
-/// The list tabs: who waits for a reply, everyone, or the ones I answered last.
-enum InboxTab { waiting, all, mine }
+/// The list tabs: who waits for a reply, everyone, the ones I answered last, or the ones whose last
+/// message of ours was not delivered.
+enum InboxTab { waiting, all, mine, notDelivered }
 
 /// Where the conversation came from.
 enum InboxSource { any, ad, direct }

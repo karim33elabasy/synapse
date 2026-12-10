@@ -265,6 +265,8 @@ InboxFactory inboxFactory({
       watchConversationsUsecase: getIt(),
       nextInboxPageUsecase: getIt(),
       watchWaitingCountUsecase: getIt(),
+      watchNotDeliveredCountUsecase: getIt(),
+      watchOverdueRepliesUsecase: getIt(),
       watchInboxConnectionUsecase: getIt(),
       watchInboxOnlineUsecase: getIt(),
     ),

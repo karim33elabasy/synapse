@@ -8137,3 +8137,25 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `cash.errors.confirm_in` | اللي قلته ما اتسجلش. جرّبي تاني. | Your answer was not saved. Try again. |
 | `doctor_pay.pay.order_not_marked` | الصرف اتسجل، بس أمر الصرف ما اتعلّمش إنه اتدفع. راجعي الأمر قبل ما تصرفي تاني. | The payout is saved, but the pay order was not marked as paid. Check the order before paying again. |
 | `doctor_pay.orders.today` | النهارده | Today |
+| `inbox.message.reason_test_number` | الرقم ده مايقدرش يستقبل رسايل من رقم واتساب تجريبي | this number cannot receive messages from a test WhatsApp number |
+| `inbox.message.reason_template_values` | قيم القالب مش زي اللي واتساب وافق عليه | the template values do not match what WhatsApp approved |
+| `inbox.message.reason_quality` | واتساب وقّفها عشان يحمي جودة الرقم. استني شوية أو ابعتي قالب | WhatsApp held it back to protect the number's quality. Wait, or send a template |
+| `inbox.message.reason_unsupported` | واتساب مش بيقبل النوع ده من الرسايل | WhatsApp does not accept this kind of message |
+| `inbox.message.reason_rate` | واتساب طلب نبطّئ شوية. جرّبي تاني بعد دقايق | WhatsApp asked us to slow down. Try again in a few minutes |
+| `inbox.message.send_template` | ابعتي قالب | Send a template |
+| `inbox.composer.window_closed_why` | عدّى أكتر من 24 ساعة من آخر رسالة منهم. واتساب دلوقتي بيقبل قالب معتمد بس. الإرسال باليد بيتم من تليفون العيادة. | More than 24 hours since their last message. WhatsApp now only takes an approved template. Sending by hand uses the clinic's phone. |
+| `inbox.composer.window_closed_no_templates` | القوالب بيبعتها اللي معاهم صلاحية الأتمتة. اطلبي منهم، أو ابعتي باليد. | Templates are sent by people with Automation access. Ask them, or send by hand. |
+| `inbox.list.tab_not_delivered` | ماوصلتش | Not delivered |
+| `inbox.list.tab_not_delivered_count` | ماوصلتش ({}) | Not delivered ({}) |
+| `inbox.state.empty_not_delivered` | كل الرسايل اللي بعتّيها وصلت | Every message you sent was delivered |
+| `inbox.list.overdue` | {} استنوا أكتر من حد الرد | {} waited longer than your reply limit |
+| `tasks.overdue_replies` | {} مستنيين رد أكتر من الحد | {} waiting past the reply limit |
+| `tasks.overdue_open` | افتحي «اعمل دلوقتي» | Open in Do now |
+| `tasks.read_only` | الترخيص للقراءة بس: مش هينفع نحفظ مهام دلوقتي. | The licence is read-only: tasks cannot be saved now. |
+| `desk.do_now.replies_overdue` | {} مستنيين رد | {} waiting for a reply |
+| `automation.settings.cap_value_egp` | {} دولار في اليوم (حوالي {} جنيه)، بيحددها فريق Synapse | USD {} a day (about EGP {}), set by the Synapse team |
+| `automation.settings.cap_why` | ميتا بتحاسب على واتساب بالدولار، عشان كده الحد بالدولار. رقم الجنيه للتقريب بس. | Meta bills WhatsApp in US dollars, so the cap is in dollars. The pound figure is only a guide. |
+| `automation.settings.quiet_summary` | كل يوم من {} لحد {}، مفيش رسالة أوتوماتيك بتتبعت. | Every day from {} to {}, no automatic message is sent. |
+| `inbox.settings.test_number` | رقم تجريبي: المرضى مش هيقدروا يوصلوا للعيادة من خلاله. اربطي رقم العيادة نفسها. | Test number: patients cannot reach this clinic through it. Connect your clinic's own number. |
+| `inbox.meta.check_name` | اتأكدي إن دي صفحة العيادة نفسها. صفحة باسم تاني مش بتاعة عيادتك. | Check that this is your clinic's own page. A page with another name is not your clinic. |
+| `ai_agent.conn_no_webhook` | لسه ماوصلتش أي رسالة من خلال الربط ده. هو محفوظ كمتصل لكن مش متأكد منه. | No message has arrived through this connection yet. It is saved as connected, but not proven. |

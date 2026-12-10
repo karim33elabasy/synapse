@@ -17,6 +17,8 @@ class InboxListState extends Equatable {
     this.filter = const InboxFilter(),
     this.conversations = const <ConversationEntity>[],
     this.waitingCount = 0,
+    this.notDeliveredCount = 0,
+    this.overdueCount = 0,
     this.connection = InboxConnection.none,
     this.online = false,
     this.loaded = false,
@@ -30,6 +32,12 @@ class InboxListState extends Equatable {
   final InboxFilter filter;
   final List<ConversationEntity> conversations;
   final int waitingCount;
+
+  /// Conversations holding a message of ours that was not delivered.
+  final int notDeliveredCount;
+
+  /// Conversations waiting past the clinic's reply limit.
+  final int overdueCount;
   final InboxConnection connection;
   final bool online;
   final bool loaded;
@@ -42,6 +50,8 @@ class InboxListState extends Equatable {
     InboxFilter? filter,
     List<ConversationEntity>? conversations,
     int? waitingCount,
+    int? notDeliveredCount,
+    int? overdueCount,
     InboxConnection? connection,
     bool? online,
     bool? loaded,
@@ -54,6 +64,8 @@ class InboxListState extends Equatable {
     filter: filter ?? this.filter,
     conversations: conversations ?? this.conversations,
     waitingCount: waitingCount ?? this.waitingCount,
+    notDeliveredCount: notDeliveredCount ?? this.notDeliveredCount,
+    overdueCount: overdueCount ?? this.overdueCount,
     connection: connection ?? this.connection,
     online: online ?? this.online,
     loaded: loaded ?? this.loaded,
@@ -68,6 +80,8 @@ class InboxListState extends Equatable {
     filter,
     conversations,
     waitingCount,
+    notDeliveredCount,
+    overdueCount,
     connection,
     online,
     loaded,
@@ -86,6 +100,8 @@ class InboxListCubit extends Cubit<InboxListState> {
     required this.watchWaitingCountUsecase,
     required this.watchInboxConnectionUsecase,
     required this.watchInboxOnlineUsecase,
+    this.watchNotDeliveredCountUsecase,
+    this.watchOverdueRepliesUsecase,
     InboxTab initialTab = InboxTab.waiting,
   }) : super(
          InboxListState(
@@ -100,6 +116,8 @@ class InboxListCubit extends Cubit<InboxListState> {
   final WatchWaitingCountUsecase watchWaitingCountUsecase;
   final WatchInboxConnectionUsecase watchInboxConnectionUsecase;
   final WatchInboxOnlineUsecase watchInboxOnlineUsecase;
+  final WatchNotDeliveredCountUsecase? watchNotDeliveredCountUsecase;
+  final WatchOverdueRepliesUsecase? watchOverdueRepliesUsecase;
 
   StreamSubscription<Either<Failure, List<ConversationEntity>>>? _list;
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
@@ -114,6 +132,16 @@ class InboxListCubit extends Cubit<InboxListState> {
           r.fold((_) {}, (int n) => _emit(state.copyWith(waitingCount: n)));
         }),
       )
+      ..addAll(<StreamSubscription<Object?>>[
+        if (watchOverdueRepliesUsecase != null)
+          watchOverdueRepliesUsecase!(params: const NoParams()).listen((Either<Failure, int> r) {
+            r.fold((_) {}, (int n) => _emit(state.copyWith(overdueCount: n)));
+          }),
+        if (watchNotDeliveredCountUsecase != null)
+          watchNotDeliveredCountUsecase!(params: const NoParams()).listen((Either<Failure, int> r) {
+            r.fold((_) {}, (int n) => _emit(state.copyWith(notDeliveredCount: n)));
+          }),
+      ])
       ..add(
         watchInboxConnectionUsecase(params: const NoParams()).listen((
           Either<Failure, InboxConnection> r,

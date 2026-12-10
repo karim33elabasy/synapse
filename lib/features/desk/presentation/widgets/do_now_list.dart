@@ -215,12 +215,19 @@ class _DoNowListState extends State<DoNowList> {
     );
   }
 
+  String _title() {
+    final int late = widget.items.where((DoNowItem i) => i.kind == DoNowKind.reply).length;
+    return late == 0
+        ? DeskStrings.deskDoNow.tr()
+        : '${DeskStrings.deskDoNow.tr()} · ${DeskStrings.deskDoNowReplies.tr(args: <String>['$late'])}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<DoNowItem> shown = _all ? widget.items : widget.items.take(kDoNowMax).toList();
     return DeskBlock(
       key: const ValueKey<String>('do_now_list'),
-      title: DeskStrings.deskDoNow.tr(),
+      title: _title(),
       icon: AppIcons.tasks,
       hero: true,
       emptyText: DeskStrings.deskDoNowEmpty.tr(),

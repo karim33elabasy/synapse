@@ -196,12 +196,24 @@ class _FormState extends State<MessagingRulesForm> {
                   AutomationStrings.rulesWeeklyHelp.tr(),
                 ),
               ],
+              // What is saved right now, in words, whatever the two time boxes show.
+              if (saved.quietFrom != saved.quietTo)
+                Text(
+                  AutomationStrings.rulesQuietSummary.tr(
+                    args: <String>[_clock(saved.quietFrom), _clock(saved.quietTo)],
+                  ),
+                  key: const ValueKey<String>('rules_quiet_summary'),
+                  style: t.body.copyWith(color: c.textSecondary),
+                ),
               _readOnly(
                 AutomationStrings.rulesCap.tr(),
-                AutomationStrings.rulesCapValue.tr(
-                  args: <String>[MessagingRules.usd(saved.dailySpendCapUsdMicro)],
+                AutomationStrings.rulesCapValueEgp.tr(
+                  args: <String>[
+                    MessagingRules.usd(saved.dailySpendCapUsdMicro),
+                    '${saved.capEgpApprox}',
+                  ],
                 ),
-                AutomationStrings.rulesCapHelp.tr(),
+                '${AutomationStrings.rulesCapWhy.tr()} ${AutomationStrings.rulesCapHelp.tr()}',
               ),
               // Decision 2: the clinic owner only, here only.
               if (cubit.isOwner)

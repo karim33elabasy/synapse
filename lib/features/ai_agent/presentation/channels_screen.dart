@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/ai_agent_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -240,6 +241,24 @@ class _ConnectionCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s8,
         children: <Widget>[
+          // Meta's free test number (+1 555…): real patients cannot message it.
+          if (channel == 'whatsapp' &&
+              (conn['display_phone'] ?? '')
+                  .toString()
+                  .replaceAll(RegExp(r'\D'), '')
+                  .startsWith('1555'))
+            AppBanner(
+              key: const ValueKey<String>('channel_test_number'),
+              message: InboxStrings.settingsTestNumber.tr(),
+              icon: AppIcons.warning,
+              fg: context.colors.warning,
+              bg: context.colors.warningSoft,
+            ),
+          if (status == 'connected' && conn['webhook_last_at'] == null)
+            Text(
+              AiAgentStrings.connNoWebhook.tr(),
+              style: context.type.caption.copyWith(color: context.colors.textMuted),
+            ),
           AppInfoRow(
             label: AiAgentStrings.connName.tr(),
             value: (conn['asset_name'] ?? conn['display_phone'] ?? '-').toString(),

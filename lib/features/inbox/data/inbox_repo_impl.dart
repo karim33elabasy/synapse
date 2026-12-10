@@ -68,6 +68,13 @@ class InboxRepoImpl with RepoExecutor implements InboxRepo {
   Stream<Either<Failure, int>> watchWaitingCount() => executeStream(local.watchWaitingCount);
 
   @override
+  Stream<Either<Failure, int>> watchOverdueCount() => executeStream(local.watchOverdueCount);
+
+  @override
+  Stream<Either<Failure, int>> watchNotDeliveredCount() =>
+      executeStream(local.watchNotDeliveredCount);
+
+  @override
   Stream<Either<Failure, ConversationEntity?>> watchConversation({required String id}) =>
       executeStream(() => local.watchConversation(id));
 

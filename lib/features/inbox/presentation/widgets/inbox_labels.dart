@@ -76,6 +76,24 @@ abstract final class InboxLabels {
     return InboxSendFailure.keyOf(m.failureCode ?? '').tr();
   }
 
+  /// Whether **Send again** is offered: our own failed message, whose reason can pass, while the
+  /// reply window is open (after it closes the same message can only be refused).
+  static bool canSendAgain(MessageEntity m, {required bool windowOpen}) =>
+      m.ours &&
+      !m.byHand &&
+      m.state == MessageState.failed &&
+      windowOpen &&
+      !InboxSendFailure.needsTemplate(m.failureCode) &&
+      InboxSendFailure.retryable(m.failureCode);
+
+  /// Whether the failed bubble offers **Send a template** instead: the message needed a template, or
+  /// the window has closed since.
+  static bool offersTemplate(MessageEntity m, {required bool windowOpen}) =>
+      m.ours &&
+      !m.byHand &&
+      m.state == MessageState.failed &&
+      (!windowOpen || InboxSendFailure.needsTemplate(m.failureCode));
+
   static String waState(WaState s) => switch (s) {
     WaState.confirmed => InboxStrings.whatsappConfirmed.tr(),
     WaState.none => InboxStrings.whatsappNone.tr(),

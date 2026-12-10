@@ -49,6 +49,7 @@ class AppMessageState extends StatelessWidget {
     this.byHand = false,
     this.failedReason,
     this.onSendAgain,
+    this.onSendTemplate,
     this.speak = true,
     super.key,
   });
@@ -67,6 +68,9 @@ class AppMessageState extends StatelessWidget {
   final String? failedReason;
   final VoidCallback? onSendAgain;
 
+  /// Instead of Send again when the message can only go as a template (window closed).
+  final VoidCallback? onSendTemplate;
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
@@ -84,7 +88,10 @@ class AppMessageState extends StatelessWidget {
       parts.addAll(<Widget>[
         Icon(AppIcons.error, size: AppSizes.chipIcon, color: c.danger),
         Text(said, style: small),
-        if (onSendAgain != null) _SendAgain(onPressed: onSendAgain!),
+        if (onSendAgain != null)
+          _SendAgain(onPressed: onSendAgain!)
+        else if (onSendTemplate != null)
+          _SendAgain(onPressed: onSendTemplate!, label: InboxStrings.messageSendTemplate.tr()),
       ]);
     } else {
       parts.add(Text(time, textDirection: ui.TextDirection.ltr, style: t.numeric(small)));
@@ -157,14 +164,15 @@ class AppMessageState extends StatelessWidget {
 }
 
 class _SendAgain extends StatelessWidget {
-  const _SendAgain({required this.onPressed});
+  const _SendAgain({required this.onPressed, this.label});
 
   final VoidCallback onPressed;
+  final String? label;
 
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final String label = InboxStrings.messageSendAgain.tr();
+    final String label = this.label ?? InboxStrings.messageSendAgain.tr();
     return AppPressable(
       onPressed: onPressed,
       radius: AppSizes.rSm,
@@ -202,6 +210,7 @@ class AppMessageBubble extends StatelessWidget {
     this.byHand = false,
     this.failedReason,
     this.onSendAgain,
+    this.onSendTemplate,
     this.senderName,
     this.media,
     this.label,
@@ -225,6 +234,7 @@ class AppMessageBubble extends StatelessWidget {
   final bool byHand;
   final String? failedReason;
   final VoidCallback? onSendAgain;
+  final VoidCallback? onSendTemplate;
 
   /// Who wrote their message, for screen readers.
   final String? senderName;
@@ -260,6 +270,7 @@ class AppMessageBubble extends StatelessWidget {
       byHand: ours && byHand,
       failedReason: failedReason,
       onSendAgain: onSendAgain,
+      onSendTemplate: onSendTemplate,
       speak: false,
     );
     final String said = <String>[
