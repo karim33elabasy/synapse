@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_description.dart';
@@ -139,7 +140,7 @@ abstract final class EditorDialogs {
   }) => showAppReasonDialog(
     context,
     title: AutomationStrings.flowStopTitle.tr(args: <String>[flow]),
-    body: AutomationStrings.flowStopBody.tr(args: <String>['$inside']),
+    body: AutomationStrings.flowStopBody.counted(inside),
     presets: <String>[
       AutomationStrings.flowStopReasonWrong.tr(),
       AutomationStrings.flowStopReasonComplaint.tr(),

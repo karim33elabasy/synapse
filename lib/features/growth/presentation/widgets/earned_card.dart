@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -44,7 +45,7 @@ class EarnedCardView extends StatelessWidget {
     final EarnedSummary p = card.period;
     final EarnedSummary? since = card.sinceStart;
     String m(int v) => GrowthFormat.money(v, currency);
-    String people(int n) => GrowthStrings.cardPeople.tr(args: <String>['$n']);
+    String people(int n) => GrowthStrings.cardPeople.counted(n);
     Widget still(EarnedSummary s) => s.stillCounting
         ? AppValueMark(
             label: GrowthStrings.stillCounting.tr(),

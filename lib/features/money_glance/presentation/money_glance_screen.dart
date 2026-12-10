@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/instalment_strings.dart';
 import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -353,7 +354,8 @@ class _Leaks extends StatelessWidget {
           context,
           id: 'unpaid',
           title: MoneyGlanceStrings.unpaid.tr(),
-          desc: MoneyGlanceStrings.unpaidDesc.tr(
+          desc: MoneyGlanceStrings.unpaidDesc.counted(
+            g.owing.length,
             args: <String>['${g.owing.length}', text.money(g.outstandingMinor)],
           ),
           action: MoneyGlanceStrings.seeDebts.tr(),
@@ -401,7 +403,8 @@ class _Leaks extends StatelessWidget {
           context,
           id: 'not_invoiced',
           title: MoneyGlanceStrings.notInvoiced.tr(),
-          desc: MoneyGlanceStrings.notInvoicedDesc.tr(
+          desc: MoneyGlanceStrings.notInvoicedDesc.counted(
+            g.notInvoiced.length,
             args: <String>['${g.notInvoiced.length}', text.money(g.notInvoicedMinor)],
           ),
           action: MoneyGlanceStrings.openList.tr(),
@@ -435,7 +438,8 @@ class _Leaks extends StatelessWidget {
           context,
           id: 'cash',
           title: MoneyGlanceStrings.cash.tr(),
-          desc: MoneyGlanceStrings.cashDesc.tr(
+          desc: MoneyGlanceStrings.cashDesc.counted(
+            g.cashDifferences.length,
             args: <String>['${g.cashDifferences.length}', text.money(g.cashDifferenceMinor)],
           ),
           action: MoneyGlanceStrings.openCash.tr(),

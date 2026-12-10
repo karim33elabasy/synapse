@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
@@ -620,7 +621,7 @@ class _PatientFilterSheetState extends State<_PatientFilterSheet> {
           keyName: 'not_seen',
           label: PatientsStrings.filterNotSeen.tr(),
           ids: <String>[for (final int m in _monthChoices) '$m'],
-          nameOf: (String m) => PatientsStrings.filterMonths.tr(args: <String>[m]),
+          nameOf: (String m) => PatientsStrings.filterMonths.counted((int.tryParse(m) ?? 0)),
           value: _f.notSeenMonths?.toString(),
           onChanged: (String? v) =>
               _f = _f.copyWith(notSeenMonths: () => v == null ? null : int.parse(v)),

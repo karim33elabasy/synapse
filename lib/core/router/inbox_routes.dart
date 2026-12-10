@@ -7,7 +7,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
@@ -65,7 +64,7 @@ List<RouteBase> inboxRoutes({
     Widget Function(GoRouterState, Widget) page,
   ) {
     if (!allowed(c)) {
-      return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.receptionist]));
+      return page(s, denied(c, roles: const <PageFor>[PageFor.owner, PageFor.receptionist]));
     }
     if (!getIt.isRegistered<WatchConversationsUsecase>()) {
       return page(s, const NotFoundScreen());

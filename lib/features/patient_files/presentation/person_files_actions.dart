@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/patient_files_strings.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -58,7 +59,7 @@ class _PersonFilesActionsState extends State<PersonFilesActions> {
               if (s.files.isNotEmpty)
                 AppButton(
                   key: const ValueKey<String>('person_card_files'),
-                  label: PatientFilesStrings.cardFiles.tr(args: <String>['${s.files.length}']),
+                  label: PatientFilesStrings.cardFiles.counted(s.files.length),
                   icon: AppIcons.image,
                   variant: AppButtonVariant.secondary,
                   onPressed: () => unawaited(

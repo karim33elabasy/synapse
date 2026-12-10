@@ -8,6 +8,7 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -129,8 +130,8 @@ class ReviewScreen extends StatelessWidget {
                                           ),
                                           child: AppStatusChip(
                                             key: ValueKey<String>('aged_${f.id}'),
-                                            label: BillingStrings.reviewWaitingDays.tr(
-                                              args: <String>['${f.ageDays(DateTime.now())}'],
+                                            label: BillingStrings.reviewWaitingDays.counted(
+                                              f.ageDays(DateTime.now()),
                                             ),
                                             tone: AppTone.warning,
                                           ),

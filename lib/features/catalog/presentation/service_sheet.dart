@@ -10,6 +10,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
@@ -439,7 +440,7 @@ class _ServiceFormState extends State<_ServiceForm> {
                           key: ValueKey<String>('service_slots_${n ?? 'auto'}'),
                           label: n == null
                               ? CatalogStrings.slotsAuto.tr()
-                              : CatalogStrings.slotsN.tr(args: <String>['$n']),
+                              : CatalogStrings.slotsN.counted(n),
                           selected: _slots == n,
                           onPressed: () => setState(() => _slots = n),
                         ),

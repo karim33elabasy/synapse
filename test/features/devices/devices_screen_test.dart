@@ -2,7 +2,9 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/features/devices/domain/clinic_device.dart';
 import 'package:synapse/features/devices/domain/devices_repo.dart';
@@ -60,8 +62,25 @@ class _Repo implements DevicesRepo {
   }
 }
 
+/// The web-access card reads the clinic's settings from the local database; these tests have none.
+class _NoDb implements AppDatabase {
+  @override
+  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]}) =>
+      const Stream<List<DbRow>>.empty();
+
+  @override
+  dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);
+}
+
 /// Review D item 19: Settings › Devices.
 void main() {
+  setUp(() {
+    if (!getIt.isRegistered<AppDatabase>()) {
+      getIt.registerSingleton<AppDatabase>(_NoDb());
+    }
+  });
+  tearDown(() async => getIt.reset());
+
   test('a device row reads the server list', () {
     final ClinicDevice d = ClinicDevice.fromJson(const <String, dynamic>{
       'id': 'x',
@@ -88,7 +107,7 @@ void main() {
   testWidgets('this PC cannot remove itself; another PC is removed after its name is typed', (
     WidgetTester tester,
   ) async {
-    await setSurface(tester, const Size(1200, 1000));
+    await setSurface(tester, const Size(1200, 2400));
     final _Repo repo = _Repo();
     final DevicesCubit cubit = DevicesCubit(
       listUsecase: ListDevicesUsecase(repo: repo),
@@ -102,6 +121,7 @@ void main() {
         value: cubit,
         child: DevicesScreen(thisDeviceId: 'd1', now: () => _now),
       ),
+      size: const Size(1200, 2400),
     );
     await tester.pumpAndSettle();
     expect(find.text('Online now'), findsOneWidget);
@@ -163,7 +183,7 @@ void main() {
   testWidgets('a refused list says who may see it, with a working retry', (
     WidgetTester tester,
   ) async {
-    await setSurface(tester, const Size(1200, 1000));
+    await setSurface(tester, const Size(1200, 2400));
     final _Repo repo = _Repo()..failure = const NotAllowedFailure();
     final DevicesCubit cubit = cubitOf(repo);
     await cubit.load();
@@ -173,6 +193,7 @@ void main() {
         value: cubit,
         child: DevicesScreen(thisDeviceId: 'd1', now: () => _now),
       ),
+      size: const Size(1200, 2400),
     );
     await tester.pumpAndSettle();
     expect(find.text('Only members with Manage devices can see this list'), findsOneWidget);
@@ -185,7 +206,7 @@ void main() {
   });
 
   testWidgets('offline is told apart from a server problem', (WidgetTester tester) async {
-    await setSurface(tester, const Size(1200, 1000));
+    await setSurface(tester, const Size(1200, 2400));
     final _Repo repo = _Repo()..failure = const NeedsInternetFailure();
     final DevicesCubit cubit = cubitOf(repo);
     await cubit.load();
@@ -195,6 +216,7 @@ void main() {
         value: cubit,
         child: DevicesScreen(thisDeviceId: 'd1', now: () => _now),
       ),
+      size: const Size(1200, 2400),
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('No internet'), findsOneWidget);
@@ -204,7 +226,7 @@ void main() {
   testWidgets('a stale PC shows the badge and one step to sign out and wipe', (
     WidgetTester tester,
   ) async {
-    await setSurface(tester, const Size(1200, 1000));
+    await setSurface(tester, const Size(1200, 2400));
     final _Repo repo = _Repo();
     repo.devices = <ClinicDevice>[
       ...repo.devices,
@@ -224,6 +246,7 @@ void main() {
         value: cubit,
         child: DevicesScreen(thisDeviceId: 'd1', now: () => _now),
       ),
+      size: const Size(1200, 2400),
     );
     await tester.pumpAndSettle();
     expect(find.byKey(const ValueKey<String>('device_stale_Z')), findsOneWidget);

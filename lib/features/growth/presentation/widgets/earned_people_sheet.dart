@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -111,7 +112,7 @@ class _EarnedPeopleSheetState extends State<EarnedPeopleSheet> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s8,
       children: <Widget>[
-        Text(GrowthStrings.cardPeople.tr(args: <String>['${people.length}']), style: t.bodyStrong),
+        Text(GrowthStrings.cardPeople.counted(people.length), style: t.bodyStrong),
         for (final EarnedPerson p in people.take(_shown))
           AppListTile(
             key: ValueKey<String>('growth_earned_person_${p.contactId}'),

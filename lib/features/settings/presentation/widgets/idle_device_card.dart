@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/auth/data/idle_lock_repo_impl.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -85,8 +86,8 @@ class IdleDeviceCard extends StatelessWidget {
               const SizedBox(height: AppSizes.s12),
               Text(
                 own == null
-                    ? SettingsStrings.idleDeviceNowClinic.tr(args: <String>['$clinicMinutes'])
-                    : SettingsStrings.idleDeviceNowOwn.tr(args: <String>['$own']),
+                    ? SettingsStrings.idleDeviceNowClinic.counted(clinicMinutes)
+                    : SettingsStrings.idleDeviceNowOwn.counted(own),
                 key: const ValueKey<String>('idle_device_now'),
                 style: context.type.caption.copyWith(color: c.textMuted),
               ),

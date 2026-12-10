@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/ai_agent_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -303,7 +304,10 @@ class _Row extends StatelessWidget {
         final Object? inN = a['in'];
         final Object? outN = a['out'];
         return _join(<String>[
-          PatientsStrings.tlMessagesDay.tr(args: <String>['${inN ?? 0}', _channel(a['channel'])]),
+          PatientsStrings.tlMessagesDay.counted(
+            inN is num ? inN : 0,
+            args: <String>['${inN ?? 0}', _channel(a['channel'])],
+          ),
           if (outN is num && outN > 0)
             PatientsStrings.tlMessagesReplies.tr(args: <String>['$outN']),
           if (a['from_ad'] == 1 || a['from_ad'] == true) PatientsStrings.tlFromAd.tr(),

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/tts/domain/tts_lang.dart';
@@ -150,9 +151,8 @@ class VoiceTuningFields extends StatelessWidget {
                 help: TtsStrings.repeatInfo.tr(),
                 items: <int>[for (int i = 1; i <= TtsSettings.maxRepeat; i++) i],
                 current: s.repeat,
-                labelOf: (int v) => v == 1
-                    ? TtsStrings.repeatOnce.tr()
-                    : TtsStrings.repeatTimes.tr(args: <String>['$v']),
+                labelOf: (int v) =>
+                    v == 1 ? TtsStrings.repeatOnce.tr() : TtsStrings.repeatTimes.counted(v),
                 onPick: (int v) => onChanged(s.copyWith(repeat: v)),
               ),
             ),

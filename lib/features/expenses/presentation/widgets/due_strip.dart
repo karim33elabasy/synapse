@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -134,8 +135,8 @@ class _ExpenseDueStripState extends State<ExpenseDueStrip> {
                       Text(
                         TemplateDue.daysLate(t, today) == 0
                             ? ExpenseStrings.templatesDueToday.tr()
-                            : ExpenseStrings.templatesDueSince.tr(
-                                args: <String>['${TemplateDue.daysLate(t, today)}'],
+                            : ExpenseStrings.templatesDueSince.counted(
+                                TemplateDue.daysLate(t, today),
                               ),
                         style: context.type.caption.copyWith(color: c.warning),
                       ),

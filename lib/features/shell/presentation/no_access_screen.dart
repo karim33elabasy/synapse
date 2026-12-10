@@ -13,11 +13,25 @@ import 'package:synapse/core/widgets/app_icons.dart';
 
 /// A page that exists but this role may not open: says who it is for and offers the way back. A
 /// page that does not exist at all stays "not found".
+/// The preset roles a page is meant for (display only: access is decided by permission keys).
+enum PageFor {
+  owner('owner'),
+  receptionist('receptionist'),
+  accountant('accountant'),
+  branchManager('branch_manager');
+
+  const PageFor(this.key);
+
+  final String key;
+
+  String get label => roleKeyLabel(RoleKey.fromValue(key));
+}
+
 class NoAccessScreen extends StatelessWidget {
-  const NoAccessScreen({this.roles = const <RoleKey>[RoleKey.owner], super.key});
+  const NoAccessScreen({this.roles = const <PageFor>[PageFor.owner], super.key});
 
   /// The preset roles the page is meant for (the owner can open it for other roles too).
-  final List<RoleKey> roles;
+  final List<PageFor> roles;
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +41,7 @@ class NoAccessScreen extends StatelessWidget {
       key: const ValueKey<String>('no_access'),
       icon: AppIcons.lock,
       title: ShellStrings.noAccessTitle.tr(
-        args: <String>[roles.map(roleKeyLabel).join(ShellStrings.noAccessRolesJoin.tr())],
+        args: <String>[roles.map((PageFor r) => r.label).join(ShellStrings.noAccessRolesJoin.tr())],
       ),
       body: mine == null ? null : ShellStrings.noAccessBody.tr(args: <String>[mine]),
       action: AppButton(
@@ -43,7 +57,7 @@ class NoAccessScreen extends StatelessWidget {
 /// What a guarded route shows when [BuildContext]'s member may not open it. While nobody is
 /// unlocked (the lock screen is up over the app) it shows nothing: the router builds the page
 /// again when someone unlocks, so a deep link to `/reports` still opens for a person who may.
-Widget denied(BuildContext context, {List<RoleKey> roles = const <RoleKey>[RoleKey.owner]}) {
+Widget denied(BuildContext context, {List<PageFor> roles = const <PageFor>[PageFor.owner]}) {
   final SessionState s = context.read<SessionBloc>().state;
   if (s is! SessionUnlocked) {
     return const SizedBox.shrink();

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -38,7 +39,7 @@ Future<void> showBulkChangeSheet(
               Navigator.of(sheet).pop();
               AppToast.show(
                 context,
-                message: CatalogStrings.bulkDone.tr(args: <String>['${state.appliedCount}']),
+                message: CatalogStrings.bulkDone.counted(state.appliedCount ?? 0),
                 tone: AppTone.success,
               );
             }
@@ -78,7 +79,7 @@ class _BulkBody extends StatelessWidget {
         alignment: AlignmentDirectional.centerEnd,
         child: AppButton(
           key: const ValueKey<String>('bulk_apply'),
-          label: CatalogStrings.bulkApply.tr(args: <String>['${state.applying}']),
+          label: CatalogStrings.bulkApply.counted(state.applying),
           isLoading: state.busy,
           onPressed: state.applying == 0 || state.busy ? null : cubit.apply,
         ),

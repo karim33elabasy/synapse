@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -49,10 +50,7 @@ class NextStepsScreen extends StatelessWidget {
               help: AutomationStrings.nextPeriodHelp.tr(),
               segments: <AppSegment<int>>[
                 for (final int d in NextStepsPeriod.days)
-                  AppSegment<int>(
-                    value: d,
-                    label: AutomationStrings.flowLastDays.tr(args: <String>['$d']),
-                  ),
+                  AppSegment<int>(value: d, label: AutomationStrings.flowLastDays.counted(d)),
               ],
               value: s.days,
               onChanged: context.read<NextStepsCubit>().period,

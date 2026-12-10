@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -131,7 +132,7 @@ class _AbRow extends StatelessWidget {
   }
 
   String _verdict(AbTest t) => switch (t.verdict) {
-    AbVerdict.notEnoughData => SitesStrings.abNotEnough.tr(args: <String>['${t.minVisits}']),
+    AbVerdict.notEnoughData => SitesStrings.abNotEnough.counted(t.minVisits),
     AbVerdict.a => SitesStrings.abWinA.tr(),
     AbVerdict.b => SitesStrings.abWinB.tr(),
     AbVerdict.noClearWinner => SitesStrings.abNoClear.tr(),
@@ -194,7 +195,7 @@ class _AbRow extends StatelessWidget {
             for (final AbVariant v in t.variants)
               Text(
                 '${(v.variant == 'b' ? SitesStrings.variantB : SitesStrings.variantA).tr()}: '
-                '${SitesStrings.abRow.tr(args: <String>['${v.visits}', '${v.leads}', '${v.booked}'])}',
+                '${SitesStrings.abRow.counted(v.visits, args: <String>['${v.visits}', '${v.leads}', '${v.booked}'])}',
                 style: context.type.body.copyWith(color: c.textSecondary),
               ),
             if (context.read<SiteGrowthCubit>().canPublish)

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -228,7 +229,10 @@ class PreviewSection extends StatelessWidget {
 
   List<Widget> _month(PayMonthPreview mo, PayPlan plan, String Function(int) m) => <Widget>[
     _Row(
-      label: DoctorPayStrings.previewMonthDays.tr(args: <String>['${mo.days}', m(mo.dayMinor)]),
+      label: DoctorPayStrings.previewMonthDays.counted(
+        mo.days,
+        args: <String>['${mo.days}', m(mo.dayMinor)],
+      ),
       minor: mo.daysMinor,
       currency: currency,
     ),

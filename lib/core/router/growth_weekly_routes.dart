@@ -2,7 +2,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/growth_routes.dart';
@@ -37,7 +36,7 @@ List<RouteBase> growthWeeklyRoutes({
           s,
           blocked(c)
               ? (getIt.isRegistered<WatchWeeklyReportsUsecase>()
-                    ? denied(c, roles: const <RoleKey>[RoleKey.owner])
+                    ? denied(c, roles: const <PageFor>[PageFor.owner])
                     : const NotFoundScreen())
               : BlocProvider<WeeklyListCubit>(
                   create: (_) => WeeklyListCubit(watch: getIt())..start(),
@@ -59,7 +58,7 @@ List<RouteBase> growthWeeklyRoutes({
                 s,
                 week == null || !getIt.isRegistered<WatchWeeklyReportsUsecase>()
                     ? const NotFoundScreen()
-                    : denied(c, roles: const <RoleKey>[RoleKey.owner]),
+                    : denied(c, roles: const <PageFor>[PageFor.owner]),
               );
             }
             final DateTime day = DateTime(week.year, week.month, week.day);

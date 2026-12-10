@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
@@ -395,7 +396,7 @@ class DoNowRow extends StatelessWidget {
         DeskStrings.deskWebRequestOtherName.tr(args: <String>[w.fileName!])
       else if (w.person == 'new' && w.samePhone > 0 && (w.fileName ?? '').isNotEmpty)
         DeskStrings.deskWebRequestSamePhone.tr(args: <String>[w.fileName!]),
-      if (w.repeat > 1) DeskStrings.deskWebRequestRepeat.tr(args: <String>['${w.repeat}']),
+      if (w.repeat > 1) DeskStrings.deskWebRequestRepeat.counted(w.repeat),
       if (w.upcomingDate != null)
         DeskStrings.deskWebRequestUpcoming.tr(args: <String>[_day(context, w.upcomingDate!)]),
     ];

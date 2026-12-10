@@ -7,6 +7,7 @@ import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -222,9 +223,7 @@ class _IdleFormState extends State<_IdleForm> {
                       const SizedBox(width: AppSizes.s8),
                       Expanded(
                         child: Text(
-                          SettingsStrings.idleCurrent.tr(
-                            args: <String>['${widget.clinic.idleLockMinutes}'],
-                          ),
+                          SettingsStrings.idleCurrent.counted(widget.clinic.idleLockMinutes),
                           style: context.type.caption.copyWith(color: c.textMuted),
                         ),
                       ),

@@ -8,6 +8,7 @@ import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
 import 'package:synapse/core/sync/domain/usecases/sync_usecases.dart';
@@ -129,7 +130,10 @@ class _RecordNotSavedState extends State<RecordNotSaved> {
     final String reason = IssueText.reason(first);
     final String message = _issues.length == 1
         ? SyncStrings.recordNotSaved.tr(args: <String>[reason])
-        : SyncStrings.recordNotSavedMany.tr(args: <String>['${_issues.length}', reason]);
+        : SyncStrings.recordNotSavedMany.counted(
+            _issues.length,
+            args: <String>['${_issues.length}', reason],
+          );
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
       child: AppBanner(

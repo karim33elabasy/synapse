@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/features/setup/domain/setup_status.dart';
 import 'package:synapse/features/setup/presentation/widgets/setup_open_body.dart';
@@ -19,7 +20,7 @@ class DoctorsPage extends StatelessWidget {
         SetupLine(
           done: s.doctors > 0,
           text: s.doctors > 0
-              ? SetupStrings.docCount.tr(args: <String>['${s.doctors}'])
+              ? SetupStrings.docCount.counted(s.doctors)
               : SetupStrings.docNone.tr(),
         ),
         if (s.doctors > 0)

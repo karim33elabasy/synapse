@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/gallery_strings.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
@@ -184,7 +185,8 @@ class SurfaceSections extends StatelessWidget {
                   tone: AppTone.info,
                 );
               } else if (s is FilledClinicState) {
-                final String made = GalleryStrings.clinicFilled.tr(
+                final String made = GalleryStrings.clinicFilled.counted(
+                  s.result.services,
                   args: <String>[
                     '${s.result.services}',
                     '${s.result.doctors}',
@@ -195,7 +197,7 @@ class SurfaceSections extends StatelessWidget {
                 );
                 final String money = s.result.visits == 0
                     ? ''
-                    : '\n${GalleryStrings.clinicFilledMoney.tr(args: <String>['${s.result.visits}', '${s.result.invoices}', '${s.result.payments}', '${s.result.diagnoses}', '${s.result.transfers}'])}';
+                    : '\n${GalleryStrings.clinicFilledMoney.counted(s.result.visits, args: <String>['${s.result.visits}', '${s.result.invoices}', '${s.result.payments}', '${s.result.diagnoses}', '${s.result.transfers}'])}';
                 AppToast.show(context, message: '$made$money', tone: AppTone.success);
               } else if (s is FailureSampleDataState) {
                 AppToast.show(context, message: s.failure.messageKey.tr(), tone: AppTone.danger);

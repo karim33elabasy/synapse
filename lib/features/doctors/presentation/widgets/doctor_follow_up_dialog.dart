@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -54,7 +55,7 @@ String doctorFollowUpSummary(DoctorEntity doctor, {FollowUpPolicy? inForce}) {
     FollowUpFee.paid => BookingStrings.fuFeePaid,
     FollowUpFee.full => BookingStrings.fuFeeFull,
   }.tr();
-  return '$mode · ${BookingStrings.fuSummaryDays.tr(args: <String>['${p.days}'])} · $fee';
+  return '$mode · ${BookingStrings.fuSummaryDays.counted(p.days)} · $fee';
 }
 
 class _DoctorFollowUpDialog extends StatefulWidget {

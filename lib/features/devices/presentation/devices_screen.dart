@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -119,7 +120,7 @@ String _ago(Duration d) {
   if (d.inHours < 48) {
     return DevicesStrings.agoHours.tr(args: <String>['${d.inHours}']);
   }
-  return DevicesStrings.agoDays.tr(args: <String>['${d.inDays}']);
+  return DevicesStrings.agoDays.counted(d.inDays);
 }
 
 String _os(ClinicDevice d) {
@@ -212,7 +213,7 @@ class _DeviceCard extends StatelessWidget {
                 ),
               if (clockOff != null && !d.removed)
                 AppStatusChip(
-                  label: DevicesStrings.clockOff.tr(args: <String>['$clockOff']),
+                  label: DevicesStrings.clockOff.counted(clockOff),
                   tone: AppTone.warning,
                 ),
             ],
@@ -267,7 +268,7 @@ class _DeviceCard extends StatelessWidget {
   String _staleWhy(ClinicDevice d) {
     final int? days = d.daysSinceSeen(now);
     if (days != null && days > ClinicDevice.staleAfterDays) {
-      return DevicesStrings.staleNotSeen.plural(days);
+      return DevicesStrings.staleNotSeen.counted(days);
     }
     return DevicesStrings.staleOldVersion.tr(args: <String>[d.appVersion ?? '', newest ?? '']);
   }

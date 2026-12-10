@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -187,8 +188,6 @@ class _AbsenceChangeDialogState extends State<AbsenceChangeDialog> {
 
 /// The toast after "Change dates" or "End absence".
 String absenceNoticeText(AbsenceNotice n) => switch (n) {
-  AbsenceDatesChanged(:final int affected) => DoctorsStrings.absChanged.tr(
-    args: <String>['$affected'],
-  ),
+  AbsenceDatesChanged(:final int affected) => DoctorsStrings.absChanged.counted(affected),
   AbsenceEndedNotice() => DoctorsStrings.absEnded.tr(),
 };

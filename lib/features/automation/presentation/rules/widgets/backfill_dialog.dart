@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -138,7 +139,7 @@ class _BackfillDialogState extends State<_BackfillDialog> {
     final int? n = _counts[_days];
     final bool failed = _failed.contains(_days);
     final String line = n != null
-        ? AutomationStrings.bfQuestion.tr(args: <String>['$n', widget.itemName, '$_days'])
+        ? AutomationStrings.bfQuestion.counted(n, args: <String>['$n', widget.itemName, '$_days'])
         : (failed ? AutomationStrings.bfCountFailed : AutomationStrings.bfCounting).tr();
     return AppDialog(
       key: const ValueKey<String>('backfill_dialog'),
@@ -162,10 +163,7 @@ class _BackfillDialogState extends State<_BackfillDialog> {
             help: AutomationStrings.bfPeriodHelp.tr(),
             segments: <AppSegment<int>>[
               for (final int d in BackfillPeriod.days)
-                AppSegment<int>(
-                  value: d,
-                  label: AutomationStrings.bfDays.tr(args: <String>['$d']),
-                ),
+                AppSegment<int>(value: d, label: AutomationStrings.bfDays.counted(d)),
             ],
             value: _days,
             onChanged: _period,

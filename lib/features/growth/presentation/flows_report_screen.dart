@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -149,7 +150,8 @@ class FlowsReportScreen extends StatelessWidget {
               TextSpan(
                 children: <InlineSpan>[
                   TextSpan(
-                    text: GrowthStrings.flowsBroughtBack.tr(
+                    text: GrowthStrings.flowsBroughtBack.counted(
+                      (int.tryParse(GrowthFormat.count(b.people)) ?? 0),
                       args: <String>[
                         GrowthFormat.count(b.people),
                         b.sinceStart == null

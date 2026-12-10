@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -143,7 +144,7 @@ class _RoleCard extends StatelessWidget {
                 ],
               ),
               Text(
-                RolesStrings.rolesMembers.tr(args: <String>['${role.memberCount}']),
+                RolesStrings.rolesMembers.counted(role.memberCount),
                 style: context.type.caption.copyWith(color: context.colors.textMuted),
               ),
               if (role.exceptionCount > 0)

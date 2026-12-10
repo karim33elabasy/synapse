@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -78,7 +79,7 @@ class _DeleteRoleDialogState extends State<_DeleteRoleDialog> {
         children: <Widget>[
           if (needs) ...<Widget>[
             Text(
-              RolesStrings.rolesMembers.tr(args: <String>['${widget.role.memberCount}']),
+              RolesStrings.rolesMembers.counted(widget.role.memberCount),
               style: context.type.body,
             ),
             const SizedBox(height: AppSizes.s12),

@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -35,7 +34,7 @@ List<RouteBase> moneyRoutes({
           builder: (BuildContext c) {
             final DoctorPayFactory? f = readDoctorPayFactory(c);
             if (!allowed(c) || f == null) {
-              return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
+              return denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]);
             }
             return BlocProvider<MoneyCubit>(
               create: (_) => f.createMoneyCubit()..start(),
@@ -61,7 +60,7 @@ List<RouteBase> moneyRoutes({
             final DoctorPayFactory? f = readDoctorPayFactory(c);
             final String id = s.pathParameters['id'] ?? '';
             if (!allowed(c) || f == null || id.isEmpty || !f.canSeeEarnings) {
-              return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
+              return denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]);
             }
             return BlocProvider<StatementCubit>(
               key: ValueKey<String>(s.uri.toString()),

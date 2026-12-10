@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/widgets/app_tag_picker.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
@@ -20,7 +21,7 @@ abstract final class TagLabels {
   /// The kind chip of the catalogue.
   static String kind(TagEntity t) => switch (t.kind) {
     TagKind.normal => TagStrings.kindNormal.tr(),
-    TagKind.temporary => TagStrings.kindTemporaryDays.tr(args: <String>['${t.temporaryDays}']),
+    TagKind.temporary => TagStrings.kindTemporaryDays.counted(t.temporaryDays ?? 0),
     TagKind.stage => TagStrings.kindStage.tr(),
     TagKind.system => TagStrings.kindSystem.tr(),
     TagKind.computed => TagStrings.kindComputed.tr(),

@@ -12,6 +12,7 @@ import 'package:synapse/core/region/web_replies.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
@@ -258,7 +259,7 @@ class _DeskPageState extends State<DeskPage> {
       case DeskNotice.pastClosed:
         AppToast.show(
           context,
-          message: DeskStrings.deskPastClosed.tr(args: <String>[s.noticeSubject ?? '']),
+          message: DeskStrings.deskPastClosed.counted((int.tryParse(s.noticeSubject ?? '') ?? 0)),
           tone: AppTone.info,
         );
     }

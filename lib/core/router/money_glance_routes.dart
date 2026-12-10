@@ -4,7 +4,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -53,7 +52,7 @@ List<RouteBase> moneyGlanceRoutes({
         Widget Function(GoRouterState, Widget) page,
       ) {
         if (!can(c, Permission.reportsView)) {
-          return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
+          return page(s, denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]));
         }
         final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
         return page(
@@ -116,7 +115,7 @@ List<RouteBase> moneyGlanceRoutes({
           reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
             final InstalmentsFactory? f = readInstalmentsFactory(c);
             if (f == null || !f.canSee) {
-              return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
+              return page(s, denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]));
             }
             return page(
               s,
@@ -136,7 +135,7 @@ List<RouteBase> moneyGlanceRoutes({
         final bool reports = can(c, Permission.reportsView);
         final bool issues = can(c, Permission.billingIssue) || can(c, Permission.billingCollect);
         if (!reports && !issues) {
-          return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
+          return page(s, denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]));
         }
         final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
         return page(

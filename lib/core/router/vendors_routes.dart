@@ -7,7 +7,6 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/current_identity.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
-import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/documents/document_printer.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/files/upload_queue.dart';
@@ -55,7 +54,7 @@ List<RouteBase> vendorsRoutes({
           reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
             final CurrentMember? m = lock ? member(c) : null;
             if (lock && !canSee(m)) {
-              return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
+              return page(s, denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]));
             }
             return page(
               s,
@@ -82,7 +81,7 @@ List<RouteBase> vendorsRoutes({
           reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
             final CurrentMember? m = lock ? member(c) : null;
             if (lock && !canSee(m)) {
-              return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
+              return page(s, denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]));
             }
             final String id = s.pathParameters['id'] ?? '';
             final bool record = !lock || ExpenseRules.canRecord(m);

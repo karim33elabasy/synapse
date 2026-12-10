@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -313,7 +314,7 @@ class _HoursContent extends StatelessWidget {
     if (done.skipped.isEmpty) {
       AppToast.show(
         context,
-        message: DoctorsStrings.periodCopied.tr(args: <String>['${done.added.length}']),
+        message: DoctorsStrings.periodCopied.counted(done.added.length),
         tone: AppTone.success,
       );
     } else {

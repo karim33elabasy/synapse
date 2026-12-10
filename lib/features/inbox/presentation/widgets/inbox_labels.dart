@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_message_bubble.dart';
@@ -110,9 +111,9 @@ abstract final class InboxLabels {
   };
 
   static String engagementHint(Engagement e) => switch (e) {
-    Engagement.engaged => InboxStrings.engagementEngagedHint.tr(args: <String>['14']),
-    Engagement.readsNoReply => InboxStrings.engagementReadsNoReplyHint.tr(args: <String>['3']),
-    Engagement.doesNotRead => InboxStrings.engagementDoesNotReadHint.tr(args: <String>['3']),
+    Engagement.engaged => InboxStrings.engagementEngagedHint.counted(14),
+    Engagement.readsNoReply => InboxStrings.engagementReadsNoReplyHint.counted(3),
+    Engagement.doesNotRead => InboxStrings.engagementDoesNotReadHint.counted(3),
     Engagement.unreachable => InboxStrings.engagementUnreachableHint.tr(),
     Engagement.saidNo => InboxStrings.engagementSaidNoHint.tr(),
     Engagement.unknown => InboxStrings.engagementUnknownHint.tr(),

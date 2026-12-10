@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -162,7 +163,7 @@ class _Header extends StatelessWidget {
             Text(
               state.rows.isEmpty
                   ? DoctorsStrings.absNoneAffected.tr()
-                  : DoctorsStrings.absAffected.tr(args: <String>['${state.rows.length}']),
+                  : DoctorsStrings.absAffected.counted(state.rows.length),
               key: const ValueKey<String>('absence_affected_count'),
               style: context.type.body.copyWith(color: c.textSecondary),
             ),

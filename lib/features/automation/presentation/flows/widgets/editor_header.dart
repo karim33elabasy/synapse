@@ -8,6 +8,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -133,7 +134,7 @@ class EditorHeader extends StatelessWidget {
     if (context.mounted) {
       r.fold(
         (Failure f) => _toast(context, f, ''),
-        (int n) => _toast(context, null, AutomationStrings.flowMoved.tr(args: <String>['$n'])),
+        (int n) => _toast(context, null, AutomationStrings.flowMoved.counted(n)),
       );
     }
   }
@@ -294,7 +295,8 @@ class EditorHeader extends StatelessWidget {
           ),
         if (d.olderId != null && manage)
           AppAlertStrip(
-            message: AutomationStrings.flowOlderBanner.tr(
+            message: AutomationStrings.flowOlderBanner.counted(
+              d.versionById(d.olderId)?.peopleInside ?? 0,
               args: <String>[
                 '${d.versionById(d.olderId)?.peopleInside ?? 0}',
                 '${d.versionById(d.olderId)?.number ?? ''}',

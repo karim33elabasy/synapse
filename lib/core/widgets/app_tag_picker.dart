@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/tag_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -312,10 +313,10 @@ class _AppTagPickerState extends State<AppTagPicker> {
           ),
           label: option.label,
           labelColor: option.automatic ? c.textMuted : c.textPrimary,
-          detail: days == null ? null : TagStrings.kindTemporaryDays.tr(args: <String>['$days']),
+          detail: days == null ? null : TagStrings.kindTemporaryDays.counted(days),
           trailing: option.automatic
               ? TagStrings.kindComputed.tr()
-              : (count == null ? null : TagStrings.peopleCount.tr(args: <String>['$count'])),
+              : (count == null ? null : TagStrings.peopleCount.counted(count)),
         );
     }
   }

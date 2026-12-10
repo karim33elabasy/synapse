@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/ads_manage_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -390,9 +391,7 @@ class _AdsManageSheetState extends State<AdsManageSheet> {
                   ),
                   if (o.leadSpeed.medianMinutes != null)
                     Text(
-                      AdsManageStrings.leadsMedian.tr(
-                        args: <String>['${o.leadSpeed.medianMinutes}'],
-                      ),
+                      AdsManageStrings.leadsMedian.counted(o.leadSpeed.medianMinutes ?? 0),
                       style: t.caption.copyWith(color: c.textSecondary),
                     ),
                   if (o.mode == 'live')

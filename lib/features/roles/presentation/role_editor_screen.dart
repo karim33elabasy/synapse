@@ -6,6 +6,7 @@ import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/auth/domain/entities/branch_entity.dart';
 import 'package:synapse/core/auth/domain/entities/permission_catalogue.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -118,8 +119,8 @@ class _RoleEditorScreenState extends State<RoleEditorScreen> {
                       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
                       child: AppStatusChip(
                         key: const ValueKey<String>('role_exceptions'),
-                        label: RolesStrings.rolesExceptionsEditor.tr(
-                          args: <String>['${cubit.original!.exceptionCount}'],
+                        label: RolesStrings.rolesExceptionsEditor.counted(
+                          cubit.original!.exceptionCount,
                         ),
                         tone: AppTone.warning,
                       ),
@@ -226,9 +227,7 @@ class _SummaryDialog extends StatelessWidget {
           if (summary.memberCount > 0)
             Padding(
               padding: const EdgeInsets.only(bottom: AppSizes.s8),
-              child: Text(
-                RolesStrings.rolesSummaryMembers.tr(args: <String>['${summary.memberCount}']),
-              ),
+              child: Text(RolesStrings.rolesSummaryMembers.counted(summary.memberCount)),
             ),
           line(RolesStrings.rolesSummaryAdded.tr(), summary.plainAdded),
           line(RolesStrings.rolesSummaryRemoved.tr(), summary.plainRemoved),

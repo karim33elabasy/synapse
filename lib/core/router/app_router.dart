@@ -612,10 +612,10 @@ abstract class AppRouter {
                         !_can(c, Permission.queueManage)) {
                       return denied(
                         c,
-                        roles: const <RoleKey>[
-                          RoleKey.owner,
-                          RoleKey.receptionist,
-                          RoleKey.branchManager,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.receptionist,
+                          PageFor.branchManager,
                         ],
                       );
                     }
@@ -732,7 +732,7 @@ abstract class AppRouter {
                                 ApprovalMode.pinOnly)) {
                       return denied(
                         c,
-                        roles: const <RoleKey>[RoleKey.owner, RoleKey.branchManager],
+                        roles: const <PageFor>[PageFor.owner, PageFor.branchManager],
                       );
                     }
                     return BlocProvider<ApprovalsInboxCubit>(
@@ -758,10 +758,10 @@ abstract class AppRouter {
                     if (lock && !_can(c, Permission.tasksManage)) {
                       return denied(
                         c,
-                        roles: const <RoleKey>[
-                          RoleKey.owner,
-                          RoleKey.receptionist,
-                          RoleKey.branchManager,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.receptionist,
+                          PageFor.branchManager,
                         ],
                       );
                     }
@@ -809,7 +809,7 @@ abstract class AppRouter {
                   builder: (BuildContext c) {
                     final CurrentMember? member = lock ? _currentMember(c) : null;
                     if (lock && !ExpenseRules.canRecord(member)) {
-                      return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
+                      return denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]);
                     }
                     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
                     final ({ExpenseFilter filter, ExpensePeriod period})? start = _expensesStart(
@@ -866,7 +866,7 @@ abstract class AppRouter {
                 SessionBuilder(
                   builder: (BuildContext c) {
                     if (lock && !_canOverseeMoney(_currentMember(c))) {
-                      return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
+                      return denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]);
                     }
                     return BlocProvider<MonthCubit>(
                       create: (_) => MonthCubit(
@@ -909,10 +909,10 @@ abstract class AppRouter {
                     if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
                       return denied(
                         c,
-                        roles: const <RoleKey>[
-                          RoleKey.owner,
-                          RoleKey.accountant,
-                          RoleKey.branchManager,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.accountant,
+                          PageFor.branchManager,
                         ],
                       );
                     }
@@ -952,10 +952,10 @@ abstract class AppRouter {
                             _can(c, Permission.cashManage))) {
                       return denied(
                         c,
-                        roles: const <RoleKey>[
-                          RoleKey.owner,
-                          RoleKey.accountant,
-                          RoleKey.branchManager,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.accountant,
+                          PageFor.branchManager,
                         ],
                       );
                     }
@@ -1633,7 +1633,7 @@ abstract class AppRouter {
                         if (lock && !_canExpenses(c)) {
                           return denied(
                             c,
-                            roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant],
+                            roles: const <PageFor>[PageFor.owner, PageFor.accountant],
                           );
                         }
                         final CurrentMember? m = lock ? _currentMember(c) : null;

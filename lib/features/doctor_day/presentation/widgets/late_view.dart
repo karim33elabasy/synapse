@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -95,7 +96,7 @@ class _LateViewState extends State<LateView> {
               key: const ValueKey<String>('day_late_apply'),
               label: moving == 0
                   ? CommonStrings.save.tr()
-                  : DoctorsStrings.dayLateApply.tr(args: <String>['$moving']),
+                  : DoctorsStrings.dayLateApply.counted(moving),
               size: AppButtonSize.lg,
               expand: true,
               onPressed: s.busy || !_valid

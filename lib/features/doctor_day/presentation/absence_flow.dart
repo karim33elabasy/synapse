@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -40,7 +41,7 @@ Future<void> recordAbsence(
   }
   AppToast.show(
     context,
-    message: DoctorsStrings.absAffected.tr(args: <String>['${saved.affected}']),
+    message: DoctorsStrings.absAffected.counted(saved.affected),
     tone: AppTone.warning,
   );
   await context.push<void>(AppRoutes.doctorAbsenceOf(saved.absenceId));
