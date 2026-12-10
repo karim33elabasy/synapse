@@ -35,14 +35,13 @@ insert into public.contacts (id, org_id, code, full_name, phone_e164) values
   (pg_temp.f('pat2'), pg_temp.f('org'), 'BA-A-000002', 'Patient Two', '+201001234568');
 -- Two booking-order bookings of Hany next week, numbers 3 and 4, and one at branch B.
 insert into public.appointments (id, org_id, branch_id, doctor_id, contact_id, kind, source, date, status,
-  booking_mode, period_id, booking_no) values
+  booking_mode, period_id, booking_no, starts, ends) values
   (pg_temp.f('ap1'), pg_temp.f('org'), pg_temp.f('brA'), pg_temp.f('hany'), pg_temp.f('pat'), 'new', 'desk',
-   current_date + 7, 'booked', 'booking_order', pg_temp.f('per'), 3),
+   current_date + 7, 'booked', 'booking_order', pg_temp.f('per'), 3, null, null),
   (pg_temp.f('ap2'), pg_temp.f('org'), pg_temp.f('brA'), pg_temp.f('hany'), pg_temp.f('pat2'), 'new', 'desk',
-   current_date + 7, 'booked', 'booking_order', pg_temp.f('per'), 4),
+   current_date + 7, 'booked', 'booking_order', pg_temp.f('per'), 4, null, null),
   (pg_temp.f('apB'), pg_temp.f('org'), pg_temp.f('brB'), pg_temp.f('hany'), pg_temp.f('pat2'), 'new', 'desk',
-   current_date + 8, 'booked', 'fixed_time', null, null);
-update public.appointments set starts = '10:00', ends = '10:15' where id = pg_temp.f('apB');
+   current_date + 8, 'booked', 'fixed_time', null, null, '10:00', '10:15');  -- appointments_times: a fixed-time booking carries its times
 insert into public.doctor_absences (id, org_id, doctor_id, from_date, to_date, reason_code)
 values (pg_temp.f('abs'), pg_temp.f('org'), pg_temp.f('hany'), current_date + 7, current_date + 8, 'sick');
 
