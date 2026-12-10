@@ -138,14 +138,13 @@ export function ChatLauncher({
               {msgs.map((m) => (
                 <div key={m.id} className={`flex ${m.from === 'you' ? 'justify-end' : 'justify-start'}`}>
                   <p
-                    dir="auto"
                     className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${
                       m.from === 'you'
                         ? 'rounded-ee-md bg-navy text-white'
                         : 'rounded-es-md bg-tint text-ink'
                     }`}
                   >
-                    {m.text || '…'}
+                    <BidiText text={m.text || '…'} />
                   </p>
                 </div>
               ))}
@@ -227,5 +226,31 @@ export function ChatLauncher({
         </button>
       </div>
     </div>
+  );
+}
+
+
+/**
+ * Mixed Arabic/English safe text: every line takes its direction from its own first strong character,
+ * and emails, links and numbers with units are isolated so punctuation and order never flip.
+ */
+function BidiText({ text }: { text: string }) {
+  const token = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+|https?:\/\/\S+|[A-Za-z][A-Za-z0-9&'’.-]*(?:\s+[A-Za-z][A-Za-z0-9&'’.-]*)*)/g;
+  return (
+    <>
+      {text.split('\n').map((line, i) => (
+        <span key={i} dir="auto" className="block min-h-[1em] text-start" style={{ unicodeBidi: 'plaintext' }}>
+          {line.split(token).map((part, j) =>
+            j % 2 === 1 ? (
+              <bdi key={j} dir="ltr">
+                {part}
+              </bdi>
+            ) : (
+              part
+            ),
+          )}
+        </span>
+      ))}
+    </>
   );
 }
