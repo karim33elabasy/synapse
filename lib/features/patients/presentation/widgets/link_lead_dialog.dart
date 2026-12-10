@@ -97,6 +97,40 @@ Future<bool> _online(LinkLeadCubit Function() make) async {
   return online;
 }
 
+/// "Same person?" in the Inbox: joins two conversations that look like one person (QA round F10) with the same
+/// person-link flow. [fromId] (a lead) is folded into [intoId] (a patient, or the other lead). Asks first, works
+/// offline (the link waits in the upload queue).
+Future<void> linkSamePerson(
+  BuildContext context, {
+  required PatientsFactory factory,
+  required String fromId,
+  required String intoId,
+  required String intoName,
+}) async {
+  final LinkLeadCubit Function()? make = factory.createLinkLeadCubit;
+  if (make == null) {
+    return;
+  }
+  final bool ok = await showAppConfirm(
+    context,
+    title: InboxStrings.personSameConfirm.tr(args: <String>[intoName]),
+    body: InboxStrings.personSameConfirmBody.tr(),
+    confirmLabel: InboxStrings.personLinkAction.tr(),
+    cancelLabel: CommonStrings.cancel.tr(),
+  );
+  if (!ok || !context.mounted) {
+    return;
+  }
+  final LinkLeadCubit cubit = make();
+  final Either<Failure, LinkOutcome> r = await cubit.link(
+    LinkLeadParams(leadId: fromId, patientId: intoId),
+  );
+  await cubit.close();
+  if (context.mounted) {
+    showLinkOutcome(context, r, intoName);
+  }
+}
+
 /// **Link to an existing patient** (specs/016 Person pane): search, pick, confirm. Works offline.
 Future<void> showLinkLeadDialog(
   BuildContext context, {

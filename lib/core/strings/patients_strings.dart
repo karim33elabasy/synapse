@@ -151,6 +151,13 @@ abstract class PatientsStrings {
   static const String consentSrcPaperForm = 'patients.consent.source.paper_form';
   static const String consentSrcPatientRequest = 'patients.consent.source.patient_request';
   static const String heardFrom = 'patients.heard_from.label';
+  static const String nameMatchTitle = 'patients.name_match.title';
+  static const String nameMatchBody = 'patients.name_match.body';
+  static const String nameMatchOpen = 'patients.name_match.open';
+  static const String nameMatchSaveAgain = 'patients.name_match.save_again';
+  static const String nameMatchCreate = 'patients.name_match.create';
+  static const String heardQuestion = 'patients.heard_from.question';
+  static const String heardNotAsked = 'patients.heard_from.not_asked';
   static const String heardWalkIn = 'patients.heard_from.walk_in';
   static const String heardReferral = 'patients.heard_from.referral';
   static const String heardAd = 'patients.heard_from.ad';
@@ -165,6 +172,8 @@ abstract class PatientsStrings {
   static const String nationalId = 'patients.national_id.label';
   static const String nationalIdSA = 'patients.national_id.label_sa';
   static const String nationalIdBad = 'patients.national_id.invalid';
+  static const String nationalIdHelp = 'patients.national_id.help';
+  static const String nationalIdRequired = 'patients.national_id.required';
   static const String nationalIdWarn = 'patients.national_id.warn';
   static const String nationalIdFilled = 'patients.national_id.filled';
   static const String nationalIdDuplicate = 'patients.national_id.duplicate';
@@ -195,6 +204,7 @@ abstract class PatientsStrings {
   static const String rulesStrict = 'patients.settings.strict';
   static const String rulesWarn = 'patients.settings.warn_only';
   static const String rulesOff = 'patients.settings.off';
+  static const String rulesRequired = 'patients.settings.required';
   static const String rulesIdLabel = 'patients.settings.id_label';
   static const String rulesAdultAge = 'patients.settings.adult_age';
   static const String rulesHijri = 'patients.settings.hijri';

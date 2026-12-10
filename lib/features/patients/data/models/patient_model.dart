@@ -74,6 +74,7 @@ class PatientModel extends PatientEntity {
     super.stageReason,
     super.phoneRelation,
     super.phonePreferred,
+    super.source,
   });
 
   //==========================================================================
@@ -115,6 +116,7 @@ class PatientModel extends PatientEntity {
       stageReason: _text(row[ContactsCols.stageReason]),
       phoneRelation: PhoneRelation.fromValue(row[ContactsCols.phoneRelation]),
       phonePreferred: _text(row[ContactsCols.phonePreferred]),
+      source: _text(row[ContactsCols.source]),
       createdAt: _time(row[CommonCols.createdAt]),
       updatedAt: _time(row[CommonCols.updatedAt]),
     );

@@ -1,6 +1,6 @@
 -- QA round F1: a fold names its actor, a desk registration is not folded silently, an unlink restores the lead.
 begin;
-select plan(12);
+select plan(15);
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 insert into auth.users (id, email) values
@@ -69,5 +69,22 @@ select is((select contact_id from public.conversations where id = 'cc100000-0000
           'cf100000-0000-4000-8000-000000000001'::uuid, '11: and its conversation is back');
 select is((select count(*)::int from public.audit_log where action = 'lead_unlinked' and reason = 'different people'),
           1, '12: the unlink is in the audit log');
+
+-- two leads of one person (WhatsApp and Messenger) joined: the survivor stays a lead, and it can be undone
+insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle, first_branch_id)
+select v.id::uuid, (select v from fx where k = 'org'), v.code, v.nm, v.ph, 'lead', (select v from fx where k = 'branch')
+from (values
+  ('cf100000-0000-4000-8000-0000000000a1', 'UA-L-000011', 'Hoda Said', '+201003330021'),
+  ('cf100000-0000-4000-8000-0000000000a2', 'UA-L-000012', 'Hoda Said', '+201003330022')
+) as v(id, code, nm, ph);
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"af100000-0000-4000-8000-00000000000a","role":"authenticated"}';
+select lives_ok($$ select public.link_lead('cf100000-0000-4000-8000-0000000000a2', 'cf100000-0000-4000-8000-0000000000a1') $$,
+  '13: a lead is linked to another lead of the same person');
+reset role; reset request.jwt.claims;
+select is((select lifecycle from public.contacts where id = 'cf100000-0000-4000-8000-0000000000a1'), 'lead',
+  '14: two leads joined are still one lead (not turned into a patient)');
+select is((select lifecycle from public.contacts where id = 'cf100000-0000-4000-8000-0000000000a2'), 'merged',
+  '15: and the second one is folded into it');
 select * from finish();
 rollback;

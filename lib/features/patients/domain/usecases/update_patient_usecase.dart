@@ -48,7 +48,8 @@ class UpdatePatientUsecase extends MainUsecase<PatientEntity, UpdatePatientParam
   /// Strict mode blocks a bad ID; loose and off let it through (the form warns in loose).
   ValidationFailure? _nationalId(String? raw) {
     final policy = idPolicy?.call();
-    if (policy == null || policy.mode != NationalIdMode.strict) {
+    if (policy == null ||
+        (policy.mode != NationalIdMode.strict && policy.mode != NationalIdMode.required)) {
       return null;
     }
     final NationalIdResult r = NationalIdCheck.check(raw ?? '', policy.rule, policy.mode);

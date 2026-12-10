@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show BuildContext;
 import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
@@ -6,6 +7,7 @@ import 'package:synapse/features/patients/presentation/manager/journeys_cubit.da
 import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/link_lead_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
+import 'package:synapse/features/patients/presentation/manager/name_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_cubit.dart';
@@ -17,6 +19,8 @@ import 'package:synapse/features/patients/presentation/manager/set_guardian_cubi
 import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
+import 'package:synapse/features/patients/presentation/widgets/edit_patient_sheet.dart'
+    show NationalIdPolicy;
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
 
@@ -48,7 +52,19 @@ class PatientsFactory {
     this.createPatientFilesCubit,
     this.createPersonCardCubit,
     this.createFollowUpCubit,
+    this.nationalIdPolicy,
+    this.heardFromOptions,
+    this.createNameMatchesCubit,
   });
+
+  /// Warns about a similar name when registering (QA round F3); null where it is not set up.
+  final NameMatchesCubit Function()? createNameMatchesCubit;
+
+  /// The clinic's ID rule, mode and label (for the ID field of quick registration when it is Required).
+  final NationalIdPolicy Function(BuildContext context)? nationalIdPolicy;
+
+  /// The answers offered in "How did you hear about us?" (Settings > Patients); empty hides the question.
+  final List<String> Function()? heardFromOptions;
 
   final PatientCubit Function() createPatientCubit;
   final PhoneMatchesCubit Function({String? exceptPatientId}) createPhoneMatchesCubit;

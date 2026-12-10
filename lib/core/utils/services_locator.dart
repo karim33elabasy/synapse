@@ -1965,7 +1965,15 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchFamilyBalancesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientHistoryUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => FindPatientsByPhoneUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => RegisterPatientUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => RegisterPatientUsecase(
+      repo: getIt(),
+      idPolicy: () {
+        final ClinicRules r = getIt<ClinicRulesWatcher>().current;
+        return (rule: CountryProfile.of(r.country).nationalId, mode: r.patients.nationalIdCheck);
+      },
+    ),
+  );
   getIt.registerLazySingleton(() => FindPatientsByNationalIdUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => UpdatePatientUsecase(

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/presentation/manager/inbox_list_cubit.dart';
@@ -18,6 +19,7 @@ class InboxFactory {
     this.discardMedia,
     this.registerLead,
     this.linkLead,
+    this.linkSame,
     this.journeys,
     this.flows,
     this.rating,
@@ -51,6 +53,11 @@ class InboxFactory {
 
   /// **Link to an existing patient**; null without `patients.edit`.
   final void Function(BuildContext context, InboxPerson lead)? linkLead;
+
+  /// "Same person?": joins the open conversation's person with the other one (a lead folded into a patient or
+  /// into the other lead); null without `patients.edit`.
+  final void Function(BuildContext context, ConversationEntity current, ConversationEntity other)?
+  linkSame;
 
   /// The person's journeys in the person pane; null hides them.
   final Widget Function(String contactId)? journeys;

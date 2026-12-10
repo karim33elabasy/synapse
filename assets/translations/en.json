@@ -319,13 +319,15 @@
       }
     },
     "heard_from": {
-      "label": "Heard about us from",
+      "label": "Heard from",
       "walk_in": "Walk-in",
       "referral": "Referral",
       "ad": "Ad",
       "website": "Website",
       "other": "Other",
-      "import": "Imported"
+      "import": "Imported",
+      "question": "How did you hear about us?",
+      "not_asked": "Not asked"
     },
     "registered_at": "Registered at {}",
     "pregnancy": {
@@ -343,7 +345,9 @@
       "filled": "Birth date and sex filled from the ID",
       "duplicate": "Another patient has this ID: {}",
       "keep_both": "Keep both",
-      "open": "Open"
+      "open": "Open",
+      "required": "This clinic needs the ID number to register a patient. Type it (the field shows how it is read).",
+      "help": "This clinic asks for the ID number when it registers a patient. It is checked when you save."
     },
     "timeline": {
       "title": "Timeline",
@@ -458,7 +462,7 @@
       "rules_title": "Country & patient rules",
       "country": "Country",
       "id_check": "ID check",
-      "strict": "Strict",
+      "strict": "Optional, checked when typed",
       "warn_only": "Warn only",
       "off": "Off",
       "id_label": "ID label",
@@ -487,7 +491,8 @@
       "flags_empty": "No flags yet",
       "on": "On",
       "off_switch": "Off",
-      "list_empty": "Nothing to show"
+      "list_empty": "Nothing to show",
+      "required": "Required"
     },
     "guardian": {
       "title": "Guardian",
@@ -749,6 +754,13 @@
       "reason": "Why? (at least 3 letters)",
       "done": "Unlinked. The conversation is back in the Inbox.",
       "unavailable": "This link was made before undo existed, so it cannot be undone here. Ask the owner to fix it by hand."
+    },
+    "name_match": {
+      "title": "A patient with a similar name is already registered",
+      "body": "Check before you create a second file. If it is the same person, open the file that exists. If not, create the new patient.",
+      "open": "Open existing",
+      "create": "Create anyway",
+      "save_again": "A similar name is already registered. Open it, or press Save again to create the new patient."
     }
   },
   "gallery": {
@@ -1370,13 +1382,13 @@
       "diagnosis": "Whether recording a visit asks for the diagnosis. \"Not asked\" hides it. \"Asked, can be skipped\" shows it but lets the visit be saved without it. \"Required\" does not save the visit until a diagnosis is chosen or written.",
       "ask_next": "When on, right after a visit is recorded the app offers to book the patient's next visit. Turn it off if your patients usually book later by phone.",
       "rules_country": "Fills the usual patient rules of that country: the name and the check of the ID number, and the adult age. You can still change each one below. Nothing is saved until you press Save.",
-      "id_check": "How strictly the ID number is checked when a patient is registered. Strict: a wrong number cannot be saved. Warn only: the receptionist sees a warning but can save. Off: any number is accepted.",
+      "id_check": "What the clinic asks for as the ID number. Off: not asked or checked. Warn only: a wrong number shows a warning but can be saved. Optional, checked when typed: the number may be left empty, but a wrong one cannot be saved. Required: registering a patient needs a valid number, and the field shows in quick registration.",
       "id_label": "The name of the ID field as your staff see it on the patient file. Leave it empty to use the usual name of your country. Example: National ID, Iqama.",
       "adult_age": "From this age a patient counts as an adult. A younger patient is a child, and the app reminds staff to add a guardian (the parent who brings them) to the file. Example: 18.",
       "hijri": "When on, the Hijri date is shown under every date on the patient file. Useful where patients know their dates in the Hijri calendar, as in Saudi Arabia.",
       "pregnancy": "A pregnancy alert on a patient file asks \"Is she still pregnant?\" after this many months, so an old alert does not stay forever. Example: 10 months.",
       "payer_kinds": "The kinds of bodies that pay for patients at your clinic. Only the ticked kinds are offered when a new payer is added from a patient file. Example: tick \"Insurance\" if you deal with insurance companies.",
-      "heard_from": "The answers the clinic uses for \"Heard about us from\". No screen asks the patient this yet; the list is kept for when it does, to show where patients come from.",
+      "heard_from": "The answers offered in \"How did you hear about us?\" when you register a patient and in the patient file. What the patient answers is shown as \"Heard from\" in the patient file, the patient filter and the reports.",
       "flags": "Coloured tags that staff can put on a patient file. They appear beside the patient so everyone notices. Example: \"VIP\" or \"Needs a wheelchair\". Drag to change the order.",
       "flag_name": "The short word written on the tag, up to 30 letters. The Arabic and English names are optional: they are shown when the app is in that language.",
       "flag_colour": "The colour of the tag. Use one colour for one meaning so staff learn it quickly. Example: red for \"Owes money\".",
@@ -1442,13 +1454,13 @@
       "reasons_move": "Offered when an appointment is moved to another time.",
       "reasons_cancel": "Offered when an appointment is cancelled.",
       "rules_country": "Fills the rules below with the usual ones of that country.",
-      "id_check": "Applies when a patient is registered or edited: how the ID number is checked.",
+      "id_check": "Applies when a patient is registered or edited.",
       "id_label": "The ID field's name on the patient file.",
       "adult_age": "Used on the patient file: younger patients are children and need a guardian.",
       "hijri": "Shows the Hijri date under dates on the patient file.",
       "pregnancy": "Used by the pregnancy alert on the patient file: when to ask again.",
       "payer_kinds": "Offered when a payer is added from a patient file.",
-      "heard_from": "Not used yet: saved, but no screen asks this question today.",
+      "heard_from": "Asked when a patient is registered and shown in the patient file.",
       "flags": "Shown on the patient file so everyone notices.",
       "flag_name": "The word written on the tag in the patient file.",
       "flag_colour": "The tag's colour in the patient file.",
@@ -7023,7 +7035,7 @@
       "no_appointment": "No appointment booked",
       "book": "Book",
       "open_profile": "Open profile",
-      "came_from": "Came from",
+      "came_from": "Heard from",
       "came_ad": "Ad: {} · {}",
       "came_direct": "Direct message",
       "came_walk_in": "Walk-in",
@@ -7045,7 +7057,11 @@
       "link_search_help": "Finds a patient by name or phone. Pick the patient who is this person.",
       "came_form": "From: {}",
       "came_form_campaign": "From: {} · Campaign: {}",
-      "came_form_home": "Home page"
+      "came_form_home": "Home page",
+      "same_hint": "{} also wrote on {}. Same person?",
+      "same_no": "Not the same",
+      "same_confirm": "Link both conversations to {}?",
+      "same_confirm_body": "Both conversations, their tags and where the person came from become one file. You can undo it later from the patient file if it was a mistake."
     },
     "whatsapp": {
       "title": "WhatsApp on this number",
@@ -7294,7 +7310,8 @@
     },
     "channel": {
       "messenger": "Messenger",
-      "instagram": "Instagram"
+      "instagram": "Instagram",
+      "whatsapp": "WhatsApp"
     },
     "meta": {
       "check_name": "Check that this is your clinic's own page. A page with another name is not your clinic."

@@ -284,6 +284,7 @@ class _Panes extends StatelessWidget {
       manageReplies: factory.manageReplies,
       attach: factory.attach,
       fillReply: factory.fillReply,
+      linkSame: factory.linkSame,
     ),
   );
 

@@ -133,6 +133,7 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
             ? null
             : (params.phoneRelation ?? PhoneRelation.other).value,
         ContactsCols.source: params.source,
+        ContactsCols.nationalId: _idOrNull(params.nationalId),
         ContactsCols.lifecycle: 'active',
         ContactsCols.firstBranchId: identity.branchId,
         ContactsCols.searchText: SearchNormalizer.buildSearchText(
@@ -150,6 +151,11 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
       }
       return PatientModel.fromRow((await tx.getOptional(PatientsSql.byId, <Object?>[id]))!);
     });
+  }
+
+  static String? _idOrNull(String? raw) {
+    final String id = NationalIdCheck.normalise(raw ?? '');
+    return id.isEmpty ? null : id;
   }
 
   //══════════════════════════════════════════════
@@ -194,6 +200,9 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         nationalId: nationalId,
         email: tidy(params.email),
       )..[ContactsCols.spokenName] = tidy(params.spokenName);
+      if (params.source != null) {
+        wanted[ContactsCols.source] = params.source;
+      }
 
       final DbRow changes = <String, Object?>{};
       final Map<String, Object?> diff = <String, Object?>{};

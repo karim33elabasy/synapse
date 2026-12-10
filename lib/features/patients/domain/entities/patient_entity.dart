@@ -40,6 +40,7 @@ class PatientEntity extends Equatable {
     this.stageReason,
     this.phoneRelation,
     this.phonePreferred,
+    this.source,
   });
 
   final String id;
@@ -110,6 +111,10 @@ class PatientEntity extends Equatable {
 
   /// `phone2` when the second number is the one to call first.
   final String? phonePreferred;
+
+  /// How the person first reached or heard of the clinic (`contacts.source`): walk_in, referral, ad, website,
+  /// other, whatsapp, ... Null when unknown.
+  final String? source;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -158,6 +163,7 @@ class PatientEntity extends Equatable {
     payerId,
     payerMemberNo,
     alertKinds,
+    source,
     mergedIntoId,
     needsCompletion,
     isLead,

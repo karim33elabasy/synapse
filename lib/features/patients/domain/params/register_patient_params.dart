@@ -11,6 +11,7 @@ class RegisterPatientParams {
     this.phoneRelation,
     this.takeNumber = false,
     this.source = 'walk_in',
+    this.nationalId,
   });
 
   final String fullName;
@@ -37,4 +38,7 @@ class RegisterPatientParams {
   /// How they first reached the clinic (`contacts.source`): `walk_in` at the desk, `call` when registered while
   /// booking a phone call, `whatsapp`. The person card shows it as "First came from".
   final String source;
+
+  /// The ID number as typed (quick registration shows the field when the clinic's ID policy is Required).
+  final String? nationalId;
 }

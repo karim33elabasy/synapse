@@ -210,6 +210,7 @@ import 'package:synapse/features/patients/presentation/manager/journeys_cubit.da
 import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/link_lead_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
+import 'package:synapse/features/patients/presentation/manager/name_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_ads_share_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
@@ -2975,6 +2976,9 @@ abstract class AppRouter {
 
   static PatientsFactory patientsFactory() {
     return PatientsFactory(
+      nationalIdPolicy: _nationalIdPolicy,
+      createNameMatchesCubit: () => NameMatchesCubit(watchPatientsUsecase: getIt()),
+      heardFromOptions: () => getIt<ClinicRulesWatcher>().current.patients.heardFrom,
       createPatientCubit: () =>
           PatientCubit(registerPatientUsecase: getIt(), updatePatientUsecase: getIt()),
       createPhoneMatchesCubit: ({String? exceptPatientId}) =>

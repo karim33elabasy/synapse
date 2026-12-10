@@ -25,6 +25,8 @@ import 'package:synapse/features/ai_agent/presentation/inbox_team_panel.dart';
 import 'package:synapse/features/ai_agent/presentation/saved_replies_dialog.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/template_usecases.dart';
+import 'package:synapse/features/inbox/domain/entities/conversation_entity.dart';
+import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_person.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
@@ -161,6 +163,23 @@ InboxFactory inboxFactory({
     linkLead: canEditPerson && patients.createLinkLeadCubit != null
         ? (BuildContext c, InboxPerson p) =>
               unawaited(showLinkLeadDialog(c, factory: patients, leadId: p.contactId))
+        : null,
+    linkSame: canEditPerson && patients.createLinkLeadCubit != null
+        ? (BuildContext c, ConversationEntity a, ConversationEntity b) {
+            // A lead folds into a patient; two leads fold into the one that has a phone number (WhatsApp).
+            final bool intoOther = !b.isLead || (a.isLead && b.channel == InboxChannel.whatsapp);
+            final ConversationEntity from = intoOther ? a : b;
+            final ConversationEntity into = intoOther ? b : a;
+            unawaited(
+              linkSamePerson(
+                c,
+                factory: patients,
+                fromId: from.contactId!,
+                intoId: into.contactId!,
+                intoName: into.title,
+              ),
+            );
+          }
         : null,
     journeys: journeys == null
         ? null

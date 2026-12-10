@@ -16,6 +16,7 @@ import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/draft_scope.dart';
@@ -31,6 +32,8 @@ import 'package:synapse/features/patients/presentation/patients_factory.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_fields.dart';
 import 'package:synapse/features/patients/presentation/widgets/edit_patient_form.dart';
 import 'package:synapse/features/patients/presentation/widgets/national_id_matches_panel.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart'
+    show heardFromLabel;
 import 'package:synapse/features/patients/presentation/widgets/phone_matches_panel.dart';
 
 /// How the edit sheet ended.
@@ -71,6 +74,7 @@ Future<EditSheetResult?> showEditPatientSheet(
   NationalIdPolicy? idPolicy,
   bool canMerge = false,
 }) {
+  final List<String> heard = factory.heardFromOptions?.call() ?? const <String>[];
   return showAppSideSheet<EditSheetResult>(
     context,
     width: AppSizes.sheetWide,
@@ -90,6 +94,7 @@ Future<EditSheetResult?> showEditPatientSheet(
         clock: clock,
         idPolicy: idPolicy,
         canMerge: canMerge,
+        heardFromOptions: heard,
       ),
     ),
   );
@@ -102,12 +107,16 @@ class EditPatientSheet extends StatefulWidget {
     required this.clock,
     this.idPolicy,
     this.canMerge = false,
+    this.heardFromOptions = const <String>[],
     super.key,
   });
 
   final PatientEntity patient;
   final ClockService clock;
   final NationalIdPolicy? idPolicy;
+
+  /// The clinic's answers for "How did you hear about us?"; empty hides the question.
+  final List<String> heardFromOptions;
   final bool canMerge;
 
   @override
@@ -322,6 +331,21 @@ class _EditPatientSheetState extends State<EditPatientSheet> {
               nationalIdLabel: widget.idPolicy?.label,
               nationalIdWarning: _idWarning,
               onNationalIdChanged: _onNationalIdChanged,
+              heardField: widget.heardFromOptions.isEmpty
+                  ? null
+                  : AppSelect<String>(
+                      key: const ValueKey<String>('edit_heard_from'),
+                      items: <String>[
+                        ...widget.heardFromOptions,
+                        if (_form.heard != null && !widget.heardFromOptions.contains(_form.heard))
+                          _form.heard!,
+                      ],
+                      labelOf: heardFromLabel,
+                      value: _form.heard,
+                      label: PatientsStrings.heardQuestion.tr(),
+                      placeholder: PatientsStrings.heardNotAsked.tr(),
+                      onChanged: (String v) => setState(() => _form.heard = v),
+                    ),
               nationalIdMatches: idMatches.isEmpty
                   ? null
                   : NationalIdMatchesPanel(
