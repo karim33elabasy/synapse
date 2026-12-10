@@ -41,8 +41,12 @@ select is(public.meta_session_take((select v from fx where k = 'sess'), gen_rand
   'H2: nobody can attach it to another clinic');
 
 -- H3
-insert into fx values ('x', null);
-select is(public.meta_data_status(public.meta_data_request('data_deletion', '90280001', 1800000000)) ->> 'status', 'done',
+-- The request and the status check are two calls, as in meta-webhook: a STABLE function (meta_data_status) nested in
+-- the same statement would read the snapshot taken before the request wrote its row and see nothing.
+create temp table h3 (code text);
+select public.meta_data_request('data_deletion', '90280001', 1800000000);
+insert into h3 select code from public.meta_data_requests where meta_user_id = '90280001';
+select is(public.meta_data_status((select code from h3)) ->> 'status', 'done',
   'H3: a deletion request is carried out at once');
 select is(public.meta_data_request('data_deletion', '90280001', 1800000000),
   (select code from public.meta_data_requests where meta_user_id = '90280001'), 'H3: a replayed request changes nothing');
