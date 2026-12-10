@@ -46,7 +46,7 @@ export function BoAvatar({
     return () => window.removeEventListener('pointermove', onMove);
   }, [follow]);
 
-  const k = 0.118;
+  const k = 0.094;
   const link = (cx: number) => (
     <rect x={cx - 168} y={344} width={336} height={336} rx={106} transform={`rotate(45 ${cx} 512)`} />
   );

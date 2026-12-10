@@ -138,6 +138,7 @@ export function ChatLauncher({
               {msgs.map((m) => (
                 <div key={m.id} className={`flex ${m.from === 'you' ? 'justify-end' : 'justify-start'}`}>
                   <p
+                    dir="auto"
                     className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${
                       m.from === 'you'
                         ? 'rounded-ee-md bg-navy text-white'
@@ -158,6 +159,7 @@ export function ChatLauncher({
             <form onSubmit={send} className="border-t border-line p-3">
               <div className="flex items-center gap-2 rounded-xl border border-line bg-white py-1.5 ps-3.5 pe-1.5 focus-within:border-blue">
                 <input
+                  dir="auto"
                   ref={inputRef}
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
