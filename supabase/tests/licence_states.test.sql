@@ -415,7 +415,7 @@ select is(public._t_flag((select v from fx where k = 'i7')), 0, '7b. Grace: no f
 -- 8. In Expired, reading and the PIN still work.
 select public._t_lic('expired');
 select lives_ok($$ select count(*) from public.departments $$, '8a. reading still works in Expired');
-select lives_ok($$ select public.set_my_pin('pbkdf2-sha256$210000$c2FsdHNhbHQ=$aGFzaGhhc2g=') $$, '8b. the PIN can still be set');
+select lives_ok($$ select public.set_my_pin('pbkdf2-sha256$210000$c2FsdHNhbHRzYWx0c2FsdA==$aGFzaGhhc2hoYXNoaGFzaGhhc2hoYXNoaGFzaGhhc2g=') $$, '8b. the PIN can still be set'); -- (a PIN hash must be a real pbkdf2 value: salt of 24+ characters, 44-character hash)
 
 -- 9. A change stamped inside the active period is accepted after expiry. 10. One claiming 20 days is not.
 select public._t_lic('old_active');
