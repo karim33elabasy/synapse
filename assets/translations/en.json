@@ -6057,7 +6057,8 @@
       "att_check_rating": "Open the conversation and read it: the AI was not sure how ready this person is.",
       "att_doctor_arrival": "Say whether the doctor has come, so the day starts on time.",
       "att_web_request": "Someone asked for a time on the website. Book them in, or decline.",
-      "att_confirm_today": "Today's booking is not confirmed yet; a call cuts no-shows."
+      "att_confirm_today": "Today's booking is not confirmed yet; a call cuts no-shows.",
+      "att_review_waiting": "Money entries wait for someone to decide; open the list and decide each one."
     },
     "close": {
       "waiting_title": {

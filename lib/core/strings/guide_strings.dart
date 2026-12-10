@@ -182,4 +182,5 @@ abstract class GuideStrings {
   static const String hintAttDoctorArrival = 'guide.hints.att_doctor_arrival';
   static const String hintAttWebRequest = 'guide.hints.att_web_request';
   static const String hintAttConfirmToday = 'guide.hints.att_confirm_today';
+  static const String hintAttReviewWaiting = 'guide.hints.att_review_waiting';
 }

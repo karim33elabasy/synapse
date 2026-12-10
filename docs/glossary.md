@@ -8167,3 +8167,4 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.meta.name_mismatch` | الصفحة دي اسمها «{}» مش اسم عيادتك. المرضى اللي بيراسلوا عيادتك ممكن مايوصلوش للبرنامج ده. | This page is named {}, not your clinic. Patients who message your clinic may not reach this app. |
 | `inbox.settings.name_mismatch` | الرقم ده اسمه «{}» مش اسم عيادتك. المرضى اللي بيراسلوا عيادتك ممكن مايوصلوش للبرنامج ده. | This number is named {}, not your clinic. Patients who message your clinic may not reach this app. |
 | `inbox.settings.display_name` | الاسم اللي المرضى بيشوفوه | Name patients see |
+| `guide.hints.att_review_waiting` | فيه عمليات فلوس مستنية قرار؛ افتحي القايمة وقرري في كل واحدة. | Money entries wait for someone to decide; open the list and decide each one. |
