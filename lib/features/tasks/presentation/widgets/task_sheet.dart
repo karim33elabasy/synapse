@@ -22,6 +22,7 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_time_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/task_people.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
@@ -248,6 +249,8 @@ class _TaskSheetState extends State<_TaskSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s16,
         children: <Widget>[
+          // A task or routine this PC saved but the clinic's server refused says so, with Retry (F25 / F26).
+          if (_old != null) RecordNotSaved(recordIds: <String>{_old.id}),
           AppTextField(
             key: const ValueKey<String>('task_title'),
             controller: _title,

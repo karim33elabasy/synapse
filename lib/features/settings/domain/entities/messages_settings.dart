@@ -56,6 +56,8 @@ class MessagesConnection extends Equatable {
     this.freeServiceUsed,
     this.replyLimitMinutes = MessagesLimits.replyDefault,
     this.manualDailyLimit = MessagesLimits.manualDefault,
+    this.verifiedName,
+    this.clinicName,
   });
 
   final String id;
@@ -71,6 +73,12 @@ class MessagesConnection extends Equatable {
   final int? freeServiceUsed;
   final int replyLimitMinutes;
   final int manualDailyLimit;
+
+  /// The business name Meta verified for the WhatsApp number (null until it has synced).
+  final String? verifiedName;
+
+  /// The clinic's own name, to compare with [verifiedName].
+  final String? clinicName;
 
   /// Meta's free test numbers are American (+1 555…): patients cannot message one, so a clinic
   /// connected to it receives nothing from real patients.
@@ -90,12 +98,20 @@ class MessagesConnection extends Equatable {
     freeServiceUsed,
     replyLimitMinutes,
     manualDailyLimit,
+    verifiedName,
+    clinicName,
   ];
 }
 
 /// The clinic's Messenger or Instagram connection (Settings › Messages › Facebook & Instagram).
 class MetaChannel extends Equatable {
-  const MetaChannel({required this.channel, this.connected = false, this.name, this.error});
+  const MetaChannel({
+    required this.channel,
+    this.connected = false,
+    this.name,
+    this.error,
+    this.clinicName,
+  });
 
   /// `messenger` or `instagram`.
   final String channel;
@@ -107,6 +123,9 @@ class MetaChannel extends Equatable {
   /// Why the last connect did not work, as the server wrote it (`subscribe:pages_messaging`).
   final String? error;
 
+  /// The clinic's own name, to compare with the Page's [name].
+  final String? clinicName;
+
   /// The permission Meta named in [error], or null.
   String? get missingPermission {
     final String e = error ?? '';
@@ -116,7 +135,7 @@ class MetaChannel extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[channel, connected, name, error];
+  List<Object?> get props => <Object?>[channel, connected, name, error, clinicName];
 }
 
 /// The allowed ranges of the two limits a device may change (data-model.md).

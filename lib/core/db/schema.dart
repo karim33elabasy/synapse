@@ -1510,6 +1510,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(ChannelConnectionsCols.manualDailyLimit),
     Column.integer(ChannelConnectionsCols.wabaStatusFields),
     Column.text(ChannelConnectionsCols.setupError),
+    Column.text(ChannelConnectionsCols.verifiedName),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,

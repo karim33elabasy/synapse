@@ -24,6 +24,7 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/domain/entities/messages_settings.dart';
 import 'package:synapse/features/settings/domain/failures/messages_failures.dart';
+import 'package:synapse/features/settings/domain/rules/channel_name_check.dart';
 import 'package:synapse/features/settings/presentation/manager/messages_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 
@@ -190,6 +191,17 @@ class _MetaSection extends StatelessWidget {
               InboxStrings.metaCheckName.tr(),
               style: context.type.caption.copyWith(color: c.textMuted),
             ),
+          for (final MetaChannel m in s.meta)
+            if (m.connected &&
+                m.channel == 'messenger' &&
+                ChannelNameCheck.looksDifferent(m.clinicName, m.name))
+              AppBanner(
+                key: const ValueKey<String>('messages_meta_name_mismatch'),
+                message: InboxStrings.metaNameMismatch.tr(args: <String>[m.name!]),
+                icon: AppIcons.warning,
+                fg: c.warning,
+                bg: c.warningSoft,
+              ),
           if (problem != null)
             AppBanner(
               key: const ValueKey<String>('messages_meta_problem'),
@@ -328,6 +340,24 @@ class _ConnectionSection extends StatelessWidget {
                   value: (conn.displayPhone ?? '').isEmpty ? '—' : conn.displayPhone!,
                   ltrValue: true,
                 ),
+                if ((conn.verifiedName ?? '').isNotEmpty)
+                  AppInfoRow(
+                    label: InboxStrings.settingsDisplayName.tr(),
+                    value: conn.verifiedName!,
+                  ),
+                if (ChannelNameCheck.looksDifferent(conn.clinicName, conn.verifiedName))
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+                    child: AppBanner(
+                      key: const ValueKey<String>('messages_name_mismatch'),
+                      message: InboxStrings.settingsNameMismatch.tr(
+                        args: <String>[conn.verifiedName!],
+                      ),
+                      icon: AppIcons.warning,
+                      fg: context.colors.warning,
+                      bg: context.colors.warningSoft,
+                    ),
+                  ),
                 AppInfoRow(label: InboxStrings.settingsQuality.tr(), value: _quality(conn.quality)),
                 AppInfoRow(
                   label: InboxStrings.settingsDailyLimit.tr(),

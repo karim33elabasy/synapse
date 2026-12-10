@@ -7652,7 +7652,9 @@
       "meta_refused_other": "Meta refused the connection. Check the app's permissions for the Page.",
       "meta_needs_ads": "Connect Meta in Settings › Ads first: the Page key comes from there.",
       "meta_done": "Facebook & Instagram connected",
-      "test_number": "Test number: patients cannot reach this clinic through it. Connect your clinic's own number."
+      "test_number": "Test number: patients cannot reach this clinic through it. Connect your clinic's own number.",
+      "name_mismatch": "This number is named {}, not your clinic. Patients who message your clinic may not reach this app.",
+      "display_name": "Name patients see"
     },
     "keys": {
       "open_inbox": "Open the Inbox",
@@ -7697,7 +7699,8 @@
       "whatsapp": "WhatsApp"
     },
     "meta": {
-      "check_name": "Check that this is your clinic's own page. A page with another name is not your clinic."
+      "check_name": "Check that this is your clinic's own page. A page with another name is not your clinic.",
+      "name_mismatch": "This page is named {}, not your clinic. Patients who message your clinic may not reach this app."
     }
   },
   "tags": {

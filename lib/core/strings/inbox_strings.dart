@@ -423,4 +423,7 @@ abstract class InboxStrings {
   static const String listOverdue = 'inbox.list.overdue';
   static const String settingsTestNumber = 'inbox.settings.test_number';
   static const String metaCheckName = 'inbox.meta.check_name';
+  static const String metaNameMismatch = 'inbox.meta.name_mismatch';
+  static const String settingsNameMismatch = 'inbox.settings.name_mismatch';
+  static const String settingsDisplayName = 'inbox.settings.display_name';
 }

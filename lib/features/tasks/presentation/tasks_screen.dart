@@ -23,6 +23,7 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/widgets/task_labels.dart';
@@ -214,12 +215,19 @@ class _TasksScreenState extends State<TasksScreen> {
     padding: const EdgeInsets.all(AppSizes.s4),
     child: AppListTile(
       title: t.title,
-      subtitle: _line(<String>[
-        taskForLabel(t, s.people),
-        _day(t.dueDate),
-        _time(t.dueMin),
-        t.note ?? '',
-      ], urgent: t.urgent),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          RecordNotSaved(recordIds: <String>{t.id}),
+          _line(<String>[
+            taskForLabel(t, s.people),
+            _day(t.dueDate),
+            _time(t.dueMin),
+            t.note ?? '',
+          ], urgent: t.urgent),
+        ],
+      ),
       onPressed: writable ? () => unawaited(_open(routine: false, task: t)) : null,
       trailing: AppButton(
         key: ValueKey<String>('tasks_take_off_${t.id}'),
@@ -235,13 +243,20 @@ class _TasksScreenState extends State<TasksScreen> {
     padding: const EdgeInsets.all(AppSizes.s4),
     child: AppListTile(
       title: r.title,
-      subtitle: _line(<String>[
-        taskForLabel(r, s.people),
-        _days(r),
-        _time(r.dueMin),
-        if (!r.active) TaskStrings.off.tr(),
-        r.note ?? '',
-      ], urgent: r.urgent),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          RecordNotSaved(recordIds: <String>{r.id}),
+          _line(<String>[
+            taskForLabel(r, s.people),
+            _days(r),
+            _time(r.dueMin),
+            if (!r.active) TaskStrings.off.tr(),
+            r.note ?? '',
+          ], urgent: r.urgent),
+        ],
+      ),
       onPressed: writable ? () => unawaited(_open(routine: true, r: r)) : null,
       trailing: AppButton(
         key: ValueKey<String>('tasks_routine_toggle_${r.id}'),
