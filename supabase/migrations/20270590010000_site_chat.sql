@@ -77,7 +77,7 @@ grant execute on function public.site_chat_admin_list(boolean, timestamptz, inte
 
 insert into public.site_chat_settings (id, enabled, system_knowledge, daily_message_cap, per_session_cap)
 values (1, true, $kb$
-BondX is a clinic growth platform for dental clinics. The company is Bondx LLC, a Wyoming limited liability company, 30 N Gould St, Ste R, Sheridan, WY 82801, USA. Tagline: "Your Growth Is Our Commitment". It was founded by two dentists: Dr. Karim Adel Elabasy (builds the technology) and Dr. Sherif Farag Marwan (performance marketer).
+BondX is a clinic growth platform for dental clinics. The company is Bondx LLC, a Wyoming limited liability company, 30 N Gould St, Ste R, Sheridan, WY 82801, USA. Tagline: "Your Growth Is Our Commitment". Its co-founders are Karim Adel Elabasy (product and technology) and Sherif Farag Marwan (growth and marketing). Do not state or guess the founders'' professions, titles or personal background beyond this; if asked, say you only have their roles at BondX.
 
 What it does: one system that holds a patient from the first message to the last visit.
 - Unified inbox: WhatsApp, Messenger and Instagram in one screen.

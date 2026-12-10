@@ -11,7 +11,7 @@ export const viewport = { themeColor: '#FBFCFE' };
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: 'BondX — Clinic growth platform for dental clinics', template: '%s | BondX' },
-  description: 'BondX holds every patient from the first message to the last visit: one inbox, one record, ad spend to collected revenue, and automatic follow-up. Built by dentists.',
+  description: 'BondX holds every patient from the first message to the last visit: one inbox, one record, ad spend to collected revenue, and automatic follow-up. Built for dental clinics.',
   applicationName: 'BondX',
   icons: { icon: [{ url: '/favicon.svg', type: 'image/svg+xml' }, { url: '/icon.png', sizes: '512x512', type: 'image/png' }], apple: '/apple-touch-icon.png' },
   // The value comes from the owner (Meta business verification). Uncomment and fill in:

@@ -18,7 +18,7 @@ export default function Contact() {
       <div className="container-x grid gap-14 lg:grid-cols-12 lg:gap-20">
         <div className="lg:col-span-5">
           <p className="eyebrow">Contact</p>
-          <h1 className="mt-5 text-balance font-display text-[clamp(36px,4.2vw,56px)] font-semibold leading-[1.02] tracking-[-0.018em]">Talk to a dentist who built it.</h1>
+          <h1 className="mt-5 text-balance font-display text-[clamp(36px,4.2vw,56px)] font-semibold leading-[1.02] tracking-[-0.018em]">Talk to the team that built it.</h1>
           <p className="mt-6 max-w-[44ch] text-[17px] leading-relaxed text-muted">Tell us about your clinic and we will set up a short call. Or write to the address that fits.</p>
           <dl className="mt-12 divide-y divide-line border-y border-line">
             {WHO.map((w) => (
