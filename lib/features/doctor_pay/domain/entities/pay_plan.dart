@@ -302,6 +302,7 @@ class PayRule extends Equatable {
     required this.targetId,
     required this.shareKind,
     required this.shareValue,
+    this.earningMode,
   });
 
   final String id;
@@ -313,16 +314,33 @@ class PayRule extends Equatable {
   final ShareKind shareKind;
   final int shareValue;
 
-  PayRule copyWith({RuleScope? scope, String? targetId, ShareKind? shareKind, int? shareValue}) =>
-      PayRule(
-        id: id,
-        planId: planId,
-        scope: scope ?? this.scope,
-        targetId: targetId ?? this.targetId,
-        shareKind: shareKind ?? this.shareKind,
-        shareValue: shareValue ?? this.shareValue,
-      );
+  /// When this service / category earns on long treatments (specs/032 §E); null = the doctor's.
+  final EarningMode? earningMode;
+
+  PayRule copyWith({
+    RuleScope? scope,
+    String? targetId,
+    ShareKind? shareKind,
+    int? shareValue,
+    EarningMode? Function()? earningMode,
+  }) => PayRule(
+    id: id,
+    planId: planId,
+    scope: scope ?? this.scope,
+    targetId: targetId ?? this.targetId,
+    shareKind: shareKind ?? this.shareKind,
+    shareValue: shareValue ?? this.shareValue,
+    earningMode: earningMode == null ? this.earningMode : earningMode(),
+  );
 
   @override
-  List<Object?> get props => <Object?>[id, planId, scope, targetId, shareKind, shareValue];
+  List<Object?> get props => <Object?>[
+    id,
+    planId,
+    scope,
+    targetId,
+    shareKind,
+    shareValue,
+    earningMode,
+  ];
 }

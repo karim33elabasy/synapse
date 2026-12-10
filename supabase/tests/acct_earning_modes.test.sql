@@ -4,7 +4,7 @@
 -- on_invoice case the patient stops paying, a mode changed mid-plan (future only, audited), a held payment (earns
 -- nothing until accepted), idempotent re-sync, "still to come" per mode, and who may set the terms.
 begin;
-select plan(30);
+select plan(33);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -220,6 +220,25 @@ select is(pg_temp.earned('invF'), 0::bigint, '27. a payment held for review earn
 select public._money_hold_release(h.id, pg_temp.f('ownerA')) from public.money_holds h
  where h.entity = 'payments' and (h.row_data ->> 'invoice_id')::uuid = pg_temp.f('invF');
 select is(pg_temp.earned('invF'), 100000::bigint, '28. accepted: its share is booked (40% of 2,500)');
+
+-- H. A doctor-level switch to on_invoice books the rest at once (round 5).
+select pg_temp.inv('invI', 600000, pg_temp.f('drB'), 0);
+select pg_temp.sched('sI', 'invI', null, 600000, 6, null);
+select pg_temp.pay('invI', 100000);
+select is(pg_temp.earned('invI'), 50000::bigint, '31. on_collection: 50% of the 1,000 paid');
+update public.doctor_pay_plans set long_mode = 'on_invoice' where doctor_id = pg_temp.f('drB');
+select is(pg_temp.earned('invI'), 300000::bigint, '32. the doctor''s default switched to on_invoice: the whole 50% at once');
+
+-- I. A clinic-wide switch does the same.
+select pg_temp.inv('invH', 600000, pg_temp.f('drA'), 0);
+select pg_temp.sched('sH', 'invH', null, 600000, 6, null);
+select pg_temp.pay('invH', 100000);
+select pg_temp.as_user('e0000000-0000-4000-8000-00000000000e');
+set local role authenticated;
+select public.set_doctor_long_mode(pg_temp.f('orgA'), 'on_invoice');
+reset role;
+reset request.jwt.claims;
+select is(pg_temp.earned('invH'), 240000::bigint, '33. the clinic default switched to on_invoice: booked at once');
 
 -- G. Who sets the terms.
 set local role authenticated;

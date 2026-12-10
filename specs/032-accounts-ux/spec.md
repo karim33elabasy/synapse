@@ -111,7 +111,7 @@ unchanged; the **earning mode** says only **when** the share is earned.
 a fixed fee on one of the doctor's steps of the case (he is then paid by fees only in that case) → the agreement
 (`payment_schedules.earning_mode`, at agreement time in the instalment editor) → the treatment plan
 (`treatment_plans.earning_mode`, "أجر الدكتور في الخطة دي" on the plan card) → the doctor's service/category rule
-(`doctor_pay_rules.earning_mode`, server-ready; no editor yet) → the doctor (`doctor_pay_plans.long_mode`, Settings ›
+(`doctor_pay_rules.earning_mode`; editor: Settings › Doctors › Pay › Advanced › "Different shares" › the rule dialog, for a service or a specialty) → the doctor (`doctor_pay_plans.long_mode`, Settings ›
 Doctors › Pay › Advanced) → the clinic (`organizations.settings.doctor_long_mode`, same screen, `set_doctor_long_mode`)
 → `on_collection`. Ordinary invoices (no agreement, no plan terms) keep the pay plan's basis exactly as before.
 Each place shows the mode in force in one sentence: "د. أحمد بياخد 40% من كل دفعة يدفعها المريض." and where it comes
@@ -146,7 +146,27 @@ invoices out so nothing is counted twice; hidden offline rather than wrong).
 Decisions to confirm (round 4): lab cost up-front on `on_collection`; card fees not deducted on case invoices;
 `on_step` capped by scaling to the agreed price; a doctor with any fixed step fee in a case is paid by fees only in
 that case; a per-case fee is earned only when the plan is marked done; a cancelled agreement shows nothing still to
-come; the rule-level mode has no editor yet (server and sync ready).
+come; card fees are NOT deducted on case invoices (see round 5).
+
+### E.5 — round 5: the service / specialty mode editor and two follow-ups
+- **Editor (one home).** The mode of a service or a specialty lives in the doctor's pay rule: Settings › Doctors › Pay ›
+  Advanced › "Different shares" › add / open a rule for a service or a specialty. The dialog has the same picker as the
+  doctor and clinic levels (as the doctor's setting / from each payment / whole share at once / per step done / fixed fee),
+  the plain sentence ("د. أحمد بياخد 40% من كل دفعة يدفعها المريض"; the rate is the rule's own), and the line "المصدر:
+  محدد لهذه الخدمة" (or where the inherited mode comes from). The rules table has a "When earned" column. A branch rule
+  has no mode. Only the owner or `doctors.manage` sees the picker enabled. `fixed_fee` here means the doctor of that service
+  is paid by the fees typed on the plan's steps (or the plan's case fee): no percentage on the long treatment; the dialog
+  says so. No catalogue-side editor (one home on purpose: the rule is per doctor, which is where the money is decided).
+- **Switch books at once.** Switching the clinic default (`set_doctor_long_mode`), a doctor's `long_mode`, or a rule's
+  `earning_mode` now re-syncs the clinic's open cases immediately (migration `20270520050000_acct_mode_switch_books_now`,
+  `_case_resync_org`; idempotent, books only the difference). Previously only agreement / plan switches did. pgTAP
+  `acct_earning_modes` is 33/33 (doctor-level and clinic-level switch to on_invoice book the rest at once).
+- **Card fees on instalment cases: decision = not deducted.** A card fee is per payment method and per payment; the case
+  engine replays proportional shares from payment amounts, and a per-payment deduction would make a refund, a re-sync and
+  a mode switch depend on the method of each payment. Ordinary invoices keep deducting the fee as the doctor's pay plan
+  says; on a case invoice the clinic bears the processor fee (the owner can raise the doctor's percent instead).
+- Tests: `test/features/doctor_pay/rule_mode_test.dart` (service level in the resolution, rule copyWith/equality, the rule
+  dialog picks a mode, shows the sentence and the source and returns it).
 
 ## Decisions for the owner to confirm
 - Money at a glance is for `reports.view` only (never a partial figure on a PC without payments).

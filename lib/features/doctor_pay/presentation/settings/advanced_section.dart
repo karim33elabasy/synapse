@@ -62,6 +62,12 @@ class _AdvancedSectionState extends State<AdvancedSection> {
       lookups: widget.lookups,
       currency: widget.currency,
       existing: existing,
+      inherited: EarningModes.resolve(
+        doctor: widget.state.draft.longMode,
+        clinic: widget.lookups.clinicMode,
+      ),
+      doctorName: widget.lookups.doctorName,
+      canSetMode: _cubit.canEdit,
     );
     if (r == null) {
       return;
@@ -71,7 +77,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
       _cubit.dropRule(existing.scope, existing.targetId);
     }
     if (!r.remove) {
-      _cubit.putRule(r.scope, r.targetId, r.kind, r.value);
+      _cubit.putRule(r.scope, r.targetId, r.kind, r.value, earningMode: r.earningMode);
     }
   }
 
@@ -216,6 +222,15 @@ class _AdvancedSectionState extends State<AdvancedSection> {
                   label: DoctorPayStrings.customShare.tr(),
                   endAligned: true,
                   cell: (_, PayRule r) => Text(_share(r)),
+                ),
+                AppTableColumn<PayRule>(
+                  label: DoctorPayStrings.ruleModeColumn.tr(),
+                  flex: 2,
+                  cell: (_, PayRule r) => Text(
+                    r.scope == RuleScope.branch || r.earningMode == null
+                        ? DoctorPayStrings.ruleModeDefault.tr()
+                        : EarningModeWords.label(r.earningMode!),
+                  ),
                 ),
               ],
               items: rules,

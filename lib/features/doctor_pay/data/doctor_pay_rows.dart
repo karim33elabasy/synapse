@@ -55,6 +55,7 @@ abstract final class DoctorPayRows {
     targetId: text(r[DoctorPayRulesCols.targetId]),
     shareKind: ShareKind.of(r[DoctorPayRulesCols.shareKind] as String?),
     shareValue: intOf(r[DoctorPayRulesCols.shareValue]),
+    earningMode: EarningMode.of(r[DoctorPayRulesCols.earningMode] as String?),
   );
 
   static ShiftWorked shift(DbRow r) => ShiftWorked(

@@ -251,6 +251,11 @@ abstract class DoctorPayStrings {
   static const String ruleShareHelp = 'doctor_pay.rules.share_help';
   static const String ruleWhyTarget = 'doctor_pay.rules.why_target';
   static const String ruleKeep = 'doctor_pay.rules.keep';
+  static const String ruleModeLabel = 'doctor_pay.rules.mode_label';
+  static const String ruleModeHelp = 'doctor_pay.rules.mode_help';
+  static const String ruleModeDefault = 'doctor_pay.rules.mode_default';
+  static const String ruleModeColumn = 'doctor_pay.rules.mode_column';
+  static const String ruleModeFeeNote = 'doctor_pay.rules.mode_fee_note';
   static const String ruleRemove = 'doctor_pay.rules.remove';
   static const String discountRule = 'doctor_pay.discount.rule';
   static const String discountRuleHelp = 'doctor_pay.discount.rule_help';

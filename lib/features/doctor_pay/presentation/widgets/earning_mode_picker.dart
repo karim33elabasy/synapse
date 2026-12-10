@@ -68,6 +68,8 @@ class EarningModePicker extends StatelessWidget {
     this.explanation,
     this.enabled = true,
     this.disabledNote,
+    this.defaultLabel,
+    this.valueLevel,
     super.key,
   });
 
@@ -87,14 +89,19 @@ class EarningModePicker extends StatelessWidget {
   /// Why it cannot be changed (shown instead of the field when [enabled] is false).
   final String? disabledNote;
 
+  /// The first choice's words when it is not "the clinic default" (e.g. "As the doctor's setting").
+  final String? defaultLabel;
+
+  /// When set, the "From: ..." line also shows for a mode chosen here (e.g. "set for this service").
+  final EarningModeLevel? valueLevel;
+
   String _labelOf(EarningMode? m) {
     if (m != null) {
       return EarningModeWords.label(m);
     }
     final EffectiveEarningMode? up = inherited;
-    return up == null
-        ? DoctorPayStrings.modeDefault.tr()
-        : '${DoctorPayStrings.modeDefault.tr()} (${EarningModeWords.label(up.mode)})';
+    final String first = defaultLabel ?? DoctorPayStrings.modeDefault.tr();
+    return up == null ? first : '$first (${EarningModeWords.label(up.mode)})';
   }
 
   @override
@@ -105,7 +112,7 @@ class EarningModePicker extends StatelessWidget {
       ...EarningMode.values,
     ];
     final EffectiveEarningMode? inForce = value != null
-        ? EffectiveEarningMode(value!, EarningModeLevel.doctor)
+        ? EffectiveEarningMode(value!, valueLevel ?? EarningModeLevel.doctor)
         : inherited;
     return Column(
       key: const ValueKey<String>('earning_mode_picker'),
@@ -137,7 +144,7 @@ class EarningModePicker extends StatelessWidget {
             style: context.type.body.copyWith(color: c.textSecondary),
           ),
         ],
-        if (value == null && inForce != null)
+        if (inForce != null && (value == null || valueLevel != null))
           Text(
             DoctorPayStrings.modeFrom.tr(args: <String>[EarningModeWords.level(inForce.level)]),
             style: context.type.caption.copyWith(color: c.textMuted),

@@ -6345,7 +6345,12 @@
       "share_help": "A percent, a fixed amount, or nothing (for example free follow-ups).",
       "why_target": "Choose which service, category or branch.",
       "keep": "Save rate",
-      "remove": "Remove"
+      "remove": "Remove",
+      "mode_label": "When the doctor earns on long treatments of this one",
+      "mode_help": "Chooses when the doctor earns on instalment cases and treatment plans for this service or specialty. Anything not set here follows the doctor's own setting.",
+      "mode_default": "As the doctor's setting",
+      "mode_column": "When earned",
+      "mode_fee_note": "The fixed fee is typed on each step of the treatment plan (or on the plan, for the whole case). This service then earns no percentage on long treatments."
     },
     "discount": {
       "rule": "Who a patient's discount comes off",

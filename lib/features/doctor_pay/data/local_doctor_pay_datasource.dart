@@ -161,6 +161,7 @@ class LocalDoctorPayDatasource {
     DoctorPayRulesCols.targetId: r.targetId,
     DoctorPayRulesCols.shareKind: r.shareKind.wire,
     DoctorPayRulesCols.shareValue: r.shareValue,
+    DoctorPayRulesCols.earningMode: r.earningMode?.wire,
   });
 
   Future<void> removeRule(String id) => db.writeTransaction((DbTransaction tx) async {
