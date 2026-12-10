@@ -65,6 +65,12 @@ class SetPinUsecase extends MainUsecase<Unit, SetPinRequest> {
     }
     return repo.setPin(request: params);
   }
+
+  /// The exact length this member's new PIN must have (4, or 6 for approvers).
+  Future<int> requiredLength(String memberId) async {
+    final Either<Failure, int> r = await repo.requiredPinLength(memberId: memberId);
+    return r.fold((_) => AuthValidators.pinMin, (int n) => n);
+  }
 }
 
 class UnlockUsecase extends MainUsecase<CurrentMember, UnlockParams> {

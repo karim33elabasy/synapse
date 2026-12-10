@@ -54,6 +54,10 @@ class _FakeSessionRepo implements SessionRepo {
       const Right<Failure, Unit>(unit);
 
   @override
+  Future<Either<Failure, int>> requiredPinLength({required String memberId}) async =>
+      const Right<Failure, int>(4);
+
+  @override
   Future<Either<Failure, Unit>> setPin({required SetPinRequest request}) async =>
       const Right<Failure, Unit>(unit);
 

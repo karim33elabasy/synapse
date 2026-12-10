@@ -133,6 +133,14 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   }
 
   @override
+  Future<Either<Failure, int>> requiredPinLength({required String memberId}) {
+    return execute<int>(() async {
+      final SessionRow row = await _requireRow(memberId);
+      return AuthValidators.pinMinFor(row.toCurrent());
+    });
+  }
+
+  @override
   Future<Either<Failure, Unit>> setPin({required SetPinRequest request}) {
     return execute<Unit>(() async {
       final SessionRow row = await _requireRow(request.memberId);

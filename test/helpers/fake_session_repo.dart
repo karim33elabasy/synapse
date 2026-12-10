@@ -47,6 +47,13 @@ class FakeSessionRepo implements SessionRepo {
     return changePasswordResult;
   }
 
+  /// The PIN length the fake demands (6 = a manager who approves sensitive actions).
+  int pinLength = 4;
+
+  @override
+  Future<Either<Failure, int>> requiredPinLength({required String memberId}) async =>
+      Right<Failure, int>(pinLength);
+
   @override
   Future<Either<Failure, Unit>> setPin({required SetPinRequest request}) async {
     calls.add('setPin');

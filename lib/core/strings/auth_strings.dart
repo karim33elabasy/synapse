@@ -51,6 +51,8 @@ abstract class AuthStrings {
   static const String pinBackspace = 'auth.pin.backspace';
   static const String pinChooseTitle = 'auth.pin.choose_title';
   static const String pinChooseIntro = 'auth.pin.choose_intro';
+  static const String pinChooseIntroSix = 'auth.pin.choose_intro_six';
+  static const String pinProgress = 'auth.pin.progress';
   static const String pinConfirmLabel = 'auth.pin.confirm_label';
   static const String pinSave = 'auth.pin.save';
   static const String pinSaved = 'auth.pin.saved';

@@ -868,7 +868,7 @@
       "pin_too_simple": "This PIN is too easy to guess. Avoid 0000 or 1234.",
       "password_required": "Enter your password.",
       "password_mismatch": "The two passwords are not the same.",
-      "pin_six": "Your PIN needs 6 digits because you can approve sensitive actions."
+      "pin_six": "Your PIN needs exactly 6 digits because you can approve sensitive actions."
     },
     "welcome": {
       "title": "Sign in to SYNAPSE",
@@ -914,10 +914,12 @@
       "label": "Your PIN",
       "backspace": "Delete the last digit",
       "choose_title": "Choose your PIN",
-      "choose_intro": "4 to 6 digits. You will use it to unlock this PC.",
+      "choose_intro": "Exactly {} digits. You will use it to unlock this PC.",
       "confirm_label": "Type it again",
       "save": "Save PIN",
-      "saved": "PIN saved"
+      "saved": "PIN saved",
+      "choose_intro_six": "Exactly 6 digits, because you can approve sensitive actions. You will use it to unlock this PC.",
+      "progress": "{} of {} digits"
     },
     "password": {
       "change_title": "Choose a new password",

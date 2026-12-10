@@ -297,6 +297,7 @@ class LockOverlay extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               PinSetup(
+                length: state.pinLength,
                 busy: state.busy,
                 failure: state.failure,
                 onSave: (String pin, String confirm) => cubit.savePin(pin: pin, confirm: confirm),

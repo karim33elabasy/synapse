@@ -27,6 +27,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_router.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/features/sign_in/presentation/manager/lock_cubit.dart';
 
 import '../../helpers/fake_patients.dart';
@@ -176,7 +177,10 @@ void main() {
       '3': LogicalKeyboardKey.digit3,
       '4': LogicalKeyboardKey.digit4,
       '5': LogicalKeyboardKey.digit5,
+      '6': LogicalKeyboardKey.digit6,
+      '7': LogicalKeyboardKey.digit7,
       '8': LogicalKeyboardKey.digit8,
+      '9': LogicalKeyboardKey.digit9,
     };
     for (final String d in pin.split('')) {
       await tester.sendKeyEvent(keys[d]!);
@@ -208,6 +212,40 @@ void main() {
       expect(repo.calls, contains('unlock:mona:2580'));
     },
   );
+
+  testWidgets('a branch manager choosing a PIN sees 6 boxes first and cannot submit 4 digits', (
+    WidgetTester tester,
+  ) async {
+    repo.pinLength = 6;
+    await open(tester, <SignedInMemberEntity>[_person('mona', 'Mona Ali', hasPin: false)]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Exactly 6 digits'), findsOneWidget, reason: 'stated before typing');
+    expect(find.byKey(const ValueKey<String>('pin_box_5')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('pin_box_6')), findsNothing);
+    await typePin(tester, '2580');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(find.textContaining('Exactly 6 digits'), findsOneWidget, reason: 'still on step one');
+    expect(repo.calls, isNot(contains('setPin')));
+    final AppButton save = tester.widget<AppButton>(find.byKey(const ValueKey<String>('pin_save')));
+    expect(save.onPressed, isNull, reason: '4 digits cannot be submitted');
+    await typePin(tester, '79');
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pump();
+    expect(
+      find.text('Type it again'),
+      findsOneWidget,
+      reason: '6 digits go on to the second entry',
+    );
+  });
+
+  testWidgets('a receptionist choosing a PIN sees exactly 4 boxes', (WidgetTester tester) async {
+    await open(tester, <SignedInMemberEntity>[_person('mona', 'Mona Ali', hasPin: false)]);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Exactly 4 digits'), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('pin_box_3')), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('pin_box_4')), findsNothing);
+  });
 
   testWidgets('a wrong PIN says how many tries are left and clears the boxes', (
     WidgetTester tester,
