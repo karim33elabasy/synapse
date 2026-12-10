@@ -1,5 +1,5 @@
-// team-enter: the app's quiet "Synapse team" sign-in (specs/016 US7). A Synapse admin types their e-mail and
-// passcode (no session yet), sees the clinics, and enters one as that clinic's hidden "Synapse team" member.
+// team-enter: the app's quiet "BondX team" sign-in (specs/016 US7). A BondX admin types their e-mail and
+// passcode (no session yet), sees the clinics, and enters one as that clinic's hidden "BondX team" member.
 // Five wrong passcodes lock the admin for 15 minutes. The session returned is kept in the app's memory only.
 // Deployed with --no-verify-jwt: the caller has no session. Errors are { "code": "<code>" } only.
 // Actions: list_clinics, enter_clinic.
@@ -129,7 +129,7 @@ async function enterClinic(admin: Admin, url: string, anonKey: string, team: Tea
     p_org: orgId,
     p_user: userId,
     p_sign_in_name: signInName,
-    p_display_name: team.display_name ?? "Synapse team",
+    p_display_name: team.display_name ?? "BondX team",
   });
   if (error || !memberId) return fail(500, "server_error");
 

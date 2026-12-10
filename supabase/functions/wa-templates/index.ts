@@ -67,7 +67,7 @@ Deno.serve(withCors(async (req: Request) => {
   }
 }));
 
-// The member of the caller in [org] holding [permission] (the Synapse team member holds every key), or null.
+// The member of the caller in [org] holding [permission] (the BondX team member holds every key), or null.
 async function memberWith(caller: Client, org: string, permission: string): Promise<string | null> {
   const { data: allowed } = await caller.rpc("has_permission", { p_org_id: org, p_key: permission });
   if (allowed !== true) return null;

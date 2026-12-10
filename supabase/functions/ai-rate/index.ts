@@ -9,7 +9,7 @@
 // Per batch: ai_claim_batch (claimed 5 minutes, the budget and the clinic's share checked there) → cleaned text
 // (ai_batch.ts) → one generateContent call paced at ai_settings.rpm → each result checked here and again in SQL
 // (ai_save_rating) → ai_usage_add. HTTP 429, or two failures in a row → ai_pause (until the next midnight Pacific,
-// one platform_audit row for the Synapse team) and the claims are freed. The key comes from Vault (ai_key, service
+// one platform_audit row for the BondX team) and the claims are freed. The key comes from Vault (ai_key, service
 // role) and is sent in a header, never in the URL; no key answers { "state": "no_key" } and does nothing; errors
 // answered to callers are codes only.
 // The AI call log (owner's decision 2026-11-25, specs/017 decision 13, research R31; migration 20270110100000_ai_log):

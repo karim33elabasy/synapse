@@ -331,7 +331,7 @@ async function media(ctx: Ctx) {
   });
 }
 
-// The Synapse team member of a clinic, with that clinic's connection.
+// The BondX team member of a clinic, with that clinic's connection.
 async function teamConnection(ctx: Ctx) {
   const orgId = String(ctx.body.org_id ?? "");
   if (!UUID.test(orgId)) return { error: fail(400, "invalid_input") };
