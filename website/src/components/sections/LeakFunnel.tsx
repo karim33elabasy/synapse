@@ -23,7 +23,7 @@ function pt(vertical: boolean, a: number, b: number): [number, number] {
 }
 
 function Pipe({ vertical, phase, reduce }: { vertical: boolean; phase: 'idle' | 'leak' | 'closed'; reduce: boolean }) {
-  const g: Geo = vertical ? { along: 600, cross: 72, step: 120, pipe: 18, first: 60 } : { along: 1000, cross: 200, step: 200, pipe: 64, first: 100 };
+  const g: Geo = vertical ? { along: 600, cross: 72, step: 120, pipe: 18, first: 60 } : { along: 1000, cross: 150, step: 200, pipe: 40, first: 100 };
   const centres = STAGES.map((_, k) => g.first + k * g.step);
   const segs = [0, ...centres.map((c) => c + GAP)].map((s, k) => [s, k < centres.length ? centres[k] - GAP : g.along] as const);
   const closed = phase === 'closed';
@@ -34,7 +34,7 @@ function Pipe({ vertical, phase, reduce }: { vertical: boolean; phase: 'idle' | 
   const fall = vertical ? 'bx-fall-x' : 'bx-fall-y';
 
   return (
-    <svg viewBox={`0 0 ${vw} ${vh}`} className={vertical ? "block w-[72px]" : "block w-full"} role="img" aria-label="Five places where a patient is lost, each closed by a follow-up step">
+    <svg viewBox={`0 0 ${vw} ${vh}`} className={vertical ? "block w-[72px] overflow-visible" : "block w-full overflow-visible"} role="img" aria-label="Five places where a patient is lost, each closed by a follow-up step">
       {/* pipe segments */}
       {segs.map(([a, b], k) => (
         <line key={k} x1={pt(vertical, a, g.pipe)[0]} y1={pt(vertical, a, g.pipe)[1]} x2={pt(vertical, b, g.pipe)[0]} y2={pt(vertical, b, g.pipe)[1]} stroke="#DFE3EE" strokeWidth="2" strokeLinecap="round" />
@@ -71,7 +71,7 @@ function Pipe({ vertical, phase, reduce }: { vertical: boolean; phase: 'idle' | 
         [0, 1, 2].map((j) => {
           const [cx, cy] = pt(vertical, c - GAP + 4, g.pipe);
           return <circle key={`f${k}-${j}`} cx={cx} cy={cy} r="4.5" fill="#9AA3BC" className={fall}
-            style={{ ['--drop' as string]: `${vertical ? 44 : 110}px`, ['--sway' as string]: `${(j - 1) * (vertical ? 8 : 14)}px`, animationDuration: '2.4s', animationDelay: `${-(j * 0.8) - k * 0.3}s` }} />;
+            style={{ ['--drop' as string]: `${vertical ? 44 : 90}px`, ['--sway' as string]: `${(j - 1) * (vertical ? 8 : 14)}px`, animationDuration: '2.4s', animationDelay: `${-(j * 0.8) - k * 0.3}s` }} />;
         })
       )}
       {/* after the fix, dots pass through the whole line */}
@@ -126,7 +126,7 @@ export function LeakFunnel() {
             {STAGES.map((s) => (
               <li key={s.n} className="px-3 text-center">
                 <p className="font-mono text-[12px] text-blue">{s.n}</p>
-                <h3 className="mt-2 font-display text-[19px] font-semibold leading-tight tracking-[-0.02em]">{s.t}</h3>
+                <h3 className="mt-2 font-display text-[19px] font-semibold leading-tight tracking-[-0.01em]">{s.t}</h3>
                 <p className="mx-auto mt-2 max-w-[24ch] text-[14.5px] leading-relaxed text-muted">{s.d}</p>
               </li>
             ))}
@@ -139,7 +139,7 @@ export function LeakFunnel() {
             {STAGES.map((s) => (
               <li key={s.n} className="flex h-[120px] flex-col justify-center">
                 <p className="font-mono text-[12px] text-blue">{s.n}</p>
-                <h3 className="mt-1 font-display text-[19px] font-semibold leading-tight tracking-[-0.02em]">{s.t}</h3>
+                <h3 className="mt-1 font-display text-[19px] font-semibold leading-tight tracking-[-0.01em]">{s.t}</h3>
                 <p className="mt-1 text-[14.5px] leading-snug text-muted">{s.d}</p>
               </li>
             ))}

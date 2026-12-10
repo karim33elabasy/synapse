@@ -66,7 +66,7 @@ export function Header() {
         <div id="mobile-menu" className="container-x h-[calc(100dvh-72px)] overflow-y-auto bg-white pb-10 pt-4 lg:hidden">
           <nav aria-label="Mobile" className="flex flex-col">
             {NAV.map((n) => (
-              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="border-b border-line py-4 font-display text-[26px] font-semibold tracking-[-0.03em] text-ink">
+              <Link key={n.href} href={n.href} onClick={() => setOpen(false)} className="border-b border-line py-4 font-display text-[26px] font-semibold tracking-[-0.01em] text-ink">
                 {n.label}
               </Link>
             ))}

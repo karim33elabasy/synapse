@@ -24,7 +24,7 @@ export function ContactForm() {
     // Fallback until a backend is attached: open a drafted email to support.
     const subject = encodeURIComponent(`${data.topic || 'Contact'} — ${data.clinic || data.name}`);
     const body = encodeURIComponent(`${data.message}\n\nName: ${data.name}\nClinic: ${data.clinic}\nEmail: ${data.email}`);
-    window.location.href = `mailto:${EMAILS.support}?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:${EMAILS.general}?subject=${subject}&body=${body}`;
     setState('sent');
   }
 
@@ -39,7 +39,7 @@ export function ContactForm() {
         Topic
         <select name="topic" defaultValue="Book a demo" className={field}>
           <option>Book a demo</option>
-          <option>Support</option>
+          <option>Support (subscribed clinics)</option>
           <option>Privacy</option>
           <option>Something else</option>
         </select>
@@ -51,7 +51,7 @@ export function ContactForm() {
         </button>
         <p role="status" className="text-[14px] text-muted">
           {state === 'sent' && (CONTACT_ENDPOINT ? 'Thank you. We will reply by email.' : 'Your email app should open with the message ready to send.')}
-          {state === 'error' && `Could not send. Please write to ${EMAILS.support}.`}
+          {state === 'error' && `Could not send. Please write to ${EMAILS.general}.`}
         </p>
       </div>
       <p id="form-note" className="text-[13px] text-muted">We use what you send only to reply to you. See the <a className="underline underline-offset-4" href="/privacy/">Privacy Policy</a>.</p>

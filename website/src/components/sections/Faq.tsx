@@ -25,7 +25,7 @@ export function Faq() {
             {FAQS.map((f) => (
               <details key={f.q} className="group py-1">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-left [&::-webkit-details-marker]:hidden">
-                  <span className="font-display text-[19px] font-semibold tracking-[-0.02em]">{f.q}</span>
+                  <span className="font-display text-[19px] font-semibold tracking-[-0.01em]">{f.q}</span>
                   <Plus className="size-5 shrink-0 text-muted transition-transform duration-300 group-open:rotate-45" strokeWidth={1.6} aria-hidden />
                 </summary>
                 <p className="max-w-[62ch] pb-6 text-[16px] leading-relaxed text-muted">{f.a}</p>

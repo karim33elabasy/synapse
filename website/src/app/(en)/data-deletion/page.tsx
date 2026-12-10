@@ -7,7 +7,7 @@ export const metadata = pageMetadata({
   path: '/data-deletion/',
 });
 
-const DEL = `mailto:${EMAILS.privacy}?subject=Delete%20my%20data`;
+const DEL = `mailto:${EMAILS.general}?subject=Delete%20my%20data`;
 
 export default function DataDeletion() {
   return (
@@ -16,7 +16,7 @@ export default function DataDeletion() {
         BondX is operated by {COMPANY.legal}, {COMPANY.entity}. If you messaged a clinic that uses BondX on WhatsApp, Facebook Messenger or Instagram and want your data deleted:
       </p>
       <ol>
-        <li>Email <a href={DEL}>{EMAILS.privacy}</a> with the subject “Delete my data”.</li>
+        <li>Email <a href={DEL}>{EMAILS.general}</a> with the subject “Delete my data”.</li>
         <li>Include the clinic&apos;s name and the phone number, Facebook name or Instagram username you used.</li>
         <li>We confirm within 7 days and delete your messages, contact details and any linked lead record within 30 days. Records a clinic must keep by law, such as medical or invoice records, are kept only as long as the law requires.</li>
       </ol>

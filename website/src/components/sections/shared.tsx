@@ -9,7 +9,7 @@ export function SectionHead({ index, eyebrow, title, lead, className = '' }: { i
         <span aria-hidden className="h-px w-8 bg-line" />
         {eyebrow}
       </p>
-      <h2 className="mt-5 max-w-[22ch] text-balance font-display text-[clamp(32px,4.2vw,52px)] font-semibold leading-[1.05] tracking-[-0.035em]">{title}</h2>
+      <h2 className="mt-5 max-w-[22ch] text-balance font-display text-[clamp(32px,4.2vw,52px)] font-semibold leading-[1.05] tracking-[-0.018em]">{title}</h2>
       {lead && <p className="mt-6 max-w-[56ch] text-[17px] leading-relaxed text-muted">{lead}</p>}
     </Reveal>
   );

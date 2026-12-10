@@ -17,7 +17,7 @@ export function HowItStarts() {
           <Reveal key={s.n} delay={i * 0.1}>
             <li className="relative">
               <span className="relative z-10 inline-flex size-11 items-center justify-center rounded-full border border-line bg-white font-mono text-[14px] text-blue">{s.n}</span>
-              <h3 className="mt-6 font-display text-[24px] font-semibold tracking-[-0.03em]">{s.t}</h3>
+              <h3 className="mt-6 font-display text-[24px] font-semibold tracking-[-0.01em]">{s.t}</h3>
               <p className="mt-3 max-w-[38ch] text-[16px] leading-relaxed text-muted">{s.d}</p>
             </li>
           </Reveal>

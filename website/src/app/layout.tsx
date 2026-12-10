@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import '../globals.css';
+import './globals.css';
 import { fontVars } from '@/lib/fonts';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';

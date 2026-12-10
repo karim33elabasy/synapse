@@ -24,7 +24,7 @@ export function DataSection() {
           <ul className="divide-y divide-line border-y border-line">
             {ROWS.map((r) => (
               <li key={r.t} className="grid gap-2 py-6 sm:grid-cols-[1fr_1.3fr] sm:gap-8">
-                <h3 className="font-display text-[19px] font-semibold tracking-[-0.02em]">{r.t}</h3>
+                <h3 className="font-display text-[19px] font-semibold tracking-[-0.01em]">{r.t}</h3>
                 <p className="text-[15.5px] leading-relaxed text-muted">{r.d}</p>
               </li>
             ))}

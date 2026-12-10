@@ -47,7 +47,7 @@ export default function Privacy() {
       <h2>Your rights</h2>
       <p>You can ask for a copy of your data or for its deletion at any time. See <a href="/data-deletion/">Data deletion</a>, or contact the clinic you messaged.</p>
       <h2>Contact</h2>
-      <p><a href={`mailto:${EMAILS.privacy}`}>{EMAILS.privacy}</a><br />{COMPANY.legal}, {COMPANY.addressLine}</p>
+      <p><a href={`mailto:${EMAILS.general}`}>{EMAILS.general}</a><br />{COMPANY.legal}, {COMPANY.addressLine}</p>
     </LegalPage>
   );
 }

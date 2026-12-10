@@ -26,7 +26,7 @@ export function Logo({ variant = 'full', onDark = false, className = '', href = 
     >
       <Mark className="h-[26px] w-auto" />
       {variant === 'full' && (
-        <span className={`font-display text-[24px] font-extrabold leading-none tracking-[-0.045em] ${onDark ? 'text-white' : 'text-ink'}`}>
+        <span className={`font-display text-[24px] font-extrabold leading-none tracking-[-0.018em] ${onDark ? 'text-white' : 'text-ink'}`}>
           Bond<span className="text-blue">X</span>
         </span>
       )}

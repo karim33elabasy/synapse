@@ -30,7 +30,7 @@ export function PlatformSection() {
                   <span className="inline-flex size-10 items-center justify-center rounded-control bg-tint text-navy">
                     <Icon className="size-5" strokeWidth={1.6} aria-hidden />
                   </span>
-                  <h3 className="mt-5 font-display text-[18px] font-semibold tracking-[-0.02em]">{t}</h3>
+                  <h3 className="mt-5 font-display text-[18px] font-semibold tracking-[-0.01em]">{t}</h3>
                   <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{d}</p>
                 </li>
               ))}

@@ -20,7 +20,7 @@ export function Offer() {
           <div className="relative grid gap-12 lg:grid-cols-12">
             <div className="lg:col-span-6">
               <p className="eyebrow !text-white/50">Offer</p>
-              <h2 className="mt-5 text-balance font-display text-[clamp(36px,5vw,64px)] font-semibold leading-[1.02] tracking-[-0.04em] !text-white">Pay once it pays for itself.</h2>
+              <h2 className="mt-5 text-balance font-display text-[clamp(36px,5vw,64px)] font-semibold leading-[1.02] tracking-[-0.014em] !text-white">Pay once it pays for itself.</h2>
               <p className="mt-6 max-w-[44ch] text-[17px] leading-relaxed text-white/65">There is no price list because there is nothing to pay before BondX has earned it back for your clinic.</p>
               <Link href={DEMO_HREF} className="mt-9 inline-flex h-12 items-center rounded-full bg-white px-7 text-[15px] font-medium text-deep transition-colors hover:bg-tint">
                 Book a demo

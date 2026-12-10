@@ -385,7 +385,7 @@ const SlabTop = ({ slab, groove }: { slab: SlabType; groove?: number }) => {
 // Side colours of the mark's extrusion, bottom layer first: darker where it meets the plate.
 const LOGO_SIDE_NAVY = ['#050B1E', '#070E26', '#0A1430', '#0D1A3C', '#102148', '#14275A']
 const LOGO_SIDE_RED = ['#1D1456', '#271A6E', '#322088', '#3F2AA6', '#4A34C4', '#5B45E8']
-const LOGO_SCALE = 1.72
+const LOGO_SCALE = 2.1
 
 /**
  * The mark as a small solid object standing on a top face at (x, y): a stepped extrusion, a top

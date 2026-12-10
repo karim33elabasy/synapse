@@ -37,7 +37,7 @@ function HeroInner() {
           </motion.p>
           <h1
             aria-label="Bring patients back from WhatsApp, Instagram, your ads, your website, follow-ups"
-            className="mt-7 font-display text-[clamp(44px,6.6vw,84px)] font-semibold leading-[1.02] tracking-[-0.045em]"
+            className="mt-7 font-display text-[clamp(44px,6.6vw,84px)] font-semibold leading-[1.02] tracking-[-0.018em]"
           >
             <span aria-hidden className="block">Bring patients</span>
             <span aria-hidden className="block">back from</span>

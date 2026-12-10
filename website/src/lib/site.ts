@@ -13,9 +13,8 @@ export const COMPANY = {
 } as const;
 
 export const EMAILS = {
-  general: 'admin@bondxtech.com',
+  general: 'contact@bondxtech.com',
   support: 'support@bondxtech.com',
-  privacy: 'privacy@bondxtech.com',
 } as const;
 
 /** TODO: set to a form backend URL (POST, JSON). While empty, the contact form opens a mailto draft to support. */
