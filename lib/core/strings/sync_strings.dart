@@ -45,6 +45,9 @@ abstract class SyncStrings {
   static const String sheetNewPatientNote = 'sync.sheet.new_patient_note';
   static const String sheetOnlyOwner = 'sync.sheet.only_owner';
   static const String retry = 'sync.sheet.retry';
+  static const String recordNotSaved = 'sync.record.not_saved';
+  static const String recordNotSavedMany = 'sync.record.not_saved_many';
+  static const String recordDetails = 'sync.record.details';
   static const String retried = 'sync.sheet.retried';
   static const String discard = 'sync.sheet.discard';
   static const String discarded = 'sync.sheet.discarded';

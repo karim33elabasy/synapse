@@ -1725,6 +1725,11 @@
       "device": "This PC was removed from the clinic. Ask the clinic owner to register it again, then redo the work.",
       "clock": "Set the right date and time on this PC, then try again.",
       "generic": "Try again. If it keeps failing, give the code to support, or dismiss this if the change is not needed."
+    },
+    "record": {
+      "not_saved": "Not saved to the server: {}",
+      "not_saved_many": "{} changes are not saved to the server. First: {}",
+      "details": "Discard or details"
     }
   },
   "catalog": {

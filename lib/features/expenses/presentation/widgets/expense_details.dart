@@ -23,6 +23,7 @@ import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_marks.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 
 /// Every field of the selected expense, its photo, the link to its reversal or original, and
 /// "Reverse…" when the member may (specs/014 FR-011, FR-012). Reads [ExpensesCubit] above it.
@@ -76,6 +77,7 @@ class ExpenseDetails extends StatelessWidget {
           style: t.numeric(t.display).copyWith(color: e.amountMinor < 0 ? c.danger : c.textPrimary),
         ),
         ExpenseMarks(expense: e),
+        RecordNotSaved(recordIds: <String>{e.id}),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[

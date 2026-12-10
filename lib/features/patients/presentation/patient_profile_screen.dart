@@ -58,6 +58,7 @@ import 'package:synapse/features/patients/presentation/widgets/patient_side_sect
 import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
 import 'package:synapse/features/patients/presentation/widgets/person_card.dart';
 import 'package:synapse/features/patients/presentation/widgets/person_crm_panel.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tags_section.dart';
@@ -497,6 +498,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   nameTrailing: const PatientTemperatureChip(),
                   phoneTrailing: PatientWhatsappChip(canEdit: widget.canEditAlerts),
                 ),
+                RecordNotSaved(recordIds: <String>{p.id}, patientCode: p.code),
                 if (_tags != null)
                   BlocProvider<PersonTagsCubit>.value(
                     value: _tags!,
