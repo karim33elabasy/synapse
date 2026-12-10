@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -30,7 +31,7 @@ class SignOutSection extends StatelessWidget {
               if (failure is WaitingChangesFailure) ...<Widget>[
                 AppBanner(
                   key: const ValueKey<String>('sign_out_refused'),
-                  message: failure.messageKey.tr(args: <String>['${failure.count}']),
+                  message: trCounted(failure.messageKey, <String>['${failure.count}']),
                   icon: AppIcons.info,
                   fg: c.info,
                   bg: c.infoSoft,

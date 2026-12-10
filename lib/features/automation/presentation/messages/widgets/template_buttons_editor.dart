@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -66,7 +67,7 @@ class TemplateButtonsEditor extends StatelessWidget {
             variant: AppButtonVariant.secondary,
             onPressed: enabled && !full ? draft.addButton : null,
             disabledReason: full
-                ? AutomationStrings.msgButtonsFull.tr(args: <String>['$max'])
+                ? AutomationStrings.msgButtonsFull.counted(max)
                 : AutomationStrings.msgLockedReason.tr(),
           ),
         ),
@@ -153,7 +154,7 @@ class _ButtonRowState extends State<_ButtonRow> {
                 child: AppTextField(
                   controller: _text,
                   label: AutomationStrings.msgButtonText.tr(),
-                  help: AutomationStrings.msgButtonTextHelp.tr(args: <String>['$textMax']),
+                  help: AutomationStrings.msgButtonTextHelp.counted(textMax),
                   maxLength: textMax,
                   enabled: widget.enabled,
                   onChanged: (String v) => _set(_now.copyWith(text: v)),

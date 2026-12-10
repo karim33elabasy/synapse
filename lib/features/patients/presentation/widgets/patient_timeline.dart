@@ -308,8 +308,7 @@ class _Row extends StatelessWidget {
             inN is num ? inN : 0,
             args: <String>['${inN ?? 0}', _channel(a['channel'])],
           ),
-          if (outN is num && outN > 0)
-            PatientsStrings.tlMessagesReplies.tr(args: <String>['$outN']),
+          if (outN is num && outN > 0) PatientsStrings.tlMessagesReplies.counted(outN),
           if (a['from_ad'] == 1 || a['from_ad'] == true) PatientsStrings.tlFromAd.tr(),
         ]);
       case 'form':

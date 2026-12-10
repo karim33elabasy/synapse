@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -27,7 +28,7 @@ class SiteBookingHint extends StatelessWidget {
     if (doctors > 0 && !section) {
       return AppBanner(
         key: const ValueKey<String>('sites_hint_add_booking'),
-        message: SitesStrings.hintAddBooking.tr(args: <String>['$doctors']),
+        message: SitesStrings.hintAddBooking.counted(doctors),
         icon: AppIcons.info,
         fg: c.info,
         bg: c.infoSoft,

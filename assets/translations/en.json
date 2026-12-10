@@ -389,7 +389,10 @@
         "one": "{} message on {}",
         "other": "{} messages on {}"
       },
-      "t_messages_replies": "{} replies from us",
+      "t_messages_replies": {
+        "one": "{} reply from us",
+        "other": "{} replies from us"
+      },
       "t_from_ad": "from an ad",
       "t_form": "Filled a form on the website",
       "t_comment": "Commented on {}",
@@ -702,7 +705,10 @@
       "nba_call_back": "Asked to be called back",
       "nba_call_lead": "Not booked yet: call and book",
       "nba_answer_plan": "Plan «{}» is waiting for an answer",
-      "nba_book_next_step": "{} plan steps left and nothing booked",
+      "nba_book_next_step": {
+        "one": "{} plan step left and nothing booked",
+        "other": "{} plan steps left and nothing booked"
+      },
       "nba_collect": "Owes {}",
       "nba_recall": "Last visit {}: time for a check-up",
       "nba_none": "Nothing waiting",
@@ -894,15 +900,21 @@
     "errors": {
       "wrong_credentials": "The sign-in name or password is wrong.",
       "account_disabled": "This account is turned off. Ask the clinic owner.",
-      "wrong_pin": "Wrong PIN. {} tries left.",
+      "wrong_pin": {
+        "one": "Wrong PIN. {} try left.",
+        "other": "Wrong PIN. {} tries left."
+      },
       "pin_blocked": "PIN unlock is off after 5 wrong tries. Sign in with your name and password.",
-      "waiting_changes": "{} changes are still waiting to be sent. Sign out once this PC has been online.",
+      "waiting_changes": {
+        "one": "{} change is still waiting to be sent. Sign out once this PC has been online.",
+        "other": "{} changes are still waiting to be sent. Sign out once this PC has been online."
+      },
       "pin_not_set": "Choose a PIN first. This needs the internet.",
       "session_ended": "Your sign-in on this computer has ended. Sign in with your password to continue.",
-      "sign_in_wait_seconds": "Too many wrong tries. Try again in {} seconds.",
-      "sign_in_wait_minutes": "Too many wrong tries. Try again in {} minutes, or ask the clinic owner to unlock your account.",
-      "sign_in_locked": "Too many wrong tries: signing in is paused for {} minutes. The clinic owner can unlock your account from Users.",
-      "pin_wait": "Wait {} seconds, then try again."
+      "sign_in_wait_seconds": "Too many wrong tries. Try again in {}.",
+      "sign_in_wait_minutes": "Too many wrong tries. Try again in {}, or ask the clinic owner to unlock your account.",
+      "sign_in_locked": "Too many wrong tries: signing in is paused for {}. The clinic owner can unlock your account from Users.",
+      "pin_wait": "Wait {}, then try again."
     },
     "validation": {
       "sign_in_name_invalid": "Use 3 to 32 English letters, digits, dots or hyphens, starting with a letter.",
@@ -963,12 +975,18 @@
       "label": "Your PIN",
       "backspace": "Delete the last digit",
       "choose_title": "Choose your PIN",
-      "choose_intro": "Exactly {} digits. You will use it to unlock this PC.",
+      "choose_intro": {
+        "one": "Exactly {} digit. You will use it to unlock this PC.",
+        "other": "Exactly {} digits. You will use it to unlock this PC."
+      },
       "confirm_label": "Type it again",
       "save": "Save PIN",
       "saved": "PIN saved",
       "choose_intro_six": "Exactly 6 digits, because you can approve sensitive actions. You will use it to unlock this PC.",
-      "progress": "{} of {} digits"
+      "progress": {
+        "one": "{} of {} digit",
+        "other": "{} of {} digits"
+      }
     },
     "password": {
       "change_title": "Choose a new password",
@@ -1293,7 +1311,10 @@
       "title": "Own permissions",
       "intro": "This person follows their role. Open or close a permission for them only; the role and everyone else in it stay as they are. Closing wins.",
       "same": "Same as the role",
-      "differs": "Differs from the role in {} permissions",
+      "differs": {
+        "one": "Differs from the role in {} permission",
+        "other": "Differs from the role in {} permissions"
+      },
       "reset": "Back to the role",
       "group_changed": "{} changed",
       "inherit_on": "As role (on)",
@@ -1437,7 +1458,10 @@
       "template_ar": "Sentence in Arabic",
       "template_en": "Sentence in English",
       "template_hint": "Leave it empty to use the app's sentence. You can use {title} {name} {please} {doctor} {room} {ticket}.",
-      "too_long": "At most {} letters",
+      "too_long": {
+        "one": "At most {} letter",
+        "other": "At most {} letters"
+      },
       "name": "Name to call",
       "name_first": "First name",
       "name_two": "First two names",
@@ -1445,7 +1469,10 @@
       "name_info": "First two names suit most clinics. The first name alone suits a small clinic, the full name a clinic where names repeat.",
       "hide": "Hide the bar after",
       "hide_never": "Never",
-      "hide_sec": "{} seconds",
+      "hide_sec": {
+        "one": "{} second",
+        "other": "{} seconds"
+      },
       "hide_info": "The bar hides by itself after this time unless it is kept on screen. Never: it stays until it is closed. A busy reception: 20 seconds.",
       "preview": "Preview",
       "sample_male": "Mohamed Ahmed Ali",
@@ -1737,12 +1764,18 @@
     "last_at": "Last: {}",
     "by_who": "By {}",
     "code_line": "Code: {}",
-    "records_count": "{} different records",
+    "records_count": {
+      "one": "{} different record",
+      "other": "{} different records"
+    },
     "dismiss": "Dismiss",
     "dismiss_all": "Clear all",
     "clear": {
       "title": "Clear all notices?",
-      "body": "This clears {} notices from this list, on this PC only. Nothing is sent to the clinic and nothing at the clinic changes. These changes will not be applied.",
+      "body": {
+        "one": "This clears {} notice from this list, on this PC only. Nothing is sent to the clinic and nothing at the clinic changes. These changes will not be applied.",
+        "other": "This clears {} notices from this list, on this PC only. Nothing is sent to the clinic and nothing at the clinic changes. These changes will not be applied."
+      },
       "confirm": "Clear all"
     },
     "code": {
@@ -1891,7 +1924,7 @@
       "note": "Note"
     },
     "errors": {
-      "still_in_use": "Still in use: {} doctors and {} services work in this specialty."
+      "still_in_use": "Still in use in this specialty. Doctors: {}. Services: {}."
     },
     "type": {
       "consultation": "Consultation",
@@ -2057,7 +2090,10 @@
       "exceptions": "Exceptions ({})",
       "empty_title": "No services yet",
       "empty_body": "Tick your specialties first; their services come here to be priced.",
-      "all_set": "All {} services have a price"
+      "all_set": {
+        "one": "The service has a price",
+        "other": "All {} services have a price"
+      }
     },
     "try_again": "Try again",
     "specialties": {
@@ -2069,8 +2105,14 @@
       "review_hint": "Untick what you don't offer, rename anything, or add your own. Nothing is deleted.",
       "tab_services": "Services",
       "tab_diagnoses": "Diagnoses",
-      "group_services": "{} of {} services in use",
-      "group_diagnoses": "{} of {} diagnoses in use",
+      "group_services": {
+        "one": "{} of {} service in use",
+        "other": "{} of {} services in use"
+      },
+      "group_diagnoses": {
+        "one": "{} of {} diagnosis in use",
+        "other": "{} of {} diagnoses in use"
+      },
       "rename": "Rename",
       "group_empty": "Nothing here yet.",
       "add_service": "Add a service",
@@ -2084,13 +2126,22 @@
         "one": "{} item are in use again.",
         "other": "{} items are in use again."
       },
-      "used_one": "{} was used in {} visits. It is turned off, not deleted.",
+      "used_one": {
+        "one": "{} was used in {} visit. It is turned off, not deleted.",
+        "other": "{} was used in {} visits. It is turned off, not deleted."
+      },
       "used_many": {
         "one": "{} item were used before. They are turned off, not deleted.",
         "other": "{} items were used before. They are turned off, not deleted."
       },
-      "turned_off": "{} unused items turned off.",
-      "kept_for_doctors": "{} stays on: {} doctors work in it.",
+      "turned_off": {
+        "one": "{} unused item turned off.",
+        "other": "{} unused items turned off."
+      },
+      "kept_for_doctors": {
+        "one": "{} stays on: {} doctor works in it.",
+        "other": "{} stays on: {} doctors work in it."
+      },
       "nothing_new": "Nothing new: it was all there already.",
       "other_title": "Another specialty",
       "other_help": "Type the specialty's name as patients know it, for example Nutrition.",
@@ -2169,6 +2220,28 @@
       "start": "His start {}",
       "end": "His end {}",
       "now": "Now"
+    },
+    "unit": {
+      "second": {
+        "one": "{} second",
+        "other": "{} seconds"
+      },
+      "minute": {
+        "one": "{} minute",
+        "other": "{} minutes"
+      },
+      "hour": {
+        "one": "{} hour",
+        "other": "{} hours"
+      },
+      "day": {
+        "one": "{} day",
+        "other": "{} days"
+      },
+      "month": {
+        "one": "{} month",
+        "other": "{} months"
+      }
     }
   },
   "doctors": {
@@ -2576,7 +2649,10 @@
         "price": "{} → {}",
         "choose": "Choose"
       },
-      "day_count": "{} · {} patients",
+      "day_count": {
+        "one": "{} · {} patient",
+        "other": "{} · {} patients"
+      },
       "list": {
         "none": "No absences ahead"
       },
@@ -2706,7 +2782,7 @@
       "src_specialty": "Like the specialty ({})",
       "src_clinic": "Like the clinic",
       "inherit_shows": "{}: {}",
-      "explain_auto": "Automatic: any booking with {} within {} days of the last visit is a follow-up by itself — reception does not need to ask. Fee: {}.",
+      "explain_auto": "Automatic: any booking with {} within {} of the last visit is a follow-up by itself — reception does not need to ask. Fee: {}.",
       "explain_doctor": "A follow-up counts only when the doctor writes it at the end of the visit («follow-up until …»). Fee: {}.",
       "explain_none": "No follow-ups: every visit is a new one at its price."
     },
@@ -2986,11 +3062,11 @@
     },
     "advice": {
       "first": "First visit with {}.",
-      "no_follow_ups": "Last visit with {} on {} ({} days ago). This specialty has no follow-ups: a new visit.",
-      "within": "Last visit with {} on {} ({} days ago). Follow-up until {}.",
-      "ended": "Last visit with {} on {} ({} days ago). The follow-up ended on {}: a new visit.",
-      "doctor_gave_none": "Last visit with {} on {} ({} days ago). The doctor gave no follow-up: a new visit.",
-      "free_used_up": "Last visit with {} on {} ({} days ago). The free follow-up was already used: a reduced-fee follow-up until {}.",
+      "no_follow_ups": "Last visit with {} on {} ({} ago). This specialty has no follow-ups: a new visit.",
+      "within": "Last visit with {} on {} ({} ago). Follow-up until {}.",
+      "ended": "Last visit with {} on {} ({} ago). The follow-up ended on {}: a new visit.",
+      "doctor_gave_none": "Last visit with {} on {} ({} ago). The doctor gave no follow-up: a new visit.",
+      "free_used_up": "Last visit with {} on {} ({} ago). The free follow-up was already used: a reduced-fee follow-up until {}.",
       "free": "Free follow-up",
       "paid": "Follow-up, reduced fee",
       "new": "New visit",
@@ -3321,7 +3397,10 @@
     },
     "finish": "I finished the setup",
     "finish_hint": "Until you press \"I finished the setup\", a bar at the top of every screen brings you back here. You can always open this guide again from Settings.",
-    "banner_text": "Clinic setup: {} of {} steps done",
+    "banner_text": {
+      "one": "Clinic setup: {} of {} step done",
+      "other": "Clinic setup: {} of {} steps done"
+    },
     "banner_continue": "Continue setup",
     "remind_again": "Remind me again",
     "finished_note": "You marked the setup as finished. The steps stay here if you want to change anything.",
@@ -3367,7 +3446,10 @@
           "one": "{} doctor added.",
           "other": "{} doctors added."
         },
-        "hours_missing": "{} doctors have no working hours yet.",
+        "hours_missing": {
+          "one": "{} doctor has no working hours yet.",
+          "other": "{} doctors have no working hours yet."
+        },
         "hours_done": "Every doctor has working hours.",
         "open": "Open Doctors"
       },
@@ -3376,7 +3458,10 @@
         "question": "How much does each service cost?",
         "why": "The app writes the price on the invoice by itself, so reception never types an amount.",
         "info": "Type the price of a service and press Enter to jump to the next one. Give at least Consultation and Follow-up their prices. A service without a price stays marked \"Needs a price\".",
-        "missing": "{} services still need a price.",
+        "missing": {
+          "one": "{} service still needs a price.",
+          "other": "{} services still need a price."
+        },
         "done": "Every service has a price.",
         "no_services": "Add your services first (step 2).",
         "open": "Enter prices"
@@ -3413,7 +3498,10 @@
         "question": "Who else will use the app?",
         "why": "Each person signs in with their own name, so you always know who did what.",
         "info": "Add your receptionist with a full name, a sign-in name and a temporary password, and choose her role. She chooses her own password and PIN the first time she signs in. Working alone? Skip this step.",
-        "count": "{} people can sign in.",
+        "count": {
+          "one": "{} person can sign in.",
+          "other": "{} people can sign in."
+        },
         "only_you": "Only you can sign in so far.",
         "open": "Open Staff"
       },
@@ -3518,7 +3606,10 @@
       "identity": "The clinic name and phone are still missing.",
       "branches": "Every working branch needs a short code.",
       "specialties": "Choose at least one specialty with its services.",
-      "destinations": "{} payment methods still need to know where their money goes."
+      "destinations": {
+        "one": "{} payment method still needs to know where its money goes.",
+        "other": "{} payment methods still need to know where their money goes."
+      }
     },
     "style": {
       "whole_clinic": "The whole clinic",
@@ -3779,7 +3870,10 @@
     },
     "old_dues": {
       "one": "Owes {} from an earlier visit (bill of {})",
-      "many": "Owes {} from earlier visits ({} bills, oldest {})",
+      "many": {
+        "one": "Owes {} from earlier visits ({} bill, oldest {})",
+        "other": "Owes {} from earlier visits ({} bills, oldest {})"
+      },
       "add": "Add to today's payment",
       "setting": "At checkout, add what the patient owes from earlier visits to today's payment"
     },
@@ -3796,8 +3890,14 @@
     "follow_up": {
       "reduced": "Reduced fee",
       "full": "Full fee",
-      "auto_reduced": "A follow-up within {} days costs the reduced fee.",
-      "auto_full": "A follow-up within {} days costs the full fee."
+      "auto_reduced": {
+        "one": "A follow-up within {} day costs the reduced fee.",
+        "other": "A follow-up within {} days costs the reduced fee."
+      },
+      "auto_full": {
+        "one": "A follow-up within {} day costs the full fee.",
+        "other": "A follow-up within {} days costs the full fee."
+      }
     },
     "help": {
       "services_search": "Type part of a service name to find it. Example: x-ray.",
@@ -3979,7 +4079,10 @@
       "fu_free": "Free",
       "fu_paid": "Paid",
       "fu_within": "Within (days)",
-      "fu_auto_free": "Free follow-up within {} days of this visit.",
+      "fu_auto_free": {
+        "one": "Free follow-up within {} day of this visit.",
+        "other": "Free follow-up within {} days of this visit."
+      },
       "fu_auto_paid": {
         "one": "Paid follow-up within {} day of this visit.",
         "other": "Paid follow-up within {} days of this visit."
@@ -4240,7 +4343,10 @@
       "confirm_no": "Not from me",
       "confirm_no_body": "It stays recorded and is marked for review."
     },
-    "unassigned_note": "{} card or wallet payments ({}) in the last 30 days are not in any account: their method has no destination. The owner chooses it in Settings > Money."
+    "unassigned_note": {
+      "one": "{} card or wallet payment ({}) in the last 30 days is not in any account: its method has no destination. The owner chooses it in Settings > Money.",
+      "other": "{} card or wallet payments ({}) in the last 30 days are not in any account: their method has no destination. The owner chooses it in Settings > Money."
+    }
   },
   "today": {
     "title": "Today",
@@ -4643,7 +4749,10 @@
     "summary_removed": "Removed",
     "summary_sensitive": "Sensitive changes",
     "delete_title": "Delete {}?",
-    "delete_move": "Move {} members to",
+    "delete_move": {
+      "one": "Move {} member to",
+      "other": "Move {} members to"
+    },
     "err_name_taken": "That name is already used",
     "err_name_invalid": "Name must be 1 to 40 characters",
     "err_no_branch": "Pick at least one branch",
@@ -4710,7 +4819,10 @@
     "send_request": "Send request",
     "send_title": "Send to a manager",
     "send_hint": "You can keep working; we'll tell you when it's decided.",
-    "wrong_pin": "Wrong PIN, {} tries left",
+    "wrong_pin": {
+      "one": "Wrong PIN, {} try left",
+      "other": "Wrong PIN, {} tries left"
+    },
     "pin_locked": "{}'s PIN is locked on this PC. Send the request instead.",
     "waiting": "Waiting for approval",
     "status_pending": "Waiting",
@@ -5011,7 +5123,10 @@
       "complete_on_arrival": "Complete {}'s file",
       "conflict_open": "Booking conflict: {}",
       "approval_pending": "Approval waiting: {}",
-      "confirm_tomorrow": "Confirm tomorrow's {} bookings",
+      "confirm_tomorrow": {
+        "one": "Confirm tomorrow's {} booking",
+        "other": "Confirm tomorrow's {} bookings"
+      },
       "sync_issue": {
         "one": "{} item did not sync",
         "other": "{} items did not sync"
@@ -5025,15 +5140,27 @@
       "finish_refund": "Finish refund for {}",
       "collect_difference": "Collect difference from {}",
       "money_approved": "A manager said yes",
-      "absence_decide": "{} patients need a decision about {}'s absence",
+      "absence_decide": {
+        "one": "{} patient needs a decision about {}'s absence",
+        "other": "{} patients need a decision about {}'s absence"
+      },
       "absence_decide_one": "1 patient needs a decision about {}'s absence",
-      "absence_calls": "Call {} patients about {}'s absence",
+      "absence_calls": {
+        "one": "Call {} patient about {}'s absence",
+        "other": "Call {} patients about {}'s absence"
+      },
       "absence_calls_one": "Call 1 patient about {}'s absence",
       "doctor_arrival": "{} — hours {}–{}. Arrived?",
       "doctor_late": "{} is late (the start was {}, hours until {}). Arrived?",
       "confirm_today": "Confirm {}'s booking today {}",
-      "review": "{} money entries wait for your decision.",
-      "review_old": "{} money entries wait for your decision; the oldest has waited {} days.",
+      "review": {
+        "one": "{} money entry waits for your decision.",
+        "other": "{} money entries wait for your decision."
+      },
+      "review_old": {
+        "one": "{} money entry waits for your decision; the oldest has waited {}.",
+        "other": "{} money entries wait for your decision; the oldest has waited {}."
+      },
       "replies_overdue": "{} waiting for a reply"
     },
     "show_all": "Show all",
@@ -5226,7 +5353,10 @@
     "ready_for_next": "Ready for next",
     "ready_sent": "Reception was told",
     "no_patient": "No patient in the room",
-    "age": "{} years",
+    "age": {
+      "one": "{} year",
+      "other": "{} years"
+    },
     "alerts": "Alerts",
     "record_services": "Record services",
     "not_linked": "Your account is not linked to a doctor. Ask the owner to pick your doctor for you in Settings › Team.",
@@ -5720,7 +5850,10 @@
     "err_phone": "Write a phone of 8 to 15 digits, or leave it empty.",
     "err_address": "The address can be 200 letters at most.",
     "err_code_taken": "Another branch already uses this code. Choose another one.",
-    "err_limit": "Your licence allows {} branches. Contact us to add more.",
+    "err_limit": {
+      "one": "Your licence allows {} branch. Contact us to add more.",
+      "other": "Your licence allows {} branches. Contact us to add more."
+    },
     "err_limit_plain": "Your licence does not allow more branches. Contact us to add more.",
     "err_last_active": "This is the only open branch. The clinic needs at least one.",
     "err_not_permitted": "Only someone who manages the clinic settings can change branches.",
@@ -5828,7 +5961,10 @@
       "practice_start_real": "Start for real",
       "open_day": "Open the cash day",
       "count_open": "Count the drawer",
-      "calls_waiting": "{} calls left from before",
+      "calls_waiting": {
+        "one": "{} call left from before",
+        "other": "{} calls left from before"
+      },
       "count_with": "Count the drawer with {} before you take over",
       "confirm_phone": "Confirm the phone number",
       "complete_profile": "Complete the profile",
@@ -5840,14 +5976,23 @@
       "book_next": "Book the follow-up visit",
       "decide_each": "Decide for each patient ({} left)",
       "call_each": "Call these patients ({} left)",
-      "patients_waiting": "{} patients still waiting",
-      "visits_not_collected": "{} visits not collected",
+      "patients_waiting": {
+        "one": "{} patient still waiting",
+        "other": "{} patients still waiting"
+      },
+      "visits_not_collected": {
+        "one": "{} visit not collected",
+        "other": "{} visits not collected"
+      },
       "count_close": "Count the drawer",
       "close_day": "Close the day",
-      "call_doctor": "Call {}: {} minutes late",
-      "open_sync_issues": "{} changes need a decision",
-      "check_internet": "No internet for {} hours: check the connection",
-      "renew_licence": "The licence ends in {} days",
+      "call_doctor": "Call {}: {} late",
+      "open_sync_issues": {
+        "one": "{} change needs a decision",
+        "other": "{} changes need a decision"
+      },
+      "check_internet": "No internet for {}: check the connection",
+      "renew_licence": "The licence ends in {}",
       "record_expense": "Record {}: {}",
       "pay_doctors": "Pay the doctors who are due",
       "set_doctor_pay": "Set the pay arrangement of Dr {}"
@@ -5946,8 +6091,14 @@
       },
       "numbers": "Times and warnings",
       "numbers_help": "When the desk is told about a long wait, the end of the day, a PC offline or a doctor late.",
-      "range_min": "From {} to {} minutes.",
-      "range_h": "From {} to {} hours.",
+      "range_min": {
+        "one": "From {} to {} minute.",
+        "other": "From {} to {} minutes."
+      },
+      "range_h": {
+        "one": "From {} to {} hour.",
+        "other": "From {} to {} hours."
+      },
       "long_wait": "Long wait (minutes)",
       "long_wait_desc": "A patient waiting longer is flagged. Empty: each doctor's own setting.",
       "close_warn": "End of day warning (minutes before closing)",
@@ -6081,10 +6232,22 @@
         "category": "Choose what it was for",
         "amount": "Write the amount",
         "account": "Choose where the money came from",
-        "paid_to": "The name is too long (at most {} letters)",
-        "note": "The note is too long (at most {} letters)",
-        "reference": "The reference is too long (at most {} letters)",
-        "tax_no": "The tax number is too long (at most {} letters)",
+        "paid_to": {
+          "one": "The name is too long (at most {} letter)",
+          "other": "The name is too long (at most {} letters)"
+        },
+        "note": {
+          "one": "The note is too long (at most {} letter)",
+          "other": "The note is too long (at most {} letters)"
+        },
+        "reference": {
+          "one": "The reference is too long (at most {} letter)",
+          "other": "The reference is too long (at most {} letters)"
+        },
+        "tax_no": {
+          "one": "The tax number is too long (at most {} letter)",
+          "other": "The tax number is too long (at most {} letters)"
+        },
         "date": "Choose a date within the days allowed",
         "vat": "The VAT can't be more than the amount"
       },
@@ -6429,7 +6592,10 @@
       "withheld": "Withheld",
       "net": "Net received",
       "advance": "Advance",
-      "instalments": "Taken back over {} months",
+      "instalments": {
+        "one": "Taken back over {} month",
+        "other": "Taken back over {} months"
+      },
       "from": "Paid from",
       "sign_doctor": "Doctor's signature",
       "sign_staff": "Paid by"
@@ -6490,7 +6656,10 @@
       "cost_adjust": "Lab bill",
       "shift": "Shifts attended: {}",
       "day": "Day attended",
-      "month": "Monthly amount ({} of {} days)",
+      "month": {
+        "one": "Monthly amount ({} of {} day)",
+        "other": "Monthly amount ({} of {} days)"
+      },
       "top_up": "Guarantee top-up",
       "adjustment": "Adjustment",
       "payout": "Payout",
@@ -6591,9 +6760,15 @@
     "preview": {
       "title": "Example: one working day",
       "help": "Only an example; nothing is saved. Change the check-ups and prices and see what the doctor gets and what the clinic keeps, worked out exactly like the real shares.",
-      "checkups": "{} check-ups × {} = {}",
+      "checkups": {
+        "one": "{} check-up × {} = {}",
+        "other": "{} check-ups × {} = {}"
+      },
       "procedure": "Procedure {} − lab {} = {}",
-      "fixed": "Fixed: {} shifts × {}",
+      "fixed": {
+        "one": "Fixed: {} shift × {}",
+        "other": "Fixed: {} shifts × {}"
+      },
       "top_up": "Top-up to the guarantee: {} − earned {}",
       "total": "Doctor's share",
       "monthly": "+ monthly salary",
@@ -6688,10 +6863,19 @@
       "since": "Apply to work since",
       "help": "Gives this doctor their shares for payments since this day that have none yet (for example before the plan was set). Never before the last payout.",
       "count": "Count them first",
-      "apply": "Apply to {} payments",
-      "found": "{} payments since {} have no share yet; together {}.",
+      "apply": {
+        "one": "Apply to {} payment",
+        "other": "Apply to {} payments"
+      },
+      "found": {
+        "one": "{} payment since {} has no share yet; together {}.",
+        "other": "{} payments since {} have no share yet; together {}."
+      },
       "none": "Every payment since {} already has its share.",
-      "done": "{} shares added."
+      "done": {
+        "one": "{} share added.",
+        "other": "{} shares added."
+      }
     },
     "history": {
       "title": "Versions",
@@ -6742,7 +6926,10 @@
       "title": "Pay orders",
       "help": "Doctors paid monthly, or anyone owed money today, and what each is due. Tick who to pay; reception and the cashier see a pay order on the doctor's card and pay it from the drawer.",
       "month": "Month ending",
-      "send": "Send {} pay orders",
+      "send": {
+        "one": "Send {} pay order",
+        "other": "Send {} pay orders"
+      },
       "sent": "Sent. Reception will see them on the doctors' cards.",
       "none": "Nobody has money due for this choice.",
       "open": "Open pay orders",
@@ -6998,7 +7185,10 @@
     },
     "day_closed": "Closed",
     "day_open": "Still open",
-    "rows_count": "{} rows",
+    "rows_count": {
+      "one": "{} row",
+      "other": "{} rows"
+    },
     "alert": {
       "day_closed": "The day closed at {}: net {}",
       "day_closed_hint": "Every drawer of the branch is closed. Press to open the day's summary."
@@ -7059,7 +7249,10 @@
       "no_person": "Has no person yet",
       "show": "Show results",
       "clear": "Clear filters",
-      "active": "{} filters on",
+      "active": {
+        "one": "{} filter on",
+        "other": "{} filters on"
+      },
       "people": "Leads or patients",
       "people_leads": "Leads",
       "people_patients": "Patients",
@@ -7175,7 +7368,10 @@
       "open_whatsapp": "Open in WhatsApp",
       "did_send": "Did the message go?",
       "recorded": "Recorded as sent by hand",
-      "left_today": "{} manual messages left today",
+      "left_today": {
+        "one": "{} manual message left today",
+        "other": "{} manual messages left today"
+      },
       "limit_reached": "Today's manual messages are used up",
       "needs_person": "Say who is writing first",
       "text_help": "You can change the text before WhatsApp opens",
@@ -7396,7 +7592,10 @@
     },
     "notice": {
       "new_message": "New message from {}",
-      "many": "{} new messages",
+      "many": {
+        "one": "{} new message",
+        "other": "{} new messages"
+      },
       "switch": "Tell me about new messages",
       "switch_desc": "A bell and a Windows notice when a message arrives. Only for you.",
       "body": "\"{}\"",
@@ -8370,7 +8569,10 @@
       "col_language": "Language",
       "col_status": "Status",
       "col_used_by": "Used by",
-      "used_by": "{} flows",
+      "used_by": {
+        "one": "{} flow",
+        "other": "{} flows"
+      },
       "note_newer_review": "Version {} under review; version {} is still being sent",
       "note_newer_draft": "Version {} is a draft; version {} is still being sent",
       "note_newer_rejected": "Version {} rejected by Meta: {}. Edit and submit again",
@@ -8421,14 +8623,20 @@
       "buttons_session_desc": "Up to three reply buttons of 20 characters.",
       "buttons_help": "A button press moves the flow along its branch and never stops it. Only free text, or the \"talk to someone\" button, hands the person to reception.",
       "add_button": "Add a button",
-      "buttons_full": "At most {} buttons",
+      "buttons_full": {
+        "one": "At most {} button",
+        "other": "At most {} buttons"
+      },
       "button_type": "Button kind",
       "button_type_help": "A quick reply answers in one tap; a link opens a page; a call dials a number.",
       "button_quick_reply": "Quick reply",
       "button_url": "Link",
       "button_phone": "Call",
       "button_text": "Button text",
-      "button_text_help": "Up to {} characters; each button's text is different.",
+      "button_text_help": {
+        "one": "Up to {} character; each button's text is different.",
+        "other": "Up to {} characters; each button's text is different."
+      },
       "button_url_field": "Page address",
       "button_url_help": "Starts with https:// and must open; Meta rejects links that do not.",
       "button_phone_field": "Phone number",
@@ -8593,7 +8801,10 @@
         "other": "{} people moved"
       },
       "version_draft": "Draft v{}",
-      "version_live": "Live v{} ({} people inside)",
+      "version_live": {
+        "one": "Live v{} ({} person inside)",
+        "other": "Live v{} ({} people inside)"
+      },
       "add_step_title": "Add a step",
       "continues_at": "Continues at step {}",
       "step_title": "Step {} · {}",
@@ -8601,7 +8812,10 @@
       "delete_step": "Delete step",
       "delete_step_title": "Delete step {} \"{}\"?",
       "delete_step_body": "The steps after it move up.",
-      "delete_step_lanes": "Its two lanes go with it ({} more steps).",
+      "delete_step_lanes": {
+        "one": "Its two lanes go with it ({} more step).",
+        "other": "Its two lanes go with it ({} more steps)."
+      },
       "choose": "Choose",
       "none": "Not set",
       "yes": "Yes",
@@ -8696,11 +8910,20 @@
       "sum_wait_before": "{} before the appointment",
       "sum_wait_after": "{} after the appointment",
       "sum_branch_empty": "If: no condition yet",
-      "sum_branch_all": "If all of {} conditions hold",
-      "sum_branch_any": "If any of {} conditions holds",
+      "sum_branch_all": {
+        "one": "If the condition holds",
+        "other": "If all of {} conditions hold"
+      },
+      "sum_branch_any": {
+        "one": "If the condition holds",
+        "other": "If any of {} conditions holds"
+      },
       "sum_tag_add": "Add tag \"{}\"",
       "sum_tag_remove": "Remove tag \"{}\"",
-      "sum_for_days": "{} for {} days",
+      "sum_for_days": {
+        "one": "{} for {} day",
+        "other": "{} for {} days"
+      },
       "sum_stage": "Move the journey to \"{}\"",
       "sum_task": "Call task: {}",
       "sum_notify": "Notify {}",
@@ -8793,7 +9016,10 @@
       "person_stopped": "Stopped for this person",
       "profile_help": "The flows this person is in now and those ended in the last 90 days, with why they ended.",
       "profile_none": "Not in any flow",
-      "in_count": "In {} flows",
+      "in_count": {
+        "one": "In {} flow",
+        "other": "In {} flows"
+      },
       "at_step": "Step {} · {}",
       "next_at": "next {}",
       "ended_line": "{}: {} · {}",
@@ -9017,7 +9243,7 @@
       "empty": "No presets in the library yet.",
       "error": "The presets could not be loaded. Check the internet and try again.",
       "retry": "Try again",
-      "holds": "{} flows · {} rules · {} messages · {} tags",
+      "holds": "Flows {} · rules {} · messages {} · tags {}",
       "draft_wording": "Draft wording",
       "draft_wording_tip": "The messages of this preset have not been checked yet. Read them before you submit them to Meta.",
       "any_specialty": "Any specialty",
@@ -9035,8 +9261,11 @@
       "reading": "Reading what will be created…",
       "apply_confirm": "Apply",
       "apply_wait": "Wait until the list of what will be created is shown.",
-      "applied": "Applied: {} flows paused, {} rules and {} messages as drafts.",
-      "applied_unmatched": "{} parts need a look in the rules.",
+      "applied": "Applied. Flows paused: {}. Rules as drafts: {}. Messages as drafts: {}.",
+      "applied_unmatched": {
+        "one": "{} part needs a look in the rules.",
+        "other": "{} parts need a look in the rules."
+      },
       "save_as": "Save as preset",
       "save_title": "Save \"{}\" as a preset",
       "save_desc": "Copies this flow's saved steps with their messages, tags and the rules that enter it into the Synapse library, by keys, so another clinic can use it. The same key again makes a new version.",
@@ -9146,7 +9375,10 @@
       "unknown": "Unknown",
       "unknown_help": "People with no message and no ad: walk-ins, calls, or added by hand."
     },
-    "also_touched": "Also touched {} people (their first ad was another)",
+    "also_touched": {
+      "one": "Also touched {} person (their first ad was another)",
+      "other": "Also touched {} people (their first ad was another)"
+    },
     "also_touched_help": "These people count for their first ad, never here and never in the totals.",
     "dash": {
       "no_spend": "No spend in this period",
@@ -9256,7 +9488,10 @@
         "cost_per_came_help": "Ad spend divided by the people from ads who actually arrived at the clinic. A dash means nobody from ads has arrived yet, or the spend has no exchange rate.",
         "leak_title": "Where people were lost",
         "leak_help": "Of the new people who came from ads in this period: who never booked, who booked and did not come, and who came and has not paid yet.",
-        "leak_not_booked": "{} of {} leads did not book",
+        "leak_not_booked": {
+          "one": "{} of {} lead did not book",
+          "other": "{} of {} leads did not book"
+        },
         "leak_no_show": "{} booked and did not come",
         "leak_not_paid": "{} came and have not paid yet",
         "best_ad": "Best ad: {} (returned {})",
@@ -9266,10 +9501,19 @@
         "title": "What to do",
         "pause_no_leads": "“{}” spent {} and brought no one. Pause it.",
         "pause_losing": "“{}” spent {} and returned {} for each 1 spent. Pause it or change the ad.",
-        "leads_not_booking": "“{}”: {} of {} leads did not book. The ad works; the leak is in the follow-up. Answer faster and call them back.",
-        "no_shows": "“{}”: {} of {} bookings did not come. Turn on reminders and confirm the day before.",
+        "leads_not_booking": {
+          "one": "“{}”: {} of {} lead did not book. The ad works; the leak is in the follow-up. Answer faster and call them back.",
+          "other": "“{}”: {} of {} leads did not book. The ad works; the leak is in the follow-up. Answer faster and call them back."
+        },
+        "no_shows": {
+          "one": "“{}”: {} of {} booking did not come. Turn on reminders and confirm the day before.",
+          "other": "“{}”: {} of {} bookings did not come. Turn on reminders and confirm the day before."
+        },
         "more_budget": "“{}” returns {} for each 1 spent. More budget goes here first.",
-        "weak_tracking": "{} of {} new people have no known source, so these numbers are partial. Record how every new patient heard about the clinic.",
+        "weak_tracking": {
+          "one": "{} of {} new person has no known source, so these numbers are partial. Record how every new patient heard about the clinic.",
+          "other": "{} of {} new people have no known source, so these numbers are partial. Record how every new patient heard about the clinic."
+        },
         "none": "Nothing needs changing in this period.",
         "act": "Open its controls"
       },
@@ -9342,7 +9586,10 @@
           "other": "Half of them were answered within {} minutes."
         },
         "sync": "Read new leads now",
-        "synced": "{} new people added.",
+        "synced": {
+          "one": "{} new person added.",
+          "other": "{} new people added."
+        },
         "no_page": "To receive form leads, the clinic's Facebook Page must be part of the Meta connection."
       },
       "connect": {
@@ -9521,7 +9768,10 @@
       "new_existing": "{} new · {} existing",
       "cancelled": "{} cancelled",
       "pending_split": "{} owed · {} planned",
-      "planned_no_item": "{} plans without a service",
+      "planned_no_item": {
+        "one": "{} plan without a service",
+        "other": "{} plans without a service"
+      },
       "waiting_late": "{} waiting · {} late",
       "late_share": "{} answered late · median {}",
       "wa_quality": "Quality {} · {} a day",
@@ -9546,7 +9796,10 @@
       "up": "up",
       "down": "down",
       "same": "same",
-      "vs_before": "Compared with the {} days before"
+      "vs_before": {
+        "one": "Compared with the {} day before",
+        "other": "Compared with the {} days before"
+      }
     },
     "offline": "Offline: figures from this PC. Since the start uses the months prepared on {}.",
     "checked_here": "Checked on this PC",
@@ -9670,16 +9923,28 @@
       "hide": "Hide for 7 days",
       "hidden": "Hidden for 7 days",
       "undo": "Undo",
-      "ad_no_result": "Ad «{}» spent {} days with no lead",
+      "ad_no_result": {
+        "one": "Ad «{}» spent {} day with no lead",
+        "other": "Ad «{}» spent {} days with no lead"
+      },
       "ad_cost": "Ad «{}» spent {} with no booking, {} times the usual cost of a booking",
       "ad_action": "Open the ad",
-      "late": "{} of {} people waited longer than the reply limit yesterday",
-      "late_one": "Someone waited more than {} hours for a reply yesterday",
+      "late": {
+        "one": "{} of {} person waited longer than the reply limit yesterday",
+        "other": "{} of {} people waited longer than the reply limit yesterday"
+      },
+      "late_one": {
+        "one": "Someone waited more than {} hour for a reply yesterday",
+        "other": "Someone waited more than {} hours for a reply yesterday"
+      },
       "late_action": "Open the Inbox",
-      "noshow": "No-shows rose to {} in the last {} days (usually {})",
+      "noshow": "No-shows rose to {} in the last {} (usually {})",
       "noshow_action": "See reminders",
       "tracking_ids": "Only {} of yesterday's WhatsApp leads came with an ad id while ads were spending",
-      "tracking_stale": "Ad spend has not been updated for {} hours",
+      "tracking_stale": {
+        "one": "Ad spend has not been updated for {} hour",
+        "other": "Ad spend has not been updated for {} hours"
+      },
       "tracking_ads": "The ad connection is broken",
       "tracking_wa": "The WhatsApp connection is broken",
       "tracking_action": "Ask the Synapse team",
@@ -9703,34 +9968,64 @@
       "nothing_why": "Every rule was checked; none holds for the clinic.",
       "ask_team": "Ask the Synapse team to turn it on",
       "no_longer": "No longer needed",
-      "answer_faster": "{} people waited too long for a reply this week",
+      "answer_faster": {
+        "one": "{} person waited too long for a reply this week",
+        "other": "{} people waited too long for a reply this week"
+      },
       "answer_faster_action": "Open the waiting list",
-      "turn_on_race": "{} new leads in {} days and no new-leads flow is on",
+      "turn_on_race": {
+        "one": "{} new lead in {} and no new-leads flow is on",
+        "other": "{} new leads in {} and no new-leads flow is on"
+      },
       "turn_on_race_action": "Turn on",
       "turn_on_reminders": "No-shows are {} and reminders are off",
       "turn_on_reminders_action": "Turn on",
-      "call_ready": "{} Ready people have not booked in {} hours",
+      "call_ready": {
+        "one": "{} Ready person has not booked in {}",
+        "other": "{} Ready people have not booked in {}"
+      },
       "call_ready_action": "Make call tasks",
-      "recall_not_booked": "{} people in recall have not booked",
+      "recall_not_booked": {
+        "one": "{} person in recall has not booked",
+        "other": "{} people in recall have not booked"
+      },
       "recall_not_booked_action": "Make call tasks",
-      "plan_not_done": "{} planned services not done for {} days",
+      "plan_not_done": {
+        "one": "{} planned service not done for {}",
+        "other": "{} planned services not done for {}"
+      },
       "plan_not_done_action": "Make call tasks",
-      "service_no_next_step": "{} people had «{}» and no next step",
+      "service_no_next_step": {
+        "one": "{} person had «{}» and no next step",
+        "other": "{} people had «{}» and no next step"
+      },
       "service_no_next_step_action": "Open the presets",
       "weak_ad": "Ad «{}» costs {} times the average per booking",
       "weak_ad_action": "Open the ad",
-      "change_message": "{} messages need a look: people stop or do not answer",
+      "change_message": {
+        "one": "{} message needs a look: people stop or do not answer",
+        "other": "{} messages need a look: people stop or do not answer"
+      },
       "change_message_action": "Open the message",
-      "old_balances": "{} people owe money for more than {} days",
+      "old_balances": {
+        "one": "{} person owes money for more than {}",
+        "other": "{} people owe money for more than {}"
+      },
       "old_balances_action": "Make call tasks",
       "service_open": "Open Next steps",
       "debts_open": "Open the debts"
     },
     "calls": {
-      "ask": "Make {} call tasks for reception?",
+      "ask": {
+        "one": "Make {} call task for reception?",
+        "other": "Make {} call tasks for reception?"
+      },
       "ask_body": "People who already have one are skipped. Nothing is sent to anyone.",
       "make": "Make tasks",
-      "made": "{} call tasks made",
+      "made": {
+        "one": "{} call task made",
+        "other": "{} call tasks made"
+      },
       "none": "Everyone already has a call task"
     },
     "task": {
@@ -9746,7 +10041,10 @@
       "ready": "Ready",
       "no_activity": "No activity",
       "clinic_off": "Clinic off",
-      "late": "{} late entries arrived after this report was prepared",
+      "late": {
+        "one": "{} late entry arrived after this report was prepared",
+        "other": "{} late entries arrived after this report was prepared"
+      },
       "late_help": "Payments, bookings or arrivals of this week recorded after it was prepared. The report stays as it was; the dashboard shows the updated figures.",
       "prepared": "Prepared {}",
       "before": "Week before",
@@ -9789,7 +10087,10 @@
       "col_spent": "Spent",
       "col_back": "Brought back",
       "col_return": "Return",
-      "more": "{} more campaigns in From ad to cash",
+      "more": {
+        "one": "{} more campaign in From ad to cash",
+        "other": "{} more campaigns in From ad to cash"
+      },
       "open": "Open From ad to cash",
       "not_connected": "Meta isn't connected yet",
       "not_connected_body": "When the Synapse team connects the clinic's Meta ad account, this card shows what every pound spent on ads brought back, and which campaign did best.",
@@ -10002,7 +10303,10 @@
     "qr_no_pages": "No pages to pick yet.",
     "qr_create": "Make code",
     "qr_created": "Code made",
-    "qr_scans": "{} scans, {} in 30 days",
+    "qr_scans": {
+      "one": "{} scan, {} in 30 days",
+      "other": "{} scans, {} in 30 days"
+    },
     "qr_retired_chip": "Retired",
     "qr_active_chip": "Active",
     "qr_show": "Show and print",
@@ -10070,7 +10374,10 @@
     "px_risky_row": "{}: “{}”",
     "px_limits": "Meta limits health data. The app never sends a service name, a diagnosis or anything about a patient, only that a visit or a request happened. The numbers in this app are the ones to trust, not Meta’s.",
     "track_failed": "The tracking state could not be loaded.",
-    "hint_add_booking": "Online booking is on for {} doctors, but the website has no booking section. Add it in the editor, then publish.",
+    "hint_add_booking": {
+      "one": "Online booking is on for {} doctor, but the website has no booking section. Add it in the editor, then publish.",
+      "other": "Online booking is on for {} doctors, but the website has no booking section. Add it in the editor, then publish."
+    },
     "hint_booking_no_doctors": "The website has a booking section, but no doctor is offered online. Turn online booking on in Settings › Booking.",
     "hint_open_booking": "Booking settings",
     "err_consent_missing": "The website was not published: some testimonials or before / after photos have no recorded consent.",
@@ -10226,10 +10533,19 @@
       "open_store": "Open {}"
     },
     "pending": {
-      "version": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload after the update.",
-      "offline": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload when it connects.",
+      "version": {
+        "one": "{} change made on this PC is not uploaded yet. It is kept safe and will upload after the update.",
+        "other": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload after the update."
+      },
+      "offline": {
+        "one": "{} change made on this PC is not uploaded yet. It is kept safe and will upload when it connects.",
+        "other": "{} changes made on this PC are not uploaded yet. They are kept safe and will upload when it connects."
+      },
       "none": "Everything entered on this PC is saved.",
-      "install": "{} changes made on this copy are not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost."
+      "install": {
+        "one": "{} change made on this copy is not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost.",
+        "other": "{} changes made on this copy are not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost."
+      }
     },
     "check": {
       "checking": "Connecting…",
@@ -10473,7 +10789,10 @@
     },
     "open_list": "Open the list",
     "held": "Waiting for a decision",
-    "held_desc": "{} operations to review, {} of them held",
+    "held_desc": {
+      "one": "{} operation to review, {} of them held",
+      "other": "{} operations to review, {} of them held"
+    },
     "open_review": "Open the review",
     "cash": "Cash day differences",
     "cash_desc": {
@@ -10486,7 +10805,10 @@
     "retry": "Try again",
     "leak": {
       "unassigned": "Card and wallet money not assigned to an account",
-      "unassigned_desc": "{} payments, {} in all, went through a method with no account. Choose where each method pays in Settings > Money."
+      "unassigned_desc": {
+        "one": "{} payment, {} in all, went through a method with no account. Choose where each method pays in Settings > Money.",
+        "other": "{} payments, {} in all, went through a method with no account. Choose where each method pays in Settings > Money."
+      }
     }
   },
   "not_invoiced": {
@@ -10537,7 +10859,10 @@
     "visit_no": "Visit {}",
     "visit_label": "In visit",
     "price": "Estimated price",
-    "progress": "{} of {} steps done",
+    "progress": {
+      "one": "{} of {} step done",
+      "other": "{} of {} steps done"
+    },
     "total": "Total",
     "step_done": "Done",
     "step_skip": "Not needed",

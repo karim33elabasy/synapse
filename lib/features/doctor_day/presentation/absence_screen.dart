@@ -236,7 +236,8 @@ class _Day extends StatelessWidget {
           children: <Widget>[
             Expanded(
               child: Text(
-                DoctorsStrings.absDayCount.tr(
+                DoctorsStrings.absDayCount.counted(
+                  day.rows.length,
                   args: <String>[
                     d == null ? day.date : AppFormat.weekdayDate(d, lang),
                     '${day.rows.length}',

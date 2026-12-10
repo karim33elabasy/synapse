@@ -76,7 +76,7 @@ class _AdPeopleSheetState extends State<AdPeopleSheet> {
           Text(AdCashStrings.peopleCount.counted(people.length), style: context.type.bodyStrong),
           Text(costs, style: context.type.caption.copyWith(color: c.textSecondary)),
           if (ad.alsoTouched > 0) ...<Widget>[
-            Text(AdCashStrings.alsoTouched.tr(args: <String>['${ad.alsoTouched}'])),
+            Text(AdCashStrings.alsoTouched.counted(ad.alsoTouched)),
             AppDescription(AdCashStrings.alsoTouchedHelp.tr()),
           ],
           if (people.isEmpty)

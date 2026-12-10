@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/permission_catalogue.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -82,7 +83,7 @@ class MemberPermissionsEditor extends StatelessWidget {
               child: Text(
                 diff == 0
                     ? StaffStrings.ownPermsSame.tr()
-                    : StaffStrings.ownPermsDiffers.tr(args: <String>['$diff']),
+                    : StaffStrings.ownPermsDiffers.counted(diff),
                 key: const ValueKey<String>('own_perms_summary'),
                 style: context.type.title.copyWith(
                   color: diff == 0 ? context.colors.textMuted : context.colors.warning,

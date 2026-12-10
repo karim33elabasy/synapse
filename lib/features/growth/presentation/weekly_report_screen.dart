@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -107,7 +108,7 @@ class WeeklyReportScreen extends StatelessWidget {
           AppBanner(
             key: const ValueKey<String>('growth_weekly_late'),
             message:
-                '${GrowthStrings.weeklyLate.tr(args: <String>['${w.lateEntries}'])} '
+                '${GrowthStrings.weeklyLate.counted(w.lateEntries)} '
                 '${GrowthStrings.weeklyLateHelp.tr()}',
             icon: AppIcons.info,
             fg: context.colors.info,
@@ -161,7 +162,7 @@ class WeeklyReportScreen extends StatelessWidget {
     }
     final bool yes = await showAppConfirm(
       context,
-      title: GrowthStrings.callsAsk.tr(args: <String>['${s.count}']),
+      title: GrowthStrings.callsAsk.counted(s.count),
       body: GrowthStrings.callsAskBody.tr(),
       confirmLabel: GrowthStrings.callsMake.tr(),
       cancelLabel: CommonStrings.cancel.tr(),
@@ -175,9 +176,7 @@ class WeeklyReportScreen extends StatelessWidget {
         context,
         message: r.fold(
           (Failure _) => GrowthStrings.errorTitle.tr(),
-          (int n) => n == 0
-              ? GrowthStrings.callsNone.tr()
-              : GrowthStrings.callsMade.tr(args: <String>['$n']),
+          (int n) => n == 0 ? GrowthStrings.callsNone.tr() : GrowthStrings.callsMade.counted(n),
         ),
       );
     }

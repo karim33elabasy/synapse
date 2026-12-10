@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_delta_chip.dart';
@@ -48,7 +49,7 @@ abstract final class GrowthReportSamples {
     children: <Widget>[
       AppSuggestionCard(
         icon: AppIcons.phone,
-        sentence: GrowthStrings.suggRecallNotBooked.tr(args: <String>['5']),
+        sentence: GrowthStrings.suggRecallNotBooked.counted(5),
         money: '${money(400000)} EGP',
         estimate: true,
         actionLabel: GrowthStrings.suggRecallNotBookedAction.tr(),
@@ -58,7 +59,7 @@ abstract final class GrowthReportSamples {
       ),
       AppSuggestionCard(
         icon: AppIcons.chat,
-        sentence: GrowthStrings.suggChangeMessage.tr(args: <String>['2']),
+        sentence: GrowthStrings.suggChangeMessage.counted(2),
         actionLabel: GrowthStrings.suggChangeMessageAction.tr(),
         onAction: () {},
         onMark: (_) {},

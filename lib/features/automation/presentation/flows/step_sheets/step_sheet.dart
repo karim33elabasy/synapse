@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_description.dart';
@@ -85,7 +86,7 @@ class _StepSheetState extends State<StepSheet> {
       context,
       title: AutomationStrings.flowDeleteStepTitle.tr(args: <String>['${widget.number}', summary]),
       body: widget.removes > 1
-          ? AutomationStrings.flowDeleteStepLanes.tr(args: <String>['${widget.removes - 1}'])
+          ? AutomationStrings.flowDeleteStepLanes.counted(widget.removes - 1)
           : AutomationStrings.flowDeleteStepBody.tr(),
       confirmLabel: AutomationStrings.flowDeleteStep.tr(),
       cancelLabel: CommonStrings.cancel.tr(),

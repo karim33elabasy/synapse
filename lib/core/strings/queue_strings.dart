@@ -91,4 +91,5 @@ abstract class QueueStrings {
   static const String errBookingsOnly = 'queue.errors.bookings_only';
   static const String errAfterCutoff = 'queue.errors.after_cutoff';
   static const String errDayOver = 'queue.errors.day_over';
+  static const String errorsOffDay = 'queue.errors.off_day';
 }

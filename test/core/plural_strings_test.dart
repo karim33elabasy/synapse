@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/counted.dart';
+import 'package:synapse/core/strings/time_strings.dart';
 
 import '../helpers/pump_app.dart';
 
@@ -69,4 +70,26 @@ void main() {
       expect(CatalogStrings.bulkApply.counted(100), contains('100 خدمة'));
     },
   );
+
+  test('every key in kCountedKeys is a plural entry, or has a time unit that is one', () {
+    final Map<String, Map<String, Object?>> en = _plurals('en');
+    for (final MapEntry<String, CountedKey> e in kCountedKeys.entries) {
+      if (e.value.count != null) {
+        expect(en.containsKey(e.key), isTrue, reason: 'not a plural entry: ${e.key}');
+      }
+      for (final String unit in e.value.units.values) {
+        expect(en.containsKey(unit), isTrue, reason: 'unit is not a plural entry: $unit');
+      }
+    }
+  });
+
+  testWidgets('a key and its arguments held apart read as plural words and unit words', (
+    WidgetTester tester,
+  ) async {
+    await pumpTranslatedComponent(tester, const SizedBox(), locale: const Locale('ar'));
+    expect(trCounted('auth.errors.pin_wait', <String>['2']), contains('ثانيتين'));
+    expect(trCounted('auth.errors.pin_wait', <String>['30']), contains('30 ثانية'));
+    expect(TimeStrings.unitDay.counted(1), 'يوم واحد');
+    expect(trCounted('plans.progress', <String>['1', '2']), contains('خطوتين'));
+  });
 }

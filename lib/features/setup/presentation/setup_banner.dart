@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -130,7 +131,10 @@ class _SetupBannerState extends State<SetupBanner> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: <Widget>[
                         Text(
-                          SetupStrings.bannerText.tr(args: <String>['$done', '${pages.length}']),
+                          SetupStrings.bannerText.counted(
+                            pages.length,
+                            args: <String>['$done', '${pages.length}'],
+                          ),
                           style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                         ),
                         Text(

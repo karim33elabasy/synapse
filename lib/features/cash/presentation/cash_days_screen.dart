@@ -6,6 +6,7 @@ import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -102,7 +103,8 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
                 padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
                 child: AppBanner(
                   key: const ValueKey<String>('cash_unassigned'),
-                  message: CashStrings.unassignedNote.tr(
+                  message: CashStrings.unassignedNote.counted(
+                    u.count,
                     args: <String>['${u.count}', '${_fmt(u.totalMinor)} ${_currency.code}'],
                   ),
                   icon: AppIcons.warning,

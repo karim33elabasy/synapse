@@ -104,8 +104,11 @@ void main() {
         final List<String> got = _placeholders(entry.value);
         // "one" / "two" / "zero" may say the number in words ("خدمة واحدة") when it is the only {}.
         final String form = plural ? entry.key.split('#').last : '';
-        final bool inWords = <String>{'zero', 'one', 'two'}.contains(form) && want.length == 1;
-        expect(inWords && got.isEmpty ? want : got, want, reason: '$file: ${entry.key}');
+        // With several {} the number may be dropped only when it is the last one (the others keep
+        // their order).
+        final bool inWords = <String>{'zero', 'one', 'two'}.contains(form);
+        final bool droppedLast = inWords && got.length == want.length - 1;
+        expect(droppedLast ? want : got, want, reason: '$file: ${entry.key}');
       }
     }
   });

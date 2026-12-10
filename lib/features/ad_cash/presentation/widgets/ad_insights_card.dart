@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/ads_manage_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -38,14 +39,17 @@ class AdInsightsCard extends StatelessWidget {
       AdAdviceKind.pauseLosing => AdsManageStrings.advicePauseLosing.tr(
         args: <String>[a.name, _money(a.spendClinicMinor), roas],
       ),
-      AdAdviceKind.leadsNotBooking => AdsManageStrings.adviceLeadsNotBooking.tr(
+      AdAdviceKind.leadsNotBooking => AdsManageStrings.adviceLeadsNotBooking.counted(
+        a.b,
         args: <String>[a.name, '${a.a}', '${a.b}'],
       ),
-      AdAdviceKind.noShows => AdsManageStrings.adviceNoShows.tr(
+      AdAdviceKind.noShows => AdsManageStrings.adviceNoShows.counted(
+        a.b,
         args: <String>[a.name, '${a.a}', '${a.b}'],
       ),
       AdAdviceKind.moreBudget => AdsManageStrings.adviceMoreBudget.tr(args: <String>[a.name, roas]),
-      AdAdviceKind.weakTracking => AdsManageStrings.adviceWeakTracking.tr(
+      AdAdviceKind.weakTracking => AdsManageStrings.adviceWeakTracking.counted(
+        a.b,
         args: <String>['${a.a}', '${a.b}'],
       ),
     };
@@ -123,7 +127,8 @@ class AdInsightsCard extends StatelessWidget {
                       children: <Widget>[
                         AppStatusChip(
                           key: const ValueKey<String>('adcash_leak_not_booked'),
-                          label: AdsManageStrings.leakNotBooked.tr(
+                          label: AdsManageStrings.leakNotBooked.counted(
+                            l.leads,
                             args: <String>['${l.notBooked}', '${l.leads}'],
                           ),
                           tone: l.notBooked * 2 > l.leads ? AppTone.warning : AppTone.neutral,

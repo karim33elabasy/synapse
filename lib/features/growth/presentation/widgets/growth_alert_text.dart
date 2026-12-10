@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/features/growth/domain/entities/growth_alert.dart';
 import 'package:synapse/features/growth/presentation/widgets/growth_format.dart';
@@ -65,7 +66,7 @@ abstract final class GrowthAlertText {
 
   static String sentence(GrowthAlert a, String currency) {
     final (String key, List<String> args) = sentenceKey(a, currency);
-    return key.tr(args: args);
+    return trCounted(key, args);
   }
 
   static String action(GrowthAlert a) => switch (a.kind) {

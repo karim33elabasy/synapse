@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/messaging/window_rules.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -106,7 +107,7 @@ class ConversationList extends StatelessWidget {
                     key: const ValueKey<String>('inbox_filters'),
                     label: filters == 0
                         ? InboxStrings.listFilter.tr()
-                        : InboxStrings.filtersActive.tr(args: <String>['$filters']),
+                        : InboxStrings.filtersActive.counted(filters),
                     icon: AppIcons.filter,
                     variant: filters == 0 ? AppButtonVariant.ghost : AppButtonVariant.soft,
                     onPressed: onFilters,

@@ -9,6 +9,7 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -445,7 +446,7 @@ class _MemberBodyState extends State<_MemberBody> {
               ? StaffStrings.ownPermsSelf.tr()
               : diff == 0
               ? StaffStrings.ownPermsSame.tr()
-              : StaffStrings.ownPermsDiffers.tr(args: <String>['$diff']),
+              : StaffStrings.ownPermsDiffers.counted(diff),
           key: const ValueKey<String>('member_own_perms_line'),
           style: context.type.caption.copyWith(
             color: diff > 0 && !owner ? context.colors.warning : context.colors.textMuted,

@@ -28,7 +28,7 @@ class DoctorsPage extends StatelessWidget {
             done: s.doctorsWithoutHours == 0,
             text: s.doctorsWithoutHours == 0
                 ? SetupStrings.docHoursDone.tr()
-                : SetupStrings.docHoursMissing.tr(args: <String>['${s.doctorsWithoutHours}']),
+                : SetupStrings.docHoursMissing.counted(s.doctorsWithoutHours),
           ),
       ],
       buttonKey: 'setup_open_doctors',

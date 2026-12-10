@@ -136,4 +136,5 @@ abstract class AuthStrings {
   static const String brandDaily2 = 'auth.brand.daily_2';
   static const String brandDaily3 = 'auth.brand.daily_3';
   static const String brandPoweredBy = 'auth.brand.powered_by';
+  static const String validationPasswordLeaked = 'auth.validation.password_leaked';
 }

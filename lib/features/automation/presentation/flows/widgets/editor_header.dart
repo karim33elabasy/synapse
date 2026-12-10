@@ -146,7 +146,8 @@ class EditorHeader extends StatelessWidget {
         : AutomationStrings.flowVersionDraft.tr(args: <String>['${f.draftVersionNo}']);
     final String? live = f.currentVersionNo == null
         ? null
-        : AutomationStrings.flowVersionLive.tr(
+        : AutomationStrings.flowVersionLive.counted(
+            f.insideNow,
             args: <String>['${f.currentVersionNo}', '${f.insideNow}'],
           );
     return <String?>[draft, live].whereType<String>().join(' · ');

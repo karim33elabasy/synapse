@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -170,7 +171,7 @@ class _MonthEndDialogState extends State<_MonthEndDialog> {
         ),
         AppButton(
           key: const ValueKey<String>('orders_send'),
-          label: DoctorPayStrings.ordersSend.tr(args: <String>['${_picked.length}']),
+          label: DoctorPayStrings.ordersSend.counted(_picked.length),
           isLoading: _busy,
           disabledReason: DoctorPayStrings.ordersNone.tr(),
           onPressed: rows == null || _picked.isEmpty || _busy ? null : _send,

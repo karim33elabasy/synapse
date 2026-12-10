@@ -156,7 +156,8 @@ class PreviewSection extends StatelessWidget {
           if (p != null) ...<Widget>[
             if (hasShare) ...<Widget>[
               _Row(
-                label: DoctorPayStrings.previewCheckups.tr(
+                label: DoctorPayStrings.previewCheckups.counted(
+                  s.checkups,
                   args: <String>[
                     '${s.checkups}',
                     m(s.checkupMinor),
@@ -189,7 +190,8 @@ class PreviewSection extends StatelessWidget {
             if (p.fixedMinor != 0)
               _Row(
                 label: plan.fixedKind == PeriodKind.shift
-                    ? DoctorPayStrings.previewFixed.tr(
+                    ? DoctorPayStrings.previewFixed.counted(
+                        s.shifts,
                         args: <String>['${s.shifts}', m(plan.fixedMinor)],
                       )
                     : DoctorPayStrings.previewFixedDay.tr(),

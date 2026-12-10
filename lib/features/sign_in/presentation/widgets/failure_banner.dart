@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
@@ -27,8 +28,8 @@ class FailureBanner extends StatelessWidget {
 
 /// The words for [f], with the number a failure carries (a wait, tries left).
 String failureText(Failure f) => switch (f) {
-  SignInThrottledFailure() => f.messageKey.tr(args: <String>[f.shown]),
-  PinWaitFailure() => f.messageKey.tr(args: <String>['${f.seconds}']),
-  WrongPinFailure() => f.messageKey.tr(args: <String>['${f.triesLeft}']),
+  SignInThrottledFailure() => trCounted(f.messageKey, <String>[f.shown]),
+  PinWaitFailure() => trCounted(f.messageKey, <String>['${f.seconds}']),
+  WrongPinFailure() => trCounted(f.messageKey, <String>['${f.triesLeft}']),
   _ => f.messageKey.tr(),
 };

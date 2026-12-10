@@ -6,6 +6,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -83,7 +84,7 @@ class _FormState extends State<_Form> {
 
   String? _tooLong(TextEditingController c) =>
       c.text.trim().length > AnnouncementText.maxTemplateLength
-      ? SettingsStrings.callingTooLong.tr(args: <String>['${AnnouncementText.maxTemplateLength}'])
+      ? SettingsStrings.callingTooLong.counted(AnnouncementText.maxTemplateLength)
       : null;
 
   Future<void> _pickFile() async {

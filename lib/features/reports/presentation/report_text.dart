@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -29,7 +30,7 @@ class ReportText {
       }
       return l.key == null ? other : l.key!.tr();
     }
-    return l.key == null ? '' : l.key!.tr(args: l.args);
+    return l.key == null ? '' : trCounted(l.key!, l.args);
   }
 
   /// The kind a cell is shown as: its own for a [ReportNumber], else its column's.

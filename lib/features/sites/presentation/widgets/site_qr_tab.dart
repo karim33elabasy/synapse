@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -256,7 +257,7 @@ class _QrRow extends StatelessWidget {
           ),
           Text(
             '${page?.titleIn(lang) ?? qr.pageSlug}  ·  '
-            '${SitesStrings.qrScans.tr(args: <String>[n.format(qr.scans), n.format(qr.scans30d)])}',
+            '${SitesStrings.qrScans.counted(qr.scans, args: <String>[n.format(qr.scans), n.format(qr.scans30d)])}',
             style: context.type.caption.copyWith(color: c.textSecondary),
           ),
           Wrap(

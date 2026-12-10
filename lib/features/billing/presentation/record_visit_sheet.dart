@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/plans_strings.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -603,7 +604,7 @@ class _FollowUpBlock extends StatelessWidget {
                   FollowUpFee.free => VisitStrings.fuAutoFree,
                   FollowUpFee.paid => BillingStrings.fuAutoReduced,
                   FollowUpFee.full => BillingStrings.fuAutoFull,
-                }.tr(args: <String>['${co.policy.days}']),
+                }.counted(co.policy.days),
                 key: const ValueKey<String>('fu_auto'),
                 style: context.type.body.copyWith(color: c.textSecondary),
               ),
@@ -1079,7 +1080,7 @@ String oldDuesMessage({
   final String date = AppFormat.date(oldest.toLocal(), languageCode);
   return bills == 1
       ? BillingStrings.oldDuesOne.tr(args: <String>[amount, date])
-      : BillingStrings.oldDuesMany.tr(args: <String>[amount, '$bills', date]);
+      : BillingStrings.oldDuesMany.counted(bills, args: <String>[amount, '$bills', date]);
 }
 
 /// A service already billed for this appointment: read-only, with whether it is paid.

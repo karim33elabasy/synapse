@@ -416,10 +416,11 @@ class _Leaks extends StatelessWidget {
           id: 'held',
           title: MoneyGlanceStrings.held.tr(),
           desc: range.branchId == null
-              ? MoneyGlanceStrings.heldDesc.tr(
+              ? MoneyGlanceStrings.heldDesc.counted(
+                  g.review.open,
                   args: <String>['${g.review.open}', '${g.review.held}'],
                 )
-              : '${MoneyGlanceStrings.heldDesc.tr(args: <String>['${g.review.open}', '${g.review.held}'])}'
+              : '${MoneyGlanceStrings.heldDesc.counted(g.review.open, args: <String>['${g.review.open}', '${g.review.held}'])}'
                     ' · ${InstalmentStrings.glanceScope.tr()}',
           action: MoneyGlanceStrings.openReview.tr(),
           onAction: actions.openReview,
@@ -429,7 +430,8 @@ class _Leaks extends StatelessWidget {
           context,
           id: 'unassigned',
           title: MoneyGlanceStrings.unassigned.tr(),
-          desc: MoneyGlanceStrings.unassignedDesc.tr(
+          desc: MoneyGlanceStrings.unassignedDesc.counted(
+            g.unassigned.count,
             args: <String>['${g.unassigned.count}', text.money(g.unassigned.totalMinor)],
           ),
         ),

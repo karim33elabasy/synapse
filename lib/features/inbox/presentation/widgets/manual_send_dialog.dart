@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -207,7 +208,7 @@ class _ManualDialogState extends State<_ManualDialog> {
             onChanged: (_) => setState(() {}),
           ),
           Text(
-            InboxStrings.manualLeftToday.tr(args: <String>['${widget.left}']),
+            InboxStrings.manualLeftToday.counted(widget.left),
             style: context.type.caption.copyWith(color: c.textMuted),
           ),
         ],

@@ -8,6 +8,7 @@ import 'package:synapse/core/approvals/domain/usecases/approvals_usecases.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
@@ -119,7 +120,7 @@ class _ApprovalPinDialogState extends State<ApprovalPinDialog> {
         _busy = false;
         _pin = '';
         if (f is WrongPinFailure) {
-          _error = ApprovalStrings.approvalsWrongPin.tr(args: <String>['${f.triesLeft}']);
+          _error = ApprovalStrings.approvalsWrongPin.counted(f.triesLeft);
         } else if (f is PinBlockedFailure) {
           _blocked = true;
           _error = ApprovalStrings.approvalsPinLocked.tr(args: <String>[who.name]);

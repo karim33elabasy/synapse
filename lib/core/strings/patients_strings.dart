@@ -592,4 +592,5 @@ abstract class PatientsStrings {
   static const String taskSaved = 'patients.card.task_saved';
   static const String nbaInstalmentLate = 'patients.card.nba_instalment_late';
   static const String nbaInstalmentSoon = 'patients.card.nba_instalment_soon';
+  static const String leadFoldUnavailable = 'patients.lead_fold.unavailable';
 }

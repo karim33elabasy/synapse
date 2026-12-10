@@ -10,6 +10,7 @@ import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.da
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/ai_agent_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -204,9 +205,7 @@ String _actionLine(BuildContext context, _Ctx x) {
     PersonNextAction.answerPlan => PatientsStrings.nbaAnswerPlan.tr(
       args: <String>[d.planAwaiting!],
     ),
-    PersonNextAction.bookNextStep => PatientsStrings.nbaBookNextStep.tr(
-      args: <String>['${d.planStepsLeft}'],
-    ),
+    PersonNextAction.bookNextStep => PatientsStrings.nbaBookNextStep.counted(d.planStepsLeft),
     PersonNextAction.instalmentDue =>
       d.instalmentOverdueMinor > 0
           ? PatientsStrings.nbaInstalmentLate.tr(

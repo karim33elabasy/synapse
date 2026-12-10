@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/plans_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -215,7 +216,8 @@ class _PlanCard extends StatelessWidget {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: <Widget>[
                 Text(
-                  PlansStrings.progress.tr(
+                  PlansStrings.progress.counted(
+                    plan.countedSteps,
                     args: <String>['${plan.doneCount}', '${plan.countedSteps}'],
                   ),
                   style: context.type.caption.copyWith(color: c.textSecondary),

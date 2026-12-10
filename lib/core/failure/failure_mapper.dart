@@ -5,8 +5,10 @@ import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/files/clinic_storage.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/safe_code.dart';
 
@@ -143,17 +145,17 @@ abstract class FailureMapper {
       case 'visit_has_invoice':
         return const Failure(
           errorMessage: 'visit_has_invoice',
-          messageKey: 'billing.errors.visit_has_invoice',
+          messageKey: BillingStrings.errorsVisitHasInvoice,
         );
       case 'unlink_unavailable':
         return const Failure(
           errorMessage: 'unlink_unavailable',
-          messageKey: 'patients.lead_fold.unavailable',
+          messageKey: PatientsStrings.leadFoldUnavailable,
         );
       case 'password_leaked':
         return const ValidationFailure(
           field: 'password',
-          messageKey: 'auth.validation.password_leaked',
+          messageKey: AuthStrings.validationPasswordLeaked,
         );
       case 'reason_required':
         return const ValidationFailure(

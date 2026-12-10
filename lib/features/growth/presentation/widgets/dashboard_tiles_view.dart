@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/utils/app_format.dart';
@@ -83,7 +84,7 @@ class DashboardTilesView extends StatelessWidget {
                 previous: value.previous!,
                 goodWhenUp: goodWhenUp,
                 format: format,
-                help: GrowthStrings.deltaVsBefore.tr(args: <String>['$days']),
+                help: GrowthStrings.deltaVsBefore.counted(days),
               ),
         footer: _Footer(
           lines: <String>[if (dash != null) _dash(dash), ...lines],
@@ -194,7 +195,10 @@ class DashboardTilesView extends StatelessWidget {
               args: <String>[GrowthFormat.moneyOrDash(d.debtsMinor, currency), m(d.plannedMinor)],
             ),
             if (d.plannedWithoutItem > 0)
-              GrowthStrings.tilePlannedNoItem.tr(args: <String>[n(d.plannedWithoutItem)]),
+              GrowthStrings.tilePlannedNoItem.counted(
+                d.plannedWithoutItem,
+                args: <String>[n(d.plannedWithoutItem)],
+              ),
           ],
         ),
         _tile(

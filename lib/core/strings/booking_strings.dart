@@ -339,4 +339,6 @@ abstract class BookingStrings {
   static const String storyRequestDeclined = 'booking.story.request_declined';
   static const String storyRequestExpired = 'booking.story.request_expired';
   static const String sourceWebsite = 'booking.source.website';
+  static const String errorsDoctorOffDay = 'booking.errors.doctor_off_day';
+  static const String errorsDoctorNoHours = 'booking.errors.doctor_no_hours';
 }

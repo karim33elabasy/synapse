@@ -408,7 +408,7 @@ class _AdsManageSheetState extends State<AdsManageSheet> {
                                   return;
                                 }
                                 f == null
-                                    ? _toast(AdsManageStrings.leadsSynced.tr(args: <String>['$n']))
+                                    ? _toast(AdsManageStrings.leadsSynced.counted(n))
                                     : _answer(f, sample: false);
                               },
                       ),

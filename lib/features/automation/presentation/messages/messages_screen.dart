@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -211,10 +212,8 @@ class MessagesScreen extends StatelessWidget {
       AppTableColumn<MessageTemplateEntity>(
         label: AutomationStrings.msgColUsedBy.tr(),
         endAligned: true,
-        cell: (BuildContext _, MessageTemplateEntity m) => Text(
-          AutomationStrings.msgUsedBy.tr(args: <String>['${m.usedByFlows}']),
-          style: t.numeric(t.body),
-        ),
+        cell: (BuildContext _, MessageTemplateEntity m) =>
+            Text(AutomationStrings.msgUsedBy.counted(m.usedByFlows), style: t.numeric(t.body)),
       ),
     ];
   }

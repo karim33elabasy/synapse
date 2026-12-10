@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -78,7 +79,7 @@ class _PinSetupState extends State<PinSetup> {
     final Failure? f = widget.failure;
     final String intro = widget.length >= 6
         ? AuthStrings.pinChooseIntroSix.tr()
-        : AuthStrings.pinChooseIntro.tr(args: <String>['${widget.length}']);
+        : AuthStrings.pinChooseIntro.counted(widget.length);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: <Widget>[
@@ -106,7 +107,10 @@ class _PinSetupState extends State<PinSetup> {
         ),
         const SizedBox(height: AppSizes.s8),
         Text(
-          AuthStrings.pinProgress.tr(args: <String>['${_value.length}', '${widget.length}']),
+          AuthStrings.pinProgress.counted(
+            widget.length,
+            args: <String>['${_value.length}', '${widget.length}'],
+          ),
           key: const ValueKey<String>('pin_progress'),
           style: context.type.caption.copyWith(color: context.colors.textMuted),
         ),

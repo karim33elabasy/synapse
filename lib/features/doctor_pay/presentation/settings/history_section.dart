@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -164,7 +165,7 @@ class _HistorySectionState extends State<HistorySection> {
                 if (b != null && b.payments > 0)
                   AppButton(
                     key: const ValueKey<String>('backfill_apply'),
-                    label: DoctorPayStrings.backfillApply.tr(args: <String>['${b.payments}']),
+                    label: DoctorPayStrings.backfillApply.counted(b.payments),
                     isLoading: s.backfillBusy,
                     onPressed: () => unawaited(widget.cubit.runBackfill()),
                   ),
@@ -174,7 +175,8 @@ class _HistorySectionState extends State<HistorySection> {
             Text(
               b.payments == 0
                   ? DoctorPayStrings.backfillNone.tr(args: <String>[payDayText(context, b.fromDay)])
-                  : DoctorPayStrings.backfillFound.tr(
+                  : DoctorPayStrings.backfillFound.counted(
+                      b.payments,
                       args: <String>[
                         '${b.payments}',
                         payDayText(context, b.fromDay),
@@ -186,7 +188,7 @@ class _HistorySectionState extends State<HistorySection> {
             ),
           if (s.backfilled != null)
             Text(
-              DoctorPayStrings.backfillDone.tr(args: <String>['${s.backfilled}']),
+              DoctorPayStrings.backfillDone.counted(s.backfilled!),
               style: t.body.copyWith(color: c.success),
             ),
           if (s.plans.isNotEmpty) ...<Widget>[

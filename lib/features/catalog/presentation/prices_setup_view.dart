@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -86,7 +87,7 @@ class PricesSetupView extends StatelessWidget {
                 AppStatusChip(
                   key: const ValueKey<String>('prices_summary'),
                   label: state.unpriced == 0
-                      ? CatalogStrings.pricesAllSet.tr(args: <String>['${state.services.length}'])
+                      ? CatalogStrings.pricesAllSet.counted(state.services.length)
                       : CatalogStrings.priceEntryRemaining.tr(args: <String>['${state.unpriced}']),
                   tone: state.unpriced == 0 ? AppTone.success : AppTone.warning,
                   icon: state.unpriced == 0 ? AppIcons.checkCircle : AppIcons.warning,

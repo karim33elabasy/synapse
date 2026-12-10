@@ -40,14 +40,16 @@ class SpecialtiesSetupView extends StatelessWidget {
         ),
       if (c.turnedOn > 0) CatalogStrings.specialtyTurnedOn.counted(c.turnedOn),
       if (c.usedKept.length == 1)
-        CatalogStrings.specialtyUsedOne.tr(
+        CatalogStrings.specialtyUsedOne.counted(
+          c.usedKept.single.uses,
           args: <String>[c.usedKept.single.displayName(lang), '${c.usedKept.single.uses}'],
         )
       else if (c.usedKept.length > 1)
         CatalogStrings.specialtyUsedMany.counted(c.usedKept.length),
-      if (c.turnedOff > 0) CatalogStrings.specialtyTurnedOff.tr(args: <String>['${c.turnedOff}']),
+      if (c.turnedOff > 0) CatalogStrings.specialtyTurnedOff.counted(c.turnedOff),
       if (c.keptForDoctors != null)
-        CatalogStrings.specialtyKeptForDoctors.tr(
+        CatalogStrings.specialtyKeptForDoctors.counted(
+          c.keptForDoctors!.activeDoctors,
           args: <String>[c.keptForDoctors!.displayName(lang), '${c.keptForDoctors!.activeDoctors}'],
         ),
     ];

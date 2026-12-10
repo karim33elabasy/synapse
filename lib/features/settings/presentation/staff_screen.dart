@@ -9,6 +9,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/manager/session_bloc.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/staff_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
@@ -174,7 +175,7 @@ class StaffScreen extends StatelessWidget {
                                   memberRoleLabel(m),
                                   m.signInName,
                                   if (_differs(context, m) case final int n when n > 0)
-                                    StaffStrings.ownPermsDiffers.tr(args: <String>['$n']),
+                                    StaffStrings.ownPermsDiffers.counted(n),
                                 ].join(' · '),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,

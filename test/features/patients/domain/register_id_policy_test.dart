@@ -5,8 +5,8 @@ import 'package:synapse/core/region/national_id_check.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
 
-import '../../../helpers/fake_patients.dart';
 import '../../../helpers/fake_clock.dart';
+import '../../../helpers/fake_patients.dart';
 
 /// The ID policy at registration: off / warn only / optional (checked when typed) / required.
 void main() {

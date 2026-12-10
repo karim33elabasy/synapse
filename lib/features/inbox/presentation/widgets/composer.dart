@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/inbox_team_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -304,7 +305,7 @@ class _ComposerState extends State<Composer> {
               child: Text(
                 none
                     ? InboxStrings.manualLimitReached.tr()
-                    : InboxStrings.manualLeftToday.tr(args: <String>['${widget.manualLeft}']),
+                    : InboxStrings.manualLeftToday.counted(widget.manualLeft),
                 style: muted,
               ),
             ),

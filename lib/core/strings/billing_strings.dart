@@ -212,4 +212,5 @@ abstract class BillingStrings {
   static const String reviewWaitingDays = 'billing.review.waiting_days';
   static const String reviewReadOnly = 'billing.review.read_only';
   static const String reviewSamePerson = 'billing.review.same_person';
+  static const String errorsVisitHasInvoice = 'billing.errors.visit_has_invoice';
 }

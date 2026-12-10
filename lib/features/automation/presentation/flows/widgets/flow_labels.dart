@@ -161,7 +161,7 @@ abstract final class FlowLabels {
                 .tr(args: <String>[tag]);
         return days == null
             ? line
-            : AutomationStrings.flowSumForDays.tr(args: <String>[line, '$days']);
+            : AutomationStrings.flowSumForDays.counted(days, args: <String>[line, '$days']);
       case 'stage':
         return AutomationStrings.flowSumStage.tr(args: <String>[stage(t(FlowStepsCols.stage))]);
       case 'task':

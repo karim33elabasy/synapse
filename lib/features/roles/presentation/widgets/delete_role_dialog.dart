@@ -87,8 +87,8 @@ class _DeleteRoleDialogState extends State<_DeleteRoleDialog> {
               items: others,
               labelOf: (Role r) => r.name,
               value: _replacement,
-              label: RolesStrings.rolesDeleteMove.tr(),
-              placeholder: RolesStrings.rolesDeleteMove.tr(),
+              label: RolesStrings.rolesDeleteMove.counted(widget.role.memberCount),
+              placeholder: RolesStrings.rolesDeleteMove.counted(widget.role.memberCount),
               onChanged: (Role? r) => setState(() {
                 _replacement = r;
                 _error = null;

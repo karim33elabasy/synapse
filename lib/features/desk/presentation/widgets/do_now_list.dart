@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
+import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -310,15 +311,18 @@ class DoNowRow extends StatelessWidget {
         );
       case DoNowKind.confirmTomorrow:
         return i.label == null
-            ? doNowTextKey(i.kind).tr(args: <String>[''])
+            ? doNowTextKey(i.kind).counted(i.count ?? 2, args: <String>['${i.count ?? ''}'])
             : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
       case DoNowKind.task:
         return name;
       case DoNowKind.reviewWaiting:
         final int days = now.difference(i.since).inDays;
         return days >= 3
-            ? DeskStrings.deskDoNowReviewOld.tr(args: <String>['${i.count ?? 0}', '$days'])
-            : DeskStrings.deskDoNowReview.tr(args: <String>['${i.count ?? 0}']);
+            ? DeskStrings.deskDoNowReviewOld.counted(
+                i.count ?? 0,
+                args: <String>['${i.count ?? 0}', TimeStrings.unitDay.counted(days)],
+              )
+            : DeskStrings.deskDoNowReview.counted(i.count ?? 0);
       case DoNowKind.absenceDecide || DoNowKind.absenceCalls:
         final int n = i.count ?? 0;
         if (n == 1) {
@@ -327,7 +331,7 @@ class DoNowRow extends StatelessWidget {
                   : DeskStrings.deskDoNowAbsenceCallsOne)
               .tr(args: <String>[name]);
         }
-        return doNowTextKey(i.kind).tr(args: <String>['$n', name]);
+        return doNowTextKey(i.kind).counted(n, args: <String>['$n', name]);
       case DoNowKind.changeCall || DoNowKind.reminderCall:
         return TaskStrings.callLine.tr(args: <String>[name]);
       case DoNowKind.reply:

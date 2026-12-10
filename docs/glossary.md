@@ -8159,3 +8159,8 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `inbox.settings.test_number` | رقم تجريبي: المرضى مش هيقدروا يوصلوا للعيادة من خلاله. اربطي رقم العيادة نفسها. | Test number: patients cannot reach this clinic through it. Connect your clinic's own number. |
 | `inbox.meta.check_name` | اتأكدي إن دي صفحة العيادة نفسها. صفحة باسم تاني مش بتاعة عيادتك. | Check that this is your clinic's own page. A page with another name is not your clinic. |
 | `ai_agent.conn_no_webhook` | لسه ماوصلتش أي رسالة من خلال الربط ده. هو محفوظ كمتصل لكن مش متأكد منه. | No message has arrived through this connection yet. It is saved as connected, but not proven. |
+| `time.unit.second` | {} ثانية | {} seconds |
+| `time.unit.minute` | {} دقيقة | {} minutes |
+| `time.unit.hour` | {} ساعة | {} hours |
+| `time.unit.day` | {} يوم | {} days |
+| `time.unit.month` | {} شهر | {} months |
