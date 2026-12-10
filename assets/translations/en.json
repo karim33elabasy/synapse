@@ -3121,7 +3121,8 @@
       "off_day_reason": "Why is the patient added on the doctor's day off?",
       "off_day_reason_help": "At least 3 letters. It is kept in the audit log with your name.",
       "off_day_reason_needed": "Write the reason first.",
-      "off_day_ask": "Ask the owner or a manager to add this patient."
+      "off_day_ask": "Ask the owner or a manager to add this patient.",
+      "doctor_off": "{} is off today. A manager can add with a reason."
     },
     "moves": {
       "link": "Changes today ({})",

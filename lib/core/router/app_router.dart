@@ -411,6 +411,7 @@ abstract class AppRouter {
                       watchBookingSettingsUsecase: getIt(),
                       watchDoctorBusyUsecase: getIt(),
                       addWalkInUsecase: getIt(),
+                      watchDoctorHoursUsecase: getIt(),
                       adviseVisitKindUsecase: getIt(),
                       watchDayChoicesUsecase: getIt(),
                       watchWaitingCountsUsecase: getIt(),

@@ -38,6 +38,7 @@ abstract class QueueStrings {
   static const String walkInOffDayReason = 'queue.walk_in.off_day_reason';
   static const String walkInOffDayReasonHelp = 'queue.walk_in.off_day_reason_help';
   static const String walkInOffDayReasonNeeded = 'queue.walk_in.off_day_reason_needed';
+  static const String walkInDoctorOff = 'queue.walk_in.doctor_off';
   static const String walkInOffDayAsk = 'queue.walk_in.off_day_ask';
   static const String walkInAddAnyway = 'queue.walk_in.add_anyway';
   static const String busyLine = 'queue.walk_in.busy';
