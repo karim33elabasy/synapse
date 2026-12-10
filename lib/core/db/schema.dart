@@ -695,9 +695,13 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(AppointmentsCols.starts),
       ]),
       // A person's first booking made at or after their first ad touch (specs/018 R23).
+      // ... and, read to the end, the latest booking of a person for the report "no next step" (specs/017 R19).
       Index('appointments_contact_created', <IndexedColumn>[
         IndexedColumn(AppointmentsCols.contactId),
         IndexedColumn(CommonCols.createdAt),
+        IndexedColumn(AppointmentsCols.date),
+        IndexedColumn(AppointmentsCols.status),
+        IndexedColumn(CommonCols.deletedAt),
       ]),
       Index('appointments_period_no', <IndexedColumn>[
         IndexedColumn(AppointmentsCols.doctorId),
@@ -807,7 +811,12 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('visits_contact', <IndexedColumn>[IndexedColumn(VisitsCols.contactId)]),
       Index('visits_doctor', <IndexedColumn>[IndexedColumn(VisitsCols.doctorId)]),
-      Index('visits_day', <IndexedColumn>[IndexedColumn(VisitsCols.visitedAt)]),
+      // Covers the day range of the report "no next step" (specs/017 R19): the day, the person and "not deleted".
+      Index('visits_day', <IndexedColumn>[
+        IndexedColumn(VisitsCols.visitedAt),
+        IndexedColumn(VisitsCols.contactId),
+        IndexedColumn(CommonCols.deletedAt),
+      ]),
     ],
   ),
   // specs/032 §D: instalment agreements (save_payment_schedule).
@@ -939,7 +948,13 @@ const Schema appSchema = Schema(<Table>[
     ],
     trackMetadata: true,
     indexes: <Index>[
-      Index('visit_items_visit', <IndexedColumn>[IndexedColumn(VisitItemsCols.visitId)]),
+      // Covers the report "no next step" (specs/017 R19): the items of a visit are read from the index alone.
+      Index('visit_items_visit', <IndexedColumn>[
+        IndexedColumn(VisitItemsCols.visitId),
+        IndexedColumn(VisitItemsCols.kind),
+        IndexedColumn(VisitItemsCols.itemId),
+        IndexedColumn(CommonCols.deletedAt),
+      ]),
     ],
   ),
   Table(
