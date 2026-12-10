@@ -383,9 +383,8 @@ void main() {
         supabaseAnonKey: 'k',
         clientFactory: (String url, String key) {
           final _Fake f = _Fake();
-          when(
-            () => f.auth.setSession(any(), accessToken: any(named: 'accessToken')),
-          ).thenAnswer((_) async => AuthResponse(session: _session('t1')));
+          when(() => f.auth.setSession(any(), accessToken: any(named: 'accessToken')))
+              .thenAnswer((_) async => AuthResponse(session: _session('t1')));
           made.add(f);
           return f.client;
         },

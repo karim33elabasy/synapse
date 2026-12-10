@@ -66,9 +66,8 @@ class SetupPageBody extends StatelessWidget {
       case SetupPage.staff:
         return StaffPage(
           reviewMode: review,
-          suggestions: ClinicRecipe.of(
-            s.kind,
-          ).staffFor(branches: s.activeBranches, doctors: s.doctors),
+          suggestions: ClinicRecipe.of(s.kind)
+              .staffFor(branches: s.activeBranches, doctors: s.doctors),
           deskMembers: s.deskMembers,
           frontNoun: frontNounKey(s.kind).tr(),
         );

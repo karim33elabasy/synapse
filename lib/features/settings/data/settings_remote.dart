@@ -47,9 +47,9 @@ class SupabaseSettingsRemote implements SettingsRemote {
     required String memberId,
     required Map<String, Object?> body,
   }) async {
-    final FunctionResponse res = await _client(
-      memberId,
-    ).functions.invoke('staff-admin', body: body).timeout(timeout);
+    final FunctionResponse res = await _client(memberId).functions
+        .invoke('staff-admin', body: body)
+        .timeout(timeout);
     if (res.status >= 400) {
       throw ServerCodeException(_code(res.data));
     }

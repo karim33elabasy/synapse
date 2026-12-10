@@ -59,9 +59,13 @@ class PowerSyncAppDatabase implements AppDatabase {
   }
 
   @override
-  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]}) {
+  Stream<List<DbRow>> watch(
+    String sql, {
+    List<Object?> parameters = const <Object?>[],
+    Duration? throttle,
+  }) {
     return _db
-        .watch(sql, parameters: parameters)
+        .watch(sql, parameters: parameters, throttle: throttle ?? const Duration(milliseconds: 30))
         .map(
           (ResultSet r) => r.map((Map<String, Object?> e) => Map<String, Object?>.of(e)).toList(),
         )

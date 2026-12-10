@@ -93,24 +93,22 @@ class SyncController {
   Future<void> start() async {
     _subscriptions
       ..add(
-        watchRegistrationUsecase(params: const NoParams()).listen((
-          Either<Failure, DeviceRegistrationEntity?> r,
-        ) {
-          final String? before = _registration?.orgId;
-          r.fold((Failure _) {}, (DeviceRegistrationEntity? reg) => _registration = reg);
-          _evaluate();
-          if (_registration != null && _registration!.orgId != before) {
-            unawaited(checkClinic());
-          }
-        }),
+        watchRegistrationUsecase(params: const NoParams())
+            .listen((Either<Failure, DeviceRegistrationEntity?> r) {
+              final String? before = _registration?.orgId;
+              r.fold((Failure _) {}, (DeviceRegistrationEntity? reg) => _registration = reg);
+              _evaluate();
+              if (_registration != null && _registration!.orgId != before) {
+                unawaited(checkClinic());
+              }
+            }),
       )
       ..add(
-        watchSignedInMembersUsecase(params: const NoParams()).listen((
-          Either<Failure, List<SignedInMemberEntity>> r,
-        ) {
-          r.fold((Failure _) {}, (List<SignedInMemberEntity> list) => _members = list.length);
-          _evaluate();
-        }),
+        watchSignedInMembersUsecase(params: const NoParams())
+            .listen((Either<Failure, List<SignedInMemberEntity>> r) {
+              r.fold((Failure _) {}, (List<SignedInMemberEntity> list) => _members = list.length);
+              _evaluate();
+            }),
       )
       ..add(database.statusStream.listen(_onStatus))
       ..add(sessionLost.listen((String _) => unawaited(checkClinic())));

@@ -35,7 +35,13 @@ class ConnectionStatus {
 /// and money tables are insert-only (constitution, Principle III).
 abstract class AppDatabase {
   /// Live query: emits now and again whenever one of the tables it reads changes.
-  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]});
+  /// Re-runs [sql] when a table it reads changes. Changes within [throttle] of the last run are coalesced into one
+  /// run at the end of it (the first run is immediate); `null` keeps the engine's default (30 ms).
+  Stream<List<DbRow>> watch(
+    String sql, {
+    List<Object?> parameters = const <Object?>[],
+    Duration? throttle,
+  });
 
   Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]);
 

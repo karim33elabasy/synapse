@@ -65,8 +65,11 @@ class _Repo implements DevicesRepo {
 /// The web-access card reads the clinic's settings from the local database; these tests have none.
 class _NoDb implements AppDatabase {
   @override
-  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]}) =>
-      const Stream<List<DbRow>>.empty();
+  Stream<List<DbRow>> watch(
+    String sql, {
+    List<Object?> parameters = const <Object?>[],
+    Duration? throttle,
+  }) => const Stream<List<DbRow>>.empty();
 
   @override
   dynamic noSuchMethod(Invocation i) => super.noSuchMethod(i);

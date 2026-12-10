@@ -54,17 +54,16 @@ class FlowsCubit extends Cubit<FlowsState> {
   bool get canSavePreset => saveFlowAsPresetUsecase != null && PresetRules.canUse(member);
 
   void start() {
-    _sub = watchFlowsUsecase(params: const NoParams()).listen((
-      Either<Failure, List<FlowEntity>> r,
-    ) {
-      if (isClosed) {
-        return;
-      }
-      r.fold(
-        (Failure f) => emit(FlowsState(flows: state.flows, loaded: true, failure: f)),
-        (List<FlowEntity> f) => emit(FlowsState(flows: sorted(f), loaded: true)),
-      );
-    });
+    _sub = watchFlowsUsecase(params: const NoParams())
+        .listen((Either<Failure, List<FlowEntity>> r) {
+          if (isClosed) {
+            return;
+          }
+          r.fold(
+            (Failure f) => emit(FlowsState(flows: state.flows, loaded: true, failure: f)),
+            (List<FlowEntity> f) => emit(FlowsState(flows: sorted(f), loaded: true)),
+          );
+        });
   }
 
   /// Kind (care first), then priority (highest first), then name; archived flows at the end (decision 3).

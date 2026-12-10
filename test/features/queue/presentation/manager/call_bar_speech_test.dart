@@ -44,9 +44,8 @@ void main() {
     final _MockLoad load = _MockLoad();
     final _MockRules rules = _MockRules();
     final _MockAnnounce announce = _MockAnnounce();
-    when(
-      () => rules(params: any(named: 'params')),
-    ).thenAnswer((_) => const Stream<Either<Failure, ClinicRules>>.empty());
+    when(() => rules(params: any(named: 'params')))
+        .thenAnswer((_) => const Stream<Either<Failure, ClinicRules>>.empty());
     when(() => load(params: ticket)).thenAnswer(
       (_) async => const Right<Failure, CallInfo>(
         CallInfo(
@@ -60,9 +59,8 @@ void main() {
         ),
       ),
     );
-    when(
-      () => announce(params: any(named: 'params')),
-    ).thenAnswer((_) async => const Right<Failure, void>(null));
+    when(() => announce(params: any(named: 'params')))
+        .thenAnswer((_) async => const Right<Failure, void>(null));
     final CallBarCubit cubit = CallBarCubit(
       clock: FakeClockService(DateTime(2026, 11, 18, 10)),
       loadCallInfoUsecase: load,
@@ -86,12 +84,10 @@ void main() {
   test('no announcer: the call bar works silently', () async {
     final _MockLoad load = _MockLoad();
     final _MockRules rules = _MockRules();
-    when(
-      () => rules(params: any(named: 'params')),
-    ).thenAnswer((_) => const Stream<Either<Failure, ClinicRules>>.empty());
-    when(
-      () => load(params: ticket),
-    ).thenAnswer((_) async => const Left<Failure, CallInfo>(NotFoundFailure()));
+    when(() => rules(params: any(named: 'params')))
+        .thenAnswer((_) => const Stream<Either<Failure, ClinicRules>>.empty());
+    when(() => load(params: ticket))
+        .thenAnswer((_) async => const Left<Failure, CallInfo>(NotFoundFailure()));
     final CallBarCubit cubit = CallBarCubit(
       clock: FakeClockService(DateTime(2026, 11, 18, 10)),
       loadCallInfoUsecase: load,

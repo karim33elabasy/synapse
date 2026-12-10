@@ -83,9 +83,9 @@ double _compare(String where, List<dynamic> want, List<HairlineMark> got) {
 void main() {
   for (final MapEntry<String, HairlineFigureSpec> entry in _specs.entries) {
     test('${entry.key} matches the original, point by point', () {
-      final Map<String, dynamic> fx =
-          jsonDecode(File('test/fixtures/hairline/${entry.key}.json').readAsStringSync())
-              as Map<String, dynamic>;
+      final Map<String, dynamic> fx = jsonDecode(
+        File('test/fixtures/hairline/${entry.key}.json').readAsStringSync(),
+      ) as Map<String, dynamic>;
       final HairlineFigureSpec spec = entry.value;
       final double intensity = (fx['intensity'] as num).toDouble();
 

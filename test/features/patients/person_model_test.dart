@@ -52,12 +52,14 @@ void main() {
   test(
     'people on a number: the owner first, then those reached through it, then second numbers',
     () {
-      final List<PhonePerson> people =
-          PersonCrmDatasource.peopleOn('+201007770001', <Map<String, Object?>>[
-            row('y', 'Youssef', relation: 'son', owner: 'm'),
-            row('m', 'Mona', owner: 'm'),
-            row('h', 'Hany', phone: '+201007770009', phone2: '+201007770001', owner: 'm'),
-          ]);
+      final List<PhonePerson> people = PersonCrmDatasource.peopleOn(
+        '+201007770001',
+        <Map<String, Object?>>[
+          row('y', 'Youssef', relation: 'son', owner: 'm'),
+          row('m', 'Mona', owner: 'm'),
+          row('h', 'Hany', phone: '+201007770009', phone2: '+201007770001', owner: 'm'),
+        ],
+      );
       expect(people.map((PhonePerson p) => p.id), <String>['m', 'y', 'h']);
       expect(people.first.isOwner, isTrue);
       expect(people[1].relation, PhoneRelation.son);

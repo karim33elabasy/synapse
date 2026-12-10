@@ -40,13 +40,10 @@ PolicyRow _row(Map<String, dynamic> m) {
 }
 
 void main() {
-  final Map<String, dynamic> file =
-      jsonDecode(
-            File(
-              'specs/010-booking-policies-conflicts/contracts/policy-resolver-cases.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final Map<String, dynamic> file = jsonDecode(
+    File('specs/010-booking-policies-conflicts/contracts/policy-resolver-cases.json')
+        .readAsStringSync(),
+  ) as Map<String, dynamic>;
   const PolicyResolver resolver = PolicyResolver();
 
   for (final Map<String, dynamic> c

@@ -9,9 +9,9 @@ import 'package:synapse/features/setup/domain/setup_status.dart';
 /// The clinic recipes match the shared contract file, and the "is this page done" rules hold for
 /// the situations of research.md §1.3.
 void main() {
-  final Map<String, dynamic> contract =
-      jsonDecode(File('specs/012-setup-wizard/contracts/recipe-cases.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final Map<String, dynamic> contract = jsonDecode(
+    File('specs/012-setup-wizard/contracts/recipe-cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final Map<String, dynamic> recipes = contract['recipes'] as Map<String, dynamic>;
 
   int minutes(String hhmm) {

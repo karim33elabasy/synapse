@@ -565,21 +565,20 @@ class RecordVisitCubit extends Cubit<RecordVisitState> {
         }),
       )
       ..add(
-        watchMethods(params: const NoParams()).listen((
-          Either<Failure, List<PaymentMethodEntity>> r,
-        ) {
-          r.fold((_) {}, (List<PaymentMethodEntity> m) {
-            final List<PaymentMethodEntity> active = m
-                .where((PaymentMethodEntity x) => x.isActive)
-                .toList();
-            final String? keep =
-                state.methodId != null &&
-                    active.any((PaymentMethodEntity x) => x.id == state.methodId)
-                ? state.methodId
-                : (active.isEmpty ? null : active.first.id);
-            _emit(state.copyWith(methods: active, methodId: keep));
-          });
-        }),
+        watchMethods(params: const NoParams())
+            .listen((Either<Failure, List<PaymentMethodEntity>> r) {
+              r.fold((_) {}, (List<PaymentMethodEntity> m) {
+                final List<PaymentMethodEntity> active = m
+                    .where((PaymentMethodEntity x) => x.isActive)
+                    .toList();
+                final String? keep =
+                    state.methodId != null &&
+                        active.any((PaymentMethodEntity x) => x.id == state.methodId)
+                    ? state.methodId
+                    : (active.isEmpty ? null : active.first.id);
+                _emit(state.copyWith(methods: active, methodId: keep));
+              });
+            }),
       )
       ..add(
         watchBalance(params: args.contactId).listen((Either<Failure, PatientBalance> r) {

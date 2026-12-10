@@ -17,9 +17,9 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 
 /// The fixed vector signed by the Edge Function's own code (supabase/functions/_shared/app_lease_test.ts) with a
 /// public TEST seed (1..32), never the real key.
-final Map<String, Object?> vector =
-    jsonDecode(File('test/core/app_gate/fixtures/lease_vector.json').readAsStringSync())
-        as Map<String, Object?>;
+final Map<String, Object?> vector = jsonDecode(
+  File('test/core/app_gate/fixtures/lease_vector.json').readAsStringSync(),
+) as Map<String, Object?>;
 final String testKid = vector['kid']! as String;
 final Map<String, String> testKeys = <String, String>{testKid: vector['public_key']! as String};
 final String validRaw = jsonEncode(vector['lease']);
@@ -31,9 +31,9 @@ String forged(Map<String, Object?> Function(Map<String, Object?> p) change) {
   final Map<String, Object?> lease = Map<String, Object?>.from(
     vector['lease']! as Map<String, Object?>,
   );
-  final Map<String, Object?> p =
-      jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(lease['payload']! as String))))
-          as Map<String, Object?>;
+  final Map<String, Object?> p = jsonDecode(
+    utf8.decode(base64Url.decode(base64Url.normalize(lease['payload']! as String))),
+  ) as Map<String, Object?>;
   lease['payload'] = base64Url.encode(utf8.encode(jsonEncode(change(p)))).replaceAll('=', '');
   return jsonEncode(lease);
 }

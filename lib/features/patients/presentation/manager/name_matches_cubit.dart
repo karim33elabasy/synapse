@@ -46,9 +46,10 @@ class NameMatchesCubit extends Cubit<List<PatientSummaryEntity>> {
     // The typed words as the search reads them (a spacing variant such as «عبدالله» / «عبد الله» may not contain
     // the other, so each word is tried): the people any of them brings, kept by the whole-name test below.
     final List<String> words =
-        SearchNormalizer.normalize(
-            name,
-          ).split(' ').where((String w) => w.length >= 2).toList(growable: false)
+        SearchNormalizer.normalize(name)
+            .split(' ')
+            .where((String w) => w.length >= 2)
+            .toList(growable: false)
           ..sort((String a, String b) => b.length - a.length);
     final Map<String, PatientSummaryEntity> found = <String, PatientSummaryEntity>{};
     for (final String w in words.take(3)) {

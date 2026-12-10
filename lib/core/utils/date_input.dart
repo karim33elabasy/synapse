@@ -5,9 +5,8 @@ abstract class DateInput {
   /// Returns null when [input] is not a real calendar date.
   static DateTime? parse(String input) {
     final String s = SearchNormalizer.westernDigits(input).trim();
-    final RegExpMatch? m = RegExp(
-      r'^(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4})$',
-    ).firstMatch(s);
+    final RegExpMatch? m = RegExp(r'^(\d{1,2})\s*[/\-.]\s*(\d{1,2})\s*[/\-.]\s*(\d{4})$')
+        .firstMatch(s);
     if (m == null) {
       return null;
     }

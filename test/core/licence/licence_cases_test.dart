@@ -14,9 +14,9 @@ DateTime _date(String s) {
 }
 
 void main() {
-  final Map<String, dynamic> data =
-      jsonDecode(File('specs/008-licence-states/contracts/licence-cases.json').readAsStringSync())
-          as Map<String, dynamic>;
+  final Map<String, dynamic> data = jsonDecode(
+    File('specs/008-licence-states/contracts/licence-cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
 
   group('rule cases', () {
     for (final Map<String, dynamic> c

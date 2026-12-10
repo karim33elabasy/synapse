@@ -335,14 +335,12 @@ class DoNowRow extends StatelessWidget {
       case DoNowKind.changeCall || DoNowKind.reminderCall:
         return TaskStrings.callLine.tr(args: <String>[name]);
       case DoNowKind.reply:
-        return doNowTextKey(
-          i.kind,
-        ).tr(args: <String>[name, appWindowDuration(now.difference(i.since))]);
+        return doNowTextKey(i.kind)
+            .tr(args: <String>[name, appWindowDuration(now.difference(i.since))]);
       case DoNowKind.windowClosing:
         final Duration left = (i.until ?? now).difference(now);
-        return doNowTextKey(
-          i.kind,
-        ).tr(args: <String>[name, appWindowDuration(left.isNegative ? Duration.zero : left)]);
+        return doNowTextKey(i.kind)
+            .tr(args: <String>[name, appWindowDuration(left.isNegative ? Duration.zero : left)]);
       case DoNowKind.confirmNumber:
         return doNowTextKey(i.kind).tr(args: <String>[i.detail ?? '', name]);
       case DoNowKind.hotLead ||

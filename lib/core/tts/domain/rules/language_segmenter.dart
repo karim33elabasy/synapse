@@ -31,9 +31,10 @@ abstract class LanguageSegmenter {
   }
 
   static List<SpeechSegment> split(String text, {TtsLang fallback = TtsLang.ar}) {
-    final List<String> tokens = RegExp(
-      r'\S+|\s+',
-    ).allMatches(text).map((Match m) => m[0]!).toList();
+    final List<String> tokens = RegExp(r'\S+|\s+')
+        .allMatches(text)
+        .map((Match m) => m[0]!)
+        .toList();
     // Each word's language; neutral words (numbers, dashes) take the language before them, or the
     // one after them at the start.
     final List<TtsLang?> langs = tokens.map(_scriptOf).toList();

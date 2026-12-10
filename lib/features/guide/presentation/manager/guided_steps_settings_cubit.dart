@@ -113,18 +113,17 @@ class GuidedStepsSettingsCubit extends Cubit<GuidedStepsSettingsState> {
       (FlowDefs d) => emit(state.copyWith(defs: d)),
     );
     await _sub?.cancel();
-    _sub = watchGuideSettingsUsecase(params: const NoParams()).listen((
-      Either<Failure, GuideSettings> r,
-    ) {
-      if (isClosed) {
-        return;
-      }
-      r.fold((Failure f) => emit(state.copyWith(loadFailure: () => f)), (GuideSettings g) {
-        // A change from another PC replaces the draft only while nothing was edited here.
-        final bool untouched = state.draft == null || state.draft == state.settings;
-        emit(state.copyWith(settings: g, draft: untouched ? g : null));
-      });
-    });
+    _sub = watchGuideSettingsUsecase(params: const NoParams())
+        .listen((Either<Failure, GuideSettings> r) {
+          if (isClosed) {
+            return;
+          }
+          r.fold((Failure f) => emit(state.copyWith(loadFailure: () => f)), (GuideSettings g) {
+            // A change from another PC replaces the draft only while nothing was edited here.
+            final bool untouched = state.draft == null || state.draft == state.settings;
+            emit(state.copyWith(settings: g, draft: untouched ? g : null));
+          });
+        });
   }
 
   void setFlow(FlowDef flow, bool on) {

@@ -24,14 +24,13 @@ class PayPrintOptions {
 }
 
 /// Asks a manager to approve an advance (slice 007): the approval id, or null when it waits.
-typedef AskAdvanceApproval =
-    Future<String?> Function(
-      BuildContext context, {
-      required String advanceId,
-      required String branchId,
-      required int amountMinor,
-      required String summary,
-    });
+typedef AskAdvanceApproval = Future<String?> Function(
+  BuildContext context, {
+  required String advanceId,
+  required String branchId,
+  required int amountMinor,
+  required String summary,
+});
 
 /// Everything doctor pay screens need from the route (specs/015 US3–US5). The route builds it once
 /// per frame; screens read it with [readDoctorPayFactory].

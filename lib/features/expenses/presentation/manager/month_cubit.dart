@@ -144,11 +144,10 @@ class MonthCubit extends Cubit<MonthState> {
   void start() {
     _subs
       ..add(
-        watchCategories(params: const NoParams()).listen((
-          Either<Failure, List<ExpenseCategory>> r,
-        ) {
-          r.fold((_) {}, (List<ExpenseCategory> c) => _emit(state.copyWith(categories: c)));
-        }),
+        watchCategories(params: const NoParams())
+            .listen((Either<Failure, List<ExpenseCategory>> r) {
+              r.fold((_) {}, (List<ExpenseCategory> c) => _emit(state.copyWith(categories: c)));
+            }),
       )
       ..add(
         watchRecordVat(params: const NoParams()).listen((Either<Failure, bool> r) {
@@ -156,11 +155,10 @@ class MonthCubit extends Cubit<MonthState> {
         }),
       )
       ..add(
-        watchBranches(params: const NoParams()).listen((
-          Either<Failure, List<DoctorBranchEntity>> r,
-        ) {
-          r.fold((_) {}, (List<DoctorBranchEntity> b) => _emit(state.copyWith(branches: b)));
-        }),
+        watchBranches(params: const NoParams())
+            .listen((Either<Failure, List<DoctorBranchEntity>> r) {
+              r.fold((_) {}, (List<DoctorBranchEntity> b) => _emit(state.copyWith(branches: b)));
+            }),
       );
     _watchRows();
   }
@@ -171,15 +169,14 @@ class MonthCubit extends Cubit<MonthState> {
     final DateTime m = state.month;
     final String from = ExpenseFilter.day(DateTime(m.year, m.month - 1));
     final String to = ExpenseFilter.day(DateTime(m.year, m.month + 1, 0));
-    _rows = watchMonthRows(params: (fromDay: from, toDay: to)).listen((
-      Either<Failure, List<MonthMoneyRow>> r,
-    ) {
-      r.fold(
-        (Failure f) => _emit(state.copyWith(failure: f, loaded: true)),
-        (List<MonthMoneyRow> rows) =>
-            _emit(state.copyWith(rows: rows, loaded: true, clearFailure: true)),
-      );
-    });
+    _rows = watchMonthRows(params: (fromDay: from, toDay: to))
+        .listen((Either<Failure, List<MonthMoneyRow>> r) {
+          r.fold(
+            (Failure f) => _emit(state.copyWith(failure: f, loaded: true)),
+            (List<MonthMoneyRow> rows) =>
+                _emit(state.copyWith(rows: rows, loaded: true, clearFailure: true)),
+          );
+        });
     unawaited(_shares?.cancel());
     _shares = watchShares?.call(params: (fromDay: from, toDay: to)).listen((
       Either<Failure, List<MonthShare>> r,

@@ -28,11 +28,9 @@ PatientEntity _p(
 );
 
 void main() {
-  final Map<String, dynamic> j =
-      jsonDecode(
-            File('specs/009-full-patient-profile/contracts/merge-cases.json').readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final Map<String, dynamic> j = jsonDecode(
+    File('specs/009-full-patient-profile/contracts/merge-cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
 
   test('uuid pairs match DeterministicId.global', () {
     for (final Map<String, dynamic> p in (j['uuid_pairs'] as List<dynamic>).cast()) {

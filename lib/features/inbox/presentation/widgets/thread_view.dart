@@ -185,9 +185,9 @@ class ThreadView extends StatelessWidget {
                 online: s.online,
                 answerPhone: cubit.answerPhone,
                 attach: cubit.attach,
-                people: () async => (await cubit.actions.sharedPeople(
-                  params: cv.id,
-                )).fold((_) => const <SharedPerson>[], (List<SharedPerson> p) => p),
+                people: () async =>
+                    (await cubit.actions.sharedPeople(params: cv.id))
+                        .fold((_) => const <SharedPerson>[], (List<SharedPerson> p) => p),
               ),
             if (aiStrip != null) aiStrip!(cv.id),
             if (teamPanel != null) teamPanel!(cv.id, onOpenProfile),

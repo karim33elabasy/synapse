@@ -7,9 +7,10 @@ abstract final class NameSimilarity {
   /// The tokens of [name]: normalised, digits and punctuation dropped, «عبد ال…» joined, a leading «ال» dropped
   /// and «ابن / بن / بنت» left out.
   static List<String> tokens(String name) {
-    final String clean = SearchNormalizer.normalize(
-      name,
-    ).replaceAll(RegExp(r'[^a-z\u0621-\u064A\s]'), ' ').replaceAll(RegExp(r'\s+'), ' ').trim();
+    final String clean = SearchNormalizer.normalize(name)
+        .replaceAll(RegExp(r'[^a-z\u0621-\u064A\s]'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     if (clean.isEmpty) {
       return const <String>[];
     }

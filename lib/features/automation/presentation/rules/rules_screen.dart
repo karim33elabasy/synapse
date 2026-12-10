@@ -202,9 +202,8 @@ class _RulesPage extends StatelessWidget {
         label: AutomationStrings.ruleColDo.tr(),
         flex: 4,
         cell: (_, RuleEntity r) => line(
-          <String>[
-            for (final RuleAction a in r.actions) RuleLabels.action(a, s.options, lang),
-          ].join(' · '),
+          <String>[for (final RuleAction a in r.actions) RuleLabels.action(a, s.options, lang)]
+              .join(' · '),
         ),
       ),
       AppTableColumn<RuleEntity>(

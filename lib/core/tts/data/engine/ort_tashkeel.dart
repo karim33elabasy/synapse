@@ -151,66 +151,60 @@ typedef _CreateEnvN = Pointer<Void> Function(Int32, Pointer<Utf8>, Pointer<Point
 typedef _CreateEnv = Pointer<Void> Function(int, Pointer<Utf8>, Pointer<Pointer<Void>>);
 typedef _SetThreadsN = Pointer<Void> Function(Pointer<Void>, Int32);
 typedef _SetThreads = Pointer<Void> Function(Pointer<Void>, int);
-typedef _FromArrayN =
-    Pointer<Void> Function(
-      Pointer<Void>,
-      Pointer<Void>,
-      Size,
-      Pointer<Void>,
-      Pointer<Pointer<Void>>,
-    );
-typedef _FromArray =
-    Pointer<Void> Function(
-      Pointer<Void>,
-      Pointer<Void>,
-      int,
-      Pointer<Void>,
-      Pointer<Pointer<Void>>,
-    );
+typedef _FromArrayN = Pointer<Void> Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  Size,
+  Pointer<Void>,
+  Pointer<Pointer<Void>>,
+);
+typedef _FromArray = Pointer<Void> Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  int,
+  Pointer<Void>,
+  Pointer<Pointer<Void>>,
+);
 typedef _CpuInfoN = Pointer<Void> Function(Int32, Int32, Pointer<Pointer<Void>>);
 typedef _CpuInfo = Pointer<Void> Function(int, int, Pointer<Pointer<Void>>);
-typedef _TensorN =
-    Pointer<Void> Function(
-      Pointer<Void>,
-      Pointer<Void>,
-      Size,
-      Pointer<Int64>,
-      Size,
-      Int32,
-      Pointer<Pointer<Void>>,
-    );
-typedef _Tensor =
-    Pointer<Void> Function(
-      Pointer<Void>,
-      Pointer<Void>,
-      int,
-      Pointer<Int64>,
-      int,
-      int,
-      Pointer<Pointer<Void>>,
-    );
-typedef _RunN =
-    Pointer<Void> Function(
-      Pointer<Void>,
-      Pointer<Void>,
-      Pointer<Pointer<Utf8>>,
-      Pointer<Pointer<Void>>,
-      Size,
-      Pointer<Pointer<Utf8>>,
-      Size,
-      Pointer<Pointer<Void>>,
-    );
-typedef _Run =
-    Pointer<Void> Function(
-      Pointer<Void>,
-      Pointer<Void>,
-      Pointer<Pointer<Utf8>>,
-      Pointer<Pointer<Void>>,
-      int,
-      Pointer<Pointer<Utf8>>,
-      int,
-      Pointer<Pointer<Void>>,
-    );
+typedef _TensorN = Pointer<Void> Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  Size,
+  Pointer<Int64>,
+  Size,
+  Int32,
+  Pointer<Pointer<Void>>,
+);
+typedef _Tensor = Pointer<Void> Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  int,
+  Pointer<Int64>,
+  int,
+  int,
+  Pointer<Pointer<Void>>,
+);
+typedef _RunN = Pointer<Void> Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  Pointer<Pointer<Utf8>>,
+  Pointer<Pointer<Void>>,
+  Size,
+  Pointer<Pointer<Utf8>>,
+  Size,
+  Pointer<Pointer<Void>>,
+);
+typedef _Run = Pointer<Void> Function(
+  Pointer<Void>,
+  Pointer<Void>,
+  Pointer<Pointer<Utf8>>,
+  Pointer<Pointer<Void>>,
+  int,
+  Pointer<Pointer<Utf8>>,
+  int,
+  Pointer<Pointer<Void>>,
+);
 typedef _DataN = Pointer<Void> Function(Pointer<Void>, Pointer<Pointer<Void>>);
 typedef _ErrorMessageN = Pointer<Utf8> Function(Pointer<Void>);
 typedef _ReleaseN = Void Function(Pointer<Void>);

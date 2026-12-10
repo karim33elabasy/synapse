@@ -194,11 +194,10 @@ class ExpensesCubit extends Cubit<ExpensesState> {
   void start() {
     _subs
       ..add(
-        watchCategories(params: const NoParams()).listen((
-          Either<Failure, List<ExpenseCategory>> r,
-        ) {
-          r.fold((_) {}, (List<ExpenseCategory> c) => _emit(state.copyWith(categories: c)));
-        }),
+        watchCategories(params: const NoParams())
+            .listen((Either<Failure, List<ExpenseCategory>> r) {
+              r.fold((_) {}, (List<ExpenseCategory> c) => _emit(state.copyWith(categories: c)));
+            }),
       )
       ..add(
         watchAccounts(params: const NoParams()).listen((Either<Failure, List<ExpenseAccount>> r) {
@@ -206,20 +205,18 @@ class ExpensesCubit extends Cubit<ExpensesState> {
         }),
       )
       ..add(
-        watchOpenDay(params: const NoParams()).listen((
-          Either<Failure, ({String dayId, String accountId})?> r,
-        ) {
-          r.fold((_) {}, (({String dayId, String accountId})? d) {
-            _emit(state.copyWith(openDayId: d?.dayId, clearOpenDay: d == null));
-          });
-        }),
+        watchOpenDay(params: const NoParams())
+            .listen((Either<Failure, ({String dayId, String accountId})?> r) {
+              r.fold((_) {}, (({String dayId, String accountId})? d) {
+                _emit(state.copyWith(openDayId: d?.dayId, clearOpenDay: d == null));
+              });
+            }),
       )
       ..add(
-        watchBranches(params: const NoParams()).listen((
-          Either<Failure, List<DoctorBranchEntity>> r,
-        ) {
-          r.fold((_) {}, (List<DoctorBranchEntity> b) => _emit(state.copyWith(branches: b)));
-        }),
+        watchBranches(params: const NoParams())
+            .listen((Either<Failure, List<DoctorBranchEntity>> r) {
+              r.fold((_) {}, (List<DoctorBranchEntity> b) => _emit(state.copyWith(branches: b)));
+            }),
       );
     _watch();
   }

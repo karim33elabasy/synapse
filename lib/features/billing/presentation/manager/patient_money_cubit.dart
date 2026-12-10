@@ -90,16 +90,15 @@ class PatientMoneyCubit extends Cubit<PatientMoneyState> {
         }),
       )
       ..add(
-        watchMethods(params: const NoParams()).listen((
-          Either<Failure, List<PaymentMethodEntity>> r,
-        ) {
-          r.fold(
-            (_) {},
-            (List<PaymentMethodEntity> m) => _emit(
-              state.copyWith(methods: m.where((PaymentMethodEntity x) => x.isActive).toList()),
-            ),
-          );
-        }),
+        watchMethods(params: const NoParams())
+            .listen((Either<Failure, List<PaymentMethodEntity>> r) {
+              r.fold(
+                (_) {},
+                (List<PaymentMethodEntity> m) => _emit(
+                  state.copyWith(methods: m.where((PaymentMethodEntity x) => x.isActive).toList()),
+                ),
+              );
+            }),
       );
   }
 
@@ -131,9 +130,9 @@ class PatientMoneyCubit extends Cubit<PatientMoneyState> {
 
   /// Returns the receipt number, or the refusal.
   Future<Either<Failure, String>> collect(CollectParams p) => _run<String>(
-    () async => (await collectUsecase(
-      params: (member: member, params: p),
-    )).map((CollectResult r) => r.receiptNo),
+    () async =>
+        (await collectUsecase(params: (member: member, params: p)))
+            .map((CollectResult r) => r.receiptNo),
   );
 
   Future<Either<Failure, String>> deposit(DepositParams p) =>

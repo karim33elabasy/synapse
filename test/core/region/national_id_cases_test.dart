@@ -6,13 +6,9 @@ import 'package:synapse/core/region/country_profile.dart';
 import 'package:synapse/core/region/national_id_check.dart';
 
 void main() {
-  final Map<String, dynamic> json =
-      jsonDecode(
-            File(
-              'specs/009-full-patient-profile/contracts/national-id-cases.json',
-            ).readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final Map<String, dynamic> json = jsonDecode(
+    File('specs/009-full-patient-profile/contracts/national-id-cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
   final List<dynamic> cases = json['cases'] as List<dynamic>;
 
   test('shared file has 32 cases', () => expect(cases.length, 32));

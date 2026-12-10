@@ -219,9 +219,8 @@ abstract final class FlowChecks {
         out.add(FlowProblem(FlowCheckCode.marketingInCare, s.id));
       }
       if (t != null &&
-          MessageVariables.usedIn(
-            '${t.header} ${t.body}',
-          ).any((String v) => (t.fallbacks[v] ?? '').isEmpty)) {
+          MessageVariables.usedIn('${t.header} ${t.body}')
+              .any((String v) => (t.fallbacks[v] ?? '').isEmpty)) {
         out.add(FlowProblem(FlowCheckCode.variableNoFallback, s.id));
       }
       if (methods.contains('wa_manual')) {

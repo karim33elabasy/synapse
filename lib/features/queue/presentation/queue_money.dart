@@ -19,13 +19,12 @@ import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 /// The money step right after a patient is checked in or a walk-in is added. The Desk, the Queue
 /// tab and the F4 walk-in all run these same prompts, so the money is asked the same way from
 /// every screen.
-typedef MoneyPrompt =
-    Future<void> Function(
-      BuildContext context, {
-      required String contactId,
-      required String? appointmentId,
-      String? doctorId,
-    });
+typedef MoneyPrompt = Future<void> Function(
+  BuildContext context, {
+  required String contactId,
+  required String? appointmentId,
+  String? doctorId,
+});
 
 /// The patient's money, once it is loaded (or what is there after two seconds).
 Future<PatientMoneyState> loadedMoney(PatientMoneyCubit cubit) => cubit.stream

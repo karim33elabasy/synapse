@@ -349,29 +349,28 @@ class WalkInCubit extends Cubit<WalkInState> {
         r.fold((_) {}, (ClinicRules c) => emit(state.copyWith(bookBy: c.visit.bookBy)));
       }
     });
-    _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams()).listen((
-      Either<Failure, List<DoctorEntity>> r,
-    ) {
-      if (isClosed) {
-        return;
-      }
-      r.fold((_) {}, (List<DoctorEntity> l) {
-        final List<DoctorEntity> here = l
-            .where((DoctorEntity d) => d.isActive && d.worksIn(branchId))
-            .toList();
-        emit(state.copyWith(doctors: here));
-        if (state.doctor == null && doctorId != null) {
-          final DoctorEntity? d = here.where((DoctorEntity x) => x.id == doctorId).firstOrNull;
-          if (d != null) {
-            emit(state.copyWith(departmentId: () => d.departmentId));
-            chooseDoctor(d);
+    _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams())
+        .listen((Either<Failure, List<DoctorEntity>> r) {
+          if (isClosed) {
+            return;
           }
-        }
-        final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
-        _board.watch(doctors: here, branchId: branchId, today: now.date, nowMin: now.minutes);
-        _pickFirstAvailable();
-      });
-    });
+          r.fold((_) {}, (List<DoctorEntity> l) {
+            final List<DoctorEntity> here = l
+                .where((DoctorEntity d) => d.isActive && d.worksIn(branchId))
+                .toList();
+            emit(state.copyWith(doctors: here));
+            if (state.doctor == null && doctorId != null) {
+              final DoctorEntity? d = here.where((DoctorEntity x) => x.id == doctorId).firstOrNull;
+              if (d != null) {
+                emit(state.copyWith(departmentId: () => d.departmentId));
+                chooseDoctor(d);
+              }
+            }
+            final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
+            _board.watch(doctors: here, branchId: branchId, today: now.date, nowMin: now.minutes);
+            _pickFirstAvailable();
+          });
+        });
   }
 
   void search(String q) {
@@ -380,13 +379,12 @@ class WalkInCubit extends Cubit<WalkInState> {
       emit(state.copyWith(results: const <PatientSummaryEntity>[]));
       return;
     }
-    _patients = watchPatientsUsecase(params: WatchPatientsParams(query: q, limit: 6)).listen((
-      Either<Failure, List<PatientSummaryEntity>> r,
-    ) {
-      if (!isClosed) {
-        r.fold((_) {}, (List<PatientSummaryEntity> l) => emit(state.copyWith(results: l)));
-      }
-    });
+    _patients = watchPatientsUsecase(params: WatchPatientsParams(query: q, limit: 6))
+        .listen((Either<Failure, List<PatientSummaryEntity>> r) {
+          if (!isClosed) {
+            r.fold((_) {}, (List<PatientSummaryEntity> l) => emit(state.copyWith(results: l)));
+          }
+        });
   }
 
   void choosePatient(PatientSummaryEntity? p) {
@@ -539,16 +537,16 @@ class WalkInCubit extends Cubit<WalkInState> {
           }
         });
     unawaited(_settings?.cancel());
-    _settings = watchBookingSettingsUsecase(params: d.id).listen((
-      Either<Failure, BookingSettings> r,
-    ) {
-      if (!isClosed) {
-        r.fold(
-          (_) {},
-          (BookingSettings s) => emit(state.copyWith(settings: s, settingsDoctorId: () => d.id)),
-        );
-      }
-    });
+    _settings = watchBookingSettingsUsecase(params: d.id)
+        .listen((Either<Failure, BookingSettings> r) {
+          if (!isClosed) {
+            r.fold(
+              (_) {},
+              (BookingSettings s) =>
+                  emit(state.copyWith(settings: s, settingsDoctorId: () => d.id)),
+            );
+          }
+        });
   }
 
   StreamSubscription<dynamic>? _hours;

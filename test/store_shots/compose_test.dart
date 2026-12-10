@@ -61,9 +61,8 @@ void main() {
           final ui.Image image = await b.toImage(pixelRatio: 2);
           final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
           Directory('$out/final/$lang').createSync(recursive: true);
-          File(
-            '$out/final/$lang/${i + 1}-${s.source}.png',
-          ).writeAsBytesSync(data!.buffer.asUint8List());
+          File('$out/final/$lang/${i + 1}-${s.source}.png')
+              .writeAsBytesSync(data!.buffer.asUint8List());
         });
       }
     }, skip: !run);

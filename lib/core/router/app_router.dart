@@ -785,9 +785,8 @@ abstract class AppRouter {
                         setRoutineActiveUsecase: getIt(),
                         cancelTaskUsecase: getIt(),
                         overdueReplies: getIt.isRegistered<WatchOverdueRepliesUsecase>()
-                            ? getIt<WatchOverdueRepliesUsecase>()(
-                                params: const NoParams(),
-                              ).map((Either<Failure, int> r) => r.fold((_) => 0, (int n) => n))
+                            ? getIt<WatchOverdueRepliesUsecase>()(params: const NoParams())
+                                  .map((Either<Failure, int> r) => r.fold((_) => 0, (int n) => n))
                             : null,
                       )..start(),
                       child: TasksScreen(today: today, branchId: getIt<CurrentIdentity>().branchId),
@@ -1674,9 +1673,8 @@ abstract class AppRouter {
                           return denied(c);
                         }
                         return FutureBuilder<String>(
-                          future: getIt<LoadClinicCurrencyUsecase>()(
-                            params: const NoParams(),
-                          ).then((Either<Failure, String> r) => r.getOrElse(() => 'EGP')),
+                          future: getIt<LoadClinicCurrencyUsecase>()(params: const NoParams())
+                              .then((Either<Failure, String> r) => r.getOrElse(() => 'EGP')),
                           builder: (BuildContext c, AsyncSnapshot<String> snap) {
                             if (!snap.hasData) {
                               return const SizedBox.shrink();
@@ -2605,21 +2603,20 @@ abstract class AppRouter {
         refundUsecase: getIt(),
         currency: currency,
       ),
-      loadMoneySettings: () async => (await getIt<LoadMoneySettingsUsecase>()(
-        params: const NoParams(),
-      )).getOrElse(MoneySettings.new),
-      loadCurrency: () async => (await getIt<LoadClinicCurrencyUsecase>()(
-        params: const NoParams(),
-      )).getOrElse(() => 'EGP'),
+      loadMoneySettings: () async =>
+          (await getIt<LoadMoneySettingsUsecase>()(params: const NoParams()))
+              .getOrElse(MoneySettings.new),
+      loadCurrency: () async =>
+          (await getIt<LoadClinicCurrencyUsecase>()(params: const NoParams()))
+              .getOrElse(() => 'EGP'),
       loadBookedItem: (String appointmentId) async =>
           (await getIt<LoadBookedItemUsecase>()(params: appointmentId)).getOrElse(() => null),
       loadRecorded: getIt.isRegistered<LocalBillingDatasource>()
           ? getIt<LocalBillingDatasource>().recordedServices
           : null,
       printSlip: (String appointmentId) async {
-        final VisitSlipEntity? slip = (await getIt<BuildVisitSlipUsecase>()(
-          params: appointmentId,
-        )).fold<VisitSlipEntity?>((_) => null, (VisitSlipEntity e) => e);
+        final VisitSlipEntity? slip = (await getIt<BuildVisitSlipUsecase>()(params: appointmentId))
+            .fold<VisitSlipEntity?>((_) => null, (VisitSlipEntity e) => e);
         if (slip == null) {
           return false;
         }
@@ -2631,9 +2628,8 @@ abstract class AppRouter {
         return _printOrExplain(context.mounted ? context : null, bytes, name: appointmentId);
       },
       printReceipt: (String receiptNo, {bool copy = false}) async {
-        final ReceiptEntity? r = (await getIt<BuildReceiptUsecase>()(
-          params: receiptNo,
-        )).fold((_) => null, (ReceiptEntity e) => e);
+        final ReceiptEntity? r = (await getIt<BuildReceiptUsecase>()(params: receiptNo))
+            .fold((_) => null, (ReceiptEntity e) => e);
         if (r == null) {
           return false;
         }
@@ -2713,12 +2709,11 @@ abstract class AppRouter {
         transferUsecase: getIt(),
         reverseUsecase: getIt(),
       ),
-      loadCurrency: () async => (await getIt<LoadClinicCurrencyUsecase>()(
-        params: const NoParams(),
-      )).getOrElse(() => 'EGP'),
-      watchDays: (bool allPcs) => getIt<WatchCashDaysUsecase>()(
-        params: allPcs,
-      ).map((Either<Failure, List<CashDayView>> r) => r.getOrElse(() => const <CashDayView>[])),
+      loadCurrency: () async =>
+          (await getIt<LoadClinicCurrencyUsecase>()(params: const NoParams()))
+              .getOrElse(() => 'EGP'),
+      watchDays: (bool allPcs) => getIt<WatchCashDaysUsecase>()(params: allPcs)
+          .map((Either<Failure, List<CashDayView>> r) => r.getOrElse(() => const <CashDayView>[])),
       loadDay: (String dayId) async =>
           (await getIt<LoadCashDayUsecase>()(params: dayId)).getOrElse(() => null),
       loadAccountTotals: getIt.isRegistered<LoadAccountTotalsUsecase>()
@@ -2727,9 +2722,8 @@ abstract class AppRouter {
             )
           : null,
       printClosing: (String dayId) async {
-        final ClosingReport? r = (await getIt<BuildClosingReportUsecase>()(
-          params: dayId,
-        )).fold<ClosingReport?>((_) => null, (ClosingReport e) => e);
+        final ClosingReport? r = (await getIt<BuildClosingReportUsecase>()(params: dayId))
+            .fold<ClosingReport?>((_) => null, (ClosingReport e) => e);
         if (r == null) {
           return false;
         }
@@ -3073,9 +3067,8 @@ abstract class AppRouter {
             : null,
         saveFilter: (String v) async {
           if (getIt.isRegistered<AppDatabase>()) {
-            await LocalDeviceSettingsDatasource(
-              db: getIt(),
-            ).writeValue(TimelineCubit.settingsKey, v);
+            await LocalDeviceSettingsDatasource(db: getIt())
+                .writeValue(TimelineCubit.settingsKey, v);
           }
         },
       ),

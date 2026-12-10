@@ -38,14 +38,13 @@ typedef SaveSpecialty = Future<Either<Failure, String>> Function(SaveDepartmentP
 
 /// After the specialty is saved: its consultation price (null: unchanged) and its follow-up rule (review B
 /// item 2). [followUpChanged] is false when the rule was left as it was.
-typedef SaveSpecialtyExtras =
-    Future<Failure?> Function(
-      String departmentId,
-      String name, {
-      Money? consultPrice,
-      required bool followUpChanged,
-      FollowUpPolicy? followUp,
-    });
+typedef SaveSpecialtyExtras = Future<Failure?> Function(
+  String departmentId,
+  String name, {
+  Money? consultPrice,
+  required bool followUpChanged,
+  FollowUpPolicy? followUp,
+});
 
 /// The ONE specialty form (review B item 2): the doctor form, the service form, the catalog and
 /// Settings / setup "Other" all use it. The Arabic name is required, the English one optional, and

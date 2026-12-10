@@ -201,9 +201,8 @@ Future<void> _seed(TestDatabase t, Variant v) async {
       continue;
     }
     t.clock.current = DateTime.utc(2026, 11, d, 7, 45);
-    (await getIt<FillTestClinicUsecase>()(
-      params: const NoParams(),
-    )).fold((Object f) => throw StateError('fill $d: $f'), (_) {});
+    (await getIt<FillTestClinicUsecase>()(params: const NoParams()))
+        .fold((Object f) => throw StateError('fill $d: $f'), (_) {});
   }
 
   // Names and phones of the market.
@@ -245,9 +244,8 @@ Future<void> _seed(TestDatabase t, Variant v) async {
     final PayPlan plan = p.apply(
       PayPlan(id: 'plan-$i-$doctorId', doctorId: doctorId, validFrom: '2026-11-01'),
     );
-    (await getIt<SavePayPlanUsecase>()(
-      params: plan,
-    )).fold((Object f) => throw StateError('plan: $f'), (_) {});
+    (await getIt<SavePayPlanUsecase>()(params: plan))
+        .fold((Object f) => throw StateError('plan: $f'), (_) {});
     await getIt<ApplyBackfillUsecase>()(
       params: BackfillParams(doctorId: doctorId, fromDay: '2026-11-01'),
     );

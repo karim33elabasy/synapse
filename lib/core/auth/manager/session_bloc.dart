@@ -154,14 +154,13 @@ class SessionBloc extends Bloc<SessionEvent, SessionState> {
 
   void _onStarted(Started event, Emitter<SessionState> emit) {
     _subscription?.cancel();
-    _subscription = watchSignedInMembersUsecase(params: const NoParams()).listen((
-      Either<Failure, List<SignedInMemberEntity>> result,
-    ) {
-      result.fold(
-        (Failure f) => AppLogger.error('session: member list failed ${f.errorMessage}'),
-        (List<SignedInMemberEntity> list) => add(MembersChanged(list)),
-      );
-    });
+    _subscription = watchSignedInMembersUsecase(params: const NoParams())
+        .listen((Either<Failure, List<SignedInMemberEntity>> result) {
+          result.fold(
+            (Failure f) => AppLogger.error('session: member list failed ${f.errorMessage}'),
+            (List<SignedInMemberEntity> list) => add(MembersChanged(list)),
+          );
+        });
   }
 
   void _onUnlocked(Unlocked event, Emitter<SessionState> emit) {

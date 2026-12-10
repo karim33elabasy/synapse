@@ -113,57 +113,50 @@ void main() {
     });
   });
 
-  test(
-    'the statement shows instalment shares, steps and fixed fees apart; still to come per mode',
-    () {
-      final Statement s = builder.build(
-        StatementInputs(
-          doctorId: doc,
-          fromDay: '2026-11-01',
-          toDay: '2026-11-30',
-          plans: <PayPlan>[plan(percent: 4000)],
-          earnings: <Earning>[
-            // Ortho on_collection: three instalments then a refund of one (the server's corrections).
-            _row('2026-11-03', e(400), EarningAccrual.caseShare),
-            _row('2026-11-10', e(400), EarningAccrual.caseShare),
-            _row('2026-11-17', -e(400), EarningAccrual.caseShare),
-            // Implant on_step: placement done, then the crown, then the crown undone.
-            _row('2026-11-05', 333333, EarningAccrual.step, line: null),
-            _row('2026-11-20', 166667, EarningAccrual.step, line: null),
-            _row('2026-11-21', -166667, EarningAccrual.step, line: null),
-            // An outside surgeon's fee for one step, and a fee per case.
-            _row('2026-11-12', e(1500), EarningAccrual.stepFee, line: null),
-            _row('2026-11-28', e(500), EarningAccrual.caseFee, line: null),
-            // An ordinary visit paid on the day (a PC row).
-            earn('2026-11-02', e(100)),
-          ],
-          money: const [],
-          shifts: const [],
-          caseDues: CaseDues(
-            toComeMinor: e(4000),
-            stepsToComeMinor: 166667,
-            feesToComeMinor: e(250),
-          ),
-        ),
-      );
-      expect(
-        s.sharesMinor,
-        e(100) + e(400),
-        reason: 'visits + instalment shares (net of the refund)',
-      );
-      expect(s.stepsMinor, 333333);
-      expect(s.feesMinor, e(2000));
-      expect(s.closingMinor, s.sharesMinor + s.stepsMinor + s.feesMinor);
-      expect(s.instalmentsToComeMinor, e(4000));
-      expect(s.stillToComeMinor, e(4000), reason: 'no ordinary unpaid lines here');
-      expect(s.stepsToComeMinor, 166667);
-      expect(s.feesToComeMinor, e(250));
-      final Iterable<StatementLineKind> kinds = s.lines.map((StatementLine l) => l.kind);
-      expect(kinds.where((StatementLineKind k) => k == StatementLineKind.stepPay).length, 3);
-      expect(kinds.where((StatementLineKind k) => k == StatementLineKind.fixedFee).length, 2);
-      expect(kinds.where((StatementLineKind k) => k == StatementLineKind.takeBack).length, 1);
-    },
-  );
+  test('the statement shows instalment shares, steps and fixed fees apart; still to come per mode', () {
+    final Statement s = builder.build(
+      StatementInputs(
+        doctorId: doc,
+        fromDay: '2026-11-01',
+        toDay: '2026-11-30',
+        plans: <PayPlan>[plan(percent: 4000)],
+        earnings: <Earning>[
+          // Ortho on_collection: three instalments then a refund of one (the server's corrections).
+          _row('2026-11-03', e(400), EarningAccrual.caseShare),
+          _row('2026-11-10', e(400), EarningAccrual.caseShare),
+          _row('2026-11-17', -e(400), EarningAccrual.caseShare),
+          // Implant on_step: placement done, then the crown, then the crown undone.
+          _row('2026-11-05', 333333, EarningAccrual.step, line: null),
+          _row('2026-11-20', 166667, EarningAccrual.step, line: null),
+          _row('2026-11-21', -166667, EarningAccrual.step, line: null),
+          // An outside surgeon's fee for one step, and a fee per case.
+          _row('2026-11-12', e(1500), EarningAccrual.stepFee, line: null),
+          _row('2026-11-28', e(500), EarningAccrual.caseFee, line: null),
+          // An ordinary visit paid on the day (a PC row).
+          earn('2026-11-02', e(100)),
+        ],
+        money: const [],
+        shifts: const [],
+        caseDues: CaseDues(toComeMinor: e(4000), stepsToComeMinor: 166667, feesToComeMinor: e(250)),
+      ),
+    );
+    expect(
+      s.sharesMinor,
+      e(100) + e(400),
+      reason: 'visits + instalment shares (net of the refund)',
+    );
+    expect(s.stepsMinor, 333333);
+    expect(s.feesMinor, e(2000));
+    expect(s.closingMinor, s.sharesMinor + s.stepsMinor + s.feesMinor);
+    expect(s.instalmentsToComeMinor, e(4000));
+    expect(s.stillToComeMinor, e(4000), reason: 'no ordinary unpaid lines here');
+    expect(s.stepsToComeMinor, 166667);
+    expect(s.feesToComeMinor, e(250));
+    final Iterable<StatementLineKind> kinds = s.lines.map((StatementLine l) => l.kind);
+    expect(kinds.where((StatementLineKind k) => k == StatementLineKind.stepPay).length, 3);
+    expect(kinds.where((StatementLineKind k) => k == StatementLineKind.fixedFee).length, 2);
+    expect(kinds.where((StatementLineKind k) => k == StatementLineKind.takeBack).length, 1);
+  });
 
   test('CaseDues reads the server answer; missing figures are zero', () {
     expect(

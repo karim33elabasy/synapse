@@ -38,9 +38,9 @@ import '../../helpers/test_database.dart';
 /// `supabase/seed/growth_sample/sample_flows.sql`, read from the seed files themselves. Since the start is the
 /// server's prepared months (made here from the PC's own months) plus this PC's month.
 void main() {
-  final Map<String, Object?> sheet =
-      jsonDecode(File('specs/019-reports/fixtures/expected_growth.json').readAsStringSync())
-          as Map<String, Object?>;
+  final Map<String, Object?> sheet = jsonDecode(
+    File('specs/019-reports/fixtures/expected_growth.json').readAsStringSync(),
+  ) as Map<String, Object?>;
   final Map<String, Object?> earned = sheet['earned']! as Map<String, Object?>;
 
   late TestDatabase t;
@@ -113,32 +113,35 @@ void main() {
     },
   );
 
-  test('since the start = the server\'s months (September, October) + this PC\'s November', () async {
-    final EarnedCard oct = await card(DateTime(2026, 10), DateTime(2026, 10, 31));
-    // September is beyond this PC's 80 days (R6): offline it needs the internet; the server prepared it at zero.
-    expect(
-      (await repo
-              .watchEarned(GrowthPeriod(from: DateTime(2026, 9), to: DateTime(2026, 9, 30)))
-              .first)
-          .fold((Failure f) => f, (_) => null),
-      const NeedsInternetFailure(),
-    );
-    await _prepareMonth(t.db, DateTime(2026, 9), EarnedSummary.empty);
-    await _prepareMonth(t.db, DateTime(2026, 10), oct.period);
-    final EarnedCard c = await card(DateTime(2026, 11), DateTime(2026, 11, 25));
-    expect(c.sinceStartFromPc, DateTime(2026, 11));
-    expect(_sheet(c.sinceStart!), _expected(earned['since_start']! as Map<String, Object?>));
-    final List<EarnedMonth> months = (await repo.watchEarnedMonths().first).getOrElse(
-      () => <EarnedMonth>[],
-    );
-    expect(
-      <Object?>[
-        for (final EarnedMonth m in months)
-          '${m.month.month}:${m.fromServer}:${m.summary.totalMinor}',
-      ],
-      <Object?>['9:true:0', '10:true:3000000', '11:false:200000'],
-    );
-  });
+  test(
+    'since the start = the server\'s months (September, October) + this PC\'s November',
+    () async {
+      final EarnedCard oct = await card(DateTime(2026, 10), DateTime(2026, 10, 31));
+      // September is beyond this PC's 80 days (R6): offline it needs the internet; the server prepared it at zero.
+      expect(
+        (await repo
+                .watchEarned(GrowthPeriod(from: DateTime(2026, 9), to: DateTime(2026, 9, 30)))
+                .first)
+            .fold((Failure f) => f, (_) => null),
+        const NeedsInternetFailure(),
+      );
+      await _prepareMonth(t.db, DateTime(2026, 9), EarnedSummary.empty);
+      await _prepareMonth(t.db, DateTime(2026, 10), oct.period);
+      final EarnedCard c = await card(DateTime(2026, 11), DateTime(2026, 11, 25));
+      expect(c.sinceStartFromPc, DateTime(2026, 11));
+      expect(_sheet(c.sinceStart!), _expected(earned['since_start']! as Map<String, Object?>));
+      final List<EarnedMonth> months = (await repo.watchEarnedMonths().first).getOrElse(
+        () => <EarnedMonth>[],
+      );
+      expect(
+        <Object?>[
+          for (final EarnedMonth m in months)
+            '${m.month.month}:${m.fromServer}:${m.summary.totalMinor}',
+        ],
+        <Object?>['9:true:0', '10:true:3000000', '11:false:200000'],
+      );
+    },
+  );
 
   test('the people of October with their sources and "also" (Q4, Q5)', () async {
     final List<EarnedPerson> people = (await repo.earnedPeople(
@@ -172,61 +175,58 @@ void main() {
     return '${v['this']}/${v['before']}';
   }
 
-  test(
-    'October\'s tiles equal the sheet (leads by source, bookings, arrivals, revenue, spend, ROAS, recall)',
-    () async {
-      final Map<String, Object?> d = sheet['dashboard']! as Map<String, Object?>;
-      final Map<String, Object?> leads = d['leads']! as Map<String, Object?>;
-      final Map<String, Object?> book = d['bookings']! as Map<String, Object?>;
-      final Map<String, Object?> arr = d['arrivals']! as Map<String, Object?>;
-      final DashboardTiles x = await tiles(DateTime(2026, 10), DateTime(2026, 10, 31));
-      expect(
-        <Object?>[
-          tb(x.leads),
-          x.leadsBySource[LeadSource.ad],
-          x.leadsBySource[LeadSource.post],
-          x.leadsBySource[LeadSource.direct],
-          x.leadsBySource[LeadSource.unknown],
-          tb(x.bookings),
-          x.bookingsNew,
-          x.bookingsExisting,
-          x.bookingsCancelled,
-          tb(x.arrivals),
-          x.arrivalsNew,
-          x.arrivalsExisting,
-          tb(x.revenueMinor),
-          x.spendMinor!.current,
-          x.roasX1000!.current,
-          tb(x.recallNotBooked),
-          x.plannedMinor,
-          x.plannedWithoutItem,
-        ],
-        <Object?>[
-          sheetTb(leads['total']),
-          leads['from_ad'],
-          leads['boosted_post'],
-          leads['direct'],
-          leads['unknown'],
-          sheetTb(book['total']),
-          book['new'],
-          book['existing'],
-          book['cancelled'],
-          sheetTb(arr['total']),
-          arr['new'],
-          arr['existing'],
-          sheetTb(d['revenue_minor']),
-          (d['spend_minor']! as Map<String, Object?>)['this'],
-          d['roas_x1000'],
-          sheetTb((d['recall_not_booked']! as Map<String, Object?>)['total']),
-          (d['pending_money']! as Map<String, Object?>)['planned_minor'],
-          (d['pending_money']! as Map<String, Object?>)['planned_without_item'],
-        ],
-      );
-      // Offline, October's reply times are beyond this PC's 30 days of messages: a dash, never a zero (FR-021).
-      expect(x.lateShare.dash, TileDash.needsInternet);
-      expect(x.waitingNow, 0);
-    },
-  );
+  test('October\'s tiles equal the sheet (leads by source, bookings, arrivals, revenue, spend, ROAS, recall)', () async {
+    final Map<String, Object?> d = sheet['dashboard']! as Map<String, Object?>;
+    final Map<String, Object?> leads = d['leads']! as Map<String, Object?>;
+    final Map<String, Object?> book = d['bookings']! as Map<String, Object?>;
+    final Map<String, Object?> arr = d['arrivals']! as Map<String, Object?>;
+    final DashboardTiles x = await tiles(DateTime(2026, 10), DateTime(2026, 10, 31));
+    expect(
+      <Object?>[
+        tb(x.leads),
+        x.leadsBySource[LeadSource.ad],
+        x.leadsBySource[LeadSource.post],
+        x.leadsBySource[LeadSource.direct],
+        x.leadsBySource[LeadSource.unknown],
+        tb(x.bookings),
+        x.bookingsNew,
+        x.bookingsExisting,
+        x.bookingsCancelled,
+        tb(x.arrivals),
+        x.arrivalsNew,
+        x.arrivalsExisting,
+        tb(x.revenueMinor),
+        x.spendMinor!.current,
+        x.roasX1000!.current,
+        tb(x.recallNotBooked),
+        x.plannedMinor,
+        x.plannedWithoutItem,
+      ],
+      <Object?>[
+        sheetTb(leads['total']),
+        leads['from_ad'],
+        leads['boosted_post'],
+        leads['direct'],
+        leads['unknown'],
+        sheetTb(book['total']),
+        book['new'],
+        book['existing'],
+        book['cancelled'],
+        sheetTb(arr['total']),
+        arr['new'],
+        arr['existing'],
+        sheetTb(d['revenue_minor']),
+        (d['spend_minor']! as Map<String, Object?>)['this'],
+        d['roas_x1000'],
+        sheetTb((d['recall_not_booked']! as Map<String, Object?>)['total']),
+        (d['pending_money']! as Map<String, Object?>)['planned_minor'],
+        (d['pending_money']! as Map<String, Object?>)['planned_without_item'],
+      ],
+    );
+    // Offline, October's reply times are beyond this PC's 30 days of messages: a dash, never a zero (FR-021).
+    expect(x.lateShare.dash, TileDash.needsInternet);
+    expect(x.waitingNow, 0);
+  });
 
   test('the week of 2026-11-07 against the week before (the weekly report\'s figures)', () async {
     final Map<String, Object?> w = sheet['weekly_2026_11_07']! as Map<String, Object?>;
@@ -455,9 +455,8 @@ void main() {
                 '${x.rule.key}:${x.count}:${x.moneyAtStakeMinor}:${x.estimate}:${x.button.code}',
           )
           .join(',');
-      final List<Suggestion> now = (await s.suggestionsNow(
-        money: true,
-      )).getOrElse(() => <Suggestion>[]);
+      final List<Suggestion> now = (await s.suggestionsNow(money: true))
+          .getOrElse(() => <Suggestion>[]);
       expect(line(now), 'recall_not_booked:5:605000:true:make_call_tasks');
       expect((sheet['suggestions_2026_11_25']! as List<Object?>).cast<String>(), <String>[
         line(now),
@@ -639,15 +638,11 @@ Map<String, Object?> _expected(Map<String, Object?> e) => <String, Object?>{
 Future<void> _prepareMonth(AppDatabase db, DateTime month, EarnedSummary s) async {
   final String m = '${month.year}-${month.month.toString().padLeft(2, '0')}-01';
   await db.writeTransaction((DbTransaction tx) async {
-    Future<void> put(
-      String part,
-      int? amount,
-      int? people,
-      Map<String, Object?> details,
-    ) => tx.executeLocal(
-      "INSERT INTO growth_months (id, month, kind, part, amount_minor, people, details) VALUES (?, ?, 'earned', ?, ?, ?, ?)",
-      <Object?>['$m|$part', m, part, amount, people, jsonEncode(details)],
-    );
+    Future<void> put(String part, int? amount, int? people, Map<String, Object?> details) =>
+        tx.executeLocal(
+          "INSERT INTO growth_months (id, month, kind, part, amount_minor, people, details) VALUES (?, ?, 'earned', ?, ?, ?, ?)",
+          <Object?>['$m|$part', m, part, amount, people, jsonEncode(details)],
+        );
     for (final EarnedPart p in EarnedPart.values) {
       await put(p.key, s.part(p).amountMinor, s.part(p).people, <String, Object?>{
         'from': m,

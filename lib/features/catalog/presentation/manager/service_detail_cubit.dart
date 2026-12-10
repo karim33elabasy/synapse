@@ -177,11 +177,10 @@ class ServiceDetailCubit extends Cubit<ServiceDetailState> {
       );
     });
     _doctors?.cancel();
-    _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams(includeInactive: true)).listen((
-      dynamic r,
-    ) {
-      r.fold((_) {}, (List<DoctorEntity> list) => _emitIfOpen(state.copyWith(doctors: list)));
-    });
+    _doctors = watchDoctorsUsecase(params: const WatchDoctorsParams(includeInactive: true))
+        .listen((dynamic r) {
+          r.fold((_) {}, (List<DoctorEntity> list) => _emitIfOpen(state.copyWith(doctors: list)));
+        });
     _currency?.cancel();
     _currency = watchCurrencyUsecase(params: const NoParams()).listen((dynamic r) {
       r.fold((_) {}, (CurrencyCode c) => _emitIfOpen(state.copyWith(currency: c)));

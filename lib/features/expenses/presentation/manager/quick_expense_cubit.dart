@@ -208,15 +208,14 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
   void start() {
     _subs
       ..add(
-        watchCategories(params: const NoParams()).listen((
-          Either<Failure, List<ExpenseCategory>> r,
-        ) {
-          final List<ExpenseCategory> all = r
-              .getOrElse(() => const <ExpenseCategory>[])
-              .where((ExpenseCategory c) => c.isActive)
-              .toList();
-          _emit(state.copyWith(loaded: true, categories: all, desk: _deskOrder(all)));
-        }),
+        watchCategories(params: const NoParams())
+            .listen((Either<Failure, List<ExpenseCategory>> r) {
+              final List<ExpenseCategory> all = r
+                  .getOrElse(() => const <ExpenseCategory>[])
+                  .where((ExpenseCategory c) => c.isActive)
+                  .toList();
+              _emit(state.copyWith(loaded: true, categories: all, desk: _deskOrder(all)));
+            }),
       )
       ..add(
         watchOpenDay(params: const NoParams()).listen((Either<Failure, OpenExpenseDay?> r) {

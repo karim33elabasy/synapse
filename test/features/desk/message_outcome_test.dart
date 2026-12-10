@@ -65,9 +65,8 @@ void main() {
   setUp(() {
     duties = _Duties();
     inbox = _Inbox();
-    when(
-      () => duties.recordMessageOutcome(params: any(named: 'params')),
-    ).thenAnswer((_) async => const Right<Failure, Unit>(unit));
+    when(() => duties.recordMessageOutcome(params: any(named: 'params')))
+        .thenAnswer((_) async => const Right<Failure, Unit>(unit));
     cubit = DeskCubit(
       branchId: 'br-1',
       member: member,
@@ -110,9 +109,8 @@ void main() {
   });
 
   test('"Not interested" stops messages for the person', () async {
-    when(
-      () => inbox.setDoNotMessage(params: any(named: 'params')),
-    ).thenAnswer((_) async => const Right<Failure, Unit>(unit));
+    when(() => inbox.setDoNotMessage(params: any(named: 'params')))
+        .thenAnswer((_) async => const Right<Failure, Unit>(unit));
     final ({bool recorded, Failure? effect}) r = await cubit.recordOutcome(
       hot,
       MessageOutcome.notInterested,
@@ -127,9 +125,8 @@ void main() {
   });
 
   test('"Wrong number" offline: the event is kept, the number change needs the internet', () async {
-    when(
-      () => inbox.setWaState(params: any(named: 'params')),
-    ).thenAnswer((_) async => const Left<Failure, Unit>(NeedsInternetFailure()));
+    when(() => inbox.setWaState(params: any(named: 'params')))
+        .thenAnswer((_) async => const Left<Failure, Unit>(NeedsInternetFailure()));
     final ({bool recorded, Failure? effect}) r = await cubit.recordOutcome(
       hot,
       MessageOutcome.wrongNumber,

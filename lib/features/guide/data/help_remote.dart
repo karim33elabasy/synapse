@@ -26,16 +26,16 @@ class SupabaseHelpRemote implements HelpRemote {
 
   @override
   Future<void> setMode({required String memberId, required String? mode}) async {
-    await _client(
-      memberId,
-    ).rpc('set_my_help', params: <String, dynamic>{'p_mode': mode}).timeout(timeout);
+    await _client(memberId)
+        .rpc('set_my_help', params: <String, dynamic>{'p_mode': mode})
+        .timeout(timeout);
   }
 
   @override
   Future<int> noteDay({required String memberId, required String day}) async {
-    final Object? r = await _client(
-      memberId,
-    ).rpc('note_help_day', params: <String, dynamic>{'p_day': day}).timeout(timeout);
+    final Object? r = await _client(memberId)
+        .rpc('note_help_day', params: <String, dynamic>{'p_day': day})
+        .timeout(timeout);
     return r is num ? r.toInt() : 0;
   }
 }

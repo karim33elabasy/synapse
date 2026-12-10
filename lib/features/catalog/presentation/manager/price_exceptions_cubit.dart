@@ -107,11 +107,10 @@ class PriceExceptionsCubit extends Cubit<PriceExceptionsState> {
         }),
       )
       ..add(
-        watchBranchesUsecase(params: const NoParams()).listen((
-          Either<Failure, List<DoctorBranchEntity>> r,
-        ) {
-          r.fold((_) {}, (List<DoctorBranchEntity> b) => _emit(state.copyWith(branches: b)));
-        }),
+        watchBranchesUsecase(params: const NoParams())
+            .listen((Either<Failure, List<DoctorBranchEntity>> r) {
+              r.fold((_) {}, (List<DoctorBranchEntity> b) => _emit(state.copyWith(branches: b)));
+            }),
       )
       ..add(
         watchDoctorsUsecase(params: const WatchDoctorsParams()).listen((

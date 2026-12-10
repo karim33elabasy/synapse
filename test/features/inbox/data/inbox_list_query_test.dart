@@ -73,15 +73,14 @@ void main() {
       const InboxFilter tab = InboxFilter(tab: InboxTab.notDelivered);
       expect(await ids(tab), isEmpty);
       expect(await local.watchNotDeliveredCount().first, 0);
-      Future<void> out(String id, String cv, String state, Duration ago) => t.db.writeTransaction((
-        DbTransaction tx,
-      ) async {
-        await tx.executeLocal(
-          'INSERT INTO messages (id, conversation_id, direction, kind, body, sent_via, state, occurred_at) '
-          "VALUES (?, ?, 'out', 'text', 'x', 'api', ?, ?)",
-          <Object?>[id, cv, state, t.clock.now().subtract(ago).toUtc().toIso8601String()],
-        );
-      });
+      Future<void> out(String id, String cv, String state, Duration ago) =>
+          t.db.writeTransaction((DbTransaction tx) async {
+            await tx.executeLocal(
+              'INSERT INTO messages (id, conversation_id, direction, kind, body, sent_via, state, occurred_at) '
+              "VALUES (?, ?, 'out', 'text', 'x', 'api', ?, ?)",
+              <Object?>[id, cv, state, t.clock.now().subtract(ago).toUtc().toIso8601String()],
+            );
+          });
       await out('f1', InboxSeed.cvSara, 'failed', const Duration(hours: 2));
       expect(await ids(tab), <String>[InboxSeed.cvSara]);
       expect(await local.watchNotDeliveredCount().first, 1);

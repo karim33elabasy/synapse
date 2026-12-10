@@ -21,8 +21,11 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/instalments/domain/instalments.dart';
 
 /// What the editor saves: the agreed total and the rows (they add up to it), and an optional note.
-typedef InstalmentSave =
-    Future<bool> Function({required int totalMinor, required List<Instalment> rows, String? note});
+typedef InstalmentSave = Future<bool> Function({
+  required int totalMinor,
+  required List<Instalment> rows,
+  String? note,
+});
 
 /// "Instalment plan": a down payment, N monthly instalments split equally (whole amounts; the last one takes
 /// what is left), every date and amount editable; Save only when the rows add up to the total, to the piastre.

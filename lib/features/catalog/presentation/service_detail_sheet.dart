@@ -268,9 +268,9 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final String when = intl.DateFormat.yMMMd(
-      context.locale.languageCode,
-    ).add_jm().format(change.changedAt.toLocal());
+    final String when = intl.DateFormat.yMMMd(context.locale.languageCode)
+        .add_jm()
+        .format(change.changedAt.toLocal());
     final String who = memberNameLabel((change.changedByName ?? '').trim());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

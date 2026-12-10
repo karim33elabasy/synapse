@@ -93,9 +93,9 @@ class SupabaseSessionRemote implements SessionRemote {
 
   @override
   Future<void> setPin({required String memberId, required String pinHash}) async {
-    await _client(
-      memberId,
-    ).rpc('set_my_pin', params: <String, dynamic>{'p_pin_hash': pinHash}).timeout(timeout);
+    await _client(memberId)
+        .rpc('set_my_pin', params: <String, dynamic>{'p_pin_hash': pinHash})
+        .timeout(timeout);
   }
 
   @override

@@ -19,11 +19,10 @@ class DisplaySizeCubit extends Cubit<int?> {
 
   void watch() {
     _subscription?.cancel();
-    _subscription = watchDisplaySizeUsecase(params: const NoParams()).listen((
-      Either<Failure, int?> result,
-    ) {
-      result.fold((Failure _) {}, emit);
-    });
+    _subscription = watchDisplaySizeUsecase(params: const NoParams())
+        .listen((Either<Failure, int?> result) {
+          result.fold((Failure _) {}, emit);
+        });
   }
 
   /// Shows [percent] at once and keeps it on this PC; null goes back to the default size.

@@ -109,11 +109,10 @@ class MoneySettingsCubit extends Cubit<MoneySettingsState> {
         }),
       )
       ..add(
-        watchMethods(params: const NoParams()).listen((
-          Either<Failure, List<PaymentMethodEntity>> r,
-        ) {
-          r.fold((_) {}, (List<PaymentMethodEntity> v) => _emit(state.copyWith(methods: v)));
-        }),
+        watchMethods(params: const NoParams())
+            .listen((Either<Failure, List<PaymentMethodEntity>> r) {
+              r.fold((_) {}, (List<PaymentMethodEntity> v) => _emit(state.copyWith(methods: v)));
+            }),
       )
       ..add(
         watchCash(params: const NoParams()).listen((Either<Failure, CashSettings> r) {

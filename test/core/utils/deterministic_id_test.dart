@@ -5,11 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/utils/deterministic_id.dart';
 
 void main() {
-  final Map<String, dynamic> cases =
-      jsonDecode(
-            File('specs/009-full-patient-profile/contracts/merge-cases.json').readAsStringSync(),
-          )
-          as Map<String, dynamic>;
+  final Map<String, dynamic> cases = jsonDecode(
+    File('specs/009-full-patient-profile/contracts/merge-cases.json').readAsStringSync(),
+  ) as Map<String, dynamic>;
 
   test('namespace matches the shared contract', () {
     expect(DeterministicId.globalNamespace, cases['namespace']);

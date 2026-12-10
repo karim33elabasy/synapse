@@ -89,9 +89,8 @@ class LocalGrowthDatasource {
       startDate: _day(r[GrowthSettingsCols.startDate]),
       weekStart: week is int && week >= 1 && week <= 7 ? week : 6,
       thresholds: _thresholds(r[GrowthSettingsCols.thresholds]),
-      monthsPreparedAt: DateTime.tryParse(
-        (r[GrowthSettingsCols.monthsPreparedAt] as String?) ?? '',
-      )?.toUtc(),
+      monthsPreparedAt: DateTime.tryParse((r[GrowthSettingsCols.monthsPreparedAt] as String?) ?? '')
+          ?.toUtc(),
     );
   }
 

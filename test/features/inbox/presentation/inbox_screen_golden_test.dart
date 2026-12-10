@@ -156,16 +156,13 @@ void main() {
       ).thenAnswer((_) => _one<List<ConversationEntity>>(rows));
       when(() => repo.watchWaitingCount()).thenAnswer((_) => _one<int>(2));
       when(() => repo.watchOnline()).thenAnswer((_) => _one<bool>(true));
-      when(
-        () => repo.watchConnection(),
-      ).thenAnswer((_) => _one<InboxConnection>(const InboxConnection(connected: true)));
+      when(() => repo.watchConnection())
+          .thenAnswer((_) => _one<InboxConnection>(const InboxConnection(connected: true)));
       when(() => repo.watchManualLeftToday()).thenAnswer((_) => _one<int>(50));
-      when(
-        () => repo.watchConversation(id: 'cv1'),
-      ).thenAnswer((_) => _one<ConversationEntity?>(rows.first));
-      when(
-        () => repo.watchMessages(conversationId: 'cv1'),
-      ).thenAnswer((_) => _one<List<MessageEntity>>(thread));
+      when(() => repo.watchConversation(id: 'cv1'))
+          .thenAnswer((_) => _one<ConversationEntity?>(rows.first));
+      when(() => repo.watchMessages(conversationId: 'cv1'))
+          .thenAnswer((_) => _one<List<MessageEntity>>(thread));
       when(() => repo.watchPerson(contactId: 'c1')).thenAnswer(
         (_) => _one<InboxPerson?>(
           InboxPerson(contactId: 'c1', name: rows.first.name!, phone: rows.first.address),
@@ -173,9 +170,8 @@ void main() {
       );
 
       final _Tags tags = _Tags();
-      when(
-        () => tags.watchCatalogue(includeArchived: false),
-      ).thenAnswer((_) => _one<List<TagEntity>>(<TagEntity>[]));
+      when(() => tags.watchCatalogue(includeArchived: false))
+          .thenAnswer((_) => _one<List<TagEntity>>(<TagEntity>[]));
       final FakeClockService clock = FakeClockService(_now);
       final ThreadActions actions = ThreadActions(
         watchConversation: WatchConversationUsecase(repo: repo),
@@ -196,9 +192,8 @@ void main() {
         attach: AttachConversationUsecase(repo: repo),
         sharedPeople: SharedPeopleUsecase(repo: repo),
       );
-      when(
-        () => repo.markRead(conversationId: 'cv1'),
-      ).thenAnswer((_) async => const Right<Failure, Unit>(unit));
+      when(() => repo.markRead(conversationId: 'cv1'))
+          .thenAnswer((_) async => const Right<Failure, Unit>(unit));
       final InboxListCubit list = InboxListCubit(
         clock: clock,
         watchConversationsUsecase: WatchConversationsUsecase(repo: repo),

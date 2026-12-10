@@ -63,9 +63,8 @@ void main() {
       });
       test('$code through the Edge Function body', () {
         expect(
-          _map(
-            FunctionException(status: 400, details: <String, Object?>{'code': code}),
-          ).runtimeType,
+          _map(FunctionException(status: 400, details: <String, Object?>{'code': code}))
+              .runtimeType,
           type,
         );
       });

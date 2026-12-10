@@ -76,9 +76,9 @@ class _ApplyDownDialogState extends State<_ApplyDownDialog> {
             label: BookingPolicyStrings.bpChoose.tr(),
             onPressed: _picked.isEmpty
                 ? null
-                : () => Navigator.of(
-                    context,
-                  ).pop(ApplyDownChoice(ApplyDown.choose, _picked.toList())),
+                : () =>
+                      Navigator.of(context)
+                          .pop(ApplyDownChoice(ApplyDown.choose, _picked.toList())),
           )
         else ...<Widget>[
           AppButton(

@@ -88,13 +88,12 @@ typedef EditorRoller = Future<EditorRollbackAnswer> Function(int number);
 
 /// Shows the editor at [url] (a one-time address of [subdomain]'s site) until it is closed; [publish] answers
 /// the editor's "Publish" and [rollback] its version history's "Roll back".
-typedef EditorOpener =
-    Future<EditorOpened> Function(
-      Uri url,
-      String subdomain,
-      EditorPublisher publish,
-      EditorRoller rollback,
-    );
+typedef EditorOpener = Future<EditorOpened> Function(
+  Uri url,
+  String subdomain,
+  EditorPublisher publish,
+  EditorRoller rollback,
+);
 
 /// The bridge's rules in plain Dart, so they can be tested without a web view.
 abstract final class EditorBridge {

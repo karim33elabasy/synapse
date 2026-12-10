@@ -116,9 +116,8 @@ abstract class AgentLabels {
 
   /// Turns "09:00-17:00" (one range for every day) into the stored schedule, or null when invalid.
   static Map<String, List<List<String>>>? parseDailyRange(String text) {
-    final RegExpMatch? m = RegExp(
-      r'^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$',
-    ).firstMatch(text);
+    final RegExpMatch? m = RegExp(r'^\s*(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})\s*$')
+        .firstMatch(text);
     if (m == null) {
       return null;
     }

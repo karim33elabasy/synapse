@@ -70,22 +70,21 @@ class DoctorBookingCubit extends Cubit<DoctorBookingState> {
         emit(state.copyWith(rows: r));
       }
     });
-    _branches = watchBranches(params: const NoParams()).listen((
-      Either<Failure, List<DoctorBranchEntity>> r,
-    ) {
-      if (!isClosed) {
-        r.fold((_) {}, (List<DoctorBranchEntity> all) {
-          emit(
-            state.copyWith(
-              branches: <DoctorBranchEntity>[
-                for (final DoctorBranchEntity b in all)
-                  if (doctor.worksIn(b.id)) b,
-              ],
-            ),
-          );
+    _branches = watchBranches(params: const NoParams())
+        .listen((Either<Failure, List<DoctorBranchEntity>> r) {
+          if (!isClosed) {
+            r.fold((_) {}, (List<DoctorBranchEntity> all) {
+              emit(
+                state.copyWith(
+                  branches: <DoctorBranchEntity>[
+                    for (final DoctorBranchEntity b in all)
+                      if (doctor.worksIn(b.id)) b,
+                  ],
+                ),
+              );
+            });
+          }
         });
-      }
-    });
   }
 
   final DoctorEntity doctor;

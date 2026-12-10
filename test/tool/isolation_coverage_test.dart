@@ -8,9 +8,11 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   List<String> publishedTables() {
     final List<File> migrations =
-        Directory(
-            'supabase/migrations',
-          ).listSync().whereType<File>().where((File f) => f.path.endsWith('.sql')).toList()
+        Directory('supabase/migrations')
+            .listSync()
+            .whereType<File>()
+            .where((File f) => f.path.endsWith('.sql'))
+            .toList()
           ..sort((File a, File b) => a.path.compareTo(b.path));
     // The latest migration that (re)creates the publication defines it.
     final RegExp create = RegExp(

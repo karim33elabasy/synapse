@@ -152,9 +152,9 @@ class _Summary extends StatelessWidget {
             label: LicenceStrings.pageLastConnected.tr(),
             value: view.serverSeenAt == null
                 ? LicenceStrings.pageNeverConnected.tr()
-                : DateFormat.yMMMd(
-                    context.locale.toString(),
-                  ).add_jm().format(view.serverSeenAt!.toLocal()),
+                : DateFormat.yMMMd(context.locale.toString())
+                      .add_jm()
+                      .format(view.serverSeenAt!.toLocal()),
           ),
           if (next != null) ...<Widget>[
             const SizedBox(height: AppSizes.s8),
