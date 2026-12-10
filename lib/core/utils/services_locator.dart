@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Directory;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart' show Intl;
@@ -693,6 +693,8 @@ void registerDependencies({
           await sync.resendAfterSignIn(memberId);
         }
       },
+      // Browser build (QA round D): nothing of the clinic stays in the browser once the last person signed out.
+      afterLastSignOut: kIsWeb ? () => getIt<MainDeviceDatasource>().clearPracticeData() : null,
       // Review D item 9: PIN waits in running time, wrong PINs noted for the clinic.
       waits: getIt<RunWaits>(),
       events: getIt<SecurityEventsWriter>(),
@@ -2142,6 +2144,14 @@ Future<void> startSync() async {
     onRevoked: (String clinicName) async {
       final MainDeviceDatasource device = getIt<MainDeviceDatasource>();
       await getIt<ClinicClosedNotice>().show(clinicName, pcRemoved: true);
+      await device.clearPracticeData();
+      await device.clearRegistration();
+      await pool.forgetAll();
+    },
+    // QA round D: the clinic switched web access off: this browser is erased too, with its own notice.
+    onWebOff: (String clinicName) async {
+      final MainDeviceDatasource device = getIt<MainDeviceDatasource>();
+      await getIt<ClinicClosedNotice>().show(clinicName, webOff: true);
       await device.clearPracticeData();
       await device.clearRegistration();
       await pool.forgetAll();

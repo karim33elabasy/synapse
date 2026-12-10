@@ -19,6 +19,7 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/devices/domain/clinic_device.dart';
 import 'package:synapse/features/devices/presentation/devices_cubit.dart';
+import 'package:synapse/features/devices/presentation/web_access_card.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
@@ -40,6 +41,12 @@ class DevicesScreen extends StatelessWidget {
           leading: const SettingsBackButton(),
           title: DevicesStrings.manageTitle.tr(),
           subtitle: DevicesStrings.manageIntro.tr(),
+        ),
+        OnlineScope(
+          builder: (BuildContext context, bool online) => Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+            child: WebAccessCard(online: online),
+          ),
         ),
         Expanded(
           child: OnlineScope(

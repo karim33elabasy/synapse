@@ -95,7 +95,9 @@ class _ClinicClosedBanner extends StatelessWidget {
         return Padding(
           padding: const EdgeInsets.only(bottom: AppSizes.s16),
           child: AppBanner(
-            message: notice.pcRemoved
+            message: notice.webOff
+                ? DevicesStrings.webOffNotice.tr(args: <String>[clinic])
+                : notice.pcRemoved
                 ? DevicesStrings.pcRemovedNotice.tr(args: <String>[clinic])
                 : clinic.isEmpty
                 ? AuthStrings.clinicClosed.tr()

@@ -13,6 +13,10 @@
   Cache-Control: no-store
 /version.json
   Cache-Control: no-store
+/sqlite3.wasm
+  Cache-Control: no-cache
+/powersync_db.worker.js
+  Cache-Control: no-cache
 /manifest.json
   Cache-Control: no-store
 /meta/*

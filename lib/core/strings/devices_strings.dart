@@ -74,6 +74,13 @@ abstract class DevicesStrings {
   static const String save = 'devices.manage.save';
   static const String notThisPc = 'devices.manage.not_this_pc';
   static const String pcRemovedNotice = 'devices.manage.pc_removed_notice';
+  static const String webOffNotice = 'devices.manage.web_off_notice';
+  static const String webAccessTitle = 'devices.manage.web_access_title';
+  static const String webAccessBody = 'devices.manage.web_access_body';
+  static const String webAccessSwitch = 'devices.manage.web_access_switch';
+  static const String webAccessOffHint = 'devices.manage.web_access_off_hint';
+  static const String webAccessSaved = 'devices.manage.web_access_saved';
+  static const String webAccessFailed = 'devices.manage.web_access_failed';
   static const String agoMinutes = 'devices.manage.ago_minutes';
   static const String agoHours = 'devices.manage.ago_hours';
   static const String agoDays = 'devices.manage.ago_days';

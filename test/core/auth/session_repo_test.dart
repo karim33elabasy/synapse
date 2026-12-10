@@ -626,6 +626,19 @@ void main() {
       expect(_left(await repo.signOutOfThisPc(memberId: 'm1')), isA<WaitingChangesFailure>());
     });
 
+    test('the browser copy is erased after the last person signed out', () async {
+      int erased = 0;
+      repo = SessionRepoImpl(
+        local: local,
+        remote: remote,
+        hasher: _fast,
+        afterLastSignOut: () async => erased++,
+      );
+      await signInWithPin();
+      expect((await repo.signOutOfThisPc(memberId: 'm1')).isRight(), isTrue);
+      expect(erased, 1, reason: 'nobody is left on this device');
+    });
+
     test('a resolved issue does not count', () async {
       await signInWithPin();
       await t.db.writeTransaction((DbTransaction tx) async {

@@ -1121,7 +1121,14 @@
       "stale_not_seen": {
         "one": "Not seen for {} day.",
         "other": "Not seen for {} days."
-      }
+      },
+      "web_off_notice": "Web access was switched off for {}. The clinic's data was erased from this browser.",
+      "web_access_title": "Web (browser) access",
+      "web_access_body": "A browser keeps an encrypted copy of the clinic's data, but its key sits in the same browser. Anyone who can open that browser while a member is signed in can read the clinic. Use the web version only on a computer you trust, and sign out when you leave. The Windows, Mac, Android and Linux apps are safer for shared desks.",
+      "web_access_switch": "Allow members to use the clinic in a web browser",
+      "web_access_off_hint": "Browsers that are signed in erase their copy and sign out the next time they check in. Nothing changes for the apps.",
+      "web_access_saved": "Saved.",
+      "web_access_failed": "Could not save. Check the connection and try again."
     }
   },
   "staff": {
