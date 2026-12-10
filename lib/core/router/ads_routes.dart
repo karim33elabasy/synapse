@@ -9,7 +9,7 @@ import 'package:synapse/features/ad_cash/presentation/manager/ads_manager_cubit.
 import 'package:synapse/features/settings/domain/usecases/ads_settings_usecases.dart';
 import 'package:synapse/features/settings/presentation/ads_settings_screen.dart';
 import 'package:synapse/features/settings/presentation/manager/ads_settings_cubit.dart';
-import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 
 /// Who sees Settings › Ads (specs/018 ui-contract): `settings.clinic` (the state only) or `reports.money_ads`
 /// (also the "Send outcomes to Meta" switch).
@@ -26,10 +26,13 @@ List<RouteBase> adsRoutes({
   return <RouteBase>[
     GoRoute(
       path: AppRoutes.adsSettings,
-      pageBuilder: (BuildContext c, GoRouterState s) {
+      pageBuilder: (BuildContext _, GoRouterState s) => reactivePage(page, s, (
+        BuildContext c,
+        Widget Function(GoRouterState, Widget) page,
+      ) {
         if (lock && !canOpenAdsSettings((Permission p) => can(c, p)) ||
             !getIt.isRegistered<WatchAdsSettingsUsecase>()) {
-          return page(s, const NotFoundScreen());
+          return page(s, denied(c));
         }
         final bool owner = !lock || can(c, Permission.reportsMoneyAds);
         final Widget screen = AdsSettingsScreen(
@@ -53,7 +56,7 @@ List<RouteBase> adsRoutes({
                 : screen,
           ),
         );
-      },
+      }),
     ),
   ];
 }

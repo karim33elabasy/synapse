@@ -37,7 +37,7 @@ import 'package:synapse/features/reports/domain/report_facts.dart';
 import 'package:synapse/features/reports/domain/report_filter.dart';
 import 'package:synapse/features/reports/domain/reports_repo.dart';
 import 'package:synapse/features/reports/presentation/report_text.dart';
-import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 
 /// Who may open each Growth screen (specs/019 FR-003, FR-004). Listed before `/reports/:id`; everyone else gets
 /// "not found", and their PC holds none of the money rows anyway (streams and RLS, research R13).
@@ -81,9 +81,12 @@ List<RouteBase> growthRoutes({
   return <RouteBase>[
     GoRoute(
       path: AppRoutes.growth,
-      pageBuilder: (BuildContext c, GoRouterState s) {
+      pageBuilder: (BuildContext _, GoRouterState s) => reactivePage(page, s, (
+        BuildContext c,
+        Widget Function(GoRouterState, Widget) page,
+      ) {
         if (blocked(c, AppRoutes.growth)) {
-          return page(s, const NotFoundScreen());
+          return page(s, denied(c));
         }
         final bool money = !lock || can(c, Permission.reportsMoneyAds);
         final bool alerts = getIt.isRegistered<WatchGrowthAlertsUsecase>();
@@ -150,115 +153,120 @@ List<RouteBase> growthRoutes({
             },
           ),
         );
-      },
+      }),
     ),
     GoRoute(
       path: AppRoutes.growthFunnel,
-      pageBuilder: (BuildContext c, GoRouterState s) {
-        if (blocked(c, AppRoutes.growthFunnel)) {
-          return page(s, const NotFoundScreen());
-        }
-        final bool money = !lock || can(c, Permission.reportsMoneyAds);
-        return page(
-          s,
-          FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
-            future: _setup(c),
-            builder: (BuildContext c, AsyncSnapshot<(GrowthSettings, List<GrowthBranch>)> f) {
-              final (GrowthSettings, List<GrowthBranch>)? data = f.data;
-              if (data == null) {
-                return const AppSkeleton(rows: 6);
-              }
-              return MultiBlocProvider(
-                providers: <BlocProvider<dynamic>>[
-                  BlocProvider<GrowthFilterCubit>(
-                    create: (_) => GrowthFilterCubit(today: today(), weekStart: data.$1.weekStart),
-                  ),
-                  BlocProvider<FunnelCubit>(
-                    create: (BuildContext b) => FunnelCubit(
-                      watchFunnel: getIt(),
-                      getCampaigns: money ? getIt<GetGrowthCampaignsUsecase>() : null,
-                      filters: b.read<GrowthFilterCubit>(),
-                    )..start(),
-                  ),
-                ],
-                child: FunnelScreen(
-                  today: today(),
-                  showCampaigns: money,
-                  branches: data.$2,
-                  onOpenPeople: (String title, List<String> ids) => GrowthPeopleSheet.show(
-                    c,
-                    title: title,
-                    people: getIt<GetGrowthPeopleUsecase>()(ids),
-                    onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
+      pageBuilder: (BuildContext _, GoRouterState s) =>
+          reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
+            if (blocked(c, AppRoutes.growthFunnel)) {
+              return page(s, denied(c));
+            }
+            final bool money = !lock || can(c, Permission.reportsMoneyAds);
+            return page(
+              s,
+              FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
+                future: _setup(c),
+                builder: (BuildContext c, AsyncSnapshot<(GrowthSettings, List<GrowthBranch>)> f) {
+                  final (GrowthSettings, List<GrowthBranch>)? data = f.data;
+                  if (data == null) {
+                    return const AppSkeleton(rows: 6);
+                  }
+                  return MultiBlocProvider(
+                    providers: <BlocProvider<dynamic>>[
+                      BlocProvider<GrowthFilterCubit>(
+                        create: (_) =>
+                            GrowthFilterCubit(today: today(), weekStart: data.$1.weekStart),
+                      ),
+                      BlocProvider<FunnelCubit>(
+                        create: (BuildContext b) => FunnelCubit(
+                          watchFunnel: getIt(),
+                          getCampaigns: money ? getIt<GetGrowthCampaignsUsecase>() : null,
+                          filters: b.read<GrowthFilterCubit>(),
+                        )..start(),
+                      ),
+                    ],
+                    child: FunnelScreen(
+                      today: today(),
+                      showCampaigns: money,
+                      branches: data.$2,
+                      onOpenPeople: (String title, List<String> ids) => GrowthPeopleSheet.show(
+                        c,
+                        title: title,
+                        people: getIt<GetGrowthPeopleUsecase>()(ids),
+                        onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            );
+          }),
     ),
     GoRoute(
       path: AppRoutes.growthFlows,
-      pageBuilder: (BuildContext c, GoRouterState s) {
-        if (blocked(c, AppRoutes.growthFlows)) {
-          return page(s, const NotFoundScreen());
-        }
-        final MessagesSort sort = s.uri.queryParameters['sort'] == 'stops'
-            ? MessagesSort.stops
-            : MessagesSort.flow;
-        return page(
-          s,
-          FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
-            future: _setup(c),
-            builder: (BuildContext c, AsyncSnapshot<(GrowthSettings, List<GrowthBranch>)> f) {
-              final (GrowthSettings, List<GrowthBranch>)? data = f.data;
-              if (data == null) {
-                return const AppSkeleton(rows: 6);
-              }
-              return MultiBlocProvider(
-                providers: <BlocProvider<dynamic>>[
-                  BlocProvider<GrowthFilterCubit>(
-                    create: (_) => GrowthFilterCubit(today: today(), weekStart: data.$1.weekStart),
-                  ),
-                  BlocProvider<FlowsReportCubit>(
-                    create: (BuildContext b) => FlowsReportCubit(
-                      watch: getIt(),
-                      filters: b.read<GrowthFilterCubit>(),
-                      sortBy: sort,
-                    )..start(),
-                  ),
-                ],
-                child: FlowsReportScreen(
-                  today: today(),
-                  currency: currency,
-                  branches: data.$2,
-                  onOpenFlow: (String id) => c.go(AppRoutes.automationFlow(id)),
-                ),
-              );
-            },
-          ),
-        );
-      },
+      pageBuilder: (BuildContext _, GoRouterState s) =>
+          reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
+            if (blocked(c, AppRoutes.growthFlows)) {
+              return page(s, denied(c));
+            }
+            final MessagesSort sort = s.uri.queryParameters['sort'] == 'stops'
+                ? MessagesSort.stops
+                : MessagesSort.flow;
+            return page(
+              s,
+              FutureBuilder<(GrowthSettings, List<GrowthBranch>)>(
+                future: _setup(c),
+                builder: (BuildContext c, AsyncSnapshot<(GrowthSettings, List<GrowthBranch>)> f) {
+                  final (GrowthSettings, List<GrowthBranch>)? data = f.data;
+                  if (data == null) {
+                    return const AppSkeleton(rows: 6);
+                  }
+                  return MultiBlocProvider(
+                    providers: <BlocProvider<dynamic>>[
+                      BlocProvider<GrowthFilterCubit>(
+                        create: (_) =>
+                            GrowthFilterCubit(today: today(), weekStart: data.$1.weekStart),
+                      ),
+                      BlocProvider<FlowsReportCubit>(
+                        create: (BuildContext b) => FlowsReportCubit(
+                          watch: getIt(),
+                          filters: b.read<GrowthFilterCubit>(),
+                          sortBy: sort,
+                        )..start(),
+                      ),
+                    ],
+                    child: FlowsReportScreen(
+                      today: today(),
+                      currency: currency,
+                      branches: data.$2,
+                      onOpenFlow: (String id) => c.go(AppRoutes.automationFlow(id)),
+                    ),
+                  );
+                },
+              ),
+            );
+          }),
     ),
     GoRoute(
       path: AppRoutes.growthEarned,
-      pageBuilder: (BuildContext c, GoRouterState s) {
-        if (blocked(c, AppRoutes.growthEarned)) {
-          return page(s, const NotFoundScreen());
-        }
-        return page(
-          s,
-          BlocProvider<EarnedMonthsCubit>(
-            create: (_) => EarnedMonthsCubit(watchMonths: getIt(), getPeople: getIt())..start(),
-            child: EarnedScreen(
-              today: today(),
-              currency: currency,
-              onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),
-            ),
-          ),
-        );
-      },
+      pageBuilder: (BuildContext _, GoRouterState s) =>
+          reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
+            if (blocked(c, AppRoutes.growthEarned)) {
+              return page(s, denied(c));
+            }
+            return page(
+              s,
+              BlocProvider<EarnedMonthsCubit>(
+                create: (_) => EarnedMonthsCubit(watchMonths: getIt(), getPeople: getIt())..start(),
+                child: EarnedScreen(
+                  today: today(),
+                  currency: currency,
+                  onOpenPerson: (String id) => c.go(AppRoutes.patient(id)),
+                ),
+              ),
+            );
+          }),
     ),
   ];
 }

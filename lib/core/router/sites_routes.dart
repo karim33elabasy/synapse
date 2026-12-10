@@ -7,6 +7,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_web_view_page.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 import 'package:synapse/features/sites/domain/editor_bridge.dart';
 import 'package:synapse/features/sites/domain/usecases/sites_usecases.dart';
@@ -36,8 +37,14 @@ List<RouteBase> sitesRoutes({
   return <RouteBase>[
     GoRoute(
       path: AppRoutes.sitesSettings,
-      pageBuilder: (BuildContext c, GoRouterState s) {
-        if (!getIt.isRegistered<LoadSiteUsecase>() || lock && !can(c, Permission.sitesView)) {
+      pageBuilder: (BuildContext _, GoRouterState s) => reactivePage(page, s, (
+        BuildContext c,
+        Widget Function(GoRouterState, Widget) page,
+      ) {
+        if (lock && !can(c, Permission.sitesView)) {
+          return page(s, denied(c));
+        }
+        if (!getIt.isRegistered<LoadSiteUsecase>()) {
           return page(s, const NotFoundScreen());
         }
         return page(
@@ -97,7 +104,7 @@ List<RouteBase> sitesRoutes({
             child: const SitesScreen(),
           ),
         );
-      },
+      }),
     ),
   ];
 }

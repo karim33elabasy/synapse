@@ -30,4 +30,9 @@ abstract class ShellStrings {
   static const String versionOpen = 'shell.version.open';
   static const String versionUpdateAvailable = 'shell.version.update_available';
   static const String versionUpdateTooltip = 'shell.version.update_tooltip';
+  static const String noAccessTitle = 'shell.no_access.title';
+  static const String noAccessBody = 'shell.no_access.body';
+  static const String noAccessBack = 'shell.no_access.back';
+  static const String noAccessRolesJoin = 'shell.no_access.join';
+
 }

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
@@ -18,7 +19,7 @@ import 'package:synapse/features/money_glance/presentation/manager/money_glance_
 import 'package:synapse/features/money_glance/presentation/money_glance_screen.dart';
 import 'package:synapse/features/money_glance/presentation/not_invoiced_screen.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
-import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 
 /// Reports › Money at a glance and Visits not invoiced (accounts round 2). Matched before `/reports/:id`.
 ///
@@ -41,9 +42,12 @@ List<RouteBase> moneyGlanceRoutes({
   return <RouteBase>[
     GoRoute(
       path: AppRoutes.moneyGlance,
-      pageBuilder: (BuildContext c, GoRouterState s) {
+      pageBuilder: (BuildContext _, GoRouterState s) => reactivePage(page, s, (
+        BuildContext c,
+        Widget Function(GoRouterState, Widget) page,
+      ) {
         if (!can(c, Permission.reportsView)) {
-          return page(s, const NotFoundScreen());
+          return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
         }
         final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
         return page(
@@ -97,32 +101,36 @@ List<RouteBase> moneyGlanceRoutes({
             ),
           ),
         );
-      },
+      }),
     ),
     // specs/032 §D: "Instalments due" for the roles whose PC holds the payments.
     GoRoute(
       path: AppRoutes.instalmentsDue,
-      pageBuilder: (BuildContext c, GoRouterState s) {
-        final InstalmentsFactory? f = readInstalmentsFactory(c);
-        if (f == null || !f.canSee) {
-          return page(s, const NotFoundScreen());
-        }
-        return page(
-          s,
-          InstalmentsDueScreen(
-            factory: f,
-            onBack: can(c, Permission.reportsView) ? () => c.go(AppRoutes.moneyGlance) : null,
-          ),
-        );
-      },
+      pageBuilder: (BuildContext _, GoRouterState s) =>
+          reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
+            final InstalmentsFactory? f = readInstalmentsFactory(c);
+            if (f == null || !f.canSee) {
+              return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
+            }
+            return page(
+              s,
+              InstalmentsDueScreen(
+                factory: f,
+                onBack: can(c, Permission.reportsView) ? () => c.go(AppRoutes.moneyGlance) : null,
+              ),
+            );
+          }),
     ),
     GoRoute(
       path: AppRoutes.notInvoiced,
-      pageBuilder: (BuildContext c, GoRouterState s) {
+      pageBuilder: (BuildContext _, GoRouterState s) => reactivePage(page, s, (
+        BuildContext c,
+        Widget Function(GoRouterState, Widget) page,
+      ) {
         final bool reports = can(c, Permission.reportsView);
         final bool issues = can(c, Permission.billingIssue) || can(c, Permission.billingCollect);
         if (!reports && !issues) {
-          return page(s, const NotFoundScreen());
+          return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]));
         }
         final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
         return page(
@@ -164,7 +172,7 @@ List<RouteBase> moneyGlanceRoutes({
             ),
           ),
         );
-      },
+      }),
     ),
   ];
 }

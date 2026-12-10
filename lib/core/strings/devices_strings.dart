@@ -89,4 +89,5 @@ abstract class DevicesStrings {
   static const String wipeBody = 'devices.manage.wipe_body';
   static const String wipeReason = 'devices.manage.wipe_reason';
   static const String staleNotSeen = 'devices.manage.stale_not_seen';
+
 }

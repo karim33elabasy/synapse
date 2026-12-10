@@ -8087,8 +8087,12 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `devices.manage.load_detail` | التفصيل: {} | Detail: {} |
 | `devices.manage.stale` | قديم | Stale |
 | `devices.manage.stale_old_version` | شغال بنسخة {}، وأحدث نسخة في العيادة {}. | Runs version {}; the newest in the clinic is {}. |
-| `devices.manage.sign_out_wipe` | اخرج وامسح | Sign out & wipe |
+| `devices.manage.sign_out_wipe` | اخرجي وامسحي | Sign out & wipe |
 | `devices.manage.wipe_title` | تخرّج وتمسح «{}»؟ | Sign out and wipe “{}”? |
 | `devices.manage.wipe_body` | كل اللي داخلين عليه هيخرجوا دلوقتي، وبيانات العيادة هتتمسح منه أول ما يتصل بالنت. أي شغل ماتبعتش هيضيع. | Everyone on it is signed out now and the clinic's data is erased from it the next time it connects. Work it has not sent is lost. |
 | `devices.manage.wipe_reason` | جهاز قديم اتشال | Stale device removed |
 | `devices.manage.stale_not_seen` | ماظهرش بقاله {} يوم. | Not seen for {} days. |
+| `shell.no_access.title` | الصفحة دي لـ {} | This page is for {} |
+| `shell.no_access.body` | إنت داخل بدور {}. لو محتاج الصفحة دي، اطلب من صاحب العيادة يفتحها لدورك. | You are signed in as {}. If you need this page, ask the clinic owner to open it for your role. |
+| `shell.no_access.back` | ارجع | Go back |
+| `shell.no_access.join` |  أو  |  or  |

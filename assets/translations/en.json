@@ -87,6 +87,12 @@
       "open": "Version {}: about this PC",
       "update_available": "Update available",
       "update_tooltip": "SYNAPSE {} is available. Update now"
+    },
+    "no_access": {
+      "title": "This page is for {}",
+      "body": "You are signed in as {}. If you need this page, ask the clinic owner to open it for your role.",
+      "back": "Go back",
+      "join": " or "
     }
   },
   "patients": {

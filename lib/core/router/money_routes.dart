@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/strings/common_strings.dart';
@@ -14,7 +15,7 @@ import 'package:synapse/features/doctor_pay/presentation/manager/money_cubit.dar
 import 'package:synapse/features/doctor_pay/presentation/manager/statement_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/money_screen.dart';
 import 'package:synapse/features/doctor_pay/presentation/statement_screen.dart';
-import 'package:synapse/features/shell/presentation/not_found_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 
 /// The Money tab (`/money`) and a doctor's statement (`/money/doctor/:id?from&to`), specs/015 US3
 /// and US4. [page] wraps a screen the way the router does; [member] reads the unlocked member
@@ -30,11 +31,11 @@ List<RouteBase> moneyRoutes({
       path: AppRoutes.money,
       pageBuilder: (BuildContext c, GoRouterState s) => page(
         s,
-        Builder(
+        SessionBuilder(
           builder: (BuildContext c) {
             final DoctorPayFactory? f = readDoctorPayFactory(c);
             if (!allowed(c) || f == null) {
-              return const NotFoundScreen();
+              return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
             }
             return BlocProvider<MoneyCubit>(
               create: (_) => f.createMoneyCubit()..start(),
@@ -55,12 +56,12 @@ List<RouteBase> moneyRoutes({
       path: AppRoutes.moneyDoctor,
       pageBuilder: (BuildContext c, GoRouterState s) => page(
         s,
-        Builder(
+        SessionBuilder(
           builder: (BuildContext c) {
             final DoctorPayFactory? f = readDoctorPayFactory(c);
             final String id = s.pathParameters['id'] ?? '';
             if (!allowed(c) || f == null || id.isEmpty) {
-              return const NotFoundScreen();
+              return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
             }
             return BlocProvider<StatementCubit>(
               key: ValueKey<String>(s.uri.toString()),

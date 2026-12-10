@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/config/app_config.dart';
 import 'package:synapse/core/config/presentation/feature_gate.dart';
 import 'package:synapse/core/router/app_router.dart';
@@ -43,6 +44,7 @@ import 'package:synapse/features/patients/presentation/widgets/journeys_section.
 import 'package:synapse/features/patients/presentation/widgets/link_lead_dialog.dart';
 import 'package:synapse/features/patients/presentation/widgets/person_flow_chips.dart';
 import 'package:synapse/features/settings/domain/entities/messaging_rules.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
 /// The Inbox (`/inbox`, `/inbox/:conversationId`, specs/016 US1), behind the `inbox` switch. Part of
@@ -56,8 +58,14 @@ List<RouteBase> inboxRoutes({
   required void Function(BuildContext context, InboxPerson person) book,
 }) {
   bool allowed(BuildContext c) => !lock || can(c, Permission.inboxView);
-  Page<void> build(BuildContext c, GoRouterState s) {
-    if (!allowed(c) || !getIt.isRegistered<WatchConversationsUsecase>()) {
+  Page<void> build(BuildContext _, GoRouterState s) => reactivePage(page, s, (
+    BuildContext c,
+    Widget Function(GoRouterState, Widget) page,
+  ) {
+    if (!allowed(c)) {
+      return page(s, denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.receptionist]));
+    }
+    if (!getIt.isRegistered<WatchConversationsUsecase>()) {
       return page(s, const NotFoundScreen());
     }
     final String? id = s.pathParameters['conversationId'];
@@ -89,7 +97,7 @@ List<RouteBase> inboxRoutes({
         ),
       ),
     );
-  }
+  });
 
   return <RouteBase>[
     GoRoute(path: AppRoutes.inbox, pageBuilder: build),

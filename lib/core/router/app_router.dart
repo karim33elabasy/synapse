@@ -272,6 +272,7 @@ import 'package:synapse/features/setup/presentation/setup_banner.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
 import 'package:synapse/features/sign_in/presentation/change_pin_sheet.dart';
@@ -602,7 +603,14 @@ abstract class AppRouter {
                     if (lock &&
                         !_can(c, Permission.appointmentsManage) &&
                         !_can(c, Permission.queueManage)) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <RoleKey>[
+                          RoleKey.owner,
+                          RoleKey.receptionist,
+                          RoleKey.branchManager,
+                        ],
+                      );
                     }
                     final PatientsFactory? pf = readOptional<PatientsFactory>(c);
                     return BlocProvider<DeskCubit>(
@@ -715,7 +723,10 @@ abstract class AppRouter {
                         (!_can(c, Permission.adminApproveRequests) ||
                             getIt<ClinicRulesWatcher>().current.approval.mode ==
                                 ApprovalMode.pinOnly)) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <RoleKey>[RoleKey.owner, RoleKey.branchManager],
+                      );
                     }
                     return BlocProvider<ApprovalsInboxCubit>(
                       create: (_) => ApprovalsInboxCubit(
@@ -738,7 +749,14 @@ abstract class AppRouter {
                 Builder(
                   builder: (BuildContext c) {
                     if (lock && !_can(c, Permission.tasksManage)) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <RoleKey>[
+                          RoleKey.owner,
+                          RoleKey.receptionist,
+                          RoleKey.branchManager,
+                        ],
+                      );
                     }
                     final DateTime today = ClinicTime.at(
                       getIt<ClockService>().now(),
@@ -775,11 +793,11 @@ abstract class AppRouter {
               path: AppRoutes.expenses,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
-                Builder(
+                SessionBuilder(
                   builder: (BuildContext c) {
                     final CurrentMember? member = lock ? _currentMember(c) : null;
                     if (lock && !ExpenseRules.canRecord(member)) {
-                      return const NotFoundScreen();
+                      return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
                     }
                     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
                     final ({ExpenseFilter filter, ExpensePeriod period})? start = _expensesStart(
@@ -833,10 +851,10 @@ abstract class AppRouter {
               path: AppRoutes.expensesMonth,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
-                Builder(
+                SessionBuilder(
                   builder: (BuildContext c) {
                     if (lock && !_canOverseeMoney(_currentMember(c))) {
-                      return const NotFoundScreen();
+                      return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
                     }
                     return BlocProvider<MonthCubit>(
                       create: (_) => MonthCubit(
@@ -877,7 +895,14 @@ abstract class AppRouter {
                 Builder(
                   builder: (BuildContext c) {
                     if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <RoleKey>[
+                          RoleKey.owner,
+                          RoleKey.accountant,
+                          RoleKey.branchManager,
+                        ],
+                      );
                     }
                     return ReportsRoutes.home(
                       c,
@@ -909,7 +934,14 @@ abstract class AppRouter {
                 Builder(
                   builder: (BuildContext c) {
                     if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <RoleKey>[
+                          RoleKey.owner,
+                          RoleKey.accountant,
+                          RoleKey.branchManager,
+                        ],
+                      );
                     }
                     return ReportsRoutes.page(c, s, today: _clinicToday);
                   },
@@ -1177,10 +1209,10 @@ abstract class AppRouter {
                   path: 'catalog/price-entry',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.catalogManage)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<PriceEntryCubit>(
                           create: (_) => PriceEntryCubit(
@@ -1199,10 +1231,10 @@ abstract class AppRouter {
                   path: 'staff',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.staffManage)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return MultiBlocProvider(
                           providers: <BlocProvider<dynamic>>[
@@ -1244,10 +1276,10 @@ abstract class AppRouter {
                   path: 'clinic',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return MultiBlocProvider(
                           providers: <SingleChildWidget>[
@@ -1280,10 +1312,10 @@ abstract class AppRouter {
                   path: 'messages',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_canMessages(c)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         final CurrentMember? member = lock ? _currentMember(c) : null;
                         return BlocProvider<MessagesSettingsCubit>(
@@ -1308,10 +1340,10 @@ abstract class AppRouter {
                   path: 'devices',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.devicesManage)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<DevicesCubit>(
                           create: (_) => DevicesCubit(
@@ -1332,10 +1364,10 @@ abstract class AppRouter {
                   path: 'roles',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.rolesEdit)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<RolesCubit>(
                           create: (_) => RolesCubit(watch: getIt(), copy: getIt(), delete: getIt()),
@@ -1349,10 +1381,10 @@ abstract class AppRouter {
                       path: ':id',
                       pageBuilder: (_, GoRouterState s) => _page(
                         s,
-                        Builder(
+                        SessionBuilder(
                           builder: (BuildContext c) {
                             if (lock && !_can(c, Permission.rolesEdit)) {
-                              return const NotFoundScreen();
+                              return denied(c);
                             }
                             return RoleEditorPage(
                               key: ValueKey<String>(s.pathParameters['id']!),
@@ -1368,10 +1400,10 @@ abstract class AppRouter {
                   path: 'audit',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.adminViewAuditLog)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<AuditCubit>(
                           create: (_) => AuditCubit(watch: getIt(), members: getIt())..start(),
@@ -1385,10 +1417,10 @@ abstract class AppRouter {
                   path: 'booking',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.bookingSettings)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<BookingPoliciesCubit>(
                           create: (_) => BookingPoliciesCubit(
@@ -1411,10 +1443,10 @@ abstract class AppRouter {
                   path: 'policy',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<ApprovalPolicyCubit>(
                           create: (_) => ApprovalPolicyCubit(
@@ -1432,10 +1464,10 @@ abstract class AppRouter {
                   path: 'patient-rules',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<ClinicRulesCubit>(
                           create: (_) => ClinicRulesCubit(
@@ -1453,10 +1485,10 @@ abstract class AppRouter {
                   path: 'payers',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<PayersAdminCubit>(
                           create: (_) => PayersAdminCubit(
@@ -1474,11 +1506,11 @@ abstract class AppRouter {
                   path: 'tags',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if ((lock && !_can(c, Permission.tagsManage)) ||
                             !getIt.isRegistered<WatchTagCatalogueUsecase>()) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<TagsSettingsCubit>(
                           create: (_) => TagsSettingsCubit(
@@ -1498,11 +1530,11 @@ abstract class AppRouter {
                   path: 'temperature',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if ((lock && !_can(c, Permission.tagsManage)) ||
                             !getIt.isRegistered<WatchEngagementSettingsUsecase>()) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<TemperatureSettingsCubit>(
                           create: (_) => TemperatureSettingsCubit(
@@ -1543,10 +1575,10 @@ abstract class AppRouter {
                   path: 'money',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<MoneySettingsCubit>(
                           create: (_) => MoneySettingsCubit(
@@ -1578,7 +1610,10 @@ abstract class AppRouter {
                     Builder(
                       builder: (BuildContext c) {
                         if (lock && !_canExpenses(c)) {
-                          return const NotFoundScreen();
+                          return denied(
+                            c,
+                            roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant],
+                          );
                         }
                         final CurrentMember? m = lock ? _currentMember(c) : null;
                         return BlocProvider<ExpenseSettingsCubit>(
@@ -1612,10 +1647,10 @@ abstract class AppRouter {
                   path: 'review',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.billingReview)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return FutureBuilder<String>(
                           future: getIt<LoadClinicCurrencyUsecase>()(
@@ -1661,10 +1696,10 @@ abstract class AppRouter {
                   path: 'ai-agent',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_canMessages(c)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<AiAgentCubit>(
                           create: (_) => AiAgentCubit(
@@ -1681,10 +1716,10 @@ abstract class AppRouter {
                   path: 'channels',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<ChannelsCubit>(
                           create: (_) => ChannelsCubit(
@@ -1702,10 +1737,10 @@ abstract class AppRouter {
                   path: 'comments',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_canMessages(c)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<CommentsCubit>(
                           create: (_) => CommentsCubit(
