@@ -1,4 +1,5 @@
 import type { Channel } from '@/lib/channel';
+import { AdsSim, HeroSim, InboxSim, LifecycleSim, RecallSim } from '@/components/sim';
 
 /**
  * Placeholder slots. The supervisor swaps each export for the real component in one line.
@@ -29,17 +30,17 @@ export function OrbSlot({ channel, className }: Base & { channel: Channel }) {
   return <Skeleton ratio="1 / 1" round label={`orb · ${channel}`} className={className} />;
 }
 export function HeroSimSlot({ channel, className }: Base & { channel: Channel }) {
-  return <Skeleton ratio="5 / 4" label={`hero sim · ${channel}`} className={className} />;
+  return <HeroSim channel={channel} className={className} />;
 }
 export function InboxSimSlot({ className }: Base) {
-  return <Skeleton ratio="16 / 10" label="inbox sim" className={className} />;
+  return <InboxSim className={className} />;
 }
 export function LifecycleSimSlot({ className }: Base) {
-  return <Skeleton ratio="16 / 10" label="lifecycle sim" className={className} />;
+  return <LifecycleSim className={className} />;
 }
 export function AdsSimSlot({ className }: Base) {
-  return <Skeleton ratio="16 / 10" label="ads sim" className={className} />;
+  return <AdsSim className={className} />;
 }
 export function RecallSimSlot({ className }: Base) {
-  return <Skeleton ratio="16 / 7" label="recall sim" className={className} />;
+  return <RecallSim className={className} />;
 }

@@ -16,9 +16,9 @@
   --danger: #c8323c;
   --grad: linear-gradient(180deg, #5b45e8 0%, #7557f2 50%, #2377f8 100%);
   --grad-h: linear-gradient(100deg, #5b45e8 0%, #7557f2 50%, #2377f8 100%);
-  --f-body: var(--font-inter, 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
-  --f-display: var(--font-inter-tight, 'Inter Tight', var(--f-body));
-  --f-mono: var(--font-jetbrains, 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace);
+  --f-body: var(--nf-inter, 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif);
+  --f-display: var(--nf-display, 'Inter Tight', var(--f-body));
+  --f-mono: var(--nf-mono, 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace);
 
   container-type: inline-size;
   container-name: bxsim;
