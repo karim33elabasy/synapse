@@ -28,6 +28,12 @@
 // platform_template_from_site check the platform admin and write platform_audit).
 // Support and contact (migration 20270511010000_support_settings): support_get, support_set {support}; they run as
 // the caller (platform_support_get, platform_support_set check the platform admin, validate and write platform_audit).
+// R2 cleanup and custom domains (infra round, migration 20270580010000): delete_clinic also empties the clinic's R2
+// prefixes / KV keys through the Worker (`/_internal/purge`, Edge secret SITES_PURGE_SECRET) and deletes its custom
+// hostnames at Cloudflare (CLOUDFLARE_API_TOKEN); what cannot go at once stays in platform_r2_cleanups (written by
+// triggers in the deleting transaction) for the Worker's hourly retry. r2_cleanups (list), r2_cleanup_retry {clinic_id},
+// r2_orphans (R2 prefixes with no clinic / site), r2_orphan_clean {kind: clinic|label, id}, domains_list,
+// domain_remove {id}.
 // Versions and connectivity (migrations 20270512010000_app_version_gate, 20270512010100_app_version_gate_store):
 // versions_get, versions_set {versions}, versions_releases (the public GitHub releases); they run as the caller (platform_app_versions_get / _set check the platform
 // admin, validate and write platform_audit). versions_get also says whether the Play Integrity secret exists (never
@@ -37,6 +43,7 @@ import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts
 import bcrypt from "npm:bcryptjs@2.4.3";
 import { withCors } from "../_shared/cors.ts";
 import { schema } from "./load.ts";
+import { cfConfig, deleteHostname, turnstileDomains } from "../_shared/cf_saas.ts";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
@@ -110,6 +117,38 @@ Deno.serve(withCors(async (req: Request) => {
         return await setMemberActive(admin, adminId, body);
       case "delete_clinic":
         return await deleteClinic(caller, admin, adminId, body);
+      case "r2_cleanups":
+        return await rpc(caller, "platform_r2_cleanups_list", {}, "cleanups");
+      case "r2_cleanup_retry": {
+        if (!isUuid(body.clinic_id)) return fail(400, "invalid_input");
+        await admin.from("platform_r2_cleanups").update({ attempts: 0, last_try_at: null, done_at: null }).eq("clinic_id", body.clinic_id);
+        const r = await cleanupClinic(admin, body.clinic_id as string);
+        await log(admin, adminId, "r2_cleanup_retry", null, { clinic_id: body.clinic_id, ...r });
+        return json(200, r);
+      }
+      case "r2_orphans": {
+        const r = await workerCall("/_internal/orphans", {});
+        return r ? json(200, { orphans: r }) : fail(502, "worker_unavailable");
+      }
+      case "r2_orphan_clean": {
+        // An orphan prefix becomes a cleanup row; the Worker's plan still refuses anything a clinic or site uses.
+        const kind = body.kind, id = typeof body.id === "string" ? body.id.toLowerCase() : "";
+        let clinicId: string;
+        if (kind === "clinic" && UUID.test(id)) {
+          clinicId = id;
+          await admin.from("platform_r2_cleanups").upsert({ clinic_id: id, clinic_name: "(orphan)", done_at: null, attempts: 0, last_try_at: null }, { onConflict: "clinic_id" });
+        } else if (kind === "label" && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(id)) {
+          clinicId = crypto.randomUUID();
+          await admin.from("platform_r2_cleanups").insert({ clinic_id: clinicId, clinic_name: `(orphan ${id})`, labels: [id] });
+        } else return fail(400, "invalid_input");
+        const r = await cleanupClinic(admin, clinicId);
+        await log(admin, adminId, "r2_orphan_clean", null, { kind, id, ...r });
+        return json(200, r);
+      }
+      case "domains_list":
+        return await rpc(caller, "platform_site_domains", {}, "domains");
+      case "domain_remove":
+        return await domainRemove(admin, adminId, body);
       case "list_team":
         return await listTeam(admin);
       case "set_system_admin":
@@ -497,11 +536,15 @@ async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: 
     if (r.error) filesFailed = true;
     else filesRemoved = files.length;
   }
-  if (failedUsers.length > 0 || filesFailed) {
+  // R2 / KV / custom hostnames: the deleting transaction wrote the cleanup row; carry it out now.
+  const r2 = await cleanupClinic(admin, orgId);
+  if (failedUsers.length > 0 || filesFailed || !r2.complete) {
     await log(admin, adminId, "clinic_delete_cleanup_failed", null, {
       clinic_id: orgId,
       accounts_left: failedUsers,
       files_left: filesFailed,
+      r2_left: !r2.complete,
+      r2_error: r2.error ?? null,
     });
   }
   return json(200, {
@@ -511,7 +554,76 @@ async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: 
     accounts_left: failedUsers.length,
     files_removed: filesRemoved,
     files_left: filesFailed,
+    r2_deleted: r2.deleted,
+    r2_pending: !r2.complete,
   });
+}
+
+// ---- R2 cleanup and custom domains (infra round) ----
+
+/** The Worker's internal routes (static host): purge / orphans with the shared purge secret. Null when unreachable. */
+async function workerCall(path: string, body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  const secret = Deno.env.get("SITES_PURGE_SECRET");
+  if (!secret) return null;
+  try {
+    const r = await fetch(`https://static.${Deno.env.get("SITES_ROOT_DOMAIN") ?? "bondxtech.com"}${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One clinic's cleanup now: its custom hostnames at Cloudflare, then the Worker's purge (a few rounds; each round is
+ * idempotent). What is left stays pending in platform_r2_cleanups for the hourly retry and the console.
+ */
+async function cleanupClinic(admin: Admin, clinicId: string): Promise<{ complete: boolean; deleted: Record<string, number>; error?: string }> {
+  const deleted: Record<string, number> = { clinic: 0, sites: 0, media: 0, kv: 0, hostnames: 0 };
+  const { data: row } = await admin.from("platform_r2_cleanups").select("cf_ids, hosts").eq("clinic_id", clinicId).maybeSingle();
+  const c = cfConfig((k) => Deno.env.get(k));
+  const ids: string[] = Array.isArray(row?.cf_ids) ? row.cf_ids : [];
+  if (ids.length) {
+    if (!c.token) return { complete: false, deleted, error: "cloudflare_token_missing" };
+    const left: string[] = [];
+    for (const id of ids) {
+      if (await deleteHostname(c, id)) deleted.hostnames++;
+      else left.push(id);
+    }
+    await admin.from("platform_r2_cleanups").update({ cf_ids: left }).eq("clinic_id", clinicId);
+    if (Array.isArray(row?.hosts) && row.hosts.length) await turnstileDomains(c, [], row.hosts).catch(() => false);
+    if (left.length) return { complete: false, deleted, error: "cloudflare_delete_failed" };
+  }
+  for (let i = 0; i < 5; i++) {
+    const r = await workerCall("/_internal/purge", { clinic_id: clinicId });
+    if (!r) return { complete: false, deleted, error: "worker_unavailable" };
+    const d = (r.deleted ?? {}) as Record<string, number>;
+    for (const k of ["clinic", "sites", "media"]) deleted[k] += Number(d[k] ?? 0);
+    deleted.kv += Number(r.kv ?? 0);
+    if (r.complete === true) return { complete: true, deleted };
+  }
+  return { complete: false, deleted, error: "more_left" };
+}
+
+/** Console: remove a clinic's custom domain (Cloudflare first, then the row; the Worker stops serving within a minute). */
+async function domainRemove(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  if (!isUuid(body.id)) return fail(400, "invalid_input");
+  const { data: d } = await admin.from("site_domains").select("*").eq("id", body.id).maybeSingle();
+  if (!d) return fail(404, "not_found");
+  const c = cfConfig((k) => Deno.env.get(k));
+  for (const id of [d.cf_id, d.alt_cf_id].filter((x): x is string => typeof x === "string")) {
+    if (!c.token) return fail(409, "cloudflare_token_missing");
+    if (!(await deleteHostname(c, id))) return fail(502, "cloudflare_error");
+  }
+  if (d.status === "active") await turnstileDomains(c, [], [d.host, ...(d.alt_host ? [d.alt_host] : [])]).catch(() => false);
+  await admin.from("site_domains").delete().eq("id", d.id);
+  await log(admin, adminId, "site_domain_removed", d.org_id, { host: d.host, alt_host: d.alt_host, reason: typeof body.reason === "string" ? body.reason.slice(0, 200) : null });
+  return json(200, { ok: true });
 }
 
 // ---- Growth engine (specs/016 US7) ----

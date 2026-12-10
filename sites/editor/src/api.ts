@@ -180,4 +180,16 @@ export interface PhotoHit extends Stock { thumb: string; color: string | null; a
 export const searchPhotos = (q: string, o: { orientation?: string; page?: number; people?: boolean } = {}) =>
   api<{ ok: true; results: PhotoHit[]; hidden: number; total_pages: number; en: string }>("GET",
     `/_admin/photos/search?q=${encodeURIComponent(q)}${o.orientation ? `&orientation=${o.orientation}` : ""}&page=${o.page ?? 1}${o.people ? "&people=1" : ""}`);
-export const usePhoto = (id: string) => api<{ ok: boolean }>("POST", "/_admin/photos/use", { id });
+/** Infra round: the site's own domain (Cloudflare for SaaS), through the Worker to the Edge Function site-domain. */
+export interface DomainRecord { type: "CNAME" | "TXT"; name: string; value: string; why: "route" | "ownership" | "certificate" }
+export interface DomainRow {
+  host: string; alt_host: string | null; status: "pending" | "active" | "failed" | "unavailable"; ssl_status: string | null; alt_status: string | null;
+  records: DomainRecord[]; redirect_subdomain: boolean; last_error: string | null; created_at: string; checked_at: string | null; activated_at: string | null;
+}
+export interface DomainState { available: boolean; reason?: string; fallback: string; subdomain: string; domain: DomainRow | null }
+export const domainStatus = () => api<DomainState>("GET", "/_admin/domain");
+export const domainAdd = (host: string, alt: boolean) => api<DomainState>("POST", "/_admin/domain", { host, alt });
+export const domainCheck = () => api<DomainState>("POST", "/_admin/domain/check", {});
+export const domainRemove = () => api<DomainState>("POST", "/_admin/domain/remove", {});
+export const domainSettings = (redirect_subdomain: boolean) => api<DomainState>("POST", "/_admin/domain/settings", { redirect_subdomain });
+export const usePhoto =(id: string) => api<{ ok: boolean }>("POST", "/_admin/photos/use", { id });

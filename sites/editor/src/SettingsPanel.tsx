@@ -3,6 +3,7 @@
 
 import { useEffect, useState } from "react";
 import { storageUsage } from "./api.ts";
+import DomainPanel from "./DomainPanel.tsx";
 import { fill } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
 import { clinicVertical, GA4_ID, PAGE_SETTINGS, redirectErrors, REDIRECTS_MAX, redirectWarnings, VERTICALS } from "../../src/index.ts";
@@ -247,6 +248,7 @@ export default function SettingsPanel() {
       <ClinicIdentity />
       <SiteWide />
       <Redirects />
+      <DomainPanel />
       <section className="ed-pages ed-pad">
         <h3>{t.languages}</h3>
         <ul className="ed-langs">
