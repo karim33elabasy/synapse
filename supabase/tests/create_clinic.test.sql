@@ -1,6 +1,6 @@
 -- create_clinic (specs/002-signin-clinic-sync/contracts/server-contract.md, T012)
 begin;
-select plan(11);
+select plan(12);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -21,12 +21,13 @@ reset role;
 
 select is((select count(*) from public.branches where org_id = (select v from fx where k = 'org'))::int, 2, 'two branches created');
 select is((select string_agg(code, ',' order by code) from public.branches where org_id = (select v from fx where k = 'org')), 'MN,NRT', 'codes are upper-cased');
-select is((select count(*) from public.roles where org_id = (select v from fx where k = 'org'))::int, 2, 'two roles created');
+select is((select count(*) from public.roles where org_id = (select v from fx where k = 'org'))::int, 7, 'the seven preset roles are created (owner, receptionist, accountant, branch manager, doctor, room assistant, cashier)');
 select is((select permissions ->> 'staff.manage' from public.roles where org_id = (select v from fx where k = 'org') and key = 'owner'), 'true', 'Owner can manage staff');
 select is((select permissions ->> 'patients.create' from public.roles where org_id = (select v from fx where k = 'org') and key = 'receptionist'), 'true', 'Receptionist can create patients');
 select isnt((select permissions ->> 'staff.manage' from public.roles where org_id = (select v from fx where k = 'org') and key = 'receptionist'), 'true', 'Receptionist cannot manage staff');
 select is((select r.key from public.members m join public.roles r on r.id = m.role_id where m.sign_in_name = 'owner.c'), 'owner', 'first member is an Owner');
-select is((select settings ->> 'idle_lock_minutes' from public.organizations where id = (select v from fx where k = 'org')), '5', 'idle lock default is 5 minutes');
+select is((select settings ->> 'idle_lock_minutes' from public.organizations where id = (select v from fx where k = 'org')), '10', 'idle lock default is 10 minutes (QA round F27; was 5)');
+select is((select settings ->> 'country' from public.organizations where id = (select v from fx where k = 'org')), 'EG', 'a new clinic starts in Egypt');
 
 -- A non-admin call is refused; so is a clinic without branches.
 set local role authenticated;
