@@ -2,6 +2,10 @@
 
 import { useRef, useState } from 'react';
 import { Orb, type OrbChannel } from '@/components/orb/Orb';
+import { BoAvatar, type BoState } from '@/components/orb/BoAvatar';
+import { ChatLauncher } from '@/components/orb/ChatLauncher';
+
+const STATES: BoState[] = ['idle', 'listening', 'thinking', 'talking', 'happy'];
 
 const CH: OrbChannel[] = ['whatsapp', 'instagram', 'ads', 'website', 'followup'];
 
@@ -26,8 +30,22 @@ export default function OrbDemo() {
         </div>
       </section>
       <div className="relative z-10 mx-auto -mt-52 max-w-[1100px] rounded-3xl border border-[#DFE3EE] bg-white p-10 shadow-xl">
-        <p className="h-[1400px] text-[#5E6B8C]">Simulation panel placeholder (sits above the orb).</p>
+        <p className="text-[#5E6B8C]">Simulation panel placeholder (sits above the orb).</p>
+        <div className="mt-8 grid gap-6">
+          {[72, 32, 24].map((sz) => (
+            <div key={sz} className="flex items-end gap-8">
+              {STATES.map((st) => (
+                <figure key={st} className="flex flex-col items-center gap-2 text-xs text-[#5E6B8C]">
+                  <BoAvatar state={st} size={sz} />
+                  {st} {sz}
+                </figure>
+              ))}
+            </div>
+          ))}
+        </div>
+        <div className="h-[1200px]" />
       </div>
+      <ChatLauncher />
     </main>
   );
 }
