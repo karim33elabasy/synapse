@@ -1418,7 +1418,7 @@
       "save": "Save visit flow"
     },
     "info": {
-      "idle": "The app locks by itself when nobody touches this PC for this many minutes, so nobody works under another person's name. Each person opens it again with their own PIN. Example: 10 minutes suits a busy reception desk.",
+      "idle": "The app locks by itself when nobody touches this PC for this many minutes, so nobody works under another person's name. Each person opens it again with their own PIN. Every clinic starts at 15 minutes.",
       "country": "The country your clinic is in. Choosing it fills the time zone, the first day of the week and the currency for you. You can still change each of them.",
       "timezone": "The clock of your city. Appointment times and the start of each working day follow it. Example: Africa/Cairo for a clinic in Egypt.",
       "week_start": "The day the week starts with in the calendar and in the doctors' week view. Example: Saturday in Egypt, Sunday in Saudi Arabia.",
@@ -1585,7 +1585,7 @@
       "save": "Save the replies"
     },
     "idle_device_title": "This PC",
-    "idle_device_help": "Lock this one PC sooner or later than the clinic does. The reception desk is best at 3 minutes; the back office can stay longer. It applies to this PC only.",
+    "idle_device_help": "Lock this one PC sooner or later than the clinic does. A busy reception desk can lock sooner; the back office can stay longer. It applies to this PC only.",
     "idle_device_follow": "Same as the clinic ({} min)",
     "idle_device_reception": "Reception desk ({} min)",
     "idle_device_now_clinic": {

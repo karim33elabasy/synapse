@@ -38,7 +38,7 @@ void main() {
 
   test('minutes are kept between 1 and 30', () {
     final ActivityMonitor m = ActivityMonitor(onIdle: () {});
-    expect(m.minutes, 5);
+    expect(m.minutes, 15);
     m.setMinutes(0);
     expect(m.minutes, 1);
     m.setMinutes(99);

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartz/dartz.dart';
@@ -36,6 +37,33 @@ class IdleLockRepoImpl with RepoExecutor implements IdleLockRepo {
   /// This PC's own choice (Settings > Clinic > "This PC"), in `device_settings`; null follows the clinic.
   static const String deviceKey = 'idle_lock_minutes';
 
+  /// Marks that this PC already dropped its own choice of 5 or 10 (the old defaults) once.
+  static const String resetMarkerKey = 'idle_lock_default_15_reset';
+
+  /// One time per PC, when the clinic default became 15 for everyone: a PC choice equal to an old
+  /// default (5 or 10) follows the clinic again; any other explicit choice stays.
+  static Future<void> resetOldDefaultChoice(AppDatabase db) async {
+    await db.writeTransaction((DbTransaction tx) async {
+      final List<DbRow> done = await tx.getAll(
+        'SELECT 1 FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
+        <Object?>[resetMarkerKey],
+      );
+      if (done.isNotEmpty) {
+        return;
+      }
+      await tx.executeLocal(
+        'DELETE FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ? '
+        "AND ${DeviceSettingsCols.value} IN ('5', '10')",
+        <Object?>[deviceKey],
+      );
+      await tx.executeLocal(
+        'INSERT INTO ${Tables.deviceSettings} (${CommonCols.id}, ${DeviceSettingsCols.value}) '
+        "VALUES (?, '1')",
+        <Object?>[resetMarkerKey],
+      );
+    });
+  }
+
   /// A PC's own minutes: 1 to 30, else null (follow the clinic).
   static int? parseDevice(String? value) {
     final int? m = int.tryParse(value ?? '');
@@ -46,6 +74,7 @@ class IdleLockRepoImpl with RepoExecutor implements IdleLockRepo {
   @override
   Stream<Either<Failure, int>> watchIdleLockMinutes() {
     return executeStream<int>(() {
+      unawaited(resetOldDefaultChoice(db));
       return db
           .watch(
             'SELECT (SELECT ${OrganizationsCols.settings} FROM ${Tables.organizations} LIMIT 1) '

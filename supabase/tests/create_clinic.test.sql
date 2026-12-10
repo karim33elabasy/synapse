@@ -26,7 +26,7 @@ select is((select permissions ->> 'staff.manage' from public.roles where org_id 
 select is((select permissions ->> 'patients.create' from public.roles where org_id = (select v from fx where k = 'org') and key = 'receptionist'), 'true', 'Receptionist can create patients');
 select isnt((select permissions ->> 'staff.manage' from public.roles where org_id = (select v from fx where k = 'org') and key = 'receptionist'), 'true', 'Receptionist cannot manage staff');
 select is((select r.key from public.members m join public.roles r on r.id = m.role_id where m.sign_in_name = 'owner.c'), 'owner', 'first member is an Owner');
-select is((select settings ->> 'idle_lock_minutes' from public.organizations where id = (select v from fx where k = 'org')), '10', 'idle lock default is 10 minutes (QA round F27; was 5)');
+select is((select settings ->> 'idle_lock_minutes' from public.organizations where id = (select v from fx where k = 'org')), '15', 'idle lock default is 15 minutes for every clinic (owner decision; was 5, then 10)');
 select is((select settings ->> 'country' from public.organizations where id = (select v from fx where k = 'org')), 'EG', 'a new clinic starts in Egypt');
 
 -- A non-admin call is refused; so is a clinic without branches.

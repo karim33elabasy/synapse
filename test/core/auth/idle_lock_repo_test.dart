@@ -7,7 +7,7 @@ import 'package:synapse/core/failure/failure.dart';
 import '../../helpers/test_database.dart';
 
 void main() {
-  test('parse reads 1 to 30 and falls back to 10 for anything else', () {
+  test('parse reads 1 to 30 and falls back to 15 for anything else', () {
     expect(IdleLockRepoImpl.parse('{"idle_lock_minutes": 12}'), 12);
     expect(IdleLockRepoImpl.parse('{"idle_lock_minutes": 1}'), 1);
     expect(IdleLockRepoImpl.parse('{"idle_lock_minutes": 30}'), 30);
@@ -21,7 +21,7 @@ void main() {
       '{"idle_lock_minutes": "7"}',
       'not json',
     ]) {
-      expect(IdleLockRepoImpl.parse(bad), 10, reason: '$bad');
+      expect(IdleLockRepoImpl.parse(bad), 15, reason: '$bad');
     }
   });
 
@@ -33,7 +33,7 @@ void main() {
     expect(IdleLockRepoImpl.parseDevice('x'), isNull);
   });
 
-  test('watch gives 10 before any clinic arrives, then follows the synced setting', () async {
+  test('watch gives 15 before any clinic arrives, then follows the synced setting', () async {
     final TestDatabase t = await TestDatabase.open();
     addTearDown(t.dispose);
     final IdleLockRepoImpl repo = IdleLockRepoImpl(db: t.db);
@@ -50,7 +50,7 @@ void main() {
       );
     });
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    expect(seen.first, 10);
+    expect(seen.first, 15);
     expect(seen.last, 12);
 
     // This PC's own choice wins over the clinic's; removing it follows the clinic again.
@@ -69,5 +69,51 @@ void main() {
     });
     await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(seen.last, 12);
+  });
+
+  test('a PC choice of 5 or 10 follows the clinic again once; other choices stay', () async {
+    final TestDatabase t = await TestDatabase.open();
+    addTearDown(t.dispose);
+    Future<void> put(String value) => t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('DELETE FROM device_settings WHERE id = ?', <Object?>[
+        IdleLockRepoImpl.deviceKey,
+      ]);
+      await tx.executeLocal('INSERT INTO device_settings (id, value) VALUES (?, ?)', <Object?>[
+        IdleLockRepoImpl.deviceKey,
+        value,
+      ]);
+    });
+    Future<String?> own() async {
+      final DbRow? r = await t.db.getOptional(
+        'SELECT value FROM device_settings WHERE id = ?',
+        <Object?>[IdleLockRepoImpl.deviceKey],
+      );
+      return r?['value'] as String?;
+    }
+
+    await put('10');
+    await IdleLockRepoImpl.resetOldDefaultChoice(t.db);
+    expect(await own(), isNull);
+    // After the one-time reset a deliberate 10 is kept.
+    await put('10');
+    await IdleLockRepoImpl.resetOldDefaultChoice(t.db);
+    expect(await own(), '10');
+  });
+
+  test('a PC choice other than the old defaults survives the reset', () async {
+    final TestDatabase t = await TestDatabase.open();
+    addTearDown(t.dispose);
+    await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('INSERT INTO device_settings (id, value) VALUES (?, ?)', <Object?>[
+        IdleLockRepoImpl.deviceKey,
+        '3',
+      ]);
+    });
+    await IdleLockRepoImpl.resetOldDefaultChoice(t.db);
+    final DbRow? r = await t.db.getOptional(
+      'SELECT value FROM device_settings WHERE id = ?',
+      <Object?>[IdleLockRepoImpl.deviceKey],
+    );
+    expect(r?['value'], '3');
   });
 }

@@ -6,7 +6,7 @@ class ActivityMonitor {
   // ignore: prefer_initializing_formals
   ActivityMonitor({required this.onIdle, int minutes = defaultMinutes}) : _minutes = minutes;
 
-  static const int defaultMinutes = 5;
+  static const int defaultMinutes = 15;
 
   final void Function() onIdle;
 

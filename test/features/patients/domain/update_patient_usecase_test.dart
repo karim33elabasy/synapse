@@ -1,6 +1,8 @@
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/region/country_profile.dart';
+import 'package:synapse/core/region/national_id_check.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
@@ -28,6 +30,7 @@ void main() {
     int? age,
     String? area,
     String? notes,
+    String? nationalId,
   }) => UpdatePatientParams(
     id: 'x',
     fullName: name,
@@ -37,6 +40,7 @@ void main() {
     ageYears: age,
     area: area,
     notes: notes,
+    nationalId: nationalId,
   );
 
   Future<String?> keyOf(UpdatePatientParams params) async {
@@ -69,4 +73,26 @@ void main() {
     expect(r.isLeft(), isTrue);
     expect(repo.patients, isEmpty);
   });
+
+  test(
+    'required ID policy: editing a patient without a valid ID is blocked, a valid one saves',
+    () async {
+      final NationalIdRule egypt = CountryProfile.of('EG').nationalId;
+      UpdatePatientUsecase under(NationalIdMode mode) =>
+          UpdatePatientUsecase(repo: repo, clock: clock, idPolicy: () => (rule: egypt, mode: mode));
+      Future<String?> key(NationalIdMode mode, String? id) async {
+        final Either<Failure, PatientEntity> r = await under(mode)(params: p(nationalId: id));
+        // A missing fake row is a repository answer, not a rule: only validation counts here.
+        return r.fold((Failure f) => f is ValidationFailure ? f.messageKey : null, (_) => null);
+      }
+
+      expect(await key(NationalIdMode.required, null), 'patients.national_id.required');
+      expect(await key(NationalIdMode.required, '  '), 'patients.national_id.required');
+      expect(await key(NationalIdMode.required, '123'), 'patients.national_id.invalid');
+      // Other modes still let an empty ID through.
+      expect(await key(NationalIdMode.strict, null), isNull);
+      expect(await key(NationalIdMode.loose, null), isNull);
+      expect(await key(NationalIdMode.off, null), isNull);
+    },
+  );
 }
