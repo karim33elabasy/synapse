@@ -53,7 +53,7 @@ insert into public.doctors (id, org_id, name, department_id) values (pg_temp.v('
 -- (1) Site A from the landing template; variant B of the root landing page; a QR code; publish.
 set local role authenticated;
 select pg_temp.as_user('a2460000-0000-4000-8000-00000000000a');
-insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'r24-clinic-a', 'landing_offer');
+insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'r24-clinic-a', 'clinical_internal');
 insert into fx select 'pageA', id from public.site_pages where site_id = pg_temp.v('siteA') and slug = '';
 select is((public.site_variant_create(pg_temp.v('orgA'), pg_temp.v('pageA')) ->> 'slug'), 'v-b',
   '1.1 the owner makes variant B of the root landing page (slug v-b)');

@@ -32,9 +32,9 @@ insert into fx select 'orgB', public.create_clinic('Builder C B', '[{"name":"Mai
 reset request.jwt.claims;
 set local role authenticated;
 select pg_temp.as_user('a25c0000-0000-4000-8000-00000000000a');
-insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'b25c-builder-a', 'general');
+insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'b25c-builder-a', 'clinical_internal');
 select pg_temp.as_user('a25c0000-0000-4000-8000-00000000000b');
-insert into fx select 'siteB', public.site_create(pg_temp.v('orgB'), 'b25c-builder-b', 'general');
+insert into fx select 'siteB', public.site_create(pg_temp.v('orgB'), 'b25c-builder-b', 'clinical_internal');
 reset role;
 insert into fx select 'homeA', id from public.site_pages where site_id = pg_temp.v('siteA') and slug = '';
 
