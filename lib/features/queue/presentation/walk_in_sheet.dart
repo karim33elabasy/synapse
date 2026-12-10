@@ -87,10 +87,12 @@ class _WalkInSheet extends StatefulWidget {
 
 class _WalkInSheetState extends State<_WalkInSheet> {
   final TextEditingController _search = TextEditingController();
+  final TextEditingController _offDayReason = TextEditingController();
 
   @override
   void dispose() {
     _search.dispose();
+    _offDayReason.dispose();
     super.dispose();
   }
 
@@ -184,6 +186,19 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                 )
               else
                 const Spacer(),
+              if (state.failure is WalkInOffDayFailure && cubit.canAddOffDay)
+                ListenableBuilder(
+                  listenable: _offDayReason,
+                  builder: (BuildContext context, Widget? _) => AppButton(
+                    key: const ValueKey<String>('walk_in_off_day_add'),
+                    label: QueueStrings.walkInOffDayAdd.tr(),
+                    variant: AppButtonVariant.secondary,
+                    disabledReason: QueueStrings.walkInOffDayReasonNeeded.tr(),
+                    onPressed: ready && _offDayReason.text.trim().length >= 3
+                        ? () => unawaited(cubit.add(offDayReason: _offDayReason.text.trim()))
+                        : null,
+                  ),
+                ),
               if ((state.full && state.settings.allowOver) || state.late)
                 AppButton(
                   key: const ValueKey<String>('walk_in_anyway'),
@@ -211,6 +226,20 @@ class _WalkInSheetState extends State<_WalkInSheet> {
                   label: state.failure!.text(context.locale.languageCode),
                   tone: AppTone.danger,
                 ),
+              if (state.failure is WalkInOffDayFailure)
+                cubit.canAddOffDay
+                    ? AppTextField(
+                        key: const ValueKey<String>('walk_in_off_day_reason'),
+                        controller: _offDayReason,
+                        autofocus: true,
+                        label: QueueStrings.walkInOffDayReason.tr(),
+                        help: QueueStrings.walkInOffDayReasonHelp.tr(),
+                      )
+                    : AppStatusChip(
+                        key: const ValueKey<String>('walk_in_off_day_ask'),
+                        label: QueueStrings.walkInOffDayAsk.tr(),
+                        tone: AppTone.warning,
+                      ),
               if (state.patient != null)
                 AppListTile(
                   key: const ValueKey<String>('walk_in_patient_chosen'),

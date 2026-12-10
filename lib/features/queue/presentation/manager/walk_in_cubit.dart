@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
@@ -526,7 +527,10 @@ class WalkInCubit extends Cubit<WalkInState> {
     });
   }
 
-  Future<void> add({bool anyway = false, bool late = false}) async {
+  /// The owner or a manager can add a walk-in for a doctor who is off today (with a reason).
+  bool get canAddOffDay => member?.can(Permission.adminApproveRequests) ?? false;
+
+  Future<void> add({bool anyway = false, bool late = false, String? offDayReason}) async {
     final PatientSummaryEntity? p = state.patient;
     final DoctorEntity? d = state.doctor;
     if (p == null || d == null) {
@@ -556,6 +560,7 @@ class WalkInCubit extends Cubit<WalkInState> {
         settings: state.settings,
         overConfirmed: anyway,
         lateConfirmed: late,
+        offDayReason: offDayReason,
         followUpFee: state.followUp ? state.advice?.fee : null,
         isFollowUp: state.followUp,
         followUpOf: state.followUp ? state.advice?.last?.visitId : null,

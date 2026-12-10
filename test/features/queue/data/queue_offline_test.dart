@@ -4,6 +4,7 @@ import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/auth/temporary_identity.dart';
 import 'package:synapse/core/db/app_database.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/numbering_service.dart';
@@ -160,6 +161,76 @@ void main() {
 
     test('a clinic with no consultation service still adds the walk-in', () async {
       expect(await itemOf(await queue.addWalkIn(walkIn())), isNull);
+    });
+  });
+
+  group('a doctor who is off today (hours on other days only)', () {
+    const CurrentMember manager = CurrentMember(
+      memberId: '00000000-0000-4000-8000-000000000009',
+      displayName: 'Dr Boss',
+      roleKey: RoleKey.branchManager,
+      permissions: <Permission>{Permission.queueManage, Permission.adminApproveRequests},
+    );
+
+    Future<void> hoursOn(int? weekday) => t.db.writeTransaction((DbTransaction tx) async {
+      await tx.insert('doctors', <String, Object?>{'id': 'd', 'department_id': 'dep'});
+      if (weekday == null) {
+        return;
+      }
+      await tx.insert('doctor_schedules', <String, Object?>{
+        'id': 'sch-1',
+        'doctor_id': 'd',
+        'kind': 'regular',
+      });
+      await tx.insert('doctor_periods', <String, Object?>{
+        'id': 'p-1',
+        'schedule_id': 'sch-1',
+        'doctor_id': 'd',
+        'branch_id': 'b',
+        'weekday': weekday,
+        'starts': '00:00',
+        'ends': '23:55',
+      });
+    });
+
+    int otherDay() =>
+        (ClinicTime.at(t.clock.now(), ClinicTime.clinicZone).date.weekday + 1) % 7 + 1;
+
+    WalkInParams walkIn({CurrentMember who = member, String? reason}) => WalkInParams(
+      member: who,
+      contactId: 'c1',
+      doctorId: 'd',
+      branchId: 'b',
+      settings: const BookingSettings(),
+      offDayReason: reason,
+    );
+
+    test('a walk-in is refused for reception, with no override', () async {
+      await hoursOn(otherDay());
+      await expectLater(queue.addWalkIn(walkIn()), throwsA(isA<WalkInOffDayFailure>()));
+      await expectLater(
+        queue.addWalkIn(walkIn(reason: 'he said it is fine')),
+        throwsA(isA<WalkInOffDayFailure>()),
+        reason: 'reception cannot override even with a reason',
+      );
+    });
+
+    test('a manager needs a reason, then it is added and audited', () async {
+      await hoursOn(otherDay());
+      await expectLater(queue.addWalkIn(walkIn(who: manager)), throwsA(isA<WalkInOffDayFailure>()));
+      final TicketEntity ticket = await queue.addWalkIn(
+        walkIn(who: manager, reason: 'urgent pain, doctor came in'),
+      );
+      expect(ticket.id, isNotEmpty);
+      final List<DbRow> audit = await t.db.getAll(
+        "SELECT reason FROM audit_log WHERE action = 'walk_in_off_day'",
+      );
+      expect(audit.single['reason'], 'urgent pain, doctor came in');
+    });
+
+    test('a doctor with no hours at all is not blocked by the clock', () async {
+      await hoursOn(null);
+      expect((await queue.addWalkIn(walkIn())).id, isNotEmpty);
     });
   });
 }

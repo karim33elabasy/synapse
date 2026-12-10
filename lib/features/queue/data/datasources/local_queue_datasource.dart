@@ -1,6 +1,8 @@
 import 'dart:convert';
 
 import 'package:synapse/core/auth/current_identity.dart';
+import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/appointment_states.dart';
 import 'package:synapse/core/db/arrival_hooks.dart';
@@ -435,10 +437,29 @@ class LocalQueueDatasource {
       settings: p.settings,
       periods: hours.on(now.date, branchId: p.branchId),
       nowMin: now.minutes,
+      hasAnyHours: hours.periods.any((PeriodEntity per) => per.branchId == p.branchId),
     );
     switch (v.refusal) {
       case null:
         return;
+      case WalkInRefusal.dayOff:
+        final String reason = (p.offDayReason ?? '').trim();
+        final CurrentMember? m = p.member;
+        if (m == null || !m.can(Permission.adminApproveRequests) || reason.length < 3) {
+          throw const WalkInOffDayFailure();
+        }
+        await tx.insert(Tables.auditLog, <String, Object?>{
+          'actor_member_id': identity.memberId,
+          'entity': 'doctors',
+          'entity_id': p.doctorId,
+          'action': 'walk_in_off_day',
+          'reason': reason,
+          'diff': jsonEncode(<String, Object?>{
+            'contact_id': p.contactId,
+            'date': ScheduleModel.formatDate(now.date),
+          }),
+          'at': _stamp,
+        });
       case WalkInRefusal.bookingsOnly:
         throw const WalkInBookingsOnlyFailure();
       case WalkInRefusal.afterCutoff:

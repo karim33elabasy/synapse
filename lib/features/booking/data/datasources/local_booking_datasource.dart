@@ -350,6 +350,14 @@ class LocalBookingDatasource {
     final List<PeriodEntity> periods = (await _hours(tx, doctorId)).on(day, branchId: branchId);
     final PeriodEntity? period = FreeTimes.periodFor(periods, from, to);
     if (period == null) {
+      if (periods.isEmpty) {
+        // Say which: no hours at all yet, or hours on other days but not this one.
+        final bool anyHours = (await _hours(
+          tx,
+          doctorId,
+        )).periods.any((PeriodEntity per) => per.branchId == branchId);
+        throw anyHours ? const DoctorOffDayFailure() : const DoctorNoHoursFailure();
+      }
       throw const OutsideHoursFailure();
     }
     final List<AppointmentEntity> booked = (await tx.getAll(BookingSql.doctorDay, <Object?>[

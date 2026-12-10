@@ -2625,7 +2625,9 @@
       "doctor_no_arrivals": "This doctor's bookings are closed today: only the patients already waiting are seen.",
       "doctor_away": "{} is away on {}.",
       "doctor_away_next": "{} is away on {}. Next working day: {}.",
-      "doctor_starts_late": "The doctor starts later than that time on that day."
+      "doctor_starts_late": "The doctor starts later than that time on that day.",
+      "doctor_off_day": "This doctor does not work on that day. Pick a day the doctor works, or change the doctor's hours in Doctors.",
+      "doctor_no_hours": "This doctor has no working hours yet. Add them in Doctors first."
     },
     "book": {
       "title": "Book an appointment",
@@ -3034,7 +3036,8 @@
       "money_on_visit": "Money was paid for this visit. Refund it first from the patient's money (a manager approves when needed).",
       "bookings_only": "This doctor sees booked patients only now. Book the patient instead.",
       "after_cutoff": "The doctor takes walk-ins until {}. Add anyway only if the doctor agrees.",
-      "day_over": "The doctor's hours ended at {}. Add anyway only if the doctor is still here and agrees."
+      "day_over": "The doctor's hours ended at {}. Add anyway only if the doctor is still here and agrees.",
+      "off_day": "This doctor does not work today. Book another day. The owner or a manager can add the patient anyway, with a reason."
     },
     "title": "Queue",
     "tabs": {
@@ -3085,7 +3088,12 @@
       "no_free": "none",
       "no_walk_ins": "{} takes no walk-ins: booked patients only. Book the patient instead.",
       "book_instead": "Book instead",
-      "book_later": "Book another day instead"
+      "book_later": "Book another day instead",
+      "off_day_add": "Add anyway (manager)",
+      "off_day_reason": "Why is the patient added on the doctor's day off?",
+      "off_day_reason_help": "At least 3 letters. It is kept in the audit log with your name.",
+      "off_day_reason_needed": "Write the reason first.",
+      "off_day_ask": "Ask the owner or a manager to add this patient."
     },
     "moves": {
       "link": "Changes today ({})",

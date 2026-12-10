@@ -302,6 +302,24 @@ class WalkInLateFailure extends Failure {
   List<Object?> get props => <Object?>[lastMin, dayOver];
 }
 
+/// The doctor has working hours but not today: a walk-in needs the owner or a manager and a reason.
+class WalkInOffDayFailure extends Failure {
+  const WalkInOffDayFailure()
+    : super(errorMessage: 'walk_in_off_day', messageKey: 'queue.errors.off_day');
+}
+
+/// A booking on a day the doctor does not work (hours exist for other days).
+class DoctorOffDayFailure extends Failure {
+  const DoctorOffDayFailure()
+    : super(errorMessage: 'doctor_off_day', messageKey: 'booking.errors.doctor_off_day');
+}
+
+/// A booking for a doctor who has no working hours at all yet.
+class DoctorNoHoursFailure extends Failure {
+  const DoctorNoHoursFailure()
+    : super(errorMessage: 'doctor_no_hours', messageKey: 'booking.errors.doctor_no_hours');
+}
+
 /// The doctor sees patients in order of arrival ("walk-in only"): nobody is booked ahead.
 class WalkInOnlyFailure extends Failure {
   const WalkInOnlyFailure()

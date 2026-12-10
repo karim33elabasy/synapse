@@ -142,6 +142,18 @@ void main() {
       );
     });
 
+    test('hours on other days but none today: refused, only a manager adds', () {
+      final WalkInVerdict v = IntakeRules.walkIn(
+        settings: const BookingSettings(policy: BookingPolicy.walkIn),
+        periods: const <PeriodEntity>[],
+        nowMin: _t(11),
+        hasAnyHours: true,
+      );
+      expect(v.refusal, WalkInRefusal.dayOff);
+      expect(v.needsManager, isTrue);
+      expect(v.canOverride, isFalse, reason: 'not the plain "Add anyway" of the cut-off');
+    });
+
     test('no hours set: the policy alone decides', () {
       expect(
         IntakeRules.walkIn(

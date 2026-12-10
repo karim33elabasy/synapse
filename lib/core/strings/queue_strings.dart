@@ -34,6 +34,11 @@ abstract class QueueStrings {
   static const String reasonSave = 'queue.reason.save';
   static const String walkIn = 'queue.walk_in.title';
   static const String walkInAdd = 'queue.walk_in.add';
+  static const String walkInOffDayAdd = 'queue.walk_in.off_day_add';
+  static const String walkInOffDayReason = 'queue.walk_in.off_day_reason';
+  static const String walkInOffDayReasonHelp = 'queue.walk_in.off_day_reason_help';
+  static const String walkInOffDayReasonNeeded = 'queue.walk_in.off_day_reason_needed';
+  static const String walkInOffDayAsk = 'queue.walk_in.off_day_ask';
   static const String walkInAddAnyway = 'queue.walk_in.add_anyway';
   static const String busyLine = 'queue.walk_in.busy';
   static const String busyNoFree = 'queue.walk_in.no_free';
