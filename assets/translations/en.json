@@ -1484,7 +1484,13 @@
       "map_link": "Map link {map} (empty: the branch address on Google Maps)",
       "link_bad": "A link starts with https:// and has no spaces.",
       "save": "Save the replies"
-    }
+    },
+    "idle_device_title": "This PC",
+    "idle_device_help": "Lock this one PC sooner or later than the clinic does. The reception desk is best at 3 minutes; the back office can stay longer. It applies to this PC only.",
+    "idle_device_follow": "Same as the clinic ({} min)",
+    "idle_device_reception": "Reception desk ({} min)",
+    "idle_device_now_clinic": "This PC follows the clinic: it locks after {} minutes without use.",
+    "idle_device_now_own": "This PC has its own time: it locks after {} minutes without use."
   },
   "sync": {
     "status": {

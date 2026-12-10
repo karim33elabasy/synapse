@@ -7,7 +7,7 @@ import 'package:synapse/core/failure/failure.dart';
 import '../../helpers/test_database.dart';
 
 void main() {
-  test('parse reads 1 to 30 and falls back to 5 for anything else', () {
+  test('parse reads 1 to 30 and falls back to 10 for anything else', () {
     expect(IdleLockRepoImpl.parse('{"idle_lock_minutes": 12}'), 12);
     expect(IdleLockRepoImpl.parse('{"idle_lock_minutes": 1}'), 1);
     expect(IdleLockRepoImpl.parse('{"idle_lock_minutes": 30}'), 30);
@@ -21,11 +21,19 @@ void main() {
       '{"idle_lock_minutes": "7"}',
       'not json',
     ]) {
-      expect(IdleLockRepoImpl.parse(bad), 5, reason: '$bad');
+      expect(IdleLockRepoImpl.parse(bad), 10, reason: '$bad');
     }
   });
 
-  test('watch gives 5 before any clinic arrives, then follows the synced setting', () async {
+  test('a PC\'s own value is 1 to 30, anything else follows the clinic', () {
+    expect(IdleLockRepoImpl.parseDevice('3'), 3);
+    expect(IdleLockRepoImpl.parseDevice('0'), isNull);
+    expect(IdleLockRepoImpl.parseDevice('31'), isNull);
+    expect(IdleLockRepoImpl.parseDevice(null), isNull);
+    expect(IdleLockRepoImpl.parseDevice('x'), isNull);
+  });
+
+  test('watch gives 10 before any clinic arrives, then follows the synced setting', () async {
     final TestDatabase t = await TestDatabase.open();
     addTearDown(t.dispose);
     final IdleLockRepoImpl repo = IdleLockRepoImpl(db: t.db);
@@ -42,7 +50,24 @@ void main() {
       );
     });
     await Future<void>.delayed(const Duration(milliseconds: 200));
-    expect(seen.first, 5);
+    expect(seen.first, 10);
+    expect(seen.last, 12);
+
+    // This PC's own choice wins over the clinic's; removing it follows the clinic again.
+    await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('INSERT INTO device_settings (id, value) VALUES (?, ?)', <Object?>[
+        IdleLockRepoImpl.deviceKey,
+        '3',
+      ]);
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+    expect(seen.last, 3);
+    await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal('DELETE FROM device_settings WHERE id = ?', <Object?>[
+        IdleLockRepoImpl.deviceKey,
+      ]);
+    });
+    await Future<void>.delayed(const Duration(milliseconds: 200));
     expect(seen.last, 12);
   });
 }

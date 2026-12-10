@@ -16,6 +16,12 @@ abstract class SettingsStrings {
   static const String idlePreset = 'settings.idle_preset';
   static const String idleUnit = 'settings.idle_unit';
   static const String idleCurrent = 'settings.idle_current';
+  static const String idleDeviceTitle = 'settings.idle_device_title';
+  static const String idleDeviceHelp = 'settings.idle_device_help';
+  static const String idleDeviceFollow = 'settings.idle_device_follow';
+  static const String idleDeviceReception = 'settings.idle_device_reception';
+  static const String idleDeviceNowClinic = 'settings.idle_device_now_clinic';
+  static const String idleDeviceNowOwn = 'settings.idle_device_now_own';
   static const String needsInternetHint = 'settings.needs_internet_hint';
   static const String currencyLocked = 'settings.region.currency_locked';
   static const String regionTitle = 'settings.region.title';
