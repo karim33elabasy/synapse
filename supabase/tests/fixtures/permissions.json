@@ -537,7 +537,7 @@
       "server_checked": true,
       "presets": {
         "owner": true,
-        "receptionist": true,
+        "receptionist": false,
         "accountant": true,
         "branch_manager": true,
         "doctor": false,
@@ -907,6 +907,23 @@
       "sensitive": true,
       "owner_only": false,
       "writes": true,
+      "server_checked": true,
+      "presets": {
+        "owner": true,
+        "receptionist": false,
+        "accountant": true,
+        "branch_manager": true,
+        "doctor": false,
+        "room_assistant": false,
+        "cashier": false
+      }
+    },
+    "doctors.earnings": {
+      "group": "cash",
+      "requires": [],
+      "sensitive": true,
+      "owner_only": false,
+      "writes": false,
       "server_checked": true,
       "presets": {
         "owner": true,

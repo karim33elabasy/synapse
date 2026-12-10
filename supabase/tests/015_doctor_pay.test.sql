@@ -1,7 +1,7 @@
 -- Slice 015 T066: doctor pay (contracts/server-contract.md "pgTAP"): the 9 cases.
 -- A broken rule keeps the money row and flags it; only a malformed row is refused.
 begin;
-select plan(22);
+select plan(23);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -32,8 +32,11 @@ insert into fx select 'ownerA', id from public.members where sign_in_name = 'pgt
 insert into fx select 'ownerB', id from public.members where sign_in_name = 'pgtap.b';
 insert into fx select 'recepA', id from public.members where sign_in_name = 'recep.a';
 
--- The receptionist may hand over at most 1,000 per payout.
-update public.roles set limits = limits || '{"max_doctor_payout_minor": 100000}'::jsonb
+-- The receptionist may hand over at most 1,000 per payout. Reception ships without doctors.pay (QA fix B);
+-- this clinic's owner turned it on, and a pay order of 2,000 for Dr A is open (a member who cannot see doctors'
+-- earnings pays against a pay order).
+update public.roles set limits = limits || '{"max_doctor_payout_minor": 100000}'::jsonb,
+                        permissions = permissions || '{"doctors.pay": true}'::jsonb
 where org_id = pg_temp.f('orgA') and key = 'receptionist';
 
 insert into fx select k, gen_random_uuid()
@@ -47,6 +50,9 @@ values (pg_temp.f('drawerA'), pg_temp.f('orgA'), pg_temp.f('branchA'), 'drawer',
 insert into public.departments (id, org_id, name) values (pg_temp.f('deptA'), pg_temp.f('orgA'), 'Dental A');
 insert into public.doctors (id, org_id, name, department_id)
 values (pg_temp.f('docA'), pg_temp.f('orgA'), 'Dr A', pg_temp.f('deptA'));
+insert into public.doctor_pay_orders (id, org_id, branch_id, doctor_id, kind, period_from, period_to, amount_minor, assign_to)
+values (gen_random_uuid(), pg_temp.f('orgA'), pg_temp.f('branchA'), pg_temp.f('docA'), 'manual', current_date - 30,
+        current_date, 200000, 'branch');
 
 -- Dr A is absent all day today.
 insert into public.doctor_day_status (id, org_id, branch_id, doctor_id, date, status, reason_code)
@@ -178,8 +184,13 @@ select is(jsonb_array_length(public.record_doctor_earnings(jsonb_build_array(
 select is(jsonb_array_length(public.record_doctor_earnings(jsonb_build_array(
   pg_temp.earn(pg_temp.f('e1'), 'doctor'), pg_temp.earn(pg_temp.f('e2'), 'assistant'))) -> 'duplicates'), 2,
   '8: the same batch again is two duplicates');
+-- QA fix B (F17): the receptionist (doctors.pay, no doctors.earnings) does not read doctors' earnings rows.
+select is((select count(*) from public.doctor_earnings where source_id = pg_temp.f('s2'))::int, 0,
+  '8: a member without doctors.earnings does not see earnings rows');
+set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select is((select count(*) from public.doctor_earnings where source_id = pg_temp.f('s2'))::int, 2,
-  '8: one set of rows');
+  '8: one set of rows (the owner reads them)');
+set local request.jwt.claims to '{"sub":"a1000000-0000-4000-8000-0000000000a1","role":"authenticated"}';
 select throws_ok($$ select public.record_doctor_earnings(jsonb_build_array(
   pg_temp.earn(pg_temp.f('e3'), 'doctor', pg_temp.f('lineB')))) $$,
   'P0001', 'bad_row', '8: a row naming another clinic''s invoice line is bad_row');
