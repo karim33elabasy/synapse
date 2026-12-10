@@ -28,7 +28,7 @@ const ENTRIES: Entry[] = [
 ];
 
 function PersonCard({ step, layoutId }: { step: number; layoutId?: string }) {
-  const total = step >= 4 ? 1240 : step >= 2 ? 210 : 0;
+  const total = step >= 4 ? 640 : step >= 2 ? 210 : 0;
   return (
     <motion.div layoutId={layoutId} layout transition={{ duration: 0.8, ease: EASE }} className="bxs-card bxs-person" style={{ ['--stage' as string]: STAGES[step].color }}>
       <div className="bxs-person-top">

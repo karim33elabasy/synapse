@@ -28,14 +28,9 @@ export function Proof({ items }: { items: { k: string; v: string }[] }) {
   );
 }
 
-export function SimFrame({ children, caption }: { children: ReactNode; caption?: string }) {
-  return (
-    <div className="relative">
-      <div aria-hidden className="absolute -inset-4 -z-10 rounded-[32px] bg-tint/70 sm:-inset-6" />
-      <div className="overflow-hidden rounded-card border border-line bg-white shadow-[0_30px_60px_-40px_rgb(20_39_90/0.35)]">{children}</div>
-      {caption && <p className="mt-6 font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted/80">{caption}</p>}
-    </div>
-  );
+/** The simulations draw their own window and carry their own "Illustrative data" tag, so no second frame or caption here. */
+export function SimFrame({ children }: { children: ReactNode; caption?: string }) {
+  return <div className="relative">{children}</div>;
 }
 
 export function Section({ id, children, className = '' }: { id?: string; children: ReactNode; className?: string }) {
