@@ -59,14 +59,15 @@ class PersonTagsCubit extends Cubit<PersonTagsState> {
   void start() {
     _subs
       ..add(
-        watchPersonTagsUsecase(params: contactId)
-            .listen((Either<Failure, List<PersonTagEntity>> r) {
-              r.fold((_) {}, (List<PersonTagEntity> t) {
-                if (!isClosed) {
-                  emit(state.copyWith(tags: t, loaded: true));
-                }
-              });
-            }),
+        watchPersonTagsUsecase(params: contactId).listen((
+          Either<Failure, List<PersonTagEntity>> r,
+        ) {
+          r.fold((_) {}, (List<PersonTagEntity> t) {
+            if (!isClosed) {
+              emit(state.copyWith(tags: t, loaded: true));
+            }
+          });
+        }),
       )
       ..add(
         watchTagCatalogueUsecase(params: false).listen((Either<Failure, List<TagEntity>> r) {

@@ -72,11 +72,11 @@ void main() {
 
     test('paths round to two decimals and an open path needs two points', () {
       expect(
-        poly(const <Offset>[Offset(1.234, 2.005), Offset(3, 4), Offset(5, 6)])
-            .subs
-            .single
-            .pts
-            .first,
+        poly(const <Offset>[
+          Offset(1.234, 2.005),
+          Offset(3, 4),
+          Offset(5, 6),
+        ]).subs.single.pts.first,
         const Offset(1.23, 2.01),
       );
       expect(open(const <Offset>[Offset(1, 1)]).isEmpty, isTrue);

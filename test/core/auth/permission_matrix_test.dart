@@ -14,9 +14,9 @@ import '../../helpers/pump_app.dart';
 /// (the picker), from one of the five language files, or when code grants access by a role key.
 /// `supabase/tests/permission_matrix.test.sql` checks the same file against the server.
 void main() {
-  final Map<String, dynamic> m = jsonDecode(
-    File('supabase/tests/fixtures/permissions.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final Map<String, dynamic> m =
+      jsonDecode(File('supabase/tests/fixtures/permissions.json').readAsStringSync())
+          as Map<String, dynamic>;
   final List<String> presets = (m['presets'] as List<dynamic>).cast<String>();
   final Map<String, dynamic> keys = m['keys'] as Map<String, dynamic>;
   Map<String, dynamic> entry(String k) => keys[k] as Map<String, dynamic>;
@@ -104,9 +104,9 @@ void main() {
     }
 
     for (final String f in <String>['en', 'ar', 'ar-EG', 'ar-EG-male', 'ar-SA']) {
-      final Map<String, dynamic> j = jsonDecode(
-        File('assets/translations/$f.json').readAsStringSync(),
-      ) as Map<String, dynamic>;
+      final Map<String, dynamic> j =
+          jsonDecode(File('assets/translations/$f.json').readAsStringSync())
+              as Map<String, dynamic>;
       for (final String k in keys.keys) {
         for (final String leaf in <String>['title', 'hint']) {
           final Object? v = at(j, 'permissions.$k.$leaf');

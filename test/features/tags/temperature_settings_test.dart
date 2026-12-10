@@ -161,8 +161,10 @@ void main() {
       final DbRow on = <String, Object?>{'clinic': 1, 'platform': 1, 'g': '{"ai":true}', 'c': null};
       expect(LocalTemperatureSettingsDatasource.aiFromRow(on).effective, isTrue);
       expect(
-        LocalTemperatureSettingsDatasource.aiFromRow(<String, Object?>{...on, 'g': '{"ai":false}'})
-            .platformOn,
+        LocalTemperatureSettingsDatasource.aiFromRow(<String, Object?>{
+          ...on,
+          'g': '{"ai":false}',
+        }).platformOn,
         isFalse,
       );
       // A clinic row wins over the global row.

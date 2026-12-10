@@ -50,16 +50,17 @@ class _RecordNotSavedState extends State<RecordNotSaved> {
     if (!getIt.isRegistered<WatchSyncIssuesUsecase>()) {
       return;
     }
-    _sub = getIt<WatchSyncIssuesUsecase>()(params: const NoParams())
-        .listen((Either<Failure, List<SyncIssueEntity>> r) {
-          if (!mounted) {
-            return;
-          }
-          r.fold(
-            (Failure _) {},
-            (List<SyncIssueEntity> all) => setState(() => _issues = all.where(_mine).toList()),
-          );
-        });
+    _sub = getIt<WatchSyncIssuesUsecase>()(params: const NoParams()).listen((
+      Either<Failure, List<SyncIssueEntity>> r,
+    ) {
+      if (!mounted) {
+        return;
+      }
+      r.fold(
+        (Failure _) {},
+        (List<SyncIssueEntity> all) => setState(() => _issues = all.where(_mine).toList()),
+      );
+    });
   }
 
   bool _mine(SyncIssueEntity i) {
@@ -102,8 +103,9 @@ class _RecordNotSavedState extends State<RecordNotSaved> {
     if (mounted) {
       setState(() => _busy = false);
       if (ok) {
-        ScaffoldMessenger.maybeOf(context)
-            ?.showSnackBar(SnackBar(content: Text(SyncStrings.retried.tr())));
+        ScaffoldMessenger.maybeOf(
+          context,
+        )?.showSnackBar(SnackBar(content: Text(SyncStrings.retried.tr())));
       }
     }
   }

@@ -103,9 +103,9 @@ class _Pc {
   /// Moves the PC to [at] and returns the next view.
   Future<LicenceView> at(DateTime at) async {
     now = at;
-    final Future<LicenceView> next = watch(params: const NoParams())
-        .map((Either<Failure, LicenceView> r) => r.getOrElse(() => const LicenceView.open()))
-        .first;
+    final Future<LicenceView> next = watch(
+      params: const NoParams(),
+    ).map((Either<Failure, LicenceView> r) => r.getOrElse(() => const LicenceView.open())).first;
     return next;
   }
 }

@@ -7,9 +7,9 @@ import 'package:synapse/features/doctor_day/domain/rules/late_planner.dart';
 /// specs/011 US4: the shared case file `contracts/late-cases.json` through
 /// [LatePlanner.shiftChange].
 void main() {
-  final Map<String, dynamic> file = jsonDecode(
-    File('specs/011-doctor-absence/contracts/late-cases.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final Map<String, dynamic> file =
+      jsonDecode(File('specs/011-doctor-absence/contracts/late-cases.json').readAsStringSync())
+          as Map<String, dynamic>;
 
   ShiftPolicy policyOf(String p) => switch (p) {
     'fixed' => ShiftPolicy.fixedTime,

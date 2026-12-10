@@ -71,29 +71,31 @@ class TagsSettingsCubit extends Cubit<TagsSettingsState> {
   void start() {
     _watch();
     unawaited(
-      loadTagSpecialtiesUsecase(params: const NoParams())
-          .then((Either<Failure, List<TagSpecialty>> r) {
-            r.fold((_) {}, (List<TagSpecialty> s) {
-              if (!isClosed) {
-                emit(state.copyWith(specialties: s));
-              }
-            });
-          }),
+      loadTagSpecialtiesUsecase(params: const NoParams()).then((
+        Either<Failure, List<TagSpecialty>> r,
+      ) {
+        r.fold((_) {}, (List<TagSpecialty> s) {
+          if (!isClosed) {
+            emit(state.copyWith(specialties: s));
+          }
+        });
+      }),
     );
   }
 
   void _watch() {
     _sub?.cancel();
-    _sub = watchTagCatalogueUsecase(params: state.showArchived)
-        .listen((Either<Failure, List<TagEntity>> r) {
-          if (isClosed) {
-            return;
-          }
-          r.fold(
-            (Failure f) => emit(state.copyWith(loaded: true, failure: () => f)),
-            (List<TagEntity> t) => emit(state.copyWith(tags: t, loaded: true, failure: () => null)),
-          );
-        });
+    _sub = watchTagCatalogueUsecase(params: state.showArchived).listen((
+      Either<Failure, List<TagEntity>> r,
+    ) {
+      if (isClosed) {
+        return;
+      }
+      r.fold(
+        (Failure f) => emit(state.copyWith(loaded: true, failure: () => f)),
+        (List<TagEntity> t) => emit(state.copyWith(tags: t, loaded: true, failure: () => null)),
+      );
+    });
   }
 
   void setShowArchived(bool value) {

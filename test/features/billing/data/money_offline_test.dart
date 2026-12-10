@@ -220,78 +220,84 @@ void main() {
     expect(voids.single['reason_code'], 'services_changed');
   });
 
-  test('fee on arrival: the specialty\'s automatic «open a file» joins the consultation on the first visit only', () async {
-    Future<void> seedAndArrive(String appointment, String contact, {bool visitedBefore = false}) =>
-        t.db.writeTransaction((DbTransaction tx) async {
-          if (visitedBefore) {
-            await tx.insert('visits', <String, Object?>{
-              'contact_id': contact,
-              'branch_id': 'b',
-              'doctor_id': 'd',
-              'department_id': 'dep',
-              'visited_at': '2026-10-01T10:00:00Z',
-            });
-          }
-          await tx.insert('appointments', <String, Object?>{
-            'id': appointment,
+  test(
+    'fee on arrival: the specialty\'s automatic «open a file» joins the consultation on the first visit only',
+    () async {
+      Future<void> seedAndArrive(
+        String appointment,
+        String contact, {
+        bool visitedBefore = false,
+      }) => t.db.writeTransaction((DbTransaction tx) async {
+        if (visitedBefore) {
+          await tx.insert('visits', <String, Object?>{
+            'contact_id': contact,
             'branch_id': 'b',
             'doctor_id': 'd',
-            'contact_id': contact,
-            'item_id': 'consult',
-            'kind': 'new',
-            'source': 'desk',
-            'date': '2026-11-11',
-            'starts': '10:00',
-            'ends': '10:30',
-            'status': 'arrived',
-            'confirm_state': 'none',
+            'department_id': 'dep',
+            'visited_at': '2026-10-01T10:00:00Z',
           });
-          await billing.arrived(tx, appointment);
+        }
+        await tx.insert('appointments', <String, Object?>{
+          'id': appointment,
+          'branch_id': 'b',
+          'doctor_id': 'd',
+          'contact_id': contact,
+          'item_id': 'consult',
+          'kind': 'new',
+          'source': 'desk',
+          'date': '2026-11-11',
+          'starts': '10:00',
+          'ends': '10:30',
+          'status': 'arrived',
+          'confirm_state': 'none',
         });
-    await t.db.writeTransaction((DbTransaction tx) async {
-      await tx.executeLocal('UPDATE organizations SET settings = ? WHERE id = ?', <Object?>[
-        '{"money":{"fee_due":"on_arrival"}}',
-        'org',
-      ]);
-      await tx.insert('doctors', <String, Object?>{
-        'id': 'd',
-        'name': 'Dr D',
-        'department_id': 'dep',
-        'offers_all_of_specialty': 1,
-        'is_active': 1,
+        await billing.arrived(tx, appointment);
       });
-      for (final (String id, String type, int price) in <(String, String, int)>[
-        ('consult', 'consultation', 30000),
-        ('file', 'procedure', 5000),
-      ]) {
-        await tx.insert('catalog_items', <String, Object?>{
-          'id': id,
+      await t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal('UPDATE organizations SET settings = ? WHERE id = ?', <Object?>[
+          '{"money":{"fee_due":"on_arrival"}}',
+          'org',
+        ]);
+        await tx.insert('doctors', <String, Object?>{
+          'id': 'd',
+          'name': 'Dr D',
           'department_id': 'dep',
-          'name': id,
-          'name_i18n': '{}',
-          'kind': 'service',
-          'service_type': type,
-          'duration_min': 15,
-          'default_price_minor': price,
+          'offers_all_of_specialty': 1,
           'is_active': 1,
         });
-      }
-      await tx.insert('visit_charge_rules', <String, Object?>{
-        'department_id': 'dep',
-        'item_id': 'file',
-        'applies_on': 'first_visit',
-        'is_active': 1,
-        'sort': 0,
+        for (final (String id, String type, int price) in <(String, String, int)>[
+          ('consult', 'consultation', 30000),
+          ('file', 'procedure', 5000),
+        ]) {
+          await tx.insert('catalog_items', <String, Object?>{
+            'id': id,
+            'department_id': 'dep',
+            'name': id,
+            'name_i18n': '{}',
+            'kind': 'service',
+            'service_type': type,
+            'duration_min': 15,
+            'default_price_minor': price,
+            'is_active': 1,
+          });
+        }
+        await tx.insert('visit_charge_rules', <String, Object?>{
+          'department_id': 'dep',
+          'item_id': 'file',
+          'applies_on': 'first_visit',
+          'is_active': 1,
+          'sort': 0,
+        });
       });
-    });
-    await seedAndArrive('ap-new', 'p-new');
-    await seedAndArrive('ap-old', 'p-old', visitedBefore: true);
-    expect(await owed('p-new'), 35000, reason: 'consultation + open a file');
-    expect(await owed('p-old'), 30000, reason: 'the file was opened on an earlier visit');
-    final List<DbRow> lines = await t.db.getAll(
-      'SELECT l.item_id FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id '
-      "WHERE i.appointment_id = 'ap-new' ORDER BY l.sort",
-    );
-    expect(lines.map((DbRow r) => r['item_id']), <String>['consult', 'file']);
-  });
+      await seedAndArrive('ap-new', 'p-new');
+      await seedAndArrive('ap-old', 'p-old', visitedBefore: true);
+      expect(await owed('p-new'), 35000, reason: 'consultation + open a file');
+      expect(await owed('p-old'), 30000, reason: 'the file was opened on an earlier visit');
+      final List<DbRow> lines = await t.db.getAll(
+        'SELECT l.item_id FROM invoice_lines l JOIN invoices i ON i.id = l.invoice_id '
+        "WHERE i.appointment_id = 'ap-new' ORDER BY l.sort",
+      );
+      expect(lines.map((DbRow r) => r['item_id']), <String>['consult', 'file']);
+    },
+  );
 }

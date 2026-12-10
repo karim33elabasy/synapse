@@ -30,9 +30,13 @@ ApptLite _appt(Map<String, dynamic> m) => ApptLite(
 );
 
 void main() {
-  final json = jsonDecode(
-    File('specs/010-booking-policies-conflicts/contracts/conflict-cases.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final json =
+      jsonDecode(
+            File(
+              'specs/010-booking-policies-conflicts/contracts/conflict-cases.json',
+            ).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
   final periods = [
     for (final p in json['periods'] as List)
       PeriodLite(

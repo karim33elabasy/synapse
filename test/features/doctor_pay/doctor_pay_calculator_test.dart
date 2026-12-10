@@ -162,9 +162,9 @@ void main() {
     });
 
     test('production basis: earned on the invoice, taken back by a void, nothing on payment', () {
-      final PayPlan p = PlanPresets.of(PayPreset.percent)
-          .apply(plan('P'))
-          .copyWith(basis: PayBasis.production);
+      final PayPlan p = PlanPresets.of(
+        PayPreset.percent,
+      ).apply(plan('P')).copyWith(basis: PayBasis.production);
       final PayInvoice pi = invoice(
         <PayLine>[line('L9', e(800), doctor: 'P')],
         id: 'inv-p',
@@ -195,9 +195,9 @@ void main() {
   group('discounts (sheet §3)', () {
     final PayInvoice inv = invoice(<PayLine>[line('L1', e(1000), doctor: 'B', discount: e(100))]);
     int shareWith(DiscountRule rule) {
-      final PayPlan b = PlanPresets.of(PayPreset.percent)
-          .apply(plan('B'))
-          .copyWith(discountRule: rule);
+      final PayPlan b = PlanPresets.of(
+        PayPreset.percent,
+      ).apply(plan('B')).copyWith(discountRule: rule);
       return calc
           .earningsFor(payment: pay('P', e(900)), invoice: inv, plans: <PayPlan>[b])
           .single

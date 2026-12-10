@@ -78,9 +78,9 @@ void main() {
     final TestDatabase t = await TestDatabase.open();
     addTearDown(t.dispose);
     final List<SyncStatusEntity> seen = <SyncStatusEntity>[];
-    final StreamSubscription<Either<Failure, SyncStatusEntity>> sub = _repo(t)
-        .watchStatus()
-        .listen((Either<Failure, SyncStatusEntity> e) => e.fold((_) {}, seen.add));
+    final StreamSubscription<Either<Failure, SyncStatusEntity>> sub = _repo(
+      t,
+    ).watchStatus().listen((Either<Failure, SyncStatusEntity> e) => e.fold((_) {}, seen.add));
     addTearDown(sub.cancel);
     await _settle();
     expect(seen.last.state, SyncState.offline);
@@ -91,9 +91,9 @@ void main() {
     final TestDatabase t = await TestDatabase.open();
     addTearDown(t.dispose);
     final List<SyncStatusEntity> seen = <SyncStatusEntity>[];
-    final StreamSubscription<Either<Failure, SyncStatusEntity>> sub = _repo(t)
-        .watchStatus()
-        .listen((Either<Failure, SyncStatusEntity> e) => e.fold((_) {}, seen.add));
+    final StreamSubscription<Either<Failure, SyncStatusEntity>> sub = _repo(
+      t,
+    ).watchStatus().listen((Either<Failure, SyncStatusEntity> e) => e.fold((_) {}, seen.add));
     addTearDown(sub.cancel);
     await _settle();
 

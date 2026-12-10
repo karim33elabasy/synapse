@@ -57,10 +57,9 @@ class NamesDictionary {
   /// The gender of a full name from its first name (or first two words: "منة الله"), when the
   /// list knows it; unknown otherwise.
   SpokenGender genderOf(String fullName) {
-    final List<String> words = ArabicText.lookupKey(fullName)
-        .split(' ')
-        .where((String w) => w.isNotEmpty)
-        .toList();
+    final List<String> words = ArabicText.lookupKey(
+      fullName,
+    ).split(' ').where((String w) => w.isNotEmpty).toList();
     if (words.isEmpty) {
       return SpokenGender.unknown;
     }
@@ -135,10 +134,9 @@ class NamesDictionary {
 
   /// Splits [text] into dictionary pieces and the rest, keeping spaces and punctuation.
   List<DictPiece> apply(String text) {
-    final List<String> tokens = RegExp(r'[ء-ْٰٱـ]+|[^ء-ْٰٱـ]+')
-        .allMatches(text)
-        .map((Match m) => m[0]!)
-        .toList();
+    final List<String> tokens = RegExp(
+      r'[ء-ْٰٱـ]+|[^ء-ْٰٱـ]+',
+    ).allMatches(text).map((Match m) => m[0]!).toList();
     final List<DictPiece> out = <DictPiece>[];
     int i = 0;
     while (i < tokens.length) {

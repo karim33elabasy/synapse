@@ -5,9 +5,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/features/booking/domain/rules/booking_numbers.dart';
 
 void main() {
-  final Map<String, dynamic> file = jsonDecode(
-    File('specs/010-booking-policies-conflicts/contracts/numbering-cases.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final Map<String, dynamic> file =
+      jsonDecode(
+            File(
+              'specs/010-booking-policies-conflicts/contracts/numbering-cases.json',
+            ).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
   for (final Map<String, dynamic> c
       in (file['cases'] as List<dynamic>).cast<Map<String, dynamic>>()) {
     test(c['name'] as String, () {

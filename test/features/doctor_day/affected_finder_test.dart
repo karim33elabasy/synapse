@@ -9,13 +9,13 @@ import 'package:synapse/features/doctors/domain/entities/doctor_day_status_entit
 
 /// Runs the shared case file specs/011-doctor-absence/contracts/affected-cases.json.
 void main() {
-  final Map<String, dynamic> file = jsonDecode(
-    File('specs/011-doctor-absence/contracts/affected-cases.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final Map<String, dynamic> file =
+      jsonDecode(File('specs/011-doctor-absence/contracts/affected-cases.json').readAsStringSync())
+          as Map<String, dynamic>;
   // "clinicToday = 2026-11-24" in the file's "about".
-  final String today = RegExp(r'clinicToday = (\d{4}-\d{2}-\d{2})')
-      .firstMatch(file['about'] as String)!
-      .group(1)!;
+  final String today = RegExp(
+    r'clinicToday = (\d{4}-\d{2}-\d{2})',
+  ).firstMatch(file['about'] as String)!.group(1)!;
 
   for (final dynamic raw in file['cases'] as List<dynamic>) {
     final Map<String, dynamic> c = raw as Map<String, dynamic>;

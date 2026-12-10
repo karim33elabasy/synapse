@@ -69,9 +69,9 @@ class SyncStatusSlot extends StatelessWidget {
   void _openPanel(BuildContext context, SyncStatusEntity status) {
     final String? last = status.lastContactAt == null
         ? null
-        : intl.DateFormat.yMMMd(context.locale.languageCode)
-              .add_jm()
-              .format(status.lastContactAt!.toLocal());
+        : intl.DateFormat.yMMMd(
+            context.locale.languageCode,
+          ).add_jm().format(status.lastContactAt!.toLocal());
     showDialog<void>(
       context: context,
       barrierColor: context.colors.scrim,

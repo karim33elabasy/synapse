@@ -871,12 +871,13 @@ class BookCubit extends Cubit<BookState> {
     _doctorDayKey = key;
     unawaited(_doctorDay?.cancel());
     emit(state.copyWith(doctorDay: const <AppointmentEntity>[]));
-    _doctorDay = u(params: (doctorId: doctorId, day: day))
-        .listen((Either<Failure, List<AppointmentEntity>> r) {
-          if (!isClosed) {
-            r.fold((_) {}, (List<AppointmentEntity> l) => emit(state.copyWith(doctorDay: l)));
-          }
-        });
+    _doctorDay = u(params: (doctorId: doctorId, day: day)).listen((
+      Either<Failure, List<AppointmentEntity>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<AppointmentEntity> l) => emit(state.copyWith(doctorDay: l)));
+      }
+    });
   }
 
   /// The doctor's periods of the chosen day with their load.
@@ -886,25 +887,26 @@ class BookCubit extends Cubit<BookState> {
     if (u == null) {
       return;
     }
-    _periods = u(params: (doctorId: doctorId, branchId: branchId, date: day))
-        .listen((Either<Failure, List<PeriodDay>> r) {
-          if (!isClosed) {
-            r.fold((_) {}, (List<PeriodDay> all) {
-              // Today, a period that is already over cannot be booked.
-              final int? nowMin = day == state.today
-                  ? ClinicTime.at(clock.now(), _clinic.timezone).minutes
-                  : null;
-              final List<PeriodDay> l = nowMin == null
-                  ? all
-                  : all
-                        .where((PeriodDay x) => x.period.startsMin + x.period.lengthMin > nowMin)
-                        .toList();
-              final String? chosen = state.period?.id;
-              final bool kept = chosen != null && l.any((PeriodDay x) => x.period.id == chosen);
-              emit(state.copyWith(periods: l, period: kept ? null : () => null));
-            });
-          }
+    _periods = u(params: (doctorId: doctorId, branchId: branchId, date: day)).listen((
+      Either<Failure, List<PeriodDay>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<PeriodDay> all) {
+          // Today, a period that is already over cannot be booked.
+          final int? nowMin = day == state.today
+              ? ClinicTime.at(clock.now(), _clinic.timezone).minutes
+              : null;
+          final List<PeriodDay> l = nowMin == null
+              ? all
+              : all
+                    .where((PeriodDay x) => x.period.startsMin + x.period.lengthMin > nowMin)
+                    .toList();
+          final String? chosen = state.period?.id;
+          final bool kept = chosen != null && l.any((PeriodDay x) => x.period.id == chosen);
+          emit(state.copyWith(periods: l, period: kept ? null : () => null));
         });
+      }
+    });
   }
 
   /// The day picker's counts: re-watched when the doctor, branch or service length changes.

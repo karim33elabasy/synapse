@@ -254,8 +254,9 @@ class SupabaseUploadRemote implements UploadRemote {
     required String table,
     required Map<String, dynamic> row,
   }) async {
-    await _client(memberId)
-        .rpc('record_money', params: <String, dynamic>{'p_table': table, 'p_row': row});
+    await _client(
+      memberId,
+    ).rpc('record_money', params: <String, dynamic>{'p_table': table, 'p_row': row});
   }
 
   @override
@@ -293,8 +294,9 @@ class SupabaseUploadRemote implements UploadRemote {
     required String table,
     required Map<String, dynamic> row,
   }) async {
-    await _client(memberId)
-        .rpc('carry_money_row', params: <String, dynamic>{'p_table': table, 'p_row': row});
+    await _client(
+      memberId,
+    ).rpc('carry_money_row', params: <String, dynamic>{'p_table': table, 'p_row': row});
   }
 
   @override
@@ -302,8 +304,9 @@ class SupabaseUploadRemote implements UploadRemote {
     required String memberId,
     required List<Map<String, dynamic>> rows,
   }) async {
-    await _client(memberId)
-        .rpc('record_doctor_earnings', params: <String, dynamic>{'p_rows': rows});
+    await _client(
+      memberId,
+    ).rpc('record_doctor_earnings', params: <String, dynamic>{'p_rows': rows});
   }
 
   @override
@@ -330,8 +333,9 @@ class SupabaseUploadRemote implements UploadRemote {
     required String leadId,
     required String patientId,
   }) async {
-    await _client(memberId)
-        .rpc('link_lead', params: <String, dynamic>{'p_lead': leadId, 'p_patient': patientId});
+    await _client(
+      memberId,
+    ).rpc('link_lead', params: <String, dynamic>{'p_lead': leadId, 'p_patient': patientId});
   }
 
   @override
@@ -353,8 +357,9 @@ class SupabaseUploadRemote implements UploadRemote {
     required String id,
     required String outcome,
   }) async {
-    await _client(memberId)
-        .rpc('mark_manual_message', params: <String, dynamic>{'p_id': id, 'p_outcome': outcome});
+    await _client(
+      memberId,
+    ).rpc('mark_manual_message', params: <String, dynamic>{'p_id': id, 'p_outcome': outcome});
   }
 
   @override

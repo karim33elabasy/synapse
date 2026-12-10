@@ -40,8 +40,9 @@ void main() {
   });
 
   test('required steps match the server list (_guide_required_steps)', () {
-    final String sql = File('supabase/migrations/20261201100000_guide_marks.sql')
-        .readAsStringSync();
+    final String sql = File(
+      'supabase/migrations/20261201100000_guide_marks.sql',
+    ).readAsStringSync();
     final Set<String> server = RegExp(r"'([a-z_]+\.[a-z_]+)'")
         .allMatches(sql.substring(sql.indexOf('_guide_required_steps()')))
         .map((RegExpMatch m) => m.group(1)!)

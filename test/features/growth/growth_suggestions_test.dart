@@ -207,36 +207,42 @@ void main() {
       expect(rem.single.numbers['rate_pct'], 17);
     });
 
-    test('4-6 call tasks: Ready (not a test number), recall at the minimum of 5, plans with their prices', () {
-      expect(
-        _line(
-          _eval(
-            _with(
-              ready: <SuggestionPersonFact>[
-                ..._people(1),
-                ..._people(1, phone: '+2010000190014'),
-              ],
+    test(
+      '4-6 call tasks: Ready (not a test number), recall at the minimum of 5, plans with their prices',
+      () {
+        expect(
+          _line(
+            _eval(
+              _with(
+                ready: <SuggestionPersonFact>[
+                  ..._people(1),
+                  ..._people(1, phone: '+2010000190014'),
+                ],
+              ),
             ),
           ),
-        ),
-        'call_ready:1:121000:make_call_tasks',
-      );
-      expect(_eval(_with(recall: _people(4))), isEmpty);
-      expect(_line(_eval(_with(recall: _people(5)))), 'recall_not_booked:5:605000:make_call_tasks');
-      expect(
-        _line(
-          _eval(
-            _with(
-              plans: const <SuggestionPersonFact>[
-                SuggestionPersonFact(contactId: 'e8', priceMinor: 150000),
-                SuggestionPersonFact(contactId: 'e9'),
-              ],
+          'call_ready:1:121000:make_call_tasks',
+        );
+        expect(_eval(_with(recall: _people(4))), isEmpty);
+        expect(
+          _line(_eval(_with(recall: _people(5)))),
+          'recall_not_booked:5:605000:make_call_tasks',
+        );
+        expect(
+          _line(
+            _eval(
+              _with(
+                plans: const <SuggestionPersonFact>[
+                  SuggestionPersonFact(contactId: 'e8', priceMinor: 150000),
+                  SuggestionPersonFact(contactId: 'e9'),
+                ],
+              ),
             ),
           ),
-        ),
-        'plan_not_done:2:150000:make_call_tasks',
-      );
-    });
+          'plan_not_done:2:150000:make_call_tasks',
+        );
+      },
+    );
 
     test('7 services, 8 weak ad (owner only), 9 messages, 10 balances', () {
       expect(

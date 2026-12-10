@@ -48,15 +48,16 @@ class ClinicRulesCubit extends Cubit<ClinicRulesState> {
   StreamSubscription<dynamic>? _sub;
 
   void start() {
-    _sub = watchClinicRulesUsecase(params: const NoParams())
-        .listen((Either<Failure, ClinicRules> r) {
-          if (!isClosed) {
-            r.fold(
-              (Failure f) => emit(state.copyWith(failure: () => f)),
-              (ClinicRules c) => emit(state.copyWith(rules: c)),
-            );
-          }
-        });
+    _sub = watchClinicRulesUsecase(params: const NoParams()).listen((
+      Either<Failure, ClinicRules> r,
+    ) {
+      if (!isClosed) {
+        r.fold(
+          (Failure f) => emit(state.copyWith(failure: () => f)),
+          (ClinicRules c) => emit(state.copyWith(rules: c)),
+        );
+      }
+    });
   }
 
   /// Saves [patch] on the server (needs the internet).

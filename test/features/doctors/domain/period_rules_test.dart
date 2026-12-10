@@ -178,44 +178,47 @@ void main() {
       expect(at0200.single.group, DayGroup.finished);
     });
 
-    test('a dated schedule on the day replaces the regular week; a doctor of another branch is left out', () {
-      final ScheduleEntity ramadan = ScheduleEntity(
-        id: 'rm',
-        doctorId: 'd1',
-        kind: ScheduleKind.dated,
-        validFrom: DateTime(2026, 11, 15),
-        validTo: DateTime(2026, 11, 20),
-      );
-      final List<DoctorDay> day = ScheduleResolver.dayView(
-        doctors: <DoctorEntity>[doc],
-        schedules: <ScheduleEntity>[regular, ramadan],
-        periods: <PeriodEntity>[
-          period('regular-mon', 1, _t(9), _t(10)),
-          PeriodEntity(
-            id: 'rm-mon',
-            scheduleId: 'rm',
-            doctorId: 'd1',
-            branchId: 'b1',
-            weekday: 1,
-            startsMin: _t(20),
-            endsMin: _t(22),
-          ),
-        ],
-        branchId: 'b1',
-        date: DateTime(2026, 11, 16),
-        nowMinutes: _t(12),
-      );
-      expect(day.map((DoctorDay d) => d.period.id), <String>['rm-mon']);
+    test(
+      'a dated schedule on the day replaces the regular week; a doctor of another branch is left out',
+      () {
+        final ScheduleEntity ramadan = ScheduleEntity(
+          id: 'rm',
+          doctorId: 'd1',
+          kind: ScheduleKind.dated,
+          validFrom: DateTime(2026, 11, 15),
+          validTo: DateTime(2026, 11, 20),
+        );
+        final List<DoctorDay> day = ScheduleResolver.dayView(
+          doctors: <DoctorEntity>[doc],
+          schedules: <ScheduleEntity>[regular, ramadan],
+          periods: <PeriodEntity>[
+            period('regular-mon', 1, _t(9), _t(10)),
+            PeriodEntity(
+              id: 'rm-mon',
+              scheduleId: 'rm',
+              doctorId: 'd1',
+              branchId: 'b1',
+              weekday: 1,
+              startsMin: _t(20),
+              endsMin: _t(22),
+            ),
+          ],
+          branchId: 'b1',
+          date: DateTime(2026, 11, 16),
+          nowMinutes: _t(12),
+        );
+        expect(day.map((DoctorDay d) => d.period.id), <String>['rm-mon']);
 
-      final List<DoctorDay> otherBranch = ScheduleResolver.dayView(
-        doctors: <DoctorEntity>[doc],
-        schedules: <ScheduleEntity>[regular],
-        periods: <PeriodEntity>[period('p', 1, _t(9), _t(10))],
-        branchId: 'b2',
-        date: DateTime(2026, 11, 16),
-        nowMinutes: _t(12),
-      );
-      expect(otherBranch, isEmpty);
-    });
+        final List<DoctorDay> otherBranch = ScheduleResolver.dayView(
+          doctors: <DoctorEntity>[doc],
+          schedules: <ScheduleEntity>[regular],
+          periods: <PeriodEntity>[period('p', 1, _t(9), _t(10))],
+          branchId: 'b2',
+          date: DateTime(2026, 11, 16),
+          nowMinutes: _t(12),
+        );
+        expect(otherBranch, isEmpty);
+      },
+    );
   });
 }

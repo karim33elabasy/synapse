@@ -80,22 +80,23 @@ class PastVisitCubit extends Cubit<PastVisitState> {
     required this.member,
     required this.branchId,
   }) : super(const PastVisitState()) {
-    _doctors = watchDoctors(params: const WatchDoctorsParams())
-        .listen((Either<Failure, List<DoctorEntity>> r) {
-          if (!isClosed) {
-            r.fold(
-              (_) {},
-              (List<DoctorEntity> l) => emit(
-                state.copyWith(
-                  doctors: <DoctorEntity>[
-                    for (final DoctorEntity d in l)
-                      if (d.isActive && d.worksIn(branchId)) d,
-                  ],
-                ),
-              ),
-            );
-          }
-        });
+    _doctors = watchDoctors(params: const WatchDoctorsParams()).listen((
+      Either<Failure, List<DoctorEntity>> r,
+    ) {
+      if (!isClosed) {
+        r.fold(
+          (_) {},
+          (List<DoctorEntity> l) => emit(
+            state.copyWith(
+              doctors: <DoctorEntity>[
+                for (final DoctorEntity d in l)
+                  if (d.isActive && d.worksIn(branchId)) d,
+              ],
+            ),
+          ),
+        );
+      }
+    });
   }
 
   final WatchDoctorsUsecase watchDoctors;

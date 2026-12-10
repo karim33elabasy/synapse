@@ -119,24 +119,45 @@ void main() {
     expect(FlowChecks.blocks(p), isFalse);
   });
 
-  test('malformed steps, a missing fallback text, no reply stop, too many messages, after the free window', () {
-    final List<FlowProblem> p = FlowChecks.check(
-      _flow(
-        const <CheckStep>[
-          CheckStep(id: 'w0', kind: 'wait', waitKind: 'duration', waitMinutes: 73 * 60, next: 'm1'),
-          CheckStep(id: 'm1', kind: 'message', method: 'wa_auto', templateId: 'remind', next: 'm2'),
-          CheckStep(id: 'm2', kind: 'message', method: 'wa_auto', templateId: 'remind', next: 'b1'),
-          CheckStep(id: 'b1', kind: 'branch', next: 'm2', elseId: 'gone'),
-        ],
-        replyStops: false,
-        weeklyCap: 1,
-      ),
-    );
-    expect(p, contains(const FlowProblem(FlowCheckCode.malformed, 'b1')));
-    expect(p, contains(const FlowProblem(FlowCheckCode.afterFreeWindow, 'm1')));
-    expect(_codes(p), containsAll(<String>['no_reply_stop', 'over_weekly_cap']));
-    expect(_codes(p), isNot(contains('loop')), reason: 'the circle goes through a message');
-  });
+  test(
+    'malformed steps, a missing fallback text, no reply stop, too many messages, after the free window',
+    () {
+      final List<FlowProblem> p = FlowChecks.check(
+        _flow(
+          const <CheckStep>[
+            CheckStep(
+              id: 'w0',
+              kind: 'wait',
+              waitKind: 'duration',
+              waitMinutes: 73 * 60,
+              next: 'm1',
+            ),
+            CheckStep(
+              id: 'm1',
+              kind: 'message',
+              method: 'wa_auto',
+              templateId: 'remind',
+              next: 'm2',
+            ),
+            CheckStep(
+              id: 'm2',
+              kind: 'message',
+              method: 'wa_auto',
+              templateId: 'remind',
+              next: 'b1',
+            ),
+            CheckStep(id: 'b1', kind: 'branch', next: 'm2', elseId: 'gone'),
+          ],
+          replyStops: false,
+          weeklyCap: 1,
+        ),
+      );
+      expect(p, contains(const FlowProblem(FlowCheckCode.malformed, 'b1')));
+      expect(p, contains(const FlowProblem(FlowCheckCode.afterFreeWindow, 'm1')));
+      expect(_codes(p), containsAll(<String>['no_reply_stop', 'over_weekly_cap']));
+      expect(_codes(p), isNot(contains('loop')), reason: 'the circle goes through a message');
+    },
+  );
 
   test('no first step is malformed', () {
     expect(FlowChecks.check(_flow(const <CheckStep>[])), const <FlowProblem>[

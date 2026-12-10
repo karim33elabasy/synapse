@@ -102,9 +102,9 @@ class SyncRepoImpl with RepoExecutor implements SyncRepo {
   @override
   Stream<Either<Failure, List<SyncIssueEntity>>> watchIssues({bool openOnly = true}) {
     return executeStream<List<SyncIssueEntity>>(() {
-      return SyncIssuesStore(db: db)
-          .watch(openOnly: openOnly)
-          .map((List<DbRow> rows) => rows.map(_issue).toList());
+      return SyncIssuesStore(
+        db: db,
+      ).watch(openOnly: openOnly).map((List<DbRow> rows) => rows.map(_issue).toList());
     });
   }
 

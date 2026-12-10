@@ -115,20 +115,22 @@ class PricesSetupCubit extends Cubit<PricesSetupState> {
     _subs
       ..clear()
       ..add(
-        watchServicesUsecase(params: const WatchServicesParams())
-            .listen((Either<Failure, List<ServiceEntity>> r) {
-              r.fold(
-                (Failure f) => _emit(state.copyWith(failure: f, loaded: true)),
-                (List<ServiceEntity> list) =>
-                    _emit(state.copyWith(services: list, loaded: true, clearFailure: true)),
-              );
-            }),
+        watchServicesUsecase(params: const WatchServicesParams()).listen((
+          Either<Failure, List<ServiceEntity>> r,
+        ) {
+          r.fold(
+            (Failure f) => _emit(state.copyWith(failure: f, loaded: true)),
+            (List<ServiceEntity> list) =>
+                _emit(state.copyWith(services: list, loaded: true, clearFailure: true)),
+          );
+        }),
       )
       ..add(
-        watchDepartmentsUsecase(params: const NoParams())
-            .listen((Either<Failure, List<DepartmentEntity>> r) {
-              r.fold((_) {}, (List<DepartmentEntity> d) => _emit(state.copyWith(departments: d)));
-            }),
+        watchDepartmentsUsecase(params: const NoParams()).listen((
+          Either<Failure, List<DepartmentEntity>> r,
+        ) {
+          r.fold((_) {}, (List<DepartmentEntity> d) => _emit(state.copyWith(departments: d)));
+        }),
       )
       ..add(
         watchCurrencyUsecase(params: const NoParams()).listen((Either<Failure, CurrencyCode> r) {
@@ -136,10 +138,11 @@ class PricesSetupCubit extends Cubit<PricesSetupState> {
         }),
       )
       ..add(
-        watchExceptionsUsecase(params: const NoParams())
-            .listen((Either<Failure, Map<String, int>> r) {
-              r.fold((_) {}, (Map<String, int> m) => _emit(state.copyWith(exceptions: m)));
-            }),
+        watchExceptionsUsecase(params: const NoParams()).listen((
+          Either<Failure, Map<String, int>> r,
+        ) {
+          r.fold((_) {}, (Map<String, int> m) => _emit(state.copyWith(exceptions: m)));
+        }),
       );
   }
 

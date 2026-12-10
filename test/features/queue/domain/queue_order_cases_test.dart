@@ -12,10 +12,13 @@ int _min(String hhmm) {
 }
 
 void main() {
-  final Map<String, dynamic> file = jsonDecode(
-    File('specs/010-booking-policies-conflicts/contracts/queue-order-cases.json')
-        .readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final Map<String, dynamic> file =
+      jsonDecode(
+            File(
+              'specs/010-booking-policies-conflicts/contracts/queue-order-cases.json',
+            ).readAsStringSync(),
+          )
+          as Map<String, dynamic>;
   for (final Map<String, dynamic> c
       in (file['cases'] as List<dynamic>).cast<Map<String, dynamic>>()) {
     test(c['name'] as String, () {

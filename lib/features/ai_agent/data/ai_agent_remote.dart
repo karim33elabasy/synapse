@@ -381,20 +381,21 @@ class AiAgentRemote {
       _rpc('inbox_ai_set', <String, Object?>{'p_conversation': conversationId, 'p_action': action});
 
   // ── Comments ──────────────────────────────────────────────────────────────────────────────
-  Future<List<Map<String, dynamic>>> comments({required bool queueOnly}) =>
-      _rows((SupabaseClient c) {
-        final dynamic q = c
-            .from('social_comments')
-            .select(
-              'id, platform, post_id, ad_id, from_name, body, commented_at, category, state, reply_text, '
-              'replied_by, replied_at, dm_at, hidden, error',
-            )
-            .eq('org_id', orgId)
-            .isFilter('deleted_at', null);
-        return (queueOnly ? q.inFilter('state', <String>['new', 'queued']) : q)
-            .order('commented_at', ascending: false)
-            .limit(200);
-      });
+  Future<List<Map<String, dynamic>>> comments({required bool queueOnly}) => _rows((
+    SupabaseClient c,
+  ) {
+    final dynamic q = c
+        .from('social_comments')
+        .select(
+          'id, platform, post_id, ad_id, from_name, body, commented_at, category, state, reply_text, '
+          'replied_by, replied_at, dm_at, hidden, error',
+        )
+        .eq('org_id', orgId)
+        .isFilter('deleted_at', null);
+    return (queueOnly ? q.inFilter('state', <String>['new', 'queued']) : q)
+        .order('commented_at', ascending: false)
+        .limit(200);
+  });
 
   Future<void> commentAction(String id, String kind, {String? text}) => _fn(
     'ai-agent',

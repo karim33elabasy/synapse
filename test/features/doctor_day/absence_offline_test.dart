@@ -148,8 +148,9 @@ void main() {
       }),
     );
 
-    final int now = await writerOf(pc1)
-        .change(saved.absenceId, DateTime(2026, 11, 12), DateTime(2026, 11, 13));
+    final int now = await writerOf(
+      pc1,
+    ).change(saved.absenceId, DateTime(2026, 11, 12), DateTime(2026, 11, 13));
     expect(now, 1);
     final List<DbRow> days = await pc1.db.getAll(
       'SELECT date, status FROM doctor_day_status WHERE absence_id = ? ORDER BY date, branch_id',
@@ -166,8 +167,9 @@ void main() {
     expect(call?['status'], 'closed');
     expect(call?['outcome'], 'not_needed');
     expect(
-      (await pc1.db.getAll("SELECT id FROM audit_log WHERE action = 'doctor_absence_changed'"))
-          .length,
+      (await pc1.db.getAll(
+        "SELECT id FROM audit_log WHERE action = 'doctor_absence_changed'",
+      )).length,
       1,
     );
 

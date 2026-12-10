@@ -88,17 +88,18 @@ class ReportCubit extends Cubit<ReportState> {
   void _listen() {
     unawaited(_sub?.cancel());
     emit(state.copyWith(loading: true, failure: () => null));
-    _sub = watchReport(params: ReportParams(spec, state.filter))
-        .listen((Either<Failure, ReportTable> r) {
-          if (isClosed) {
-            return;
-          }
-          r.fold(
-            (Failure f) => emit(state.copyWith(failure: () => f, loading: false)),
-            (ReportTable t) =>
-                emit(state.copyWith(table: () => t, failure: () => null, loading: false)),
-          );
-        });
+    _sub = watchReport(params: ReportParams(spec, state.filter)).listen((
+      Either<Failure, ReportTable> r,
+    ) {
+      if (isClosed) {
+        return;
+      }
+      r.fold(
+        (Failure f) => emit(state.copyWith(failure: () => f, loading: false)),
+        (ReportTable t) =>
+            emit(state.copyWith(table: () => t, failure: () => null, loading: false)),
+      );
+    });
   }
 
   void _set(ReportFilter f) {

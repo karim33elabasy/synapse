@@ -19,11 +19,8 @@ import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 
 /// Where a booking was dropped: its new doctor and start minute.
-typedef DayGridDrop = Future<void> Function(
-  AppointmentEntity appointment,
-  String doctorId,
-  int startsMin,
-);
+typedef DayGridDrop =
+    Future<void> Function(AppointmentEntity appointment, String doctorId, int startsMin);
 
 /// The calendar's day: one column per doctor on a time ruler, the doctor's working hours as a
 /// light band, and each booking as a block at its time. A block is dragged to another time or

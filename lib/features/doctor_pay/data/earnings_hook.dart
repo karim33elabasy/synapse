@@ -39,9 +39,9 @@ class EarningsHook {
   static String dayStartUtc(String day) => PayDay.add(day, -1);
 
   /// No plan anywhere: nothing to work out (the common case before the owner sets pay).
-  static Future<bool> _noPlans(PayRead read) async =>
-      (await read('SELECT 1 AS x FROM ${Tables.doctorPayPlans} WHERE deleted_at IS NULL LIMIT 1'))
-          .isEmpty;
+  static Future<bool> _noPlans(PayRead read) async => (await read(
+    'SELECT 1 AS x FROM ${Tables.doctorPayPlans} WHERE deleted_at IS NULL LIMIT 1',
+  )).isEmpty;
 
   /// SQL true when the invoice bound to `?` (twice) is a long-treatment case: it has an instalment
   /// agreement, or it is an invoice of a treatment plan with an agreement or earning terms. The

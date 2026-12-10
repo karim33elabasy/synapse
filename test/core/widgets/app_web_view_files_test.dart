@@ -133,10 +133,12 @@ void main() {
           await WebFilePicker.pick(images, native: (_) async => many) as WebPickDone;
       expect(d.files, hasLength(WebFilePicker.maxFiles));
       expect(d.skipped, 3);
-      final WebPickDone one = await WebFilePicker.pick(
-        const WebPickRequest(id: 'p2', accept: <String>[], multiple: false),
-        native: (_) async => many,
-      ) as WebPickDone;
+      final WebPickDone one =
+          await WebFilePicker.pick(
+                const WebPickRequest(id: 'p2', accept: <String>[], multiple: false),
+                native: (_) async => many,
+              )
+              as WebPickDone;
       expect(one.files, hasLength(1));
     });
 

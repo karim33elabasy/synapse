@@ -66,8 +66,9 @@ class LeadMatchCubit extends Cubit<LeadMatchState> {
   /// Finds the leads like [name] (once per sheet unless the name changes); they are offered when
   /// any. Returns them.
   Future<List<LeadMatch>> similar(String name) async {
-    final List<LeadMatch> found = (await similarLeadsUsecase(params: name))
-        .getOrElse(() => const <LeadMatch>[]);
+    final List<LeadMatch> found = (await similarLeadsUsecase(
+      params: name,
+    )).getOrElse(() => const <LeadMatch>[]);
     if (!isClosed) {
       emit(LeadMatchState(onPhone: state.onPhone, candidates: found));
     }

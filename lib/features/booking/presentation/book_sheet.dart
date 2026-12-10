@@ -88,10 +88,8 @@ Future<void> showBookSheet(
 }
 
 /// Opens today's walk-in flow for a doctor (and the patient already chosen), from outside the sheet.
-typedef WalkInOpener = Future<void> Function({
-  required String doctorId,
-  PatientSummaryEntity? patient,
-});
+typedef WalkInOpener =
+    Future<void> Function({required String doctorId, PatientSummaryEntity? patient});
 
 /// Time of day text in the clinic's clock.
 String clockText(int minutes) =>

@@ -57,14 +57,15 @@ class CallBarCubit extends Cubit<CallBarState> {
   int _seq = 0;
 
   void start() {
-    _rules = watchClinicRulesUsecase(params: const NoParams())
-        .listen((Either<Failure, ClinicRules> r) {
-          r.fold((_) {}, (ClinicRules c) {
-            if (!isClosed && c.calling != state.settings) {
-              emit(state.copyWith(settings: c.calling));
-            }
-          });
-        });
+    _rules = watchClinicRulesUsecase(params: const NoParams()).listen((
+      Either<Failure, ClinicRules> r,
+    ) {
+      r.fold((_) {}, (ClinicRules c) {
+        if (!isClosed && c.calling != state.settings) {
+          emit(state.copyWith(settings: c.calling));
+        }
+      });
+    });
   }
 
   /// A patient was sent in (or called): show the call on top. The same patient again counts as

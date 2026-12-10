@@ -329,9 +329,9 @@ class _CashAccountDialogState extends State<CashAccountDialog> {
           label: CashStrings.setSave.tr(),
           onPressed: (_ar.trim().isEmpty && _en.trim().isEmpty)
               ? null
-              : () =>
-                    Navigator.of(context)
-                        .pop(SaveAccountParams(kind: _kind, nameAr: _ar, nameEn: _en)),
+              : () => Navigator.of(
+                  context,
+                ).pop(SaveAccountParams(kind: _kind, nameAr: _ar, nameEn: _en)),
         ),
       ],
     );

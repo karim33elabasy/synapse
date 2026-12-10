@@ -67,13 +67,14 @@ void main() {
                   currency: 'EGP',
                   exporter: ReportExporter(
                     print: (Uint8List b, String n) async => true,
-                    saveFile: (
-                      Uint8List b, {
-                      required String fileName,
-                      required String typeLabel,
-                      required String extension,
-                      required String mimeType,
-                    }) async => true,
+                    saveFile:
+                        (
+                          Uint8List b, {
+                          required String fileName,
+                          required String typeLabel,
+                          required String extension,
+                          required String mimeType,
+                        }) async => true,
                   ),
                   onBack: () => context.go('/'),
                 ),

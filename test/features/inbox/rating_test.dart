@@ -63,9 +63,9 @@ void main() {
     r = (await ds.watch(InboxSeed.cvSara).first)!;
     expect(r.needsCheck, isFalse);
     expect(await tagged(ComputedTags.aiLowConfidence), isFalse);
-    final String queued = (await t.db.getAll('SELECT data FROM ps_crud'))
-        .map((DbRow x) => x['data'])
-        .join();
+    final String queued = (await t.db.getAll(
+      'SELECT data FROM ps_crud',
+    )).map((DbRow x) => x['data']).join();
     expect(queued, contains('"type":"${Tables.conversations}"'));
     expect(queued, contains('"rating_checked":1'));
   });
@@ -89,9 +89,9 @@ void main() {
       expect(r.reason, 'called back');
       expect(await tagged(ComputedTags.aiWarm), isTrue);
       expect(await tagged(ComputedTags.aiConcernPrice), isTrue);
-      final String queued = (await t.db.getAll('SELECT data FROM ps_crud'))
-          .map((DbRow x) => x['data'])
-          .join();
+      final String queued = (await t.db.getAll(
+        'SELECT data FROM ps_crud',
+      )).map((DbRow x) => x['data']).join();
       expect(queued, contains('"rating":"warm"'));
       expect(queued, contains('"ai_reason":"called back"'));
       expect(queued, contains('"ai_service_key":"unclear"'));

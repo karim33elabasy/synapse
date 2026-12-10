@@ -70,8 +70,9 @@ void main() {
         doctorId: any(named: 'doctorId'),
       ),
     ).thenAnswer((_) => Stream<BookingSettings>.value(settings));
-    when(() => repo.watchPeriodAppts(any(), any(), any(), any()))
-        .thenAnswer((_) => Stream<Either<Failure, List<AppointmentEntity>>>.value(Right(existing)));
+    when(
+      () => repo.watchPeriodAppts(any(), any(), any(), any()),
+    ).thenAnswer((_) => Stream<Either<Failure, List<AppointmentEntity>>>.value(Right(existing)));
     when(() => repo.book(any())).thenAnswer((_) async => const Right<Failure, String>('new-id'));
   }
 

@@ -52,10 +52,11 @@ class InboxAlertsBridge {
     _switch = watchNotices(params: member!.memberId).listen((Either<Failure, bool> r) {
       _on = r.getOrElse(() => true);
     });
-    _messages = watchUnnoticed(params: const NoParams())
-        .listen((Either<Failure, List<InboundNotice>> r) {
-          r.fold((_) {}, (List<InboundNotice> list) => unawaited(_handle(list)));
-        });
+    _messages = watchUnnoticed(params: const NoParams()).listen((
+      Either<Failure, List<InboundNotice>> r,
+    ) {
+      r.fold((_) {}, (List<InboundNotice> list) => unawaited(_handle(list)));
+    });
   }
 
   Future<void> _handle(List<InboundNotice> list) async {

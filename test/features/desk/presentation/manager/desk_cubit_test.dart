@@ -178,8 +178,9 @@ void main() {
 
   test('arrived on a complete contact checks the patient in', () async {
     await push(snap(appts: <dynamic>[appt('a1')].cast()));
-    when(() => arrive(params: any(named: 'params')))
-        .thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
+    when(
+      () => arrive(params: any(named: 'params')),
+    ).thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
     expect(await cubit.arrived('a1'), ArrivedOutcome.arrived);
   });
 
@@ -230,10 +231,12 @@ void main() {
 
       final _Cancel cancel = _Cancel();
       final _Confirm confirm = _Confirm();
-      when(() => cancel(params: any(named: 'params')))
-          .thenAnswer((_) async => const Right<Failure, Unit>(unit));
-      when(() => confirm(params: any(named: 'params')))
-          .thenAnswer((_) async => const Left<Failure, Unit>(NotAllowedFailure()));
+      when(
+        () => cancel(params: any(named: 'params')),
+      ).thenAnswer((_) async => const Right<Failure, Unit>(unit));
+      when(
+        () => confirm(params: any(named: 'params')),
+      ).thenAnswer((_) async => const Left<Failure, Unit>(NotAllowedFailure()));
       final DeskCubit withCalls = DeskCubit(
         branchId: 'b1',
         member: null,

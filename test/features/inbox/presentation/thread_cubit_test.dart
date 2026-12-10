@@ -48,15 +48,17 @@ void main() {
         const Right<Failure, List<MessageEntity>>(<MessageEntity>[]),
       ),
     );
-    when(() => repo.watchOnline())
-        .thenAnswer((_) => Stream<Either<Failure, bool>>.value(const Right<Failure, bool>(true)));
+    when(
+      () => repo.watchOnline(),
+    ).thenAnswer((_) => Stream<Either<Failure, bool>>.value(const Right<Failure, bool>(true)));
     when(() => repo.watchConnection()).thenAnswer(
       (_) => Stream<Either<Failure, InboxConnection>>.value(
         const Right<Failure, InboxConnection>(InboxConnection(connected: true)),
       ),
     );
-    when(() => repo.watchManualLeftToday())
-        .thenAnswer((_) => Stream<Either<Failure, int>>.value(const Right<Failure, int>(50)));
+    when(
+      () => repo.watchManualLeftToday(),
+    ).thenAnswer((_) => Stream<Either<Failure, int>>.value(const Right<Failure, int>(50)));
     CurrentMember? who() => member;
     cubit = ThreadCubit(
       conversationId: 'cv1',
@@ -121,8 +123,9 @@ void main() {
   });
 
   test('no internet: nothing stays in the thread and the failure goes back to the box', () async {
-    when(() => repo.sendReply(params: any(named: 'params')))
-        .thenAnswer((_) async => const Left<Failure, MessageEntity>(NeedsInternetFailure()));
+    when(
+      () => repo.sendReply(params: any(named: 'params')),
+    ).thenAnswer((_) async => const Left<Failure, MessageEntity>(NeedsInternetFailure()));
     expect(await cubit.send('Hello'), const NeedsInternetFailure());
     expect(cubit.state.messages, isEmpty);
   });

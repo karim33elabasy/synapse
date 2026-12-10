@@ -213,8 +213,9 @@ abstract final class CallGrouping {
     if (g.items.length == 1) {
       return itemChange(g.first, w);
     }
-    return <String>[for (final CallItem c in g.items) '${was(c, w)}: ${itemChange(c, w)}']
-        .join('\n');
+    return <String>[
+      for (final CallItem c in g.items) '${was(c, w)}: ${itemChange(c, w)}',
+    ].join('\n');
   }
 
   /// "New price: 350 EGP (was 300 EGP)", or null when no price changes.

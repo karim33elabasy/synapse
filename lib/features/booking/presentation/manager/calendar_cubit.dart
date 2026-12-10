@@ -205,24 +205,25 @@ class CalendarCubit extends Cubit<CalendarState> {
       }),
     );
     _subs.add(
-      watchDoctorsUsecase(params: const WatchDoctorsParams())
-          .listen((Either<Failure, List<DoctorEntity>> r) {
-            if (isClosed) {
-              return;
-            }
-            r.fold((_) {}, (List<DoctorEntity> l) {
-              final List<DoctorEntity> here = l
-                  .where((DoctorEntity d) => d.isActive && d.worksIn(branchId))
-                  .toList();
-              emit(state.copyWith(doctors: here));
-              for (final DoctorEntity d in here) {
-                _watchSettings(d.id);
-              }
-              if (state.weekDoctorId == null && here.isNotEmpty) {
-                chooseWeekDoctor(here.first.id);
-              }
-            });
-          }),
+      watchDoctorsUsecase(params: const WatchDoctorsParams()).listen((
+        Either<Failure, List<DoctorEntity>> r,
+      ) {
+        if (isClosed) {
+          return;
+        }
+        r.fold((_) {}, (List<DoctorEntity> l) {
+          final List<DoctorEntity> here = l
+              .where((DoctorEntity d) => d.isActive && d.worksIn(branchId))
+              .toList();
+          emit(state.copyWith(doctors: here));
+          for (final DoctorEntity d in here) {
+            _watchSettings(d.id);
+          }
+          if (state.weekDoctorId == null && here.isNotEmpty) {
+            chooseWeekDoctor(here.first.id);
+          }
+        });
+      }),
     );
     _timer = Timer.periodic(const Duration(minutes: 1), (_) => _tick());
   }
@@ -241,14 +242,15 @@ class CalendarCubit extends Cubit<CalendarState> {
 
   void _watchSettings(String doctorId) {
     if (!_hours.containsKey(doctorId)) {
-      _hours[doctorId] = watchDoctorHoursUsecase(params: doctorId)
-          .listen((Either<Failure, DoctorHours> r) {
-            if (!isClosed) {
-              r.fold((_) {}, (DoctorHours h) {
-                emit(state.copyWith(hours: <String, DoctorHours>{...state.hours, doctorId: h}));
-              });
-            }
+      _hours[doctorId] = watchDoctorHoursUsecase(params: doctorId).listen((
+        Either<Failure, DoctorHours> r,
+      ) {
+        if (!isClosed) {
+          r.fold((_) {}, (DoctorHours h) {
+            emit(state.copyWith(hours: <String, DoctorHours>{...state.hours, doctorId: h}));
           });
+        }
+      });
     }
     if (_settings.containsKey(doctorId)) {
       return;
@@ -282,15 +284,16 @@ class CalendarCubit extends Cubit<CalendarState> {
     final DateTime day = DateTime(d.year, d.month, d.day);
     emit(state.copyWith(day: day));
     unawaited(_day?.cancel());
-    _day = watchDayCalendarUsecase(params: (branchId: branchId, day: day))
-        .listen((Either<Failure, DayCalendar> r) {
-          if (!isClosed) {
-            r.fold(
-              (Failure f) => emit(state.copyWith(failure: () => f)),
-              (DayCalendar c) => emit(state.copyWith(calendar: c, loaded: true)),
-            );
-          }
-        });
+    _day = watchDayCalendarUsecase(params: (branchId: branchId, day: day)).listen((
+      Either<Failure, DayCalendar> r,
+    ) {
+      if (!isClosed) {
+        r.fold(
+          (Failure f) => emit(state.copyWith(failure: () => f)),
+          (DayCalendar c) => emit(state.copyWith(calendar: c, loaded: true)),
+        );
+      }
+    });
     _watchWeek();
   }
 
@@ -306,12 +309,13 @@ class CalendarCubit extends Cubit<CalendarState> {
       return;
     }
     unawaited(_week?.cancel());
-    _week = watchDoctorWeekUsecase(params: (doctorId: id, weekStart: state.weekStartOf(d)))
-        .listen((Either<Failure, List<AppointmentEntity>> r) {
-          if (!isClosed) {
-            r.fold((_) {}, (List<AppointmentEntity> l) => emit(state.copyWith(week: l)));
-          }
-        });
+    _week = watchDoctorWeekUsecase(params: (doctorId: id, weekStart: state.weekStartOf(d))).listen((
+      Either<Failure, List<AppointmentEntity>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<AppointmentEntity> l) => emit(state.copyWith(week: l)));
+      }
+    });
   }
 
   void _watchConfirm() {
@@ -320,12 +324,13 @@ class CalendarCubit extends Cubit<CalendarState> {
       return;
     }
     unawaited(_confirm?.cancel());
-    _confirm = watchConfirmListUsecase(params: (branchId: branchId, today: t))
-        .listen((Either<Failure, ConfirmList> r) {
-          if (!isClosed) {
-            r.fold((_) {}, (ConfirmList c) => emit(state.copyWith(confirm: c)));
-          }
-        });
+    _confirm = watchConfirmListUsecase(params: (branchId: branchId, today: t)).listen((
+      Either<Failure, ConfirmList> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (ConfirmList c) => emit(state.copyWith(confirm: c)));
+      }
+    });
   }
 
   /// Free times of the appointment's doctor on [day] (for "Change time").

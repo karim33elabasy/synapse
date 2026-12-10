@@ -325,9 +325,9 @@ void main() {
 
     test('normalised to the same peak', () {
       final Pcm quiet = Pcm(Float32List.fromList(<double>[0.1, -0.2, 0.05]), 22050);
-      final double max = AudioMix.normalize(quiet).samples
-          .map((double v) => v.abs())
-          .reduce((double a, double b) => a > b ? a : b);
+      final double max = AudioMix.normalize(
+        quiet,
+      ).samples.map((double v) => v.abs()).reduce((double a, double b) => a > b ? a : b);
       expect(max, closeTo(AudioMix.peak, 1e-6));
     });
   });

@@ -72,8 +72,9 @@ class _Pc {
       supabaseUrl: _url,
       supabaseAnonKey: _anon,
     );
-    final MemberModel member = await SupabaseSessionRemote(pool: pool)
-        .signIn(signInName: _login, password: _password);
+    final MemberModel member = await SupabaseSessionRemote(
+      pool: pool,
+    ).signIn(signInName: _login, password: _password);
     final SupabaseDeviceRemote devices = SupabaseDeviceRemote(pool: pool);
     final String branchId = (await devices.fetchBranches(memberId: member.id)).first.id;
     final RegisteredDevice device = await devices.registerDevice(
@@ -230,63 +231,69 @@ void main() {
     await two.dispose();
   });
 
-  group('one PC, two members (US3, SC-006)', skip: _ready && _login2.isNotEmpty ? false : 'needs a second member, see two_devices_test.dart', () {
-    test('interleaved offline writes reach the server under their own authors', () async {
-      final MemberModel second = await SupabaseSessionRemote(pool: one.pool)
-          .signIn(signInName: _login2, password: _password2);
-      await one.offline();
-
-      final String first = one.identity.member!.memberId;
-      final String a = await one.register('SYNCTEST $runId by-first');
-      one.identity.setMember(second.toCurrent());
-      final String b = await one.register('SYNCTEST $runId by-second');
-      await one.change(a, <String, Object?>{'area': 'edited by the second member'});
-
-      await one.online();
-      await _waitFor(() async => (await one.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
-      final List<dynamic> rows = await one.pool
-          .clientFor(first)!
-          .from('contacts')
-          .select('id, created_by, updated_by')
-          .inFilter('id', <String>[a, b]);
-      final Map<String, Map<String, dynamic>> byId = <String, Map<String, dynamic>>{
-        for (final dynamic r in rows) (r as Map<String, dynamic>)['id'] as String: r,
-      };
-      expect(byId[a]!['created_by'], first, reason: 'registered by the first member');
-      expect(byId[a]!['updated_by'], second.id, reason: 'corrected by the second member');
-      expect(byId[b]!['created_by'], second.id);
-    });
-
-    test(
-      'a member whose session ended has the change parked; the other member still arrives (FR-025)',
-      () async {
-        final MemberModel second = await SupabaseSessionRemote(pool: one.pool)
-            .signIn(signInName: _login2, password: _password2);
+  group(
+    'one PC, two members (US3, SC-006)',
+    skip: _ready && _login2.isNotEmpty ? false : 'needs a second member, see two_devices_test.dart',
+    () {
+      test('interleaved offline writes reach the server under their own authors', () async {
+        final MemberModel second = await SupabaseSessionRemote(
+          pool: one.pool,
+        ).signIn(signInName: _login2, password: _password2);
         await one.offline();
 
         final String first = one.identity.member!.memberId;
-        final String ok = await one.register('SYNCTEST $runId by-first-ok');
+        final String a = await one.register('SYNCTEST $runId by-first');
         one.identity.setMember(second.toCurrent());
-        final String refused = await one.register('SYNCTEST $runId by-second-refused');
-        // The second member's session is ended on the server (as when an Owner disables them).
-        await one.pool.clientFor(second.id)!.auth.signOut(scope: SignOutScope.global);
+        final String b = await one.register('SYNCTEST $runId by-second');
+        await one.change(a, <String, Object?>{'area': 'edited by the second member'});
 
         await one.online();
         await _waitFor(() async => (await one.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
-        final List<DbRow> issues = await one.db.getAll(
-          "SELECT reason_code FROM sync_issues WHERE status = 'open'",
-        );
-        expect(issues, isNotEmpty, reason: 'the refused change is in Needs attention');
-        expect(issues.first['reason_code'], 'member_session_ended');
         final List<dynamic> rows = await one.pool
             .clientFor(first)!
             .from('contacts')
-            .select('id')
-            .inFilter('id', <String>[ok, refused]);
-        expect(rows.map((dynamic r) => (r as Map<String, dynamic>)['id']), <String>[ok]);
-      },
-    );
-  });
+            .select('id, created_by, updated_by')
+            .inFilter('id', <String>[a, b]);
+        final Map<String, Map<String, dynamic>> byId = <String, Map<String, dynamic>>{
+          for (final dynamic r in rows) (r as Map<String, dynamic>)['id'] as String: r,
+        };
+        expect(byId[a]!['created_by'], first, reason: 'registered by the first member');
+        expect(byId[a]!['updated_by'], second.id, reason: 'corrected by the second member');
+        expect(byId[b]!['created_by'], second.id);
+      });
+
+      test(
+        'a member whose session ended has the change parked; the other member still arrives (FR-025)',
+        () async {
+          final MemberModel second = await SupabaseSessionRemote(
+            pool: one.pool,
+          ).signIn(signInName: _login2, password: _password2);
+          await one.offline();
+
+          final String first = one.identity.member!.memberId;
+          final String ok = await one.register('SYNCTEST $runId by-first-ok');
+          one.identity.setMember(second.toCurrent());
+          final String refused = await one.register('SYNCTEST $runId by-second-refused');
+          // The second member's session is ended on the server (as when an Owner disables them).
+          await one.pool.clientFor(second.id)!.auth.signOut(scope: SignOutScope.global);
+
+          await one.online();
+          await _waitFor(() async => (await one.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
+          final List<DbRow> issues = await one.db.getAll(
+            "SELECT reason_code FROM sync_issues WHERE status = 'open'",
+          );
+          expect(issues, isNotEmpty, reason: 'the refused change is in Needs attention');
+          expect(issues.first['reason_code'], 'member_session_ended');
+          final List<dynamic> rows = await one.pool
+              .clientFor(first)!
+              .from('contacts')
+              .select('id')
+              .inFilter('id', <String>[ok, refused]);
+          expect(rows.map((dynamic r) => (r as Map<String, dynamic>)['id']), <String>[ok]);
+        },
+      );
+    },
+  );
 
   group(
     'two PCs of one clinic (quickstart US4)',
@@ -355,35 +362,38 @@ void main() {
         },
       );
 
-      test('the same field changed on both PCs while offline: the later edit wins on both, in either reconnect order', () async {
-        final String x = await one.register('SYNCTEST $runId same-field');
-        await _waitFor(
-          () async =>
-              (await two.db.getOptional('SELECT 1 FROM contacts WHERE id = ?', <Object?>[x])) !=
-              null,
-        );
-        await one.offline();
-        await two.offline();
-        await one.change(x, <String, Object?>{'area': 'First edit'});
-        await Future<void>.delayed(const Duration(milliseconds: 1500));
-        await two.change(x, <String, Object?>{'area': 'Later edit'});
+      test(
+        'the same field changed on both PCs while offline: the later edit wins on both, in either reconnect order',
+        () async {
+          final String x = await one.register('SYNCTEST $runId same-field');
+          await _waitFor(
+            () async =>
+                (await two.db.getOptional('SELECT 1 FROM contacts WHERE id = ?', <Object?>[x])) !=
+                null,
+          );
+          await one.offline();
+          await two.offline();
+          await one.change(x, <String, Object?>{'area': 'First edit'});
+          await Future<void>.delayed(const Duration(milliseconds: 1500));
+          await two.change(x, <String, Object?>{'area': 'Later edit'});
 
-        // The PC with the older edit reconnects last, to prove arrival order does not decide.
-        await two.online();
-        await _waitFor(() async => (await two.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
-        await one.online();
-        await _waitFor(() async {
-          final DbRow? a = await one.db.getOptional(
-            'SELECT area FROM contacts WHERE id = ?',
-            <Object?>[x],
-          );
-          final DbRow? b = await two.db.getOptional(
-            'SELECT area FROM contacts WHERE id = ?',
-            <Object?>[x],
-          );
-          return a?['area'] == 'Later edit' && b?['area'] == 'Later edit';
-        });
-      });
+          // The PC with the older edit reconnects last, to prove arrival order does not decide.
+          await two.online();
+          await _waitFor(() async => (await two.db.getAll('SELECT 1 FROM ps_crud')).isEmpty);
+          await one.online();
+          await _waitFor(() async {
+            final DbRow? a = await one.db.getOptional(
+              'SELECT area FROM contacts WHERE id = ?',
+              <Object?>[x],
+            );
+            final DbRow? b = await two.db.getOptional(
+              'SELECT area FROM contacts WHERE id = ?',
+              <Object?>[x],
+            );
+            return a?['area'] == 'Later edit' && b?['area'] == 'Later edit';
+          });
+        },
+      );
     },
   );
 }

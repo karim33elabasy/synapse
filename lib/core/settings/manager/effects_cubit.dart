@@ -84,10 +84,11 @@ class EffectsCubit extends Cubit<EffectsState> {
     _autoSeen = false;
     _subscriptions
       ..add(
-        watchEffectsSettingUsecase(params: const NoParams())
-            .listen((Either<Failure, EffectsSetting> r) {
-              r.fold((Failure _) {}, (EffectsSetting v) => emit(state.copyWith(setting: v)));
-            }),
+        watchEffectsSettingUsecase(params: const NoParams()).listen((
+          Either<Failure, EffectsSetting> r,
+        ) {
+          r.fold((Failure _) {}, (EffectsSetting v) => emit(state.copyWith(setting: v)));
+        }),
       )
       ..add(
         watchReduceMotionUsecase(params: const NoParams()).listen((Either<Failure, bool> r) {

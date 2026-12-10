@@ -70,8 +70,9 @@ class DoctorBoard {
     }
     _waitingKey = key;
     unawaited(_waiting?.cancel());
-    _waiting = u(params: (branchId: branchId, day: today))
-        .listen((Either<Failure, Map<String, int>> r) => r.fold((_) {}, onWaiting));
+    _waiting = u(
+      params: (branchId: branchId, day: today),
+    ).listen((Either<Failure, Map<String, int>> r) => r.fold((_) {}, onWaiting));
   }
 
   void _cancelDays() {

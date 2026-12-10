@@ -873,8 +873,9 @@ class _DeskPageState extends State<DeskPage> {
       appointment: a,
       dayLabel: item.date == null
           ? null
-          : DateFormat.MMMEd(context.locale.toString())
-                .format(DateTime.tryParse(item.date!) ?? widget.clock.now()),
+          : DateFormat.MMMEd(
+              context.locale.toString(),
+            ).format(DateTime.tryParse(item.date!) ?? widget.clock.now()),
       reason:
           item.detail ??
           (after ? TaskStrings.callAfterDefault : TaskStrings.callBeforeDefault).tr(),

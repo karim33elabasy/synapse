@@ -101,8 +101,9 @@ void main() {
   });
 
   test('cancel goes through the cancel use case with the reason', () async {
-    when(() => cancel(params: any(named: 'params')))
-        .thenAnswer((_) async => const Right<Failure, Unit>(unit));
+    when(
+      () => cancel(params: any(named: 'params')),
+    ).thenAnswer((_) async => const Right<Failure, Unit>(unit));
     final ConflictCubit c = make(ConflictKind.patientTwice);
     await c.load();
     await c.cancel('a2', 'other', reasonText: 'duplicate');
@@ -126,16 +127,18 @@ void main() {
   });
 
   test('keep both writes the extra with its reason when the member may overbook', () async {
-    when(() => repo.keepBoth('a2', reasonCode: 'vip', reasonText: null, approvalId: null))
-        .thenAnswer((_) async {});
+    when(
+      () => repo.keepBoth('a2', reasonCode: 'vip', reasonText: null, approvalId: null),
+    ).thenAnswer((_) async {});
     final ConflictCubit c = make(
       ConflictKind.overLimit,
       member: _member(<Permission>{Permission.appointmentsOverbook}),
     );
     await c.load();
     await c.keepBoth('a2', reasonCode: 'vip');
-    verify(() => repo.keepBoth('a2', reasonCode: 'vip', reasonText: null, approvalId: null))
-        .called(1);
+    verify(
+      () => repo.keepBoth('a2', reasonCode: 'vip', reasonText: null, approvalId: null),
+    ).called(1);
     expect(c.state.resolved, isTrue);
     await c.close();
   });

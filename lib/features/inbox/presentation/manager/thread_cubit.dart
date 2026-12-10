@@ -186,8 +186,9 @@ class ThreadCubit extends Cubit<ThreadState> {
     if (values == null) {
       return const <String, String>{};
     }
-    final Map<String, String> v = (await values(params: state.conversation?.contactId))
-        .fold((_) => const <String, String>{}, (Map<String, String> v) => v);
+    final Map<String, String> v = (await values(
+      params: state.conversation?.contactId,
+    )).fold((_) => const <String, String>{}, (Map<String, String> v) => v);
     final String? name = state.conversation?.name?.trim();
     return <String, String>{
       if (name != null && name.isNotEmpty) 'patient_name': name,

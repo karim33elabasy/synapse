@@ -120,13 +120,14 @@ class TtsCubit extends Cubit<TtsState> {
         }),
       )
       ..add(
-        watchCorrectionsUsecase(params: const NoParams())
-            .listen((Either<Failure, Map<String, String>> r) {
-              r.fold(
-                (_) {},
-                (Map<String, String> m) => isClosed ? null : emit(state.copyWith(corrections: m)),
-              );
-            }),
+        watchCorrectionsUsecase(params: const NoParams()).listen((
+          Either<Failure, Map<String, String>> r,
+        ) {
+          r.fold(
+            (_) {},
+            (Map<String, String> m) => isClosed ? null : emit(state.copyWith(corrections: m)),
+          );
+        }),
       );
     if (load) {
       unawaited(_startThenFetch());

@@ -82,8 +82,9 @@ class _PastVisitBodyState extends State<_PastVisitBody> {
       listenWhen: (PastVisitState a, PastVisitState b) => a.savedId != b.savedId,
       listener: (BuildContext context, PastVisitState s) {
         final PastVisitCubit cubit = context.read<PastVisitCubit>();
-        Navigator.of(context)
-            .pop((appointmentId: s.savedId!, doctorId: s.doctor!.id, branchId: cubit.branchId));
+        Navigator.of(
+          context,
+        ).pop((appointmentId: s.savedId!, doctorId: s.doctor!.id, branchId: cubit.branchId));
       },
       builder: (BuildContext context, PastVisitState s) {
         final PastVisitCubit cubit = context.read<PastVisitCubit>();

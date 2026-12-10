@@ -112,14 +112,15 @@ class LockCubit extends Cubit<LockScreenState> {
     required this.onUnlocked,
     this.signOutUsecase,
   }) : super(const LockScreenState()) {
-    watchRegistrationUsecase(params: const NoParams())
-        .listen((Either<Failure, DeviceRegistrationEntity?> r) {
-          r.fold((Failure _) {}, (DeviceRegistrationEntity? reg) {
-            if (!isClosed && reg != null) {
-              emit(state.copyWith(clinicName: reg.orgName));
-            }
-          });
-        });
+    watchRegistrationUsecase(params: const NoParams()).listen((
+      Either<Failure, DeviceRegistrationEntity?> r,
+    ) {
+      r.fold((Failure _) {}, (DeviceRegistrationEntity? reg) {
+        if (!isClosed && reg != null) {
+          emit(state.copyWith(clinicName: reg.orgName));
+        }
+      });
+    });
   }
 
   final UnlockUsecase unlockUsecase;

@@ -32,9 +32,9 @@ class SiteAbCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<SiteGrowthCubit, SiteGrowthState>(
       builder: (BuildContext context, SiteGrowthState s) {
-        final List<SitePage> landing = basePages(overview.pages)
-            .where((SitePage p) => p.isLanding)
-            .toList();
+        final List<SitePage> landing = basePages(
+          overview.pages,
+        ).where((SitePage p) => p.isLanding).toList();
         if (landing.isEmpty) {
           return const SizedBox.shrink();
         }

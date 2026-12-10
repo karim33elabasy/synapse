@@ -69,8 +69,9 @@ void main() {
         PersonNextAction.of(card(owed: 1000), today: today, canSeeMoney: true),
         PersonNextAction.collect,
       );
-      final PersonCardData inst = card(owed: 1000)
-          .withInstalments(overdueMinor: 0, nextMinor: 500, nextOn: DateTime.utc(2026, 11, 13));
+      final PersonCardData inst = card(
+        owed: 1000,
+      ).withInstalments(overdueMinor: 0, nextMinor: 500, nextOn: DateTime.utc(2026, 11, 13));
       expect(PersonNextAction.of(inst, today: today), PersonNextAction.none);
       expect(
         PersonNextAction.of(inst, today: today, canSeeMoney: true),

@@ -176,42 +176,43 @@ class LocalFlowsDatasource {
   }
 
   /// The settings sheet; a new flow is a draft with no steps yet.
-  Future<String> saveSettings(FlowSettingsParams p) =>
-      db.writeTransaction((DbTransaction tx) async {
-        final DbRow row = <String, Object?>{
-          FlowsCols.nameEn: _clean(p.nameEn),
-          FlowsCols.nameAr: _clean(p.nameAr),
-          FlowsCols.descriptionEn: _clean(p.descriptionEn),
-          FlowsCols.descriptionAr: _clean(p.descriptionAr),
-          FlowsCols.kind: p.kind.code,
-          FlowsCols.priority: p.priority,
-          FlowsCols.goalEvent: p.goalEvent,
-          FlowsCols.replyStops: p.replyStops ? 1 : 0,
-          FlowsCols.reentry: p.reentry.code,
-          FlowsCols.reentryDays: p.reentry == FlowReentry.afterDays ? p.reentryDays : null,
-          FlowsCols.dailyEntryCap: p.dailyEntryCap,
-          // The report group only when changed (specs/019): the server suggests it for a new flow from its rule
-          // and records who set it (merge_row's route, automation.manage).
-          if (p.reportGroup case final FlowReportGroup g) FlowsCols.reportGroup: g.code,
-        };
-        final String? id = p.id;
-        if (id == null) {
-          final String newId = RowStamper(identity: identity, clock: clock).newId();
-          await tx.insert(Tables.flows, <String, Object?>{
-            CommonCols.id: newId,
-            FlowsCols.key: TemplateRules.keyFor(p.nameEn.trim().isEmpty ? 'flow' : p.nameEn, newId),
-            FlowsCols.state: FlowState.draft.code,
-            FlowsCols.goalConditions: '{}',
-            ...row,
-          });
-          return newId;
-        }
-        if (await tx.getOptional(FlowsSql.flowById, <Object?>[id]) == null) {
-          throw const NotFoundFailure();
-        }
-        await tx.update(Tables.flows, id, row);
-        return id;
+  Future<String> saveSettings(FlowSettingsParams p) => db.writeTransaction((
+    DbTransaction tx,
+  ) async {
+    final DbRow row = <String, Object?>{
+      FlowsCols.nameEn: _clean(p.nameEn),
+      FlowsCols.nameAr: _clean(p.nameAr),
+      FlowsCols.descriptionEn: _clean(p.descriptionEn),
+      FlowsCols.descriptionAr: _clean(p.descriptionAr),
+      FlowsCols.kind: p.kind.code,
+      FlowsCols.priority: p.priority,
+      FlowsCols.goalEvent: p.goalEvent,
+      FlowsCols.replyStops: p.replyStops ? 1 : 0,
+      FlowsCols.reentry: p.reentry.code,
+      FlowsCols.reentryDays: p.reentry == FlowReentry.afterDays ? p.reentryDays : null,
+      FlowsCols.dailyEntryCap: p.dailyEntryCap,
+      // The report group only when changed (specs/019): the server suggests it for a new flow from its rule
+      // and records who set it (merge_row's route, automation.manage).
+      if (p.reportGroup case final FlowReportGroup g) FlowsCols.reportGroup: g.code,
+    };
+    final String? id = p.id;
+    if (id == null) {
+      final String newId = RowStamper(identity: identity, clock: clock).newId();
+      await tx.insert(Tables.flows, <String, Object?>{
+        CommonCols.id: newId,
+        FlowsCols.key: TemplateRules.keyFor(p.nameEn.trim().isEmpty ? 'flow' : p.nameEn, newId),
+        FlowsCols.state: FlowState.draft.code,
+        FlowsCols.goalConditions: '{}',
+        ...row,
       });
+      return newId;
+    }
+    if (await tx.getOptional(FlowsSql.flowById, <Object?>[id]) == null) {
+      throw const NotFoundFailure();
+    }
+    await tx.update(Tables.flows, id, row);
+    return id;
+  });
 
   /// Writes [graph] as the flow's draft: in place while the draft was never published nor used by a run (and the
   /// flow is not live), else as a new version (people inside keep theirs; an active flow publishes it on arrival).

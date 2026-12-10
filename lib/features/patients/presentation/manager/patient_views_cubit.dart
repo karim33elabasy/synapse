@@ -71,12 +71,13 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
   StreamSubscription<Either<Failure, List<SavedPatientView>>>? _sub;
 
   void start() {
-    _sub ??= watchViewsUsecase(params: const NoParams())
-        .listen((Either<Failure, List<SavedPatientView>> r) {
-          if (!isClosed) {
-            r.fold((_) {}, (List<SavedPatientView> v) => emit(state.copyWith(views: v)));
-          }
-        });
+    _sub ??= watchViewsUsecase(params: const NoParams()).listen((
+      Either<Failure, List<SavedPatientView>> r,
+    ) {
+      if (!isClosed) {
+        r.fold((_) {}, (List<SavedPatientView> v) => emit(state.copyWith(views: v)));
+      }
+    });
     _leads ??= watchLeadCountUsecase?.call(params: const NoParams()).listen((
       Either<Failure, int> r,
     ) {
@@ -95,8 +96,9 @@ class PatientViewsCubit extends Cubit<PatientViewsState> {
 
   /// Reads the choices again (a new doctor or flag may have arrived since).
   Future<PatientFilterOptions> loadOptions() async {
-    final PatientFilterOptions o = (await loadOptionsUsecase(params: const NoParams()))
-        .getOrElse(() => state.options ?? const PatientFilterOptions());
+    final PatientFilterOptions o = (await loadOptionsUsecase(
+      params: const NoParams(),
+    )).getOrElse(() => state.options ?? const PatientFilterOptions());
     if (!isClosed) {
       emit(state.copyWith(options: o));
     }

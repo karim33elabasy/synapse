@@ -385,8 +385,9 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
     final WatchDoctorsUsecase? watch = actions.watchDoctors;
     List<DoctorEntity> out = others;
     if (watch != null) {
-      final Either<Failure, List<DoctorEntity>> r = await watch(params: const WatchDoctorsParams())
-          .first;
+      final Either<Failure, List<DoctorEntity>> r = await watch(
+        params: const WatchDoctorsParams(),
+      ).first;
       out = r.getOrElse(() => others);
     }
     return _allDoctors = <DoctorEntity>[
@@ -1072,30 +1073,31 @@ class DoctorTodayCubit extends Cubit<DoctorTodayState> {
       return;
     }
     await _items?.cancel();
-    _items = watch(params: (branchId: branchId, doctorId: doctor.id, date: today))
-        .listen((Either<Failure, List<CallItem>> r) {
-          if (isClosed) {
-            return;
+    _items = watch(params: (branchId: branchId, doctorId: doctor.id, date: today)).listen((
+      Either<Failure, List<CallItem>> r,
+    ) {
+      if (isClosed) {
+        return;
+      }
+      r.fold((_) {}, (List<CallItem> items) {
+        final Map<String, CallItem> byAppt = <String, CallItem>{
+          for (final CallItem i in items) i.appointment.id: i,
+        };
+        final Map<String, CallMark> marks = <String, CallMark>{...state.calls};
+        for (final AppliedChange c in state.results) {
+          final CallItem? i = byAppt[c.patient.appointment.id];
+          if (i == null) {
+            continue;
           }
-          r.fold((_) {}, (List<CallItem> items) {
-            final Map<String, CallItem> byAppt = <String, CallItem>{
-              for (final CallItem i in items) i.appointment.id: i,
-            };
-            final Map<String, CallMark> marks = <String, CallMark>{...state.calls};
-            for (final AppliedChange c in state.results) {
-              final CallItem? i = byAppt[c.patient.appointment.id];
-              if (i == null) {
-                continue;
-              }
-              if (i.told) {
-                marks[c.patient.id] = CallMark.told;
-              } else if (i.noAnswers > 0) {
-                marks[c.patient.id] = CallMark.noAnswer;
-              }
-            }
-            emit(state.copyWith(calls: marks, callItems: byAppt));
-          });
-        });
+          if (i.told) {
+            marks[c.patient.id] = CallMark.told;
+          } else if (i.noAnswers > 0) {
+            marks[c.patient.id] = CallMark.noAnswer;
+          }
+        }
+        emit(state.copyWith(calls: marks, callItems: byAppt));
+      });
+    });
   }
 
   CallItemDraft _draft(AppliedChange c) {

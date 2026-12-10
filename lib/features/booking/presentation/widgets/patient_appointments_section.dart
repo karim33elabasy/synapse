@@ -82,8 +82,9 @@ class PatientAppointmentsSection extends StatelessWidget {
     }
     final ClockService? clock = readOptional<ClockService>(context);
     final DateTime now = clock?.now() ?? DateTime.now().toUtc();
-    final String today = DateFormat('yyyy-MM-dd')
-        .format(ClinicTime.at(now, ClinicTime.clinicZone).date);
+    final String today = DateFormat(
+      'yyyy-MM-dd',
+    ).format(ClinicTime.at(now, ClinicTime.clinicZone).date);
     return Padding(
       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
       child: BlocProvider<PatientAppointmentsCubit>(

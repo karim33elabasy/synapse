@@ -247,9 +247,9 @@ class LocalAbsenceDatasource {
         for (final String id in plan(pushLater: true).moved.keys)
           if (wasStarts.containsKey(id)) id,
       };
-      final Set<String> listed = plan(pushLater: false).listed
-          .where((String id) => !pushedFits.contains(id))
-          .toSet();
+      final Set<String> listed = plan(
+        pushLater: false,
+      ).listed.where((String id) => !pushedFits.contains(id)).toSet();
       return <AffectedRow>[
         for (final AffectedRow r in all)
           if (listed.contains(r.appointmentId)) r,

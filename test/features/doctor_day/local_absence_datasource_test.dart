@@ -53,45 +53,48 @@ void main() {
   });
   tearDown(() => t.dispose());
 
-  test('Q1: one day away writes the absence, its day row, an audit row and lists the bookings', () async {
-    await book('1', '2026-11-12', '10:00');
-    await book('2', '2026-11-12', '19:00');
-    await book('3', '2026-11-12', '11:00', status: 'cancelled');
-    final ({String absenceId, int affected}) saved = await ds.record(
-      AbsenceDraft(
-        doctorId: doctor,
-        branchIds: const <String>[branch],
-        dayBranchIds: const <String>[branch],
-        from: DateTime(2026, 11, 12),
-        to: DateTime(2026, 11, 12),
-        reason: DayAbsenceReason.sick,
-      ),
-    );
-    expect(saved.affected, 2);
+  test(
+    'Q1: one day away writes the absence, its day row, an audit row and lists the bookings',
+    () async {
+      await book('1', '2026-11-12', '10:00');
+      await book('2', '2026-11-12', '19:00');
+      await book('3', '2026-11-12', '11:00', status: 'cancelled');
+      final ({String absenceId, int affected}) saved = await ds.record(
+        AbsenceDraft(
+          doctorId: doctor,
+          branchIds: const <String>[branch],
+          dayBranchIds: const <String>[branch],
+          from: DateTime(2026, 11, 12),
+          to: DateTime(2026, 11, 12),
+          reason: DayAbsenceReason.sick,
+        ),
+      );
+      expect(saved.affected, 2);
 
-    final List<DbRow> dayRows = await t.db.getAll(
-      'SELECT status, absence_id, reason_code, from_min FROM doctor_day_status WHERE doctor_id = ?',
-      <Object?>[doctor],
-    );
-    expect(dayRows, hasLength(1));
-    expect(dayRows.single['status'], 'absent');
-    expect(dayRows.single['absence_id'], saved.absenceId);
-    expect(dayRows.single['from_min'], isNull);
+      final List<DbRow> dayRows = await t.db.getAll(
+        'SELECT status, absence_id, reason_code, from_min FROM doctor_day_status WHERE doctor_id = ?',
+        <Object?>[doctor],
+      );
+      expect(dayRows, hasLength(1));
+      expect(dayRows.single['status'], 'absent');
+      expect(dayRows.single['absence_id'], saved.absenceId);
+      expect(dayRows.single['from_min'], isNull);
 
-    final List<DbRow> audit = await t.db.getAll(
-      "SELECT entity_id FROM audit_log WHERE action = 'doctor_absence_set'",
-    );
-    expect(audit.single['entity_id'], saved.absenceId);
-    final List<DbRow> events = await t.db.getAll(
-      "SELECT contact_id FROM events WHERE event_type_key = 'doctor_absence_set' ORDER BY contact_id",
-    );
-    expect(events.map((DbRow r) => r['contact_id']), <String>['c-1', 'c-2']);
+      final List<DbRow> audit = await t.db.getAll(
+        "SELECT entity_id FROM audit_log WHERE action = 'doctor_absence_set'",
+      );
+      expect(audit.single['entity_id'], saved.absenceId);
+      final List<DbRow> events = await t.db.getAll(
+        "SELECT contact_id FROM events WHERE event_type_key = 'doctor_absence_set' ORDER BY contact_id",
+      );
+      expect(events.map((DbRow r) => r['contact_id']), <String>['c-1', 'c-2']);
 
-    final List<AffectedRow> rows = await ds.watchAffected(saved.absenceId).first;
-    expect(rows.map((AffectedRow r) => r.appointmentId), <String>['1', '2']);
-    expect(rows.first.patientName, 'Patient 1');
-    expect(rows.first.phones, <String>['+201000000001']);
-  });
+      final List<AffectedRow> rows = await ds.watchAffected(saved.absenceId).first;
+      expect(rows.map((AffectedRow r) => r.appointmentId), <String>['1', '2']);
+      expect(rows.first.patientName, 'Patient 1');
+      expect(rows.first.phones, <String>['+201000000001']);
+    },
+  );
 
   test('Q2: part of a day lists only the evening and keeps the window on the day row', () async {
     await book('1', '2026-11-12', '10:00');

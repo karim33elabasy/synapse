@@ -143,9 +143,9 @@ void main() {
       expect(r.actions.first.text('grade'), 'hot');
       expect(RegExp(r'^[a-z][a-z0-9_]{1,40}$').hasMatch(r.key), isTrue);
 
-      final String queued = (await t.db.getAll('SELECT data FROM ps_crud'))
-          .map((DbRow r) => r['data'])
-          .join();
+      final String queued = (await t.db.getAll(
+        'SELECT data FROM ps_crud',
+      )).map((DbRow r) => r['data']).join();
       expect(queued, contains('"type":"${Tables.rules}"'));
       expect(queued, contains('"${RulesCols.state}":"active"'));
 
@@ -170,9 +170,9 @@ void main() {
             backfillDays: 60,
           ),
         );
-        final String queued = (await t.db.getAll('SELECT data FROM ps_crud'))
-            .map((DbRow r) => r['data'])
-            .join();
+        final String queued = (await t.db.getAll(
+          'SELECT data FROM ps_crud',
+        )).map((DbRow r) => r['data']).join();
         expect(queued, contains('"${RulesCols.backfillDays}":60'));
       },
     );

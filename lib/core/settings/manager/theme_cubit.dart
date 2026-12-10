@@ -19,10 +19,11 @@ class ThemeCubit extends Cubit<ThemeModeSetting> {
 
   void watch() {
     _subscription?.cancel();
-    _subscription = watchThemeModeUsecase(params: const NoParams())
-        .listen((Either<Failure, ThemeModeSetting> result) {
-          result.fold((Failure _) {}, emit);
-        });
+    _subscription = watchThemeModeUsecase(params: const NoParams()).listen((
+      Either<Failure, ThemeModeSetting> result,
+    ) {
+      result.fold((Failure _) {}, emit);
+    });
   }
 
   Future<void> setThemeMode(ThemeModeSetting mode) async {

@@ -30,8 +30,9 @@ void main() {
           ),
         ],
       );
-      when(() => repo.otherPeriods(any(), any(), any(), any()))
-          .thenAnswer((_) async => const <PeriodTarget>[]);
+      when(
+        () => repo.otherPeriods(any(), any(), any(), any()),
+      ).thenAnswer((_) async => const <PeriodTarget>[]);
       when(() => repo.giveNextNumber('a2')).thenAnswer((_) async => 8);
 
       final ConflictCubit cubit = ConflictCubit(

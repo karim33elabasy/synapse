@@ -78,14 +78,14 @@ DoctorPayFactory buildDoctorPayFactory({
       getIt<WatchStatementUsecase>()(
         params: StatementParams(doctorId: doctorId, fromDay: from, toDay: to),
       ).map((Either<Failure, Statement> r) => _or<Statement?>(r, null));
-  Stream<List<PayPlan>> plans(String doctorId) =>
-      getIt<WatchPayPlansUsecase>()(params: doctorId)
-          .map((Either<Failure, List<PayPlan>> r) => _or(r, const <PayPlan>[]));
+  Stream<List<PayPlan>> plans(String doctorId) => getIt<WatchPayPlansUsecase>()(
+    params: doctorId,
+  ).map((Either<Failure, List<PayPlan>> r) => _or(r, const <PayPlan>[]));
   Future<String> doctorName(String id) async =>
       _or<DoctorEntity?>(await getIt<WatchDoctorUsecase>()(params: id).first, null)?.name ?? '';
-  Future<String?> record(DoctorMoney row) async =>
-      (await getIt<RecordDoctorMoneyUsecase>()(params: row))
-          .fold((Failure f) => f.messageKey, (_) => null);
+  Future<String?> record(DoctorMoney row) async => (await getIt<RecordDoctorMoneyUsecase>()(
+    params: row,
+  )).fold((Failure f) => f.messageKey, (_) => null);
   return DoctorPayFactory(
     canPay: canWrite && can(Permission.doctorsPay),
     canSeeEarnings:
@@ -110,10 +110,12 @@ DoctorPayFactory buildDoctorPayFactory({
               MoneyDoctor(id: d.id, name: d.name, branchIds: d.branchIds),
           ],
         ),
-        balances: getIt<WatchDoctorBalancesUsecase>()(params: _today())
-            .map((Either<Failure, List<DoctorBalance>> r) => _or(r, const <DoctorBalance>[])),
-        plans: getIt<WatchCurrentPlansUsecase>()(params: _today())
-            .map((Either<Failure, Map<String, PayPlan>> r) => _or(r, const <String, PayPlan>{})),
+        balances: getIt<WatchDoctorBalancesUsecase>()(
+          params: _today(),
+        ).map((Either<Failure, List<DoctorBalance>> r) => _or(r, const <DoctorBalance>[])),
+        plans: getIt<WatchCurrentPlansUsecase>()(
+          params: _today(),
+        ).map((Either<Failure, Map<String, PayPlan>> r) => _or(r, const <String, PayPlan>{})),
         branches: getIt<WatchBranchesUsecase>()(params: const NoParams()).map(
           (Either<Failure, List<DoctorBranchEntity>> r) => <(String, String)>[
             for (final DoctorBranchEntity b in _or(r, const <DoctorBranchEntity>[])) (b.id, b.name),
@@ -133,10 +135,12 @@ DoctorPayFactory buildDoctorPayFactory({
       sources: PayoutSources(
         statement: (String upTo) => statement(doctorId, upTo, upTo),
         plans: plans(doctorId),
-        openDay: getIt<WatchOpenDayUsecase>()(params: const NoParams())
-            .map((Either<Failure, CashDayView?> r) => _or<CashDayView?>(r, null)),
-        accounts: getIt<WatchCashAccountsUsecase>()(params: const NoParams())
-            .map((Either<Failure, List<CashAccount>> r) => _or(r, const <CashAccount>[])),
+        openDay: getIt<WatchOpenDayUsecase>()(
+          params: const NoParams(),
+        ).map((Either<Failure, CashDayView?> r) => _or<CashDayView?>(r, null)),
+        accounts: getIt<WatchCashAccountsUsecase>()(
+          params: const NoParams(),
+        ).map((Either<Failure, List<CashAccount>> r) => _or(r, const <CashAccount>[])),
         record: (DoctorMoney row) => getIt<RecordDoctorMoneyUsecase>()(params: row),
       ),
     ),

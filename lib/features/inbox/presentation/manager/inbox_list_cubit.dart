@@ -143,10 +143,11 @@ class InboxListCubit extends Cubit<InboxListState> {
           }),
       ])
       ..add(
-        watchInboxConnectionUsecase(params: const NoParams())
-            .listen((Either<Failure, InboxConnection> r) {
-              r.fold((_) {}, (InboxConnection c) => _emit(state.copyWith(connection: c)));
-            }),
+        watchInboxConnectionUsecase(params: const NoParams()).listen((
+          Either<Failure, InboxConnection> r,
+        ) {
+          r.fold((_) {}, (InboxConnection c) => _emit(state.copyWith(connection: c)));
+        }),
       )
       ..add(
         watchInboxOnlineUsecase(params: const NoParams()).listen((Either<Failure, bool> r) {
@@ -170,21 +171,22 @@ class InboxListCubit extends Cubit<InboxListState> {
   void _watch() {
     unawaited(_list?.cancel());
     final InboxFilter f = state.filter;
-    _list = watchConversationsUsecase(params: (filter: f, until: _until))
-        .listen((Either<Failure, List<ConversationEntity>> r) {
-          r.fold(
-            (Failure failure) => _emit(state.copyWith(failure: failure, loaded: true)),
-            (List<ConversationEntity> rows) => _emit(
-              state.copyWith(
-                conversations: rows,
-                loaded: true,
-                clearFailure: true,
-                // The first page is full: there may be more. A loaded window knows from its cursor.
-                hasMore: _until == null ? rows.length >= InboxFilter.pageSize : state.hasMore,
-              ),
-            ),
-          );
-        });
+    _list = watchConversationsUsecase(params: (filter: f, until: _until)).listen((
+      Either<Failure, List<ConversationEntity>> r,
+    ) {
+      r.fold(
+        (Failure failure) => _emit(state.copyWith(failure: failure, loaded: true)),
+        (List<ConversationEntity> rows) => _emit(
+          state.copyWith(
+            conversations: rows,
+            loaded: true,
+            clearFailure: true,
+            // The first page is full: there may be more. A loaded window knows from its cursor.
+            hasMore: _until == null ? rows.length >= InboxFilter.pageSize : state.hasMore,
+          ),
+        ),
+      );
+    });
   }
 
   void _restart(InboxFilter f) {

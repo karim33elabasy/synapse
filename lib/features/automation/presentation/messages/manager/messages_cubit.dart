@@ -77,27 +77,29 @@ class MessagesCubit extends Cubit<MessagesState> {
   void start() {
     _subs
       ..add(
-        watchTemplatesUsecase(params: const NoParams())
-            .listen((Either<Failure, List<MessageTemplateEntity>> r) {
-              if (isClosed) {
-                return;
-              }
-              r.fold(
-                (Failure f) => emit(state.copyWith(loaded: true, failure: () => f)),
-                (List<MessageTemplateEntity> t) =>
-                    emit(state.copyWith(templates: _sorted(t), loaded: true, failure: () => null)),
-              );
-            }),
+        watchTemplatesUsecase(params: const NoParams()).listen((
+          Either<Failure, List<MessageTemplateEntity>> r,
+        ) {
+          if (isClosed) {
+            return;
+          }
+          r.fold(
+            (Failure f) => emit(state.copyWith(loaded: true, failure: () => f)),
+            (List<MessageTemplateEntity> t) =>
+                emit(state.copyWith(templates: _sorted(t), loaded: true, failure: () => null)),
+          );
+        }),
       )
       ..add(
-        watchTemplatesContextUsecase(params: const NoParams())
-            .listen((Either<Failure, TemplatesContext> r) {
-              r.fold((_) {}, (TemplatesContext c) {
-                if (!isClosed) {
-                  emit(state.copyWith(context: c));
-                }
-              });
-            }),
+        watchTemplatesContextUsecase(params: const NoParams()).listen((
+          Either<Failure, TemplatesContext> r,
+        ) {
+          r.fold((_) {}, (TemplatesContext c) {
+            if (!isClosed) {
+              emit(state.copyWith(context: c));
+            }
+          });
+        }),
       );
   }
 

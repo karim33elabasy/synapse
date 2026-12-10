@@ -25,10 +25,11 @@ class AlertsCubit extends Cubit<List<AlertEntity>> {
 
   void watch() {
     _subscription?.cancel();
-    _subscription = watchAlertsUsecase(params: const NoParams())
-        .listen((Either<Failure, List<AlertEntity>> r) {
-          r.fold((Failure _) {}, emit);
-        });
+    _subscription = watchAlertsUsecase(params: const NoParams()).listen((
+      Either<Failure, List<AlertEntity>> r,
+    ) {
+      r.fold((Failure _) {}, emit);
+    });
   }
 
   Future<void> raise(AlertEntity alert) => raiseAlertUsecase(params: alert);

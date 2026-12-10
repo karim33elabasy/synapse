@@ -44,7 +44,8 @@ void main() {
       'action': 'role_saved',
       'at': '2026-11-16T10:00:00Z',
       'member_name': 'Dr A',
-      'diff': '{"added":["x"],"removed":["y"],"limits_before":{"a":1},"limits_after":{"a":2},"name":"R"}',
+      'diff':
+          '{"added":["x"],"removed":["y"],"limits_before":{"a":1},"limits_after":{"a":2},"name":"R"}',
     });
     expect(e.added, <String>['x']);
     expect(e.removed, <String>['y']);

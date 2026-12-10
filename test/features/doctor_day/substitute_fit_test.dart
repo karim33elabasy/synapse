@@ -7,9 +7,11 @@ import 'package:synapse/features/doctor_day/domain/rules/substitute_fit.dart';
 
 /// Runs the shared case file specs/011-doctor-absence/contracts/substitute-cases.json.
 void main() {
-  final Map<String, dynamic> file = jsonDecode(
-    File('specs/011-doctor-absence/contracts/substitute-cases.json').readAsStringSync(),
-  ) as Map<String, dynamic>;
+  final Map<String, dynamic> file =
+      jsonDecode(
+            File('specs/011-doctor-absence/contracts/substitute-cases.json').readAsStringSync(),
+          )
+          as Map<String, dynamic>;
   final Map<String, dynamic> b = file['booking'] as Map<String, dynamic>;
   final SubstituteBooking booking = SubstituteBooking(
     doctorId: b['doctor'] as String,

@@ -88,24 +88,23 @@ class _QueueRepo implements QueueRepo {
     if (bookings != null) arrivals.value = bookings;
   }
 
-  final _Live<List<AppointmentEntity>> arrivals = _Live<List<AppointmentEntity>>(
-    <AppointmentEntity>[
-      const AppointmentEntity(
-        id: 'a1',
-        branchId: 'b1',
-        doctorId: 'd1',
-        contactId: 'c1',
-        kind: AppointmentKind.newVisit,
-        source: AppointmentSource.desk,
-        date: '2026-11-16',
-        status: AppointmentStatus.booked,
-        startsMin: 18 * 60 + 30,
-        endsMin: 19 * 60,
-        patientName: 'Ahmed Mostafa',
-        doctorName: 'Hala Samir',
-      ),
-    ],
-  );
+  final _Live<List<AppointmentEntity>> arrivals =
+      _Live<List<AppointmentEntity>>(<AppointmentEntity>[
+        const AppointmentEntity(
+          id: 'a1',
+          branchId: 'b1',
+          doctorId: 'd1',
+          contactId: 'c1',
+          kind: AppointmentKind.newVisit,
+          source: AppointmentSource.desk,
+          date: '2026-11-16',
+          status: AppointmentStatus.booked,
+          startsMin: 18 * 60 + 30,
+          endsMin: 19 * 60,
+          patientName: 'Ahmed Mostafa',
+          doctorName: 'Hala Samir',
+        ),
+      ]);
   final _Live<List<TicketEntity>> tickets = _Live<List<TicketEntity>>(<TicketEntity>[]);
 
   @override

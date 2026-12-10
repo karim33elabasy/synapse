@@ -213,33 +213,37 @@ void main() {
     expect(d.serverCode, 'licence_ended');
   });
 
-  test('a row-security refusal on price_changes or queue_moves is licence_ended only when the licence cannot write', () {
-    const PostgrestException refused = PostgrestException(message: 'rls', code: '42501');
-    for (final String t in <String>['price_changes', 'queue_moves']) {
+  test(
+    'a row-security refusal on price_changes or queue_moves is licence_ended only when the licence cannot write',
+    () {
+      const PostgrestException refused = PostgrestException(message: 'rls', code: '42501');
+      for (final String t in <String>['price_changes', 'queue_moves']) {
+        expect(
+          UploadClassifier.classify(refused, attempts: 1, table: t, canWrite: false).reasonCode,
+          'licence_ended',
+        );
+        expect(
+          UploadClassifier.classify(refused, attempts: 1, table: t).reasonCode,
+          'refused_by_server',
+        );
+      }
       expect(
-        UploadClassifier.classify(refused, attempts: 1, table: t, canWrite: false).reasonCode,
-        'licence_ended',
-      );
-      expect(
-        UploadClassifier.classify(refused, attempts: 1, table: t).reasonCode,
+        UploadClassifier.classify(
+          refused,
+          attempts: 1,
+          table: 'invoices',
+          canWrite: false,
+        ).reasonCode,
         'refused_by_server',
       );
-    }
-    expect(
-      UploadClassifier.classify(
-        refused,
-        attempts: 1,
-        table: 'invoices',
-        canWrite: false,
-      ).reasonCode,
-      'refused_by_server',
-    );
-  });
+    },
+  );
 
   test('no decision ever carries a server message or patient data', () {
     final UploadDecision d = UploadClassifier.classify(
       const PostgrestException(
-        message: 'duplicate key value violates unique constraint "contacts_org_code_key" Key (code)=(MN-A-000001) Mona Ali',
+        message:
+            'duplicate key value violates unique constraint "contacts_org_code_key" Key (code)=(MN-A-000001) Mona Ali',
         code: '23505',
       ),
       attempts: 1,

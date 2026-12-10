@@ -13,9 +13,9 @@ import 'package:synapse/features/call_items/domain/call_item.dart';
 void main() {
   /// The app's real translations, so the test reads the words a receptionist sees.
   CallWords words(String file, String lang) {
-    final Map<String, dynamic> json = jsonDecode(
-      File('assets/translations/$file.json').readAsStringSync(),
-    ) as Map<String, dynamic>;
+    final Map<String, dynamic> json =
+        jsonDecode(File('assets/translations/$file.json').readAsStringSync())
+            as Map<String, dynamic>;
     String tr(String key, List<String> args) {
       Object? node = json;
       for (final String part in key.split('.')) {
@@ -99,8 +99,9 @@ void main() {
 
   test('change and script in English, with the new price', () {
     final CallWords en = words('en', 'en');
-    final CallGroup g = CallGrouping.group(<CallItem>[item('1', oldPrice: 30000, newPrice: 35000)])
-        .single;
+    final CallGroup g = CallGrouping.group(<CallItem>[
+      item('1', oldPrice: 30000, newPrice: 35000),
+    ]).single;
     expect(
       CallGrouping.changeText(g, en),
       'Dr Mona sees you instead of Dr Hany, same time and number',
@@ -123,8 +124,9 @@ void main() {
 
   test('change and script in Arabic, with the new price', () {
     final CallWords ar = words('ar-EG', 'ar');
-    final CallGroup g = CallGrouping.group(<CallItem>[item('1', oldPrice: 30000, newPrice: 35000)])
-        .single;
+    final CallGroup g = CallGrouping.group(<CallItem>[
+      item('1', oldPrice: 30000, newPrice: 35000),
+    ]).single;
     expect(CallGrouping.changeText(g, ar), 'Dr Mona هيكشف بدل Dr Hany في نفس المعاد ونفس الرقم');
     expect(CallGrouping.priceText(g, ar), 'السعر الجديد: 350 EGP (كان 300 EGP).');
     final String script = CallGrouping.script(g, ar);

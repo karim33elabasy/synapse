@@ -91,14 +91,15 @@ class PatientMessagesCubit extends Cubit<PatientMessagesState> {
     _subs
       ..clear()
       ..add(
-        watchPersonMessagesUsecase(params: contactId)
-            .listen((Either<Failure, List<MessageEntity>> r) {
-              r.fold((_) {}, (List<MessageEntity> m) {
-                if (!isClosed) {
-                  emit(state.copyWith(messages: m, loaded: true));
-                }
-              });
-            }),
+        watchPersonMessagesUsecase(params: contactId).listen((
+          Either<Failure, List<MessageEntity>> r,
+        ) {
+          r.fold((_) {}, (List<MessageEntity> m) {
+            if (!isClosed) {
+              emit(state.copyWith(messages: m, loaded: true));
+            }
+          });
+        }),
       )
       ..add(
         watchPersonConversationUsecase(params: contactId).listen((Either<Failure, String?> r) {

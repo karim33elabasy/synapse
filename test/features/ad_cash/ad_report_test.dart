@@ -18,9 +18,9 @@ import '../../helpers/test_database.dart';
 /// Then trial T5: 20,000 people, 200 ads and 12 months worked out in under 2 seconds.
 void main() {
   const String sample = 'supabase/functions/_shared/fixtures/meta_ads_sample';
-  final Map<String, Object?> expected = jsonDecode(
-    File('specs/018-ad-to-cash/fixtures/expected_report.json').readAsStringSync(),
-  ) as Map<String, Object?>;
+  final Map<String, Object?> expected =
+      jsonDecode(File('specs/018-ad-to-cash/fixtures/expected_report.json').readAsStringSync())
+          as Map<String, Object?>;
   final AdReportFilter october = AdReportFilter(
     from: DateTime(2026, 10),
     to: DateTime(2026, 10, 31),

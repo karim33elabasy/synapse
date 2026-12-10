@@ -350,16 +350,18 @@ void main() {
 
     test('a new service with a price writes a price history row (FR-020)', () async {
       final String dept = await makeDept('Optics');
-      final String id = (await ds.saveService(
-        params: SaveServiceParams(
-          departmentId: dept,
-          serviceType: ServiceType.procedure,
-          name: 'Eye test',
-          nameI18n: const <String, String>{'en': 'Eye test'},
-          durationMin: 20,
-          price: const Money(15000, CurrencyCode('EGP', 2)),
-        ),
-      )) as String;
+      final String id =
+          (await ds.saveService(
+                params: SaveServiceParams(
+                  departmentId: dept,
+                  serviceType: ServiceType.procedure,
+                  name: 'Eye test',
+                  nameI18n: const <String, String>{'en': 'Eye test'},
+                  durationMin: 20,
+                  price: const Money(15000, CurrencyCode('EGP', 2)),
+                ),
+              ))
+              as String;
       final List<DbRow> row = await t.db.getAll(
         'SELECT default_price_minor FROM catalog_items WHERE id = ?',
         <Object?>[id],

@@ -90,12 +90,14 @@ void main() {
             child: DeskPage(
               clock: FakeClockService(t0),
               branchName: 'Main',
-              onArrivalMoney: (
-                _, {
-                required String contactId,
-                required String? appointmentId,
-                String? doctorId,
-              }) async => arrivalMoney.add((contactId: contactId, appointmentId: appointmentId)),
+              onArrivalMoney:
+                  (
+                    _, {
+                    required String contactId,
+                    required String? appointmentId,
+                    String? doctorId,
+                  }) async =>
+                      arrivalMoney.add((contactId: contactId, appointmentId: appointmentId)),
               onSettle: (_, ToPayRow row, _) async => settled.add(row),
             ),
           ),
@@ -277,8 +279,9 @@ void main() {
   testWidgets('Arrived checks the patient in, then asks about the money', (
     WidgetTester tester,
   ) async {
-    when(() => arrive(params: any(named: 'params')))
-        .thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
+    when(
+      () => arrive(params: any(named: 'params')),
+    ).thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
     await open(tester, snap(appts: <AppointmentEntity>[appt('a1', start: 610, name: 'Mona')]));
     await tester.tap(find.byKey(const ValueKey<String>('arrived_a1')));
     await tester.pump();
@@ -291,8 +294,9 @@ void main() {
   testWidgets('a doctor card opens "Dr X today" with the day in order and its actions', (
     WidgetTester tester,
   ) async {
-    when(() => arrive(params: any(named: 'params')))
-        .thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
+    when(
+      () => arrive(params: any(named: 'params')),
+    ).thenAnswer((_) async => Right<Failure, TicketEntity>(ticket('t9')));
     await open(
       tester,
       snap(
