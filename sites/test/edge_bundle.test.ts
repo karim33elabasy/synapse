@@ -96,8 +96,8 @@ Deno.test("edge schema: the hash constant matches the data file, the URL names i
 });
 
 Deno.test("edge schema: platform-admin deploys only small ASCII files (no inline bundle)", () => {
-  const files = [...Deno.readDirSync(adminDir)].map((e) => e.name).sort();
-  assertEquals(files, ["index.ts", "load.ts", "site_schema.js"]);
+  const files = [...Deno.readDirSync(adminDir)].map((e) => e.name).filter((f) => !f.endsWith("_test.ts")).sort();
+  assertEquals(files, ["ai_control.ts", "index.ts", "load.ts", "site_schema.js"]);
   let total = 0;
   for (const f of files) {
     const b = Deno.readFileSync(new URL(f, adminDir));
@@ -105,7 +105,7 @@ Deno.test("edge schema: platform-admin deploys only small ASCII files (no inline
     if (f !== "index.ts") assert(b.every((x) => x < 0x80), `${f} is not ASCII`); // index.ts has Arabic words; sent byte-exact
   }
   assert(Deno.readFileSync(new URL("site_schema.js", adminDir)).length < 1024);
-  assert(total < 60_000, `deployed files are ${total} bytes`);
+  assert(total < 100_000, `deployed files are ${total} bytes`);
   assert(Deno.readFileSync(new URL("../_shared/edge_asset.ts", adminDir)).every((x) => x < 0x80));
 });
 
