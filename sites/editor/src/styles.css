@@ -379,7 +379,7 @@ textarea.ed-input{resize:vertical;line-height:1.55}
 .ed-redirects .ed-row select.ed-input{flex:0 0 70px}
 .ed-redirects li.bad .ed-input{border-color:var(--ed-danger,#c0392b)}
 .ed-domain dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:6px 0}
-.ed-domain code{direction:ltr;unicode-bidi:embed;word-break:break-all;user-select:all}
+.ed-domain code{direction:ltr;unicode-bidi:embed;overflow-wrap:anywhere;user-select:all}
 .ed-domain .st{font-weight:700}
 .ed-domain .st.ok{color:var(--ed-ok,#15803d)}
 .ed-domain .st.wait{color:var(--ed-warn,#b45309)}

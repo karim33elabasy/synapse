@@ -49,7 +49,8 @@ Status: built, round 3 (agent builder). Tests: `supabase/tests/site_person_flow.
 | 12 | "Came" counts tickets only, not appointments marked arrived with no ticket | Low | Deferred |
 | 13 | Meta referral data of WhatsApp click-to-chat ads not merged with the site's page code | Low | Deferred: both end in `ad_touches`; a message with a site code wins (first touch) |
 | 14 | Editor findings (Arabic slugs, alt, links, embeds, tables, favicon / GA4, menu, placeholders) | - | Fixed earlier (2fbe41f) |
-| 15 | Redirects and custom domain | Med | Deferred (infra) |
+| 15 | Redirects and custom domain | Med | **Redirects: built** (infra round: editor Settings, slug-change offer, pre-publish check, Worker before page lookup; `src/redirects.ts`). **Custom domain: built, pending owner step** (Cloudflare for SaaS not enabled on the Free zone, Worker route `*/*`, Edge secret `CLOUDFLARE_API_TOKEN`: `docs/custom-domains-setup.md`) |
+| 16 | Deleting a clinic left its files in R2 (clinic files, site versions, media, KV) | Med | Fixed (infra round): cleanup rows written by triggers, Worker purge + hourly retry, admin console retry and orphan check (`sites/README.md` "Infra round") |
 
 ## 3. Decisions to confirm
 

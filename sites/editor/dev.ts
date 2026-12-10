@@ -380,6 +380,22 @@ createServer(async (req, res) => {
     if (m) m.derived_from = b.from;
     return send(res, 200, { file: b.file, derived_from: b.from });
   }
+  // Infra round: the domain panel. DOMAIN=on answers as if Cloudflare for SaaS were enabled (records, check, remove).
+  if (p === "/_admin/domain" || p.startsWith("/_admin/domain/")) {
+    const g = globalThis as unknown as { __dom?: Record<string, unknown> | null };
+    const base = { available: process.env.DOMAIN === "on", ...(process.env.DOMAIN === "on" ? {} : { reason: "saas_not_enabled" }), fallback: "sites.bondxtech.com", subdomain: "elmagd" };
+    if (p === "/_admin/domain" && req.method === "POST" && base.available) {
+      const host = String(b.host ?? "").toLowerCase();
+      g.__dom = { host, alt_host: null, status: "pending", ssl_status: "pending_validation", alt_status: null, redirect_subdomain: true, last_error: null,
+        created_at: new Date().toISOString(), checked_at: null, activated_at: null,
+        records: [{ type: "CNAME", name: host, value: "sites.bondxtech.com", why: "route" }, { type: "TXT", name: `_cf-custom-hostname.${host}`, value: "1234-abcd", why: "ownership" },
+          { type: "TXT", name: `_acme-challenge.${host}`, value: "xyz-123", why: "certificate" }] };
+    }
+    if (p === "/_admin/domain/check" && g.__dom) g.__dom = { ...g.__dom, status: "active", ssl_status: "active", checked_at: new Date().toISOString() };
+    if (p === "/_admin/domain/remove") g.__dom = null;
+    if (p === "/_admin/domain" && req.method === "POST" && !base.available) return send(res, 409, { code: "not_available" });
+    return send(res, 200, { ...base, domain: g.__dom ?? null });
+  }
   if (p === "/_admin/code-check") return process.env.CODE === "off" ? send(res, 403, { code: "custom_code_off" }) : send(res, 200, { ok: true });
   if (p === "/_admin/code-preview" && req.method === "POST") {
     const path = `/_code/p-${randomBytes(4).toString("hex")}.html`;

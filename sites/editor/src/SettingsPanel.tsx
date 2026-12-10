@@ -187,7 +187,7 @@ function Redirects() {
                 <div className="ed-row">
                   <input className="ed-input" dir="ltr" aria-label={ar ? "العنوان القديم" : "Old address"} placeholder="/old-page" value={r.from} maxLength={200}
                     onChange={(ev) => setRow(i, { from: ev.target.value.trim() })} />
-                  <span aria-hidden="true">→</span>
+                  <span aria-hidden="true">{ar ? "←" : "→"}</span>
                   <input className="ed-input" dir="ltr" aria-label={ar ? "العنوان الجديد" : "New address"} placeholder="/new-page/ or https://…" value={r.to} maxLength={500}
                     onChange={(ev) => setRow(i, { to: ev.target.value.trim() })} />
                   <select className="ed-input" aria-label={ar ? "نوع التحويل" : "Kind"} value={r.code} onChange={(ev) => setRow(i, { code: Number(ev.target.value) === 302 ? 302 : 301 })}>

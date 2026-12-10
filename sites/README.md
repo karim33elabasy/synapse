@@ -288,3 +288,42 @@ loaded chunks and one CSS file (`editor/build.mjs` prints every file's size; the
   scroll, tap targets < 44 px, one h1, alt), `test/browser/booking_hero.mjs <dir>` (the booking-first hero books against
   the stub), `test/browser/final_shots.mjs <dir>` (proof shots), and with `node editor/dev.ts &`:
   `test/browser/template_pages.mjs` (a whole-site template adds its pages).
+
+## Infra round (2026-12-10): redirects, R2 cleanup, custom domains
+
+- **Redirects** (`src/redirects.ts`): editor › Settings › «تحويل العناوين»: `from` (a path of the site) → `to` (a path or
+  an absolute `https://` URL), 301 or 302, at most 100. Refused: `from` not starting with `/`, the home page, system paths
+  (`/_…` — `/_api`, `/_editor`, `/_files`, `/_admin`, booking —, `/media/`, `/assets/`, `/q/`, `robots.txt`,
+  `sitemap.xml`), duplicates (case / trailing slash / percent-encoding folded), loops. Stored in the home page's
+  settings (`draft.page.redirects`, like favicon / GA4), published into the version as `_redirects.json` (never served:
+  every `/_…` path is refused on the site origin) and answered by the Worker **before** the page lookup (301 `max-age=3600`,
+  302 `no-store`; the visitor's query string is kept when the target has none). Changing a page's address on a published
+  site offers «حوّل زوار العنوان القديم» (on by default; re-points older rules, no chains). The pre-publish check lists the
+  rules and warns about a rule that hides an existing page or points at a page that does not exist. Tests:
+  `test/redirects.test.ts`, `worker/infra.test.ts`.
+- **R2 cleanup after a clinic is deleted**: triggers on `sites`, `organizations` and `site_domains` (migration
+  `20270580010000`) write `platform_r2_cleanups` inside the deleting transaction (never a silent orphan). platform-admin
+  `delete_clinic` then deletes the clinic's custom hostnames at Cloudflare and calls the Worker
+  `POST https://static.<root>/_internal/purge {clinic_id}` with a 5-minute token (only its SHA-256 is stored in
+  `platform_worker_tokens`, migration `20270580010100`; the Worker confirms it through sites-public `worker_token`; the
+  Worker secret `PURGE_SECRET` is also accepted for hand runs). The Worker asks sites-public `purge_plan` and deletes
+  `clinic/<org>/` (only once the clinic row is gone), `sites/<label>/` and `media/<label>/` (only for labels no site row
+  uses), and KV `site:<label>` / `host:<domain>`, page by page (list 1000 → delete), within a budget; `complete: false` =
+  call again; a repeat is harmless. Results go back with `purge_done`; the Worker's hourly cron (`17 * * * *`,
+  `scheduled`) retries every pending clinic. Admin console › Sites › Storage cleanup: pending / done, **Retry now**, and
+  **Orphan check** (`/_internal/orphans`: R2 folders with no clinic or site; **Clean up** turns one into a cleanup row,
+  still guarded by the plan). Previews (`previews/<token>/`) expire by the bucket's 1-day lifecycle.
+- **Custom domains** (Cloudflare for SaaS; owner steps in `docs/custom-domains-setup.md`): editor › Settings ›
+  «دومين خاص بالعيادة» → Worker `/_admin/domain*` (editor session) → Edge Function `site-domain` (session + `sites.publish`
+  in SQL `site_domain_door`; the app may call it with a member JWT and `org_id`). It creates the custom hostname (TXT
+  validation; optional www ↔ apex partner that only redirects), stores `site_domains` with the records to show
+  (`CNAME → sites.bondxtech.com`, ownership TXT, certificate TXT), checks on demand / every minute while the panel is open /
+  hourly from the Worker cron, and removes (Cloudflare first). Block list and shape: `supabase/functions/_shared/domain_rules.ts`
+  (shared with the Worker). The Worker maps a host outside the zone through `site_domain_resolve` (active rows only; KV
+  `host:<host>`, refreshed each minute; unknown hosts cached as "none" for a minute) and serves the site there with the
+  same-origin / Turnstile checks on the domain and the database asked with the subdomain. Once active: publish again (the
+  canonical origin, sitemap, robots and OG use the domain: `site_canonical_host`), and the subdomain's pages 301 to it
+  (pointer `cd` from `site_resolve`, owner toggle `redirect_subdomain`). Admin console › Sites › Custom domains: list and
+  remove. Until SSL for SaaS is enabled and `CLOUDFLARE_API_TOKEN` is an Edge secret, the panel says "not available yet".
+- **Tests**: `npm run test:worker` (`worker/infra.test.ts`: redirects; purge auth, only that clinic's keys, pagination,
+  idempotent; orphans; custom host mapping, unverified hosts, partner 301, subdomain 301, panel auth).
