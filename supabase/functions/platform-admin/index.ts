@@ -34,6 +34,8 @@
 // triggers in the deleting transaction) for the Worker's hourly retry. r2_cleanups (list), r2_cleanup_retry {clinic_id},
 // r2_orphans (R2 prefixes with no clinic / site), r2_orphan_clean {kind: clinic|label, id}, domains_list,
 // domain_remove {id}.
+// Website chat (migration 20270590010000_site_chat): chat_list {filter: all|leads, before?, limit?}, chat_get {session_id},
+// chat_close {session_id}, chat_settings_get, chat_settings_set {settings}.
 // Versions and connectivity (migrations 20270512010000_app_version_gate, 20270512010100_app_version_gate_store):
 // versions_get, versions_set {versions}, versions_releases (the public GitHub releases); they run as the caller (platform_app_versions_get / _set check the platform
 // admin, validate and write platform_audit). versions_get also says whether the Play Integrity secret exists (never
@@ -107,6 +109,9 @@ Deno.serve(withCors(async (req: Request) => {
       if (typeof actor !== "string") return fail(403, "not_allowed");
     }
     const adminId = userData.user.id;
+    // The chat tables have no generated types; typed loosely on purpose (service role, platform admin verified above).
+    // deno-lint-ignore no-explicit-any
+    const cdb = admin as any;
 
     switch (body.action) {
       case "create_clinic":
@@ -382,6 +387,68 @@ Deno.serve(withCors(async (req: Request) => {
         if (!isUuid(body.site_id)) return fail(400, "invalid_input");
         return await rpc(caller, "platform_template_from_site",
           { p_site: body.site_id, p_slug: typeof body.slug === "string" ? body.slug.slice(0, 40) : "" }, "page");
+      // Website visitor chat ("Bo", migration 20270590010000_site_chat): the caller is already a verified platform admin;
+      // the tables are service-role only. Settings changes and closing a chat are written to platform_audit.
+      case "chat_list": {
+        const before = typeof body.before === "string" && !Number.isNaN(Date.parse(body.before)) ? body.before : null;
+        const { data, error } = await cdb.rpc("site_chat_admin_list", {
+          p_leads_only: body.filter === "leads", p_before: before,
+          p_limit: typeof body.limit === "number" ? Math.max(1, Math.min(100, Math.round(body.limit))) : 25,
+        });
+        if (error) return fail(500, "server_error");
+        const day = new Date(); day.setUTCHours(0, 0, 0, 0);
+        const week = new Date(Date.now() - 7 * 86_400_000);
+        const [today, leads] = await Promise.all([
+          cdb.from("site_chat_sessions").select("id", { count: "exact", head: true }).gte("started_at", day.toISOString()),
+          cdb.from("site_chat_sessions").select("id", { count: "exact", head: true }).gte("lead_captured_at", week.toISOString()),
+        ]);
+        return json(200, { sessions: data ?? [], counters: { today: today.count ?? 0, leads_week: leads.count ?? 0 } });
+      }
+      case "chat_get": {
+        if (!isUuid(body.session_id)) return fail(400, "invalid_input");
+        const { data: sess } = await cdb.from("site_chat_sessions").select("*").eq("id", body.session_id).maybeSingle();
+        if (!sess) return fail(404, "not_found");
+        const { data: msgs } = await cdb.from("site_chat_messages").select("id, role, content, created_at")
+          .eq("session_id", body.session_id).order("created_at", { ascending: true }).limit(500);
+        const { ip_hash: _omit, ...safe } = sess as Record<string, unknown>;
+        return json(200, { session: safe, messages: msgs ?? [] });
+      }
+      case "chat_close": {
+        if (!isUuid(body.session_id)) return fail(400, "invalid_input");
+        const { data, error } = await cdb.from("site_chat_sessions").update({ status: "closed" }).eq("id", body.session_id).select("id").maybeSingle();
+        if (error) return fail(500, "server_error");
+        if (!data) return fail(404, "not_found");
+        await log(cdb, adminId, "chat_close", null, { session_id: body.session_id });
+        return json(200, { ok: true });
+      }
+      case "chat_settings_get": {
+        const { data, error } = await cdb.from("site_chat_settings")
+          .select("enabled, system_knowledge, daily_message_cap, per_session_cap, notify_email, updated_at").eq("id", 1).maybeSingle();
+        if (error) return fail(500, "server_error");
+        return json(200, { settings: data });
+      }
+      case "chat_settings_set": {
+        const s = body.settings;
+        if (!s || typeof s !== "object" || Array.isArray(s)) return fail(400, "invalid_input");
+        const v = s as Record<string, unknown>;
+        const int = (x: unknown, max: number) => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= max;
+        const email = typeof v.notify_email === "string" ? v.notify_email.trim() : "";
+        if (typeof v.enabled !== "boolean" || typeof v.system_knowledge !== "string" || v.system_knowledge.length > 20000 ||
+          !int(v.daily_message_cap, 100000) || !int(v.per_session_cap, 1000) ||
+          (email !== "" && (email.length > 200 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)))) {
+          return fail(400, "invalid_input");
+        }
+        const { error } = await cdb.from("site_chat_settings").update({
+          enabled: v.enabled, system_knowledge: v.system_knowledge, daily_message_cap: v.daily_message_cap,
+          per_session_cap: v.per_session_cap, notify_email: email || null, updated_at: new Date().toISOString(),
+        }).eq("id", 1);
+        if (error) return fail(500, "server_error");
+        await log(cdb, adminId, "chat_settings_set", null, {
+          enabled: v.enabled, daily_message_cap: v.daily_message_cap, per_session_cap: v.per_session_cap,
+          knowledge_chars: (v.system_knowledge as string).length,
+        });
+        return json(200, { ok: true });
+      }
       default:
         return fail(400, "invalid_input");
     }
