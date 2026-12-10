@@ -173,8 +173,13 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
         const a = (s.angle * (compactNow ? 0.75 : 1) + (reduced ? 0 : Math.sin(t * 0.17 + s.phase) * 10)) * DEG;
         const rad = s.r * W * (compactNow ? 0.92 : 1) * (0.8 + 0.2 * zn) * (1 - 0.06 * act[i]);
         const bob = reduced ? 0 : Math.sin(t * 0.9 + s.phase) * 0.012 * W;
-        const x = Math.cos(a) * rad;
+        let x = Math.cos(a) * rad;
         const y = Math.sin(a) * rad * (compactNow ? 0.7 : 0.8) + bob;
+        if (compactNow) {
+          // keep chips (and the active label) inside the visible width
+          const hw = (i === activeIdx ? 62 : 18) + 22;
+          x = clamp(x, hw - W / 2, W / 2 - hw);
+        }
         pos.push({ x, y });
         const el = chipRefs.current[i];
         if (el) {
@@ -218,8 +223,9 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
       if (pe) {
         const p = pos[activeIdx];
         const w = pe.offsetWidth;
-        const py = H / 2 + p.y + (p.y > 0 ? 40 : -40);
-        const cxp = clamp(W / 2 + p.x, w / 2 + 4, W - w / 2 - 4);
+        const py = H / 2 + p.y + (H / 2 + p.y < 64 ? 40 : -40);
+        const edge = compactNow ? 26 : 4;
+        const cxp = clamp(W / 2 + p.x, w / 2 + edge, W - w / 2 - edge);
         pe.style.transform = `translate3d(${cxp.toFixed(1)}px, ${py.toFixed(1)}px, 0) translate(-50%, -50%)`;
       }
 

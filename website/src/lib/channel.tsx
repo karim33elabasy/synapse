@@ -56,7 +56,7 @@ export function useRotatingChannelState(): Ctx {
     if (paused || holding || hidden || reduced) return;
     const t = window.setInterval(() => setIndex((i) => (i + 1) % CHANNELS.length), INTERVAL_MS);
     return () => window.clearInterval(t);
-  }, [paused, holding, hidden, reduced]);
+  }, [paused, holding, hidden, reduced, holdTick]);
 
   const select = useCallback((c: Channel) => {
     setIndex(Math.max(0, CHANNELS.findIndex((x) => x.key === c)));
