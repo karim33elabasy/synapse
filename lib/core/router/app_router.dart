@@ -941,7 +941,8 @@ abstract class AppRouter {
                     // Reports.view reads every report; a cashier (cash.manage) reads the Cash days report only.
                     if (lock &&
                         !ReportsRoutes.canSee(_currentMember(c)) &&
-                        !(s.pathParameters['id'] == 'cash_days' && _can(c, Permission.cashManage))) {
+                        !(s.pathParameters['id'] == 'cash_days' &&
+                            _can(c, Permission.cashManage))) {
                       return denied(
                         c,
                         roles: const <RoleKey>[
