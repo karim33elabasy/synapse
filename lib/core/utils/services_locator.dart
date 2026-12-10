@@ -169,6 +169,7 @@ import 'package:synapse/features/automation/domain/usecases/template_usecases.da
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
+import 'package:synapse/features/billing/data/visit_cancel_service.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/data/datasources/appointment_story_datasource.dart';
@@ -632,6 +633,10 @@ void registerDependencies({
     () => PersonCrmRepoImpl(
       datasource: PersonCrmDatasource(db: getIt(), pool: getIt(), identity: getIt()),
     ),
+  );
+  // QA round: cancel a visit recorded in error (online, billing.void).
+  getIt.registerLazySingleton<VisitCancelService>(
+    () => VisitCancelService(pool: getIt(), identity: getIt()),
   );
   // specs/016 US2: leads and journeys
   getIt.registerLazySingleton(() => LocalLeadsDatasource(db: getIt(), clock: getIt()));

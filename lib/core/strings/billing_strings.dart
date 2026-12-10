@@ -68,6 +68,15 @@ abstract class BillingStrings {
   static const String collectTitle = 'billing.dialogs.collect_title';
   static const String depositTitle = 'billing.dialogs.deposit_title';
   static const String voidTitle = 'billing.dialogs.void_title';
+  static const String cancelVisitTitle = 'billing.dialogs.cancel_visit_title';
+  static const String cancelVisitBody = 'billing.dialogs.cancel_visit_body';
+  static const String cancelVisitReason = 'billing.dialogs.cancel_visit_reason';
+  static const String cancelVisitConfirm = 'billing.dialogs.cancel_visit_confirm';
+  static const String cancelVisitAlsoTitle = 'billing.dialogs.cancel_visit_also_title';
+  static const String cancelVisitAlsoBody = 'billing.dialogs.cancel_visit_also_body';
+  static const String cancelVisitAlsoYes = 'billing.dialogs.cancel_visit_also_yes';
+  static const String cancelVisitAlsoNo = 'billing.dialogs.cancel_visit_also_no';
+  static const String cancelVisitDone = 'billing.dialogs.cancel_visit_done';
   static const String refundTitle = 'billing.dialogs.refund_title';
   static const String reasonLabel = 'billing.dialogs.reason';
   static const String useCredit = 'billing.dialogs.use_credit';

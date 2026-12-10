@@ -1,6 +1,7 @@
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/approvals/presentation/ask_approval.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
@@ -28,6 +29,7 @@ class BillingFactory {
     this.canRefund = false,
     this.approvals,
     this.moneySteps,
+    this.cancelVisit,
   });
 
   final PatientMoneyCubit Function(String contactId, String currency) createPatientMoneyCubit;
@@ -84,6 +86,10 @@ class BillingFactory {
 
   /// `billing.refund`.
   final bool canRefund;
+
+  /// Cancels a visit recorded in error (online, `billing.void`); null when this member may not. Answers the failure,
+  /// or null when it went through.
+  final Future<Failure?> Function(String visitId, String reason)? cancelVisit;
 
   /// Turns a refused void, refund or discount into a manager's approval (T043); null when the
   /// route offers none (tests of one screen, or no member).

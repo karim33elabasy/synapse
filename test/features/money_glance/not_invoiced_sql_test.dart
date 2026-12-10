@@ -100,6 +100,61 @@ void main() {
     expect(await src.notInvoiced('2026-12-01', '2026-12-09', branchId: 'other'), isEmpty);
   });
 
+  test(
+    'a visit cancelled as recorded in error is not a leak, with or without its ticket',
+    () async {
+      await put(Tables.contacts, <String, Object?>{'id': 'A', 'full_name': 'Amal'});
+      await put(Tables.queueTickets, <String, Object?>{
+        'id': 't1',
+        'appointment_id': 'a1',
+        'contact_id': 'A',
+        'doctor_id': 'd',
+        'branch_id': 'b',
+        'date': '2026-12-03',
+        'status': 'done',
+      });
+      await put(Tables.visits, <String, Object?>{
+        'id': 'v1',
+        'appointment_id': 'a1',
+        'contact_id': 'A',
+        'doctor_id': 'd',
+        'branch_id': 'b',
+        'visited_at': '2026-12-03T10:00:00Z',
+      });
+      // A visit recorded with no ticket at all.
+      await put(Tables.visits, <String, Object?>{
+        'id': 'v2',
+        'contact_id': 'A',
+        'doctor_id': 'd',
+        'branch_id': 'b',
+        'visited_at': '2026-12-04T10:00:00Z',
+      });
+      await put(Tables.catalogItems, <String, Object?>{'id': 's', 'default_price_minor': 1000});
+      for (final String v in <String>['v1', 'v2']) {
+        await put(Tables.visitItems, <String, Object?>{
+          'id': 'vi$v',
+          'visit_id': v,
+          'item_id': 's',
+          'qty': 1,
+        });
+      }
+      final LocalMoneyGlanceDatasource src = LocalMoneyGlanceDatasource(
+        db: db,
+        reports: _NoReports(),
+      );
+      expect(
+        (await src.notInvoiced('2026-12-01', '2026-12-09')).map((NotInvoicedVisit v) => v.key),
+        <String>['v1', 'v2'],
+      );
+      await db.writeTransaction(
+        (DbTransaction tx) => tx.executeLocal(
+          "UPDATE visits SET deleted_at = '2026-12-05T08:00:00Z' WHERE id IN ('v1', 'v2')",
+        ),
+      );
+      expect(await src.notInvoiced('2026-12-01', '2026-12-09'), isEmpty);
+    },
+  );
+
   test('review counts open and held flags; vendors owed adds only positive balances', () async {
     await put(Tables.reviewFlags, <String, Object?>{
       'id': 'f1',

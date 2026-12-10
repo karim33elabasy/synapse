@@ -28,6 +28,7 @@ import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
 import 'package:synapse/features/billing/presentation/widgets/billing_reasons.dart';
+import 'package:synapse/features/billing/presentation/widgets/cancel_visit_dialog.dart';
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
 
@@ -418,7 +419,32 @@ class _InvoiceDialog extends StatelessWidget {
       ),
     );
     if (context.mounted && r.isRight()) {
-      Navigator.of(context).pop();
+      final String? visitId = inv.visitId;
+      final bool lastLive = !(s.money?.invoices ?? const <InvoiceEntity>[]).any(
+        (InvoiceEntity o) => o.id != inv.id && o.visitId == visitId && !o.voided,
+      );
+      final Future<Failure?> Function(String, String)? cancel = factory.cancelVisit;
+      if (visitId != null && lastLive && cancel != null) {
+        // The only invoice of the visit is void: offer to cancel the visit too (it may be a visit recorded in error).
+        final bool also = await showAppConfirm(
+          context,
+          title: BillingStrings.cancelVisitAlsoTitle.tr(),
+          body: BillingStrings.cancelVisitAlsoBody.tr(),
+          confirmLabel: BillingStrings.cancelVisitAlsoYes.tr(),
+          cancelLabel: BillingStrings.cancelVisitAlsoNo.tr(),
+        );
+        if (also && context.mounted) {
+          await showCancelVisitDialog(
+            context,
+            patientName: '',
+            suggestedReason: reason.text.isNotEmpty ? reason.text : null,
+            onCancel: (String why) => cancel(visitId, why),
+          );
+        }
+      }
+      if (context.mounted) {
+        Navigator.of(context).pop();
+      }
     }
   }
 

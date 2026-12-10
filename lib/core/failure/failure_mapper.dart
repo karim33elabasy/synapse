@@ -140,6 +140,16 @@ abstract class FailureMapper {
           field: 'password',
           messageKey: 'auth.validation.password_invalid',
         );
+      case 'visit_has_invoice':
+        return const Failure(
+          errorMessage: 'visit_has_invoice',
+          messageKey: 'billing.errors.visit_has_invoice',
+        );
+      case 'unlink_unavailable':
+        return const Failure(
+          errorMessage: 'unlink_unavailable',
+          messageKey: 'patients.lead_fold.unavailable',
+        );
       case 'reason_required':
         return const ValidationFailure(
           field: 'reason',

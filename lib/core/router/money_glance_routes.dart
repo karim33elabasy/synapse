@@ -1,3 +1,4 @@
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
@@ -7,7 +8,12 @@ import 'package:synapse/core/auth/domain/entities/role_key.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/utils/services_locator.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/billing/data/visit_cancel_service.dart';
+import 'package:synapse/features/billing/presentation/widgets/cancel_visit_dialog.dart';
 import 'package:synapse/features/desk/domain/to_pay.dart';
 import 'package:synapse/features/desk/presentation/desk_money.dart';
 import 'package:synapse/features/instalments/presentation/instalments_due_screen.dart';
@@ -153,6 +159,24 @@ List<RouteBase> moneyGlanceRoutes({
             child: NotInvoicedScreen(
               currency: rules.currency,
               onBack: reports ? () => c.go(AppRoutes.moneyGlance) : null,
+              onCancelVisit:
+                  can(c, Permission.billingVoid) && getIt.isRegistered<VisitCancelService>()
+                  ? (BuildContext ctx, NotInvoicedVisit v) async {
+                      final bool done = await showCancelVisitDialog(
+                        ctx,
+                        patientName: v.patientName,
+                        onCancel: (String why) =>
+                            getIt<VisitCancelService>().cancel(v.visitId!, why),
+                      );
+                      if (done && ctx.mounted) {
+                        AppToast.show(
+                          ctx,
+                          message: BillingStrings.cancelVisitDone.tr(),
+                          tone: AppTone.success,
+                        );
+                      }
+                    }
+                  : null,
               onBill: issues
                   ? (BuildContext ctx, NotInvoicedVisit v) => settleToPay(
                       ctx,

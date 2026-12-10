@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -24,12 +25,21 @@ import 'package:synapse/features/reports/presentation/report_text.dart';
 /// with no invoice in a range of days, beyond the Desk's 7-day "To pay". Each row has "Bill now".
 /// Needs a [NotInvoicedCubit] above it.
 class NotInvoicedScreen extends StatelessWidget {
-  const NotInvoicedScreen({required this.currency, this.onBill, this.onBack, super.key});
+  const NotInvoicedScreen({
+    required this.currency,
+    this.onBill,
+    this.onCancelVisit,
+    this.onBack,
+    super.key,
+  });
 
   final String currency;
 
   /// Opens the checkout for a row (null: this member cannot make invoices; the button says why).
   final Future<void> Function(BuildContext context, NotInvoicedVisit visit)? onBill;
+
+  /// Cancels a visit recorded in error (needs `billing.void`); null hides the button.
+  final Future<void> Function(BuildContext context, NotInvoicedVisit visit)? onCancelVisit;
   final VoidCallback? onBack;
 
   static const List<ReportPeriodPreset> presets = <ReportPeriodPreset>[
@@ -128,6 +138,9 @@ class NotInvoicedScreen extends StatelessWidget {
                     : text.label(doctors[rows[i].doctorId]!),
                 text: text,
                 onBill: onBill == null ? null : () => unawaited(onBill!(context, rows[i])),
+                onCancel: onCancelVisit == null || rows[i].visitId == null
+                    ? null
+                    : () => unawaited(onCancelVisit!(context, rows[i])),
               ),
             ),
           ),
@@ -144,6 +157,7 @@ class NotInvoicedRow extends StatelessWidget {
     required this.doctor,
     required this.text,
     required this.onBill,
+    this.onCancel,
     super.key,
   });
 
@@ -151,6 +165,9 @@ class NotInvoicedRow extends StatelessWidget {
   final String doctor;
   final ReportText text;
   final VoidCallback? onBill;
+
+  /// "Cancel visit": only for a visit that was recorded (and never invoiced).
+  final VoidCallback? onCancel;
 
   @override
   Widget build(BuildContext context) {
@@ -182,6 +199,13 @@ class NotInvoicedRow extends StatelessWidget {
             ),
           ),
           if (visit.expectedMinor > 0) Text(text.money(visit.expectedMinor), style: t.body),
+          if (onCancel != null)
+            AppButton(
+              key: ValueKey<String>('not_invoiced_cancel_${visit.key}'),
+              label: BillingStrings.cancelVisitConfirm.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: onCancel,
+            ),
           AppButton(
             key: ValueKey<String>('not_invoiced_bill_${visit.key}'),
             label: NotInvoicedStrings.bill.tr(),

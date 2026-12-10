@@ -70,6 +70,8 @@ LEFT JOIN ${Tables.visits} v ON v.appointment_id = t.appointment_id AND v.delete
 LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id
 WHERE t.branch_id = ?1 AND t.date > date(?2, '-7 day') AND t.date <= ?2
   AND t.status = 'done' AND t.deleted_at IS NULL
+  AND (v.id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM ${Tables.visits} cv
+                                        WHERE cv.appointment_id = t.appointment_id AND cv.deleted_at IS NOT NULL))
 ORDER BY t.date, t.done_at
 ''';
 

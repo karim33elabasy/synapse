@@ -23,6 +23,11 @@ class LocalMoneyGlanceDatasource {
       '(i.appointment_id = t.appointment_id OR i.visit_id = v.id) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} x WHERE x.invoice_id = i.id))';
 
+  /// A done ticket whose visit was cancelled as recorded in error is not "left unbilled".
+  static const String _notCancelled =
+      '(v.id IS NOT NULL OR NOT EXISTS (SELECT 1 FROM ${Tables.visits} cv '
+      'WHERE cv.appointment_id = t.appointment_id AND cv.deleted_at IS NOT NULL))';
+
   static const String _itemsTotal =
       'COALESCE((SELECT SUM(vi.qty * COALESCE(ci.default_price_minor, 0)) FROM ${Tables.visitItems} vi '
       'LEFT JOIN ${Tables.catalogItems} ci ON ci.id = vi.item_id '
@@ -40,6 +45,7 @@ LEFT JOIN ${Tables.visits} v ON v.appointment_id = t.appointment_id AND v.delete
 LEFT JOIN ${Tables.contacts} c ON c.id = t.contact_id
 WHERE t.date BETWEEN ?1 AND ?2 AND (?3 IS NULL OR t.branch_id = ?3)
   AND t.status = 'done' AND t.deleted_at IS NULL AND $_billed
+  AND $_notCancelled
 UNION ALL
 SELECT substr(v.visited_at, 1, 10) AS day, v.appointment_id, v.contact_id, v.doctor_id, v.branch_id,
        c.full_name AS patient_name, c.phone_e164 AS phone, v.id AS visit_id,

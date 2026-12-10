@@ -746,7 +746,8 @@
       "dialog_title": "Unlink {}?",
       "dialog_body": "Use this only if the link was a mistake. The conversation goes back to its own lead and stops showing on this file. This is written to the audit log.",
       "reason": "Why? (at least 3 letters)",
-      "done": "Unlinked. The conversation is back in the Inbox."
+      "done": "Unlinked. The conversation is back in the Inbox.",
+      "unavailable": "This link was made before undo existed, so it cannot be undone here. Ask the owner to fix it by hand."
     }
   },
   "gallery": {
@@ -3439,7 +3440,8 @@
       "last_cash_method": "The clinic needs at least one active cash method.",
       "print_failed": "Printing did not work. Try again or save the PDF.",
       "method_name": "A method needs a name of 1 to 40 characters.",
-      "cannot_reverse": "This entry cannot be reversed here. Refund its payments first, or accept it."
+      "cannot_reverse": "This entry cannot be reversed here. Refund its payments first, or accept it.",
+      "visit_has_invoice": "This visit has an invoice. Void the invoice first, then cancel the visit."
     },
     "record": {
       "title": "Record visit",
@@ -3521,7 +3523,16 @@
       "confirm_refund": "Refund",
       "split_pays": "Pays {} in full",
       "split_leaves": "{} left on {}",
-      "split_credit": "{} goes to credit"
+      "split_credit": "{} goes to credit",
+      "cancel_visit_title": "Cancel this visit of {}?",
+      "cancel_visit_body": "Use this only for a visit recorded by mistake. It leaves the reports and the patient's history counts. It cannot be cancelled while it has an invoice: void the invoice first. The reason is kept in the audit log.",
+      "cancel_visit_reason": "Why was it recorded in error? (at least 3 letters)",
+      "cancel_visit_confirm": "Cancel visit",
+      "cancel_visit_also_title": "Also cancel the visit?",
+      "cancel_visit_also_body": "That was the only invoice of this visit. If the visit itself was recorded by mistake, cancel it too so it does not count in the reports. If the patient was really seen, keep it.",
+      "cancel_visit_also_yes": "Cancel the visit too",
+      "cancel_visit_also_no": "Keep the visit",
+      "cancel_visit_done": "Visit cancelled. It no longer counts in the reports."
     },
     "receipt": {
       "title": "Receipt",

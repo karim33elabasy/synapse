@@ -87,6 +87,7 @@ import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/presentation/entry/flow_entry_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/flow_problem_count.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
+import 'package:synapse/features/billing/data/visit_cancel_service.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
@@ -2464,6 +2465,10 @@ abstract class AppRouter {
           (_can(context, Permission.visitsRecord) || _can(context, Permission.billingIssue)),
       canCollect: lock && _can(context, Permission.billingCollect),
       canVoid: lock && _can(context, Permission.billingVoid),
+      cancelVisit:
+          lock && _can(context, Permission.billingVoid) && getIt.isRegistered<VisitCancelService>()
+          ? getIt<VisitCancelService>().cancel
+          : null,
       canRefund: lock && _can(context, Permission.billingRefund),
       approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
       moneySteps: (String contactId) => PatientMoneySteps(
