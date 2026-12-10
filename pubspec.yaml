@@ -135,9 +135,9 @@ hooks:
 #   dart run msix:create --build-windows false
 # The file lands in build/windows/x64/runner/Release/*.msix (docs/windows-release.md).
 msix_config:
-  # The shown name is BondX, but this name must first be reserved in Partner Center (the owner does it);
-  # until it is reserved the Store refuses an upload whose display_name differs from the reserved name.
-  # identity_name and publisher stay: they are the Store identity, not what people see.
+  # The shown name is BondX, reserved in Partner Center on 2026-12-10 (Product identity checked the same day).
+  # identity_name, publisher and publisher_display_name must stay exactly as Partner Center shows them:
+  # they are the Store identity, not what people see.
   display_name: BondX
   identity_name: KarimElabasy.SynapseMedical
   publisher: CN=4DC6CF97-765F-41A8-8A73-D2FD0641EAC8
