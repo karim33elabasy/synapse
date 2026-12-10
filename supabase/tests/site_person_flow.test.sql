@@ -2,7 +2,7 @@
 -- person record (spec 031 `person_touch`): the form and the online booking go through it. QA / fake data only.
 -- Run: python3 tool/pgtap_wrap.py supabase/tests/site_person_flow.test.sql (one rolled-back transaction).
 begin;
-select plan(52);
+select plan(54);
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
 create function pg_temp.f(p text) returns uuid language sql as $$ select v from fx where k = p $$;
@@ -128,9 +128,15 @@ select is((select string_agg(data ->> 'person' || '/' || (data ->> 'same_phone')
             where contact_id = pg_temp.pid('+201223334445', 'Salma Nabil') and kind = 'web_request'),
   'new/1/Omar Sami', '26: the line asks "same phone as Omar Sami"');
 select pg_temp.form('012 2333 4445', 'Omar Hassan');
-select is((select (data ->> 'name_differs')::boolean from public.flow_tasks
-            where contact_id = 'c0000000-0000-4000-8000-0000000000a2' and kind = 'web_request' and deleted_at is null order by created_at desc limit 1),
-  true, '27: the same first name, another second name: attached, and flagged for reception');
+-- Owner decision (spec 031, names compared as tokens): the same first name with another second name is never merged
+-- silently. It is a third person on the number; reception is asked through the line, and the earlier file gets nothing.
+select is(pg_temp.people('+201223334445'), 3::bigint, '27a: the same first name, another second name: a separate person, not merged');
+select is((select string_agg(data ->> 'person' || '/' || (data ->> 'same_phone'), ',') from public.flow_tasks
+            where contact_id = pg_temp.pid('+201223334445', 'Omar Hassan') and kind = 'web_request'),
+  'new/2', '27b: its line asks reception: a new person on a phone two others already use');
+select is((select count(*) from public.flow_tasks where contact_id = 'c0000000-0000-4000-8000-0000000000a2'
+             and kind = 'web_request' and data ? 'name_differs' and deleted_at is null), 0::bigint,
+  '27c: the patient Omar Sami is not given the other Omar''s request');
 
 -- 7 a parent books for a child on the parent's phone
 insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle) values
