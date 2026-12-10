@@ -46,6 +46,9 @@ import bcrypt from "npm:bcryptjs@2.4.3";
 import { withCors } from "../_shared/cors.ts";
 import { schema } from "./load.ts";
 import { cfConfig, deleteHostname, turnstileDomains } from "../_shared/cf_saas.ts";
+import { type AiCtl, aiControl, type FileRow } from "./ai_control.ts";
+import { BO_MODELS, callGemini } from "../_shared/bo.ts";
+import { fetchPage } from "../_shared/doc_text.ts";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
@@ -112,6 +115,12 @@ Deno.serve(withCors(async (req: Request) => {
     // The chat tables have no generated types; typed loosely on purpose (service role, platform admin verified above).
     // deno-lint-ignore no-explicit-any
     const cdb = admin as any;
+
+    // AI control panels (website assistant, clinics' agent): ai_control.ts.
+    {
+      const r = await aiControl(String(body.action), body, aiCtl(admin, cdb, adminId, req));
+      if (r) return r;
+    }
 
     switch (body.action) {
       case "create_clinic":
@@ -456,6 +465,131 @@ Deno.serve(withCors(async (req: Request) => {
     return fail(500, "server_error");
   }
 }, { allowNull: true }));
+
+// ---- AI control wiring (the real database, model, R2 and web fetch behind ai_control.ts's AiCtl) ----
+
+const FILE_COLS = "id, name, kind, mime, bytes, r2_key, source_url, chars, enabled, status, error, created_at, updated_at";
+// deno-lint-ignore no-explicit-any
+function aiCtl(admin: Admin, cdb: any, adminId: string, req: Request): AiCtl {
+  const modelOk = (m: unknown) => typeof m === "string" && BO_MODELS.some((x) => x.id === m);
+  return {
+    adminId,
+    audit: async (action, detail) => {
+      await log(admin, adminId, action, null, detail).catch(() => null);
+    },
+    db: {
+      rpc: async (fn, args) => {
+        const { data, error } = await cdb.rpc(fn, args);
+        return { data, error: error ? { message: String(error.message ?? "") } : null };
+      },
+      boSettings: async () => {
+        const { data } = await cdb.from("site_chat_settings").select("*").eq("id", 1).maybeSingle();
+        return data ?? null;
+      },
+      aiSettingsModel: async () => {
+        const { data } = await cdb.from("ai_settings").select("model").eq("id", 1).maybeSingle();
+        const m = String(data?.model ?? "");
+        return modelOk(m) ? m : (m || "gemini-3.1-flash-lite");
+      },
+      listFiles: async (withContent) => {
+        const { data } = await cdb.from("site_chat_files").select(withContent ? `${FILE_COLS}, content` : FILE_COLS)
+          .order("created_at", { ascending: true }).limit(100);
+        return (data ?? []) as FileRow[];
+      },
+      getFile: async (id) => {
+        const { data } = await cdb.from("site_chat_files").select(FILE_COLS).eq("id", id).maybeSingle();
+        return (data as FileRow | null) ?? null;
+      },
+      insertFile: async (row) => {
+        const { data, error } = await cdb.from("site_chat_files").insert(row).select(FILE_COLS).single();
+        if (error) throw error;
+        return data as FileRow;
+      },
+      updateFile: async (id, patch) => {
+        const { data } = await cdb.from("site_chat_files").update(patch).eq("id", id).select("id").maybeSingle();
+        return !!data;
+      },
+      deleteFile: async (id) => {
+        const { error } = await cdb.from("site_chat_files").delete().eq("id", id);
+        return !error;
+      },
+      agentPlatform: async () => {
+        const [{ data: p }, { data: c }] = await Promise.all([
+          cdb.from("ai_agent_platform").select("guidance, temperature, max_tokens, defaults, version, updated_at").eq("id", 1).maybeSingle(),
+          cdb.from("platform_settings").select("value").eq("key", "ai_agent").maybeSingle(),
+        ]);
+        if (!p) return null;
+        const v = (c?.value ?? {}) as Record<string, unknown>;
+        return { ...p, enabled: v.enabled !== false, models: v.models ?? {}, quota: v.quota ?? {}, test_daily: v.test_daily ?? null };
+      },
+      emails: async (ids) => {
+        const out: Record<string, string> = {};
+        for (const id of ids.slice(0, 20)) {
+          const { data } = await admin.auth.admin.getUserById(id);
+          if (data?.user?.email) out[id] = data.user.email;
+        }
+        return out;
+      },
+      versions: async (scope) => {
+        const { data } = await cdb.from("platform_ai_versions").select("version, note, changed_by, changed_at").eq("scope", scope)
+          .order("version", { ascending: false }).limit(50);
+        return data ?? [];
+      },
+      version: async (scope, version) => {
+        const { data } = await cdb.from("platform_ai_versions").select("snapshot").eq("scope", scope).eq("version", version).maybeSingle();
+        return data?.snapshot ?? null;
+      },
+    },
+    aiKey: async () => {
+      const { data } = await cdb.rpc("ai_key");
+      return typeof data === "string" && data.length >= 20 ? data : null;
+    },
+    model: callGemini,
+    // A PDF is read by the model, as the clinics' knowledge base does (the model reads the file's text; nothing is stored there).
+    pdfText: async (key, base64) => {
+      const { data: s } = await cdb.from("ai_settings").select("model").eq("id", 1).maybeSingle();
+      const model = String(s?.model ?? "gemini-3.1-flash-lite");
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.timeout(50_000),
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "application/pdf", data: base64 } },
+          { text: "Return the full text of this document as plain text, keeping headings and lists. No commentary." }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 16000 } }),
+      });
+      if (!res.ok) throw new Error(`model_http_${res.status}`);
+      const j = await res.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      return (j.candidates?.[0]?.content?.parts ?? []).filter((x) => !x.thought).map((x) => x.text ?? "").join("");
+    },
+    r2: {
+      put: async (key, bytes, mime) => {
+        const t = await tokenFor(admin);
+        if (!t) return false;
+        try {
+          const r = await fetch(`https://static.${Deno.env.get("SITES_ROOT_DOMAIN") ?? "bondxtech.com"}/_internal/kb/put?key=${encodeURIComponent(key)}`, {
+            method: "POST", headers: { authorization: `Bearer ${t}`, "x-content-type": mime, "content-type": "application/octet-stream" },
+            body: bytes as Uint8Array<ArrayBuffer>, signal: AbortSignal.timeout(30_000),
+          });
+          return r.ok;
+        } catch {
+          return false;
+        }
+      },
+      del: async (key) => {
+        const r = await workerCall(admin, `/_internal/kb/delete?key=${encodeURIComponent(key)}`, {});
+        return r !== null;
+      },
+    },
+    page: fetchPage,
+    // The clinics' agent test runs inside ai-agent (same prompt, tools as dry runs, nothing sent to Meta).
+    agentTest: async (b) => {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-agent`, {
+        method: "POST", signal: AbortSignal.timeout(60_000),
+        headers: { "content-type": "application/json", authorization: req.headers.get("Authorization") ?? "", apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" },
+        body: JSON.stringify(b),
+      });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    },
+  };
+}
 
 async function log(admin: Admin, adminId: string, action: string, orgId: string | null, detail: unknown) {
   await admin.from("platform_audit").insert({ admin_id: adminId, action, org_id: orgId, detail });

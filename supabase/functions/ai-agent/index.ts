@@ -17,6 +17,7 @@
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { withCors } from "../_shared/cors.ts";
 import { replayDue } from "../_shared/meta_ingest.ts";
+import { docxText, fileKind, pdfPages } from "../_shared/doc_text.ts";
 import {
   type AgentSettings,
   CATS,
@@ -45,25 +46,6 @@ const BUDGET_MS = 100_000;
 const MAX_FILE = 5 * 1024 * 1024;
 const MAX_DOCX_XML = 8 * 1024 * 1024;
 const MAX_PDF_PAGES = 60;
-
-/** What the bytes are: "pdf", "docx" (a zip), "text" (UTF-8 without NUL) or "unknown". */
-function fileKind(b: Uint8Array): string {
-  if (b.length >= 5 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46 && b[4] === 0x2d) return "pdf";
-  if (b.length >= 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04) return "docx";
-  if (b.includes(0)) return "unknown";
-  try {
-    new TextDecoder("utf-8", { fatal: true }).decode(b);
-    return "text";
-  } catch {
-    return "unknown";
-  }
-}
-
-/** Rough page count of a PDF (the /Type /Page objects). */
-function pdfPages(b: Uint8Array): number {
-  const s = new TextDecoder("latin1").decode(b);
-  return (s.match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
-}
 
 type Json = Record<string, unknown>;
 type Usage = { model: string; calls: number; in: number; out: number; cached: number; thinking: number; gate?: Gate };
@@ -110,6 +92,16 @@ Deno.serve(withCors(async (req: Request) => {
     });
     const { data: u, error: ue } = await caller.auth.getUser();
     if (ue || !u.user) return fail(401, "not_allowed");
+    if (body.action === "platform_test") {
+      // The platform's own "Try it" (admin console, via platform-admin): a platform admin picks any clinic; nothing is sent.
+      const { data: isAdmin } = await caller.rpc("is_platform_admin");
+      const org = String(body.org_id ?? "");
+      if (isAdmin !== true) return fail(403, "not_allowed");
+      if (!UUID.test(org)) return fail(400, "invalid_input");
+      const k = await aiKey(admin);
+      if (!k) return fail(409, "ai_no_key");
+      return await testChat(admin, k, org, body, true);
+    }
     if (body.action === "comment") return await commentByHand(admin, caller, body);
     const org = String(body.org_id ?? "");
     if (!UUID.test(org)) return fail(400, "invalid_input");
@@ -409,6 +401,12 @@ const HANDOVER_SAID = /(\u{062a}\u{062d}\u{0648}\u{064a}\u{0644}|\u{062d}\u{0648
 async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Turn[],
   o: { followup: boolean; dry: boolean; usage: Usage; lastText: string }) {
   const s = ctx.settings!;
+  // The platform's guidance and parameters, with this clinic's override on top (ai_agent_platform_for).
+  const { data: pfRow } = await admin.rpc("ai_agent_platform_for", { p_org: ctx.org_id });
+  const pf = (pfRow ?? {}) as { guidance?: string; temperature?: number; max_tokens?: number; model?: string | null };
+  const temperature = Math.min(1.2, Math.max(0, Number(pf.temperature ?? 0.3) || 0.3));
+  const maxTokens = Math.min(1500, Math.max(100, Math.round(Number(pf.max_tokens ?? 400) || 400)));
+  const modelOverride = pf.model && MODEL.test(pf.model) ? pf.model : null;
   const kb: string[] = [];
   // A small knowledge base (most clinics: a few notes) goes into the prompt whole: no embedding call, no miss.
   const { data: small } = ctx.kb_chunks > 0 && !o.followup
@@ -426,7 +424,7 @@ async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Tur
   // The reply language is decided in code from the customer's last message (the model alone drifted to Arabic).
   const sys = systemPrompt(s as AgentSettings, ctx.facts, {
     nowLocal: ctx.now_local, tz: ctx.tz, firstReply: (ctx.ai_replies ?? 0) === 0, isPatient: ctx.contact.is_patient,
-    name: ctx.contact.name, upcoming: ctx.upcoming, kb,
+    name: ctx.contact.name, upcoming: ctx.upcoming, kb, guidance: pf.guidance,
   }) + (o.lastText ? `\nREPLY LANGUAGE for this reply: ${lang(o.lastText) === "ar" ? "Arabic" : "English"}.` : "");
   const contents: Content[] = [];
   for (const t of turns.slice(-12)) {
@@ -441,12 +439,12 @@ async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Tur
   }
   if (contents.length === 0 || contents[0].role !== "user") contents.unshift({ role: "user", parts: [{ text: "(start)" }] });
   const bookingOn = String(s.booking_mode) !== "off";
-  let model = ctx.cfg.models.reply ?? "gemini-3.5-flash-lite";
+  let model = modelOverride ?? ctx.cfg.models.reply ?? "gemini-3.5-flash-lite";
   const result = { text: "", booked: false, handover: false, handoverReason: "", tools: [] as Json[] };
   for (let round = 0; round < 4; round++) {
     const req: Json = {
       systemInstruction: { parts: [{ text: sys }] }, contents,
-      generationConfig: { temperature: 0.3, maxOutputTokens: 400 },
+      generationConfig: { temperature, maxOutputTokens: maxTokens },
     };
     if (!o.followup) req.tools = toolDeclarations(bookingOn);
     const answer = await generate(key, model, req, o.usage);
@@ -477,7 +475,7 @@ async function converse(admin: SupabaseClient, key: string, ctx: Ctx, turns: Tur
         result.handoverReason = String(args.reason ?? "asked").toLowerCase().replace(/[^a-z_]/g, "").slice(0, 20) || "asked";
       }
       if (name === "book" && (out as Json).ok === true && !o.dry) result.booked = true;
-      if (name === "list_slots" || name === "book") model = ctx.cfg.models.smart ?? model;
+      if (name === "list_slots" || name === "book") model = modelOverride ?? ctx.cfg.models.smart ?? model;
       responses.push({ functionResponse: { name, response: out } } as unknown as Part);
     }
     contents.push({ role: "user", parts: responses });
@@ -644,7 +642,7 @@ async function graphSend(admin: SupabaseClient, channel: string, connection: str
 // ---------------------------------------------------------------------------------------------------------------
 // Test chat
 // ---------------------------------------------------------------------------------------------------------------
-async function testChat(admin: SupabaseClient, key: string, org: string, body: Json) {
+async function testChat(admin: SupabaseClient, key: string, org: string, body: Json, platform = false) {
   const turns = (Array.isArray(body.messages) ? body.messages : []).slice(-12).map((m) => ({
     role: (m as Json).role === "model" ? "model" : "user", text: String((m as Json).text ?? "").slice(0, 600),
   }));
@@ -652,7 +650,7 @@ async function testChat(admin: SupabaseClient, key: string, org: string, body: J
   if (!last || !last.text.trim()) return fail(400, "invalid_input");
   const { data } = await admin.rpc("ai_agent_test_context", { p_org: org });
   const ctx = data as Ctx;
-  if ((ctx.tests_today ?? 0) >= (ctx.cfg.test_daily ?? 60)) return fail(429, "limit_reached");
+  if (!platform && (ctx.tests_today ?? 0) >= (ctx.cfg.test_daily ?? 60)) return fail(429, "limit_reached");
   const s = ctx.settings!;
   const l = lang(last.text);
   const first = turns.every((t) => t.role !== "model");
@@ -664,7 +662,7 @@ async function testChat(admin: SupabaseClient, key: string, org: string, body: J
   if (wantsHuman(last.text, (s.handover_keywords as string[] | undefined) ?? [])) {
     return json(200, { reply: say(SAY.handover[l]), handover: "asked", tools: [] });
   }
-  const gate = await gateSays(admin, org, "test");
+  const gate = platform ? "ok" : await gateSays(admin, org, "test");
   if (gate !== "ok") return fail(409, gate === "usd_cap" ? "usd_cap" : "ai_off");
   const usage = newUsage(gateOf(admin, ctx.cfg, 15_000));
   const started = Date.now();
@@ -770,17 +768,6 @@ async function kbFile(admin: SupabaseClient, key: string, org: string, member: s
     await admin.rpc("ai_kb_chunks_put", { p_document: id, p_chunks: [], p_error: String((e as Error)?.message ?? "failed").slice(0, 60) });
     return json(200, { id, state: "failed" });
   }
-}
-
-async function docxText(bytes: Uint8Array): Promise<string> {
-  const { unzipSync, strFromU8 } = await import("npm:fflate@0.8.2");
-  // Inflate limit (M3): a zip bomb is refused before it is expanded.
-  const files = unzipSync(bytes, { filter: (f: { name: string; originalSize: number }) =>
-    f.name === "word/document.xml" && f.originalSize <= MAX_DOCX_XML });
-  const xml = files["word/document.xml"];
-  if (!xml) throw new Error("docx_unreadable");
-  return strFromU8(xml).replace(/<\/w:p>/g, "\n").replace(/<w:tab\/>/g, " ").replace(/<[^>]+>/g, "")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'");
 }
 
 /** The original file in R2 (S3 API) when the R2 secrets are set; otherwise only the text is kept. */

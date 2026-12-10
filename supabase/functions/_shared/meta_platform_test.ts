@@ -182,3 +182,17 @@ Deno.test("disclosure: the model's own greeting is not repeated after it", () =>
   assert(withDisclosure("Hi, cleaning is 600 EGP.", true, s, "Nour", "en").endsWith("\nCleaning is 600 EGP."));
   assert(withDisclosure("Hiring is closed.", true, s, "Nour", "en").endsWith("\nHiring is closed."));
 });
+
+Deno.test("prompt: platform guidance sits before the clinic's own instructions and never replaces the safety rules", () => {
+  const s = { agent_name: "Dahab", tone: "friendly", dialect: "egyptian", booking_mode: "off", share_prices: false,
+    instructions: "CLINIC TEXT", greeting: null, emergency_phone: null, handover_after_unknown: 2 };
+  const p = systemPrompt(s, { clinic: "C" }, { nowLocal: "2026-12-09T10:00", tz: "Africa/Cairo", firstReply: false,
+    isPatient: false, name: null, upcoming: [], kb: [], guidance: "Always thank the customer.\nBe brief." });
+  assert(p.includes("PLATFORM GUIDANCE"));
+  assert(p.indexOf("PLATFORM GUIDANCE") < p.indexOf("CLINIC TEXT"));
+  assert(p.indexOf("MEDICAL: never diagnose") < p.indexOf("PLATFORM GUIDANCE"));
+  assert(p.includes("Always thank the customer.\nBe brief."));
+  const none = systemPrompt(s, { clinic: "C" }, { nowLocal: "2026-12-09T10:00", tz: "Africa/Cairo", firstReply: false,
+    isPatient: false, name: null, upcoming: [], kb: [], guidance: "  " });
+  assert(!none.includes("PLATFORM GUIDANCE"));
+});

@@ -48,6 +48,7 @@ import {
 } from "./guards.ts";
 import { editorRoutes, serveMedia } from "./editor_routes.ts";
 import { FILES_PREFIX, filesRoute } from "./files.ts";
+import { kbRoute } from "./kb.ts";
 import { internalRoute, purgePending } from "./purge.ts";
 import { customHostOk, DOMAIN_ROUTES, domainRoute, resolveCustom } from "./domains.ts";
 
@@ -1149,6 +1150,9 @@ export default {
     if (url.pathname.startsWith("/_edge/")) return await serveEdge(req, env, ctx, host, url.pathname).catch(() => notFound());
     // Infra round: platform-admin's purge and orphan check (static host only, PURGE_SECRET).
     if (url.pathname.startsWith("/_internal/") && isStaticHost(host, env.ROOT_DOMAIN)) {
+      if (url.pathname.startsWith("/_internal/kb/")) {
+        return await kbRoute(req, env as never, (b) => sitesPublic(env, b), url).catch(() => json(500, { code: "server_error" }));
+      }
       return await internalRoute(req, env as never, (b) => sitesPublic(env, b), url.pathname).catch(() => json(500, { code: "server_error" }));
     }
     // The admin console lives on the apex only; a site host never reaches it (and `admincontrol` is a reserved label).

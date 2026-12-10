@@ -222,3 +222,18 @@ test("custom domain panel: editor session only (no cookie → 401)", async () =>
   assert.equal((await get("https://nour.bondxtech.com/_admin/domain")).status, 401);
   assert.equal((await get("https://nour.bondxtech.com/_admin/domain/check", { method: "POST" })).status, 401);
 });
+
+test("site-chat knowledge files: stored under their own prefix, only with the token, only that key shape", async () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  const key = `platform/site-chat-knowledge/${id}/menu.txt`;
+  const u = (p: string) => `https://static.bondxtech.com/_internal/kb/${p}?key=${encodeURIComponent(key)}`;
+  const auth = { authorization: `Bearer ${env.PURGE_SECRET}` };
+  assert.equal((await get(u("put"), { method: "POST", body: "hello", headers: { "x-content-type": "text/plain" } })).status, 401);
+  assert.equal((await get(u("put"), { method: "POST", body: "hello", headers: { ...auth, "x-content-type": "image/png" } })).status, 400);
+  const bad = `https://static.bondxtech.com/_internal/kb/put?key=${encodeURIComponent("clinic/x/menu.txt")}`;
+  assert.equal((await get(bad, { method: "POST", body: "hello", headers: { ...auth, "x-content-type": "text/plain" } })).status, 400);
+  assert.equal((await get(u("put"), { method: "POST", body: "hello", headers: { ...auth, "x-content-type": "text/plain" } })).status, 200);
+  assert.ok(files.has(key));
+  assert.equal((await get(u("delete"), { method: "POST", headers: auth })).status, 200);
+  assert.ok(!files.has(key));
+});

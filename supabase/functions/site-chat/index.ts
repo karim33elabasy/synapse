@@ -6,14 +6,28 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { createHandler, type Deps, type Session, type Settings, type Turn } from "./core.ts";
 
-const GEMINI = "https://generativelanguage.googleapis.com/v1beta/models";
-const MODEL = /^[a-z0-9][a-z0-9.\-]{2,79}$/;
-import { RESPONSE_SCHEMA } from "./core.ts";
+import { callGemini, type KnowledgeFile } from "../_shared/bo.ts";
 
 const url = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const turnstileSecret = (Deno.env.get("TURNSTILE_SECRET") ?? "").trim() || null;
+const SETTINGS_COLS = "enabled, system_knowledge, daily_message_cap, per_session_cap, notify_email, persona, always_rules, never_rules, greeting, " +
+  "reply_in_visitor_language, offer_demo, collect_leads, allow_emoji, model, temperature, max_tokens, history_limit, per_minute_cap";
+const CACHE_MS = 30_000;
+let cache: { at: number; settings: Settings | null; files: KnowledgeFile[] } | null = null;
+
+/** Settings and the enabled knowledge files, read at most every 30 seconds per isolate (a console change shows within that). */
+async function loadCached() {
+  if (cache && Date.now() - cache.at < CACHE_MS) return cache;
+  const { data } = await db.from("site_chat_settings").select(SETTINGS_COLS).eq("id", 1).maybeSingle();
+  const { data: rows } = await db.from("site_chat_files").select("name, content").eq("enabled", true).eq("status", "ready")
+    .order("created_at", { ascending: true }).limit(60);
+  const n = { at: Date.now(), settings: (data as Settings | null) ?? null,
+    files: ((rows ?? []) as { name: string; content: string }[]).map((r) => ({ name: r.name, text: r.content })) };
+  cache = n;
+  return n;
+}
 const SESSION_COLS = "id, visitor_id, status, lead_name, lead_clinic, lead_contact, lead_captured_at";
 
 async function hmac(key: string, data: string): Promise<string> {
@@ -25,8 +39,10 @@ async function hmac(key: string, data: string): Promise<string> {
 const deps: Deps = {
   turnstileSecret,
   async settings() {
-    const { data } = await db.from("site_chat_settings").select("enabled, system_knowledge, daily_message_cap, per_session_cap, notify_email").eq("id", 1).maybeSingle();
-    return (data as Settings | null) ?? null;
+    return (await loadCached()).settings;
+  },
+  async files() {
+    return (await loadCached()).files;
   },
   async verifyTurnstile(token, ip) {
     const r = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
@@ -78,44 +94,15 @@ const deps: Deps = {
     const n = ((data as { message_count?: number } | null)?.message_count ?? 0) + add;
     await db.from("site_chat_sessions").update({ ...patch, message_count: n }).eq("id", id);
   },
-  async generate(system, turns) {
+  async generate(system, turns, params) {
     const { data: key } = await db.rpc("ai_key");
     if (typeof key !== "string" || key.length < 20) throw new Error("no_key");
-    const { data: s } = await db.from("ai_settings").select("model").eq("id", 1).maybeSingle();
-    const model = String((s as { model?: string } | null)?.model ?? "");
-    if (!MODEL.test(model)) throw new Error("bad_model");
-    // Gemini wants alternating turns starting with the user.
-    const contents: { role: string; parts: { text: string }[] }[] = [];
-    for (const t of turns) {
-      const role = t.role === "visitor" ? "user" : "model";
-      const last = contents[contents.length - 1];
-      if (last && last.role === role) last.parts[0].text += "\n" + t.content;
-      else contents.push({ role, parts: [{ text: t.content }] });
+    let model = params.model;
+    if (!model) {
+      const { data: s } = await db.from("ai_settings").select("model").eq("id", 1).maybeSingle();
+      model = String((s as { model?: string } | null)?.model ?? "");
     }
-    while (contents.length && contents[0].role !== "user") contents.shift();
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 25_000);
-    try {
-      const res = await fetch(`${GEMINI}/${model}:generateContent`, {
-        method: "POST",
-        signal: ctrl.signal,
-        headers: { "content-type": "application/json", "x-goog-api-key": key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: system }] },
-          contents,
-          generationConfig: { temperature: 0.4, maxOutputTokens: 800, responseMimeType: "application/json", responseSchema: RESPONSE_SCHEMA },
-        }),
-      });
-      if (!res.ok) throw new Error(`model_http_${res.status}`);
-      const p = await res.json() as {
-        candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[];
-        usageMetadata?: { promptTokenCount?: number; candidatesTokenCount?: number };
-      };
-      const text = (p.candidates?.[0]?.content?.parts ?? []).filter((x) => !x.thought).map((x) => x.text ?? "").join("");
-      return { text, tokensIn: Number(p.usageMetadata?.promptTokenCount ?? 0), tokensOut: Number(p.usageMetadata?.candidatesTokenCount ?? 0) };
-    } finally {
-      clearTimeout(timer);
-    }
+    return await callGemini(key, system, turns, { model, temperature: params.temperature, maxTokens: params.maxTokens });
   },
   now: () => new Date(),
 };

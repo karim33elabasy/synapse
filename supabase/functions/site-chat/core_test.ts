@@ -180,3 +180,28 @@ Deno.test("history is limited to 12 turns", async () => {
   await createHandler(t.deps)(post(ok));
   assertEquals(asked, 12);
 });
+
+Deno.test("owner settings: per-minute cap, history length, model parameters, files in the prompt, lead toggle, greeting", async () => {
+  let asked = 0;
+  let seen: { system: string; params: unknown } | null = null;
+  const t = harness({
+    recentTurns: async (_i, n) => { asked = n; return [{ role: "visitor", content: "when do you open" }] as Turn[]; },
+    countRecentByIp: async () => 3,
+    files: async () => [{ name: "hours.txt", text: "We open at nine." }],
+    generate: async (system, _t, params) => {
+      seen = { system, params };
+      return { text: JSON.stringify({ reply: "At nine", lead: { name: "A", clinic: "B", contact: "a@b.co" } }), tokensIn: 1, tokensOut: 1 };
+    },
+  }, { per_minute_cap: 3, history_limit: 4, temperature: 0.9, max_tokens: 300, model: "gemini-3.5-flash", collect_leads: false, greeting: "Hello there", persona: "OWNER PERSONA" });
+  const h = createHandler(t.deps);
+  assertEquals((await h(post(ok))).status, 429); // 3 recent messages already reach the cap of 3
+  const t2 = harness({ ...t.deps, countRecentByIp: async () => 2 }, { per_minute_cap: 3, history_limit: 4, temperature: 0.9, max_tokens: 300, model: "gemini-3.5-flash", collect_leads: false, persona: "OWNER PERSONA" });
+  const r = await createHandler(t2.deps)(post(ok));
+  assertEquals((await r.json()).lead_captured, false); // the model offered a lead but the owner turned lead capture off
+  assertEquals(asked, 4);
+  assertEquals((seen as unknown as { params: unknown }).params, { model: "gemini-3.5-flash", temperature: 0.9, maxTokens: 300 });
+  const sys = (seen as unknown as { system: string }).system;
+  assert(sys.includes("OWNER PERSONA") && sys.includes("We open at nine.") && sys.includes(INJECTION_GUARD));
+  const g = await createHandler(t2.deps)(new Request("https://x/site-chat", { method: "GET", headers: { origin: "https://bondxtech.com" } }));
+  assertEquals(await g.json(), { enabled: true, greeting: "Hello there" });
+});

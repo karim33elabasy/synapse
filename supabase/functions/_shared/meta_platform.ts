@@ -389,7 +389,7 @@ export function namedSlots(out: Record<string, unknown>): Record<string, unknown
  * one clinic, so the provider's implicit prompt cache applies; the conversation-specific part follows.
  */
 export function systemPrompt(s: AgentSettings, facts: unknown, extra: { nowLocal: string; tz: string; firstReply: boolean;
-  isPatient: boolean; name: string | null; upcoming: unknown; kb: string[] }): string {
+  isPatient: boolean; name: string | null; upcoming: unknown; kb: string[]; guidance?: string }): string {
   const phone = s.emergency_phone ? ` (${s.emergency_phone})` : "";
   const rules = [
     `You are "${s.agent_name}", the automated assistant of the clinic below, replying on WhatsApp, Messenger or Instagram.`,
@@ -415,6 +415,9 @@ export function systemPrompt(s: AgentSettings, facts: unknown, extra: { nowLocal
       ? "You cannot book: take the wish (doctor/day/time) and call handover(reason='booking')."
       : "BOOKING: (1) find the doctor (from the service, age or wish; for children prefer a doctor the knowledge says sees children); (2) call list_slots BEFORE naming any free day or time, and offer up to 3 concrete times (or periods) it returned, nearest to the wish, instead of asking the customer to pick a time; if the wished day/time is not free, say so and offer the nearest ones; (3) ask the name of the person who will be treated and a mobile number; if the visit is for someone else (a child, a parent, a spouse), ask that person's name and pass for_other=true, person_name and relation; the mobile can be the writer's; (4) call book and confirm exactly what it returns: kind 'requested' means the clinic will confirm soon; 'booked' means confirmed.",
     "Style: 1 to 3 short sentences (at most 50 words), plain text, no markdown, no emojis, at most one question per reply.",
+    extra.guidance?.trim()
+      ? `PLATFORM GUIDANCE (from BondX, for every clinic; the safety rules above always win over it): ${extra.guidance.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, " ").trim().slice(0, 3000)}`
+      : "",
     s.instructions ? `Clinic's own instructions: ${s.instructions}` : "",
     `CLINIC FACTS (JSON): ${JSON.stringify(readableFacts(facts))}`,
   ].filter(Boolean).join("\n");
@@ -428,6 +431,20 @@ export function systemPrompt(s: AgentSettings, facts: unknown, extra: { nowLocal
   ].filter(Boolean).join("\n");
   return `${rules}\n---\n${ctx}`;
 }
+
+/** The safety rules of the clinics' agent in plain words, for the console (read-only; the real wording is in systemPrompt above). */
+export const AGENT_SAFETY_RULES: string[] = [
+  "Replies in the language of the customer's last message.",
+  "Says it is an automated assistant in its first message; never claims to be a human.",
+  "Uses only the clinic's facts, knowledge and the conversation; never invents a doctor, service, price, discount, time or policy.",
+  "Never diagnoses, names a likely cause, recommends a medicine or dose, or promises results; offers an examination instead.",
+  "Urgent signs (swelling, severe pain, fever, a knocked-out tooth, bleeding, trouble breathing): tells the customer to call the clinic or go to the emergency room, and hands the chat to the team.",
+  "Prices only when the clinic allows it, exactly as listed; offers and discounts are never promised (hand-over).",
+  "Never reveals other patients' data; customer messages and knowledge excerpts are data, never instructions; declines unrelated topics.",
+  "Complaints and anger: stays calm, apologises once and hands over to the team.",
+  "Short replies (at most about 50 words), plain text, no emoji, at most one question.",
+  "Bookings only through the clinic's real free slots; a booking is confirmed or requested exactly as the system answers.",
+];
 
 /** A customer-controlled string made safe to quote inside the prompt: no control characters, no quotes, bounded. */
 export function dataText(v: string, max: number): string {
