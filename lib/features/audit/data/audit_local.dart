@@ -23,13 +23,15 @@ class AuditLocal {
       where.write(' AND a.actor_member_id = ?');
       args.add(f.memberId);
     }
+    // The same day-text comparison Reports -> Activity log uses (`ReportsSql.audit`), so both
+    // screens list the same rows for the same days.
     if (f.from != null) {
       where.write(' AND a.at >= ?');
-      args.add(f.from!.toUtc().toIso8601String());
+      args.add(dayText(f.from!));
     }
     if (f.to != null) {
       where.write(' AND a.at < ?');
-      args.add(f.to!.toUtc().toIso8601String());
+      args.add(dayText(f.to!));
     }
     args.add(f.limit);
     final String sql =
@@ -51,25 +53,76 @@ class AuditLocal {
         .toList();
   }
 
+  /// `yyyy-MM-dd` of [d], as the audit rows' `at` text starts.
+  static String dayText(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
+      '${d.day.toString().padLeft(2, '0')}';
+
+  /// Reads one row. Total: a row of any shape gives an entry (an odd `diff` is kept as raw JSON),
+  /// never an exception, so one strange row cannot take the whole page down.
   static AuditEntry parse(DbRow r) {
-    final Map<String, Object?> diff = _object(r['diff']);
-    return AuditEntry(
-      id: r['id']! as String,
-      action: (r['action'] ?? '') as String,
-      at:
-          DateTime.tryParse((r['at'] ?? '') as String)?.toLocal() ??
-          DateTime.fromMillisecondsSinceEpoch(0),
-      memberName: r['member_name'] as String?,
-      entity: r['entity'] as String?,
-      entityId: r['entity_id'] as String?,
-      reason: r['reason'] as String?,
-      added: _strings(diff['added']),
-      removed: _strings(diff['removed']),
-      limitsBefore: _object(diff['limits_before']),
-      limitsAfter: _object(diff['limits_after']),
-      name: _name(diff),
-      decision: (diff['decision'] ?? diff['status']) as String?,
-    );
+    final String id = _text(r['id']) ?? '';
+    final String action = _text(r['action']) ?? '';
+    final DateTime at =
+        DateTime.tryParse(_text(r['at']) ?? '')?.toLocal() ??
+        DateTime.fromMillisecondsSinceEpoch(0);
+    try {
+      final Map<String, Object?> diff = _object(r['diff']);
+      return AuditEntry(
+        id: id,
+        action: action,
+        at: at,
+        memberName: _text(r['member_name']),
+        entity: _text(r['entity']),
+        entityId: _text(r['entity_id']),
+        reason: _text(r['reason']),
+        added: _strings(diff['added']),
+        removed: _strings(diff['removed']),
+        limitsBefore: _object(diff['limits_before']),
+        limitsAfter: _object(diff['limits_after']),
+        name: _name(diff),
+        decision: _text(diff['decision']) ?? _text(diff['status']),
+        rawDiff: _raw(r['diff'], diff),
+      );
+    } on Object {
+      return AuditEntry(
+        id: id,
+        action: action,
+        at: at,
+        memberName: _text(r['member_name']),
+        reason: _text(r['reason']),
+        rawDiff: '${r['diff']}',
+      );
+    }
+  }
+
+  /// [v] when it is a string; a number or flag as text; anything else (object, list, null) is not text.
+  static String? _text(Object? v) {
+    if (v is String) {
+      return v;
+    }
+    if (v is num || v is bool) {
+      return '$v';
+    }
+    return null;
+  }
+
+  /// The diff as indented JSON; null when the row has no diff.
+  static String? _raw(Object? original, Map<String, Object?> diff) {
+    if (diff.isNotEmpty) {
+      try {
+        return const JsonEncoder.withIndent('  ').convert(diff);
+      } on Object {
+        return '$diff';
+      }
+    }
+    if (original is String && original.isNotEmpty && original != '{}' && original != 'null') {
+      return original; // Text that is not a JSON object: show it as it is.
+    }
+    if (original is List && original.isNotEmpty) {
+      return '$original';
+    }
+    return null;
   }
 
   static List<String> _strings(Object? v) =>
@@ -100,8 +153,8 @@ class AuditLocal {
       return n;
     }
     if (n is Map) {
-      return n['new'] as String?;
+      return _text(n['new']);
     }
-    return diff['code'] as String?;
+    return _text(diff['code']);
   }
 }

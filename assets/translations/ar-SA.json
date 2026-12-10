@@ -4553,7 +4553,20 @@
     "branch_added": "أضاف فرع {}",
     "branch_changed": "غيّر بيانات فرع {}",
     "branch_turned_off": "أوقف فرع {}",
-    "payment_destination_changed": "غيّر الحساب اللي تروح له مدفوعات {}"
+    "payment_destination_changed": "غيّر الحساب اللي تروح له مدفوعات {}",
+    "range_today": "اليوم",
+    "range_7": "7 أيام",
+    "range_30": "30 يومًا",
+    "range_month": "هذا الشهر",
+    "range_custom": "فترة مخصصة",
+    "showing": "عرض من {} إلى {}",
+    "all_dates": "كل التواريخ",
+    "empty_range": "لا نشاط من {} إلى {}",
+    "empty_filtered": "هناك مرشّح مفعّل (من أو ماذا). اختر «الكل» لرؤية كل شيء في هذه الأيام.",
+    "show_month": "عرض آخر 30 يومًا",
+    "error_detail": "التفاصيل: {}",
+    "pick_help": "اضغط على اليوم الأول ثم اليوم الأخير",
+    "raw": "تفاصيل تقنية"
   },
   "policy": {
     "title": "سياسة الموافقات والحدود",

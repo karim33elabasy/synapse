@@ -8069,3 +8069,16 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `patients.card.nba_instalment_late` | أقساط متأخرة: {} | Instalments overdue: {} |
 | `patients.card.nba_instalment_soon` | قسط {} ميعاده {} | Instalment of {} due {} |
 | `desk.open_schedules` | افتح مواعيد الدكاترة | Open doctors' hours |
+| `audit.range_today` | النهارده | Today |
+| `audit.range_7` | 7 أيام | 7 days |
+| `audit.range_30` | 30 يوم | 30 days |
+| `audit.range_month` | الشهر ده | This month |
+| `audit.range_custom` | فترة مخصصة | Custom |
+| `audit.showing` | بنعرض من {} إلى {} | Showing {} to {} |
+| `audit.all_dates` | كل التواريخ | All dates |
+| `audit.empty_range` | مفيش نشاط من {} إلى {} | No activity from {} to {} |
+| `audit.empty_filtered` | فيه فلتر شغّال (مين أو إيه). اختار «الكل» عشان تشوف كل حاجة في الأيام دي. | A filter (Who or What) is on. Choose All to see everything in these days. |
+| `audit.show_month` | اعرض آخر 30 يوم | Show the last 30 days |
+| `audit.error_detail` | التفصيل: {} | Detail: {} |
+| `audit.pick_help` | اضغط على أول يوم ثم آخر يوم | Tap the first day, then the last day |
+| `audit.raw` | تفاصيل تقنية | Technical details |

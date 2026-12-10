@@ -35,4 +35,18 @@ abstract class AuditStrings {
   static const String auditBranchChanged = 'audit.branch_changed';
   static const String auditBranchTurnedOff = 'audit.branch_turned_off';
   static const String auditPaymentDestinationChanged = 'audit.payment_destination_changed';
+  static const String auditRangeToday = 'audit.range_today';
+  static const String auditRange7 = 'audit.range_7';
+  static const String auditRange30 = 'audit.range_30';
+  static const String auditRangeMonth = 'audit.range_month';
+  static const String auditRangeCustom = 'audit.range_custom';
+  static const String auditShowing = 'audit.showing';
+  static const String auditAllDates = 'audit.all_dates';
+  static const String auditEmptyRange = 'audit.empty_range';
+  static const String auditEmptyFiltered = 'audit.empty_filtered';
+  static const String auditShowMonth = 'audit.show_month';
+  static const String auditErrorDetail = 'audit.error_detail';
+  static const String auditPickHelp = 'audit.pick_help';
+  static const String auditRaw = 'audit.raw';
+
 }

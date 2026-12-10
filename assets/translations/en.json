@@ -4553,7 +4553,20 @@
     "branch_added": "Added branch {}",
     "branch_changed": "Changed branch {}",
     "branch_turned_off": "Turned off branch {}",
-    "payment_destination_changed": "Changed where {} payments go"
+    "payment_destination_changed": "Changed where {} payments go",
+    "range_today": "Today",
+    "range_7": "7 days",
+    "range_30": "30 days",
+    "range_month": "This month",
+    "range_custom": "Custom",
+    "showing": "Showing {} to {}",
+    "all_dates": "All dates",
+    "empty_range": "No activity from {} to {}",
+    "empty_filtered": "A filter (Who or What) is on. Choose All to see everything in these days.",
+    "show_month": "Show the last 30 days",
+    "error_detail": "Detail: {}",
+    "pick_help": "Tap the first day, then the last day",
+    "raw": "Technical details"
   },
   "policy": {
     "title": "Approvals and limits policy",

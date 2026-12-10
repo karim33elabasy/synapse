@@ -16,6 +16,7 @@ class AuditState extends Equatable {
     this.filter = const AuditFilter(),
     this.members = const <({String id, String name})>[],
     this.failure,
+    this.preset = AuditRangePreset.days7,
   });
 
   final AuditStatus status;
@@ -23,6 +24,9 @@ class AuditState extends Equatable {
   final AuditFilter filter;
   final List<({String id, String name})> members;
   final Failure? failure;
+
+  /// Which quick choice the dates came from (`custom` for a picked range).
+  final AuditRangePreset preset;
 
   /// True when a full page came back, so there may be more.
   bool get mayHaveMore => entries.length >= filter.limit;
@@ -33,29 +37,42 @@ class AuditState extends Equatable {
     AuditFilter? filter,
     List<({String id, String name})>? members,
     Failure? Function()? failure,
+    AuditRangePreset? preset,
   }) => AuditState(
     status: status ?? this.status,
     entries: entries ?? this.entries,
     filter: filter ?? this.filter,
     members: members ?? this.members,
     failure: failure == null ? this.failure : failure(),
+    preset: preset ?? this.preset,
   );
 
   @override
-  List<Object?> get props => <Object?>[status, entries, filter, members, failure];
+  List<Object?> get props => <Object?>[status, entries, filter, members, failure, preset];
 }
 
 /// The change history, paged by 100, with the date, member and action filters.
 class AuditCubit extends Cubit<AuditState> {
-  AuditCubit({required this.watch, required this.members}) : super(const AuditState());
+  AuditCubit({required this.watch, required this.members, DateTime Function()? now})
+    : now = now ?? DateTime.now,
+      super(const AuditState());
 
   final WatchAuditUsecase watch;
   final ListAuditMembersUsecase members;
+
+  /// The clock; a test passes a fixed one.
+  final DateTime Function() now;
   StreamSubscription<dynamic>? _sub;
 
+  /// Opens on the last 7 days (never on "everything"), unless a range was already chosen.
   Future<void> start() async {
     unawaited(_loadMembers());
-    _listen(state.filter);
+    AuditFilter f = state.filter;
+    if (f.from == null && f.to == null) {
+      final AuditRange r = AuditRange.of(state.preset, now());
+      f = f.copyWith(from: () => r.from, to: () => r.to);
+    }
+    _listen(f);
   }
 
   Future<void> _loadMembers() async {
@@ -107,8 +124,21 @@ class AuditCubit extends Cubit<AuditState> {
 
   void setMember(String? id) => _listen(state.filter.copyWith(memberId: () => id, limit: 100));
 
-  void setRange(DateTime? from, DateTime? to) =>
-      _listen(state.filter.copyWith(from: () => from, to: () => to, limit: 100));
+  /// A quick choice; `custom` needs [setRange].
+  void setPreset(AuditRangePreset p) {
+    if (p == AuditRangePreset.custom) {
+      return;
+    }
+    final AuditRange r = AuditRange.of(p, now());
+    emit(state.copyWith(preset: p));
+    _listen(state.filter.copyWith(from: () => r.from, to: () => r.to, limit: 100));
+  }
+
+  /// A picked range: [from] is the first day, [to] the start of the day after the last one.
+  void setRange(DateTime? from, DateTime? to) {
+    emit(state.copyWith(preset: AuditRangePreset.custom));
+    _listen(state.filter.copyWith(from: () => from, to: () => to, limit: 100));
+  }
 
   void loadMore() => _listen(state.filter.copyWith(limit: state.filter.limit + 100), paging: true);
 
