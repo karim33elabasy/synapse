@@ -31,22 +31,26 @@ abstract final class AdReportSql {
       "x.${PaymentsCols.kind} IN ('payment', 'deposit', 'refund') "
       'AND julianday(x.${PaymentsCols.paidAt}) >= julianday(p.anchor)';
 
+  /// A coarse cut of a timestamp column to the period (a day of margin each side) that its own index can serve; the
+  /// julianday tests beside it decide exactly (no index can serve those).
+  static String _cut(String col) => "$col >= date(?1, '-1 day') AND $col < date(?2, '+2 day')";
+
   static String _inPeriod(String col) =>
-      'julianday($col) >= julianday(?1) AND julianday($col) < julianday(?2)';
+      '${_cut(col)} AND julianday($col) >= julianday(?1) AND julianday($col) < julianday(?2)';
 
   /// One row per person of the period: their first ad touch in it (deleted and merged people never count), people
   /// with no ad whose first message is in it ("direct"), and people with no touch at all recorded in it
   /// ("unknown"); whether they were known before the touch (a visit, a queue ticket, a payment or deposit), booked
   /// or came at or after it, and their payments, deposits and refunds from it on: in 90 days and in total.
-  static const String people =
+  static final String people =
       'WITH live AS (SELECT $_id, ${ContactsCols.code}, ${ContactsCols.fullName}, ${ContactsCols.firstTouchId}, '
-      '${CommonCols.createdAt} FROM ${Tables.contacts} WHERE $_del IS NULL AND ${ContactsCols.mergedIntoId} IS NULL '
+      '${CommonCols.createdAt} FROM ${Tables.contacts} WHERE $_del IS NULL AND +${ContactsCols.mergedIntoId} IS NULL '
       "AND COALESCE(${ContactsCols.lifecycle}, '') <> 'merged'), "
       'p0 AS ('
       'SELECT c.$_id AS cid, c.${ContactsCols.code} AS code, c.${ContactsCols.fullName} AS name, t.$_at AS anchor, '
       't.${AdTouchesCols.adId} AS ad_id, $_bucket AS bucket '
       'FROM live c JOIN ${Tables.adTouches} t ON t.$_id = c.${ContactsCols.firstTouchId} '
-      'WHERE julianday(t.$_at) >= julianday(?1) AND julianday(t.$_at) < julianday(?2) '
+      'WHERE ${_cut('t.$_at')} AND julianday(t.$_at) >= julianday(?1) AND julianday(t.$_at) < julianday(?2) '
       'UNION ALL '
       'SELECT c.$_id, c.${ContactsCols.code}, c.${ContactsCols.fullName}, d.at, NULL, \'direct\' FROM live c '
       'JOIN (SELECT ${AdTouchesCols.contactId} AS cid, MIN($_at) AS at FROM ${Tables.adTouches} '
@@ -55,7 +59,7 @@ abstract final class AdReportSql {
       'AND julianday(d.at) < julianday(?2) '
       'UNION ALL '
       "SELECT c.$_id, c.${ContactsCols.code}, c.${ContactsCols.fullName}, c.${CommonCols.createdAt}, NULL, 'unknown' "
-      'FROM live c WHERE c.${ContactsCols.firstTouchId} IS NULL '
+      'FROM live c WHERE ${_cut('c.${CommonCols.createdAt}')} AND c.${ContactsCols.firstTouchId} IS NULL '
       'AND julianday(c.${CommonCols.createdAt}) >= julianday(?1) AND julianday(c.${CommonCols.createdAt}) < julianday(?2) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.adTouches} x WHERE x.${AdTouchesCols.contactId} = c.$_id)) '
       'SELECT p.cid AS cid, p.code AS code, p.name AS name, p.anchor AS anchor, p.ad_id AS ad_id, p.bucket AS bucket, '
@@ -88,7 +92,7 @@ abstract final class AdReportSql {
   static String get alsoTouched =>
       'SELECT t.${AdTouchesCols.adId} AS ad_id, COUNT(DISTINCT t.${AdTouchesCols.contactId}) AS n '
       'FROM ${Tables.adTouches} t JOIN ${Tables.contacts} c ON c.$_id = t.${AdTouchesCols.contactId} '
-      'AND c.$_del IS NULL AND c.${ContactsCols.mergedIntoId} IS NULL '
+      'AND c.$_del IS NULL AND +c.${ContactsCols.mergedIntoId} IS NULL '
       'JOIN ${Tables.adTouches} f ON f.$_id = c.${ContactsCols.firstTouchId} '
       'WHERE t.${AdTouchesCols.adId} IS NOT NULL AND t.$_id <> f.$_id '
       'AND (f.${AdTouchesCols.adId} IS NULL OR f.${AdTouchesCols.adId} <> t.${AdTouchesCols.adId}) '

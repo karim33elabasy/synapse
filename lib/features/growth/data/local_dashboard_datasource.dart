@@ -111,15 +111,25 @@ class LocalDashboardDatasource {
       ),
   ];
 
+  /// The recall runs of [p] (which may span several periods side by side: the rules cut each one), leaving out
+  /// those whose person booked after the entry and before [pruneBefore] (default: [now]), which no period counts.
   Future<List<RecallRunFact>> recallRuns(
     GrowthPeriod p,
     String zone,
     DateTime now, {
     String? branchId,
+    DateTime? pruneBefore,
   }) async => <RecallRunFact>[
     for (final DbRow r in await db.getAll(
       DashboardSql.recallRuns(branch: branchId != null),
-      _args(p, zone, now, branchId),
+      // `?3` and `?4` are not in the text when there is no branch; SQLite wants a value for each number up to `?5`.
+      <Object?>[
+        LocalGrowthDatasource.midnight(p.from, zone),
+        LocalGrowthDatasource.midnight(DateTime(p.to.year, p.to.month, p.to.day + 1), zone),
+        now.toUtc().toIso8601String(),
+        branchId,
+        (pruneBefore ?? now).toUtc().toIso8601String(),
+      ],
     ))
       if (_at(r['entered_at']) != null)
         RecallRunFact(

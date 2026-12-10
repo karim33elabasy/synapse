@@ -139,9 +139,15 @@ class LocalGrowthDatasource {
   /// Every money row of [period] with the part it counts in (R1–R4, R10).
   Future<List<EarnedRow>> earnedRows(GrowthPeriod period, GrowthClinic c, GrowthSettings s) async {
     final List<Object?> a = _args(period, c.zone).sublist(0, 2);
-    final List<DbRow> money = await db.getAll(EarnedSql.money, a);
-    final List<DbRow> bases = await db.getAll(EarnedSql.bases, a);
-    final List<DbRow> runs = await db.getAll(EarnedSql.runs, a);
+    // Side by side (PowerSync reads on its pool).
+    final List<List<DbRow>> got = await Future.wait<List<DbRow>>(<Future<List<DbRow>>>[
+      db.getAll(EarnedSql.money, a),
+      db.getAll(EarnedSql.bases, a),
+      db.getAll(EarnedSql.runs, a),
+    ]);
+    final List<DbRow> money = got[0];
+    final List<DbRow> bases = got[1];
+    final List<DbRow> runs = got[2];
     final Map<String, List<EarnedRunFact>> byPerson = <String, List<EarnedRunFact>>{};
     for (final DbRow r in runs) {
       byPerson

@@ -123,6 +123,8 @@ const Schema appSchema = Schema(<Table>[
       // The ad-to-cash report finds the people of an ad by their first touch (specs/018 R23).
       Index('contacts_first_touch', <IndexedColumn>[IndexedColumn(ContactsCols.firstTouchId)]),
       // The funnel's talked and Ready steps (specs/019 R24).
+      // "Made in the period" (the Growth dashboard's leads without a touch, specs/019 R24).
+      Index('contacts_created', <IndexedColumn>[IndexedColumn(CommonCols.createdAt)]),
       Index('contacts_talked', <IndexedColumn>[IndexedColumn(ContactsCols.talkedAt)]),
       Index('contacts_ready', <IndexedColumn>[IndexedColumn(ContactsCols.readyAt)]),
     ],
@@ -709,6 +711,8 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(AppointmentsCols.date),
         IndexedColumn(AppointmentsCols.starts),
       ]),
+      // "Made in the period" (the Growth dashboard's bookings, specs/019 R24).
+      Index('appointments_created', <IndexedColumn>[IndexedColumn(CommonCols.createdAt)]),
       Index('appointments_date', <IndexedColumn>[IndexedColumn(AppointmentsCols.date)]),
     ],
   ),
@@ -750,6 +754,8 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(QueueTicketsCols.contactId),
         IndexedColumn(QueueTicketsCols.arrivedAt),
       ]),
+      // Arrivals of a period (the Growth dashboard, specs/019 R24).
+      Index('queue_tickets_arrived', <IndexedColumn>[IndexedColumn(QueueTicketsCols.arrivedAt)]),
     ],
   ),
   Table(Tables.queueMoves, <Column>[
@@ -1566,6 +1572,8 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('ad_touches_contact', <IndexedColumn>[IndexedColumn(AdTouchesCols.contactId)]),
       Index('ad_touches_ad', <IndexedColumn>[IndexedColumn(AdTouchesCols.adId)]),
+      // The leads and the ad report read the touches of a period by their date (specs/019 R24).
+      Index('ad_touches_touched', <IndexedColumn>[IndexedColumn(AdTouchesCols.touchedAt)]),
     ],
   ),
   Table(

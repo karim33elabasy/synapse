@@ -27,10 +27,15 @@ abstract final class EarnedSql {
   static const String _money =
       'SELECT m.$_id AS id, m.${PaymentsCols.contactId} AS cid, m.${PaymentsCols.paidAt} AS paid_at, '
       'm.${PaymentsCols.kind} AS kind, m.${PaymentsCols.amountMinor} AS amount, m.${PaymentsCols.branchId} AS branch, '
-      'b.$_id AS base_id FROM ${Tables.payments} m LEFT JOIN ${Tables.payments} b ON b.$_id = CASE '
-      "WHEN m.${PaymentsCols.kind} = 'refund' THEN m.${PaymentsCols.reversesPaymentId} ELSE m.$_id END "
-      "AND b.${PaymentsCols.kind} IN ('payment', 'deposit') "
+      // A payment or deposit is its own base; a refund's is the payment or deposit it reverses (if that exists).
+      "CASE WHEN m.${PaymentsCols.kind} = 'refund' THEN (SELECT b.$_id FROM ${Tables.payments} b "
+      'WHERE b.$_id = m.${PaymentsCols.reversesPaymentId} '
+      "AND b.${PaymentsCols.kind} IN ('payment', 'deposit')) ELSE m.$_id END AS base_id "
+      'FROM ${Tables.payments} m '
       "WHERE m.${PaymentsCols.kind} IN ('payment', 'deposit', 'refund') "
+      // The first two lines are a coarse cut on the `payments_paid_at` index (a day of margin each side, so no
+      // timestamp format or offset can fall outside it); the julianday lines decide exactly.
+      "AND m.${PaymentsCols.paidAt} >= date(?1, '-1 day') AND m.${PaymentsCols.paidAt} < date(?2, '+2 day') "
       'AND julianday(m.${PaymentsCols.paidAt}) >= julianday(?1) AND julianday(m.${PaymentsCols.paidAt}) < julianday(?2)';
 
   static String get money => '$_money ORDER BY julianday(m.${PaymentsCols.paidAt}), m.$_id';
@@ -70,7 +75,8 @@ abstract final class EarnedSql {
       'LEFT JOIN ${Tables.adTouches} t ON t.$_id = c.${ContactsCols.firstTouchId}';
 
   /// The runs of every payer of the period (in reports or recent), with their flow's names and whether a visit or an
-  /// arrived queue ticket came before the entry (R1.2). The rules pick the eligible ones.
+  /// arrived queue ticket came before the entry (R1.2). Only runs the rules can ever count (reached, not a test, in a
+  /// counted group) are read; the rules pick the eligible ones among them.
   static String get runs =>
       'WITH r AS ($_money), ps AS (SELECT DISTINCT b.${PaymentsCols.contactId} AS cid FROM r '
       'JOIN ${Tables.payments} b ON b.$_id = r.base_id) '
@@ -84,7 +90,9 @@ abstract final class EarnedSql {
       'AND q.$_del IS NULL AND ${_jd('q.${QueueTicketsCols.arrivedAt}')} < ${_jd('fr.${FlowRunsCols.enteredAt}')})) AS back '
       'FROM ps JOIN ${Tables.flowRuns} fr ON fr.${FlowRunsCols.contactId} = ps.cid '
       'LEFT JOIN ${Tables.flows} f ON f.$_id = fr.${FlowRunsCols.flowId} '
-      'WHERE fr.${FlowRunsCols.enteredAt} IS NOT NULL';
+      'WHERE fr.${FlowRunsCols.enteredAt} IS NOT NULL AND fr.${FlowRunsCols.reachedAt} IS NOT NULL '
+      'AND COALESCE(fr.${FlowRunsCols.isTest}, 0) = 0 '
+      "AND COALESCE(fr.${FlowRunsCols.reportGroup}, 'care') IN ('new_leads', 'bring_back', 'next_treatment')";
 
   /// Message cost (µUSD) per month of the period's days (R9).
   static const String messageCost =
