@@ -93,7 +93,14 @@ class _AppTimeFieldState extends State<AppTimeField> {
   void _onFocus() {
     if (!_focus.hasFocus) {
       _commit();
+      return;
     }
+    // Typing replaces what is there (a prefilled «9:00 am» no longer turns into «9:00 am9»).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focus.hasFocus) {
+        _controller.selection = TextSelection(baseOffset: 0, extentOffset: _controller.text.length);
+      }
+    });
   }
 
   /// A complete, valid time is reported while typing, so a save that follows at once reads it. The text
