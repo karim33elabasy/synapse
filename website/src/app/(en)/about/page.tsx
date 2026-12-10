@@ -5,13 +5,13 @@ import { COMPANY, DEMO_HREF, EMAILS, TAGLINE, pageMetadata } from '@/lib/site';
 
 export const metadata = pageMetadata({
   title: 'About BondX',
-  description: 'BondX is a clinic growth platform built by two dentists. Operated by Bondx LLC, a Wyoming limited liability company.',
+  description: 'BondX is a clinic growth platform built for dental clinics. Operated by Bondx LLC, a Wyoming limited liability company.',
   path: '/about/',
 });
 
 const FOUNDERS = [
-  { initials: 'KE', name: 'Dr. Karim Adel Elabasy', role: 'Co-Founder', line: 'Dentist. Builds the technology.' },
-  { initials: 'SM', name: 'Dr. Sherif Farag Marwan', role: 'Co-Founder', line: 'Dentist. Performance marketer.' },
+  { initials: 'KE', name: 'Karim Adel Elabasy', role: 'Co-Founder', line: 'Product and technology.' },
+  { initials: 'SM', name: 'Sherif Farag Marwan', role: 'Co-Founder', line: 'Growth and performance marketing.' },
 ];
 
 const DOES = [
@@ -29,9 +29,9 @@ export default function About() {
         <div className="container-x grid gap-10 lg:grid-cols-12">
           <div className="lg:col-span-8">
             <p className="eyebrow">Company</p>
-            <h1 className="mt-5 max-w-[18ch] text-balance font-display text-[clamp(40px,6vw,76px)] font-semibold leading-[1.02] tracking-[-0.018em]">Built by dentists, for dental clinics.</h1>
+            <h1 className="mt-5 max-w-[18ch] text-balance font-display text-[clamp(40px,6vw,76px)] font-semibold leading-[1.02] tracking-[-0.018em]">Built for dental clinics, around the patient.</h1>
             <p className="mt-8 max-w-[56ch] text-[19px] leading-relaxed text-muted">
-              BondX is a clinic growth platform. We started it because we run clinics: we know where patients are lost between the first message and the last visit, and what it takes to stop that.
+              BondX is a clinic growth platform. We started it because patients are lost between the first message and the last visit, and most clinics have no way to see where or to stop it.
             </p>
           </div>
         </div>

@@ -10,7 +10,7 @@ export const FAQS = [
   { q: 'Who owns the patient data?', a: 'Your clinic does. BondX processes it on your behalf and never sells it. Patients can ask for a copy or for deletion at any time.' },
   { q: 'Who receives the reminders?', a: 'Only patients who agreed to receive messages from your clinic. Getting and recording that consent is the clinic’s responsibility, and BondX keeps the record with the patient.' },
   { q: 'Does it work without internet?', a: 'Yes. You keep working offline, and everything syncs when the connection returns.' },
-  { q: 'Is BondX only for dental clinics?', a: 'It is built by dentists, for dental clinics, and the follow-up flows follow dental treatments.' },
+  { q: 'Is BondX only for dental clinics?', a: 'It is built for dental clinics first, and the follow-up flows follow dental treatments.' },
 ];
 
 export function Faq() {

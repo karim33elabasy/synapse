@@ -33,7 +33,7 @@ function HeroInner() {
             className="eyebrow inline-flex items-center gap-2.5 rounded-full border border-line bg-white px-3.5 py-1.5"
           >
             <span className="size-1.5 rounded-full bg-blue" aria-hidden />
-            Built by dentists, for dental clinics
+            Built for dental clinics
           </motion.p>
           <h1
             aria-label="Bring patients back from WhatsApp, Instagram, your ads, your website, follow-ups"
@@ -57,7 +57,7 @@ function HeroInner() {
             </span>
           </h1>
           <p className="mt-4 max-w-[46ch] text-[16.5px] leading-relaxed text-muted lg:mt-7 lg:text-[18px]">
-            One system that holds every patient from the first message to the last visit. Built by dentists, for dental clinics.
+            One system that holds every patient from the first message to the last visit. Built for dental clinics.
           </p>
           <div className="mt-6 flex flex-nowrap items-center gap-2.5 lg:mt-9 lg:gap-3">
             <Link href={DEMO_HREF} className="inline-flex h-12 shrink-0 items-center rounded-full bg-blue px-5 text-[15px] sm:px-7 font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_12px_28px_-12px_rgb(45_116_245/0.75)] transition-colors hover:bg-[#1f62e0]">

@@ -5,7 +5,7 @@ description: Design rules for the BondX marketing website (website/ folder). Use
 
 # BondX web design system: "Chain link"
 
-BondX is a clinic growth platform built by dentists for dental clinics (legal entity Bondx LLC). The site is a
+BondX is a clinic growth platform built for dental clinics (legal entity Bondx LLC). The site is a
 light, calm, exact instrument. It must look like a serious software company and never like a template.
 The old red/navy discs identity is retired: no red anywhere.
 
@@ -13,7 +13,7 @@ The old red/navy discs identity is retired: no red anywhere.
 - Light page (#FBFCFE), white cards, hairline borders first, soft shadows sparingly. One accent per view.
 - Product is shown, not described: coded simulations, every number labelled "Illustrative data".
 - Honest: no invented clients, logos, testimonials, statistics or prices. No exclamation marks, no emoji.
-- Voice: calm, exact, doctor-to-doctor. Result first, then the feature.
+- Voice: calm, exact, plain. Result first, then the feature.
 - Use logical CSS properties (ms/me/ps/pe/start/end) so RTL stays possible.
 
 ## Tokens (src/app/globals.css `@theme`)
