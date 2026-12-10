@@ -12,7 +12,12 @@ class AppTableColumn<T> {
     required this.cell,
     this.flex = 1,
     this.endAligned = false,
+    this.minWidth = defaultMinWidth,
   });
+
+  /// The narrowest a column may get: when the columns do not fit the width, the table scrolls sideways instead of
+  /// squeezing them (QA round D, F16).
+  static const double defaultMinWidth = 96;
 
   final String label;
   final Widget Function(BuildContext context, T item) cell;
@@ -20,6 +25,9 @@ class AppTableColumn<T> {
 
   /// Numbers and amounts are end-aligned.
   final bool endAligned;
+
+  /// The narrowest this column may be (logical pixels). A name column wants more than a count.
+  final double minWidth;
 }
 
 /// The data table: sticky header, hover, keyboard (arrows move, Enter opens), and a
@@ -70,6 +78,7 @@ class _AppTableState<T> extends State<AppTable<T>> {
   @override
   void dispose() {
     _ownScroll?.dispose();
+    _sideScroll?.dispose();
     super.dispose();
   }
 
@@ -91,10 +100,14 @@ class _AppTableState<T> extends State<AppTable<T>> {
     }
   }
 
+  ScrollController? _sideScroll;
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final double rowHeight = AppDensity.rowHeight(context);
+    final double needed =
+        widget.columns.fold<double>(0, (double w, AppTableColumn<T> col) => w + col.minWidth) +
+        2 * AppSizes.s16;
     return Container(
       decoration: BoxDecoration(
         color: c.surface,
@@ -102,21 +115,47 @@ class _AppTableState<T> extends State<AppTable<T>> {
         border: Border.all(color: c.border),
       ),
       clipBehavior: Clip.antiAlias,
-      child: Column(
-        children: <Widget>[
-          Container(
-            height: 40,
-            color: c.surfaceSunken,
-            padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
-            child: Row(
-              children: <Widget>[
-                for (final AppTableColumn<T> col in widget.columns)
-                  Expanded(
-                    flex: col.flex,
-                    child: Align(
-                      alignment: col.endAligned
-                          ? AlignmentDirectional.centerEnd
-                          : AlignmentDirectional.centerStart,
+      child: LayoutBuilder(
+        builder: (BuildContext context, BoxConstraints box) {
+          if (box.maxWidth >= needed) {
+            return _grid(context);
+          }
+          // Wider than the room: columns keep their minimum width and the whole table scrolls sideways.
+          final ScrollController side = _sideScroll ??= ScrollController();
+          return Scrollbar(
+            controller: side,
+            child: SingleChildScrollView(
+              controller: side,
+              scrollDirection: Axis.horizontal,
+              child: SizedBox(width: needed, height: box.maxHeight, child: _grid(context)),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _grid(BuildContext context) {
+    final AppColors c = context.colors;
+    final double rowHeight = AppDensity.rowHeight(context);
+    return Column(
+      children: <Widget>[
+        Container(
+          height: 40,
+          color: c.surfaceSunken,
+          padding: const EdgeInsetsDirectional.symmetric(horizontal: AppSizes.s16),
+          child: Row(
+            children: <Widget>[
+              for (final AppTableColumn<T> col in widget.columns)
+                Expanded(
+                  flex: col.flex,
+                  child: Align(
+                    alignment: col.endAligned
+                        ? AlignmentDirectional.centerEnd
+                        : AlignmentDirectional.centerStart,
+                    child: Tooltip(
+                      message: col.label,
+                      waitDuration: const Duration(milliseconds: 600),
                       child: Text(
                         col.label,
                         maxLines: 1,
@@ -128,55 +167,55 @@ class _AppTableState<T> extends State<AppTable<T>> {
                       ),
                     ),
                   ),
-              ],
-            ),
+                ),
+            ],
           ),
-          Expanded(
-            child: Focus(
-              focusNode: widget.focusNode,
-              autofocus: widget.autofocus,
-              onKeyEvent: (FocusNode node, KeyEvent e) {
-                if (e is KeyUpEvent) {
-                  return KeyEventResult.ignored;
-                }
-                if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
-                  _move(1);
-                  return KeyEventResult.handled;
-                }
-                if (e.logicalKey == LogicalKeyboardKey.arrowUp) {
-                  _move(-1);
-                  return KeyEventResult.handled;
-                }
-                if (e.logicalKey == LogicalKeyboardKey.enter && _selected >= 0) {
-                  widget.onOpen(widget.items[_selected]);
-                  return KeyEventResult.handled;
-                }
+        ),
+        Expanded(
+          child: Focus(
+            focusNode: widget.focusNode,
+            autofocus: widget.autofocus,
+            onKeyEvent: (FocusNode node, KeyEvent e) {
+              if (e is KeyUpEvent) {
                 return KeyEventResult.ignored;
+              }
+              if (e.logicalKey == LogicalKeyboardKey.arrowDown) {
+                _move(1);
+                return KeyEventResult.handled;
+              }
+              if (e.logicalKey == LogicalKeyboardKey.arrowUp) {
+                _move(-1);
+                return KeyEventResult.handled;
+              }
+              if (e.logicalKey == LogicalKeyboardKey.enter && _selected >= 0) {
+                widget.onOpen(widget.items[_selected]);
+                return KeyEventResult.handled;
+              }
+              return KeyEventResult.ignored;
+            },
+            child: ListView.builder(
+              controller: _scroll,
+              itemExtent: rowHeight,
+              itemCount: widget.items.length,
+              itemBuilder: (BuildContext context, int i) {
+                final T item = widget.items[i];
+                final String id = widget.idOf(item);
+                return _Row<T>(
+                  key: ValueKey<String>('row_$id'),
+                  item: item,
+                  columns: widget.columns,
+                  selected: i == _selected,
+                  highlight: id == widget.highlightedId,
+                  onTap: () {
+                    setState(() => _selected = i);
+                    widget.onOpen(item);
+                  },
+                );
               },
-              child: ListView.builder(
-                controller: _scroll,
-                itemExtent: rowHeight,
-                itemCount: widget.items.length,
-                itemBuilder: (BuildContext context, int i) {
-                  final T item = widget.items[i];
-                  final String id = widget.idOf(item);
-                  return _Row<T>(
-                    key: ValueKey<String>('row_$id'),
-                    item: item,
-                    columns: widget.columns,
-                    selected: i == _selected,
-                    highlight: id == widget.highlightedId,
-                    onTap: () {
-                      setState(() => _selected = i);
-                      widget.onOpen(item);
-                    },
-                  );
-                },
-              ),
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
