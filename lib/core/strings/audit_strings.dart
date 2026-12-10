@@ -48,5 +48,4 @@ abstract class AuditStrings {
   static const String auditErrorDetail = 'audit.error_detail';
   static const String auditPickHelp = 'audit.pick_help';
   static const String auditRaw = 'audit.raw';
-
 }

@@ -1091,7 +1091,7 @@
       "removed_toast": "Removed. It will be erased when it next connects.",
       "renamed_toast": "Renamed.",
       "empty": "No PCs yet.",
-      "load_failed": "The devices could not be loaded. They need the internet.",
+      "load_failed": "The devices could not be loaded.",
       "retry": "Try again",
       "cancel": "Cancel",
       "save": "Save",
@@ -1101,7 +1101,20 @@
       "ago_hours": "{} h",
       "ago_days": "{} days",
       "remove_action": "Remove",
-      "name_mismatch": "The name does not match."
+      "name_mismatch": "The name does not match.",
+      "no_permission": "Only members with Manage devices can see this list",
+      "load_offline": "No internet: the devices could not be loaded. Connect and try again.",
+      "load_detail": "Detail: {}",
+      "stale": "Stale",
+      "stale_old_version": "Runs version {}; the newest in the clinic is {}.",
+      "sign_out_wipe": "Sign out & wipe",
+      "wipe_title": "Sign out and wipe “{}”?",
+      "wipe_body": "Everyone on it is signed out now and the clinic's data is erased from it the next time it connects. Work it has not sent is lost.",
+      "wipe_reason": "Stale device removed",
+      "stale_not_seen": {
+        "one": "Not seen for {} day.",
+        "other": "Not seen for {} days."
+      }
     }
   },
   "staff": {

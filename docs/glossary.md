@@ -8082,3 +8082,13 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `audit.error_detail` | التفصيل: {} | Detail: {} |
 | `audit.pick_help` | اضغط على أول يوم ثم آخر يوم | Tap the first day, then the last day |
 | `audit.raw` | تفاصيل تقنية | Technical details |
+| `devices.manage.no_permission` | القايمة دي بيشوفها بس اللي عنده صلاحية «إدارة الأجهزة» | Only members with Manage devices can see this list |
+| `devices.manage.load_offline` | مفيش نت: ماقدرناش نجيب الأجهزة. اتصل بالنت وجرّب تاني. | No internet: the devices could not be loaded. Connect and try again. |
+| `devices.manage.load_detail` | التفصيل: {} | Detail: {} |
+| `devices.manage.stale` | قديم | Stale |
+| `devices.manage.stale_old_version` | شغال بنسخة {}، وأحدث نسخة في العيادة {}. | Runs version {}; the newest in the clinic is {}. |
+| `devices.manage.sign_out_wipe` | اخرج وامسح | Sign out & wipe |
+| `devices.manage.wipe_title` | تخرّج وتمسح «{}»؟ | Sign out and wipe “{}”? |
+| `devices.manage.wipe_body` | كل اللي داخلين عليه هيخرجوا دلوقتي، وبيانات العيادة هتتمسح منه أول ما يتصل بالنت. أي شغل ماتبعتش هيضيع. | Everyone on it is signed out now and the clinic's data is erased from it the next time it connects. Work it has not sent is lost. |
+| `devices.manage.wipe_reason` | جهاز قديم اتشال | Stale device removed |
+| `devices.manage.stale_not_seen` | ماظهرش بقاله {} يوم. | Not seen for {} days. |

@@ -69,6 +69,7 @@ Future<void> main() async {
       ],
       path: 'assets/translations',
       assetLoader: const AppAssetLoader(),
+      ignorePluralRules: false,
       startLocale: const Locale('ar', 'EG'),
       fallbackLocale: const Locale('en'),
       child: AppScope(child: home),
