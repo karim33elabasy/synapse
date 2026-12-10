@@ -3,6 +3,7 @@ import './globals.css';
 import { fontVars } from '@/lib/fonts';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
+import { ChatLauncher } from '@/components/orb/ChatLauncher';
 import { SITE_URL } from '@/lib/site';
 
 export const viewport = { themeColor: '#FBFCFE' };
@@ -24,6 +25,7 @@ export default function EnLayout({ children }: { children: React.ReactNode }) {
         <Header />
         {children}
         <Footer />
+        <ChatLauncher />
       </body>
     </html>
   );

@@ -86,10 +86,10 @@ function HeroInner() {
 
         <div className="relative lg:col-span-6">
           <div className="relative mx-auto aspect-[1/1.12] w-full max-w-[640px] lg:mx-0 lg:ms-auto">
-            <div className="absolute right-0 top-0 w-[92%]">
-              <OrbSlot channel={channel} />
+            <div className="absolute -right-[8%] -top-[10%] z-0 w-[108%]">
+              <OrbSlot channel={channel} onSelect={select} />
             </div>
-            <div className="absolute bottom-0 left-0 w-[80%] drop-shadow-[0_30px_40px_rgb(10_16_48/0.18)]">
+            <div className="absolute bottom-0 left-0 z-10 w-[80%] drop-shadow-[0_30px_40px_rgb(10_16_48/0.18)]">
               <HeroSimSlot channel={channel} />
             </div>
           </div>

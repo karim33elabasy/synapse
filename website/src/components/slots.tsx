@@ -1,3 +1,5 @@
+'use client';
+import { Orb } from '@/components/orb/Orb';
 import type { Channel } from '@/lib/channel';
 import { AdsSim, HeroSim, InboxSim, LifecycleSim, RecallSim } from '@/components/sim';
 
@@ -26,8 +28,8 @@ function Skeleton({ ratio, label, className = '', round = false }: { ratio: stri
   );
 }
 
-export function OrbSlot({ channel, className }: Base & { channel: Channel }) {
-  return <Skeleton ratio="1 / 1" round label={`orb · ${channel}`} className={className} />;
+export function OrbSlot({ channel, className, onSelect }: Base & { channel: Channel; onSelect?: (c: Channel) => void }) {
+  return <Orb channel={channel} className={className} onSelect={onSelect} />;
 }
 export function HeroSimSlot({ channel, className }: Base & { channel: Channel }) {
   return <HeroSim channel={channel} className={className} />;
