@@ -163,7 +163,12 @@ select lives_ok(format($q$select public.merge_contacts(%L, %L, %L, '{}'::jsonb, 
     pg_temp.p('W7'), pg_temp.p('W8')), '1.7 two files with offline bookings are merged');
 reset role;
 reset request.jwt.claims;
-select is((select ads_share::text from public.contacts where id = pg_temp.p('W6')) || ' ' || pg_temp.o('W6'),
+-- The survivor of a merge is the older file (created_at ties are settled by id), so read whichever of the two stayed.
+select is((select c.ads_share::text || ' ' || coalesce((select string_agg(o.kind || ':' || o.state || ':' || coalesce(o.reason, '-') || ':' || o.action_source,
+                                                                        ' ' order by o.kind, o.created_at)
+                                                         from public.ad_outcomes o where o.contact_id = c.id), '-')
+             from public.contacts c
+            where c.id = coalesce((select merged_into_id from public.contacts where id = pg_temp.p('W6')), pg_temp.p('W6'))),
   'false booked:skipped:no_consent:physical_store', '1.8 the survivor keeps sharing off and its waiting outcome stops');
 select is((select count(*) || '/' || count(distinct contact_id) || '/' || count(distinct source_key)
              from public.ad_outcomes where contact_id in (pg_temp.p('W7'), pg_temp.p('W8')) and state = 'waiting'),
