@@ -34,6 +34,7 @@ export {
   previewPage,
   previewSections,
   render,
+  REDIRECTS_FILE,
   RENDERER_VERSION,
   SECURITY_HEADERS,
 } from "./render.ts";
@@ -48,6 +49,8 @@ export { FS as FONT_SIZE_CSS } from "./style.ts";
 
 // Builder v2 (spec 025): the catalogue the editor builds its panels from, the upgrade, rich text, links, code.
 export * from "./catalog.ts";
+export { addSlugMove, cleanRedirects, isReservedPath, matchRedirect, normPath, redirectErrors, redirectTable, redirectWarnings, REDIRECTS_MAX } from "./redirects.ts";
+export type { Redirect, RedirectTable } from "./redirects.ts";
 export { checkField2, checkStyle, isColor, NODE_ID, validateDraftV2, walkNodes } from "./schema2.ts";
 export { isV2, nid, upgradeDraft, upgradePages } from "./upgrade.ts";
 export { richHtml, richParse, richPlain, richEscape } from "./rich.ts";

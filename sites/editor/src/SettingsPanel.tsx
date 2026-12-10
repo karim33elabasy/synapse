@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { storageUsage } from "./api.ts";
 import { fill } from "./i18n.ts";
 import { Icon } from "./icons.tsx";
-import { clinicVertical, GA4_ID, PAGE_SETTINGS, VERTICALS } from "../../src/index.ts";
+import { clinicVertical, GA4_ID, PAGE_SETTINGS, redirectErrors, REDIRECTS_MAX, redirectWarnings, VERTICALS } from "../../src/index.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { I18nInput, ImagePick, Row } from "./controls.tsx";
 import { editDraft, homePage, setState, useStore, useT } from "./state.ts";
@@ -134,6 +134,84 @@ function SiteWide() {
   );
 }
 
+/** Infra round: the error words of a redirect rule (src/redirects.ts codes). */
+export const REDIRECT_ERR: Record<string, [string, string]> = {
+  bad_from: ["لازم يبدأ بـ / ومن غير مسافات أو ? أو #", "Must start with / — no spaces, ? or #"],
+  reserved_from: ["ده عنوان خاص بالنظام (/_… أو /media أو /assets أو /q) ومينفعش يتحوّل", "A system address (/_…, /media, /assets, /q) cannot be redirected"],
+  home_from: ["مينفعش تحوّل الصفحة الرئيسية", "The home page cannot be redirected"],
+  bad_to: ["اكتب عنوان في الموقع (يبدأ بـ /) أو رابط كامل يبدأ بـ https://", "A site address (starting with /) or a full https:// link"],
+  bad_code: ["اختار 301 أو 302", "Pick 301 or 302"],
+  duplicate: ["العنوان القديم ده متكرر", "This old address is listed twice"],
+  loop: ["التحويلات دي بتلف في دايرة", "These redirects go round in a loop"],
+  same: ["العنوان القديم هو هو الجديد", "The old and new address are the same"],
+  too_many: ["أقصى حاجة 100 تحويل", "At most 100 redirects"],
+  not_object: ["سطر مش مفهوم", "Unreadable rule"],
+};
+
+/**
+ * Infra round: redirects — an old address of the site goes to a new one (a page, or a full https link), 301 for good or
+ * 302 for now. Kept in the home page's settings and published with it; the Worker answers them before any page.
+ */
+function Redirects() {
+  const s = useStore((x) => x);
+  const ar = s.ui !== "en";
+  const home = homePage(s);
+  if (!home) return null;
+  const list = ((s.working[home.id]?.page ?? {}) as PageSettings).redirects ?? [];
+  const b = s.bundle!;
+  const errs = redirectErrors(list, [`${b.site.subdomain}.${b.site.root_domain}`]);
+  const warns = redirectWarnings(list, b.pages.map((p) => p.slug), b.site.extra_langs);
+  const put = (next: NonNullable<PageSettings["redirects"]>) => editDraft(home.id, (x) => {
+    const p = { ...(x.page ?? {}) } as Record<string, unknown>;
+    if (next.length) p.redirects = next;
+    else delete p.redirects;
+    const out = { ...x, page: p as PageSettings };
+    if (!Object.keys(p).length) delete out.page;
+    return out;
+  }, "page:redirects");
+  const setRow = (i: number, patch: Partial<{ from: string; to: string; code: 301 | 302 }>) => put(list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+  return (
+    <section className="ed-pages ed-pad" data-k="redirects">
+      <h3>{ar ? "تحويل العناوين" : "Redirects"}</h3>
+      <p className="ed-hint small">{ar
+        ? "لو عنوان صفحة اتغيّر أو عندك روابط قديمة متنشرة، حوّل الزائر للعنوان الجديد. 301 = نقل دائم (جوجل بينقل الترتيب)، 302 = مؤقت."
+        : "When a page moved or old links are still out there, send visitors to the new address. 301 = moved for good (Google moves the ranking), 302 = for now."}</p>
+      {list.length ? (
+        <ul className="ed-redirects">
+          {list.map((r, i) => {
+            const e = errs.find((x) => x.i === i);
+            const w = warns.filter((x) => x.i === i);
+            return (
+              <li key={i} className={e ? "bad" : ""}>
+                <div className="ed-row">
+                  <input className="ed-input" dir="ltr" aria-label={ar ? "العنوان القديم" : "Old address"} placeholder="/old-page" value={r.from} maxLength={200}
+                    onChange={(ev) => setRow(i, { from: ev.target.value.trim() })} />
+                  <span aria-hidden="true">→</span>
+                  <input className="ed-input" dir="ltr" aria-label={ar ? "العنوان الجديد" : "New address"} placeholder="/new-page/ or https://…" value={r.to} maxLength={500}
+                    onChange={(ev) => setRow(i, { to: ev.target.value.trim() })} />
+                  <select className="ed-input" aria-label={ar ? "نوع التحويل" : "Kind"} value={r.code} onChange={(ev) => setRow(i, { code: Number(ev.target.value) === 302 ? 302 : 301 })}>
+                    <option value={301}>301</option>
+                    <option value={302}>302</option>
+                  </select>
+                  <button type="button" className="ed-iconbtn danger" title={ar ? "شيل" : "Remove"} aria-label={ar ? "شيل التحويل" : "Remove redirect"}
+                    onClick={() => put(list.filter((_, j) => j !== i))}><Icon n="trash" size={14} /></button>
+                </div>
+                {e ? <p className="ed-err small">{(REDIRECT_ERR[e.code] ?? [e.code, e.code])[ar ? 0 : 1]}</p> : null}
+                {w.map((x) => <p key={x.kind} className="ed-hint small">{x.kind === "hides_page"
+                  ? (ar ? `فيه صفحة على ${x.slug} — التحويل هيغطي عليها` : `A page lives at ${x.slug} — the redirect hides it`)
+                  : (ar ? `مفيش صفحة على ${x.slug}` : `No page at ${x.slug}`)}</p>)}
+              </li>
+            );
+          })}
+        </ul>
+      ) : <p className="ed-hint small">{ar ? "مفيش تحويلات." : "No redirects."}</p>}
+      <button type="button" className="ed-btn sm" disabled={list.length >= REDIRECTS_MAX}
+        onClick={() => put([...list, { from: "", to: "/", code: 301 }])}><Icon n="plus" size={15} />{ar ? "ضيف تحويل" : "Add a redirect"}</button>
+      {list.length >= REDIRECTS_MAX ? <p className="ed-hint small">{ar ? "وصلت لأقصى عدد (100)." : "The limit (100) is reached."}</p> : null}
+    </section>
+  );
+}
+
 /** A short code typed by hand: stored only when it has the right shape (the text stays here meanwhile). */
 function CodeLine({ label, placeholder, value, ok, up, hint, bad, onChange }: { label: string; placeholder: string; value: string | undefined; ok: RegExp; up?: boolean; hint: string; bad: string; onChange: (v: string | undefined) => void }) {
   const [text, setText] = useState(value ?? "");
@@ -168,6 +246,7 @@ export default function SettingsPanel() {
       <div className="ed-left-head"><h2>{t.tabSettings}</h2></div>
       <ClinicIdentity />
       <SiteWide />
+      <Redirects />
       <section className="ed-pages ed-pad">
         <h3>{t.languages}</h3>
         <ul className="ed-langs">

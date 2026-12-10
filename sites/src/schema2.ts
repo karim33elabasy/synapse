@@ -16,6 +16,7 @@ import { ANCHOR, isLink, parseLink } from "./links.ts";
 import { EMBEDS } from "./catalog.ts";
 import { stockError } from "./stock.ts";
 import { isEmbedUrl } from "./embed.ts";
+import { redirectErrors } from "./redirects.ts";
 import { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, codeBytes } from "./code.ts";
 import { isFactKey, VERTICALS } from "./honesty.ts";
 
@@ -136,6 +137,9 @@ export function checkField2(v: unknown, f: Field2, langs: string[], path: string
       return;
     case "anchor":
       if (typeof v !== "string" || !ANCHOR.test(v)) errs.push({ path, code: "bad_anchor" });
+      return;
+    case "redirects":
+      for (const e of redirectErrors(v)) errs.push({ path: e.i < 0 ? path : `${path}[${e.i}]`, code: e.code });
       return;
     case "plain":
       if (typeof v !== "string") errs.push({ path, code: "not_string" });
@@ -332,6 +336,8 @@ export function validateDraftV2(d: Record<string, unknown>, langs: string[], pat
     else {
       unknownKeys(d.page, Object.keys(PAGE_SETTINGS), `${path}.page`, errs);
       for (const [k, f] of Object.entries(PAGE_SETTINGS)) if (k in d.page) checkField2(d.page[k], f, langs, `${path}.page.${k}`, errs);
+      // Redirects are site-wide: only the home page carries them.
+      if (!home && "redirects" in d.page) errs.push({ path: `${path}.page.redirects`, code: "not_allowed" });
     }
   }
   for (const k of ["header", "footer"] as const) {

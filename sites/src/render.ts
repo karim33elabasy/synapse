@@ -2,6 +2,7 @@
 // (`/` for the default language, `/<lang>/` for the others). Every page is a builder v2 tree; v1 drafts are upgraded
 // on read (upgrade.ts) and render with the same meaning. Pure function: no dates, no random values, no I/O.
 
+import { cleanRedirects } from "./redirects.ts";
 import type { Doctor, I18n, Language, OutputFile, Page, RenderOptions, SchemaError, Site, SiteData } from "./types.ts";
 import { isStock } from "./stock.ts";
 import type { Node } from "./catalog.ts";
@@ -73,6 +74,9 @@ export function pageFile(slug: string, lang: string, def: string): string {
  * Throws `InvalidSiteError` when the site or a page fails `validateSite`.
  * HTML files carry `frames`: the allow-listed frame keys the page uses (the Worker adds them to the CSP header).
  */
+/** Infra round: the version's redirect table (src/redirects.ts), read by the Worker. */
+export const REDIRECTS_FILE = "_redirects.json";
+
 export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: RenderOptions = {}): OutputFile[] {
   const known = opts.languages ?? DEFAULT_LANGUAGES;
   const v = validateSite(siteIn, pagesIn, known);
@@ -113,6 +117,10 @@ export function render(siteIn: Site, pagesIn: Page[], dataIn: SiteData, opts: Re
     body: opts.preview ? "User-agent: *\nDisallow: /\n" : `User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`,
   });
   files.push({ path: "sitemap.xml", type: CONTENT_TYPES.xml, body: sitemap(sh) });
+  // Infra round: the owner's redirects (home page settings), read by the Worker before any page (never served itself:
+  // every `/_…` path is refused on the site's own origin).
+  const redirects = cleanRedirects(pages.find((p) => p.slug === "")?.draft.page?.redirects, [new URL(origin).hostname]);
+  if (redirects.length && !opts.preview) files.push({ path: REDIRECTS_FILE, type: "application/json", body: JSON.stringify(redirects) });
   return files;
 }
 

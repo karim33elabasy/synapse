@@ -3,7 +3,7 @@
 // header and footer (they live on the home page and show on every page).
 
 import { useState } from "react";
-import { heldLanding, newNode, PAGE_SETTINGS, PAGE_TEMPLATES, serviceLabel, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
+import { addSlugMove, heldLanding, newNode, PAGE_SETTINGS, PAGE_TEMPLATES, serviceLabel, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
 import { useTC } from "./i18n_c.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
@@ -83,6 +83,10 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
   const [title, setTitle] = useState(p.title[lang] ?? "");
   const [slug, setSlug] = useState(p.slug);
   const [msg, setMsg] = useState<string | null>(null);
+  // Infra round: a published site's page that changes its address keeps the old one working (offered, on by default).
+  const [keepOld, setKeepOld] = useState(true);
+  const ui = useStore((s) => s.ui);
+  const moving = p.slug !== "" && slug !== p.slug && b.site.live_version != null;
   const name = p.slug === "" ? t.home : i18nText(p.title, lang, b.site.default_lang) || p.slug;
   const save = async () => {
     setMsg(null);
@@ -101,6 +105,16 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
         bundle: { ...s.bundle!, pages: s.bundle!.pages.map((x) => (x.id === id ? { ...x, rev: r.rev, title: r.title, slug: r.slug, draft: s.working[id] } : x)) },
         saved: { ...s.saved, [id]: s.working[id] },
       }));
+      if (moving && keepOld && r.slug !== p.slug) {
+        const home = getState().bundle!.pages.find((x) => x.slug === "");
+        if (home) {
+          editDraft(home.id, (x) => {
+            const ps = { ...(x.page ?? {}) } as PageSettings;
+            ps.redirects = addSlugMove(ps.redirects, p.slug, r.slug);
+            return { ...x, page: ps };
+          }, "page:redirects");
+        }
+      }
       setMsg(t.pageSaved);
       setEdit(false);
     } catch (e) {
@@ -159,6 +173,12 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
         <div className="ed-box">
           <Row label={t.title}><input className="ed-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Row>
           {p.slug !== "" ? <Row label={t.slug} hint={t.slugHint}><input className="ed-input" dir="ltr" value={slug} maxLength={40} onChange={(e) => setSlug(e.target.value.toLowerCase())} /></Row> : null}
+          {moving ? (
+            <label className="ed-check">
+              <input type="checkbox" checked={keepOld} onChange={(e) => setKeepOld(e.target.checked)} />
+              {ui === "en" ? `Send visitors of the old address /${p.slug}/ to the new one (301)` : `حوّل زوار العنوان القديم /${p.slug}/ للعنوان الجديد (301)`}
+            </label>
+          ) : null}
           <div className="ed-row"><button type="button" className="ed-btn sm primary" onClick={save}>{t.save}</button>
             <button type="button" className="ed-btn sm ghost" onClick={() => setEdit(false)}>{t.cancel}</button></div>
         </div>

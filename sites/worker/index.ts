@@ -6,7 +6,8 @@
 // touching KV or R2. A page view never reaches the database: the pointer is refreshed from `site_resolve` in the background, at most
 // once a minute per site and data centre (cap, reopen and takedown reach the edge within about a minute).
 
-import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteError, keyHost, META_PIXEL_ID, pageCsp, qrSvg, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import { codeHeaders, codeOrigin, CONTENT_TYPES, CSP, errorDetail, InvalidSiteError, keyHost, matchRedirect, META_PIXEL_ID, pageCsp, qrSvg, redirectTable, REDIRECTS_FILE, render, RENDERER_VERSION, SECURITY_HEADERS } from "../src/index.ts";
+import type { RedirectTable } from "../src/index.ts";
 import type { Language, Page, Site, SiteData } from "../src/index.ts";
 import {
   ADMIN_CONSOLE,
@@ -339,10 +340,38 @@ function framesOf(v: string | null | undefined): string[] {
   return typeof v === "string" ? v.split(",").filter((k) => FRAME_KEYS.includes(k) || k === "ga" || keyHost(k) !== null) : [];
 }
 
-async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {
+// ------------------------------------------------------------------------------------------------ redirects (infra round)
+/** The live version's redirect table, read once per version and isolate (a version never changes). */
+const redirectMemo = new Map<string, { t: RedirectTable; until: number }>();
+async function redirectsOf(env: Env, label: string, v: number): Promise<RedirectTable> {
+  const k = `${label}|${v}`;
+  const m = redirectMemo.get(k);
+  if (m && m.until > Date.now()) return m.t;
+  let t: RedirectTable = new Map();
+  try {
+    const obj = await env.SITES.get(`sites/${label}/${v}/${REDIRECTS_FILE}`);
+    if (obj) t = redirectTable(JSON.parse(await new Response(obj.body).text()));
+  } catch { /* no table: no redirects */ }
+  if (redirectMemo.size > 2000) redirectMemo.clear();
+  redirectMemo.set(k, { t, until: Date.now() + 10 * 60_000 });
+  return t;
+}
+
+/** A 301 / 302 of the owner's list. 301 kept an hour by browsers and the edge (the owner may still change it), 302 not. */
+function redirectResponse(location: string, code: 301 | 302): Response {
+  return new Response(null, {
+    status: code,
+    headers: headers({ location, "cache-control": code === 301 ? "public, max-age=3600" : "private, max-age=0, no-store", "X-Robots-Tag": "noindex" }),
+  });
+}
+
+async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string, search = ""): Promise<Response> {
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
   if (!p || p.state !== "live" || p.v == null) return notAvailable();
+  // The owner's redirects come before any page (an old address of a page that still exists is moved too).
+  const rd = matchRedirect(await redirectsOf(env, label, p.v), path, search);
+  if (rd) return redirectResponse(rd.location, rd.code);
   const base = `sites/${label}/${p.v}/`;
   // Edge cache keyed by version: a publish or rollback moves the pointer, so old entries are never read again.
   const cacheBase = `https://${host}/__v${p.v}/`;
@@ -1102,7 +1131,7 @@ export default {
       if (path.startsWith("/_lib/")) return await serveLibThumb(req, env, ctx, host, path);
       if (path.startsWith("/_")) return notFound(); // `/_code/…` included: custom code is served by the code origin only
       if (req.method !== "GET" && req.method !== "HEAD") return notFound();
-      return await serveSite(req, env, ctx, host, label, path);
+      return await serveSite(req, env, ctx, host, label, path, url.search);
     } catch {
       return json(500, { code: "server_error" });
     }

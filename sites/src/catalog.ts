@@ -41,6 +41,8 @@ export type Field2 = (
   | { k: "plain"; max: number; pattern?: string }
   /** Spec 026: a hotlinked starter photo of the official Unsplash API with its attribution (src/stock.ts). */
   | { k: "stock" }
+  /** Infra round: the site's redirects (src/redirects.ts), home page settings only. */
+  | { k: "redirects" }
   /** Spec 030: the https address of a page shown in a sandboxed frame (src/embed.ts). */
   | { k: "embed" }
 ) & { label?: I18n };
@@ -258,6 +260,8 @@ export interface PageSettings {
   ga4?: string;
   /** Spec 030 (home page only, site-wide): Google Search Console verification token (the meta tag's content). */
   gsc?: string;
+  /** Infra round (home page only, site-wide): old address → new address rules (src/redirects.ts). */
+  redirects?: { from: string; to: string; code: 301 | 302 }[];
 }
 
 /** A v2 page draft. `header` / `footer` are the site's global blocks and live on the home page only. */
@@ -286,6 +290,7 @@ export const PAGE_SETTINGS: Record<string, Field2> = {
   favicon: img("أيقونة التبويب (favicon)", "Browser-tab icon (favicon)"),
   ga4: { k: "plain", max: 20, pattern: "^G-[A-Z0-9]{4,16}$", label: L("Google Analytics 4 (G-…)", "Google Analytics 4 (G-…)") },
   gsc: { k: "plain", max: 100, pattern: "^[A-Za-z0-9_-]{20,100}$", label: L("كود تأكيد Google Search Console", "Google Search Console verification") },
+  redirects: { k: "redirects", label: L("تحويل العناوين", "Redirects") },
 };
 
 /** Limits (contracts/builder-v2.md). */
