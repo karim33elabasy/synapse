@@ -7,10 +7,12 @@ import 'package:synapse/core/auth/manager/draft_registry.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/failure_text.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
+import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/tts/data/name_gender_guess.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -215,11 +217,20 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
     final LeadMatchCubit? leads = _leads;
     String? lead = widget.leadId;
     if (lead == null && leads != null) {
-      lead = (await leads.lookUpPhone(_phone.text))?.id;
+      final LeadMatch? onPhone = await leads.lookUpPhone(_phone.text);
       if (!mounted) {
         return;
       }
-      if (lead == null && !leads.state.declined) {
+      if (onPhone != null) {
+        // Never absorb a conversation silently: say whose it is and when, and let reception choose.
+        lead = await _confirmLink(onPhone);
+        if (!mounted) {
+          return;
+        }
+        await _register(lead);
+        return;
+      }
+      if (!leads.state.declined) {
         // No phone match: ask about similar names first (answered with Yes, link / No).
         final bool asked = (await leads.similar(_name.text)).isNotEmpty;
         if (!mounted || asked) {
@@ -228,6 +239,36 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
       }
     }
     await _register(lead);
+  }
+
+  /// "This number already has a conversation: link it to this patient?" Returns the lead to link,
+  /// or null for "Keep separate" (also when the question is dismissed: nothing is joined by accident).
+  Future<String?> _confirmLink(LeadMatch lead) async {
+    final String lang = Localizations.localeOf(context).languageCode;
+    final DateTime? at = lead.wroteAt;
+    final bool link = await showAppConfirm(
+      context,
+      title: InboxStrings.registerLinkTitle.tr(),
+      body: InboxStrings.registerLinkBody.tr(
+        args: <String>[lead.name, at == null ? '-' : AppFormat.date(at.toLocal(), lang)],
+      ),
+      confirmLabel: InboxStrings.registerLinkYes.tr(),
+      cancelLabel: InboxStrings.registerLinkKeep.tr(),
+    );
+    if (!link) {
+      _leads?.decline();
+    }
+    return link ? lead.id : null;
+  }
+
+  /// The lead to link for the family / number-changed-hands paths: the one the sheet was opened
+  /// from, else the one on the phone after the same question.
+  Future<String?> _leadForOtherPaths() async {
+    if (widget.leadId != null) {
+      return widget.leadId;
+    }
+    final LeadMatch? onPhone = _leads?.state.onPhone;
+    return onPhone == null ? null : _confirmLink(onPhone);
   }
 
   Future<void> _register(String? leadId) => context.read<PatientCubit>().register(
@@ -268,13 +309,17 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
         return;
       }
     }
+    final String? lead = await _leadForOtherPaths();
+    if (!mounted) {
+      return;
+    }
     await context.read<PatientCubit>().register(
       RegisterPatientParams(
         source: widget.source,
         fullName: _name.text,
         phoneInput: _phone.text,
         familyOfPatientId: matches.first.id,
-        linkLeadId: _knownLead,
+        linkLeadId: lead,
         gender: _gender,
         phoneRelation: relation,
       ),
@@ -283,12 +328,16 @@ class _RegisterPatientSheetState extends State<RegisterPatientSheet> {
 
   /// The number changed hands: the new person owns it, the people on it lose it (specs/031).
   Future<void> _saveTakingNumber() async {
+    final String? lead = await _leadForOtherPaths();
+    if (!mounted) {
+      return;
+    }
     await context.read<PatientCubit>().register(
       RegisterPatientParams(
         source: widget.source,
         fullName: _name.text,
         phoneInput: _phone.text,
-        linkLeadId: _knownLead,
+        linkLeadId: lead,
         gender: _gender,
         takeNumber: true,
       ),

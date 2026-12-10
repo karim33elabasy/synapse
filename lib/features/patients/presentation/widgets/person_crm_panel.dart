@@ -30,6 +30,7 @@ import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/phone_person.dart';
 import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/lead_folds_section.dart';
 import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 
 /// The person model on a profile (specs/031): the stage set by hand, "who is this?" for someone who wrote from a
@@ -96,6 +97,8 @@ class _PersonCrmPanelState extends State<PersonCrmPanel> {
             _WhoIsThis(patient: widget.patient, canEdit: widget.canEdit, onMerge: widget.onMerge),
           const SizedBox(height: AppSizes.s16),
           PersonPhonesSection(patient: widget.patient, canEdit: widget.canEdit),
+          if (widget.onMerge != null && widget.canEdit)
+            LeadFoldsSection(patientId: widget.patient.id),
         ],
       ),
     );

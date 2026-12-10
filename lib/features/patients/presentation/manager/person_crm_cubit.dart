@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/features/patients/domain/entities/lead_fold.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/phone_person.dart';
 import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
@@ -48,6 +49,16 @@ class PersonCrmCubit extends Cubit<bool> {
 
   Future<Failure?> setRelation(String contactId, PhoneRelation? relation) =>
       _run(() => repo.setRelation(contactId: contactId, relation: relation));
+
+  /// The conversations folded into this patient that can be undone; empty when none or offline.
+  Future<List<LeadFold>> leadFolds(String patientId) async {
+    final Either<Failure, List<LeadFold>> r = await repo.leadFolds(patientId);
+    return r.fold((_) => const <LeadFold>[], (List<LeadFold> l) => l);
+  }
+
+  /// Undo a fold made in error; [reason] is kept in the audit log.
+  Future<Failure?> unlinkLead(String mergeId, {required String reason}) =>
+      _run(() => repo.unlinkLead(mergeId: mergeId, reason: reason));
 
   Future<Failure?> setPreferred(String contactId, {required bool second}) =>
       _run(() => repo.setPreferred(contactId: contactId, second: second));

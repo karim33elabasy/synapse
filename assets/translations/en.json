@@ -731,6 +731,16 @@
       "task_saved": "Added to the calls in Reception",
       "nba_instalment_late": "Instalments overdue: {}",
       "nba_instalment_soon": "Instalment of {} due {}"
+    },
+    "lead_fold": {
+      "title": "Linked conversations",
+      "auto": "Linked automatically on {} (same phone and name)",
+      "desk": "Linked at the desk on {}",
+      "unlink": "Unlink",
+      "dialog_title": "Unlink {}?",
+      "dialog_body": "Use this only if the link was a mistake. The conversation goes back to its own lead and stops showing on this file. This is written to the audit log.",
+      "reason": "Why? (at least 3 letters)",
+      "done": "Unlinked. The conversation is back in the Inbox."
     }
   },
   "gallery": {
@@ -7045,12 +7055,16 @@
       "answer_saved": "Answer saved"
     },
     "register": {
-      "lead_match": "This person wrote to the clinic on WhatsApp on {}. They will be linked.",
+      "lead_match": "This person wrote to the clinic on {}. When you save, you will be asked whether to link that conversation to this file.",
       "same_person": "Is this the same person?",
       "wrote_on": "Wrote on {}",
       "yes_link": "Yes, link",
       "same_person_body": "Someone with a similar name wrote on WhatsApp in the last 30 days. Linking keeps their messages and the ad on this file.",
-      "not_same": "No, someone else"
+      "not_same": "No, someone else",
+      "link_title": "Link to the existing conversation?",
+      "link_body": "This number already has a conversation in the Inbox: {}, last message {}. Link it to this patient?",
+      "link_yes": "Link",
+      "link_keep": "Keep separate"
     },
     "notice": {
       "new_message": "New message from {}",

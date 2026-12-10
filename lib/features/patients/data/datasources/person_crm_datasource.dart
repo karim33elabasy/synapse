@@ -9,6 +9,7 @@ import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
+import 'package:synapse/features/patients/domain/entities/lead_fold.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/phone_person.dart';
@@ -86,6 +87,32 @@ class PersonCrmDatasource {
             'p_old_relation': oldRelation?.value,
           },
         )
+        .timeout(timeout);
+  }
+
+  /// `lead_folds_of`: the conversations folded into [patientId] that can still be undone.
+  Future<List<LeadFold>> leadFolds(String patientId) async {
+    final Object? rows = await _client()
+        .rpc('lead_folds_of', params: <String, Object?>{'p_patient': patientId})
+        .timeout(timeout);
+    return (rows as List<Object?>? ?? const <Object?>[])
+        .cast<Map<String, Object?>>()
+        .map(
+          (Map<String, Object?> r) => LeadFold(
+            mergeId: r['merge_id']! as String,
+            leadId: r['lead_id']! as String,
+            leadName: (r['lead_name'] as String?) ?? '',
+            automatic: r['mode'] == 'auto_wa',
+            mergedAt: DateTime.tryParse((r['merged_at'] as String?) ?? ''),
+          ),
+        )
+        .toList(growable: false);
+  }
+
+  /// `unlink_lead`: undoes a fold made in error (audited on the server).
+  Future<void> unlinkLead({required String mergeId, required String reason}) async {
+    await _client()
+        .rpc('unlink_lead', params: <String, Object?>{'p_merge_id': mergeId, 'p_reason': reason})
         .timeout(timeout);
   }
 

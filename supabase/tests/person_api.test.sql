@@ -84,9 +84,10 @@ select is(public._t_touch('{"channel":"whatsapp","phone":"01005550002"}') ->> 's
 
 -- 6. a lead folds into the patient registered on its phone
 insert into fx select 'lead3', (public._t_touch('{"channel":"form","phone":"01005550003","name":"Hany"}') ->> 'person_id')::uuid;
-insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle, created_by, updated_by)
+-- (a patient made by the system, not typed at the desk: the desk asks first, see qa_a_lead_unlink.test.sql)
+insert into public.contacts (id, org_id, code, full_name, phone_e164, lifecycle, updated_by)
 select 'c3100000-0000-4000-8000-0000000000c3', (select v from fx where k = 'org'), 'PR-A-9', 'Hany Mahmoud',
-       '+201005550003', 'active', (select v from fx where k = 'owner'), (select v from fx where k = 'owner');
+       '+201005550003', 'active', (select v from fx where k = 'owner');
 select is((select merged_into_id from public.contacts where id = (select v from fx where k = 'lead3')),
   'c3100000-0000-4000-8000-0000000000c3'::uuid, 'the lead on the phone with a compatible name is folded in');
 select is((public._t_touch('{"channel":"form","phone":"01005550003","name":"Hany"}') ->> 'person_id')::uuid,

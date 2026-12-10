@@ -1,5 +1,6 @@
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/patients/domain/entities/lead_fold.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/phone_person.dart';
 
@@ -30,4 +31,10 @@ abstract class PersonCrmRepo {
   });
 
   Future<Either<Failure, Unit>> setPreferred({required String contactId, required bool second});
+
+  /// Online. The conversations folded into [patientId] that can still be undone.
+  Future<Either<Failure, List<LeadFold>>> leadFolds(String patientId);
+
+  /// Online, audited (`patients.merge`): undoes a fold made in error; the lead and its conversation return.
+  Future<Either<Failure, Unit>> unlinkLead({required String mergeId, required String reason});
 }

@@ -245,6 +245,10 @@ abstract class InboxStrings {
   static const String boardOutcomeNote = 'inbox.board.outcome_note';
   static const String boardOutcomeSaved = 'inbox.board.outcome_saved';
   static const String registerLeadMatch = 'inbox.register.lead_match';
+  static const String registerLinkTitle = 'inbox.register.link_title';
+  static const String registerLinkBody = 'inbox.register.link_body';
+  static const String registerLinkYes = 'inbox.register.link_yes';
+  static const String registerLinkKeep = 'inbox.register.link_keep';
   static const String registerSamePerson = 'inbox.register.same_person';
   static const String registerWroteOn = 'inbox.register.wrote_on';
   static const String registerYesLink = 'inbox.register.yes_link';

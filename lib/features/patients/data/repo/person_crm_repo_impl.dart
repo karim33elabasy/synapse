@@ -2,6 +2,7 @@ import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/failure/repo_executor.dart';
 import 'package:synapse/features/patients/data/datasources/person_crm_datasource.dart';
+import 'package:synapse/features/patients/domain/entities/lead_fold.dart';
 import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/phone_person.dart';
 import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
@@ -59,6 +60,17 @@ class PersonCrmRepoImpl with RepoExecutor implements PersonCrmRepo {
   Future<Either<Failure, Unit>> setPreferred({required String contactId, required bool second}) =>
       execute(() async {
         await datasource.setPreferred(contactId: contactId, second: second);
+        return unit;
+      });
+
+  @override
+  Future<Either<Failure, List<LeadFold>>> leadFolds(String patientId) =>
+      execute(() => datasource.leadFolds(patientId));
+
+  @override
+  Future<Either<Failure, Unit>> unlinkLead({required String mergeId, required String reason}) =>
+      execute(() async {
+        await datasource.unlinkLead(mergeId: mergeId, reason: reason);
         return unit;
       });
 }

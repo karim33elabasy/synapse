@@ -433,6 +433,14 @@ abstract class PatientsStrings {
   static const String stageLostBody = 'patients.stage.lost_body';
   static const String stageNoteLabel = 'patients.stage.note_label';
   static const String stageSaved = 'patients.stage.saved';
+  static const String leadFoldTitle = 'patients.lead_fold.title';
+  static const String leadFoldAuto = 'patients.lead_fold.auto';
+  static const String leadFoldDesk = 'patients.lead_fold.desk';
+  static const String leadFoldUnlink = 'patients.lead_fold.unlink';
+  static const String leadFoldDialogTitle = 'patients.lead_fold.dialog_title';
+  static const String leadFoldDialogBody = 'patients.lead_fold.dialog_body';
+  static const String leadFoldReason = 'patients.lead_fold.reason';
+  static const String leadFoldDone = 'patients.lead_fold.done';
   static const String stageReasonOf = 'patients.stage.reason_of';
   static const String relSon = 'patients.relation.son';
   static const String relDaughter = 'patients.relation.daughter';
