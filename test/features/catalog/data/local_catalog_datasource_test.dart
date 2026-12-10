@@ -211,11 +211,11 @@ void main() {
         ...planFor(<ServiceEntity>[await readService(a)], 10),
         ...planFor(<ServiceEntity>[await readService(b)], 10),
       ];
-      // The clock fails on the second row: the first row's price write must be rolled back too.
+      // The clock fails once the prices are written (before the history rows): every price write rolls back.
       final LocalCatalogDatasource failing = LocalCatalogDatasource(
         db: t.db,
         identity: const TemporaryIdentity(),
-        clock: _FailOnSecondCall(),
+        clock: _FailAfterPricesWritten(),
       );
       await expectLater(
         failing.applyBulkChange(rows: rows, note: 'x'),
@@ -436,15 +436,9 @@ void main() {
   });
 }
 
-class _FailOnSecondCall implements ClockService {
-  int _calls = 0;
-
+class _FailAfterPricesWritten implements ClockService {
   @override
   DateTime now() {
-    _calls++;
-    if (_calls >= 2) {
-      throw StateError('the write of the second row failed');
-    }
-    return DateTime.utc(2026, 11, 12, 9);
+    throw StateError('the history write failed');
   }
 }

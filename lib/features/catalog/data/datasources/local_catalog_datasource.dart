@@ -323,21 +323,29 @@ class LocalCatalogDatasource {
     final String bulkId = const Uuid().v4();
     return db.writeTransaction((DbTransaction tx) async {
       final DbRow currencyRow = (await tx.getOptional('SELECT $_currencySql AS currency'))!;
-      for (final BulkRow r in rows) {
-        if (!r.applies) {
-          continue;
-        }
-        await _changePrice(
-          tx,
-          itemId: r.service.id,
-          oldMinor: r.oldPrice?.minor,
-          newMinor: r.newPrice!.minor,
-          currency: currencyRow['currency'] as String,
-          scope: 'clinic',
-          bulkId: bulkId,
-          note: note,
-        );
-      }
+      final String currency = currencyRow['currency'] as String;
+      final String? cleanNote = note.trim().isEmpty ? null : note.trim();
+      final List<BulkRow> applied = rows.where((BulkRow r) => r.applies).toList();
+      final Map<String, DbRow> prices = <String, DbRow>{
+        for (final BulkRow r in applied)
+          r.service.id: <String, Object?>{'default_price_minor': r.newPrice!.minor},
+      };
+      // One prepared statement per table, run for all rows in one call (not a round trip per row).
+      await tx.updateMany(Tables.catalogItems, prices);
+      final String changedAt = clock.now().toUtc().toIso8601String();
+      await tx.insertMany(Tables.priceChanges, <DbRow>[
+        for (final BulkRow r in applied)
+          <String, Object?>{
+            'item_id': r.service.id,
+            'scope': 'clinic',
+            'old_minor': r.oldPrice?.minor,
+            'new_minor': r.newPrice!.minor,
+            'currency': currency,
+            'bulk_id': bulkId,
+            'note': cleanNote,
+            'changed_at': changedAt,
+          },
+      ]);
     });
   }
 

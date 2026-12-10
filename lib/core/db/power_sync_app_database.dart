@@ -182,6 +182,42 @@ class _PowerSyncTransaction implements DbTransaction {
   }
 
   @override
+  Future<void> insertMany(String table, List<DbRow> rows) async {
+    if (rows.isEmpty) {
+      return;
+    }
+    _guard?.check(table);
+    final List<DbRow> full = rows.map((DbRow r) => _stamper.forInsertInto(table, r)).toList();
+    final List<String> cols = full.first.keys.toList();
+    final String sql =
+        'INSERT INTO $table (${cols.join(', ')}) '
+        'VALUES (${List<String>.filled(cols.length, '?').join(', ')})';
+    await _ctx.executeBatch(
+      sql,
+      full.map((DbRow r) => cols.map((String c) => r[c]).toList()).toList(),
+    );
+  }
+
+  @override
+  Future<void> updateMany(String table, Map<String, DbRow> changes) async {
+    if (changes.isEmpty) {
+      return;
+    }
+    _guard?.check(table);
+    List<String>? cols;
+    final List<List<Object?>> params = <List<Object?>>[];
+    for (final MapEntry<String, DbRow> e in changes.entries) {
+      final DbRow full = _stamper.forUpdateOf(table, e.value);
+      cols ??= full.keys.toList();
+      params.add(<Object?>[...cols.map((String c) => full[c]), e.key]);
+    }
+    final String sql =
+        'UPDATE $table SET ${cols!.map((String c) => '$c = ?').join(', ')} '
+        'WHERE ${CommonCols.id} = ?';
+    await _ctx.executeBatch(sql, params);
+  }
+
+  @override
   Future<void> insertEvent({
     required String contactId,
     required String typeKey,

@@ -72,6 +72,14 @@ abstract class DbTransaction {
   /// Cannot change `id`, `org_id`, `created_at` or `created_by`.
   Future<void> update(String table, String id, DbRow changes);
 
+  /// Inserts many rows of one table with one prepared statement run per row inside a single call
+  /// (no round trip per row). Every row is stamped like [insert]; all rows must have the same columns.
+  Future<void> insertMany(String table, List<DbRow> rows);
+
+  /// Applies [changes] to many rows (`id` -> changed columns) like [update], prepared once.
+  /// Every entry must change the same columns.
+  Future<void> updateMany(String table, Map<String, DbRow> changes);
+
   /// Appends one history row for a patient (or other contact).
   Future<void> insertEvent({
     required String contactId,
