@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, X } from 'lucide-react';
 import { BoAvatar, type BoState } from './BoAvatar';
 import { sendChat } from '@/lib/chat-client';
+import { OPEN_CHAT_EVENT, useHeroOrbVisible } from '@/lib/bo';
 
 type Msg = { id: number; from: 'bo' | 'you'; text: string };
 
@@ -27,12 +28,23 @@ export function ChatLauncher({
   const inputRef = useRef<HTMLInputElement>(null);
   const idRef = useRef(1);
   const alive = useRef(true);
+  const heroOrb = useHeroOrbVisible();
 
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
     };
+  }, []);
+
+  // The big hero orb (Bo) opens the same panel.
+  useEffect(() => {
+    const on = () => {
+      setBubble(false);
+      setOpen(true);
+    };
+    window.addEventListener(OPEN_CHAT_EVENT, on);
+    return () => window.removeEventListener(OPEN_CHAT_EVENT, on);
   }, []);
 
   // Greeting bubble: once, after a few seconds.
@@ -190,7 +202,7 @@ export function ChatLauncher({
 
       <div className="relative">
         <AnimatePresence>
-          {bubble && !open && (
+          {bubble && !open && !heroOrb && (
             <motion.div
               initial={{ opacity: 0, y: 8, filter: 'blur(4px)' }}
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
@@ -220,9 +232,9 @@ export function ChatLauncher({
           }}
           aria-label={open ? 'Close chat with Bo' : 'Chat with Bo, automated assistant'}
           aria-expanded={open}
-          className="grid h-14 w-14 place-items-center rounded-full bg-white sm:h-16 sm:w-16 shadow-[0_14px_36px_-10px_rgb(10_16_48/0.5)] ring-1 ring-line transition-transform hover:scale-105 active:scale-95"
+          className={`${heroOrb && !open ? 'max-sm:hidden' : ''} grid h-12 w-12 place-items-center rounded-full bg-white sm:h-16 sm:w-16 shadow-[0_14px_36px_-10px_rgb(10_16_48/0.5)] ring-1 ring-line transition-transform hover:scale-105 active:scale-95`}
         >
-          <BoAvatar state={open ? state : bubble ? 'happy' : 'idle'} size={50} />
+          <BoAvatar state={open ? state : bubble ? 'happy' : 'idle'} size={44} />
         </button>
       </div>
     </div>

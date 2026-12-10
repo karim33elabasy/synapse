@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, AtSign, Megaphone, Globe, BellRing } from 'lucide-react';
 import { OrbPoster } from './OrbPoster';
+import { openBoChat, setHeroOrbVisible } from '@/lib/bo';
 import type { OrbScene } from './orbScene';
 
 export type OrbChannel = 'whatsapp' | 'instagram' | 'ads' | 'website' | 'followup';
@@ -11,8 +12,6 @@ type OrbProps = {
   channel?: OrbChannel;
   className?: string;
   onSelect?: (channel: OrbChannel) => void;
-  /** Element whose scroll-away drives the orb (default: nearest <section> ancestor). */
-  scrollTargetRef?: RefObject<HTMLElement | null>;
 };
 
 const SATS: {
@@ -23,11 +22,11 @@ const SATS: {
   r: number; // radius factor (of width)
   phase: number;
 }[] = [
-  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -160, r: 0.45, phase: 0.4 },
-  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -112, r: 0.45, phase: 2.1 },
-  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: -62, r: 0.45, phase: 3.7 },
-  { id: 'website', label: 'Website', Icon: Globe, angle: -14, r: 0.45, phase: 5.2 },
-  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 24, r: 0.45, phase: 1.3 },
+  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -148, r: 0.45, phase: 0.4 },
+  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -100, r: 0.45, phase: 2.1 },
+  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: -58, r: 0.45, phase: 3.7 },
+  { id: 'website', label: 'Website', Icon: Globe, angle: -12, r: 0.45, phase: 5.2 },
+  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 28, r: 0.45, phase: 1.3 },
 ];
 
 /** Illustrative events only. */
@@ -41,10 +40,11 @@ const EVENTS: Record<OrbChannel, string[]> = {
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const DEG = Math.PI / 180;
-const MAX_YAW = 35 * DEG;
-const MAX_PITCH = 25 * DEG;
+/** The face (both links) must always stay readable: never turn further than this. */
+const MAX_YAW = 20 * DEG;
+const MAX_PITCH = 14 * DEG;
 
-export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef }: OrbProps) {
+export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -55,6 +55,11 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
   const channelRef = useRef<OrbChannel>(channel);
   const retick = useRef<(() => void) | null>(null);
   const eventPulse = useRef(0);
+  const hoverRef = useRef(0);
+  const waveReq = useRef(0);
+  const sayHi = useRef<(() => void) | null>(null);
+  const interacted = useRef(false);
+  const [hi, setHi] = useState<{ lines: 0 | 1 | 2; touch: boolean } | null>(null);
   const [ready, setReady] = useState(false);
   const [compact, setCompact] = useState(false);
   const [pill, setPill] = useState<{ text: string; key: number } | null>(null);
@@ -87,6 +92,66 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
     retick.current?.();
   }, [channel]);
 
+  // Bo says hi: a speech bubble with a small wave, then "tap me". Quiet after the first interaction.
+  const hiTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const lastHi = useRef(0);
+  const clearHi = () => {
+    hiTimers.current.forEach(clearTimeout);
+    hiTimers.current = [];
+  };
+  const dismiss = () => {
+    interacted.current = true;
+    clearHi();
+    setHi(null);
+  };
+  useEffect(() => {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const touch = window.matchMedia('(hover: none)').matches;
+    const later = (fn: () => void, ms: number) => hiTimers.current.push(setTimeout(fn, ms));
+    const first = () => {
+      if (interacted.current) return;
+      lastHi.current = Date.now();
+      if (reduced) {
+        setHi({ lines: 2, touch });
+        later(() => setHi(null), 12000);
+        return;
+      }
+      setHi({ lines: 1, touch });
+      waveReq.current++;
+      later(() => setHi((h) => (h ? { ...h, lines: 2 } : h)), 2300);
+      later(() => setHi(null), 8500);
+    };
+    later(first, 1200);
+    sayHi.current = () => {
+      if (interacted.current || Date.now() - lastHi.current < 30000) return;
+      lastHi.current = Date.now();
+      clearHi();
+      setHi({ lines: 2, touch });
+      if (!reduced) waveReq.current++;
+      later(() => setHi(null), 4500);
+    };
+    // tell the launcher while the orb is on screen
+    const el = rootRef.current;
+    let wasOut = false;
+    const io = el
+      ? new IntersectionObserver(
+          ([en]) => {
+            setHeroOrbVisible(en.isIntersecting);
+            if (en.isIntersecting && wasOut) sayHi.current?.();
+            if (!en.isIntersecting) wasOut = true;
+          },
+          { threshold: 0.4 },
+        )
+      : null;
+    if (el && io) io.observe(el);
+    return () => {
+      clearHi();
+      io?.disconnect();
+      setHeroOrbVisible(false);
+      sayHi.current = null;
+    };
+  }, []);
+
   useEffect(() => {
     const root = rootRef.current!;
     const canvas = canvasRef.current!;
@@ -102,8 +167,9 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
     // simulation state
     const yaw = { x: 0, v: 0 };
     const pitch = { x: 0, v: 0 };
-    let sE = 0; // smoothed scroll ease
-    let sP = 0; // smoothed parallax progress
+    let hv = 0; // smoothed hover
+    let waveT = -1;
+    let seenWave = 0;
     const act = SATS.map(() => 0);
     let pointer: { x: number; y: number; t: number } | null = null;
     let nextBlink = 2.2;
@@ -114,7 +180,9 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
     let W = root.clientWidth || 400;
     let wiggle = 0;
 
+    const coarse = window.matchMedia('(hover: none)').matches;
     const onMove = (e: PointerEvent) => {
+      if (coarse || e.pointerType !== 'mouse') return;
       pointer = { x: e.clientX, y: e.clientY, t: performance.now() };
     };
     const onLeave = () => {
@@ -123,9 +191,6 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
     window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onMove, { passive: true });
     document.documentElement.addEventListener('pointerleave', onLeave);
-
-    const hero = (): HTMLElement | null =>
-      scrollTargetRef?.current ?? (root.closest('section') as HTMLElement | null) ?? root.parentElement;
 
     const lowEnd =
       (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2) ||
@@ -142,24 +207,8 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
       const t = reduced ? 0 : tNow;
       const k = reduced ? 1 : 1 - Math.exp(-dt * 5);
 
-      // ---- scroll
-      let scrollPitch = 0;
-      if (!reduced) {
-        const h = hero();
-        if (h) {
-          const hr = h.getBoundingClientRect();
-          const y = Math.max(0, -hr.top);
-          const hh = Math.max(1, hr.height);
-          const lin = Math.min(1, y / (0.55 * hh));
-          const e = 1 - Math.pow(1 - lin, 2);
-          const p = Math.min(1, y / hh);
-          const ks = 1 - Math.exp(-dt * 3.2);
-          sE += (e - sE) * ks;
-          sP += (p - sP) * (1 - Math.exp(-dt * 4.5));
-          root.style.transform = `translate3d(0, ${(sP * 0.3 * hh).toFixed(1)}px, 0)`;
-        }
-        scrollPitch = -sE * 2.15;
-      }
+      // No scroll-driven motion: Bo never turns away from the visitor.
+      const scrollPitch = 0;
 
       // ---- satellites layout
       const compactNow = W < 520;
@@ -177,7 +226,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
         const y = Math.sin(a) * rad * (compactNow ? 0.7 : 0.8) + bob;
         if (compactNow) {
           // keep chips (and the active label) inside the visible width
-          const hw = (i === activeIdx ? 62 : 18) + 22;
+          const hw = 18 + 22;
           x = clamp(x, hw - W / 2, W / 2 - hw);
         }
         pos.push({ x, y });
@@ -307,18 +356,42 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
         wiggle = 0;
       }
 
+      // hover: Bo perks up
+      hv += (hoverRef.current - hv) * (1 - Math.exp(-dt * 8));
+      // hello wave: a quick tilt left and right plus a small hop, inside the clamps
+      let waveYaw = 0;
+      let hop = 0;
+      if (!reduced) {
+        if (waveReq.current !== seenWave) {
+          seenWave = waveReq.current;
+          waveT = 0;
+        }
+        if (waveT >= 0) {
+          waveT += dt;
+          const p = waveT / 1.3;
+          if (p >= 1) waveT = -1;
+          else {
+            const env = Math.sin(Math.PI * Math.min(1, p * 1.15)) * (1 - p * 0.3);
+            waveYaw = Math.sin(p * Math.PI * 4) * env * 11 * DEG;
+            hop = Math.abs(Math.sin(p * Math.PI * 2)) * env * 0.035;
+          }
+        }
+        blink = Math.max(blink, hv * 0.3);
+        glow = Math.max(glow, hv * 0.5);
+      }
+
       scene.render({
         time: t,
         dt,
-        yaw: yaw.x,
-        pitch: pitch.x,
+        yaw: clamp(yaw.x + waveYaw, -MAX_YAW, MAX_YAW),
+        pitch: clamp(pitch.x, -MAX_PITCH, MAX_PITCH),
         scrollPitch,
         blink,
         slide,
         glow,
-        breath: reduced ? 1 : 1 + 0.012 * Math.sin(t * 1.25),
+        breath: reduced ? 1 : 1 + 0.012 * Math.sin(t * 1.25) + 0.05 * hv,
         driftX: reduced ? 0 : Math.sin(t * 0.43) * 0.018,
-        driftY: reduced ? 0 : Math.sin(t * 0.61 + 1.3) * 0.022 + wiggle,
+        driftY: reduced ? 0 : Math.sin(t * 0.61 + 1.3) * 0.022 + wiggle + hop,
       });
     };
 
@@ -409,7 +482,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
   return (
     <div
       ref={rootRef}
-      className={`pointer-events-none relative aspect-square w-full select-none will-change-transform ${className ?? ''}`}
+      className={`pointer-events-none relative aspect-square w-full select-none ${className ?? ''}`}
     >
       {/* ambient glow + contact shadow (light page) */}
       <div
@@ -465,6 +538,62 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
         <circle ref={dotRef} r="3" fill="var(--color-cyan)" opacity="0" />
       </svg>
 
+      {/* The sphere itself is the button that opens the chat. */}
+      <button
+        type="button"
+        aria-label="Chat with Bo"
+        onClick={() => {
+          dismiss();
+          openBoChat();
+        }}
+        onPointerEnter={(e) => {
+          if (e.pointerType === 'mouse') {
+            hoverRef.current = 1;
+            dismiss();
+          }
+        }}
+        onPointerLeave={() => {
+          hoverRef.current = 0;
+        }}
+        onFocus={() => {
+          hoverRef.current = 1;
+        }}
+        onBlur={() => {
+          hoverRef.current = 0;
+        }}
+        className="pointer-events-auto absolute left-1/2 top-1/2 z-[2] h-[58%] w-[58%] -translate-x-1/2 -translate-y-1/2 cursor-pointer touch-manipulation rounded-full outline-none [-webkit-tap-highlight-color:transparent] focus-visible:ring-4 focus-visible:ring-blue/60 focus-visible:ring-offset-2"
+      />
+
+      {hi && (
+        <button
+          type="button"
+          role="status"
+          aria-live="polite"
+          onClick={() => {
+            dismiss();
+            openBoChat();
+          }}
+          className={`orb-hi pointer-events-auto absolute z-[5] cursor-pointer text-start font-sans ${
+            compact ? 'left-[64%] top-[73%]' : 'right-[81%] top-[44%]'
+          }`}
+        >
+          <span className="relative block rounded-2xl border border-line bg-white px-3.5 py-2.5 shadow-[0_12px_30px_-12px_rgb(10_16_48/0.4)]">
+            <span className="block whitespace-nowrap text-[14px] font-semibold leading-tight text-ink">Hi, I’m Bo 👋</span>
+            {hi.lines === 2 && (
+              <span className="orb-hi-2 mt-1 block whitespace-nowrap text-[12.5px] leading-tight text-muted">
+                {hi.touch ? 'Tap me to chat' : 'Click me to chat'}
+              </span>
+            )}
+            <span
+              aria-hidden
+              className={`absolute size-3 rotate-45 border-line bg-white ${
+                compact ? '-top-1.5 left-5 border-s border-t' : '-end-1.5 top-1/2 -translate-y-1/2 border-e border-t'
+              }`}
+            />
+          </span>
+        </button>
+      )}
+
       {SATS.map((s, i) => {
         const active = s.id === channel;
         return (
@@ -476,12 +605,15 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
             type="button"
             aria-pressed={active}
             aria-label={s.label}
-            onClick={() => onSelect?.(s.id)}
+            onClick={() => {
+              dismiss();
+              onSelect?.(s.id);
+            }}
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') onSelect?.(s.id);
             }}
             className={`pointer-events-auto absolute left-0 top-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full border font-sans text-[13px] font-medium leading-none outline-offset-2 transition-[background-color,color,box-shadow,border-color,padding] duration-300 ${
-              compact && !active ? 'h-9 w-9 justify-center' : 'h-9 px-3.5'
+              compact ? 'h-9 w-9 justify-center' : 'h-9 px-3.5'
             } ${
               active
                 ? 'border-blue/40 bg-white text-ink shadow-[0_8px_28px_-8px_rgb(45_116_245/0.55),0_0_0_4px_rgb(45_116_245/0.10)]'
@@ -490,7 +622,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
             style={{ transform: `translate3d(${200}px, ${200}px, 0) translate(-50%, -50%)` }}
           >
             <s.Icon size={15} strokeWidth={2} className={active ? 'text-blue' : ''} />
-            {(!compact || active) && <span>{s.label}</span>}
+            {!compact && <span>{s.label}</span>}
           </button>
         );
       })}
@@ -516,6 +648,10 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
       <style>{`
         @keyframes orb-pill-in { from { opacity: 0; transform: translateY(6px) scale(.92); filter: blur(3px);} to { opacity: 1; transform: none; filter: none; } }
         .orb-pill { animation: orb-pill-in .45s cubic-bezier(.22,1,.36,1) both; }
+        @keyframes orb-hi-in { from { opacity: 0; transform: scale(.7) translateY(6px); } 60% { transform: scale(1.05); } to { opacity: 1; transform: none; } }
+        .orb-hi { transform-origin: right center; animation: orb-hi-in .5s cubic-bezier(.22,1,.36,1) both; }
+        .orb-hi-2 { animation: orb-pill-in .4s cubic-bezier(.22,1,.36,1) both; }
+        @media (prefers-reduced-motion: reduce) { .orb-hi, .orb-hi-2 { animation: none; } }
         @media (prefers-reduced-motion: reduce) { .orb-pill { animation: none; } }
       `}</style>
     </div>

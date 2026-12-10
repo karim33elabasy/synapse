@@ -24,7 +24,7 @@ function HeroInner() {
       onBlur={() => setPaused(false)}
     >
       <div aria-hidden className="hair-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_70%_60%_at_70%_45%,#000_10%,transparent_75%)]" />
-      <div className="container-x grid items-center gap-10 lg:grid-cols-12 lg:gap-0">
+      <div className="container-x grid items-center gap-2 lg:grid-cols-12 lg:gap-0">
         <div className="relative z-10 lg:col-span-6 lg:pe-6">
           <motion.p
             initial={reduce ? false : { opacity: 0, y: 12 }}
@@ -37,7 +37,7 @@ function HeroInner() {
           </motion.p>
           <h1
             aria-label="Bring patients back from WhatsApp, Instagram, your ads, your website, follow-ups"
-            className="mt-7 font-display text-[clamp(44px,6.6vw,84px)] font-semibold leading-[1.02] tracking-[-0.018em]"
+            className="mt-5 font-display text-[clamp(42px,6.6vw,84px)] lg:mt-7 font-semibold leading-[1.02] tracking-[-0.018em]"
           >
             <span aria-hidden className="block">Bring patients</span>
             <span aria-hidden className="block">back from</span>
@@ -56,19 +56,19 @@ function HeroInner() {
               </AnimatePresence>
             </span>
           </h1>
-          <p className="mt-7 max-w-[46ch] text-[18px] leading-relaxed text-muted">
+          <p className="mt-4 max-w-[46ch] text-[16.5px] leading-relaxed text-muted lg:mt-7 lg:text-[18px]">
             One system that holds every patient from the first message to the last visit. Built by dentists, for dental clinics.
           </p>
-          <div className="mt-9 flex flex-wrap items-center gap-3">
-            <Link href={DEMO_HREF} className="inline-flex h-12 items-center rounded-full bg-blue px-7 text-[15px] font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_12px_28px_-12px_rgb(45_116_245/0.75)] transition-colors hover:bg-[#1f62e0]">
+          <div className="mt-6 flex flex-nowrap items-center gap-2.5 lg:mt-9 lg:gap-3">
+            <Link href={DEMO_HREF} className="inline-flex h-12 shrink-0 items-center rounded-full bg-blue px-5 text-[15px] sm:px-7 font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_12px_28px_-12px_rgb(45_116_245/0.75)] transition-colors hover:bg-[#1f62e0]">
               Book a demo
             </Link>
-            <a href="#platform" className="group inline-flex h-12 items-center gap-2 rounded-full border border-line bg-white px-6 text-[15px] font-medium text-ink transition-colors hover:border-ink/30">
+            <a href="#platform" className="group inline-flex h-12 shrink-0 items-center gap-2 rounded-full border border-line bg-white px-4 sm:px-6 text-[15px] font-medium text-ink transition-colors hover:border-ink/30">
               See how it works
               <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" strokeWidth={1.75} />
             </a>
           </div>
-          <div role="tablist" aria-label="Channel shown" className="mt-8 flex items-center gap-2 lg:mt-10">
+          <div role="tablist" aria-label="Channel shown" className="mt-10 hidden items-center gap-2 lg:flex">
             {CHANNELS.map((c) => (
               <button
                 key={c.key}
@@ -90,7 +90,7 @@ function HeroInner() {
             <div className="relative z-0 -mt-[12%] w-[118%] shrink-0 lg:absolute lg:-end-[1%] lg:top-0 lg:mt-0 lg:w-[101%]">
               <OrbSlot channel={channel} onSelect={select} />
             </div>
-            <div className="relative z-10 -mt-[47%] w-full drop-shadow-[0_30px_40px_rgb(10_16_48/0.18)] lg:absolute lg:bottom-0 lg:start-0 lg:mt-0 lg:w-[76%] lg:max-w-[440px]">
+            <div className="relative z-10 -mt-[10%] w-full drop-shadow-[0_30px_40px_rgb(10_16_48/0.18)] lg:absolute lg:bottom-0 lg:start-0 lg:mt-0 lg:w-[76%] lg:max-w-[440px]">
               <HeroSimSlot channel={channel} />
             </div>
           </div>
