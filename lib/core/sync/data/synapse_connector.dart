@@ -40,6 +40,7 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
     this.canWrite = _always,
     this.onSessionMissing,
     this.carrierFor,
+    this.noteCarrierFor,
     this.uploadsPaused = _never,
     this.onVersionRefused,
   });
@@ -75,6 +76,10 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   /// signed in on this PC who hands that author's waiting money rows to the server, where they are
   /// held for review instead of being booked; null when there is none.
   final Future<String?> Function(String authorId)? carrierFor;
+
+  /// Another signed-in member of this PC who can send a security note about [authorId] (their session is the
+  /// one the server records the note under, QA fix B). Unlike [carrierFor] the author may be active.
+  final Future<String?> Function(String authorId)? noteCarrierFor;
 
   /// The money rows the server can hold for review when their author was turned off.
   static const Set<String> carriedTables = <String>{
@@ -292,24 +297,41 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       for (final CrudEntry e in entries)
         if (e.op == UpdateType.put && carriedTables.contains(e.table)) e,
     ];
-    if (money.isEmpty || carrierFor == null) {
-      return entries;
-    }
-    final String? carrier = await carrierFor!(authorId);
-    if (carrier == null || carrier == authorId || !hasSession(carrier)) {
-      return entries;
-    }
-    try {
-      for (final CrudEntry e in money) {
-        await remote.carryMoneyRow(memberId: carrier, table: e.table, row: _moneyRow(e));
+    final List<CrudEntry> notes = <CrudEntry>[
+      for (final CrudEntry e in entries)
+        if (e.op == UpdateType.put && e.table == Tables.securityEvents) e,
+    ];
+    final Set<CrudEntry> sent = <CrudEntry>{};
+    if (money.isNotEmpty && carrierFor != null) {
+      final String? carrier = await carrierFor!(authorId);
+      if (carrier != null && carrier != authorId && hasSession(carrier)) {
+        try {
+          for (final CrudEntry e in money) {
+            await remote.carryMoneyRow(memberId: carrier, table: e.table, row: _moneyRow(e));
+          }
+          sent.addAll(money);
+        } on Object catch (error) {
+          AppLogger.error('carry: ${error.runtimeType}');
+        }
       }
-    } on Object catch (error) {
-      AppLogger.error('carry: ${error.runtimeType}');
-      return entries;
+    }
+    if (notes.isNotEmpty && noteCarrierFor != null) {
+      // A note about someone's PIN needs no review: the server records it as the carrier (the session member).
+      final String? carrier = await noteCarrierFor!(authorId);
+      if (carrier != null && carrier != authorId && hasSession(carrier)) {
+        try {
+          for (final CrudEntry e in notes) {
+            await remote.recordSecurityEvent(memberId: carrier, row: _securityRow(e));
+          }
+          sent.addAll(notes);
+        } on Object catch (error) {
+          AppLogger.error('note: ${error.runtimeType}');
+        }
+      }
     }
     return <CrudEntry>[
       for (final CrudEntry e in entries)
-        if (!money.contains(e)) e,
+        if (!sent.contains(e)) e,
     ];
   }
 
@@ -494,7 +516,6 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
       case Tables.consentChanges:
       case Tables.events:
       case Tables.auditLog:
-      case Tables.securityEvents:
       case Tables.priceChanges:
       case Tables.queueMoves:
       case Tables.absenceDecisions:
@@ -510,6 +531,11 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
           table: e.table,
           row: _jsonColumns(e),
         );
+      case Tables.securityEvents:
+        if (e.op != UpdateType.put) {
+          throw const ChangeNotSendable('insert_only');
+        }
+        await remote.recordSecurityEvent(memberId: memberId, row: _securityRow(e));
       case Tables.invoices:
       case Tables.invoiceLines:
       case Tables.invoiceVoids:
@@ -834,6 +860,21 @@ class SynapseConnector extends PowerSyncBackendConnector implements IssueReplaye
   };
 
   /// The row to insert. The app stores JSON columns as text; the server wants real JSON.
+  /// A security note as the server's `record_security_event` takes it: its details as an object. The author stamp
+  /// on the row is ignored there (the server uses the session's member).
+  static Map<String, dynamic> _securityRow(CrudEntry e) {
+    final Map<String, dynamic> row = <String, dynamic>{...?e.opData, 'id': e.id};
+    final Object? raw = row['details'];
+    if (raw is String && raw.isNotEmpty) {
+      try {
+        row['details'] = jsonDecode(raw);
+      } on FormatException {
+        row['details'] = <String, dynamic>{};
+      }
+    }
+    return row;
+  }
+
   static Map<String, dynamic> _jsonColumns(CrudEntry e) {
     final Map<String, dynamic> row = <String, dynamic>{...?e.opData, 'id': e.id};
     final String column = e.table == Tables.events ? 'data' : 'diff';

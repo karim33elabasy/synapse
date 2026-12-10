@@ -558,6 +558,8 @@ class _DeskPageState extends State<DeskPage> {
         context.go(AppRoutes.calendar);
       case DoNowAction.openApproval:
         context.go(AppRoutes.approvals);
+      case DoNowAction.openReview:
+        context.go(AppRoutes.review);
       case DoNowAction.taskDone:
         await _markTask(open, TaskStatus.done);
       case DoNowAction.finishMoney ||

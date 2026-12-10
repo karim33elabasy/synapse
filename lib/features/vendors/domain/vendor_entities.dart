@@ -279,6 +279,9 @@ class VendorPayment extends Equatable {
   /// True: it pays down what the clinic owes. False: bought and paid on the spot (never owed).
   final bool paysBalance;
   final String accountName;
+
+  /// Starts an [accountName] that is only the account's kind (`owner`, `bank`…): the screen translates it.
+  static const String kindMarker = '@kind:';
   final String? reference;
   final String? note;
   final bool hasPhoto;

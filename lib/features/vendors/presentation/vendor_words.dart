@@ -46,7 +46,14 @@ abstract class VendorWords {
   /// A statement line's second line: the reference, the account it was paid from and the note.
   static String detail(VendorEntry e) => <String>[
     if ((e.reference ?? '').trim().isNotEmpty) e.reference!.trim(),
-    if (e.accountName.isNotEmpty) VendorStrings.lineFrom.tr(args: <String>[e.accountName]),
+    if (e.accountName.isNotEmpty)
+      VendorStrings.lineFrom.tr(
+        args: <String>[
+          e.accountName.startsWith(VendorPayment.kindMarker)
+              ? ExpenseLabels.kind(e.accountName.substring(VendorPayment.kindMarker.length))
+              : e.accountName,
+        ],
+      ),
     if ((e.note ?? '').trim().isNotEmpty) e.note!.trim(),
   ].join(' · ');
 }

@@ -143,7 +143,7 @@ class LocalVendorsDatasource {
   Stream<List<VendorPayment>> watchPayments(String vendorId) => db
       .watch(
         'SELECT e.id, e.amount_minor, e.spent_at, e.created_at, e.pays_vendor, e.reference, e.note, '
-        'e.reason, e.photo_path, e.reverses_expense_id, a.name_i18n AS account_name, '
+        'e.reason, e.photo_path, e.reverses_expense_id, a.name_i18n AS account_name, a.kind AS account_kind, '
         'dev.name AS device_name, '
         '(SELECT COUNT(*) FROM ${Tables.expenseAttachments} x WHERE x.expense_id = e.id) AS attached '
         'FROM ${Tables.expenses} e LEFT JOIN ${Tables.cashAccounts} a ON a.id = e.account_id '
@@ -189,7 +189,13 @@ class LocalVendorsDatasource {
         // falls back to the PC's name
       }
     }
-    return (r['device_name'] as String?) ?? '';
+    final String device = (r['device_name'] as String?) ?? '';
+    if (device.isNotEmpty) {
+      return device;
+    }
+    // No name of its own: the kind stands in, translated where it is shown (QA fix B, F21).
+    final String kind = (r['account_kind'] as String?) ?? '';
+    return kind.isEmpty ? '' : '${VendorPayment.kindMarker}$kind';
   }
 
   /// Inserts one bill on account (never updated afterwards). A lab bill linked to a patient's service

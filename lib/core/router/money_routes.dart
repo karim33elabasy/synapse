@@ -60,7 +60,7 @@ List<RouteBase> moneyRoutes({
           builder: (BuildContext c) {
             final DoctorPayFactory? f = readDoctorPayFactory(c);
             final String id = s.pathParameters['id'] ?? '';
-            if (!allowed(c) || f == null || id.isEmpty) {
+            if (!allowed(c) || f == null || id.isEmpty || !f.canSeeEarnings) {
               return denied(c, roles: const <RoleKey>[RoleKey.owner, RoleKey.accountant]);
             }
             return BlocProvider<StatementCubit>(

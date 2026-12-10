@@ -216,4 +216,5 @@ abstract class SettingsStrings {
   static const String webRepliesMapLink = 'settings.web_replies.map_link';
   static const String webRepliesLinkBad = 'settings.web_replies.link_bad';
   static const String webRepliesSave = 'settings.web_replies.save';
+  static const String descHomeCashDaysReport = 'settings.desc.home_cash_days_report';
 }

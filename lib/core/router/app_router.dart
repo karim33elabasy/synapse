@@ -96,6 +96,7 @@ import 'package:synapse/features/billing/presentation/documents/receipt_pdf.dart
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/review_cubit.dart';
+import 'package:synapse/features/billing/presentation/review_open_count.dart';
 import 'package:synapse/features/billing/presentation/review_screen.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
@@ -511,6 +512,9 @@ abstract class AppRouter {
                       registration: registration,
                       openConflicts: lock ? _openConflicts() : null,
                       inboxWaiting: lock ? _inboxWaiting() : null,
+                      reviewOpen: lock && _can(context, Permission.billingReview)
+                          ? _reviewOpen()
+                          : null,
                       automationProblems: lock ? _automationProblems() : null,
                       userName: lock ? _userName(context) : null,
                       onLock: lock
@@ -934,7 +938,10 @@ abstract class AppRouter {
                 s,
                 Builder(
                   builder: (BuildContext c) {
-                    if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
+                    // Reports.view reads every report; a cashier (cash.manage) reads the Cash days report only.
+                    if (lock &&
+                        !ReportsRoutes.canSee(_currentMember(c)) &&
+                        !(s.pathParameters['id'] == 'cash_days' && _can(c, Permission.cashManage))) {
                       return denied(
                         c,
                         roles: const <RoleKey>[
@@ -1105,7 +1112,12 @@ abstract class AppRouter {
                       canEditRoles: lock && _can(c, Permission.rolesEdit),
                       canManageDevices: lock && _can(c, Permission.devicesManage),
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
-                      canReview: lock && _can(c, Permission.billingReview),
+                      // Deciders, and (read only) the people whose own entries wait for a decision.
+                      canReview: lock && _canSeeReview(c),
+                      canCashDaysReport:
+                          lock &&
+                          _can(c, Permission.cashManage) &&
+                          !_can(c, Permission.reportsView),
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
                       canBookingSettings: lock && _can(c, Permission.bookingSettings),
                       canExpenses: lock && _canExpenses(c),
@@ -1650,7 +1662,7 @@ abstract class AppRouter {
                     s,
                     SessionBuilder(
                       builder: (BuildContext c) {
-                        if (lock && !_can(c, Permission.billingReview)) {
+                        if (lock && !_canSeeReview(c)) {
                           return denied(c);
                         }
                         return FutureBuilder<String>(
@@ -1667,6 +1679,7 @@ abstract class AppRouter {
                                 watchFlags: getIt(),
                                 decide: getIt(),
                                 currency: snap.data!,
+                                canDecide: !lock || _can(c, Permission.billingReview),
                               ),
                               child: const ReviewScreen(),
                             );
@@ -2248,6 +2261,24 @@ abstract class AppRouter {
     );
   }
 
+  /// "To review": `billing.review` decides; the others who take money read their own entries (QA fix B, F24).
+  static bool _canSeeReview(BuildContext c) =>
+      _can(c, Permission.billingReview) ||
+      _can(c, Permission.billingCollect) ||
+      _can(c, Permission.cashManage) ||
+      _can(c, Permission.expensesRecord) ||
+      _can(c, Permission.doctorsPay);
+
+  static ReviewOpenCount? _reviewCount;
+
+  /// The rail badge of Settings (QA fix B, F31): the "To review" entries still open, for members who decide them.
+  static ValueListenable<int>? _reviewOpen() {
+    if (!getIt.isRegistered<WatchReviewFlagsUsecase>()) {
+      return null;
+    }
+    return _reviewCount ??= ReviewOpenCount(getIt<WatchReviewFlagsUsecase>());
+  }
+
   static OpenConflictsCount? _conflicts;
   static InboxWaitingCount? _waiting;
 
@@ -2453,6 +2484,10 @@ abstract class AppRouter {
       openCashDay: lock && _can(context, Permission.cashManage)
           ? (BuildContext ctx) async => (await showOpenDayDialog(ctx)) == OpenDayOutcome.opened
           : null,
+      isCashDayOpen: () async => (await getIt<WatchOpenDayUsecase>()(
+        params: const NoParams(),
+      ).first).fold((Failure _) => true, (CashDayView? d) => d != null),
+      isOwner: member != null && ExpenseRules.isOwner(member),
       recordReminder: (String contactId, int owedMinor, String? appointmentId) async {
         await getIt<RecordBalanceReminderUsecase>()(
           params: (contactId: contactId, owedMinor: owedMinor, appointmentId: appointmentId),
@@ -2654,6 +2689,7 @@ abstract class AppRouter {
           return FailureMapper.map(e, trace).messageKey;
         }
       },
+      watchUnassigned: () => getIt<LocalCashDatasource>().watchUnassigned(),
       watchCashInsToConfirm: () => getIt<LocalCashDatasource>().watchCashInsToConfirm(),
       confirmCashIn: (String id, {required bool ok}) =>
           getIt<LocalCashDatasource>().confirmCashIn(id, ok: ok),

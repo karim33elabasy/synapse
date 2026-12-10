@@ -8096,3 +8096,44 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `shell.no_access.body` | إنت داخل بدور {}. لو محتاج الصفحة دي، اطلب من صاحب العيادة يفتحها لدورك. | You are signed in as {}. If you need this page, ask the clinic owner to open it for your role. |
 | `shell.no_access.back` | ارجع | Go back |
 | `shell.no_access.join` |  أو  |  or  |
+| `doctor_pay.money.today_title` | المطلوب صرفه النهارده | To pay today |
+| `doctor_pay.money.today_help` | أوامر الصرف اللي المحاسب أو المالك اعتمدها. كل أمر بيتصرف من هنا، ونسب الدكاترة وأرباحهم وأرصدتهم مش بتظهر لدورك. | The pay orders your accountant or the owner approved. Each one is paid from here; the doctors' shares, earnings and balances are not shown to your role. |
+| `doctor_pay.money.today_empty` | مفيش حاجة تتصرف النهارده | Nothing to pay today |
+| `doctor_pay.money.today_empty_hint` | لما المحاسب أو المالك يبعت أمر صرف هيظهر هنا. | When the accountant or the owner sends a pay order, it appears here. |
+| `doctor_pay.money.today_period` | عن الفترة لحد {} | For the period up to {} |
+| `doctor_pay.pay.order_line` | أمر صرف: {} عن الفترة لحد {} | Pay order: {} for the period up to {} |
+| `doctor_pay.pay.from_drawer` | هيتصرف من درج الجهاز ده، وبيتحسب في يومية الخزنة النهارده، فلازم اليومية تكون مفتوحة. | Paid from this PC's drawer. It counts in today's cash day, so the day must be open. |
+| `doctor_pay.pay.from_account` | هيتصرف من الحساب المحدد فوق. مش بيمس الدرج، فمش محتاج يومية خزنة مفتوحة. | Paid from the account selected above. It does not touch the drawer, so no cash day is needed. |
+| `doctor_pay.pay.open_day` | فتح يومية الخزنة | Open the cash day |
+| `billing.entry.day_closed` | يومية الخزنة مقفولة | The cash day is closed |
+| `billing.entry.day_closed_body` | يومية الخزنة مقفولة فمينفعش نستلم كاش لسه. افتحي اليومية وإللي كتبتيه هيفضل زي ما هو. | The cash day is closed, so cash cannot be taken yet. Open the day and what you typed stays. |
+| `billing.entry.day_closed_ask` | يومية الخزنة مقفولة. اطلبي من حد يقدر يفتحها. | The cash day is closed. Ask someone who can open it. |
+| `billing.entry.no_destination_owner` | الطريقة دي لسه معندهاش حساب تروحله الفلوس. الدفعة هتتسجل، بس هتظهر "غير موزعة" لحد ما تختاري هتروح فين (الإعدادات > الفلوس). | This method has no account for its money yet. The payment is taken, but it shows as unassigned until you choose where it goes (Settings > Money). |
+| `billing.entry.no_destination_ask` | اطلبي من المالك يختار الفلوس دي تروح فين. | Ask the owner to choose where this money goes. |
+| `billing.review.rule.over_payout_limit` | صرف لدكتور فوق الحد | Doctor payout above the limit |
+| `billing.review.rule.no_pay_order` | صرف لدكتور من غير أمر صرف | Doctor payout with no pay order |
+| `billing.review.rule.account_not_allowed` | مدفوع من حساب مش مسموح لصاحب العملية | Paid from an account this person may not use |
+| `billing.review.rule.bad_reversal` | عكس عملية مش مطابق للأصل | Reversal that does not match its entry |
+| `billing.review.rule.over_expense_limit` | مصروف فوق الحد | Expense above the limit |
+| `billing.review.waiting_days` | مستني من {} يوم | Waiting {} days |
+| `billing.review.read_only` | مستني مدير يبتّ فيها. تقدري تشوفيها هنا من غير ما تبتّي. | Waiting for a manager to decide. You can see it here, not decide it. |
+| `billing.review.same_person` | اتبتّ فيها من نفس الشخص اللي عملها | Decided by the same person who made the entry |
+| `cash.open.absurd_title` | هل {} فعلاً مبلغ فتح اليومية؟ | Is {} really the opening amount? |
+| `cash.open.absurd_body` | ده أكتر من {}. راجعي المبلغ: ممكن يكون عدد الورقات اتكتب كمبلغ، أو صفر زيادة. | That is more than {}. Check the amount: it may be the number of notes typed as an amount, or an extra zero. |
+| `cash.open.absurd_yes` | أيوه، صح | Yes, it is right |
+| `cash.open.absurd_change` | تعديل | Change it |
+| `cash.open.amount_label` | مبلغ فتح اليومية | Opening amount |
+| `cash.open.amount_is` | اليومية هتفتح بمبلغ | The day opens with |
+| `cash.open.open_with` | فتح اليومية بمبلغ {} | Open the day with {} |
+| `cash.open.change_amount` | تعديل المبلغ | Change the amount |
+| `desk.do_now.review` | {} عمليات فلوس مستنية قرارك. | {} money entries wait for your decision. |
+| `desk.do_now.review_old` | {} عمليات فلوس مستنية قرارك، وأقدمها مستني من {} يوم. | {} money entries wait for your decision; the oldest has waited {} days. |
+| `permissions.doctors.earnings.title` | عرض أرباح الدكاترة | See doctors’ earnings |
+| `permissions.doctors.earnings.hint` | نسبة كل دكتور وأرباحه الكلية ورصيده. من غيرها صفحة الفلوس بتعرض بس المطلوب صرفه النهارده، والجهاز مبيستلمش أرباح الدكاترة التانيين خالص. | Every doctor's share, total earnings and balance. Without it the Money page shows only what to pay today, and this PC does not receive other doctors' earnings at all. |
+| `settings.desc.home_cash_days_report` | كل يومية خزنة: فتحت بكام، واتحصّل كام، واتصرف كام، وإيه اللي اتعدّ في القفل. | Each cash day: what was opened with, taken in, paid out and counted at the close. |
+| `money_glance.leak.unassigned` | فلوس كارت ومحفظة مش متوزعة على حساب | Card and wallet money not assigned to an account |
+| `money_glance.leak.unassigned_desc` | {} دفعة بمجموع {} عدّت من طريقة مالهاش حساب. اختار كل طريقة بتروح فين من الإعدادات > الفلوس. | {} payments, {} in all, went through a method with no account. Choose where each method pays in Settings > Money. |
+| `cash.unassigned_note` | {} دفعة كارت أو محفظة ({}) في آخر ٣٠ يوم مش داخلة في أي حساب: الطريقة مالهاش وجهة. المالك بيختارها من الإعدادات > الفلوس. | {} card or wallet payments ({}) in the last 30 days are not in any account: their method has no destination. The owner chooses it in Settings > Money. |
+| `cash.errors.confirm_in` | اللي قلته ما اتسجلش. جرّبي تاني. | Your answer was not saved. Try again. |
+| `doctor_pay.pay.order_not_marked` | الصرف اتسجل، بس أمر الصرف ما اتعلّمش إنه اتدفع. راجعي الأمر قبل ما تصرفي تاني. | The payout is saved, but the pay order was not marked as paid. Check the order before paying again. |
+| `doctor_pay.orders.today` | النهارده | Today |

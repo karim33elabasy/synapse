@@ -184,4 +184,14 @@ abstract class CashStrings {
   static const String inConfirmOk = 'cash.in.confirm_ok';
   static const String inConfirmNo = 'cash.in.confirm_no';
   static const String inConfirmNoBody = 'cash.in.confirm_no_body';
+  static const String openAbsurdTitle = 'cash.open.absurd_title';
+  static const String openAbsurdBody = 'cash.open.absurd_body';
+  static const String openAbsurdYes = 'cash.open.absurd_yes';
+  static const String openAbsurdChange = 'cash.open.absurd_change';
+  static const String openAmountLabel = 'cash.open.amount_label';
+  static const String openAmountIs = 'cash.open.amount_is';
+  static const String openWith = 'cash.open.open_with';
+  static const String openChangeAmount = 'cash.open.change_amount';
+  static const String unassignedNote = 'cash.unassigned_note';
+  static const String errConfirmIn = 'cash.errors.confirm_in';
 }

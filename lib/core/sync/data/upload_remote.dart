@@ -46,6 +46,10 @@ abstract class UploadRemote {
     required Map<String, dynamic> row,
   });
 
+  /// `record_security_event`: a wrong-PIN (or approver-PIN, clock) note. The server records it as the member whose
+  /// session sends it, about the member named in the row (QA fix B: the PIN's owner is often not the session).
+  Future<void> recordSecurityEvent({required String memberId, required Map<String, dynamic> row});
+
   /// `record_money` (slice 005): invoices, their lines and voids, and payments. The server keeps
   /// every well-formed row and flags rule breaches for the owner; sending a row twice has no effect.
   Future<void> recordMoney({
@@ -234,6 +238,14 @@ class SupabaseUploadRemote implements UploadRemote {
       return;
     }
     await _client(memberId).from(table).upsert(row, onConflict: 'id', ignoreDuplicates: true);
+  }
+
+  @override
+  Future<void> recordSecurityEvent({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).rpc('record_security_event', params: <String, dynamic>{'p_row': row});
   }
 
   @override

@@ -34,6 +34,9 @@ enum DoNowKind {
   conflictOpen('conflict_open'),
   approvalPending('approval_pending'),
 
+  /// QA fix B, F31: money entries wait in "To review" for someone who can decide (aged ones are urgent).
+  reviewWaiting('review_waiting'),
+
   /// A manager approved a moved patient's money: give it back now (a synced money step).
   finishRefund('finish_refund'),
 
@@ -98,6 +101,9 @@ enum DoNowAction {
   completeProfile,
   openConflict,
   openApproval,
+
+  /// Open Settings > To review.
+  openReview,
   confirm,
   openCash,
 

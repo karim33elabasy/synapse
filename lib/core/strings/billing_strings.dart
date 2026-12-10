@@ -199,4 +199,17 @@ abstract class BillingStrings {
   static const String reviewReleaseFailed = 'billing.review.release_failed';
   static const String doneServices = 'billing.record.done_services';
   static const String noInvoiceHere = 'billing.record.no_invoice';
+  static const String entryDayClosed = 'billing.entry.day_closed';
+  static const String entryDayClosedBody = 'billing.entry.day_closed_body';
+  static const String entryDayClosedAsk = 'billing.entry.day_closed_ask';
+  static const String entryNoDestinationOwner = 'billing.entry.no_destination_owner';
+  static const String entryNoDestinationAsk = 'billing.entry.no_destination_ask';
+  static const String ruleOverPayoutLimit = 'billing.review.rule.over_payout_limit';
+  static const String ruleNoPayOrder = 'billing.review.rule.no_pay_order';
+  static const String ruleAccountNotAllowed = 'billing.review.rule.account_not_allowed';
+  static const String ruleBadReversal = 'billing.review.rule.bad_reversal';
+  static const String ruleOverExpenseLimit = 'billing.review.rule.over_expense_limit';
+  static const String reviewWaitingDays = 'billing.review.waiting_days';
+  static const String reviewReadOnly = 'billing.review.read_only';
+  static const String reviewSamePerson = 'billing.review.same_person';
 }

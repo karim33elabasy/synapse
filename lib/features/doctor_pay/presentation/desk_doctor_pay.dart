@@ -54,7 +54,11 @@ class _DoctorDuesScopeState extends State<DoctorDuesScope> {
       return;
     }
     if (f.canPay) {
-      _subs.add(f.watchDues().listen((Map<String, DoctorBalance> d) => setState(() => _dues = d)));
+      if (f.canSeeEarnings) {
+        _subs.add(
+          f.watchDues().listen((Map<String, DoctorBalance> d) => setState(() => _dues = d)),
+        );
+      }
       final Stream<List<PayOrder>>? orders = f.watchOrders?.call();
       if (orders != null) {
         _subs.add(orders.listen((List<PayOrder> o) => setState(() => _orders = o)));

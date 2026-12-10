@@ -14,6 +14,7 @@ class CashFactory {
     required this.watchDays,
     required this.loadDay,
     this.loadAccountTotals,
+    this.watchUnassigned,
     this.canManage = false,
     this.canOversee = false,
     this.canCashIn = false,
@@ -34,6 +35,9 @@ class CashFactory {
 
   /// Online: today's non-cash money per account (specs/012 R9); null hides the section.
   final Future<Either<Failure, List<AccountMoney>>> Function()? loadAccountTotals;
+
+  /// Non-cash money of the last 30 days that went to no account (its method has no destination); null hides it.
+  final Stream<({int count, int totalMinor})> Function()? watchUnassigned;
 
   /// `cash.manage`: open, close, transfer.
   final bool canManage;

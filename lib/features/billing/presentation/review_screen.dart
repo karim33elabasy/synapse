@@ -24,6 +24,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/domain/rules/review_rules.dart';
 import 'package:synapse/features/billing/presentation/manager/review_cubit.dart';
 import 'package:synapse/features/billing/presentation/widgets/billing_reasons.dart';
 
@@ -42,6 +43,11 @@ String reviewRuleLabel(ReviewRule r) => switch (r) {
   ReviewRule.paymentAccountMismatch => MoneySettingsStrings.ruleAccountMismatch,
   ReviewRule.clockBackdated => BillingStrings.ruleClockBackdated,
   ReviewRule.clockFuture => BillingStrings.ruleClockFuture,
+  ReviewRule.overPayoutLimit => BillingStrings.ruleOverPayoutLimit,
+  ReviewRule.noPayOrder => BillingStrings.ruleNoPayOrder,
+  ReviewRule.accountNotAllowed => BillingStrings.ruleAccountNotAllowed,
+  ReviewRule.badReversal => BillingStrings.ruleBadReversal,
+  ReviewRule.overExpenseLimit => BillingStrings.ruleOverExpenseLimit,
 }.tr();
 
 /// The owner's "To review" screen (specs/005 ui-contract): each money entry the server kept although it
@@ -115,6 +121,20 @@ class ReviewScreen extends StatelessWidget {
                                           style: context.type.subtitle,
                                         ),
                                       ),
+                                      if (f.isOpen &&
+                                          f.ageDays(DateTime.now()) >= ReviewRules.agedAfterDays)
+                                        Padding(
+                                          padding: const EdgeInsetsDirectional.only(
+                                            end: AppSizes.s8,
+                                          ),
+                                          child: AppStatusChip(
+                                            key: ValueKey<String>('aged_${f.id}'),
+                                            label: BillingStrings.reviewWaitingDays.tr(
+                                              args: <String>['${f.ageDays(DateTime.now())}'],
+                                            ),
+                                            tone: AppTone.warning,
+                                          ),
+                                        ),
                                       if (!f.isOpen)
                                         AppStatusChip(
                                           label:
@@ -152,11 +172,23 @@ class ReviewScreen extends StatelessWidget {
                                       key: ValueKey<String>('held_${f.id}'),
                                       style: context.type.caption.copyWith(color: c.warning),
                                     ),
-                                  if (f.isOpen && !cubit.mayDecide(f))
+                                  if (f.isOpen && !cubit.canDecide)
+                                    Text(
+                                      BillingStrings.reviewReadOnly.tr(),
+                                      key: ValueKey<String>('readonly_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.textMuted),
+                                    ),
+                                  if (f.isOpen && cubit.canDecide && !cubit.mayDecide(f))
                                     Text(
                                       BillingStrings.reviewOwnOperation.tr(),
                                       key: ValueKey<String>('own_${f.id}'),
                                       style: context.type.caption.copyWith(color: c.textMuted),
+                                    ),
+                                  if (f.decidedBySamePerson)
+                                    Text(
+                                      BillingStrings.reviewSamePerson.tr(),
+                                      key: ValueKey<String>('same_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.warning),
                                     ),
                                   if (f.isOpen && cubit.mayDecide(f))
                                     Row(

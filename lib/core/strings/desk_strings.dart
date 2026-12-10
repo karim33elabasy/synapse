@@ -202,4 +202,6 @@ abstract class DeskStrings {
   static const String webReplyCopied = 'desk.web_reply.copied';
   static const String webReplyMessageHelp = 'desk.web_reply.message_help';
   static const String webReplyEmpty = 'desk.web_reply.empty';
+  static const String deskDoNowReview = 'desk.do_now.review';
+  static const String deskDoNowReviewOld = 'desk.do_now.review_old';
 }

@@ -1446,7 +1446,8 @@
       "payers": "Picked on the patient file for patients someone else pays for.",
       "payer_kind": "Shown beside the payer's name on the patient file.",
       "payer_name": "The name staff search for and pick on the patient file.",
-      "when_closed": "Used at reception, in the queue and in the doctor's room when a doctor's bookings are closed for today."
+      "when_closed": "Used at reception, in the queue and in the doctor's room when a doctor's bookings are closed for today.",
+      "home_cash_days_report": "Each cash day: what was opened with, taken in, paid out and counted at the close."
     },
     "when_closed": {
       "title": "When bookings are closed",
@@ -3600,7 +3601,12 @@
         "licence_expired": "Taken after the licence ended",
         "totals_mismatch": "Invoice totals do not add up",
         "clock_backdated": "Recorded with a time earlier than the entry before it on the same PC. The clock may have been changed.",
-        "clock_future": "Its time is after it reached the server: the PC's clock was ahead."
+        "clock_future": "Its time is after it reached the server: the PC's clock was ahead.",
+        "over_payout_limit": "Doctor payout above the limit",
+        "no_pay_order": "Doctor payout with no pay order",
+        "account_not_allowed": "Paid from an account this person may not use",
+        "bad_reversal": "Reversal that does not match its entry",
+        "over_expense_limit": "Expense above the limit"
       },
       "by": "By {}",
       "needs_internet": "Needs the internet to decide.",
@@ -3609,7 +3615,10 @@
       "own_operation": "This entry is yours, so someone else decides it.",
       "hold_pending": "Decide the entry on hold first.",
       "depends_on_held": "Approve the entry this one belongs to first.",
-      "release_failed": "This entry cannot be added as it is. Reject it with a reason."
+      "release_failed": "This entry cannot be added as it is. Reject it with a reason.",
+      "waiting_days": "Waiting {} days",
+      "read_only": "Waiting for a manager to decide. You can see it here, not decide it.",
+      "same_person": "Decided by the same person who made the entry"
     },
     "entry": {
       "paid": "{} – already paid",
@@ -3617,7 +3626,12 @@
       "paid_chip": "Paid",
       "owed_chip": "Not paid yet",
       "free_follow_up": "Follow-up – free",
-      "nothing_else": "Nothing else? Just press Save. Tick a service below only if the doctor did something more."
+      "nothing_else": "Nothing else? Just press Save. Tick a service below only if the doctor did something more.",
+      "day_closed": "The cash day is closed",
+      "day_closed_body": "The cash day is closed, so cash cannot be taken yet. Open the day and what you typed stays.",
+      "day_closed_ask": "The cash day is closed. Ask someone who can open it.",
+      "no_destination_owner": "This method has no account for its money yet. The payment is taken, but it shows as unassigned until you choose where it goes (Settings > Money).",
+      "no_destination_ask": "Ask the owner to choose where this money goes."
     },
     "old_dues": {
       "one": "Owes {} from an earlier visit (bill of {})",
@@ -3860,7 +3874,8 @@
       "no_day": "There is no open cash day on this PC.",
       "bad_amount": "Enter an amount above zero.",
       "bad_account": "Choose where the cash goes.",
-      "no_permission": "You are not allowed to do this with cash."
+      "no_permission": "You are not allowed to do this with cash.",
+      "confirm_in": "Your answer was not saved. Try again."
     },
     "open": {
       "title": "Open the cash day",
@@ -3873,7 +3888,15 @@
       "button": "Open the day",
       "close_previous": "Close it",
       "done": "Cash day opened.",
-      "to_take": "Open the day to take cash"
+      "to_take": "Open the day to take cash",
+      "absurd_title": "Is {} really the opening amount?",
+      "absurd_body": "That is more than {}. Check the amount: it may be the number of notes typed as an amount, or an extra zero.",
+      "absurd_yes": "Yes, it is right",
+      "absurd_change": "Change it",
+      "amount_label": "Opening amount",
+      "amount_is": "The day opens with",
+      "open_with": "Open the day with {}",
+      "change_amount": "Change the amount"
     },
     "count": {
       "counted": "Counted in the drawer",
@@ -4069,7 +4092,8 @@
       "confirm_ok": "Received",
       "confirm_no": "Not from me",
       "confirm_no_body": "It stays recorded and is marked for review."
-    }
+    },
+    "unassigned_note": "{} card or wallet payments ({}) in the last 30 days are not in any account: their method has no destination. The owner chooses it in Settings > Money."
   },
   "today": {
     "title": "Today",
@@ -4247,6 +4271,10 @@
       "pay_orders": {
         "title": "Send doctor pay orders",
         "hint": "Month-end settlement: tells reception how much to pay each monthly doctor."
+      },
+      "earnings": {
+        "title": "See doctors’ earnings",
+        "hint": "Every doctor's share, total earnings and balance. Without it the Money page shows only what to pay today, and this PC does not receive other doctors' earnings at all."
       }
     },
     "staff": {
@@ -4838,7 +4866,9 @@
       "absence_calls_one": "Call 1 patient about {}'s absence",
       "doctor_arrival": "{} — hours {}–{}. Arrived?",
       "doctor_late": "{} is late (the start was {}, hours until {}). Arrived?",
-      "confirm_today": "Confirm {}'s booking today {}"
+      "confirm_today": "Confirm {}'s booking today {}",
+      "review": "{} money entries wait for your decision.",
+      "review_old": "{} money entries wait for your decision; the oldest has waited {} days."
     },
     "show_all": "Show all",
     "day_strip": "Today",
@@ -6128,7 +6158,12 @@
       "no_plan_strip": "Doctors with no pay arrangement yet:",
       "set_pay": "Set pay arrangement",
       "no_plan": "No pay arrangement",
-      "empty": "No doctors to show"
+      "empty": "No doctors to show",
+      "today_title": "To pay today",
+      "today_help": "The pay orders your accountant or the owner approved. Each one is paid from here; the doctors' shares, earnings and balances are not shown to your role.",
+      "today_empty": "Nothing to pay today",
+      "today_empty_hint": "When the accountant or the owner sends a pay order, it appears here.",
+      "today_period": "For the period up to {}"
     },
     "words": {
       "percent": "{}%",
@@ -6168,12 +6203,17 @@
       "save_ask": "Ask for approval and pay",
       "advance_save": "Give advance {}",
       "no_day": "This PC's cash day is closed.",
-      "no_day_hint": "A payout from the drawer joins today's cash day. Open the day, or pay from another account.",
+      "no_day_hint": "A payout from the drawer is counted in today's cash day, so the day must be open first. Open it now, or choose another account.",
       "nothing": "Type the amount.",
       "over_limit": "Above the payout limit of {}: the owner will see it to review.",
       "saved": "Paid {} to {}",
       "advance_saved": "Advance of {} given to {}",
-      "print_slip": "Print slip"
+      "print_slip": "Print slip",
+      "order_line": "Pay order: {} for the period up to {}",
+      "from_drawer": "Paid from this PC's drawer. It counts in today's cash day, so the day must be open.",
+      "from_account": "Paid from the account selected above. It does not touch the drawer, so no cash day is needed.",
+      "open_day": "Open the cash day",
+      "order_not_marked": "The payout is saved, but the pay order was not marked as paid. Check the order before paying again."
     },
     "slip": {
       "title": "Payout slip",
@@ -6503,13 +6543,14 @@
       "pay_day": "Day of the month (empty = last day)"
     },
     "orders": {
-      "title": "Month-end settlement",
-      "help": "Doctors paid monthly and what each is due up to the month's end. Tick who to pay; reception sees a pay order on the doctor's card and pays it from the drawer.",
+      "title": "Pay orders",
+      "help": "Doctors paid monthly, or anyone owed money today, and what each is due. Tick who to pay; reception and the cashier see a pay order on the doctor's card and pay it from the drawer.",
       "month": "Month ending",
       "send": "Send {} pay orders",
       "sent": "Sent. Reception will see them on the doctors' cards.",
-      "none": "No monthly doctor has money due for this month.",
-      "open": "Open pay orders"
+      "none": "Nobody has money due for this choice.",
+      "open": "Open pay orders",
+      "today": "Today"
     },
     "mode": {
       "title": "When the doctor earns on long treatments",
@@ -10126,7 +10167,11 @@
     "open_cash": "Open cash days",
     "more": "and {} more",
     "failed": "Could not work out the figures.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "leak": {
+      "unassigned": "Card and wallet money not assigned to an account",
+      "unassigned_desc": "{} payments, {} in all, went through a method with no account. Choose where each method pays in Settings > Money."
+    }
   },
   "not_invoiced": {
     "title": "Visits not invoiced",

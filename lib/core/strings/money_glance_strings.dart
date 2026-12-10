@@ -44,6 +44,8 @@ abstract class MoneyGlanceStrings {
   static const String openList = 'money_glance.open_list';
   static const String held = 'money_glance.held';
   static const String heldDesc = 'money_glance.held_desc';
+  static const String unassigned = 'money_glance.leak.unassigned';
+  static const String unassignedDesc = 'money_glance.leak.unassigned_desc';
   static const String openReview = 'money_glance.open_review';
   static const String cash = 'money_glance.cash';
   static const String cashDesc = 'money_glance.cash_desc';

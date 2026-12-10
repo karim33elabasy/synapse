@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -11,11 +12,14 @@ import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
+import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
 
 /// What a collect or deposit dialog returns.
@@ -45,6 +49,7 @@ Future<MoneyEntry?> showMoneyEntryDialog(
   bool deposit = false,
   int? initialMinor,
 }) {
+  final BillingFactory? f = readBillingFactory(context);
   return showDialog<MoneyEntry>(
     context: context,
     barrierColor: context.colors.scrim,
@@ -56,6 +61,9 @@ Future<MoneyEntry?> showMoneyEntryDialog(
       creditMinor: creditMinor,
       deposit: deposit,
       initialMinor: initialMinor,
+      isDayOpen: f?.isCashDayOpen,
+      openDay: f?.openCashDay,
+      isOwner: f?.isOwner ?? false,
     ),
   );
 }
@@ -69,7 +77,19 @@ class _MoneyEntryDialog extends StatefulWidget {
     required this.creditMinor,
     required this.deposit,
     this.initialMinor,
+    this.isDayOpen,
+    this.openDay,
+    this.isOwner = false,
   });
+
+  /// Whether this PC's cash day is open; null does not warn (the save still says why it was refused).
+  final Future<bool> Function()? isDayOpen;
+
+  /// Opens the cash day (true when it was opened); null when the member may not.
+  final Future<bool> Function(BuildContext context)? openDay;
+
+  /// The owner may take money through a method with no destination (a warning); others may not.
+  final bool isOwner;
 
   /// The amount the dialog starts with (an instalment); null starts with everything owed.
   final int? initialMinor;
@@ -91,6 +111,36 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
   late String _methodId = widget.methods.isEmpty ? '' : widget.methods.first.id;
   String _reference = '';
   bool _useCredit = false;
+
+  /// Null until known (or never known): no warning.
+  bool? _dayOpen;
+
+  @override
+  void initState() {
+    super.initState();
+    final Future<bool> Function()? check = widget.isDayOpen;
+    if (check != null) {
+      check().then((bool v) {
+        if (mounted) {
+          setState(() => _dayOpen = v);
+        }
+      }, onError: (_) {});
+    }
+  }
+
+  /// Cash is picked and the cash day is closed: the reason shows before the amount is typed.
+  bool get _cashNeedsDay => _method?.kind == PaymentMethodKind.cash && _dayOpen == false;
+
+  /// A non-cash method whose money has no account to go to yet (F12).
+  bool get _noDestination =>
+      _method != null && _method!.kind != PaymentMethodKind.cash && _method!.destAccountId == null;
+
+  Future<void> _openDay() async {
+    final bool ok = await widget.openDay!(context);
+    if (ok && mounted) {
+      setState(() => _dayOpen = true);
+    }
+  }
 
   String _fmt(int minor) => MoneyFormat.amount(Money(minor, widget.currency));
 
@@ -119,11 +169,25 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
     if (_amount > 0 && (m == null || (m.needsReference && _reference.trim().isEmpty))) {
       return false;
     }
+    if (_cashNeedsDay) {
+      return false;
+    }
+    if (_amount > 0 && _noDestination && !widget.isOwner) {
+      return false;
+    }
     return true;
   }
 
   /// The first thing missing before the money can be taken (null when nothing is).
   String? get _missing {
+    if (_cashNeedsDay) {
+      return widget.openDay == null
+          ? BillingStrings.entryDayClosedAsk
+          : BillingStrings.entryDayClosed;
+    }
+    if (_noDestination && !widget.isOwner && _amount > 0) {
+      return BillingStrings.entryNoDestinationAsk;
+    }
     if (_amount <= 0 && _credit <= 0) {
       return BillingStrings.entryNeedAmount;
     }
@@ -165,6 +229,43 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
               ],
               value: _methodId,
               onChanged: (String v) => setState(() => _methodId = v),
+            ),
+          if (_cashNeedsDay)
+            Column(
+              key: const ValueKey<String>('entry_day_closed'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                AppBanner(
+                  message:
+                      (widget.openDay == null
+                              ? BillingStrings.entryDayClosedAsk
+                              : BillingStrings.entryDayClosedBody)
+                          .tr(),
+                  icon: AppIcons.wallet,
+                  fg: c.warning,
+                  bg: c.warningSoft,
+                ),
+                if (widget.openDay != null)
+                  AppButton(
+                    key: const ValueKey<String>('entry_open_day'),
+                    label: CashStrings.openDayToTake.tr(),
+                    variant: AppButtonVariant.soft,
+                    onPressed: _openDay,
+                  ),
+              ],
+            ),
+          if (_noDestination)
+            AppBanner(
+              key: const ValueKey<String>('entry_no_destination'),
+              message:
+                  (widget.isOwner
+                          ? BillingStrings.entryNoDestinationOwner
+                          : BillingStrings.entryNoDestinationAsk)
+                      .tr(),
+              icon: AppIcons.warning,
+              fg: c.warning,
+              bg: c.warningSoft,
             ),
           if (_method?.needsReference ?? false)
             AppTextField(

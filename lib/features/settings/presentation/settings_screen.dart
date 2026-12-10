@@ -17,6 +17,7 @@ import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
+import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
@@ -37,6 +38,7 @@ class SettingsScreen extends StatelessWidget {
     this.canManageDevices = false,
     this.canEditClinic = false,
     this.canReview = false,
+    this.canCashDaysReport = false,
     this.canViewAudit = false,
     this.canBookingSettings = false,
     this.canExpenses = false,
@@ -58,6 +60,10 @@ class SettingsScreen extends StatelessWidget {
   final bool canManageDevices;
   final bool canEditClinic;
   final bool canReview;
+
+  /// `cash.manage` without `reports.view`: the Cash days report, so a cashier reads the days without the
+  /// whole Reports tab (QA fix B, F24).
+  final bool canCashDaysReport;
   final bool canViewAudit;
   final bool canBookingSettings;
 
@@ -253,6 +259,15 @@ class SettingsScreen extends StatelessWidget {
                           leading: const Icon(AppIcons.checkCircle, size: 20),
                           trailing: Icon(AppIcons.chevronEnd(context), size: 18),
                           onPressed: () => context.go(AppRoutes.review),
+                        ),
+                      if (canCashDaysReport)
+                        AppListTile(
+                          key: const ValueKey<String>('settings_cash_days_report'),
+                          title: ReportStrings.cashDaysTitle.tr(),
+                          description: SettingsStrings.descHomeCashDaysReport.tr(),
+                          leading: const Icon(AppIcons.wallet, size: 20),
+                          trailing: Icon(AppIcons.chevronEnd(context), size: 18),
+                          onPressed: () => context.go(AppRoutes.reportOf('cash_days')),
                         ),
                       if (canEditClinic)
                         AppListTile(

@@ -110,7 +110,7 @@ abstract class ReportsRoutes {
         spec: spec,
         currency: rules.currency,
         exporter: exporter(context),
-        onBack: () => context.go(AppRoutes.reports),
+        onBack: () => context.go(_seesReports(context) ? AppRoutes.reports : AppRoutes.settings),
       ),
     );
   }
@@ -132,6 +132,16 @@ abstract class ReportsRoutes {
       logo: getIt.isRegistered<LogoCache>() ? () => getIt<LogoCache>().bytes() : null,
       canExport: _canExport(context),
     );
+  }
+
+  /// The Reports home is for `reports.view`; a cashier who read the Cash days report goes back to Settings.
+  static bool _seesReports(BuildContext context) {
+    final SessionBloc? bloc = context.read<SessionBloc?>();
+    if (bloc == null) {
+      return true;
+    }
+    final SessionState s = bloc.state;
+    return s is! SessionUnlocked || canSee(s.member);
   }
 
   /// `reports.export`; without a session (development, plain tests) files are allowed.

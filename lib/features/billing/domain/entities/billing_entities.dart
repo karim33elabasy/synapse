@@ -284,6 +284,21 @@ enum ReviewRule {
 
   /// Stamped after it reached the server: the PC's clock was ahead (review D item 23).
   clockFuture,
+
+  /// A doctor payout above the role's limit (the server keeps it and flags it).
+  overPayoutLimit,
+
+  /// A doctor payout by a member who may not see doctors' earnings, with no open pay order for that doctor.
+  noPayOrder,
+
+  /// Paid from an account the person may not use.
+  accountNotAllowed,
+
+  /// A reversal that does not match the entry it reverses.
+  badReversal,
+
+  /// An expense above the role's limit.
+  overExpenseLimit,
 }
 
 class ReviewFlagEntity extends Equatable {
@@ -299,6 +314,7 @@ class ReviewFlagEntity extends Equatable {
     this.label = '',
     this.amountMinor = 0,
     this.memberName = '',
+    this.decidedBy,
   });
 
   final String id;
@@ -321,6 +337,15 @@ class ReviewFlagEntity extends Equatable {
 
   bool get isOpen => status == 'open';
 
+  /// The member who decided it (null while open).
+  final String? decidedBy;
+
+  /// The owner decided an entry they made themselves (allowed for the owner only): the log says so.
+  bool get decidedBySamePerson => !isOpen && decidedBy != null && decidedBy == authorId;
+
+  /// Whole days the entry has been open (or waited before it was decided), at [now].
+  int ageDays(DateTime now) => now.difference(createdAt).inDays;
+
   /// Readiness D2: the row is on hold (not in any total) until it is accepted; rejecting it keeps it
   /// out for good. Set by the server on `no_permission` / `member_disabled` flags.
   bool get held => details['held'] == true;
@@ -338,6 +363,7 @@ class ReviewFlagEntity extends Equatable {
     status,
     createdAt,
     reason,
+    decidedBy,
   ];
 }
 

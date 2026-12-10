@@ -125,6 +125,23 @@ ORDER BY day, patient_name
     return ReviewCounts(open: Rows.int_(r.first['open']), held: Rows.int_(r.first['held']));
   }
 
+  /// Non-cash payments of the period whose method had no destination account.
+  Future<UnassignedCollections> unassigned(String fromDay, String toDay, {String? branchId}) async {
+    final List<DbRow> r = await db.getAll(
+      'SELECT COUNT(*) AS n, COALESCE(SUM(p.amount_minor), 0) AS total FROM ${Tables.payments} p '
+      'JOIN ${Tables.paymentMethods} m ON m.id = p.payment_method_id '
+      "WHERE m.kind <> 'cash' AND p.account_id IS NULL "
+      'AND substr(p.paid_at, 1, 10) BETWEEN ?1 AND ?2 AND (?3 IS NULL OR p.branch_id = ?3)',
+      <Object?>[fromDay, toDay, branchId],
+    );
+    return r.isEmpty
+        ? const UnassignedCollections()
+        : UnassignedCollections(
+            count: Rows.int_(r.first['n']),
+            totalMinor: Rows.int_(r.first['total']),
+          );
+  }
+
   Future<int> vendorsOwed() async {
     final List<DbRow> r = await db.getAll(_vendorsOwed);
     return r.isEmpty ? 0 : Rows.int_(r.first['owed']);
@@ -152,6 +169,7 @@ ORDER BY day, patient_name
       notInvoiced: await notInvoiced(fromDay, toDay, branchId: branchId),
       review: await review(),
       vendorsOwedMinor: await vendorsOwed(),
+      unassigned: await unassigned(fromDay, toDay, branchId: branchId),
     );
   }
 }

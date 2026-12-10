@@ -421,6 +421,15 @@ class _Leaks extends StatelessWidget {
           action: MoneyGlanceStrings.openReview.tr(),
           onAction: actions.openReview,
         ),
+      if (g.unassigned.count > 0)
+        _head(
+          context,
+          id: 'unassigned',
+          title: MoneyGlanceStrings.unassigned.tr(),
+          desc: MoneyGlanceStrings.unassignedDesc.tr(
+            args: <String>['${g.unassigned.count}', text.money(g.unassigned.totalMinor)],
+          ),
+        ),
       if (g.cashDifferences.isNotEmpty)
         _head(
           context,

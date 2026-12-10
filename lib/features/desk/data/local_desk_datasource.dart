@@ -69,6 +69,10 @@ class LocalDeskDatasource {
       'signals': (DeskSql.signals, <Object?>[branchId, day]),
       'conflicts': (DeskSql.conflicts, <Object?>[branchId, day]),
       'approvals': (DeskSql.approvals, <Object?>[branchId]),
+      'review': (
+        "SELECT COUNT(*) AS n, MIN(created_at) AS oldest FROM ${Tables.reviewFlags} WHERE status = 'open'",
+        const <Object?>[],
+      ),
       'needs': (DeskSql.needsCompletion, const <Object?>[]),
       'day_status': (DoctorDayStatusModel.ofBranchDay, <Object?>[branchId, day]),
       'org': ('SELECT settings FROM ${Tables.organizations} LIMIT 1', const <Object?>[]),
@@ -153,6 +157,10 @@ class LocalDeskDatasource {
             subject: a['kind'] as String?,
           ),
       ],
+      reviewOpen: r['review']!.isEmpty ? 0 : ((r['review']!.first['n'] as num?) ?? 0).toInt(),
+      reviewOldest: r['review']!.isEmpty
+          ? null
+          : DateTime.tryParse((r['review']!.first['oldest'] as String?) ?? ''),
       needsCompletion: <String>{for (final DbRow c in r['needs']!) c['id']! as String},
       dayStatuses: <String, DoctorDayStatus>{
         for (final DbRow s in r['day_status']!)

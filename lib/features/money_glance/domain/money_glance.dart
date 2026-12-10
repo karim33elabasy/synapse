@@ -104,6 +104,18 @@ class ReviewCounts extends Equatable {
   List<Object?> get props => <Object?>[open, held];
 }
 
+/// Non-cash money taken through a method that had no destination account (QA fix B, F12): it is in no account's
+/// total until the owner chooses where the method pays.
+class UnassignedCollections extends Equatable {
+  const UnassignedCollections({this.count = 0, this.totalMinor = 0});
+
+  final int count;
+  final int totalMinor;
+
+  @override
+  List<Object?> get props => <Object?>[count, totalMinor];
+}
+
 /// The owner's 30-second money view of a period (accounts round 2): what came in, what was billed,
 /// who owes, what was spent, what is left, what the clinic owes vendors, and the leaks with a way to
 /// act on each. Every figure comes from the same rows (and rules) as the reports, so they agree.
@@ -123,6 +135,7 @@ class MoneyGlance extends Equatable {
     this.notInvoiced = const <NotInvoicedVisit>[],
     this.review = const ReviewCounts(),
     this.cashDifferences = const <CashDayFact>[],
+    this.unassigned = const UnassignedCollections(),
   });
 
   /// Works the view out from the period's rows. [debts] are the unpaid invoices up to [toDay];
@@ -139,6 +152,7 @@ class MoneyGlance extends Equatable {
     required List<NotInvoicedVisit> notInvoiced,
     required ReviewCounts review,
     required int vendorsOwedMinor,
+    UnassignedCollections unassigned = const UnassignedCollections(),
   }) {
     final Map<String, OwingPatient> owing = <String, OwingPatient>{};
     for (final DebtFact d in debts) {
@@ -194,6 +208,7 @@ class MoneyGlance extends Equatable {
         for (final CashDayFact c in cashDays)
           if ((c.differenceMinor ?? 0) != 0) c,
       ]..sort((CashDayFact a, CashDayFact b) => b.day.compareTo(a.day)),
+      unassigned: unassigned,
     );
   }
 
@@ -230,6 +245,9 @@ class MoneyGlance extends Equatable {
   /// Closed cash days whose count did not match, newest first.
   final List<CashDayFact> cashDifferences;
 
+  /// Non-cash collections in the period that no account holds (their method has no destination).
+  final UnassignedCollections unassigned;
+
   /// What is left: collected minus expenses minus the doctors' share.
   int get netMinor => collectedMinor - expensesMinor - doctorsMinor;
 
@@ -242,7 +260,12 @@ class MoneyGlance extends Equatable {
       cashDifferences.fold(0, (int a, CashDayFact c) => a + (c.differenceMinor ?? 0));
 
   /// How many leaks need someone's action.
-  int get leakCount => owing.length + notInvoiced.length + review.open + cashDifferences.length;
+  int get leakCount =>
+      owing.length +
+      notInvoiced.length +
+      review.open +
+      cashDifferences.length +
+      (unassigned.count > 0 ? 1 : 0);
 
   @override
   List<Object?> get props => <Object?>[
@@ -260,5 +283,6 @@ class MoneyGlance extends Equatable {
     notInvoiced,
     review,
     cashDifferences,
+    unassigned,
   ];
 }

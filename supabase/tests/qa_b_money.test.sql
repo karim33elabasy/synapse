@@ -2,7 +2,7 @@
 -- "decided by the same person" in the log, payment destinations for new clinics.
 -- Run after 20270601010000..0300.
 begin;
-select plan(20);
+select plan(22);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -162,5 +162,16 @@ select is((select (a.diff ->> 'same_person')::boolean from public.audit_log a
 -- 16. A new clinic's non-cash methods all have a destination.
 select is((select count(*)::int from public.payment_methods m where m.org_id = pg_temp.f('org') and m.kind <> 'cash'
            and m.dest_account_id is null), 0, '16: every non-cash method of a new clinic has a destination');
+-- 17. Seeding again changes nothing; a method the owner already pointed somewhere keeps its account.
+update public.payment_methods m set dest_account_id = null
+ where m.org_id = pg_temp.f('org') and m.code = 'card';
+select public.seed_payment_destinations(pg_temp.f('org'));
+select public.seed_payment_destinations(pg_temp.f('org'));
+select is((select count(*)::int from public.cash_accounts a where a.org_id = pg_temp.f('org')
+           and a.name_i18n ->> 'en' = 'Card machine (bank)'), 1, '17: running the seed again makes no second account');
+select is((select (a.name_i18n ->> 'en') from public.payment_methods m
+           join public.cash_accounts a on a.id = m.dest_account_id
+           where m.org_id = pg_temp.f('org') and m.code = 'card'), 'Card machine (bank)',
+  '18: a method with no destination gets its account');
 select * from finish();
 rollback;

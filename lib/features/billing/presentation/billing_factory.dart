@@ -18,6 +18,8 @@ class BillingFactory {
     required this.printReceipt,
     required this.printSlip,
     this.openCashDay,
+    this.isCashDayOpen,
+    this.isOwner = false,
     this.recordReminder,
     this.loadCheckout,
     this.loadRecorded,
@@ -70,6 +72,14 @@ class BillingFactory {
 
   /// Opens the cash day (slice 006); true when it was opened. Null when the member may not.
   final Future<bool> Function(BuildContext context)? openCashDay;
+
+  /// Whether this PC's cash day is open now (QA fix B, F20): the collect sheet says so before the amount is typed
+  /// when cash is picked. Null: unknown, the sheet does not warn (the save is still refused with the reason).
+  final Future<bool> Function()? isCashDayOpen;
+
+  /// The owner (role key owner): a method with no destination account only warns; for anyone else it blocks
+  /// ("Ask the owner to choose where this money goes", QA fix B, F12).
+  final bool isOwner;
 
   /// Writes the "balance reminded" history entry (slice 006).
   final Future<void> Function(String contactId, int owedMinor, String? appointmentId)?

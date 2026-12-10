@@ -405,4 +405,15 @@ abstract class DoctorPayStrings {
   static const String modeSteps = 'doctor_pay.mode.steps';
   static const String modeSave = 'doctor_pay.mode.save';
   static const String modeSavedPlan = 'doctor_pay.mode.saved_plan';
+  static const String todayTitle = 'doctor_pay.money.today_title';
+  static const String todayHelp = 'doctor_pay.money.today_help';
+  static const String todayEmpty = 'doctor_pay.money.today_empty';
+  static const String todayEmptyHint = 'doctor_pay.money.today_empty_hint';
+  static const String todayPeriod = 'doctor_pay.money.today_period';
+  static const String payOrderLine = 'doctor_pay.pay.order_line';
+  static const String payFromDrawer = 'doctor_pay.pay.from_drawer';
+  static const String payFromAccount = 'doctor_pay.pay.from_account';
+  static const String payOpenDay = 'doctor_pay.pay.open_day';
+  static const String orderNotMarked = 'doctor_pay.pay.order_not_marked';
+  static const String ordersToday = 'doctor_pay.orders.today';
 }

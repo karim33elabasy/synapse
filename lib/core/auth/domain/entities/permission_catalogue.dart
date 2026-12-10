@@ -172,6 +172,7 @@ abstract final class PermissionCatalogue {
       requires: <String>['doctors.pay'],
       isSensitive: true,
     ),
+    PermissionDef('doctors.earnings', PermissionGroup.cash, isSensitive: true),
     PermissionDef(
       'cash.cash_in',
       PermissionGroup.cash,

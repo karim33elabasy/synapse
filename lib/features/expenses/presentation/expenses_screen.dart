@@ -27,6 +27,7 @@ import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_details.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_filters.dart';
+import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_row.dart';
 
 /// The expenses screen (specs/014 FR-025, contracts/ui-contract.md "Expenses screen"): filters,
@@ -271,7 +272,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   categoryName:
                       s.category(e.categoryId)?.name(lang) ??
                       ExpenseStrings.monthUnknownCategory.tr(),
-                  accountName: s.account(e.accountId)?.name ?? '',
+                  accountName: s.account(e.accountId) == null
+                      ? ''
+                      : ExpenseLabels.account(s.account(e.accountId)!),
                   currency: _currency,
                   selected: e.id == s.selectedId,
                   onPressed: () => onOpen(e.id),

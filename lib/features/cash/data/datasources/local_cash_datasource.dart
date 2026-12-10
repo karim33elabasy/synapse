@@ -443,6 +443,22 @@ class LocalCashDatasource implements OpenCashDay {
         ],
       );
 
+  /// Non-cash money taken in the last 30 days through a method with no destination account: it sits in no account's
+  /// total, so the day's reconciliation lists it (QA fix B, F12). Refunds count against it.
+  Stream<({int count, int totalMinor})> watchUnassigned() => db
+      .watch(
+        'SELECT COUNT(*) AS n, COALESCE(SUM(p.amount_minor), 0) AS total FROM ${Tables.payments} p '
+        'JOIN ${Tables.paymentMethods} m ON m.id = p.payment_method_id '
+        "WHERE m.kind <> 'cash' AND p.account_id IS NULL "
+        "AND substr(p.paid_at, 1, 10) >= date('now', '-30 day')",
+      )
+      .map(
+        (List<DbRow> rows) => (
+          count: rows.isEmpty ? 0 : ((rows.first['n'] as num?) ?? 0).toInt(),
+          totalMinor: rows.isEmpty ? 0 : ((rows.first['total'] as num?) ?? 0).toInt(),
+        ),
+      );
+
   /// The owner's answer: received it ([ok]) or not (kept and flagged for review).
   Future<void> confirmCashIn(String cashInId, {required bool ok}) =>
       db.writeTransaction((DbTransaction tx) async {

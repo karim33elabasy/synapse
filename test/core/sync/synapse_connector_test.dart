@@ -87,6 +87,16 @@ class _Remote implements UploadRemote {
   }
 
   @override
+  Future<void> recordSecurityEvent({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    final _Call c = _Call('SECURITY', memberId, Tables.securityEvents, '${row['id']}', row, null);
+    _maybeFail(c);
+    calls.add(c);
+  }
+
+  @override
   Future<void> carryMoneyRow({
     required String memberId,
     required String table,

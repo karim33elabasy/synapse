@@ -21,6 +21,7 @@ import 'package:synapse/core/widgets/app_reason_dialog.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
+import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_marks.dart';
 
 /// Every field of the selected expense, its photo, the link to its reversal or original, and
@@ -84,7 +85,12 @@ class ExpenseDetails extends StatelessWidget {
             ),
             AppInfoRow(
               label: ExpenseStrings.listAccount.tr(),
-              value: text(s.account(e.accountId)?.name),
+              // The name, or the kind ("Owner") when the account has no name of its own (QA fix B, F21).
+              value: text(
+                s.account(e.accountId) == null
+                    ? null
+                    : ExpenseLabels.account(s.account(e.accountId)!),
+              ),
             ),
             AppInfoRow(label: ExpenseStrings.detailsPaidTo.tr(), value: text(e.paidTo)),
             AppInfoRow(label: ExpenseStrings.detailsDay.tr(), value: day),

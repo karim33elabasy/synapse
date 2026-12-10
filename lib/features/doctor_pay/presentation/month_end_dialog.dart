@@ -52,6 +52,11 @@ class _MonthEndDialog extends StatefulWidget {
 class _MonthEndDialogState extends State<_MonthEndDialog> {
   late final String _thisEnd = PayDay.monthEnd(widget.factory.today());
   late final String _lastEnd = PayDay.add(PayDay.monthStart(widget.factory.today()), -1);
+  late final String _day = widget.factory.today();
+
+  /// "Today" is offered when it is not already a month end: every doctor owed money gets an order to pay today,
+  /// whatever their schedule (a cashier without the earnings view pays only against an order).
+  bool get _offersToday => _day != _thisEnd && _day != _lastEnd;
   late String _end = _lastEnd;
   List<({DoctorBalance b, String name})>? _rows;
   final Set<String> _picked = <String>{};
@@ -69,7 +74,7 @@ class _MonthEndDialogState extends State<_MonthEndDialog> {
     final List<DoctorBalance> all = await widget.factory.monthEndDues!(end);
     final List<({DoctorBalance b, String name})> rows = <({DoctorBalance b, String name})>[
       for (final DoctorBalance b in all)
-        if (b.payEvery == PayEvery.month && b.dueMinor > 0)
+        if ((b.payEvery == PayEvery.month || end == _day) && b.dueMinor > 0)
           (b: b, name: await widget.factory.doctorName(b.doctorId)),
     ];
     if (!mounted || end != _end) {
@@ -85,6 +90,18 @@ class _MonthEndDialogState extends State<_MonthEndDialog> {
 
   Future<void> _send() async {
     setState(() => _busy = true);
+    try {
+      await _sendOrders();
+    } on Object {
+      // Never silent (QA fix B): nothing was sent, say so and keep the list.
+      if (mounted) {
+        setState(() => _busy = false);
+        AppToast.show(context, message: DoctorPayStrings.errMoney.tr(), tone: AppTone.danger);
+      }
+    }
+  }
+
+  Future<void> _sendOrders() async {
     await widget.factory.sendOrders!(<PayOrder>[
       for (final ({DoctorBalance b, String name}) r in _rows!)
         if (_picked.contains(r.b.doctorId))
@@ -122,6 +139,8 @@ class _MonthEndDialogState extends State<_MonthEndDialog> {
             segments: <AppSegment<String>>[
               AppSegment<String>(value: _lastEnd, label: _lastEnd),
               AppSegment<String>(value: _thisEnd, label: _thisEnd),
+              if (_offersToday)
+                AppSegment<String>(value: _day, label: DoctorPayStrings.ordersToday.tr()),
             ],
             value: _end,
             onChanged: (String v) {

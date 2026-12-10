@@ -35,6 +35,7 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.completeOnArrival => DeskStrings.deskDoNowComplete,
   DoNowKind.conflictOpen => DeskStrings.deskDoNowConflict,
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
+  DoNowKind.reviewWaiting => DeskStrings.deskDoNowReview,
   DoNowKind.finishRefund => DeskStrings.deskDoNowFinishRefund,
   DoNowKind.collectDifference => DeskStrings.deskDoNowCollectDifference,
   DoNowKind.absenceDecide => DeskStrings.deskDoNowAbsenceDecide,
@@ -69,6 +70,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.openAbsence ||
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
+  DoNowAction.openReview ||
   DoNowAction.openCash ||
   DoNowAction.openConversation => DeskStrings.deskActOpen,
   DoNowAction.callDone || DoNowAction.flowCallDone => InboxStrings.boardCallDone,
@@ -304,6 +306,11 @@ class DoNowRow extends StatelessWidget {
             : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
       case DoNowKind.task:
         return name;
+      case DoNowKind.reviewWaiting:
+        final int days = now.difference(i.since).inDays;
+        return days >= 3
+            ? DeskStrings.deskDoNowReviewOld.tr(args: <String>['${i.count ?? 0}', '$days'])
+            : DeskStrings.deskDoNowReview.tr(args: <String>['${i.count ?? 0}']);
       case DoNowKind.absenceDecide || DoNowKind.absenceCalls:
         final int n = i.count ?? 0;
         if (n == 1) {
@@ -498,6 +505,7 @@ class DoNowRow extends StatelessWidget {
           DoNowKind.completeOnArrival ||
           DoNowKind.conflictOpen ||
           DoNowKind.approvalPending ||
+          DoNowKind.reviewWaiting ||
           DoNowKind.confirmTomorrow ||
           DoNowKind.cashNotOpened:
         return deskAge(now, i.since);

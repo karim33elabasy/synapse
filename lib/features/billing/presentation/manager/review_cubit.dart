@@ -54,6 +54,7 @@ class ReviewCubit extends Cubit<ReviewState> {
     required WatchReviewFlagsUsecase watchFlags,
     required this.decide,
     required String currency,
+    this.canDecide = true,
   }) : super(ReviewState(currency: currency)) {
     _sub = watchFlags(params: const NoParams()).listen((Either<Failure, List<ReviewFlagEntity>> r) {
       r.fold((_) {}, (List<ReviewFlagEntity> v) {
@@ -65,6 +66,9 @@ class ReviewCubit extends Cubit<ReviewState> {
   }
 
   final CurrentMember? member;
+
+  /// `billing.review`: false reads the member's own entries only (a cashier sees what waits for a manager).
+  final bool canDecide;
   final DecideReviewFlagUsecase decide;
   late final StreamSubscription<dynamic> _sub;
 
@@ -92,7 +96,7 @@ class ReviewCubit extends Cubit<ReviewState> {
   );
 
   /// Whether this member may decide [f]: never their own entry, except the owner (readiness D2).
-  bool mayDecide(ReviewFlagEntity f) => ReviewRules.mayDecide(member, f);
+  bool mayDecide(ReviewFlagEntity f) => canDecide && ReviewRules.mayDecide(member, f);
 
   Future<void> _decide(DecideFlagParams p) async {
     emit(state.copyWith(busy: true, failure: () => null));

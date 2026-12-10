@@ -194,19 +194,14 @@ class _MoneyBody extends StatelessWidget {
     if (e == null || !context.mounted) {
       return;
     }
-    final Either<Failure, String> r = await cubit.collect(
-      CollectParams(
-        contactId: cubit.contactId,
-        amountMinor: e.amountMinor,
-        methodId: e.methodId,
-        reference: e.reference,
-        useCreditMinor: e.useCreditMinor,
-      ),
+    final CollectParams params = CollectParams(
+      contactId: cubit.contactId,
+      amountMinor: e.amountMinor,
+      methodId: e.methodId,
+      reference: e.reference,
+      useCreditMinor: e.useCreditMinor,
     );
-    if (!context.mounted) {
-      return;
-    }
-    await _done(context, r);
+    await _run(context, () => cubit.collect(params));
   }
 
   Future<void> _deposit(BuildContext context, PatientMoneyState s) async {
@@ -223,14 +218,28 @@ class _MoneyBody extends StatelessWidget {
     if (e == null || !context.mounted) {
       return;
     }
-    final Either<Failure, String> r = await cubit.deposit(
-      DepositParams(
-        contactId: cubit.contactId,
-        amountMinor: e.amountMinor,
-        methodId: e.methodId,
-        reference: e.reference,
-      ),
+    final DepositParams params = DepositParams(
+      contactId: cubit.contactId,
+      amountMinor: e.amountMinor,
+      methodId: e.methodId,
+      reference: e.reference,
     );
+    await _run(context, () => cubit.deposit(params));
+  }
+
+  /// Takes the money; with no cash day open it offers to open the day and takes the same payment again (what was
+  /// typed is kept), the same as the checkout path. Any other refusal is said, never swallowed (QA fix B, F20).
+  Future<void> _run(
+    BuildContext context,
+    Future<Either<Failure, String>> Function() attempt,
+  ) async {
+    Either<Failure, String> r = await attempt();
+    final bool needsDay = r.fold((Failure x) => x is CashDayNotOpenFailure, (_) => false);
+    if (needsDay && context.mounted && factory.openCashDay != null) {
+      if (await factory.openCashDay!(context)) {
+        r = await attempt();
+      }
+    }
     if (!context.mounted) {
       return;
     }
@@ -239,7 +248,14 @@ class _MoneyBody extends StatelessWidget {
 
   Future<void> _done(BuildContext context, Either<Failure, String> r) async {
     final String? receipt = r.fold((_) => null, (String x) => x);
-    if (receipt == null || !context.mounted) {
+    if (!context.mounted) {
+      return;
+    }
+    if (receipt == null) {
+      final Failure? failure = r.fold((Failure f) => f, (_) => null);
+      if (failure != null) {
+        AppToast.show(context, message: failure.messageKey.tr(), tone: AppTone.warning);
+      }
       return;
     }
     AppToast.show(
@@ -418,7 +434,10 @@ class _InvoiceDialog extends StatelessWidget {
         approvalId: approvalId,
       ),
     );
-    if (context.mounted && r.isRight()) {
+    if (!context.mounted) {
+      return;
+    }
+    if (r.isRight()) {
       final String? visitId = inv.visitId;
       final bool lastLive = !(s.money?.invoices ?? const <InvoiceEntity>[]).any(
         (InvoiceEntity o) => o.id != inv.id && o.visitId == visitId && !o.voided,
@@ -445,6 +464,17 @@ class _InvoiceDialog extends StatelessWidget {
       if (context.mounted) {
         Navigator.of(context).pop();
       }
+    } else {
+      // Never silent (QA fix B, F20): the invoice was not voided, say why.
+      _say(context, r);
+    }
+  }
+
+  /// Says the refusal of [r] in a toast (the money card behind a dialog is not in sight).
+  void _say(BuildContext context, Either<Failure, dynamic> r) {
+    final Failure? failure = r.fold((Failure f) => f, (_) => null);
+    if (failure != null) {
+      AppToast.show(context, message: failure.messageKey.tr(), tone: AppTone.warning);
     }
   }
 
@@ -502,20 +532,28 @@ class _InvoiceDialog extends StatelessWidget {
         return;
       }
     }
-    final Either<Failure, String> r = await cubit.refund(
-      RefundParams(
-        paymentId: p.id,
-        amountMinor: e.amountMinor,
-        reasonCode: reason.code,
-        reasonText: reason.text,
-        toCredit: e.toCredit,
-        methodId: e.methodId,
-        approvalId: approvalId,
-      ),
+    final RefundParams params = RefundParams(
+      paymentId: p.id,
+      amountMinor: e.amountMinor,
+      reasonCode: reason.code,
+      reasonText: reason.text,
+      toCredit: e.toCredit,
+      methodId: e.methodId,
+      approvalId: approvalId,
     );
+    Either<Failure, String> r = await cubit.refund(params);
+    // A cash refund with no cash day open: offer to open the day and give the same refund again.
+    final bool needsDay = r.fold((Failure x) => x is CashDayNotOpenFailure, (_) => false);
+    if (needsDay && context.mounted && factory.openCashDay != null) {
+      if (await factory.openCashDay!(context)) {
+        r = await cubit.refund(params);
+      }
+    }
     final String? receipt = r.fold((_) => null, (String x) => x);
     if (receipt != null) {
       await factory.printReceipt(receipt);
+    } else if (context.mounted) {
+      _say(context, r);
     }
   }
 }

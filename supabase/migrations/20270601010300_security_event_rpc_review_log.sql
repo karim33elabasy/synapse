@@ -44,6 +44,14 @@ begin
                                       'clock_wrong') then
     raise exception 'bad_row' using errcode = 'P0001';
   end if;
+  -- A PC may send the details as JSON text (the local column is text): read it once.
+  if jsonb_typeof(v_details) = 'string' then
+    begin
+      v_details := (v_details #>> '{}')::jsonb;
+    exception when others then
+      raise exception 'bad_row' using errcode = 'P0001';
+    end;
+  end if;
   if jsonb_typeof(v_details) is distinct from 'object' or length(v_details::text) > 1800 then
     raise exception 'bad_row' using errcode = 'P0001';
   end if;

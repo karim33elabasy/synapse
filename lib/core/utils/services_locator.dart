@@ -2091,6 +2091,15 @@ Future<void> startSync() async {
     },
     onVersionRefused: () => unawaited(getIt<AppGateCubit>().refreshQuietly()),
     // Readiness D2: a turned-off member's waiting money goes up through someone signed in here.
+    // QA fix B: a wrong-PIN note about someone with no session on this PC goes up under another signed-in member.
+    noteCarrierFor: (String authorId) async {
+      for (final String id in pool.memberIds) {
+        if (id != authorId && pool.clientFor(id) != null) {
+          return id;
+        }
+      }
+      return null;
+    },
     carrierFor: (String authorId) async {
       final DbRow? m = await db.getOptional(
         'SELECT is_active FROM ${Tables.members} WHERE id = ?',

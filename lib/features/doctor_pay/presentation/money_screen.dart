@@ -21,6 +21,7 @@ import 'package:synapse/features/doctor_pay/presentation/manager/money_cubit.dar
 import 'package:synapse/features/doctor_pay/presentation/month_end_dialog.dart';
 import 'package:synapse/features/doctor_pay/presentation/payout_sheet.dart';
 import 'package:synapse/features/doctor_pay/presentation/widgets/doctor_money_card.dart';
+import 'package:synapse/features/doctor_pay/presentation/widgets/pay_today_list.dart';
 
 /// The Money tab, "Doctors' accounts" (specs/015 US3 T030, ui-contract "/money"): one card per
 /// doctor with what is due, filters, and, for the owner, the doctors still without a plan. Needs a
@@ -42,6 +43,21 @@ class MoneyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final MoneyCubit cubit = context.read<MoneyCubit>();
     final DoctorPayFactory? f = readDoctorPayFactory(context);
+    if (f != null && !f.canSeeEarnings) {
+      // Reception and the cashier see what to pay today, not every doctor's share and balance (QA fix B, F17).
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          AppPageHeader(
+            title: DoctorPayStrings.todayTitle.tr(),
+            help: DoctorPayStrings.todayHelp.tr(),
+          ),
+          Expanded(
+            child: PayTodayList(factory: f, currency: currency),
+          ),
+        ],
+      );
+    }
     return BlocBuilder<MoneyCubit, MoneyState>(
       builder: (BuildContext context, MoneyState s) {
         final List<MoneyRow> rows = s.rows;

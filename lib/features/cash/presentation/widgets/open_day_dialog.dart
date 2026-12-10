@@ -99,19 +99,31 @@ class _OpenDayDialogState extends State<OpenDayDialog> {
 
   bool get _canOpen => _revealed && (!_differs || _reason.trim().isNotEmpty);
 
+  /// More than this opening amount asks "is it right?" first (a mistyped zero or pieces box).
+  int get _absurdMinor => 1000000 * widget.currency.scale;
+
   Future<void> _continue(CashDayCubit cubit) async {
+    if (_counted > _absurdMinor) {
+      final bool right = await showAppConfirm(
+        context,
+        title: CashStrings.openAbsurdTitle.tr(args: <String>[_fmt(_counted)]),
+        body: CashStrings.openAbsurdBody.tr(args: <String>[_fmt(_absurdMinor)]),
+        confirmLabel: CashStrings.openAbsurdYes.tr(),
+        cancelLabel: CashStrings.openAbsurdChange.tr(),
+      );
+      if (!right || !mounted) {
+        return;
+      }
+    }
     final int? prev = await cubit.previousClosing();
     if (!mounted) {
       return;
     }
+    // Always ask once more with the amount in plain sight; nothing opens by itself.
     setState(() {
       _previous = prev;
       _revealed = true;
     });
-    if (prev == null || prev == _counted) {
-      // Nothing to explain: open at once.
-      await _open(cubit);
-    }
   }
 
   Future<void> _open(CashDayCubit cubit) async {
@@ -181,16 +193,32 @@ class _OpenDayDialogState extends State<OpenDayDialog> {
                     ),
                 ],
               ),
-              CountInput(
-                currency: widget.currency,
-                helper: s.settings.countHelper,
-                hidden: s.settings.hiddenDenominations,
-                onChanged: (CountValue? v) {
-                  if (!_revealed) {
-                    setState(() => _count = v);
-                  }
-                },
-              ),
+              if (!_revealed)
+                CountInput(
+                  currency: widget.currency,
+                  helper: s.settings.countHelper,
+                  hidden: s.settings.hiddenDenominations,
+                  fieldLabel: CashStrings.openAmountLabel.tr(),
+                  onChanged: (CountValue? v) => setState(() => _count = v),
+                )
+              else
+                Row(
+                  key: const ValueKey<String>('open_amount_confirm'),
+                  children: <Widget>[
+                    Expanded(
+                      child: Text(
+                        CashStrings.openAmountIs.tr(),
+                        style: context.type.subtitle.copyWith(color: c.textSecondary),
+                      ),
+                    ),
+                    Text(
+                      _fmt(_counted),
+                      style: context.type
+                          .numeric(context.type.title)
+                          .copyWith(color: c.textPrimary),
+                    ),
+                  ],
+                ),
               if (_revealed && _previous != null)
                 AppBanner(
                   message: _differs
@@ -230,6 +258,15 @@ class _OpenDayDialogState extends State<OpenDayDialog> {
               variant: AppButtonVariant.ghost,
               onPressed: () => Navigator.of(context).pop(OpenDayOutcome.cancelled),
             ),
+            if (_revealed)
+              AppButton(
+                label: CashStrings.openChangeAmount.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: () => setState(() {
+                  _revealed = false;
+                  _failure = null;
+                }),
+              ),
             if (!_revealed)
               AppButton(
                 key: const ValueKey<String>('open_continue'),
@@ -240,7 +277,7 @@ class _OpenDayDialogState extends State<OpenDayDialog> {
             else
               AppButton(
                 key: const ValueKey<String>('open_confirm'),
-                label: CashStrings.openButton.tr(),
+                label: CashStrings.openWith.tr(args: <String>[_fmt(_counted)]),
                 isLoading: s.busy,
                 disabledReason: CashStrings.openReasonMissing.tr(),
                 onPressed: _canOpen ? () => _open(cubit) : null,

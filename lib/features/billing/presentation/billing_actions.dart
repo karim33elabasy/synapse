@@ -224,6 +224,12 @@ Future<void> promptArrivalMoney(
     final String? receipt = r.fold((_) => null, (String x) => x);
     if (receipt != null) {
       await f.printReceipt(receipt);
+    } else if (context.mounted) {
+      // Never silent (QA fix B, F20): the payment was not taken, say why.
+      final Failure? failure = r.fold((Failure x) => x, (_) => null);
+      if (failure != null) {
+        AppToast.show(context, message: failure.messageKey.tr(), tone: AppTone.warning);
+      }
     }
   } finally {
     await cubit.close();

@@ -4,7 +4,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
-import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -14,6 +13,7 @@ import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_date_field.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
@@ -44,6 +44,10 @@ Future<void> openPayoutSheet(
   if (f == null || !(advance ? (f.canManage || f.askApproval != null) : f.canPay)) {
     return;
   }
+  // A member who cannot see doctors' earnings pays against an approved pay order only (an advance asks first).
+  if (!f.canSeeEarnings && !advance && order == null) {
+    return;
+  }
   final String name = await f.doctorName(doctorId);
   if (!context.mounted) {
     return;
@@ -55,7 +59,11 @@ Future<void> openPayoutSheet(
     width: AppSizes.sheetNarrow + 60,
     builder: (_) => BlocProvider<PayoutCubit>(
       create: (_) {
-        final PayoutCubit c = f.createPayoutCubit(doctorId, advance: advance)..start();
+        final PayoutCubit c = f.createPayoutCubit(
+          doctorId,
+          advance: advance,
+          orderMinor: f.canSeeEarnings ? null : order?.amountMinor,
+        )..start();
         if (order != null) {
           c
             ..setUpTo(order.periodTo)
@@ -75,11 +83,20 @@ Future<void> openPayoutSheet(
     return;
   }
   final String? moneyId = saved.payout?.id;
+  bool orderMarked = true;
   if (order != null && moneyId != null) {
-    await f.markOrderPaid?.call(order.id, moneyId);
+    try {
+      await f.markOrderPaid?.call(order.id, moneyId);
+    } on Object {
+      orderMarked = false;
+    }
   }
   if (!context.mounted) {
     return;
+  }
+  if (!orderMarked) {
+    // The payout is saved; only the order's "paid" mark failed. Say so, never silent (QA fix B).
+    AppToast.show(context, message: DoctorPayStrings.orderNotMarked.tr(), tone: AppTone.warning);
   }
   AppToast.show(
     context,
@@ -276,6 +293,18 @@ class _PayoutSheetState extends State<PayoutSheet> {
   List<Widget> _dueFields(BuildContext context, PayoutCubit cubit, PayoutState s) {
     final AppColors c = context.colors;
     final DateTime upTo = PayDay.parse(s.upTo);
+    if (cubit.orderMinor != null) {
+      // Paying an approved pay order: the amount and the period come from it.
+      return <Widget>[
+        Text(
+          DoctorPayStrings.payOrderLine.tr(
+            args: <String>[_fmt(cubit.dueMinor), DateInput.format(upTo)],
+          ),
+          key: const ValueKey<String>('payout_due'),
+          style: context.type.subtitle.copyWith(color: c.textPrimary),
+        ),
+      ];
+    }
     return <Widget>[
       Text(
         DoctorPayStrings.payDueLine.tr(
@@ -336,7 +365,13 @@ class _PayoutSheetState extends State<PayoutSheet> {
   List<Widget> _cash(BuildContext context, PayoutCubit cubit, PayoutState s) {
     final AppColors c = context.colors;
     if (!cubit.fromDrawer) {
-      return const <Widget>[];
+      return <Widget>[
+        Text(
+          DoctorPayStrings.payFromAccount.tr(),
+          key: const ValueKey<String>('payout_from_account'),
+          style: context.type.body.copyWith(color: c.textSecondary),
+        ),
+      ];
     }
     if (s.day == null) {
       return <Widget>[
@@ -354,7 +389,7 @@ class _PayoutSheetState extends State<PayoutSheet> {
         if (onOpenDay != null)
           AppButton(
             key: const ValueKey<String>('payout_open_day'),
-            label: CashStrings.openButton.tr(),
+            label: DoctorPayStrings.payOpenDay.tr(),
             variant: AppButtonVariant.secondary,
             onPressed: onOpenDay,
           ),
@@ -362,6 +397,11 @@ class _PayoutSheetState extends State<PayoutSheet> {
     }
     final int? after = cubit.drawerAfterMinor;
     return <Widget>[
+      Text(
+        DoctorPayStrings.payFromDrawer.tr(),
+        key: const ValueKey<String>('payout_from_drawer'),
+        style: context.type.body.copyWith(color: c.textSecondary),
+      ),
       if (after != null)
         Text(
           DoctorPayStrings.payCashAfter.tr(args: <String>[_fmt(after)]),
