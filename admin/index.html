@@ -274,6 +274,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="admins">Synapse team</button>
     <button data-view="support">Support &amp; contact <span lang="ar" dir="rtl">(الدعم والتواصل)</span></button>
     <button data-view="metaai">Meta &amp; AI agent <span lang="ar" dir="rtl">(ميتا والمساعد)</span></button>
+    <button data-view="webchat">Website chats</button>
     <button data-view="versions">Versions &amp; connectivity <span lang="ar" dir="rtl">(الإصدارات والاتصال)</span></button>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
@@ -601,6 +602,49 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
           <thead><tr><th>Clinic</th><th>Agent</th><th class="num">Replies / quota</th><th class="num">Comments / quota</th><th class="num hide-sm">Tests</th><th class="num hide-sm">Tokens in · cached · out</th><th class="num">Cost USD</th><th></th></tr></thead>
           <tbody id="agRows"></tbody>
         </table></div>
+      </div>
+    </section>
+
+    <section data-page="webchat" class="hidden">
+      <h1>Website chats</h1>
+      <p class="sub">Conversations visitors had with Bo, the automated assistant on bondxtech.com. Visitors are anonymous (a random browser id); a lead appears when the visitor gave a name, clinic or contact. Visitor text is shown as plain text only.</p>
+      <div class="stats">
+        <div class="card stat"><div class="label">Conversations today (UTC)</div><div class="value" id="wcToday">—</div></div>
+        <div class="card stat"><div class="label">Leads, last 7 days</div><div class="value" id="wcLeads">—</div></div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;gap:8px">
+          <strong class="grow">Conversations</strong>
+          <label for="wcFilter" class="muted">Show</label>
+          <select id="wcFilter" style="max-width:170px"><option value="all">All conversations</option><option value="leads">Leads only</option></select>
+          <button class="btn" id="wcRefresh" type="button">Refresh</button>
+        </div>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>When</th><th>First visitor line</th><th class="hide-sm">Page</th><th class="hide-sm">Language</th><th>Lead</th><th class="num">Msgs</th></tr></thead>
+          <tbody id="wcRows"></tbody>
+        </table></div>
+        <div class="row" style="margin-top:10px"><span class="grow muted" id="wcCount"></span><button class="btn" id="wcMore" type="button" disabled>Older conversations</button></div>
+      </div>
+      <div class="card hidden" id="wcView" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px;gap:8px"><strong class="grow" id="wcViewTitle">Conversation</strong><button class="btn" id="wcCloseChat" type="button">Mark closed</button><button class="btn ghost" id="wcViewX" type="button">Hide</button></div>
+        <div id="wcLead" class="muted" style="margin-bottom:8px"></div>
+        <div id="wcMsgs" style="display:grid;gap:8px"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Bo settings</strong><span class="muted" id="wcSettingsState"></span></div>
+        <form id="wcForm" novalidate>
+          <div class="cfg-grid">
+            <div><label for="wcEnabled">Chat on the website</label><select id="wcEnabled"><option value="true">On</option><option value="false">Off (Bo answers with the contact address only)</option></select></div>
+            <div><label for="wcDaily">Messages a day (all visitors)</label><input id="wcDaily" type="number" min="0" max="100000"></div>
+            <div><label for="wcPerSession">Messages per conversation</label><input id="wcPerSession" type="number" min="0" max="1000"></div>
+            <div><label for="wcNotify">Notify email for new leads</label><input id="wcNotify" type="email" maxlength="200" autocomplete="off" dir="ltr"></div>
+          </div>
+          <p class="hint" style="margin-top:4px">The notify address is stored only. Sending lead emails is not built yet.</p>
+          <label for="wcKnowledge" style="margin-top:10px;display:block">What Bo knows (the only source of its answers)</label>
+          <textarea id="wcKnowledge" rows="16" maxlength="20000" style="width:100%" spellcheck="false"></textarea>
+          <div class="err" id="wcErr" role="alert"></div>
+          <div class="row" style="margin-top:8px"><span class="grow muted" id="wcSaved"></span><button class="btn primary" type="submit" id="wcSave">Save</button></div>
+        </form>
       </div>
     </section>
 
@@ -1167,6 +1211,103 @@ async function setQuota(org, name) {
   } catch (e) { toast('Not saved: ' + e.message); }
 }
 
+// ------------------------------------------------------------------------------- Website chats (Bo)
+// platform-admin chat_list / chat_get / chat_close / chat_settings_get / chat_settings_set. Visitor text is untrusted:
+// every row and message is built with createElement and textContent, never innerHTML.
+
+let wcCursor = null, wcOpenId = null;
+const wcEl = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+
+async function loadWebChats(more) {
+  if (!more) wcCursor = null;
+  try {
+    const r = await action({ action: 'chat_list', filter: $('wcFilter').value, before: more ? wcCursor : undefined, limit: 25 });
+    $('wcToday').textContent = Number(r.counters.today).toLocaleString();
+    $('wcLeads').textContent = Number(r.counters.leads_week).toLocaleString();
+    const rows = $('wcRows');
+    if (!more) rows.replaceChildren();
+    for (const s of r.sessions) {
+      const tr = document.createElement('tr');
+      tr.style.cursor = 'pointer';
+      tr.append(wcEl('td', fmtWhen(s.last_message_at)), wcEl('td', s.first_visitor_line || '—'));
+      let page = '—';
+      try { if (s.page_url) { const u = new URL(s.page_url); page = u.pathname + (u.search ? '?…' : ''); } } catch (_) { page = '—'; }
+      tr.append(wcEl('td', page, 'hide-sm'), wcEl('td', s.locale || '—', 'hide-sm'));
+      const lead = document.createElement('td');
+      if (s.lead_captured_at) {
+        lead.append(wcEl('span', 'lead', 'chip ok'), wcEl('div', [s.lead_name, s.lead_clinic, s.lead_contact].filter(Boolean).join(' · '), 'muted'));
+      } else if (s.status === 'closed') lead.append(wcEl('span', 'closed', 'chip'));
+      else lead.textContent = '—';
+      tr.append(lead, wcEl('td', String(s.message_count), 'num'));
+      tr.addEventListener('click', () => openWebChat(s.id));
+      rows.append(tr);
+    }
+    if (!rows.children.length) {
+      const tr = document.createElement('tr'); const td = wcEl('td', 'No conversations yet.', 'empty'); td.colSpan = 6; tr.append(td); rows.append(tr);
+    }
+    wcCursor = r.sessions.length ? r.sessions[r.sessions.length - 1].last_message_at : null;
+    $('wcMore').disabled = r.sessions.length < 25;
+    $('wcCount').textContent = `${rows.querySelectorAll('td.empty').length ? 0 : rows.children.length} shown`;
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+async function openWebChat(id) {
+  try {
+    const r = await action({ action: 'chat_get', session_id: id });
+    wcOpenId = id;
+    const s = r.session;
+    $('wcView').classList.remove('hidden');
+    $('wcViewTitle').textContent = `Conversation from ${new Date(s.started_at).toLocaleString()} (${s.user_agent_family || 'unknown browser'}, ${s.locale || 'no language'}, ${s.status})`;
+    $('wcLead').textContent = s.lead_captured_at ? `Lead: ${[s.lead_name, s.lead_clinic, s.lead_contact].filter(Boolean).join(' · ')}` : 'No contact details given.';
+    $('wcCloseChat').disabled = s.status === 'closed';
+    const box = $('wcMsgs');
+    box.replaceChildren();
+    for (const m of r.messages) {
+      const d = wcEl('div', null, 'card');
+      d.style.padding = '10px 12px';
+      if (m.role === 'visitor') d.style.borderInlineStart = '3px solid var(--accent)';
+      const who = wcEl('div', `${m.role === 'visitor' ? 'Visitor' : m.role === 'assistant' ? 'Bo' : 'System'} · ${new Date(m.created_at).toLocaleTimeString()}`, 'hint');
+      const body = wcEl('div', m.content);
+      body.style.whiteSpace = 'pre-wrap'; body.style.overflowWrap = 'anywhere'; body.dir = 'auto';
+      d.append(who, body);
+      box.append(d);
+    }
+    $('wcView').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+async function loadWebChatSettings() {
+  try {
+    const { settings: s } = await action({ action: 'chat_settings_get' });
+    if (!s) return;
+    $('wcEnabled').value = String(s.enabled); $('wcDaily').value = s.daily_message_cap; $('wcPerSession').value = s.per_session_cap;
+    $('wcNotify').value = s.notify_email || ''; $('wcKnowledge').value = s.system_knowledge || '';
+    $('wcSettingsState').textContent = s.enabled ? 'Chat is on' : 'Chat is off';
+  } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+}
+
+$('wcFilter').addEventListener('change', () => loadWebChats(false));
+$('wcRefresh').addEventListener('click', () => loadWebChats(false));
+$('wcMore').addEventListener('click', () => loadWebChats(true));
+$('wcViewX').addEventListener('click', () => { $('wcView').classList.add('hidden'); wcOpenId = null; });
+$('wcCloseChat').addEventListener('click', async () => {
+  if (!wcOpenId) return;
+  try { await action({ action: 'chat_close', session_id: wcOpenId }); toast('Marked closed.'); openWebChat(wcOpenId); loadWebChats(false); }
+  catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+});
+$('wcForm').addEventListener('submit', async (ev) => {
+  ev.preventDefault();
+  $('wcErr').textContent = '';
+  const n = (id) => $(id).value === '' ? NaN : Number($(id).value);
+  try {
+    await action({ action: 'chat_settings_set', settings: {
+      enabled: $('wcEnabled').value === 'true', system_knowledge: $('wcKnowledge').value,
+      daily_message_cap: n('wcDaily'), per_session_cap: n('wcPerSession'), notify_email: $('wcNotify').value.trim() } });
+    $('wcSaved').textContent = 'Saved ' + new Date().toLocaleTimeString();
+    loadWebChatSettings();
+  } catch (e) { $('wcErr').textContent = 'Not saved: ' + (ERRORS[e.message] || ERRORS.server_error); }
+});
+
 // ----------------------------------------------------------------------------------- navigation
 
 document.querySelectorAll('nav button[data-view]').forEach((b) => b.addEventListener('click', () => go(b.dataset.view)));
@@ -1186,6 +1327,7 @@ function go(view) {
   if (view === 'support') loadSupport();
   if (view === 'versions') loadVersions();
   if (view === 'metaai') loadMetaAi();
+  if (view === 'webchat') { loadWebChats(false); loadWebChatSettings(); }
 }
 
 // ------------------------------------------------------------------------------------- overview
