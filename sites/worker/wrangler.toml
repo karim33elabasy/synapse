@@ -1,5 +1,5 @@
 # Worker `synapse-sites` (spec 024, contracts/worker-http.md). No secrets in this file:
-# SITES_SECRET, TURNSTILE_SECRET and IP_SALT are set with `wrangler secret put` on the deploy machine (sites/README.md).
+# SITES_SECRET, TURNSTILE_SECRET, IP_SALT and PURGE_SECRET (= platform-admin's Edge secret SITES_PURGE_SECRET) are set with `wrangler secret put` on the deploy machine (sites/README.md).
 name = "synapse-sites"
 main = "index.ts"
 compatibility_date = "2026-11-01"
@@ -41,6 +41,10 @@ simple = { limit = 60, period = 60 }
 name = "FILES_LIMIT"
 namespace_id = "2403"
 simple = { limit = 600, period = 60 }
+
+# Infra round: hourly — purge what deleted clinics left (R2 / KV) and re-check custom domains waiting for DNS.
+[triggers]
+crons = ["17 * * * *"]
 
 [observability]
 enabled = true

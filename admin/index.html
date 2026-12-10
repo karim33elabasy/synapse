@@ -487,6 +487,24 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         <div id="reservedList" class="row" style="gap:6px;flex-wrap:wrap"></div>
       </div>
       <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Custom domains</strong><button class="btn" id="domRefresh">Refresh</button></div>
+        <p class="hint" style="margin:0 0 10px">Clinics' own domains (Cloudflare for SaaS). A domain serves the site only after Cloudflare verified it and its certificate (Active). Remove deletes the hostname at Cloudflare; the site stays on its subdomain.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>Domain</th><th>Subdomain</th><th>State</th><th class="hide-sm">Checked</th><th></th></tr></thead>
+          <tbody id="domRows"><tr><td colspan="6" class="muted">Press Refresh.</td></tr></tbody>
+        </table></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="row" style="margin-bottom:8px"><strong class="grow">Storage cleanup (R2)</strong>
+          <button class="btn" id="r2Refresh">Refresh</button><button class="btn" id="r2Orphans">Orphan check</button></div>
+        <p class="hint" style="margin:0 0 10px">What deleted clinics (or removed domains) left in R2 / KV. Deleting a clinic empties its files at once; anything that could not go is retried every hour, or now with Retry. The orphan check lists R2 folders that belong to no clinic or site.</p>
+        <div style="overflow:auto"><table>
+          <thead><tr><th>Clinic</th><th>Recorded</th><th>Tries</th><th>Result</th><th></th></tr></thead>
+          <tbody id="r2Rows"><tr><td colspan="5" class="muted">Press Refresh.</td></tr></tbody>
+        </table></div>
+        <div id="r2OrphanBox" class="hidden" style="margin-top:12px"></div>
+      </div>
+      <div class="card" style="margin-top:16px">
         <div class="row" style="margin-bottom:8px"><strong class="grow">Templates</strong>
           <button class="btn" id="tplRefresh">Refresh</button><button class="btn primary" id="tplNew">+ New template</button></div>
         <p class="hint" style="margin:0 0 10px">What clinics pick from when they make a site or a landing page. The sections are checked by the renderer's own rules and may hold placeholders such as {clinic}, never a clinic's data, a photo or a phone number. Retiring hides a template from clinics; sites made from it keep their pages. To start from a clinic's page, use "Page → template" in the clinic's row above.</p>
@@ -762,6 +780,9 @@ const ERRORS = {
   sign_in_name_taken: 'That sign-in name is already used.',
   password_invalid: 'The password must be 8–72 characters and different from the sign-in name.',
   reason_required: 'Please write a reason.',
+  worker_unavailable: 'The sites Worker did not answer (or its purge secret is not set yet). Try again later.',
+  cloudflare_error: 'Cloudflare refused or did not answer. Try again.',
+  cloudflare_token_missing: 'The Cloudflare token is not an Edge secret yet (docs/custom-domains-setup.md).',
   not_applied: 'The server accepted the request but did not change the value. The platform-admin function does not pass this setting through yet.',
   member_not_found: 'That staff member no longer exists.',
   not_found: 'That clinic no longer exists.',
@@ -1160,7 +1181,7 @@ function go(view) {
   if (view === 'switches') loadSwitches();
   if (view === 'engine') loadEngine();
   if (view === 'adsevents') loadEventMap();
-  if (view === 'sites') { loadSites(); loadTemplates(); }
+  if (view === 'sites') { loadSites(); loadTemplates(); loadDomains(); loadCleanups(); }
   if (view === 'ailog') loadAiLog();
   if (view === 'support') loadSupport();
   if (view === 'versions') loadVersions();
@@ -1884,7 +1905,8 @@ function deleteDialog(d) {
       const r = await action({ action: 'delete_clinic', org_id: d.clinic.id, confirm_name: f.elements.confirm.value, reason: val(f, 'reason') });
       closePanel();
       await loadClinics();
-      const left = (r && (r.accounts_left || r.files_left)) ? ' Some accounts or files could not be removed; see Admin activity.' : '';
+      const left = (r && (r.accounts_left || r.files_left)) ? ' Some accounts or files could not be removed; see Admin activity.'
+        : (r && r.r2_pending) ? ' Some stored files are still being removed (Sites › Storage cleanup).' : '';
       toast(`${name} deleted.${left}`);
     });
   const btn = form.querySelector('[type=submit]');
@@ -2669,6 +2691,88 @@ function drawSites() {
     : '<span class="muted">No reserved names.</span>';
   $('reservedList').querySelectorAll('[data-unreserve]').forEach((b) => b.addEventListener('click', () => unreserveDialog(b.dataset.unreserve)));
 }
+
+// ---------------------------------------------------------------------------------------- custom domains + R2 cleanup (infra round)
+// platform-admin domains_list / domain_remove and r2_cleanups / r2_cleanup_retry / r2_orphans / r2_orphan_clean.
+const DOM_STATE = { active: ['Active', 'active'], pending: ['Waiting for DNS', 'warn'], failed: ['Failed', 'off'], unavailable: ['Not available', 'off'] };
+$('domRefresh').addEventListener('click', () => loadDomains());
+async function loadDomains() {
+  $('domRows').innerHTML = '<tr><td colspan="6" class="muted">Loading…</td></tr>';
+  try {
+    const { domains } = await action({ action: 'domains_list' });
+    const rows = domains || [];
+    $('domRows').innerHTML = rows.length ? rows.map((x) => {
+      const st = DOM_STATE[x.status] || [x.status, ''];
+      return `<tr style="cursor:default"><td>${esc(x.clinic)}</td>
+        <td dir="ltr">${x.status === 'active' ? `<a href="https://${esc(x.host)}/" target="_blank" rel="noopener noreferrer">${esc(x.host)}</a>` : esc(x.host)}${x.alt_host ? `<div class="muted">+ ${esc(x.alt_host)} (${esc(x.alt_status || '—')})</div>` : ''}</td>
+        <td dir="ltr">${esc(x.subdomain)}${x.redirect_subdomain ? ' <span class="muted">→ 301</span>' : ''}</td>
+        <td><span class="chip ${st[1]}">${esc(st[0])}</span>${x.last_error ? `<div class="muted">${esc(x.last_error)}</div>` : ''}</td>
+        <td class="hide-sm">${x.checked_at ? esc(new Date(x.checked_at).toLocaleString()) : '—'}</td>
+        <td><button class="btn danger" data-dom-rm="${esc(x.id)}">Remove</button></td></tr>`;
+    }).join('') : '<tr><td colspan="6" class="muted">No clinic has connected its own domain.</td></tr>';
+    $('domRows').querySelectorAll('[data-dom-rm]').forEach((b) => b.addEventListener('click', () => {
+      const x = rows.find((r) => r.id === b.dataset.domRm);
+      dialog('Remove custom domain', `${x.host} stops serving ${x.clinic}'s site; the site stays on ${x.subdomain}.`, `
+        <label>Reason</label><input name="reason" maxlength="200" placeholder="Abuse / clinic asked / domain expired…">`, 'Remove', async (f) => {
+          if (val(f, 'reason').length < 3) throw new Error('reason_required');
+          await action({ action: 'domain_remove', id: x.id, reason: val(f, 'reason') });
+          toast(`${x.host} removed.`);
+          await loadDomains();
+        });
+    }));
+  } catch (e) { $('domRows').innerHTML = `<tr><td colspan="6" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+
+$('r2Refresh').addEventListener('click', () => loadCleanups());
+async function loadCleanups() {
+  $('r2Rows').innerHTML = '<tr><td colspan="5" class="muted">Loading…</td></tr>';
+  try {
+    const { cleanups } = await action({ action: 'r2_cleanups' });
+    const rows = cleanups || [];
+    $('r2Rows').innerHTML = rows.length ? rows.map((x) => {
+      const r = x.result || {};
+      const res = x.done_at ? `<span class="chip active">Done</span> <span class="muted">${esc(r.clinic || 0)} files · ${esc(r.sites || 0)} site · ${esc(r.media || 0)} media</span>`
+        : `<span class="chip warn">Pending</span>${x.last_error ? ` <span class="muted">${esc(x.last_error)}</span>` : ''}`;
+      return `<tr style="cursor:default"><td>${esc(x.clinic_name || '—')}<div class="muted mono">${esc(x.clinic_id)}</div>${(x.labels || []).length ? `<div class="muted" dir="ltr">${esc(x.labels.join(', '))}</div>` : ''}</td>
+        <td>${esc(new Date(x.created_at).toLocaleString())}</td><td class="num">${esc(x.attempts)}</td><td>${res}</td>
+        <td>${x.done_at ? '' : `<button class="btn" data-r2-retry="${esc(x.clinic_id)}">Retry now</button>`}</td></tr>`;
+    }).join('') : '<tr><td colspan="5" class="muted">Nothing recorded yet.</td></tr>';
+    $('r2Rows').querySelectorAll('[data-r2-retry]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const r = await action({ action: 'r2_cleanup_retry', clinic_id: b.dataset.r2Retry });
+        toast(r.complete ? 'Cleaned up.' : `Still pending (${r.error || 'more left'}).`);
+      } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); }
+      await loadCleanups();
+    }));
+  } catch (e) { $('r2Rows').innerHTML = `<tr><td colspan="5" class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</td></tr>`; }
+}
+
+$('r2Orphans').addEventListener('click', async () => {
+  const box = $('r2OrphanBox');
+  box.classList.remove('hidden');
+  box.innerHTML = '<p class="muted">Listing R2…</p>';
+  try {
+    const { orphans } = await action({ action: 'r2_orphans' });
+    const o = orphans || {};
+    const pend = new Set(o.pending || []);
+    const items = [
+      ...(o.clinic || []).map((id) => ({ kind: 'clinic', id, label: `clinic/${id}/` })),
+      ...[...new Set([...(o.sites || []), ...(o.media || [])])].map((id) => ({ kind: 'label', id, label: `sites|media/${id}/` })),
+    ];
+    box.innerHTML = items.length ? `<p class="hint" style="margin:0 0 6px">${items.length} folder(s) with no clinic or site:</p><ul style="margin:0;padding-inline-start:18px">` +
+      items.map((x) => `<li dir="ltr"><span class="mono">${esc(x.label)}</span>${pend.has(x.id) ? ' <span class="chip warn">cleanup pending</span>' : ` <button class="btn ghost" data-orph-kind="${esc(x.kind)}" data-orph-id="${esc(x.id)}">Clean up</button>`}</li>`).join('') + '</ul>'
+      : '<p class="muted">No orphans: every R2 folder belongs to a clinic or a site.</p>';
+    box.querySelectorAll('[data-orph-id]').forEach((b) => b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const r = await action({ action: 'r2_orphan_clean', kind: b.dataset.orphKind, id: b.dataset.orphId });
+        toast(r.complete ? 'Cleaned up.' : `Pending (${r.error || 'more left'}).`);
+        b.replaceWith(document.createTextNode(r.complete ? ' — cleaned' : ' — pending'));
+      } catch (e) { toast(ERRORS[e.message] || ERRORS.server_error); b.disabled = false; }
+    }));
+  } catch (e) { box.innerHTML = `<p class="muted">${esc(ERRORS[e.message] || ERRORS.server_error)}</p>`; }
+});
 
 async function siteSet(x, patch, done) {
   await action({ action: 'site_set', site_id: x.id, patch });
