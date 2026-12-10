@@ -15,6 +15,12 @@
 //                                                                 (spec 024 US6: `/q/<code>`; count false for crawlers)
 // POST { "action": "wa_code", "host", "page", "campaign" }        → site_wa_code(…) → { ok, wa } (US6 T043: the
 //                                                                 WhatsApp code of a page for a campaign)
+// POST { "action": "domain", "host" }                            → site_domain_resolve(host) → { site: {label, host, to?} | null }
+// POST { "action": "purge_pending" }                              → r2_cleanup_pending(10)    → { clinics: [uuid] }
+// POST { "action": "purge_plan", "clinic_id" }                    → r2_cleanup_plan(id)       → { plan | null }
+// POST { "action": "purge_done", "clinic_id", "result", "error" } → r2_cleanup_done(…)       → { ok }
+// POST { "action": "known", "orgs", "labels" }                    → r2_known(…) (orphan check) → { orgs, labels, pending }
+//                                                                 (infra round, migration 20270580010000)
 //
 // The site and the clinic are always resolved by SQL from the host name (SEC-002): any org_id / site_id a caller
 // sends is never read here and is dropped by SQL. Bodies over 8 KB (64 KB for stats) are refused before parsing
@@ -201,6 +207,45 @@ Deno.serve(async (req: Request) => {
       if (error || !data || typeof data !== "object") return json(500, { ok: false, code: "server_error" });
       const answer = data as { ok?: boolean; code?: string };
       return json(answer.code === "limited" ? 429 : 200, answer);
+    }
+
+    // Infra round: a custom domain → the site it serves (only once Cloudflare verified it; null otherwise).
+    if (action === "domain") {
+      const host = typeof body.host === "string" ? body.host.toLowerCase() : "";
+      if (!HOST.test(host)) return json(200, { site: null });
+      const { data, error } = await admin.rpc("site_domain_resolve", { p_host: host });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { site: data ?? null });
+    }
+
+    // Infra round: the clinic purge (R2 / KV after a clinic or a domain is deleted; migration 20270580010000).
+    if (action === "purge_pending") {
+      const { data, error } = await admin.rpc("r2_cleanup_pending", { p_limit: 10 });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { clinics: Array.isArray(data) ? data : [] });
+    }
+    if (action === "purge_plan") {
+      if (!optUuid(body.clinic_id)) return json(400, { code: "invalid" });
+      const { data, error } = await admin.rpc("r2_cleanup_plan", { p_clinic: body.clinic_id });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { plan: data ?? null });
+    }
+    if (action === "purge_done") {
+      if (!optUuid(body.clinic_id)) return json(400, { code: "invalid" });
+      const result = body.result && typeof body.result === "object" && !Array.isArray(body.result) ? body.result : null;
+      const err = typeof body.error === "string" ? body.error.slice(0, 300) : null;
+      const { error } = await admin.rpc("r2_cleanup_done", { p_clinic: body.clinic_id, p_result: result, p_error: err });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { ok: true });
+    }
+    if (action === "known") {
+      const orgs = Array.isArray(body.orgs) ? body.orgs.filter((x): x is string => !!optUuid(x)).slice(0, 1000) : [];
+      const labels = Array.isArray(body.labels)
+        ? body.labels.filter((x): x is string => typeof x === "string" && /^[a-z0-9-]{1,63}$/.test(x)).slice(0, 1000)
+        : [];
+      const { data, error } = await admin.rpc("r2_known", { p_orgs: orgs, p_labels: labels });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, data ?? {});
     }
 
     if (action === "stats") {

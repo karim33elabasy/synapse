@@ -48,6 +48,8 @@ import {
 } from "./guards.ts";
 import { editorRoutes, serveMedia } from "./editor_routes.ts";
 import { FILES_PREFIX, filesRoute } from "./files.ts";
+import { internalRoute, purgePending } from "./purge.ts";
+import { customHostOk, DOMAIN_ROUTES, domainRoute, resolveCustom } from "./domains.ts";
 
 // Minimal binding types (no @cloudflare/workers-types dependency; wrangler bundles without type checking).
 interface R2Object {
@@ -60,7 +62,10 @@ interface R2Bucket {
   get(key: string): Promise<R2Object | null>;
   head(key: string): Promise<Omit<R2Object, "body"> | null>;
   put(key: string, value: string | Uint8Array | ArrayBuffer, opts?: Record<string, unknown>): Promise<unknown>;
-  delete?(key: string): Promise<void>;
+  delete?(key: string | string[]): Promise<void>;
+  list?(o: { prefix?: string; delimiter?: string; cursor?: string; limit?: number }): Promise<{
+    objects: { key: string }[]; truncated: boolean; cursor?: string; delimitedPrefixes?: string[];
+  }>;
 }
 interface KVNamespace {
   get(key: string, opts: { type: "json"; cacheTtl?: number }): Promise<unknown>;
@@ -91,6 +96,8 @@ interface Env {
   SITES_SECRET: string;
   TURNSTILE_SECRET: string;
   IP_SALT: string;
+  /** Infra round: the secret platform-admin sends to `/_internal/*` (purge, orphans); unset = those routes answer 401. */
+  PURGE_SECRET?: string;
 }
 declare const caches: { default: { match(r: Request): Promise<Response | undefined>; put(r: Request, res: Response): Promise<void> } };
 
@@ -108,6 +115,8 @@ interface Pointer {
   vl?: number | null;
   /** T070 F2: the month's views reached the cap (the site stays up; the form and booking close). */
   vo?: boolean;
+  /** Infra round: the active custom domain the subdomain answers 301 to (owner toggle); absent = none. */
+  cd?: string | null;
   at: number;
 }
 
@@ -219,15 +228,15 @@ function maybeRefresh(env: Env, ctx: Ctx, host: string, label: string, current: 
     const same = current && current.v === next.v && current.state === next.state && current.form === next.form &&
       current.langs.join() === next.langs.join() && (current.px ?? null) === next.px &&
       JSON.stringify(current.ab ?? {}) === JSON.stringify(next.ab) && (current.vl ?? null) === next.vl &&
-      (current.vo ?? false) === next.vo;
+      (current.vo ?? false) === next.vo && (current.cd ?? null) === next.cd;
     if (!same) await writePointer(env, label, next);
   })().catch(() => {}));
 }
 
 /** `site_resolve`'s answer → the pointer (px only as digits, ab only as slugs). */
-function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab: Record<string, string>; vl: number | null; vo: boolean } {
+function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab: Record<string, string>; vl: number | null; vo: boolean; cd: string | null } {
   const s = (site ?? {}) as {
-    state?: string; live_version?: number | null; form?: string; langs?: string[]; px?: unknown; ab?: unknown; vl?: unknown; vo?: unknown;
+    state?: string; live_version?: number | null; form?: string; langs?: string[]; px?: unknown; ab?: unknown; vl?: unknown; vo?: unknown; cd?: unknown;
   };
   const ab: Record<string, string> = {};
   if (s.ab && typeof s.ab === "object" && !Array.isArray(s.ab)) {
@@ -244,6 +253,7 @@ function pointerOf(site: unknown): Omit<Pointer, "at"> & { px: string | null; ab
     ab,
     vl: typeof s.vl === "number" && Number.isFinite(s.vl) && s.vl >= 0 ? Math.floor(s.vl) : null,
     vo: s.vo === true,
+    cd: typeof s.cd === "string" && customHostOk(s.cd) ? s.cd : null,
   };
 }
 
@@ -365,10 +375,12 @@ function redirectResponse(location: string, code: 301 | 302): Response {
   });
 }
 
-async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string, search = ""): Promise<Response> {
+async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string, search = "", vhost = host): Promise<Response> {
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
   if (!p || p.state !== "live" || p.v == null) return notAvailable();
+  // Infra round: the site moved to its own domain (active at Cloudflare, owner toggle): the subdomain sends pages there.
+  if (p.cd && vhost === host && customHostOk(p.cd)) return redirectResponse(`https://${p.cd}${path}${search}`, 301);
   // The owner's redirects come before any page (an old address of a page that still exists is moved too).
   const rd = matchRedirect(await redirectsOf(env, label, p.v), path, search);
   if (rd) return redirectResponse(rd.location, rd.code);
@@ -425,10 +437,10 @@ async function serveSite(req: Request, env: Env, ctx: Ctx, host: string, label: 
  * counted (crawlers are redirected but not counted); `/q/<code>.svg`: the QR image of that link, drawn here. Unknown
  * codes and sites that are not live: 404.
  */
-async function serveQr(req: Request, env: Env, ctx: Ctx, host: string, label: string, q: { code: string; svg: boolean }): Promise<Response> {
+async function serveQr(req: Request, env: Env, ctx: Ctx, host: string, label: string, q: { code: string; svg: boolean }, apiHost = host): Promise<Response> {
   if (req.method !== "GET" && req.method !== "HEAD") return notFound();
   const p = await readPointer(env, label);
-  maybeRefresh(env, ctx, host, label, p);
+  maybeRefresh(env, ctx, apiHost, label, p);
   if (!p || p.state !== "live" || p.v == null) return notFound();
   const ip = req.headers.get("cf-connecting-ip") ?? "";
   const ipKey = (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32);
@@ -448,7 +460,7 @@ async function serveQr(req: Request, env: Env, ctx: Ctx, host: string, label: st
   }
   if (await readsOver(env, "qr|" + ipKey, 30)) return json(429, { code: "limited" });
   const bot = BOT.test(req.headers.get("user-agent") ?? "") || isPrefetch(req);
-  const { status, data } = await sitesPublic(env, { action: "qr", host, code: q.code, count: !bot && req.method === "GET" });
+  const { status, data } = await sitesPublic(env, { action: "qr", host: apiHost, code: q.code, count: !bot && req.method === "GET" });
   if (status !== 200) return json(502, { code: "error" });
   const hit = data.hit as { path?: unknown; campaign?: unknown } | null;
   if (!hit || typeof hit.path !== "string") return notFound();
@@ -504,7 +516,7 @@ async function turnstileOk(env: Env, token: string, ip: string, host: string): P
   return d.success === true && (d.hostname === undefined || d.hostname === host);
 }
 
-async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: string, vhost = host): Promise<Response> {
   if (req.method !== "GET") return notFound();
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
@@ -512,7 +524,7 @@ async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: s
   if (open && !BOT.test(req.headers.get("user-agent") ?? "")) {
     try {
       const ref = new URL(req.headers.get("referer") ?? "");
-      const slug = ref.hostname === host ? pageSlug(ref.pathname, p!.langs) : null;
+      const slug = ref.hostname === vhost ? pageSlug(ref.pathname, p!.langs) : null;
       if (slug !== null) count(env, ctx, host, slug, "form_opens");
     } catch { /* no referer */ }
   }
@@ -524,9 +536,9 @@ async function apiState(req: Request, env: Env, ctx: Ctx, host: string, label: s
  * page and day without anything personal. A chat that follows carries the page's code (the person gets the page as
  * their source then); a call cannot be tied to a person here, only counted.
  */
-async function apiClick(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+async function apiClick(req: Request, env: Env, ctx: Ctx, host: string, label: string, vhost = host): Promise<Response> {
   if (req.method !== "POST") return notFound();
-  if (!sameOrigin(req.headers.get("origin"), host) || BOT.test(req.headers.get("user-agent") ?? "")) return new Response(null, { status: 204 });
+  if (!sameOrigin(req.headers.get("origin"), vhost) || BOT.test(req.headers.get("user-agent") ?? "")) return new Response(null, { status: 204 });
   const k = new URL(req.url).searchParams.get("k");
   if (k !== "wa" && k !== "call") return new Response(null, { status: 204 });
   const p = await readPointer(env, label);
@@ -535,20 +547,20 @@ async function apiClick(req: Request, env: Env, ctx: Ctx, host: string, label: s
   if (await readsOver(env, "click|" + (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32), 30)) return new Response(null, { status: 204 });
   try {
     const ref = new URL(req.headers.get("referer") ?? "");
-    const slug = ref.hostname === host ? pageSlug(ref.pathname, p.langs) : null;
+    const slug = ref.hostname === vhost ? pageSlug(ref.pathname, p.langs) : null;
     if (slug !== null) count(env, ctx, host, slug, k === "wa" ? "wa_clicks" : "call_clicks");
   } catch { /* no referer */ }
   return new Response(null, { status: 204 });
 }
 
-async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: string): Promise<Response> {
+async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: string, vhost = host): Promise<Response> {
   if (req.method !== "POST") return notFound();
   if (!(req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json")) {
     return json(415, { ok: false, code: "invalid" });
   }
   const raw = await readLimited(req, FORM_MAX_BYTES); // 1. size, before parsing
   if (raw === null) return json(413, { ok: false, code: "too_large" });
-  if (!sameOrigin(req.headers.get("origin"), host)) return json(403, { ok: false, code: "origin" }); // 2. origin
+  if (!sameOrigin(req.headers.get("origin"), vhost)) return json(403, { ok: false, code: "origin" }); // 2. origin
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
   if (!p || p.state !== "live" || p.form !== "open" || overViewCap(label, p)) return json(200, { ok: false, code: "closed" });
@@ -557,7 +569,7 @@ async function apiForm(req: Request, env: Env, ctx: Ctx, host: string, label: st
   if (c.kind === "silent") return json(200, { ok: true });
   if (c.kind === "refuse") return json(c.status, { ok: false, code: c.code });
   const ip = req.headers.get("cf-connecting-ip") ?? "";
-  if (!(await turnstileOk(env, c.token, ip, host))) return json(403, { ok: false, code: "invalid" }); // 5. Turnstile
+  if (!(await turnstileOk(env, c.token, ip, vhost))) return json(403, { ok: false, code: "invalid" }); // 5. Turnstile
   const ipHash = (await sha256Hex(`${env.IP_SALT}|${ip}`)).slice(0, 32);
   if (await ipLimited(env, ipHash)) return json(429, { ok: false, code: "limited" }); // 6. IP limit
   const { status, data } = await sitesPublic(env, {
@@ -611,7 +623,7 @@ async function cachedRead(ctx: Ctx, cacheKey: string, ttl: number, load: () => P
   return json(200, data);
 }
 
-async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string): Promise<Response> {
+async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label: string, path: string, vhost = host): Promise<Response> {
   if (crossSite(req.headers.get("sec-fetch-site"))) return json(403, { ok: false, code: "origin" });
   const p = await readPointer(env, label);
   maybeRefresh(env, ctx, host, label, p);
@@ -663,12 +675,12 @@ async function apiBooking(req: Request, env: Env, ctx: Ctx, host: string, label:
   }
   const raw = await readLimited(req, BOOK_MAX_BYTES);
   if (raw === null) return json(413, { ok: false, code: "too_large" }); // 1. size, before parsing
-  if (!sameOrigin(req.headers.get("origin"), host)) return json(403, { ok: false, code: "origin" }); // 2. origin
+  if (!sameOrigin(req.headers.get("origin"), vhost)) return json(403, { ok: false, code: "origin" }); // 2. origin
   if (!open) return json(200, { ok: false, code: "closed" });
   const c = checkBook(raw, Number(env.MIN_SECONDS ?? "3") || 3); // 3. honeypot, 4. time, schema
   if (c.kind === "silent") return json(200, { ok: true, kind: "requested", confirm: "reception" });
   if (c.kind === "refuse") return json(c.status, { ok: false, code: c.code });
-  if (!(await turnstileOk(env, c.token, ip, host))) return json(403, { ok: false, code: "invalid" }); // 5. Turnstile
+  if (!(await turnstileOk(env, c.token, ip, vhost))) return json(403, { ok: false, code: "invalid" }); // 5. Turnstile
   if (await ipLimited(env, ipHash)) return json(429, { ok: false, code: "limited" }); // 6. IP limit (phone, site, cap: SQL)
   const { status, data } = await sitesPublic(env, {
     action: "book",
@@ -787,6 +799,17 @@ interface ConsentGapRow {
   code: string;
 }
 
+/** Infra round: the site's active custom domain (member JWT; older databases or none: null). */
+async function canonicalHost(env: Env, jwt: string, org: string): Promise<string | null> {
+  try {
+    const h = await rpc<unknown>(env, jwt, "site_canonical_host", { p_org: org });
+    return typeof h === "string" && customHostOk(h) ? h : null;
+  } catch (e) {
+    if (e instanceof AdminError && e.status !== 502) throw e;
+    return null;
+  }
+}
+
 /** Refuses a publish while a testimonial or a before / after pair has no consent (SQL `site_consent_check`). */
 async function consentCheck(env: Env, jwt: string, org: string): Promise<void> {
   let r: { gaps?: ConsentGapRow[] };
@@ -802,10 +825,11 @@ async function consentCheck(env: Env, jwt: string, org: string): Promise<void> {
   throw new AdminError(422, "consent_missing", { items: gaps, detail });
 }
 
-function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}, codeBase?: string) {
+function renderBegin(env: Env, b: Begin, preview: boolean, x: Extras = {}, codeBase?: string, origin?: string) {
   try {
     return render(b.site, b.pages, b.data, {
       codeBase,
+      ...(origin ? { origin } : {}),
       pixel: typeof x.pixel === "string" ? { meta: x.pixel, event: x.event } : null,
       variants: x.variants && typeof x.variants === "object" ? x.variants : {},
       media: x.media && typeof x.media === "object" ? x.media : {},
@@ -886,7 +910,9 @@ async function admin(req: Request, env: Env, path: string): Promise<Response> {
       await consentCheck(env, jwt, org);
       const b = await rpc<Begin>(env, jwt, "site_publish_begin", { p_org: org, p_preview: false });
       const root = b.site.root_domain || env.ROOT_DOMAIN;
-      const files = renderBegin(env, b, false, await extrasFor(env, jwt, org), `${codeOrigin(b.site.subdomain, root)}/${b.number}/`);
+      // Infra round: an active custom domain is the site's public origin (canonical links, sitemap, OG tags).
+      const cd = await canonicalHost(env, jwt, org);
+      const files = renderBegin(env, b, false, await extrasFor(env, jwt, org), `${codeOrigin(b.site.subdomain, root)}/${b.number}/`, cd ? `https://${cd}` : undefined);
       const prefix = `sites/${b.site.subdomain}/${b.number}/`;
       // Two publishes started together get the same number: the second one stops here instead of mixing files.
       const busy = await env.SITES.head(prefix + "index.html");
@@ -944,7 +970,7 @@ async function serveCode(req: Request, env: Env, ctx: Ctx, label: string, path: 
   if (!cp) return notFound();
   const p = await readPointer(env, label);
   if (!p || p.state === "taken_down") return notFound();
-  const site = `https://${label}.${env.ROOT_DOMAIN}`;
+  const site = `https://${label}.${env.ROOT_DOMAIN}` + (p.cd && customHostOk(p.cd) ? ` https://${p.cd}` : "");
   const h = (cache: string) => {
     const x = new Headers(codeHeaders(site));
     x.set("Strict-Transport-Security", "max-age=31536000");
@@ -1083,6 +1109,33 @@ async function serveWebapp(req: Request, env: Env, url: URL): Promise<Response> 
 }
 
 // ------------------------------------------------------------------------------------------------ entry
+/** The public routes of a site, on its subdomain (`vhost` = `host`) or on its custom domain (`vhost` = that domain). */
+async function siteRoutes(req: Request, env: Env, ctx: Ctx, url: URL, host: string, label: string, vhost: string): Promise<Response> {
+  const path = url.pathname;
+  if (path.startsWith("/media/")) {
+    const p = await readPointer(env, label);
+    // Over the monthly view cap, images are not served to obvious bots (people still see the whole page).
+    if (overViewCap(label, p) && BOT.test(req.headers.get("user-agent") ?? "")) return notFound();
+    return (await serveMedia(req, env, label, path, p?.state ?? null, (x) => ctx.waitUntil(x.catch(() => {})))) ?? notFound();
+  }
+  if (path === "/_api/state") return await apiState(req, env, ctx, host, label, vhost);
+  if (path === "/_api/form") return await apiForm(req, env, ctx, host, label, vhost);
+  if (path === "/_api/click") return await apiClick(req, env, ctx, host, label, vhost);
+  if (path.startsWith("/_api/booking/")) return await apiBooking(req, env, ctx, host, label, path, vhost);
+  if (path === "/_api/wa-code") return await apiWaCode(req, env, ctx, host, label);
+  // Previews belong to the editor: the subdomain only.
+  if (path.startsWith("/_preview/")) return req.method === "GET" && vhost === host ? await servePreview(env, label, path) : notFound();
+  if (path.startsWith("/q/")) {
+    const q = qrRoute(path);
+    return q ? await serveQr(req, env, ctx, vhost, label, q, host) : notFound();
+  }
+  if (path.startsWith("/_fonts/")) return await serveFont(req, env, ctx, host, path);
+  if (path.startsWith("/_lib/")) return await serveLibThumb(req, env, ctx, host, path);
+  if (path.startsWith("/_")) return notFound(); // `/_code/…` included: custom code is served by the code origin only
+  if (req.method !== "GET" && req.method !== "HEAD") return notFound();
+  return await serveSite(req, env, ctx, host, label, path, url.search, vhost);
+}
+
 export default {
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     const url = new URL(req.url);
@@ -1090,6 +1143,10 @@ export default {
     const code = codeLabel(host, env.ROOT_DOMAIN);
     if (code) return await serveCode(req, env, ctx, code, url.pathname).catch(() => notFound());
     if (url.pathname.startsWith("/_edge/")) return await serveEdge(req, env, ctx, host, url.pathname).catch(() => notFound());
+    // Infra round: platform-admin's purge and orphan check (static host only, PURGE_SECRET).
+    if (url.pathname.startsWith("/_internal/") && isStaticHost(host, env.ROOT_DOMAIN)) {
+      return await internalRoute(req, env as never, (b) => sitesPublic(env, b), url.pathname).catch(() => json(500, { code: "server_error" }));
+    }
     // The admin console lives on the apex only; a site host never reaches it (and `admincontrol` is a reserved label).
     if (isApexHost(host, env.ROOT_DOMAIN) && (url.pathname === ADMIN_CONSOLE || url.pathname.startsWith(ADMIN_CONSOLE + "/"))) {
       return await serveConsole(req, env, url).catch(() => notFound());
@@ -1102,38 +1159,41 @@ export default {
       if (url.pathname.startsWith(FILES_PREFIX)) return await filesRoute(req, env as never, url).catch(() => json(500, { code: "server_error" }));
       return await serveWebapp(req, env, url).catch(() => notFound());
     }
+    const root = env.ROOT_DOMAIN.toLowerCase();
+    if (host !== root && !host.endsWith("." + root)) {
+      // Infra round: a clinic's own domain (Cloudflare for SaaS). Served only while the database marks it active.
+      try {
+        const m = await resolveCustom(env, ctx, (b) => sitesPublic(env, b), host);
+        if (!m) return notFound();
+        if (m.to) return redirectResponse(`https://${m.to}${url.pathname}${url.search}`, 301);
+        return await siteRoutes(req, env, ctx, url, `${m.label}.${env.ROOT_DOMAIN}`, m.label, host);
+      } catch {
+        return json(500, { code: "server_error" });
+      }
+    }
     const label = siteLabel(host, env.ROOT_DOMAIN);
     if (!label) return notFound(); // apex, www, reserved and malformed names: no KV, no R2
     const path = url.pathname;
     try {
+      if (DOMAIN_ROUTES.includes(path)) return await domainRoute(req, env, host, path);
       if (path.startsWith("/_editor") || path.startsWith("/_admin/")) {
         const r = await editorRoutes(req, env, host, label, path);
         if (r) return r;
       }
       if (path.startsWith("/_admin/")) return await admin(req, env, path);
-      if (path.startsWith("/media/")) {
-        const p = await readPointer(env, label);
-        // Over the monthly view cap, images are not served to obvious bots (people still see the whole page).
-        if (overViewCap(label, p) && BOT.test(req.headers.get("user-agent") ?? "")) return notFound();
-        return (await serveMedia(req, env, label, path, p?.state ?? null, (x) => ctx.waitUntil(x.catch(() => {})))) ?? notFound();
-      }
-      if (path === "/_api/state") return await apiState(req, env, ctx, host, label);
-      if (path === "/_api/form") return await apiForm(req, env, ctx, host, label);
-      if (path === "/_api/click") return await apiClick(req, env, ctx, host, label);
-      if (path.startsWith("/_api/booking/")) return await apiBooking(req, env, ctx, host, label, path);
-      if (path === "/_api/wa-code") return await apiWaCode(req, env, ctx, host, label);
-      if (path.startsWith("/_preview/")) return req.method === "GET" ? await servePreview(env, label, path) : notFound();
-      if (path.startsWith("/q/")) {
-        const q = qrRoute(path);
-        return q ? await serveQr(req, env, ctx, host, label, q) : notFound();
-      }
-      if (path.startsWith("/_fonts/")) return await serveFont(req, env, ctx, host, path);
-      if (path.startsWith("/_lib/")) return await serveLibThumb(req, env, ctx, host, path);
-      if (path.startsWith("/_")) return notFound(); // `/_code/…` included: custom code is served by the code origin only
-      if (req.method !== "GET" && req.method !== "HEAD") return notFound();
-      return await serveSite(req, env, ctx, host, label, path, url.search);
+      return await siteRoutes(req, env, ctx, url, host, label, host);
     } catch {
       return json(500, { code: "server_error" });
     }
+  },
+
+  /** Infra round, hourly: what deleted clinics left in R2 / KV, and the custom domains still waiting for DNS. */
+  async scheduled(_ev: unknown, env: Env, ctx: Ctx): Promise<void> {
+    ctx.waitUntil(purgePending(env as never, (b) => sitesPublic(env, b)).catch(() => 0));
+    ctx.waitUntil(fetch(`${env.SUPABASE_URL}/functions/v1/site-domain`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-sites-secret": env.SITES_SECRET },
+      body: JSON.stringify({ action: "recheck_all" }),
+    }).catch(() => null));
   },
 };

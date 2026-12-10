@@ -114,3 +114,107 @@ test("redirects: served before the page, query kept, 301 cached an hour, 302 not
   // System paths are never redirected.
   assert.notEqual((await get("https://nour.bondxtech.com/_api/state")).status, 301);
 });
+
+// ------------------------------------------------------------------------------------------------ purge
+const purge = (body: unknown, auth: string | null = `Bearer ${env.PURGE_SECRET}`, host = "static.bondxtech.com") =>
+  get(`https://${host}/_internal/purge`, { method: "POST", headers: auth ? { authorization: auth } : {}, body: JSON.stringify(body) });
+
+test("purge: the secret is required (none, wrong, other host); nothing is touched", async () => {
+  files.set(`clinic/${ORG}/logo.png`, { body: "x", type: "image/png", at: 1 });
+  assert.equal((await purge({ clinic_id: ORG }, null)).status, 401);
+  assert.equal((await purge({ clinic_id: ORG }, "Bearer " + "q".repeat(64))).status, 401);
+  assert.equal((await purge({ clinic_id: ORG }, `Bearer ${env.SITES_SECRET}`)).status, 401);
+  // On a clinic's own host the route does not exist.
+  assert.equal((await purge({ clinic_id: ORG }, undefined, "nour.bondxtech.com")).status, 404);
+  assert.equal((await purge({ clinic_id: "nope" })).status, 400);
+  assert.ok(files.has(`clinic/${ORG}/logo.png`));
+  // Without a configured secret the routes stay shut.
+  const saved = env.PURGE_SECRET;
+  (env as { PURGE_SECRET?: string }).PURGE_SECRET = undefined;
+  assert.equal((await purge({ clinic_id: ORG }, "Bearer undefined")).status, 401);
+  (env as { PURGE_SECRET?: string }).PURGE_SECRET = saved;
+});
+
+test("purge: only the clinic's own keys go (clinic files, its site and media, KV), page by page, and a repeat is harmless", async () => {
+  for (let i = 0; i < 8; i++) files.set(`clinic/${ORG}/expenses/${i}.jpg`, { body: "x", type: "image/jpeg", at: 1 });
+  for (let i = 0; i < 4; i++) files.set(`sites/gone/1/p${i}.html`, { body: "x", type: "text/html", at: 1 });
+  files.set("media/gone/a.webp", { body: "x", type: "image/webp", at: 1 });
+  files.set(`clinic/${OTHER}/logo.png`, { body: "x", type: "image/png", at: 1 });
+  files.set("sites/gonex/1/index.html", { body: "x", type: "text/html", at: 1 });
+  kv.set("site:gone", "{}");
+  kv.set("host:www.gone-clinic.com", "{}");
+  doneRows = [];
+  const r = await purge({ clinic_id: ORG });
+  assert.equal(r.status, 200);
+  const out = await r.json();
+  assert.equal(out.complete, true);
+  assert.deepEqual(out.deleted, { clinic: 9, sites: 4, media: 1 }); // 8 + the logo; list pages of 3 keys in this stub
+  assert.equal(out.kv, 2);
+  assert.ok(![...files.keys()].some((k) => k.startsWith(`clinic/${ORG}/`) || k.startsWith("sites/gone/") || k.startsWith("media/gone/")));
+  assert.ok(files.has(`clinic/${OTHER}/logo.png`) && files.has("sites/gonex/1/index.html") && files.has("sites/nour/3/index.html"));
+  assert.ok(!kv.has("site:gone") && !kv.has("host:www.gone-clinic.com") && kv.has("site:nour"));
+  assert.equal(doneRows.length, 1);
+  assert.equal(doneRows[0].error, null);
+  // Again: nothing left, still fine.
+  const again = await (await purge({ clinic_id: ORG })).json();
+  assert.deepEqual(again.deleted, { clinic: 0, sites: 0, media: 0 });
+  // A clinic the database has no plan for: nothing happens.
+  const none = await (await purge({ clinic_id: OTHER })).json();
+  assert.equal(none.nothing, true);
+  assert.ok(files.has(`clinic/${OTHER}/logo.png`));
+});
+
+test("orphans: prefixes with no clinic or no site are listed; live ones are not", async () => {
+  files.set("clinic/33333333-3333-4333-8333-333333333333/logo.png", { body: "x", type: "image/png", at: 1 });
+  files.set("media/lost/a.webp", { body: "x", type: "image/webp", at: 1 });
+  const r = await get("https://static.bondxtech.com/_internal/orphans", { method: "POST", headers: { authorization: `Bearer ${env.PURGE_SECRET}` }, body: "{}" });
+  assert.equal(r.status, 200);
+  const o = await r.json();
+  assert.deepEqual(o.clinic, ["33333333-3333-4333-8333-333333333333"]);
+  assert.deepEqual(o.sites, ["gonex"]);
+  assert.deepEqual(o.media, ["lost"]);
+  assert.equal((await get("https://static.bondxtech.com/_internal/orphans", { method: "POST", body: "{}" })).status, 401);
+});
+
+// ------------------------------------------------------------------------------------------------ custom domains
+test("custom domain: an unknown or unverified host serves nothing; an active one serves the clinic's site", async () => {
+  domains = { "www.pending-clinic.com": null };
+  assert.equal((await get("https://www.pending-clinic.com/")).status, 404);
+  assert.equal((await get("https://10.0.0.1/")).status, 404);
+  domains = { "www.nour-clinic.com": { label: "nour", host: "www.nour-clinic.com" } as never, "nour-clinic.com": { label: "nour", host: "www.nour-clinic.com", to: "www.nour-clinic.com" } as never };
+  const r = await get("https://www.nour-clinic.com/");
+  assert.equal(r.status, 200);
+  assert.match(await r.text(), /<html/);
+  // The partner (apex) answers 301 to the domain, path and query kept.
+  const a = await get("https://nour-clinic.com/offers/?x=1");
+  assert.equal(a.status, 301);
+  assert.equal(a.headers.get("location"), "https://www.nour-clinic.com/offers/?x=1");
+  // Redirects work on the domain too; the editor and previews do not exist there.
+  assert.equal((await get("https://www.nour-clinic.com/offer-may")).status, 301);
+  assert.equal((await get("https://www.nour-clinic.com/_editor/")).status, 404);
+  assert.equal((await get("https://www.nour-clinic.com/_admin/pages")).status, 404);
+  assert.equal((await get("https://www.nour-clinic.com/_preview/" + "a".repeat(32) + "/")).status, 404);
+  // The form accepts the domain as its origin (and refuses the subdomain's origin there).
+  const form = (origin: string) => get("https://www.nour-clinic.com/_api/form", { method: "POST", headers: { "content-type": "application/json", origin }, body: "{}" });
+  assert.notEqual((await form("https://www.nour-clinic.com")).status, 403);
+  assert.equal((await form("https://nour.bondxtech.com")).status, 403);
+  // sites-public is always asked with the site's own subdomain (SQL resolves the clinic from it).
+  assert.ok(sp.filter((x) => x.action === "resolve").every((x) => String(x.body.host).endsWith(".bondxtech.com")));
+});
+
+test("custom domain: once active (owner toggle on) the subdomain's pages answer 301 to it", async () => {
+  cd = "www.nour-clinic.com";
+  kv.set("site:nour", JSON.stringify({ v: 3, state: "live", form: "open", langs: ["ar"], cd, at: Date.now() }));
+  await new Promise((r) => setTimeout(r, 10_050)); // the isolate memo of the pointer (10 s)
+  const r = await get("https://nour.bondxtech.com/offers/?utm_source=x");
+  assert.equal(r.status, 301);
+  assert.equal(r.headers.get("location"), "https://www.nour-clinic.com/offers/?utm_source=x");
+  // The editor, the API and media stay on the subdomain.
+  assert.notEqual((await get("https://nour.bondxtech.com/_api/state")).status, 301);
+  cd = null;
+});
+
+test("custom domain panel: editor session only (no cookie → 401)", async () => {
+  assert.equal((await get("https://nour.bondxtech.com/_admin/domain")).status, 401);
+  assert.equal((await get("https://nour.bondxtech.com/_admin/domain/check", { method: "POST" })).status, 401);
+});
