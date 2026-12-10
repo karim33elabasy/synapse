@@ -20,6 +20,14 @@ the app. To point a build at another project, pass `--dart-define-from-file=env/
 | 32-bit Windows | No | Flutter has never built 32-bit Windows apps |
 | Android 32-bit (armeabi-v7a), 64-bit (arm64-v8a), x86_64 | Yes | `flutter build apk --split-per-abi` makes one APK each |
 
+## Legacy `SYNAPSE-...` file names (temporary)
+
+Copies installed before the rebrand to BondX look for `SYNAPSE-<ver>-windows-x64-setup.exe` (and its line in
+`SHA256SUMS.txt`) in the release. So the Release workflow ("Checksums and list" step) also uploads every
+`BondX-<ver>-windows-*` file (setup.exe, store .msix, .zip) under the old `SYNAPSE-<ver>-windows-*` name. After a few
+releases, when no clinic still runs a pre-rebrand build (check the app-lease console for old versions), delete that
+`for` loop from `.github/workflows/release.yml` and this section.
+
 ## Windows: signing for free through the Microsoft Store
 
 The Store signs the MSIX package with Microsoft's own certificate, at no cost:

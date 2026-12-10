@@ -340,6 +340,13 @@ jobs:
           set -euo pipefail
           if [ -z "$(ls -A dist 2>/dev/null)" ]; then echo "::error::No platform was built."; exit 1; fi
           cd dist
+          # Legacy names: copies installed before the rebrand look for SYNAPSE-<ver>-... in the release (and its
+          # SHA256SUMS.txt line). Keep these for a few releases so they can update once to BondX; see
+          # docs/windows-release.md, then delete this block.
+          for f in BondX-"$VERSION"-windows-*; do
+            [ -e "$f" ] || continue
+            cp "$f" "SYNAPSE-${f#BondX-}"
+          done
           sha256sum * > SHA256SUMS.txt
           { echo "### BondX $VERSION"; echo; echo '```'; ls -lh | tail -n +2; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
