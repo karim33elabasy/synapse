@@ -23,18 +23,18 @@ const SATS: {
   r: number; // radius factor (of width)
   phase: number;
 }[] = [
-  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -142, r: 0.44, phase: 0.4 },
-  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -42, r: 0.46, phase: 2.1 },
-  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: 14, r: 0.45, phase: 3.7 },
-  { id: 'website', label: 'Website', Icon: Globe, angle: 68, r: 0.44, phase: 5.2 },
-  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 148, r: 0.45, phase: 1.3 },
+  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -160, r: 0.45, phase: 0.4 },
+  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -112, r: 0.45, phase: 2.1 },
+  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: -62, r: 0.45, phase: 3.7 },
+  { id: 'website', label: 'Website', Icon: Globe, angle: -14, r: 0.45, phase: 5.2 },
+  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 24, r: 0.45, phase: 1.3 },
 ];
 
 /** Illustrative events only. */
 const EVENTS: Record<OrbChannel, string[]> = {
   whatsapp: ['New message', 'Booked 4:30 PM', 'Question answered'],
   instagram: ['New message', 'Reply sent', 'Lead saved'],
-  ads: ['New lead from ad', 'EGP 2,400 collected', 'Lead matched to visit'],
+  ads: ['New lead from ad', '$1,150 collected', 'Lead matched to visit'],
   website: ['Booking request', 'Form received', 'Booked 11:00 AM'],
   followup: ['Reminder sent', 'Crown follow-up queued', 'Recall due in 6 months'],
 };
@@ -170,18 +170,18 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
         const z = Math.sin(t * 0.21 + s.phase);
         let zn = (z + 1) / 2;
         zn = zn + (1 - zn) * act[i];
-        const a = (s.angle + (reduced ? 0 : Math.sin(t * 0.17 + s.phase) * 10)) * DEG;
+        const a = (s.angle * (compactNow ? 0.75 : 1) + (reduced ? 0 : Math.sin(t * 0.17 + s.phase) * 10)) * DEG;
         const rad = s.r * W * (compactNow ? 0.92 : 1) * (0.8 + 0.2 * zn) * (1 - 0.06 * act[i]);
         const bob = reduced ? 0 : Math.sin(t * 0.9 + s.phase) * 0.012 * W;
         const x = Math.cos(a) * rad;
-        const y = Math.sin(a) * rad * 0.8 + bob;
+        const y = Math.sin(a) * rad * (compactNow ? 0.7 : 0.8) + bob;
         pos.push({ x, y });
         const el = chipRefs.current[i];
         if (el) {
           const sc = (0.86 + 0.14 * zn) * (1 + 0.07 * act[i]);
           el.style.transform = `translate3d(${(W / 2 + x).toFixed(1)}px, ${(H / 2 + y).toFixed(1)}px, 0) translate(-50%, -50%) scale(${sc.toFixed(3)})`;
           el.style.opacity = String((0.66 + 0.34 * zn).toFixed(2));
-          el.style.zIndex = zn < 0.3 ? '0' : act[i] > 0.5 ? '4' : '3';
+          el.style.zIndex = act[i] > 0.5 ? '4' : '3';
         }
         // bond line
         const line = lineRefs.current[i];
@@ -438,8 +438,8 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
                 gradRefs.current[i] = el;
               }}
             >
-              <stop offset="0" stopColor="#22B8D8" />
-              <stop offset="1" stopColor="#2D74F5" stopOpacity="0.9" />
+              <stop offset="0" style={{ stopColor: 'var(--color-cyan)' }} />
+              <stop offset="1" style={{ stopColor: 'var(--color-blue)' }} stopOpacity="0.9" />
             </linearGradient>
           ))}
         </defs>
@@ -456,7 +456,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
             opacity="0"
           />
         ))}
-        <circle ref={dotRef} r="3" fill="#22B8D8" opacity="0" />
+        <circle ref={dotRef} r="3" fill="var(--color-cyan)" opacity="0" />
       </svg>
 
       {SATS.map((s, i) => {
@@ -474,16 +474,16 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
             onPointerEnter={(e) => {
               if (e.pointerType === 'mouse') onSelect?.(s.id);
             }}
-            className={`pointer-events-auto absolute left-0 top-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full border text-[13px] font-medium leading-none outline-offset-2 transition-[background-color,color,box-shadow,border-color,padding] duration-300 ${
+            className={`pointer-events-auto absolute left-0 top-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full border font-sans text-[13px] font-medium leading-none outline-offset-2 transition-[background-color,color,box-shadow,border-color,padding] duration-300 ${
               compact && !active ? 'h-9 w-9 justify-center' : 'h-9 px-3.5'
             } ${
               active
-                ? 'border-[#2D74F5]/40 bg-white text-[#0B1235] shadow-[0_8px_28px_-8px_rgba(45,116,245,0.55),0_0_0_4px_rgba(45,116,245,0.10)]'
-                : 'border-[#DFE3EE] bg-white/85 text-[#5E6B8C] shadow-[0_4px_14px_-6px_rgba(10,16,48,0.25)] backdrop-blur hover:text-[#0B1235]'
+                ? 'border-blue/40 bg-white text-ink shadow-[0_8px_28px_-8px_rgb(45_116_245/0.55),0_0_0_4px_rgb(45_116_245/0.10)]'
+                : 'border-line bg-white/85 text-muted shadow-[0_4px_14px_-6px_rgb(10_16_48/0.25)] backdrop-blur hover:text-ink'
             }`}
             style={{ transform: `translate3d(${200}px, ${200}px, 0) translate(-50%, -50%)` }}
           >
-            <s.Icon size={15} strokeWidth={2} className={active ? 'text-[#2D74F5]' : ''} />
+            <s.Icon size={15} strokeWidth={2} className={active ? 'text-blue' : ''} />
             {(!compact || active) && <span>{s.label}</span>}
           </button>
         );
@@ -498,11 +498,11 @@ export function Orb({ channel = 'whatsapp', className, onSelect, scrollTargetRef
         {pill && (
           <span
             key={pill.key}
-            className="orb-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-[#0A1030] px-3 py-1.5 text-[12px] font-medium text-white shadow-[0_8px_22px_-8px_rgba(10,16,48,0.6)]"
+            className="orb-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-deep px-3 py-1.5 font-sans text-[12px] font-medium text-white shadow-[0_8px_22px_-8px_rgb(10_16_48/0.6)]"
           >
-            <span className="h-1.5 w-1.5 rounded-full bg-[#22B8D8]" />
+            <span className="h-1.5 w-1.5 rounded-full bg-cyan" />
             {pill.text}
-            <span className="ms-1 text-[10px] font-normal text-white/50">Illustrative</span>
+            <span className="ms-1 font-mono text-[10px] font-normal uppercase tracking-wider text-white/55">Illustrative</span>
           </span>
         )}
       </div>

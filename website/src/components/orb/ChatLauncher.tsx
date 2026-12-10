@@ -4,24 +4,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUp, X } from 'lucide-react';
 import { BoAvatar, type BoState } from './BoAvatar';
+import { sendChat } from '@/lib/chat-client';
 
 type Msg = { id: number; from: 'bo' | 'you'; text: string };
 
 const GREETING = 'Hi, I am Bo, BondX’s assistant. Ask me anything about the platform.';
 
-/** Visual-shell default: a canned reply. The backend is wired later through `onSend`. */
-export async function mockSend(text: string): Promise<string> {
-  await new Promise((r) => setTimeout(r, 1100));
-  const q = text.toLowerCase();
-  if (q.includes('price') || q.includes('cost') || q.includes('plan'))
-    return 'There is no upfront fee. The subscription becomes due only once BondX has recovered its cost in collected revenue within 90 days. WhatsApp message costs are separate. A person can walk you through the details.';
-  if (q.includes('whatsapp') || q.includes('instagram') || q.includes('inbox'))
-    return 'WhatsApp, Messenger and Instagram messages arrive in one inbox. I can answer common questions and book appointments, and I hand the conversation to your team whenever it needs a person.';
-  return 'BondX is a clinic growth platform for dental clinics: one inbox, one record per patient, automatic follow-up and revenue tracking. I am an automated assistant, so for anything specific to your clinic it is best to talk to a person.';
-}
-
 export function ChatLauncher({
-  onSend = mockSend,
+  onSend = sendChat,
   className,
 }: {
   onSend?: (text: string) => Promise<string>;
@@ -110,7 +100,7 @@ export function ChatLauncher({
   );
 
   return (
-    <div className={`fixed bottom-5 z-50 flex flex-col items-end gap-3 end-5 ${className ?? ''}`}>
+    <div className={`bo-launcher fixed bottom-5 z-50 flex flex-col items-end gap-3 end-5 ${className ?? ''}`}>
       <AnimatePresence>
         {open && (
           <motion.section
@@ -122,15 +112,15 @@ export function ChatLauncher({
             exit={{ opacity: 0, y: 12, scale: 0.97 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
             style={{ transformOrigin: 'bottom right' }}
-            className="flex h-[min(560px,calc(100dvh-110px))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-[#DFE3EE] bg-white shadow-[0_30px_80px_-24px_rgba(10,16,48,0.45)]"
+            className="flex h-[min(560px,calc(100dvh-110px))] w-[min(380px,calc(100vw-2.5rem))] flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_30px_80px_-24px_rgb(10_16_48/0.45)]"
           >
-            <header className="flex items-center gap-3 border-b border-[#DFE3EE] bg-[#FBFCFE] px-4 py-3">
+            <header className="flex items-center gap-3 border-b border-line bg-page px-4 py-3">
               <BoAvatar state={state} size={40} />
               <div className="min-w-0 flex-1 leading-tight">
-                <p className="text-[15px] font-semibold text-[#0B1235]">
-                  Bo <span className="font-normal text-[#5E6B8C]">· automated assistant</span>
+                <p className="text-[15px] font-semibold text-ink">
+                  Bo <span className="font-normal text-muted">· automated assistant</span>
                 </p>
-                <p className="mt-0.5 text-xs text-[#5E6B8C]">
+                <p className="mt-0.5 text-xs text-muted">
                   {state === 'thinking' ? 'Thinking' : state === 'talking' ? 'Answering' : 'Online'}
                 </p>
               </div>
@@ -138,7 +128,7 @@ export function ChatLauncher({
                 type="button"
                 onClick={() => setOpen(false)}
                 aria-label="Close chat"
-                className="grid h-8 w-8 place-items-center rounded-full text-[#5E6B8C] hover:bg-[#EEF1FD] hover:text-[#0B1235]"
+                className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-tint hover:text-ink"
               >
                 <X size={18} />
               </button>
@@ -150,8 +140,8 @@ export function ChatLauncher({
                   <p
                     className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-[14px] leading-relaxed ${
                       m.from === 'you'
-                        ? 'rounded-ee-md bg-[#14275A] text-white'
-                        : 'rounded-es-md bg-[#EEF1FD] text-[#0B1235]'
+                        ? 'rounded-ee-md bg-navy text-white'
+                        : 'rounded-es-md bg-tint text-ink'
                     }`}
                   >
                     {m.text || '…'}
@@ -159,14 +149,14 @@ export function ChatLauncher({
                 </div>
               ))}
               {phase === 'waiting' && (
-                <p className="px-1 text-xs text-[#5E6B8C]" aria-live="polite">
+                <p className="px-1 text-xs text-muted" aria-live="polite">
                   Bo is typing…
                 </p>
               )}
             </div>
 
-            <form onSubmit={send} className="border-t border-[#DFE3EE] p-3">
-              <div className="flex items-center gap-2 rounded-xl border border-[#DFE3EE] bg-white py-1.5 ps-3.5 pe-1.5 focus-within:border-[#2D74F5]">
+            <form onSubmit={send} className="border-t border-line p-3">
+              <div className="flex items-center gap-2 rounded-xl border border-line bg-white py-1.5 ps-3.5 pe-1.5 focus-within:border-blue">
                 <input
                   ref={inputRef}
                   value={draft}
@@ -175,20 +165,20 @@ export function ChatLauncher({
                   onBlur={() => setFocused(false)}
                   placeholder="Ask about BondX"
                   aria-label="Message to Bo"
-                  className="min-w-0 flex-1 bg-transparent text-[14px] text-[#0B1235] outline-none placeholder:text-[#5E6B8C]/70"
+                  className="min-w-0 flex-1 bg-transparent font-sans text-[14px] text-ink outline-none placeholder:text-muted/70"
                 />
                 <button
                   type="submit"
                   aria-label="Send"
                   disabled={!draft.trim() || phase === 'waiting' || phase === 'talking'}
-                  className="grid h-8 w-8 place-items-center rounded-lg bg-[#2D74F5] text-white transition-opacity disabled:opacity-35"
+                  className="grid h-8 w-8 place-items-center rounded-lg bg-blue text-white transition-opacity disabled:opacity-35"
                 >
                   <ArrowUp size={16} />
                 </button>
               </div>
-              <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11.5px] leading-snug text-[#5E6B8C]">
+              <p className="mt-2.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11.5px] leading-snug text-muted">
                 <span>Bo is an automated assistant and can make mistakes.</span>
-                <a href="/contact" className="font-medium text-[#2D74F5] hover:underline">
+                <a href="/contact" className="font-medium text-blue hover:underline">
                   Talk to a person
                 </a>
               </p>
@@ -205,13 +195,13 @@ export function ChatLauncher({
               animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
               exit={{ opacity: 0, y: 6 }}
               transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute bottom-[calc(100%+12px)] end-0 w-[min(260px,calc(100vw-2.5rem))] rounded-2xl rounded-ee-md border border-[#DFE3EE] bg-white p-3.5 pe-9 text-[13.5px] leading-snug text-[#0B1235] shadow-[0_16px_40px_-16px_rgba(10,16,48,0.35)]"
+              className="absolute bottom-[calc(100%+12px)] end-0 hidden w-[260px] rounded-2xl sm:block rounded-ee-md border border-line bg-white p-3.5 pe-9 font-sans text-[13.5px] leading-snug text-ink shadow-[0_16px_40px_-16px_rgb(10_16_48/0.35)]"
             >
               <button
                 type="button"
                 aria-label="Dismiss"
                 onClick={() => setBubble(false)}
-                className="absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full text-[#5E6B8C] hover:bg-[#EEF1FD]"
+                className="absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full text-muted hover:bg-tint"
               >
                 <X size={14} />
               </button>
@@ -229,7 +219,7 @@ export function ChatLauncher({
           }}
           aria-label={open ? 'Close chat with Bo' : 'Chat with Bo, automated assistant'}
           aria-expanded={open}
-          className="grid h-16 w-16 place-items-center rounded-full bg-white shadow-[0_14px_36px_-10px_rgba(10,16,48,0.5)] ring-1 ring-[#DFE3EE] transition-transform hover:scale-105 active:scale-95"
+          className="grid h-16 w-16 place-items-center rounded-full bg-white shadow-[0_14px_36px_-10px_rgb(10_16_48/0.5)] ring-1 ring-line transition-transform hover:scale-105 active:scale-95"
         >
           <BoAvatar state={open ? state : bubble ? 'happy' : 'idle'} size={50} />
         </button>

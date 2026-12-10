@@ -19,11 +19,14 @@ export function Header() {
 
   useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
+    if (open) document.body.dataset.menu = 'open';
+    else delete document.body.dataset.menu;
     const esc = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     window.addEventListener('keydown', esc);
     return () => {
       window.removeEventListener('keydown', esc);
       document.body.style.overflow = '';
+      delete document.body.dataset.menu;
     };
   }, [open]);
 

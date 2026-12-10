@@ -5,7 +5,7 @@ import { APP_URL, COMPANY, EMAILS, LEGAL_LINKS, TAGLINE } from '@/lib/site';
 export function Footer() {
   return (
     <footer className="bg-deep text-white/70">
-      <div className="container-x py-16 lg:py-20">
+      <div className="container-x pb-28 pt-16 sm:pb-24 lg:pt-20">
         <div className="grid gap-12 lg:grid-cols-[1.3fr_1fr_1fr_1fr]">
           <div>
             <Logo onDark />

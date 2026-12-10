@@ -13,6 +13,7 @@ export const CHANNELS: { key: Channel; word: string }[] = [
 ];
 
 const INTERVAL_MS = 2600;
+const HOLD_MS = 9000;
 
 type Ctx = { channel: Channel; index: number; setPaused: (p: boolean) => void; select: (c: Channel) => void; reduced: boolean };
 const RotatingContext = createContext<Ctx | null>(null);
@@ -26,6 +27,16 @@ export function useRotatingChannelState(): Ctx {
   const [paused, setPaused] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [reduced, setReduced] = useState(false);
+  const [holdTick, setHoldTick] = useState(0);
+  const [holding, setHolding] = useState(false);
+
+  // A manual pick pauses the rotation for a while so the visitor can read the scene.
+  useEffect(() => {
+    if (holdTick === 0) return;
+    setHolding(true);
+    const t = window.setTimeout(() => setHolding(false), HOLD_MS);
+    return () => window.clearTimeout(t);
+  }, [holdTick]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -42,12 +53,15 @@ export function useRotatingChannelState(): Ctx {
   }, []);
 
   useEffect(() => {
-    if (paused || hidden || reduced) return;
+    if (paused || holding || hidden || reduced) return;
     const t = window.setInterval(() => setIndex((i) => (i + 1) % CHANNELS.length), INTERVAL_MS);
     return () => window.clearInterval(t);
-  }, [paused, hidden, reduced]);
+  }, [paused, holding, hidden, reduced]);
 
-  const select = useCallback((c: Channel) => setIndex(Math.max(0, CHANNELS.findIndex((x) => x.key === c))), []);
+  const select = useCallback((c: Channel) => {
+    setIndex(Math.max(0, CHANNELS.findIndex((x) => x.key === c)));
+    setHoldTick((n) => n + 1);
+  }, []);
   return { channel: CHANNELS[index].key, index, setPaused, select, reduced };
 }
 

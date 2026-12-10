@@ -249,7 +249,7 @@ export function createOrbScene(canvas: HTMLCanvasElement): OrbScene | null {
       uSlide: { value: 0 },
       uBlink: { value: 0 },
       uGlow: { value: 0 },
-      uSpan: { value: 2.25 },
+      uSpan: { value: 1.62 },
     },
   });
   const face = new THREE.Mesh(geo, faceMat);

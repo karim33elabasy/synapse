@@ -64,16 +64,16 @@ export function BoAvatar({
       <defs>
         <radialGradient id={`${id}b`} cx="0.34" cy="0.26" r="0.95">
           <stop offset="0" stopColor="#2a4a98" />
-          <stop offset="0.45" stopColor="#14275A" />
-          <stop offset="1" stopColor="#0A1030" />
+          <stop offset="0.45" stopColor="var(--color-navy)" />
+          <stop offset="1" stopColor="var(--color-deep)" />
         </radialGradient>
         <radialGradient id={`${id}r`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0.8" stopColor="#2D74F5" stopOpacity="0" />
+          <stop offset="0.8" stopColor="var(--color-blue)" stopOpacity="0" />
           <stop offset="1" stopColor="#4aa8ff" stopOpacity="0.75" />
         </radialGradient>
         <radialGradient id={`${id}c`} cx="0.72" cy="0.9" r="0.5">
-          <stop offset="0" stopColor="#22B8D8" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#22B8D8" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--color-cyan)" stopOpacity="0.5" />
+          <stop offset="1" stopColor="var(--color-cyan)" stopOpacity="0" />
         </radialGradient>
         <linearGradient id={`${id}g`} gradientUnits="userSpaceOnUse" x1="0" y1="270" x2="0" y2="760">
           <stop offset="0" stopColor="#3b82ff" />
@@ -85,7 +85,7 @@ export function BoAvatar({
         </clipPath>
       </defs>
 
-      <circle className="bo-ring" cx="50" cy="50" r="44" fill="none" stroke="#2D74F5" strokeWidth="1.5" />
+      <circle className="bo-ring" cx="50" cy="50" r="44" fill="none" stroke="var(--color-blue)" strokeWidth="1.5" />
 
       <g className="bo-body">
         <circle cx="50" cy="50" r="44" fill={`url(#${id}b)`} />

@@ -19,17 +19,17 @@ export function OrbPoster({ className }: { className?: string }) {
       <defs>
         <radialGradient id={`${id}b`} cx="0.36" cy="0.28" r="0.95">
           <stop offset="0" stopColor="#233f86" />
-          <stop offset="0.42" stopColor="#14275A" />
-          <stop offset="1" stopColor="#0A1030" />
+          <stop offset="0.42" stopColor="var(--color-navy)" />
+          <stop offset="1" stopColor="var(--color-deep)" />
         </radialGradient>
         <radialGradient id={`${id}r`} cx="0.5" cy="0.5" r="0.5">
-          <stop offset="0.72" stopColor="#2D74F5" stopOpacity="0" />
-          <stop offset="0.93" stopColor="#2D74F5" stopOpacity="0.38" />
+          <stop offset="0.72" stopColor="var(--color-blue)" stopOpacity="0" />
+          <stop offset="0.93" stopColor="var(--color-blue)" stopOpacity="0.38" />
           <stop offset="1" stopColor="#4aa8ff" stopOpacity="0.8" />
         </radialGradient>
         <radialGradient id={`${id}c`} cx="0.74" cy="0.86" r="0.5">
-          <stop offset="0" stopColor="#22B8D8" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#22B8D8" stopOpacity="0" />
+          <stop offset="0" stopColor="var(--color-cyan)" stopOpacity="0.55" />
+          <stop offset="1" stopColor="var(--color-cyan)" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={`${id}h`} cx="0.5" cy="0.5" r="0.5">
           <stop offset="0" stopColor="#fff" stopOpacity="0.34" />

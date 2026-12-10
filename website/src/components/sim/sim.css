@@ -377,3 +377,44 @@
   .bxs-typing i { animation: none; opacity: 0.6; }
   .bxs-rail i { transition: none; }
 }
+
+/* ---------------- hero window: one fixed size for every channel ---------------- */
+.bx-sim.is-hero .bxs-window { aspect-ratio: auto; height: var(--hero-sim-h, 336px); }
+.bx-sim.is-hero .bxs-side { display: none; }
+.bx-sim.is-hero .bxs-main { padding: 10px; overflow: hidden; }
+.bx-sim.is-hero .bxs-scene-wrap { min-height: 0; height: 100%; }
+.bx-sim.is-hero .bxs-scene { grid-template-columns: minmax(0, 1fr); height: 100%; }
+.bx-sim.is-hero .bxs-scene > .bxs-panel { overflow: hidden; }
+.bx-sim.is-hero .bxs-panel-head { min-height: 40px; padding: 8px 12px; }
+.bx-sim.is-hero .bxs-msgs { gap: 7px; padding: 10px 12px; }
+.bx-sim.is-hero .bxs-bubble { padding: 7px 11px; }
+.bx-sim.is-hero .bxs-msgs .bxs-booked { margin-top: 2px; }
+.bx-sim.is-hero .bxs-list.is-plain { padding: 6px; }
+.bx-sim.is-hero .bxs-row { padding: 8px 10px; }
+.bx-sim.is-hero .bxs-comment { margin-bottom: 4px; flex-wrap: nowrap; }
+.bx-sim.is-hero .bxs-comment div { flex: 1; min-width: 0; }
+.bx-sim.is-hero .bxs-comment .bxs-tx { flex: none; padding: 3px 9px; }
+.bx-sim.is-hero .bxs-req { padding: 10px 12px; gap: 10px; align-items: stretch; }
+.bx-sim.is-hero .bxs-req-row .bxs-btn-wrap { margin-inline-start: auto; }
+.bx-sim.is-hero .bxs-req-row .bxs-btn { height: 30px; }
+.bx-sim.is-hero .bxs-req-wa { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--line); border-radius: 12px; min-height: 120px; }
+.bx-sim.is-hero .bxs-req-wa-head { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.bx-sim.is-hero .bxs-req-wa .bxs-msg { max-width: 100%; }
+.bx-sim.is-hero .bxs-tl.is-mini { padding: 12px 10px 6px; }
+.bx-sim.is-hero .bxs-fu-msgs { display: flex; flex-direction: column; gap: 7px; padding: 6px 12px 10px; }
+.bx-sim.is-hero .bxs-fu-msgs .bxs-chip-key { margin: 0; }
+.bx-sim.is-hero .bxs-fu-msgs .bxs-msg { max-width: 92%; }
+
+/* ads: three columns, no bars, one row per ad */
+.bx-sim.is-hero .bxs-s-ads { gap: 8px; justify-content: flex-start; }
+.bx-sim.is-hero .bxs-adsim-head { padding: 2px 4px 0; flex-direction: row; }
+.bx-sim.is-hero .bxs-adsim-head b { font-size: 15px; }
+.bx-sim.is-hero .bxs-ads { gap: 8px; }
+.bx-sim.is-hero .bxs-ads-head, .bx-sim.is-hero .bxs-ad { grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 8px; }
+.bx-sim.is-hero .bxs-ads-head { display: grid; padding: 0 14px; }
+.bx-sim.is-hero .bxs-ads-head span:nth-child(4), .bx-sim.is-hero .bxs-cell.is-bookings { display: none; }
+.bx-sim.is-hero .bxs-ad { padding: 10px 14px; row-gap: 0; display: grid; }
+.bx-sim.is-hero .bxs-cell-label, .bx-sim.is-hero .bxs-meter, .bx-sim.is-hero .bxs-ad-flag { display: none; }
+.bx-sim.is-hero .bxs-ad-id { flex-direction: column; align-items: flex-start; grid-column: auto; }
+.bx-sim.is-hero .bxs-ad-id b { font-size: 13px; }
+.bx-sim.is-hero .bxs-cell .bxs-num, .bx-sim.is-hero .bxs-cell.is-collected .bxs-num { font-size: 16px; }
