@@ -35,7 +35,7 @@ export function SimFrame({ children }: { children: ReactNode; caption?: string }
 
 export function Section({ id, children, className = '' }: { id?: string; children: ReactNode; className?: string }) {
   return (
-    <section id={id} className={`py-[88px] lg:py-[128px] ${className}`}>
+    <section id={id} className={`py-16 md:py-24 lg:py-[128px] ${className}`}>
       <div className="container-x">{children}</div>
     </section>
   );

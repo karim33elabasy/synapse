@@ -613,7 +613,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
               if (e.pointerType === 'mouse') onSelect?.(s.id);
             }}
             className={`pointer-events-auto absolute left-0 top-0 inline-flex items-center gap-2 whitespace-nowrap rounded-full border font-sans text-[13px] font-medium leading-none outline-offset-2 transition-[background-color,color,box-shadow,border-color,padding] duration-300 ${
-              compact ? 'h-9 w-9 justify-center' : 'h-9 px-3.5'
+              compact ? 'h-9 w-9 justify-center after:absolute after:-inset-[5px] after:content-[""]' : 'h-9 px-3.5'
             } ${
               active
                 ? 'border-blue/40 bg-white text-ink shadow-[0_8px_28px_-8px_rgb(45_116_245/0.55),0_0_0_4px_rgb(45_116_245/0.10)]'

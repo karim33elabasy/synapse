@@ -26,12 +26,14 @@ export function PlatformSection() {
           <Reveal delay={0.1}>
             <ul className="mt-10 grid border-l border-t border-line sm:grid-cols-2">
               {CARDS.map(({ icon: Icon, t, d }) => (
-                <li key={t} className="border-b border-r border-line bg-white p-6">
-                  <span className="inline-flex size-10 items-center justify-center rounded-control bg-tint text-navy">
+                <li key={t} className="flex gap-4 border-b border-r border-line bg-white p-5 sm:block sm:p-6">
+                  <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-tint text-navy">
                     <Icon className="size-5" strokeWidth={1.6} aria-hidden />
                   </span>
-                  <h3 className="mt-5 font-display text-[18px] font-semibold tracking-[-0.01em]">{t}</h3>
-                  <p className="mt-2 text-[14.5px] leading-relaxed text-muted">{d}</p>
+                  <div className="min-w-0">
+                  <h3 className="font-display text-[18px] font-semibold tracking-[-0.01em] sm:mt-5">{t}</h3>
+                  <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted sm:mt-2">{d}</p>
+                  </div>
                 </li>
               ))}
             </ul>

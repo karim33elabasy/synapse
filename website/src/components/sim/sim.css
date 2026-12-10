@@ -339,7 +339,7 @@
   .bxs-tag { font-size: 12px; padding: 2px 8px; }
   .bxs-inbox { grid-template-columns: minmax(0, 1fr); }
   .bxs-sched { display: none; }
-  .bxs-thread { min-height: 530px; }
+  .bxs-thread { min-height: 470px; }
   .bxs-thread-head .bxs-btn { height: 30px; padding: 0 10px; }
   .bxs-booking { grid-template-columns: auto 1fr; }
   .bxs-booking em { grid-column: 2; }

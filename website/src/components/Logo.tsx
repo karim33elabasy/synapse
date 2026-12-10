@@ -34,7 +34,7 @@ export function Logo({ variant = 'full', onDark = false, className = '', href = 
   );
   if (href === null) return inner;
   return (
-    <Link href={href} aria-label="BondX home">
+    <Link href={href} aria-label="BondX home" className="inline-flex min-h-11 items-center">
       {inner}
     </Link>
   );

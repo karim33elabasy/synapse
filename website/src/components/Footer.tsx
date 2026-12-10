@@ -23,7 +23,7 @@ export function Footer() {
           </div>
           <div>
             <h3 className="eyebrow !text-white/45">Write to us</h3>
-            <ul className="mt-4 space-y-2 text-[15px]">
+            <ul className="mt-3 text-[15px] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
               {Object.values(EMAILS).map((e) => (
                 <li key={e}>
                   <a href={`mailto:${e}`} className="text-white/85 underline decoration-white/20 underline-offset-4 transition-colors hover:text-white hover:decoration-white/60">
@@ -35,7 +35,7 @@ export function Footer() {
           </div>
           <div>
             <h3 className="eyebrow !text-white/45">Links</h3>
-            <ul className="mt-4 space-y-2 text-[15px]">
+            <ul className="mt-3 text-[15px] [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center">
               {LEGAL_LINKS.map((l) => (
                 <li key={l.href}>
                   <Link href={l.href} className="transition-colors hover:text-white">
