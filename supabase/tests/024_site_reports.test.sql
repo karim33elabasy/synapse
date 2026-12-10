@@ -50,11 +50,16 @@ insert into fx values ('dept', gen_random_uuid()), ('doc', gen_random_uuid());
 insert into public.departments (id, org_id, name) values (pg_temp.v('dept'), pg_temp.v('orgA'), 'Department');
 insert into public.doctors (id, org_id, name, department_id) values (pg_temp.v('doc'), pg_temp.v('orgA'), 'Doctor', pg_temp.v('dept'));
 
--- (1) Site A from the landing template; variant B of the root landing page; a QR code; publish.
+-- (1) Site A from a template whose root page is made a landing page (the landing_offer template was retired by the
+-- design library; a landing page is still a page kind the builder adds); variant B of the root landing page; a QR code; publish.
 set local role authenticated;
 select pg_temp.as_user('a2460000-0000-4000-8000-00000000000a');
 insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'r24-clinic-a', 'clinical_internal');
 insert into fx select 'pageA', id from public.site_pages where site_id = pg_temp.v('siteA') and slug = '';
+reset role;
+update public.site_pages set kind = 'landing' where id = pg_temp.v('pageA');
+set local role authenticated;
+select pg_temp.as_user('a2460000-0000-4000-8000-00000000000a');
 select is((public.site_variant_create(pg_temp.v('orgA'), pg_temp.v('pageA')) ->> 'slug'), 'v-b',
   '1.1 the owner makes variant B of the root landing page (slug v-b)');
 select throws_ok($$select public.site_variant_create(pg_temp.v('orgA'), pg_temp.v('pageA'))$$, 'P0001', 'variant_exists',
@@ -137,7 +142,7 @@ set local role authenticated;
 select pg_temp.as_user('a2460000-0000-4000-8000-00000000000a');
 insert into fj select 'rep', public.site_report(pg_temp.v('orgA'), current_date - 7, current_date + 1);
 select is(pg_temp.j('rep') -> 'totals',
-  '{"came": 1, "leads": 3, "booked": 2, "paying": 1, "visits": 230, "qr_scans": 1, "requests": 4, "new_leads": 3, "form_opens": 55, "paid_90_minor": 50000}'::jsonb,
+  '{"came": 1, "leads": 3, "booked": 2, "paying": 1, "visits": 230, "qr_scans": 1, "requests": 4, "new_leads": 3, "wa_clicks": 0, "form_opens": 55, "call_clicks": 0, "from_whatsapp": 0, "paid_90_minor": 50000}'::jsonb,
   '4.1 totals: 230 visits, 55 form opens, 4 requests, 3 people, 2 booked, 1 came, 500.00 paid');
 select is((select jsonb_agg(jsonb_build_object('slug', e ->> 'slug', 'variant', e ->> 'variant', 'leads', e -> 'leads',
                                                'booked', e -> 'booked', 'paid', e -> 'paid_90_minor') order by e ->> 'slug')
