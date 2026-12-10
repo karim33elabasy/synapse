@@ -19,14 +19,15 @@ const SATS: {
   label: string;
   Icon: typeof Globe;
   angle: number; // degrees, 0 = right, y down
+  ca: number; // compact (phone) angle: evenly around Bo, lower-right kept free for the hi bubble
   r: number; // radius factor (of width)
   phase: number;
 }[] = [
-  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -148, r: 0.45, phase: 0.4 },
-  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -100, r: 0.45, phase: 2.1 },
-  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: -58, r: 0.45, phase: 3.7 },
-  { id: 'website', label: 'Website', Icon: Globe, angle: -12, r: 0.45, phase: 5.2 },
-  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 28, r: 0.45, phase: 1.3 },
+  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -148, ca: 185, r: 0.45, phase: 0.4 },
+  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -100, ca: 245, r: 0.45, phase: 2.1 },
+  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: -58, ca: 300, r: 0.45, phase: 3.7 },
+  { id: 'website', label: 'Website', Icon: Globe, angle: -12, ca: 0, r: 0.45, phase: 5.2 },
+  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 28, ca: 125, r: 0.45, phase: 1.3 },
 ];
 
 /** Illustrative events only. */
@@ -219,11 +220,15 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
         const z = Math.sin(t * 0.21 + s.phase);
         let zn = (z + 1) / 2;
         zn = zn + (1 - zn) * act[i];
-        const a = (s.angle * (compactNow ? 0.75 : 1) + (reduced ? 0 : Math.sin(t * 0.17 + s.phase) * 10)) * DEG;
-        const rad = s.r * W * (compactNow ? 0.92 : 1) * (0.8 + 0.2 * zn) * (1 - 0.06 * act[i]);
-        const bob = reduced ? 0 : Math.sin(t * 0.9 + s.phase) * 0.012 * W;
+        const wob = reduced ? 0 : Math.sin(t * 0.17 + s.phase) * (compactNow ? 4 : 10);
+        const a = ((compactNow ? s.ca : s.angle) + wob) * DEG;
+        // phones: a ring just outside the sphere (R = 0.31 W), chips spread all around Bo
+        const rad = compactNow
+          ? (0.31 * W + 30) * (1 - 0.05 * act[i])
+          : s.r * W * (0.8 + 0.2 * zn) * (1 - 0.06 * act[i]);
+        const bob = reduced ? 0 : Math.sin(t * 0.9 + s.phase) * (compactNow ? 0.006 : 0.012) * W;
         let x = Math.cos(a) * rad;
-        const y = Math.sin(a) * rad * (compactNow ? 0.7 : 0.8) + bob;
+        const y = Math.sin(a) * rad * (compactNow ? 1 : 0.8) + bob;
         if (compactNow) {
           // keep chips (and the active label) inside the visible width
           const hw = 18 + 22;
@@ -633,7 +638,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
         className="pointer-events-none absolute left-0 top-0 z-[5]"
         style={{ transform: 'translate3d(200px,200px,0) translate(-50%,-50%)' }}
       >
-        {pill && (
+        {pill && !compact && (
           <span
             key={pill.key}
             className="orb-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-deep px-3 py-1.5 font-sans text-[12px] font-medium text-white shadow-[0_8px_22px_-8px_rgb(10_16_48/0.6)]"

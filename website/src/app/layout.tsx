@@ -6,7 +6,7 @@ import { Footer } from '@/components/Footer';
 import { ChatLauncher } from '@/components/orb/ChatLauncher';
 import { SITE_URL } from '@/lib/site';
 
-export const viewport = { themeColor: '#FBFCFE' };
+export const viewport = { themeColor: '#FBFCFE', interactiveWidget: 'resizes-content' as const };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

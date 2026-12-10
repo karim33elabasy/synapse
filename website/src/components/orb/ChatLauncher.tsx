@@ -45,7 +45,7 @@ export function ChatLauncher({
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'waiting' | 'talking' | 'happy'>('idle');
-  const [vv, setVv] = useState<{ h: number; top: number } | null>(null);
+  const [vv, setVv] = useState<{ top: number; bottom: number; kb: boolean } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const idRef = useRef(1);
@@ -105,11 +105,25 @@ export function ChatLauncher({
       return;
     }
     const v = window.visualViewport;
+    // Pin the panel to the visible area: top edge to the visual viewport top, bottom edge to the top of the
+    // keyboard. Android (interactive-widget=resizes-content) shrinks the layout viewport, iOS only the visual one;
+    // anchoring both edges works for both, and re-measuring after the keyboard/toolbar animation removes gaps.
     const upd = () => {
-      setVv({ h: Math.round(v ? v.height : window.innerHeight), top: Math.round(v ? v.offsetTop : 0) });
+      const lh = document.documentElement.clientHeight || window.innerHeight;
+      const top = v ? v.offsetTop : 0;
+      const h = v ? v.height : lh;
+      const bottom = Math.max(0, Math.round(lh - top - h));
+      setVv({ top: Math.round(top), bottom, kb: h < lh * 0.82 || bottom > 80 || lh < window.screen.height * 0.6 });
       requestAnimationFrame(() => toBottom(false));
     };
+    const timers: number[] = [];
+    const settle = () => {
+      upd();
+      for (const ms of [80, 220, 420, 700]) timers.push(window.setTimeout(upd, ms));
+    };
     upd();
+    document.addEventListener('focusin', settle);
+    document.addEventListener('focusout', settle);
     v?.addEventListener('resize', upd);
     v?.addEventListener('scroll', upd);
     window.addEventListener('resize', upd);
@@ -123,6 +137,9 @@ export function ChatLauncher({
     b.right = '0';
     b.width = '100%';
     return () => {
+      timers.forEach(clearTimeout);
+      document.removeEventListener('focusin', settle);
+      document.removeEventListener('focusout', settle);
       v?.removeEventListener('resize', upd);
       v?.removeEventListener('scroll', upd);
       window.removeEventListener('resize', upd);
@@ -251,7 +268,7 @@ export function ChatLauncher({
   );
 
   const composer = (
-    <form onSubmit={send} className="shrink-0 border-t border-line bg-white px-2.5 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3">
+    <form onSubmit={send} className={`shrink-0 border-t border-line bg-white px-2.5 pt-2 ${vv?.kb ? 'pb-2' : 'pb-[max(0.5rem,env(safe-area-inset-bottom))]'} sm:p-3`}>
       <div className="flex items-end gap-2">
         <div className="flex min-h-11 min-w-0 flex-1 items-center rounded-3xl border border-line bg-white px-4 py-[9px] focus-within:border-blue sm:min-h-10 sm:rounded-2xl sm:py-2">
           <textarea
@@ -303,7 +320,7 @@ export function ChatLauncher({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            style={{ height: vv ? vv.h : '100dvh', top: vv ? vv.top : 0 }}
+            style={{ top: vv ? vv.top : 0, bottom: vv ? vv.bottom : 0 }}
             className="fixed inset-x-0 z-[70] flex w-full flex-col overflow-hidden bg-white"
           >
             {header}
