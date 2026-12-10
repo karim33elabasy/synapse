@@ -173,7 +173,7 @@ void main() {
     await t.pump();
     await t.pump();
     expect(find.byKey(const ValueKey<String>('gate_red_panel')), findsOneWidget);
-    expect(find.textContaining('SYNAPSE will lock on 31 Dec 2026'), findsOneWidget);
+    expect(find.textContaining('BondX will lock on 31 Dec 2026'), findsOneWidget);
     expect(find.text('open A'), findsOneWidget, reason: 'the app still works');
     // At 4 days there is no red panel.
     notes.add(
@@ -221,8 +221,8 @@ void main() {
         expect(
           find.text(
             locale.languageCode == 'en'
-                ? 'Install SYNAPSE from Microsoft Store'
-                : 'يلزم تثبيت SYNAPSE من Microsoft Store',
+                ? 'Install BondX from Microsoft Store'
+                : 'يلزم تثبيت BondX من Microsoft Store',
           ),
           findsOneWidget,
         );

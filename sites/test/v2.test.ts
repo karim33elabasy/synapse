@@ -255,7 +255,7 @@ Deno.test("v1 → v2 render: same clinic data, anchors, menu, buttons and fallba
   assert.ok(!ar.includes("tel:") && !ar.includes("wa.me"));
   assert.ok(ar.includes('href="#form"><svg'), "book button leads to the form");
   assert.ok(ar.includes('<form class="rq" data-syn-form'));
-  assert.ok(ar.includes("يعمل بـ SYNAPSE · BondX Tech"), "platform credit");
+  assert.ok(ar.includes("يعمل بـ BondX"), "platform credit");
 });
 
 // ------------------------------------------------------------------------------------------------ renderer

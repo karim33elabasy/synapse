@@ -178,7 +178,7 @@ void main() {
 
   testWidgets('an unregistered PC shows only the sign-in screen', (WidgetTester tester) async {
     await open(tester);
-    expect(find.text('Sign in to SYNAPSE'), findsOneWidget);
+    expect(find.text('Sign in to BondX'), findsOneWidget);
     expect(find.text('The internet is needed only this first time on this PC.'), findsOneWidget);
     expect(find.text('Patients'), findsNothing, reason: 'no rail, nothing from the patients area');
   });
@@ -202,7 +202,7 @@ void main() {
     await signIn(tester);
     expect(find.text('This needs the internet. Connect and try again.'), findsOneWidget);
     expect(find.text('owner.a'), findsOneWidget);
-    expect(find.text('Sign in to SYNAPSE'), findsOneWidget);
+    expect(find.text('Sign in to BondX'), findsOneWidget);
   });
 
   testWidgets('a wrong password is explained in plain words', (WidgetTester tester) async {
@@ -319,7 +319,7 @@ void main() {
       ),
     );
     await open(tester);
-    expect(find.text('Sign in to SYNAPSE'), findsNothing);
+    expect(find.text('Sign in to BondX'), findsNothing);
     expect(find.text('Patients'), findsWidgets);
   });
 }

@@ -180,7 +180,7 @@ Win32Window::MessageHandler(HWND hwnd,
                             LPARAM const lparam) noexcept {
   switch (message) {
     case WM_GETMINMAXINFO: {
-      // Smallest window SYNAPSE supports (design system 5.1): 600 x 640 logical pixels.
+      // Smallest window BondX supports (design system 5.1): 600 x 640 logical pixels.
       UINT dpi = FlutterDesktopGetDpiForHWND(hwnd);
       double scale = dpi / 96.0;
       MINMAXINFO* info = reinterpret_cast<MINMAXINFO*>(lparam);

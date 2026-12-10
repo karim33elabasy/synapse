@@ -1174,7 +1174,7 @@ export function renderPageV2(sh: Shared2, page: PageV2, lang: Language, notFound
 }
 
 /**
- * The platform credit (owner decision 2026-12-02): "Powered by SYNAPSE · BondX Tech", outside the page tree, so no
+ * The platform credit (owner decision 2026-12-02): "Powered by BondX", outside the page tree, so no
  * node, style, theme, custom code or AI answer can remove or cover it. Only the platform console switches it per site
  * (`sites.settings.credit_footer`: on | light | off, default on).
  */
@@ -1182,7 +1182,7 @@ export const CREDIT_URL = "https://bondxtech.com";
 function creditHtml(sh: Shared2, lang: Language): string {
   const mode = (sh.site.settings as { credit_footer?: string } | undefined)?.credit_footer;
   if (mode === "off") return "";
-  const label = lang.code === "ar" ? "يعمل بـ SYNAPSE · BondX Tech" : "Powered by SYNAPSE · BondX Tech";
+  const label = lang.code === "ar" ? "يعمل بـ BondX" : "Powered by BondX";
   return `<div class="credit${mode === "light" ? " light" : ""}"><a href="${CREDIT_URL}" rel="noopener" target="_blank" lang="${escAttr(lang.code)}">${escHtml(label)}</a></div>`;
 }
 

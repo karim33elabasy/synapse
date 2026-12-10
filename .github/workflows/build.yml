@@ -1,6 +1,6 @@
-# Analyses, tests and builds SYNAPSE on every push.
-# Artifacts: SYNAPSE-windows (clinic build), SYNAPSE-windows-installer, SYNAPSE-msix-store (when the
-# Store identity variables are set), SYNAPSE-android-apks (on request), and SYNAPSE-windows-review (adds the design
+# Analyses, tests and builds BondX on every push.
+# Artifacts: BondX-windows (clinic build), BondX-windows-installer, BondX-msix-store (when the
+# Store identity variables are set), BondX-android-apks (on request), and BondX-windows-review (adds the design
 # gallery and sample-data tools). Download them from the run's page under "Artifacts".
 name: Build
 
@@ -51,11 +51,11 @@ jobs:
         run: flutter build windows --release
       - name: Zip clinic app
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath SYNAPSE-windows.zip
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath BondX-windows.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: SYNAPSE-windows
-          path: SYNAPSE-windows.zip
+          name: BondX-windows
+          path: BondX-windows.zip
           retention-days: 14
       - name: Build clinic installer (Inno Setup)
         shell: pwsh
@@ -69,7 +69,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - uses: actions/upload-artifact@v4
         with:
-          name: SYNAPSE-windows-installer
+          name: BondX-windows-installer
           path: build/installer/*.exe
           retention-days: 14
       - name: Build Microsoft Store package (MSIX, signed by the Store)
@@ -78,21 +78,21 @@ jobs:
           $version = (Select-String -Path pubspec.yaml -Pattern '^version:\s*([0-9.]+)').Matches[0].Groups[1].Value
           dart run msix:create --build-windows false --store `
             --version "$version.0" `
-            --output-path build/msix --output-name SYNAPSE
+            --output-path build/msix --output-name BondX
       - uses: actions/upload-artifact@v4
         with:
-          name: SYNAPSE-msix-store
+          name: BondX-msix-store
           path: build/msix/*.msix
           retention-days: 30
       - name: Build review app (gallery and sample data)
         run: flutter build windows --release --dart-define=SYNAPSE_DEV_TOOLS=true
       - name: Zip review app
         shell: pwsh
-        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath SYNAPSE-windows-review.zip
+        run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath BondX-windows-review.zip
       - uses: actions/upload-artifact@v4
         with:
-          name: SYNAPSE-windows-review
-          path: SYNAPSE-windows-review.zip
+          name: BondX-windows-review
+          path: BondX-windows-review.zip
           retention-days: 14
 
   # Android is built only on request (Run workflow › "Also build the Android APKs").
@@ -118,6 +118,6 @@ jobs:
         run: flutter build apk --release --split-per-abi
       - uses: actions/upload-artifact@v4
         with:
-          name: SYNAPSE-android-apks
+          name: BondX-android-apks
           path: build/app/outputs/flutter-apk/*-release.apk
           retention-days: 14

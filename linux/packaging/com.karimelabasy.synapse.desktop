@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
 Version=1.0
-Name=Synapse
+Name=BondX
 GenericName=Clinic management
 Comment=Clinic management: patients, booking, queue and money
 Exec=synapse

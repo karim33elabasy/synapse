@@ -135,11 +135,15 @@ hooks:
 #   dart run msix:create --build-windows false
 # The file lands in build/windows/x64/runner/Release/*.msix (docs/windows-release.md).
 msix_config:
-  display_name: Synapse Medical
+  # The shown name is BondX, but this name must first be reserved in Partner Center (the owner does it);
+  # until it is reserved the Store refuses an upload whose display_name differs from the reserved name.
+  # identity_name and publisher stay: they are the Store identity, not what people see.
+  display_name: BondX
   identity_name: KarimElabasy.SynapseMedical
   publisher: CN=4DC6CF97-765F-41A8-8A73-D2FD0641EAC8
   publisher_display_name: Karim Elabasy
-  logo_path: assets/images/brandkit/SYNAPSE-app-icon-1024.png
+  logo_path: assets/images/brandkit/BondX-app-icon-1024.png
+  executable_file_name: BondX.exe
   capabilities: internetClient
   languages: ar-eg, ar-sa, en-us
   store: true

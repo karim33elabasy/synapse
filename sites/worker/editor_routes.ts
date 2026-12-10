@@ -80,7 +80,7 @@ const jsonRes = (status: number, body: unknown, extra: Record<string, string> = 
 
 function page(status: number, ar: string, en: string, extra: Record<string, string> = {}): Response {
   const body = `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" ` +
-    `content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Synapse</title></head>` +
+    `content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>BondX</title></head>` +
     `<body><main><h1>${ar}</h1><p lang="en" dir="ltr">${en}</p></main></body></html>`;
   return new Response(body, { status, headers: hdrs({ "content-type": "text/html; charset=utf-8", ...PRIVATE, ...extra }) });
 }
@@ -193,18 +193,18 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
   const link = url.searchParams.get("s");
   if (path === "/_editor" || (path === "/_editor/" && link !== null)) {
     if (link === null) return new Response(null, { status: 301, headers: hdrs({ location: "/_editor/", ...PRIVATE }) });
-    if (!TOKEN.test(link)) return page(403, "الرابط غير صالح", "This link is not valid. Open the editor again from Synapse.");
+    if (!TOKEN.test(link)) return page(403, "الرابط غير صالح", "This link is not valid. Open the editor again from BondX.");
     let r: { session?: string; max_age?: number; error?: string };
     try {
       r = await postgrest(env, "site_editor_open", { p_link: link, p_host: host }, null);
     } catch (e) {
       if (e instanceof Refusal && e.status < 500) {
-        return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from Synapse.");
+        return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from BondX.");
       }
       throw e;
     }
     if (!r.session || !TOKEN.test(r.session)) {
-      return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from Synapse.");
+      return page(403, "انتهت صلاحية الرابط", "This link was already used or is older than 2 minutes. Open the editor again from BondX.");
     }
     // The page to open is kept through the redirect when it is a slug; the editor falls back to the home page when the
     // site has no such page.
@@ -217,7 +217,7 @@ async function serveEditor(req: Request, env: EditorEnv, host: string, path: str
   }
   const token = readCookie(req.headers.get("cookie"));
   if (!token || !(await sessionValid(env, host, token))) {
-    return page(401, "افتح المحرر من سينابس", "Open the editor from Synapse (the editor session is missing or has ended).", {
+    return page(401, "افتح المحرر من BondX", "Open the editor from BondX (the editor session is missing or has ended).", {
       "set-cookie": clearCookie(),
     });
   }

@@ -94,13 +94,13 @@ class AppLease extends Equatable {
   }
 
   /// Where the latest build for [platform] is: the console's own link, else
-  /// `<base>/v<ver>/SYNAPSE-<ver>-<suffix>` (the Release workflow's file names).
+  /// `<base>/v<ver>/BondX-<ver>-<suffix>` (the Release workflow's file names).
   String fileUrl(String platform, String suffix) {
     final String? own = downloads[platform];
     if (own != null && own.isNotEmpty) {
       return own;
     }
-    return '$downloadBase/v$latestVersion/SYNAPSE-$latestVersion-$suffix';
+    return '$downloadBase/v$latestVersion/BondX-$latestVersion-$suffix';
   }
 
   /// The release's checksums (`SHA256SUMS.txt`, made by the Release workflow).

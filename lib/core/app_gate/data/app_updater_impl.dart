@@ -14,8 +14,8 @@ const String defaultDownloadPage = 'https://github.com/karim33elabasy/synapse/re
 
 /// In-app update.
 ///
-/// * Windows, installed with the SYNAPSE installer (an `unins000.exe` beside the app): downloads
-///   `SYNAPSE-<ver>-windows-x64-setup.exe` to a new temporary folder with progress, checks its SHA-256 against the
+/// * Windows, installed with the BondX installer (an `unins000.exe` beside the app): downloads
+///   `BondX-<ver>-windows-x64-setup.exe` to a new temporary folder with progress, checks its SHA-256 against the
 ///   release's `SHA256SUMS.txt` (both over HTTPS from the same release), refuses and deletes it on any mismatch, then
 ///   starts the installer and closes the app so no file is in use. The installer (windows/installer/synapse.iss)
 ///   upgrades in place under the same AppId, closes running copies and never touches the data folder.
@@ -94,7 +94,7 @@ class AppUpdaterImpl implements AppUpdater {
       yield const UpdateProgress(UpdateStep.opened);
       return;
     }
-    final String name = 'SYNAPSE-${lease.latestVersion}-windows-x64-setup.exe';
+    final String name = 'BondX-${lease.latestVersion}-windows-x64-setup.exe';
     final Uri url = Uri.parse(lease.fileUrl('windows', 'windows-x64-setup.exe'));
     final Uri sumsUrl = Uri.parse(lease.sumsUrl);
     if (url.scheme != 'https' || sumsUrl.scheme != 'https') {
@@ -128,7 +128,7 @@ class AppUpdaterImpl implements AppUpdater {
       }
       yield const UpdateProgress(UpdateStep.starting);
       await beforeQuit();
-      // The wizard runs normally (upgrade in place, "Launch SYNAPSE" at the end); /SP- skips the first question,
+      // The wizard runs normally (upgrade in place, "Launch BondX" at the end); /SP- skips the first question,
       // /CLOSEAPPLICATIONS closes any other open copy of the app.
       await Process.start(file.path, const <String>[
         '/SP-',

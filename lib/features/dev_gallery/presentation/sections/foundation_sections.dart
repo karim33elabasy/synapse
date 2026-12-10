@@ -32,7 +32,7 @@ const String _englishParagraph =
 const String _arabicParagraph =
     'الاستقبال بيحافظ على إيقاع اليوم: تسجيل الحضور والتحصيل بسرعة. كل رقم في مكانه، '
     'فعمود الفلوس بيتقري من أول نظرة.';
-const String _mixedTitle = 'Synapse كسّبك';
+const String _mixedTitle = 'BondX كسّبك';
 const List<(String, int)> _amountRows = <(String, int)>[
   ('Consultation', 35000),
   ('Laser session', 120050),
@@ -77,7 +77,7 @@ class _TypographySpecimen extends StatelessWidget {
               children: <Widget>[
                 SizedBox(width: 132, child: Text(e.key, style: tokenName)),
                 Text(
-                  'Synapse 0123456789',
+                  'BondX 0123456789',
                   textDirection: ui.TextDirection.ltr,
                   style: e.value(en).copyWith(color: c.textPrimary),
                 ),
@@ -201,7 +201,7 @@ const String _tagsCaption = 'tagPalette (fg on bg)';
 const String _huesCaption = 'departmentHues (3:1 on surface)';
 const String _radiusCaption = 'radius: rXs 5 · rSm 9 · rMd 12 · rLg 18 · rXl 26 · rFull';
 const String _sampleLetters = 'Aa';
-const String _sampleBrand = 'Synapse 12';
+const String _sampleBrand = 'BondX 12';
 
 String _ratioText(double ratio) => '${ratio.toStringAsFixed(2)}:1';
 

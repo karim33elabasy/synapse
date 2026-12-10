@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SYNAPSE Control Center</title>
+<title>BondX Control Center</title>
 <link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
 <link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <meta name="theme-color" content="#07080F">
@@ -40,6 +40,7 @@ nav .brand { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; a
 nav .brand img, .login .mark { height: 32px; width: auto; display: block; }
 nav .brand img { grid-row: span 2; }
 .login .mark { height: 48px; margin-bottom: 12px; }
+:root[data-theme="light"] .login .mark { content: url(brand/symbol-light.png); }
 nav .brand small { display: block; grid-column: 2; font: 500 12px/1.3 var(--f-body); color: var(--on-rail); letter-spacing: 0; opacity: .8; }
 nav button { position: relative; text-align: start; border: 0; background: none; padding: 9px 12px; border-radius: var(--r-md); cursor: pointer; color: var(--on-rail); transition: background var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-fast) var(--ease); }
 nav button:hover { background: rgba(255,255,255,.06); color: var(--on-rail-strong); }
@@ -177,7 +178,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 <section id="login" class="login hidden">
   <div class="card">
     <img class="mark" src="brand/symbol.png" alt="">
-    <h1>SYNAPSE Control Center</h1>
+    <h1>BondX Control Center</h1>
     <p class="sub">For platform admins only.</p>
     <form id="loginForm">
       <label for="email">Email</label>
@@ -262,7 +263,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 <!-- The console -->
 <div id="app" class="app hidden">
   <nav>
-    <div class="brand"><img src="brand/symbol.png" alt="">SYNAPSE<small>Control Center</small></div>
+    <div class="brand"><img src="brand/symbol.png" alt="">BondX<small>Control Center</small></div>
     <button data-view="overview" class="on">Overview</button>
     <button data-view="clinics">Clinics</button>
     <button data-view="activity">Admin activity</button>
@@ -271,7 +272,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
     <button data-view="ailog">AI log</button>
     <button data-view="adsevents">Ads events</button>
     <button data-view="sites">Sites</button>
-    <button data-view="admins">Synapse team</button>
+    <button data-view="admins">BondX team</button>
     <button data-view="support">Support &amp; contact <span lang="ar" dir="rtl">(الدعم والتواصل)</span></button>
     <button data-view="metaai">Meta &amp; AI agent <span lang="ar" dir="rtl">(ميتا والمساعد)</span></button>
     <button data-view="boctl">Website assistant (Bo)</button>
@@ -303,7 +304,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
       </div>
       <div class="card" style="margin-top:16px">
         <div class="row" style="margin-bottom:8px"><strong class="grow">Growth</strong><button class="btn" id="growthCardRefresh">Refresh</button></div>
-        <p class="hint" style="margin:0 0 10px">Every clinic's Growth reports (specs/019): "Synapse earned you" this month (whole clinic, still counting while payments can still come in), the alerts open now by kind, the last weekly report and the last daily run. Click a clinic for its Growth tab.</p>
+        <p class="hint" style="margin:0 0 10px">Every clinic's Growth reports (specs/019): "BondX earned you" this month (whole clinic, still counting while payments can still come in), the alerts open now by kind, the last weekly report and the last daily run. Click a clinic for its Growth tab.</p>
         <div style="overflow:auto"><table>
           <thead><tr><th>Clinic</th><th class="num">Earned you, this month</th><th>Open alerts</th><th class="hide-sm">Last weekly report</th><th class="hide-sm">Last daily run</th></tr></thead>
           <tbody id="growthCardRows"></tbody>
@@ -380,7 +381,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 
     <section data-page="engine" class="hidden">
       <h1>Engine and spend</h1>
-      <p class="sub">The growth engine of every clinic (specs/017): its state, WhatsApp spending against each clinic's daily cap, Meta's prices and the presets library. Only the Synapse team sees this.</p>
+      <p class="sub">The growth engine of every clinic (specs/017): its state, WhatsApp spending against each clinic's daily cap, Meta's prices and the presets library. Only the BondX team sees this.</p>
       <div class="card">
         <div class="row" style="margin-bottom:8px"><strong class="grow">Engine</strong><button class="btn" id="engineRefresh">Refresh</button></div>
         <div class="stats" id="engineStats" style="margin-bottom:8px"></div>
@@ -416,7 +417,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
       </div>
       <div class="card" style="margin-top:16px">
         <div class="row" style="margin-bottom:8px"><strong class="grow">Presets</strong><label class="row" style="gap:6px;margin:0"><input type="checkbox" id="presetArchived" style="width:auto"> Show archived</label></div>
-        <p class="hint" style="margin:0 0 10px">Ready-made flows with their messages, rules and tags. The Synapse team applies them to a clinic from the app's Automation › Presets tab; archiving hides one there and leaves what clinics already made.</p>
+        <p class="hint" style="margin:0 0 10px">Ready-made flows with their messages, rules and tags. The BondX team applies them to a clinic from the app's Automation › Presets tab; archiving hides one there and leaves what clinics already made.</p>
         <div style="overflow:auto"><table>
           <thead><tr><th>Preset</th><th class="hide-sm">Specialty</th><th>Holds</th><th class="num">Version</th><th>Wording</th><th></th></tr></thead>
           <tbody id="presetRows"></tbody>
@@ -426,7 +427,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 
     <section data-page="ailog" class="hidden">
       <h1>AI log</h1>
-      <p class="sub">Every call Synapse made to Gemini, kept in full for evaluation (owner's decision 2026-11-25): the conversation as it really was, exactly what was sent, and Gemini's whole answer. Grade a conversation by hand to measure how often the AI agrees. Rows are kept at least one year; nothing is removed automatically. Only the Synapse team sees this.</p>
+      <p class="sub">Every call BondX made to Gemini, kept in full for evaluation (owner's decision 2026-11-25): the conversation as it really was, exactly what was sent, and Gemini's whole answer. Grade a conversation by hand to measure how often the AI agrees. Rows are kept at least one year; nothing is removed automatically. Only the BondX team sees this.</p>
       <div class="card">
         <div class="row" style="margin-bottom:8px"><strong class="grow">Agreement with the reviewers' grades</strong><button class="btn" id="agreeRefresh">Refresh</button></div>
         <p class="hint" style="margin:0 0 10px">Per model, for the calls matching the clinic and dates below. Agree = the AI's grade is the reviewer's grade; a conversation the AI gave no result for counts as reviewed but not compared. The aim before ratings change temperatures (trial T5) is 80% or more.</p>
@@ -520,7 +521,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 
     <section data-page="support" class="hidden">
       <h1>Support &amp; contact <span lang="ar" dir="rtl" class="muted" style="font-size:16px">الدعم والتواصل</span></h1>
-      <p class="sub">How clinics reach the Synapse team. Every clinic's app shows this in Settings › Help and support, also offline (from its last sync). The first phone and WhatsApp number, and the working hours, also become the licence renewal contact. Everything is optional; an empty list is hidden in the app.</p>
+      <p class="sub">How clinics reach the BondX team. Every clinic's app shows this in Settings › Help and support, also offline (from its last sync). The first phone and WhatsApp number, and the working hours, also become the licence renewal contact. Everything is optional; an empty list is hidden in the app.</p>
       <div class="card">
         <form id="supForm" novalidate>
           <fieldset>
@@ -875,7 +876,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
             <div><label for="verBase">Download base link</label><input id="verBase" dir="ltr" type="url" placeholder="https://github.com/…/releases/download"></div>
             <div><label for="verPage">Download page (the "website" button)</label><input id="verPage" dir="ltr" type="url"></div>
           </div>
-          <p class="hint">Files are <code>&lt;base&gt;/v&lt;version&gt;/SYNAPSE-&lt;version&gt;-windows-x64-setup.exe</code> (and the release's SHA256SUMS.txt, which the app checks before it runs the installer). Change the base when the repository moves.</p>
+          <p class="hint">Files are <code>&lt;base&gt;/v&lt;version&gt;/BondX-&lt;version&gt;-windows-x64-setup.exe</code> (and the release's SHA256SUMS.txt, which the app checks before it runs the installer). Change the base when the repository moves.</p>
           <div class="cfg-grid">
             <div><label for="verDlWindows">Windows file (optional full link)</label><input id="verDlWindows" dir="ltr" type="url"></div>
             <div><label for="verDlAndroid">Android file</label><input id="verDlAndroid" dir="ltr" type="url"></div>
@@ -899,7 +900,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
         </div>
         <div class="card" style="margin-top:16px">
           <strong>Install from the store only <span lang="ar" dir="rtl" class="muted">(التحميل من المتجر فقط)</span></strong>
-          <p class="hint">When on for a platform, a copy not installed from that platform's store locks with "Install SYNAPSE from the store" and the server refuses its writes (kept queued on the PC). Not remembered: switching it off unlocks at the next connection. Every switch needs the store link. Move PCs while their waiting changes are 0: a store copy may not see a direct copy's local data.</p>
+          <p class="hint">When on for a platform, a copy not installed from that platform's store locks with "Install BondX from the store" and the server refuses its writes (kept queued on the PC). Not remembered: switching it off unlocks at the next connection. Every switch needs the store link. Move PCs while their waiting changes are 0: a store copy may not see a direct copy's local data.</p>
           <div style="overflow:auto"><table>
             <thead><tr><th>Platform</th><th>Store only</th><th>Store link</th><th>How it is checked</th></tr></thead>
             <tbody id="verStoreRows"></tbody>
@@ -925,11 +926,11 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 
     <section data-page="admins" class="hidden">
       <div class="row" style="margin-bottom:16px">
-        <div class="grow"><h1>Synapse team</h1><p class="sub" style="margin:0">Who can use this console and enter clinics. Each person needs a Supabase Auth account first (Authentication → Users).</p></div>
+        <div class="grow"><h1>BondX team</h1><p class="sub" style="margin:0">Who can use this console and enter clinics. Each person needs a Supabase Auth account first (Authentication → Users).</p></div>
         <button class="btn primary" id="addAdmin">+ Add person</button>
       </div>
-      <p class="muted">The passcode is used with the e-mail in the quiet "Synapse team" link on the Windows app's lock screen; five wrong tries lock it for 15 minutes.</p>
-      <p class="muted hidden" id="teamReadOnly">Only the Synapse owner can add, remove or set passcodes. You can see the list.</p>
+      <p class="muted">The passcode is used with the e-mail in the quiet "BondX team" link on the Windows app's lock screen; five wrong tries lock it for 15 minutes.</p>
+      <p class="muted hidden" id="teamReadOnly">Only the BondX owner can add, remove or set passcodes. You can see the list.</p>
       <div class="card"><div style="overflow:auto"><table>
         <thead><tr><th>Name</th><th>E-mail</th><th>Passcode</th><th class="hide-sm">Locked until</th><th class="hide-sm">Last sign-in</th><th></th></tr></thead>
         <tbody id="adminRows"></tbody>
@@ -1010,7 +1011,7 @@ legend { font-weight: 600; padding: 0; margin: 14px 0 0; }
 </script>
 <script>
 'use strict';
-// SYNAPSE Control Center: platform admins manage clinics. Everything is checked on the server
+// BondX Control Center: platform admins manage clinics. Everything is checked on the server
 // (admin_* functions and the platform-admin Edge Function refuse anyone who is not a platform
 // admin); this page only shows and asks.
 
@@ -1051,7 +1052,7 @@ const ERRORS = {
   name_reserved: 'That address is reserved.',
   name_invalid: 'An address is 3–40 characters: lowercase letters, digits and single hyphens, not at the start or end.',
 };
-const OWNER_ONLY = 'Only the Synapse owner can change the team. You can still see the list.';
+const OWNER_ONLY = 'Only the BondX owner can change the team. You can still see the list.';
 
 let sb = null;
 let clinics = [];
@@ -2619,7 +2620,7 @@ async function loadLog() {
 
 // --------------------------------------------------------------------------------- synapse team
 // The team list comes from the platform-admin function (list_team); adding, removing and passcodes are
-// for the Synapse owner only (the function answers not_allowed to anyone else).
+// for the BondX owner only (the function answers not_allowed to anyone else).
 
 const fmtTime = (v) => v ? new Date(v).toLocaleString(undefined, {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'}) : '—';
 // A team action: not_allowed means "not the owner" here, said kindly.
@@ -2658,7 +2659,7 @@ async function loadAdmins() {
 
 function removeTeamDialog(t) {
   const who = t.display_name ? `${t.display_name} (${t.email || t.user_id})` : (t.email || t.user_id);
-  const form = dialog('Remove from the Synapse team', `${who} will no longer use this console or enter clinics; any clinic they are signed in to stops working for them at once. Their account itself stays.`, '', 'Remove', async () => {
+  const form = dialog('Remove from the BondX team', `${who} will no longer use this console or enter clinics; any clinic they are signed in to stops working for them at once. Their account itself stays.`, '', 'Remove', async () => {
     await teamAction({ action: 'set_system_admin', add: false, user_id: t.user_id });
     toast('Removed from the team.');
     await loadAdmins();
@@ -2669,7 +2670,7 @@ function removeTeamDialog(t) {
 
 function passcodeDialog(t) {
   const who = t.display_name || t.email || t.user_id;
-  dialog('Set passcode', `${who} types it with their e-mail in the "Synapse team" link of the Windows app. Setting it also clears a lock.`, `
+  dialog('Set passcode', `${who} types it with their e-mail in the "BondX team" link of the Windows app. Setting it also clears a lock.`, `
     <label for="pc1">Passcode (8–64 characters)</label><input id="pc1" name="p1" type="password" autocomplete="new-password" minlength="8" maxlength="64">
     <label for="pc2">Repeat it</label><input id="pc2" name="p2" type="password" autocomplete="new-password" maxlength="64">`, 'Set passcode', async (f) => {
       const p1 = f.elements.p1.value, p2 = f.elements.p2.value;
@@ -2683,9 +2684,9 @@ function passcodeDialog(t) {
 }
 
 $('addAdmin').addEventListener('click', () => {
-  dialog('Add to the Synapse team', 'Gives an existing Supabase account full control of every clinic. Create the account first in Supabase (Authentication → Users → Add user), then set a passcode here.', `
+  dialog('Add to the BondX team', 'Gives an existing Supabase account full control of every clinic. Create the account first in Supabase (Authentication → Users → Add user), then set a passcode here.', `
     <label for="taEmail">E-mail</label><input id="taEmail" name="email" type="email" autocomplete="off" required>
-    <label for="taName">Display name (shown in clinics' history as the Synapse team)</label><input id="taName" name="display_name" maxlength="60" autocomplete="off" required>`, 'Add', async (f) => {
+    <label for="taName">Display name (shown in clinics' history as the BondX team)</label><input id="taName" name="display_name" maxlength="60" autocomplete="off" required>`, 'Add', async (f) => {
       const email = val(f, 'email').toLowerCase(), name = val(f, 'display_name');
       if (!email.includes('@')) throw new Error('Write the e-mail of an existing account.');
       if (name.length < 2) throw new Error('Write a display name (at least 2 characters).');
@@ -2829,7 +2830,7 @@ Object.assign(ERRORS, ADS_ERRORS);
 const ADS_REASON = {
   token_expired: 'the access to Meta has expired', token_revoked: 'the access to Meta was removed',
   no_ads_read: 'the token cannot read ads', no_events_permission: 'the token cannot send outcomes',
-  account_not_assigned: 'the ad account is not shared with Synapse', dataset_not_found: 'Meta cannot find the dataset',
+  account_not_assigned: 'the ad account is not shared with BondX', dataset_not_found: 'Meta cannot find the dataset',
 };
 const ADS_VARIANTS = [['base', 'Base (October 2026)'], ['day8_corrected', 'Day 8 corrected by Meta'], ['broken_token', 'Broken token'], ['throttled', 'Meta busy (throttled)']];
 const RUN_STATE = { done: 'active', running: 'grace', throttled: 'grace', failed: 'expired' };
@@ -2942,7 +2943,7 @@ function drawAds(body, c, st) {
       ['Meta match quality', st.match_quality == null ? 'not reported' : String(st.match_quality)]].map(([l, v]) => `<div><span class="muted">${esc(l)}</span><b style="font-size:15px">${esc(v)}</b></div>`).join('')}</div>
     ${st.tracking && Number(st.tracking.new_people) ? `<p class="hint">${esc(trackingTitle(st.tracking))}.</p>` : ''}
     <h3>Alerts, last 14 days</h3>
-    <p class="hint">From the night's checks (one of each kind a day) and from pulls and sends as they happen. Only the Synapse team sees these.</p>
+    <p class="hint">From the night's checks (one of each kind a day) and from pulls and sends as they happen. Only the BondX team sees these.</p>
     <table><thead><tr><th>When</th><th>Alert</th><th>What</th></tr></thead><tbody>${(st.alerts || []).map((a) => `<tr style="cursor:default"><td>${esc(fmtWhen(a.at))}</td><td>${adsAlertChip(a)}</td><td>${esc(adsAlertText(a))}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">No alert.</td></tr>'}</tbody></table>
     ${accounts.length ? `<h3>Ad accounts</h3><table><thead><tr><th>Account</th><th>Name</th><th>Currency</th><th>Time zone</th><th>State</th><th>Pulled through</th><th></th></tr></thead><tbody>${accRows}</tbody></table>` : ''}
     <div class="row" style="margin:12px 0;flex-wrap:wrap;gap:8px">
@@ -3162,7 +3163,7 @@ function drawGrowth(body, c, g) {
     try { await action({ action: 'growth_prepare', org_id: c.id }); toast('Prepared.'); reload(); }
     catch (x) { toast(ERRORS[x.message] || ERRORS.server_error); e.target.disabled = false; }
   });
-  $('growthStart').addEventListener('click', () => dialog('Change the start date', '"Since you started with Synapse" counts from this day. The months are prepared again on the next daily run.',
+  $('growthStart').addEventListener('click', () => dialog('Change the start date', '"Since you started with BondX" counts from this day. The months are prepared again on the next daily run.',
     `<label>Start date<input name="start" type="date" value="${esc(s.start_date || '')}"></label><label>Reason (required)<input name="reason" maxlength="300" required></label>`,
     'Save', async (f) => {
       if (!val(f, 'reason')) throw new Error('A reason is required.');
@@ -3298,9 +3299,9 @@ function rateText(f) {
 
 let siteList = null;
 const SITE_STATE = { live: ['Live', 'active'], draft: ['Not published', ''], taken_down: ['Taken down', 'off'] };
-const FORM_STATE = { open: ['Open', 'active'], closed_cap: ['Closed: cap reached', 'warn'], closed_admin: ['Closed by Synapse', 'off'] };
+const FORM_STATE = { open: ['Open', 'active'], closed_cap: ['Closed: cap reached', 'warn'], closed_admin: ['Closed by BondX', 'off'] };
 const SITE_ACTIONS = { created: 'Created', template_applied: 'Design switched', published: 'Published', rolled_back: 'Rolled back',
-  unpublished: 'Unpublished', form_closed_cap: 'Form closed at the cap', form_closed_admin: 'Form closed by Synapse',
+  unpublished: 'Unpublished', form_closed_cap: 'Form closed at the cap', form_closed_admin: 'Form closed by BondX',
   form_reopened: 'Form reopened', cap_changed: 'Cap changed', taken_down: 'Taken down', restored: 'Restored',
   subdomain_changed: 'Address changed', settings_changed: 'Settings changed' };
 
@@ -3499,7 +3500,7 @@ function siteCapDialog(x) {
 function siteAddressDialog(x) {
   if (!x) return;
   const root = siteList.root_domain || 'bondxtech.com';
-  dialog(`Address · ${x.org_name}`, `Only the Synapse team changes an address. The old address stops at once and stays held for 12 months. The clinic must publish again from the app before the new address shows its pages.`, `
+  dialog(`Address · ${x.org_name}`, `Only the BondX team changes an address. The old address stops at once and stays held for 12 months. The clinic must publish again from the app before the new address shows its pages.`, `
     <label for="saName">New address</label>
     <div class="row" style="gap:6px"><input id="saName" name="name" maxlength="40" value="${esc(x.subdomain)}" dir="ltr" autocomplete="off" style="max-width:240px"><span class="muted" dir="ltr">.${esc(root)}</span></div>
     <label for="saReason">Reason (required)</label>
@@ -3596,7 +3597,7 @@ function siteLogDialog(x) {
     const det = a.detail || {};
     const extra = [det.before !== undefined && det.after !== undefined ? `${det.before ?? '—'} → ${det.after ?? '—'}` : '',
       det.reason ? `“${det.reason}”` : ''].filter(Boolean).join(' · ');
-    return `<li>${esc(fmtWhen(a.at))} · ${esc(SITE_ACTIONS[a.action] || a.action)}${a.by_admin ? ' <span class="muted">(Synapse)</span>' : ''}${extra ? ` <span class="muted">${esc(extra)}</span>` : ''}</li>`;
+    return `<li>${esc(fmtWhen(a.at))} · ${esc(SITE_ACTIONS[a.action] || a.action)}${a.by_admin ? ' <span class="muted">(BondX)</span>' : ''}${extra ? ` <span class="muted">${esc(extra)}</span>` : ''}</li>`;
   }).join('');
   const form = dialog(`History · ${x.org_name}`, 'The last 20 changes of this site.',
     items ? `<ul style="margin:0;padding-inline-start:18px;max-height:50vh;overflow:auto">${items}</ul>` : '<p class="muted">Nothing yet.</p>',
@@ -3871,7 +3872,7 @@ async function loadSpend() {
 
 function capDialog(c) {
   if (!c) return;
-  dialog(`Daily spending cap · ${c.name}`, 'Paid WhatsApp messages wait for the clinic\'s next day once today\'s spending reaches the cap; free messages still go. Only the Synapse team changes it; the clinic owner sees it read-only.', `
+  dialog(`Daily spending cap · ${c.name}`, 'Paid WhatsApp messages wait for the clinic\'s next day once today\'s spending reaches the cap; free messages still go. Only the BondX team changes it; the clinic owner sees it read-only.', `
     <label for="capUsd">Cap in USD a day (0–1000)</label>
     <input id="capUsd" name="usd" type="number" min="0" max="1000" step="0.5" value="${esc(c.cap_usd_micro / 1e6)}" required style="max-width:160px">
     <label for="capReason">Reason (kept in Admin activity)</label>
@@ -4151,7 +4152,7 @@ async function openAiCall(id) {
             <p class="hint">Optional. Compared with the AI's service.</p></div>
           <div style="grid-column:1/-1"><label for="rn_${esc(it.label)}">Note</label>
             <input id="rn_${esc(it.label)}" name="note" maxlength="500" value="${esc(r.note || '')}" placeholder="Why, if the AI got it wrong">
-            <p class="hint">Optional, up to 500 characters; only the Synapse team sees it.</p></div>
+            <p class="hint">Optional, up to 500 characters; only the BondX team sees it.</p></div>
           <div class="err" role="alert"></div>
           <div class="row" style="grid-column:1/-1"><span class="grow muted">${r.reviewed_at ? 'Graded ' + esc(fmtWhen(r.reviewed_at)) : 'Not graded yet'}</span><button class="btn primary" type="submit">${r.grade ? 'Save grade' : 'Grade'}</button></div>
         </form></div>`;

@@ -1,12 +1,12 @@
 # Release builds (GitHub Actions)
 
-The **Release** workflow (`.github/workflows/release.yml`) builds every package of SYNAPSE.
+The **Release** workflow (`.github/workflows/release.yml`) builds every package of BondX.
 
 ## What it makes
 
 | Platform | Files |
 |---|---|
-| Windows x64 | `SYNAPSE-<v>-windows-x64-setup.exe` (installer), `-windows-x64.zip` (portable), `-windows-x64-store.msix` (Microsoft Store; the Store signs it) |
+| Windows x64 | `BondX-<v>-windows-x64-setup.exe` (installer), `-windows-x64.zip` (portable), `-windows-x64-store.msix` (Microsoft Store; the Store signs it) |
 | Windows ARM64 | `-windows-arm64.zip` (optional: a failure here does not stop the release) |
 | macOS | `-macos-universal.dmg` and `.zip`: one app for Apple silicon and Intel |
 | Linux x64 / ARM64 | `-linux-x64.tar.gz`, `-linux-x64.deb`, `-linux-arm64.tar.gz`, `-linux-arm64.deb` (ARM64 optional) |
@@ -35,7 +35,7 @@ and `test/core/config/app_version_single_source_test.dart` fails if a copy of th
   link can download every file).
 - **By hand only:** nothing starts a release by itself (no tag trigger); the owner asks for each one.
 
-The files are on the run's page under **Artifacts** (`SYNAPSE-<v>-all` holds everything), kept 30 days.
+The files are on the run's page under **Artifacts** (`BondX-<v>-all` holds everything), kept 30 days.
 
 ## Signing (optional secrets)
 
@@ -70,7 +70,7 @@ Needs a paid Apple Developer account.
 
 With the certificate the app is signed with hardened runtime; with the Apple ID too it is notarised and
 stapled. Without them it is ad-hoc signed: the first open needs right-click › Open (or
-`xattr -dr com.apple.quarantine /Applications/SYNAPSE.app`).
+`xattr -dr com.apple.quarantine /Applications/BondX.app`).
 
 ### Windows
 

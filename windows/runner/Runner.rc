@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "SYNAPSE" "\0"
-            VALUE "FileDescription", "SYNAPSE" "\0"
+            VALUE "CompanyName", "BondX" "\0"
+            VALUE "FileDescription", "BondX" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
-            VALUE "InternalName", "SYNAPSE" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 SYNAPSE. All rights reserved." "\0"
-            VALUE "OriginalFilename", "SYNAPSE.exe" "\0"
-            VALUE "ProductName", "SYNAPSE" "\0"
+            VALUE "InternalName", "BondX" "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 BondX. All rights reserved." "\0"
+            VALUE "OriginalFilename", "BondX.exe" "\0"
+            VALUE "ProductName", "BondX" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

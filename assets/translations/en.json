@@ -1,6 +1,6 @@
 {
   "common": {
-    "app_name": "SYNAPSE",
+    "app_name": "BondX",
     "validation": {
       "reason_required": "Write the reason (up to 200 characters)."
     },
@@ -86,7 +86,7 @@
     "version": {
       "open": "Version {}: about this PC",
       "update_available": "Update available",
-      "update_tooltip": "SYNAPSE {} is available. Update now"
+      "update_tooltip": "BondX {} is available. Update now"
     },
     "no_access": {
       "title": "This page is for {}",
@@ -932,7 +932,7 @@
       "password_leaked": "This password appears in known data leaks. Choose a different one."
     },
     "welcome": {
-      "title": "Sign in to SYNAPSE",
+      "title": "Sign in to BondX",
       "intro": "Sign in once to set this PC up for your clinic.",
       "internet_once": "The internet is needed only this first time on this PC.",
       "name_required": "Enter your sign-in name",
@@ -1046,8 +1046,8 @@
       "leave_help": "Switch user: the next person types their own PIN. Sign out: your name leaves this PC's sign-in list."
     },
     "team": {
-      "name": "Synapse team",
-      "intro": "For the Synapse team only. Enter your e-mail and passcode, then choose the clinic.",
+      "name": "BondX team",
+      "intro": "For the BondX team only. Enter your e-mail and passcode, then choose the clinic.",
       "email": "E-mail",
       "passcode": "Passcode",
       "fill": "Enter the e-mail and the passcode",
@@ -1483,7 +1483,7 @@
     "desc": {
       "home_setup": "A step-by-step guide that gets the clinic ready to work.",
       "home_this_pc": "This PC's clinic, branch, name, code and app version.",
-      "home_licence": "The clinic's SYNAPSE plan, when it ends and how to renew it.",
+      "home_licence": "The clinic's BondX plan, when it ends and how to renew it.",
       "home_catalog": "Specialties, services, prices and diagnoses used in booking and checkout.",
       "home_staff": "Who works here: add people, choose their role, reset a password.",
       "home_roles": "What each role may see and do, and its discount and days-back limits.",
@@ -4621,7 +4621,7 @@
       },
       "growth": {
         "title": "Growth reports",
-        "hint": "The Growth dashboard, funnel and flows, without money (no ad spend, no \"Synapse earned you\"). The Inbox and Automation permissions are turned on with it: these screens read their rows."
+        "hint": "The Growth dashboard, funnel and flows, without money (no ad spend, no \"BondX earned you\"). The Inbox and Automation permissions are turned on with it: these screens read their rows."
       },
       "export": {
         "title": "Export reports",
@@ -4654,7 +4654,7 @@
         "hint": "Edit and switch on flows and rules, send templates to Meta for review, and change the messaging rules."
       }
     },
-    "owner_only_lock": "Only the clinic owner and the Synapse team",
+    "owner_only_lock": "Only the clinic owner and the BondX team",
     "roles": {
       "edit": {
         "title": "Edit roles",
@@ -4962,7 +4962,7 @@
   },
   "licence": {
     "strip": {
-      "suspended": "Your clinic's account is suspended. Contact Synapse.",
+      "suspended": "Your clinic's account is suspended. Contact BondX.",
       "expired": "Your licence ended on {}. You can view, print and export. Renew to make changes.",
       "expired_trial": "Your trial ended on {}. You can view, print and export. Renew to make changes.",
       "offline_read_only": "This PC has not connected for {}. Connect to the internet to make changes.",
@@ -4988,7 +4988,7 @@
       "offline": "This PC has not connected to the internet for a while.",
       "body": "You can still view, print and export everything.",
       "body_suspended": "You can still view and export everything. Printing is off.",
-      "call": "Call Synapse",
+      "call": "Call BondX",
       "whatsapp": "WhatsApp",
       "details": "Licence details",
       "back": "Back",
@@ -6270,7 +6270,7 @@
       "file": "Choose a file",
       "remove": "Remove",
       "working": "Preparing the photo…",
-      "camera_failed": "The camera could not be opened. Allow the camera for SYNAPSE in the tablet's settings, or choose a photo from the gallery.",
+      "camera_failed": "The camera could not be opened. Allow the camera for BondX in the tablet's settings, or choose a photo from the gallery.",
       "not_image": "This file is not a picture. Choose a JPG or PNG photo.",
       "too_large": "This picture is still too large after shrinking. Take it again from a little farther away.",
       "waiting": "Photo waiting",
@@ -7198,7 +7198,7 @@
   "app_config": {
     "paused_title": "This part is paused for maintenance",
     "paused_body": "Everything else works as usual. It comes back by itself.",
-    "update_title": "Please update Synapse",
+    "update_title": "Please update BondX",
     "update_body": "This version is too old to keep working with the clinic. Update it from the Microsoft Store; your data stays on this PC.",
     "update_offline": "A newer version is required. Update from the Microsoft Store when you are online."
   },
@@ -7270,7 +7270,7 @@
       "error": "We cannot load the messages right now",
       "retry": "Try again",
       "offline": "Offline: you can read; sending needs the internet",
-      "broken": "The WhatsApp connection has stopped. The Synapse team was told",
+      "broken": "The WhatsApp connection has stopped. The BondX team was told",
       "no_selection": "Pick a conversation to read it",
       "loading": "Loading conversations",
       "empty_not_delivered": "Every message you sent was delivered"
@@ -7326,7 +7326,7 @@
       "deleted": "This message was deleted",
       "semantics_ours": "Our message, {}, {}",
       "semantics_theirs": "Message from {}, {}",
-      "reason_token_expired": "Not sent: the clinic's WhatsApp key has expired. The Synapse team renews it.",
+      "reason_token_expired": "Not sent: the clinic's WhatsApp key has expired. The BondX team renews it.",
       "reason": {
         "not_sent": "Not sent (couldn't send by hand)"
       },
@@ -7498,8 +7498,8 @@
       "min_order": "Interested must start below Ready",
       "ai_switch": "Rate conversations with AI",
       "ai_switch_desc": "At the end of the clinic's day the AI reads the conversations where both sides wrote and suggests how close each person is to booking. Off: nothing is sent to the AI from this clinic and ratings are by hand only.",
-      "ai_switch_help": "This is the clinic's own switch. The Synapse team can also turn AI rating off for every clinic; then this switch stays off until the team turns it on again. Names and phone numbers are removed before a conversation is sent. Rating now from the Inbox follows this switch too.",
-      "ai_platform_off": "The Synapse team has turned this feature off",
+      "ai_switch_help": "This is the clinic's own switch. The BondX team can also turn AI rating off for every clinic; then this switch stays off until the team turns it on again. Names and phone numbers are removed before a conversation is sent. Rating now from the Inbox follows this switch too.",
+      "ai_platform_off": "The BondX team has turned this feature off",
       "ai_on": "AI rating is on for the clinic.",
       "ai_off": "AI rating is off for the clinic."
     },
@@ -7605,7 +7605,7 @@
     "settings": {
       "title": "Messages",
       "connection": "Connection",
-      "connection_desc": "Only the Synapse team can change the connection.",
+      "connection_desc": "Only the BondX team can change the connection.",
       "state": "State",
       "state_connected": "Connected",
       "state_stopped": "Stopped",
@@ -7622,7 +7622,7 @@
       "test_sent": "Test sent",
       "refresh": "Refresh",
       "not_connected_title": "WhatsApp is not connected yet",
-      "not_connected_body": "The Synapse team connects the clinic's number. Contact them to start.",
+      "not_connected_body": "The BondX team connects the clinic's number. Contact them to start.",
       "reply_limit": "Reply limit (minutes)",
       "reply_limit_desc": "A message that waits longer than this shows as a Reply line in Desk, Do now. Open it there, or in the Inbox, Waiting tab.",
       "reply_limit_tip": "Default 30 minutes. Shorter means faster replies, and more tasks.",
@@ -7639,7 +7639,7 @@
       "refreshed": "Connection details refreshed",
       "test_to": "Send the test to",
       "test_to_hint": "A WhatsApp number, with the country code",
-      "team_only": "Shown to the Synapse team only.",
+      "team_only": "Shown to the BondX team only.",
       "title_help": "The clinic's WhatsApp: whether it is connected, a test message, notices and the limits for replies.",
       "test_to_help": "Use a phone you have with you, to see that the message arrives.",
       "saving_reason": "Saving the last change…",
@@ -7771,7 +7771,7 @@
       "enter_adds": "Enter adds",
       "group_recent": "Recently used",
       "group_clinic": "Clinic tags",
-      "group_synapse": "Synapse tags",
+      "group_synapse": "BondX tags",
       "group_system": "System tags (added by themselves)",
       "empty": "No tag matches \"{}\"",
       "create": "Create \"{}\"",
@@ -8472,7 +8472,7 @@
       "per_person": "Estimate per person",
       "per_month": "Per month",
       "free": "Free",
-      "price_tip": "Estimate from Meta's price table for {}, updated {} by the Synapse team. Not money spent.",
+      "price_tip": "Estimate from Meta's price table for {}, updated {} by the BondX team. Not money spent.",
       "who_title": "Who would enter",
       "last_30": "In the last 30 days",
       "now": "Now",
@@ -8601,7 +8601,7 @@
       "category_marketing_desc": "Marketing: offers, come-back messages and anything that sells.",
       "category_authentication_desc": "Authentication: one-time codes only.",
       "price_line": "About USD {} a message in {} (estimate).",
-      "price_unknown": "The Synapse team has not set a price for {} yet.",
+      "price_unknown": "The BondX team has not set a price for {} yet.",
       "language": "Language",
       "language_help": "Every language is its own template at Meta. It is chosen when the message is made and does not change.",
       "language_ar": "Arabic",
@@ -8680,7 +8680,7 @@
       "err_buttons": "Check the buttons: each needs its own text, a link https:// and a call a number with its country code",
       "err_meta": "Meta refused it. Check the text and buttons, then try again",
       "err_not_connected": "The clinic's WhatsApp is not connected",
-      "err_token_expired": "The clinic's WhatsApp key has expired; the Synapse team renews it",
+      "err_token_expired": "The clinic's WhatsApp key has expired; the BondX team renews it",
       "err_in_use": "An active flow sends this message; change the flow first",
       "err_no_test_number": "Add a test number in Settings › Messages first",
       "err_invalid": "Meta's rules are not met; check the message",
@@ -9071,8 +9071,8 @@
       "marketing_help": "Marketing messages (offers, invitations to come back) count in the weekly limit too. This cannot be more than the weekly limit.",
       "limit_invalid": "A whole number from 0 to 50; marketing no more than the weekly limit",
       "cap": "Daily spending cap",
-      "cap_value": "USD {} a day, set by the Synapse team",
-      "cap_help": "Paid WhatsApp messages wait for the next day when the clinic reaches this amount; free ones still go. Only the Synapse team changes it.",
+      "cap_value": "USD {} a day, set by the BondX team",
+      "cap_help": "Paid WhatsApp messages wait for the next day when the clinic reaches this amount; free ones still go. Only the BondX team changes it.",
       "spent": "Spent today USD {} · this month USD {} (estimate)",
       "test_numbers": "Test numbers",
       "test_numbers_help": "Up to five WhatsApp numbers in international form, separated by commas, like +201001234567. \"Test on my number\" sends only to these.",
@@ -9087,14 +9087,14 @@
       "resume_confirm": "Automatic messages start going again, within the quiet hours and limits.",
       "stopped_because": "Stopped: {}",
       "rate_now": "Rate now limit",
-      "rate_now_value": "{} a day for the clinic, set by the Synapse team",
+      "rate_now_value": "{} a day for the clinic, set by the BondX team",
       "rate_now_help": "How many times a day the clinic may ask the AI to rate the waiting conversations at once.",
       "saved": "Messaging rules saved",
       "fix_first": "Fix the fields marked in red first",
       "no_changes": "Nothing changed yet",
       "not_ready": "The clinic's messaging rules have not reached this PC yet. Connect it to the internet once.",
-      "read_only": "Only the clinic owner and the Synapse team change these rules.",
-      "cap_value_egp": "USD {} a day (about EGP {}), set by the Synapse team",
+      "read_only": "Only the clinic owner and the BondX team change these rules.",
+      "cap_value_egp": "USD {} a day (about EGP {}), set by the BondX team",
       "cap_why": "Meta bills WhatsApp in US dollars, so the cap is in dollars. The pound figure is only a guide.",
       "quiet_summary": "Every day from {} to {}, no automatic message is sent."
     },
@@ -9212,7 +9212,7 @@
       "rule_yes": "Yes",
       "rule_no": "No",
       "link": "Link to a flow",
-      "no_manage": "Only the owner and the Synapse team link rules",
+      "no_manage": "Only the owner and the BondX team link rules",
       "empty": "No service or diagnosis was recorded in this period",
       "all_covered": "Every service recorded in this period has a next step",
       "error": "The report could not be worked out",
@@ -9241,9 +9241,9 @@
     "presets": {
       "tab": "Presets",
       "header": "Presets",
-      "header_help": "Ready-made flows from the Synapse library. Only the Synapse team sees this tab and applies them to a clinic.",
+      "header_help": "Ready-made flows from the BondX library. Only the BondX team sees this tab and applies them to a clinic.",
       "desc": "Each preset brings its flow, messages, rules and tags. Applying one makes paused copies in this clinic: submit its messages to Meta, read them, then switch the flow on.",
-      "team_only": "Synapse team",
+      "team_only": "BondX team",
       "empty": "No presets in the library yet.",
       "error": "The presets could not be loaded. Check the internet and try again.",
       "retry": "Try again",
@@ -9272,12 +9272,12 @@
       },
       "save_as": "Save as preset",
       "save_title": "Save \"{}\" as a preset",
-      "save_desc": "Copies this flow's saved steps with their messages, tags and the rules that enter it into the Synapse library, by keys, so another clinic can use it. The same key again makes a new version.",
+      "save_desc": "Copies this flow's saved steps with their messages, tags and the rules that enter it into the BondX library, by keys, so another clinic can use it. The same key again makes a new version.",
       "key": "Preset key",
       "key_help": "Lowercase English letters, digits and _, starting with a letter. Saving with a key the library has makes its next version.",
       "key_bad": "Use 2 to 61 lowercase English letters, digits or _, starting with a letter.",
       "name_en": "Name in English",
-      "name_en_help": "How the preset is listed for the Synapse team. Empty: the flow's English name.",
+      "name_en_help": "How the preset is listed for the BondX team. Empty: the flow's English name.",
       "name_ar": "Name in Arabic",
       "name_ar_help": "The Arabic name of the preset. Empty: the flow's Arabic name.",
       "save": "Save preset",
@@ -9323,7 +9323,7 @@
       "last_month_rate": "Last month's rate",
       "last_month_rate_help": "No rate was entered for this month, so the latest earlier month's rate is used.",
       "no_rate": "Rate not entered",
-      "no_rate_help": "The ad account pays in another currency and the Synapse team has not entered a rate yet, so costs and ROAS cannot be shown.",
+      "no_rate_help": "The ad account pays in another currency and the BondX team has not entered a rate yet, so costs and ROAS cannot be shown.",
       "removed": "Removed at Meta",
       "removed_help": "This ad was deleted or archived in Ads Manager. Its past spend and people are kept."
     },
@@ -9392,7 +9392,7 @@
       "no_rate": "No rate for this month"
     },
     "rate_line": "1 {} = {} {} ({} rate)",
-    "rate_line_help": "Spend stays in the ad account's currency; costs and ROAS use this monthly rate, entered by the Synapse team.",
+    "rate_line_help": "Spend stays in the ad account's currency; costs and ROAS use this monthly rate, entered by the BondX team.",
     "zone_line": "Ad days follow the ad account's time zone ({}), not the clinic's.",
     "people": {
       "open": "People",
@@ -9416,11 +9416,11 @@
     },
     "empty": {
       "not_connected": "Ads are not connected yet",
-      "not_connected_body": "The Synapse team connects the clinic's ad account. Then each ad shows what it cost and what it brought.",
+      "not_connected_body": "The BondX team connects the clinic's ad account. Then each ad shows what it cost and what it brought.",
       "period": "No ads and no new people in this period."
     },
     "banner": {
-      "old": "Spend not updated since {}. The Synapse team has been told.",
+      "old": "Spend not updated since {}. The BondX team has been told.",
       "never": "Spend has not arrived from Meta yet. It comes the night after the ad account is connected."
     },
     "detail": {
@@ -9430,7 +9430,7 @@
       "title": "Ads",
       "subtitle": "The clinic's Meta ad account and what is shared with Meta",
       "connection": "Connection",
-      "connection_help": "The Synapse team connects, reconnects and disconnects the ad account. No key or money is shown here.",
+      "connection_help": "The BondX team connects, reconnects and disconnects the ad account. No key or money is shown here.",
       "accounts": "Ad accounts",
       "account_line": "{} · {} · {}",
       "dataset": "Events dataset",
@@ -9440,28 +9440,28 @@
       "list_desc": "The ad account's state and sending outcomes to Meta",
       "accounts_help": "The Meta ad accounts whose spend is read every night, with their currency and time zone.",
       "last_pull_help": "When the spend last came from Meta. It is read every night; Meta keeps correcting the last 28 days, so they are read again too.",
-      "not_connected_body": "The Synapse team connects the clinic's ad account and its events dataset. Nothing to do here until then.",
+      "not_connected_body": "The BondX team connects the clinic's ad account and its events dataset. Nothing to do here until then.",
       "state": "State"
     },
     "state": {
       "not_connected": "Not connected",
       "connected": "Connected",
       "sample": "Connected (sample)",
-      "broken": "Needs the Synapse team"
+      "broken": "Needs the BondX team"
     },
     "reason": {
       "token_expired": "The access to Meta has expired.",
       "token_revoked": "The access to Meta was removed.",
       "no_ads_read": "The access cannot read ads.",
       "no_events_permission": "The access cannot send outcomes to Meta.",
-      "account_not_assigned": "The ad account is not shared with Synapse.",
+      "account_not_assigned": "The ad account is not shared with BondX.",
       "dataset_not_found": "Meta cannot find the events dataset."
     },
     "send_outcomes": {
       "label": "Send outcomes to Meta",
       "desc": "Once a night the clinic tells Meta who booked for the first time and who paid, and how much (numbers are scrambled first; nothing medical is sent), so Meta can show what the ads bring and find more people like them.",
       "gulf": "Off until you turn it on",
-      "owner_only": "Only the clinic owner and the Synapse team change this",
+      "owner_only": "Only the clinic owner and the BondX team change this",
       "confirm_title": "Send outcomes to Meta?",
       "confirm_body": "Meta receives, once a night: a first booking or a payment, when, the amount paid, and the phone number scrambled (and the ad click for people who came from an ad). Never a name, a service, a doctor or a note. You can turn it off for one patient in their profile.",
       "confirm_yes": "Turn on",
@@ -9469,7 +9469,7 @@
       "help": "Every patient counts, not only people from ads. Nothing is sent for people marked “do not message”, who asked to stop, or whose “Share with Meta” is off in their profile. Turning it off stops new outcomes at once.",
       "turned_off": "Sending outcomes to Meta is off. Saved on this PC; it reaches the server when the internet is back."
     },
-    "test_mode": "Test mode (Synapse team): outcomes go to Meta's test page only",
+    "test_mode": "Test mode (BondX team): outcomes go to Meta's test page only",
     "totals": "All ads",
     "buckets": {
       "title": "New people outside the connected ads",
@@ -9635,7 +9635,7 @@
         "account_in_other_clinic": "One of these ad accounts is already connected to another clinic. An ad account belongs to one clinic only.",
         "unknown_currency": "One of these ad accounts pays in a currency that is not supported yet.",
         "too_many_accounts": "At most 5 ad accounts per clinic.",
-        "sample_mode": "This clinic shows sample data. The Synapse team switches it to real ads first.",
+        "sample_mode": "This clinic shows sample data. The BondX team switches it to real ads first.",
         "not_connected": "No ad account is connected yet. Choose the clinic's ad accounts in Settings › Ads.",
         "not_found": "This campaign is not known here yet. It appears after the next spend update.",
         "actions_limit": "Too many changes in one hour (30). Wait a little, or use Ads Manager.",
@@ -9653,7 +9653,7 @@
   },
   "growth": {
     "section": "Growth",
-    "section_help": "How Synapse helps the clinic grow: new patients, follow-ups, people brought back and what to do next.",
+    "section_help": "How BondX helps the clinic grow: new patients, follow-ups, people brought back and what to do next.",
     "entry": {
       "dashboard": "Growth dashboard",
       "dashboard_help": "Leads, bookings, arrivals, money, alerts and suggestions for any period.",
@@ -9687,8 +9687,8 @@
     },
     "whole_clinic": "Whole clinic",
     "card": {
-      "title": "Synapse earned you",
-      "sentence": "Money paid by people Synapse brought or brought back. Each payment is counted once; some of them might have come anyway.",
+      "title": "BondX earned you",
+      "sentence": "Money paid by people BondX brought or brought back. Each payment is counted once; some of them might have come anyway.",
       "this_period": "{}",
       "since_start": "Since {}",
       "people": {
@@ -9707,15 +9707,15 @@
     },
     "still_counting": "Still counting",
     "still_counting_help": "Some people of this period are still inside their 90 or 120 days, so the figure can grow.",
-    "spent_line": "Spent through Synapse {} → after it {}",
-    "spent_help": "Ad spend and the cost of flow messages in the same period, in the clinic's currency. The Synapse subscription is not taken off.",
+    "spent_line": "Spent through BondX {} → after it {}",
+    "spent_help": "Ad spend and the cost of flow messages in the same period, in the clinic's currency. The BondX subscription is not taken off.",
     "no_rate": "Rate not entered",
-    "no_rate_help": "Message cost is in dollars and this month has no rate yet; the figure after spending shows a dash until the Synapse team enters it.",
+    "no_rate_help": "Message cost is in dollars and this month has no rate yet; the figure after spending shows a dash until the BondX team enters it.",
     "last_month_rate": "Last month's rate",
     "prepared_on": "Since the start prepared on {}",
     "prepared_help": "Closed months come from the server, prepared every night; this month is counted on this PC.",
-    "starts_from": "Synapse starts counting from {}",
-    "starts_when_connected": "Synapse starts counting from the day WhatsApp is connected",
+    "starts_from": "BondX starts counting from {}",
+    "starts_when_connected": "BondX starts counting from the day WhatsApp is connected",
     "how": {
       "title": "How is this counted?",
       "ads": "New patients from ads: money paid within 90 days of a person's first message from an ad. A boosted post is not an ad, and people who had already visited never count here.",
@@ -9726,7 +9726,7 @@
       "never": "Never counted: reminders and care flows, bookings made before a flow, test numbers and test runs, and replies by hand in the Inbox."
     },
     "earned": {
-      "title": "Synapse earned you — detail",
+      "title": "BondX earned you — detail",
       "month": "Month",
       "total": "Total",
       "spent": "Spent",
@@ -9739,7 +9739,7 @@
       "nobody": "Nobody's money counts in this period yet.",
       "from_pc": "Counted on this PC",
       "from_pc_help": "This month is counted on this PC from its own records; the server prepares it the night after it ends.",
-      "months_help": "Every month since the start, with its three parts, what was spent through Synapse and the figure after it. A month opens the people behind it.",
+      "months_help": "Every month since the start, with its three parts, what was spent through BondX and the figure after it. A month opens the people behind it.",
       "people_of": "People behind {}",
       "open_detail": "Months and people",
       "open_detail_help": "Every month since the start, and the people behind each figure with their payments."
@@ -9870,8 +9870,8 @@
     "flows": {
       "title": "Flows and messages",
       "brought_back": {
-        "one": "Synapse brought you back {} patient this period ({} since the start)",
-        "other": "Synapse brought you back {} patients this period ({} since the start)"
+        "one": "BondX brought you back {} patient this period ({} since the start)",
+        "other": "BondX brought you back {} patients this period ({} since the start)"
       },
       "brought_back_money": "who paid {}",
       "brought_back_help": "People who had visited before and came again after a bring-back or next-treatment flow reached them; each counted once.",
@@ -9917,7 +9917,7 @@
       "next_treatment": "Next treatment",
       "care": "Reminders and care",
       "label": "Report group",
-      "help": "Reminders and care never count in \"Synapse earned you\". Suggested from the rule that starts the flow."
+      "help": "Reminders and care never count in \"BondX earned you\". Suggested from the rule that starts the flow."
     },
     "alerts": {
       "title": "Alerts",
@@ -9951,7 +9951,7 @@
       },
       "tracking_ads": "The ad connection is broken",
       "tracking_wa": "The WhatsApp connection is broken",
-      "tracking_action": "Ask the Synapse team",
+      "tracking_action": "Ask the BondX team",
       "quality": "The WhatsApp number's quality is {}",
       "quality_drop": "The WhatsApp number's quality dropped from {} to {}",
       "limit_down": "The daily messaging limit went down to {}",
@@ -9970,7 +9970,7 @@
       "mark_help": "Hidden for 14 days; it comes back if it still holds.",
       "nothing": "Nothing to suggest now",
       "nothing_why": "Every rule was checked; none holds for the clinic.",
-      "ask_team": "Ask the Synapse team to turn it on",
+      "ask_team": "Ask the BondX team to turn it on",
       "no_longer": "No longer needed",
       "answer_faster": {
         "one": "{} person waited too long for a reply this week",
@@ -10056,12 +10056,12 @@
       "alerts": "Alerts of the week",
       "empty": "The first weekly report is prepared on the first morning of next week.",
       "notice_title": "Your weekly report is ready",
-      "notice_body": "Week of {}: Synapse earned you {}",
+      "notice_body": "Week of {}: BondX earned you {}",
       "noshow": "No-show rate",
       "noshow_help": "People who did not come ÷ appointments due in the week (cancellations left out).",
       "no_alerts": "No alert was open this week",
       "not_here": "This week's report is not on this PC",
-      "clinic_off_body": "Synapse's growth work was off for the clinic that week, so nothing was worked out.",
+      "clinic_off_body": "BondX's growth work was off for the clinic that week, so nothing was worked out.",
       "no_activity_body": "No lead, booking, arrival or payment in this week."
     },
     "loading": "Counting…",
@@ -10069,7 +10069,7 @@
       "title": "These figures could not be counted",
       "retry": "Try again"
     },
-    "not_allowed": "This report is for the clinic owner and the Synapse team",
+    "not_allowed": "This report is for the clinic owner and the BondX team",
     "time": {
       "minutes": "{} min",
       "hours_minutes": "{} h {} min"
@@ -10097,9 +10097,9 @@
       },
       "open": "Open From ad to cash",
       "not_connected": "Meta isn't connected yet",
-      "not_connected_body": "When the Synapse team connects the clinic's Meta ad account, this card shows what every pound spent on ads brought back, and which campaign did best.",
+      "not_connected_body": "When the BondX team connects the clinic's Meta ad account, this card shows what every pound spent on ads brought back, and which campaign did best.",
       "no_spend": "No ad spend in this period, so there is nothing to compare yet.",
-      "no_rate": "The ad account spends in another currency and a month of this period has no exchange rate yet; the Synapse team enters it.",
+      "no_rate": "The ad account spends in another currency and a month of this period has no exchange rate yet; the BondX team enters it.",
       "currency": {
         "egp": "EGP",
         "sar": "SAR",
@@ -10137,7 +10137,7 @@
     "view_only": "The website is view-only here.",
     "no_site_view": "The clinic has no website yet.",
     "create_title": "Create the website",
-    "create_intro": "Pick the address and the design. Only the Synapse team can change the address later.",
+    "create_intro": "Pick the address and the design. Only the BondX team can change the address later.",
     "address_label": "Address",
     "address_hint": "clinic-name",
     "address_help": "Letters a–z, digits and hyphens, 3 to 40 characters.",
@@ -10170,7 +10170,7 @@
     "state_live": "Live",
     "state_taken_down": "Taken down",
     "form_closed_cap": "Form closed: monthly limit reached",
-    "form_closed_admin": "Form closed by the Synapse team",
+    "form_closed_admin": "Form closed by the BondX team",
     "not_published": "Nothing is published yet. Preview, then publish.",
     "behind_draft": "Changes not published yet.",
     "behind_data": "The clinic's data changed (doctors, services, hours). Publish to update the website.",
@@ -10205,7 +10205,7 @@
     "cap_title": "Requests this month",
     "cap_of": "{} of {}",
     "cap_none": "No monthly limit",
-    "cap_help": "When the monthly limit is reached the form closes until next month and visitors are asked to call or write on WhatsApp. The Synapse team can raise the limit.",
+    "cap_help": "When the monthly limit is reached the form closes until next month and visitors are asked to call or write on WhatsApp. The BondX team can raise the limit.",
     "problems_title": "What to fix",
     "problems_more": "…and {} more",
     "problem_page": "Page {}",
@@ -10473,13 +10473,13 @@
   },
   "support": {
     "title": "Help and support",
-    "entry_desc": "How to reach the SYNAPSE team: phones, WhatsApp, email and working hours.",
-    "intro": "Reach the SYNAPSE team in any of these ways. This works offline too, from the last sync.",
+    "entry_desc": "How to reach the BondX team: phones, WhatsApp, email and working hours.",
+    "intro": "Reach the BondX team in any of these ways. This works offline too, from the last sync.",
     "phones": "Phone",
     "whatsapp": "WhatsApp",
     "emails": "Email",
     "availability": "When we are available",
-    "message": "From the SYNAPSE team",
+    "message": "From the BondX team",
     "social": "Follow us",
     "call": "Call",
     "open_whatsapp": "Open WhatsApp",
@@ -10489,10 +10489,10 @@
     "copied": "Copied",
     "cannot_open": "This PC could not open it. It stays on screen to copy.",
     "empty_title": "No support details yet",
-    "empty_body": "The SYNAPSE team has not added its contact details yet. They appear here after the next sync.",
+    "empty_body": "The BondX team has not added its contact details yet. They appear here after the next sync.",
     "error": "The support details could not be read.",
     "retry": "Try again",
-    "whatsapp_text": "Hello SYNAPSE team, I need help with the app.",
+    "whatsapp_text": "Hello BondX team, I need help with the app.",
     "network": {
       "facebook": "Facebook",
       "instagram": "Instagram",
@@ -10507,7 +10507,7 @@
     "lock": {
       "version": {
         "title": "This version is no longer supported",
-        "body": "To keep working, SYNAPSE needs the new version. Your work on this PC is safe.",
+        "body": "To keep working, BondX needs the new version. Your work on this PC is safe.",
         "current": "This version: {}",
         "required": "Required: {} or newer"
       },
@@ -10517,14 +10517,14 @@
       },
       "clock": {
         "title": "The date and time of this PC were changed",
-        "body": "Connect to the internet so SYNAPSE can check the time, then press Try again."
+        "body": "Connect to the internet so BondX can check the time, then press Try again."
       },
       "no_lease": {
-        "body": "SYNAPSE needs to reach its server once on this PC. Connect it to the internet, then press Try again."
+        "body": "BondX needs to reach its server once on this PC. Connect it to the internet, then press Try again."
       },
       "install": {
-        "title": "Install SYNAPSE from {}",
-        "body": "This copy of SYNAPSE was not installed from {}. To keep working on this device, install it from there."
+        "title": "Install BondX from {}",
+        "body": "This copy of BondX was not installed from {}. To keep working on this device, install it from there."
       }
     },
     "action": {
@@ -10556,24 +10556,24 @@
       "failed": "Could not connect. Check the internet and try again."
     },
     "support": {
-      "title": "Need help? SYNAPSE support",
+      "title": "Need help? BondX support",
       "call": "Call",
       "whatsapp": "WhatsApp",
       "email": "Email"
     },
     "notice": {
-      "update": "SYNAPSE {} is available (this PC has {}).",
+      "update": "BondX {} is available (this PC has {}).",
       "offline": {
-        "one": "Connect this PC to the internet within {} day, or SYNAPSE will lock until it connects.",
-        "other": "Connect this PC to the internet within {} days, or SYNAPSE will lock until it connects."
+        "one": "Connect this PC to the internet within {} day, or BondX will lock until it connects.",
+        "other": "Connect this PC to the internet within {} days, or BondX will lock until it connects."
       },
-      "red": "SYNAPSE will lock on {} unless this PC connects to the internet.",
+      "red": "BondX will lock on {} unless this PC connects to the internet.",
       "upcoming": "From {}, this version ({}) will stop working. Update to {} or newer before then."
     },
     "update": {
       "downloading": "Downloading the update… {}%",
       "verifying": "Checking the download…",
-      "starting": "Starting the installer. SYNAPSE will close now.",
+      "starting": "Starting the installer. BondX will close now.",
       "failed": "The update could not be installed here. Use Download from the website.",
       "mismatch": "The download did not match the published file and was deleted. Try again, or use Download from the website.",
       "opened": "The download page is open in your browser."

@@ -233,7 +233,7 @@ void main() {
       final AppLease l = lease(latest: '2.5.0');
       expect(
         l.fileUrl('windows', 'windows-x64-setup.exe'),
-        'https://example.com/d/v2.5.0/SYNAPSE-2.5.0-windows-x64-setup.exe',
+        'https://example.com/d/v2.5.0/BondX-2.5.0-windows-x64-setup.exe',
       );
       expect(l.sumsUrl, 'https://example.com/d/v2.5.0/SHA256SUMS.txt');
     });

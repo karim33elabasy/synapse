@@ -1,4 +1,4 @@
-# SYNAPSE
+# BondX
 
 Clinic management system: Windows first, tablet-adaptive, offline-first, Arabic and English.
 
@@ -34,7 +34,7 @@ It copies the icons (48 to 512 px, `linux/packaging/icons/`) into `~/.local/shar
 writes `~/.local/share/applications/com.karimelabasy.synapse.desktop` with `Exec=` pointing at the
 bundle, and refreshes the icon cache and desktop database when those tools exist. The build also
 copies the folder into the bundle, so `<bundle>/packaging/install-desktop-entry.sh` works from a
-copied bundle. Start SYNAPSE from the app grid; if the dock still shows the old icon, log out and in
+copied bundle. Start BondX from the app grid; if the dock still shows the old icon, log out and in
 once.
 
 **Everything looks too big.** Settings › This PC › Display size (80 to 125%, this PC only), or Ctrl

@@ -34,7 +34,7 @@ class LocalNotificationsAlertsService implements AlertsService {
       final bool? ok = await _plugin.initialize(
         settings: const InitializationSettings(
           windows: WindowsInitializationSettings(
-            appName: 'SYNAPSE',
+            appName: 'BondX',
             appUserModelId: 'Synapse.Clinic.App',
             guid: '8d1c4a5e-3b7f-4c62-9a14-6f2b0e5d7c31',
           ),
