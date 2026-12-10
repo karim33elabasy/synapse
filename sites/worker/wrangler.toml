@@ -1,5 +1,5 @@
 # Worker `synapse-sites` (spec 024, contracts/worker-http.md). No secrets in this file:
-# SITES_SECRET, TURNSTILE_SECRET, IP_SALT and PURGE_SECRET (= platform-admin's Edge secret SITES_PURGE_SECRET) are set with `wrangler secret put` on the deploy machine (sites/README.md).
+# SITES_SECRET, TURNSTILE_SECRET, IP_SALT and PURGE_SECRET (optional, hand runs of /_internal/*) are set with `wrangler secret put` on the deploy machine (sites/README.md).
 name = "synapse-sites"
 main = "index.ts"
 compatibility_date = "2026-11-01"

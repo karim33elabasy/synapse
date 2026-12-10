@@ -20,6 +20,8 @@
 // POST { "action": "purge_plan", "clinic_id" }                    → r2_cleanup_plan(id)       → { plan | null }
 // POST { "action": "purge_done", "clinic_id", "result", "error" } → r2_cleanup_done(…)       → { ok }
 // POST { "action": "known", "orgs", "labels" }                    → r2_known(…) (orphan check) → { orgs, labels, pending }
+// POST { "action": "worker_token", "token" }                      → platform_worker_token_ok(…) → { ok } (platform-admin's
+//                                                                 5-minute token for the Worker's /_internal routes)
 //                                                                 (infra round, migration 20270580010000)
 //
 // The site and the clinic are always resolved by SQL from the host name (SEC-002): any org_id / site_id a caller
@@ -237,6 +239,13 @@ Deno.serve(async (req: Request) => {
       const { error } = await admin.rpc("r2_cleanup_done", { p_clinic: body.clinic_id, p_result: result, p_error: err });
       if (error) return json(500, { code: "server_error" });
       return json(200, { ok: true });
+    }
+    if (action === "worker_token") {
+      const token = typeof body.token === "string" ? body.token : "";
+      if (!/^[0-9a-f]{64}$/.test(token)) return json(200, { ok: false });
+      const { data, error } = await admin.rpc("platform_worker_token_ok", { p_token: token });
+      if (error) return json(500, { code: "server_error" });
+      return json(200, { ok: data === true });
     }
     if (action === "known") {
       const orgs = Array.isArray(body.orgs) ? body.orgs.filter((x): x is string => !!optUuid(x)).slice(0, 1000) : [];

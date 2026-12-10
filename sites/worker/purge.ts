@@ -3,8 +3,9 @@
 //   POST https://static.<root>/_internal/purge     {clinic_id}  → {ok, complete, deleted: {clinic, sites, media}, kv}
 //   POST https://static.<root>/_internal/orphans   {}           → {clinic: [org ids], sites: [labels], media: [labels]}
 //
-// Both need `Authorization: Bearer <PURGE_SECRET>` (a Worker secret; the same value is the Edge secret
-// `SITES_PURGE_SECRET` of platform-admin). Even with the secret nothing can be deleted that the database has not
+// Both need `Authorization: Bearer <token>`: a 5-minute token platform-admin stores (SHA-256 only) in
+// platform_worker_tokens and the database confirms (sites-public `worker_token`), or the Worker secret PURGE_SECRET (for
+// hand runs). Even with a valid caller nothing can be deleted that the database has not
 // recorded: the Worker asks sites-public (its own shared secret, `x-sites-secret`) for the clinic's plan
 // (`r2_cleanup_plan`): the clinic's file prefix `clinic/<id>/` only once the clinic row is gone, and its site labels /
 // custom hosts only while no site / domain uses them. Work is cut into pages (R2 list of 1000 keys, then one delete of
@@ -37,6 +38,23 @@ export function purgeAuthOk(header: string | null, secret: string | undefined): 
   let d = 0;
   for (let i = 0; i < secret.length; i++) d |= m[1].charCodeAt(i) ^ secret.charCodeAt(i);
   return d === 0;
+}
+
+/**
+ * The caller: the Worker secret PURGE_SECRET, or a token platform-admin made a moment ago (64 hex; only its SHA-256 is
+ * stored, 5 minutes) that the database confirms through sites-public. Token checks are limited per isolate so random
+ * guesses cannot turn into a flood of database calls.
+ */
+let tokenChecks = { minute: 0, n: 0 };
+export async function callerOk(header: string | null, env: PurgeEnv, sp: SitesPublic): Promise<boolean> {
+  if (purgeAuthOk(header, env.PURGE_SECRET)) return true;
+  const m = /^Bearer ([0-9a-f]{64})$/.exec(header ?? "");
+  if (!m) return false;
+  const minute = Math.floor(Date.now() / 60000);
+  if (tokenChecks.minute !== minute) tokenChecks = { minute, n: 0 };
+  if (++tokenChecks.n > 30) return false;
+  const r = await sp({ action: "worker_token", token: m[1] }).catch(() => null);
+  return r?.status === 200 && r.data.ok === true;
 }
 
 /** Deletes every key under `prefix`, a page at a time, until done or `budget.pages` is used up. */
@@ -138,7 +156,7 @@ export async function internalRoute(req: Request, env: PurgeEnv, sp: SitesPublic
   const json = (status: number, body: unknown) =>
     new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", "cache-control": "no-store", "X-Robots-Tag": "noindex" } });
   if (req.method !== "POST" || (path !== "/_internal/purge" && path !== "/_internal/orphans")) return json(404, { code: "not_found" });
-  if (!purgeAuthOk(req.headers.get("authorization"), env.PURGE_SECRET)) return json(401, { code: "unauthorized" });
+  if (!(await callerOk(req.headers.get("authorization"), env, sp))) return json(401, { code: "unauthorized" });
   let body: Record<string, unknown> = {};
   try {
     const raw = await req.text();

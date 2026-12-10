@@ -29,7 +29,7 @@
 // Support and contact (migration 20270511010000_support_settings): support_get, support_set {support}; they run as
 // the caller (platform_support_get, platform_support_set check the platform admin, validate and write platform_audit).
 // R2 cleanup and custom domains (infra round, migration 20270580010000): delete_clinic also empties the clinic's R2
-// prefixes / KV keys through the Worker (`/_internal/purge`, Edge secret SITES_PURGE_SECRET) and deletes its custom
+// prefixes / KV keys through the Worker (`/_internal/purge`, a 5-minute token in platform_worker_tokens) and deletes its custom
 // hostnames at Cloudflare (CLOUDFLARE_API_TOKEN); what cannot go at once stays in platform_r2_cleanups (written by
 // triggers in the deleting transaction) for the Worker's hourly retry. r2_cleanups (list), r2_cleanup_retry {clinic_id},
 // r2_orphans (R2 prefixes with no clinic / site), r2_orphan_clean {kind: clinic|label, id}, domains_list,
@@ -127,7 +127,7 @@ Deno.serve(withCors(async (req: Request) => {
         return json(200, r);
       }
       case "r2_orphans": {
-        const r = await workerCall("/_internal/orphans", {});
+        const r = await workerCall(admin, "/_internal/orphans", {});
         return r ? json(200, { orphans: r }) : fail(502, "worker_unavailable");
       }
       case "r2_orphan_clean": {
@@ -561,9 +561,26 @@ async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: 
 
 // ---- R2 cleanup and custom domains (infra round) ----
 
-/** The Worker's internal routes (static host): purge / orphans with the shared purge secret. Null when unreachable. */
-async function workerCall(path: string, body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
-  const secret = Deno.env.get("SITES_PURGE_SECRET");
+/**
+ * The Worker's internal routes (static host): purge / orphans. The caller proves itself with a fresh random token whose
+ * SHA-256 sits in platform_worker_tokens for 5 minutes (the Worker asks the database through sites-public); no shared
+ * secret lives here. Null when unreachable.
+ */
+let workerToken: { token: string; until: number } | null = null;
+async function tokenFor(admin: Admin): Promise<string | null> {
+  if (workerToken && workerToken.until > Date.now()) return workerToken.token;
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, "0")).join("");
+  const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))), (x) => x.toString(16).padStart(2, "0")).join("");
+  const now = Date.now();
+  await admin.from("platform_worker_tokens").delete().lt("expires_at", new Date(now).toISOString());
+  const { error } = await admin.from("platform_worker_tokens").insert({ sha256: sha, purpose: "purge", expires_at: new Date(now + 5 * 60_000).toISOString() });
+  if (error) return null;
+  workerToken = { token, until: now + 4 * 60_000 };
+  return token;
+}
+
+async function workerCall(admin: Admin, path: string, body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  const secret = await tokenFor(admin);
   if (!secret) return null;
   try {
     const r = await fetch(`https://static.${Deno.env.get("SITES_ROOT_DOMAIN") ?? "bondxtech.com"}${path}`, {
@@ -600,7 +617,7 @@ async function cleanupClinic(admin: Admin, clinicId: string): Promise<{ complete
     if (left.length) return { complete: false, deleted, error: "cloudflare_delete_failed" };
   }
   for (let i = 0; i < 5; i++) {
-    const r = await workerCall("/_internal/purge", { clinic_id: clinicId });
+    const r = await workerCall(admin, "/_internal/purge", { clinic_id: clinicId });
     if (!r) return { complete: false, deleted, error: "worker_unavailable" };
     const d = (r.deleted ?? {}) as Record<string, number>;
     for (const k of ["clinic", "sites", "media"]) deleted[k] += Number(d[k] ?? 0);

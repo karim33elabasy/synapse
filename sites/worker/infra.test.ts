@@ -77,6 +77,7 @@ globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) =>
   }
   if (body.action === "purge_done") { doneRows.push(body); return ok({ ok: true }); }
   if (body.action === "purge_pending") return ok({ clinics: [ORG] });
+  if (body.action === "worker_token") return ok({ ok: body.token === "a".repeat(64) });
   if (body.action === "known") {
     return ok({ orgs: (body.orgs as string[]).filter((o) => o === OTHER), labels: (body.labels as string[]).filter((l) => l === "nour") });
   }
@@ -127,6 +128,9 @@ test("purge: the secret is required (none, wrong, other host); nothing is touche
   // On a clinic's own host the route does not exist.
   assert.equal((await purge({ clinic_id: ORG }, undefined, "nour.bondxtech.com")).status, 404);
   assert.equal((await purge({ clinic_id: "nope" })).status, 400);
+  // platform-admin's 5-minute token: accepted when the database knows it, refused otherwise.
+  assert.equal((await purge({ clinic_id: "nope" }, "Bearer " + "a".repeat(64))).status, 400);
+  assert.equal((await purge({ clinic_id: ORG }, "Bearer " + "b".repeat(64))).status, 401);
   assert.ok(files.has(`clinic/${ORG}/logo.png`));
   // Without a configured secret the routes stay shut.
   const saved = env.PURGE_SECRET;
