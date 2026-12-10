@@ -1,16 +1,17 @@
 {
-  "brand": "SYNAPSE",
-  "wordmark_font": "Inter Display Semibold",
+  "brand": "BondX",
+  "source": "website/public/brand/mark.svg",
+  "generator": "tool/brand_icons.py",
+  "wordmark_font": "Inter Display ExtraBold (website: Inter Tight, heavy, tight tracking)",
   "colors": {
-    "light_text": "#101828",
-    "dark_canvas": "#0B0F17",
-    "dark_text": "#F2F4F7",
-    "primary": "#2F5BEA",
-    "signal": "#0FB5A6",
-    "rail": "#0B1533"
+    "ink": "#0B1235",
+    "navy_link": "#14275A",
+    "blue": "#2D74F5",
+    "link_gradient": ["#5B45E8", "#7557F2", "#2377F8"],
+    "app_icon_background": ["#0B1235", "#14275A"]
   },
-  "app_icon_master": "SYNAPSE-app-icon-1024.png",
-  "horizontal_light": "SYNAPSE-horizontal-light.png",
-  "horizontal_dark": "SYNAPSE-horizontal-dark.png",
-  "android_adaptive_foreground": "SYNAPSE-android-adaptive-foreground-432.png"
+  "app_icon_master": "BondX-app-icon-1024.png",
+  "horizontal_light": "BondX-horizontal-light.png",
+  "horizontal_dark": "BondX-horizontal-dark.png",
+  "android_adaptive_foreground": "BondX-android-adaptive-foreground-432.png"
 }
