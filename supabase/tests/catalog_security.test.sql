@@ -1,7 +1,7 @@
 -- catalog_security: isolation and the write rules of the catalog and doctor tables
 -- (specs/003 T025, contracts/server-contract.md "pgTAP tests").
 begin;
-select plan(23);
+select plan(24);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -113,8 +113,10 @@ select public.merge_row('catalog_items', (select v from fx where k = 'itemTwice'
 select is((select count(*) from public.catalog_items where id = (select v from fx where k = 'itemTwice'))::int, 1, '7: one row for a repeated id');
 
 -- 8. Price history cannot be changed.
--- No update policy exists, so the statement changes no rows (and the insert-only trigger would refuse it).
-update public.price_changes set new_minor = 1 where item_id = (select v from fx where k = 'itemA');
+-- The signed-in role holds no UPDATE privilege on the table at all (grants are select and insert only), so the
+-- statement is refused outright; with no update policy and the insert-only trigger it could not change a row anyway.
+select throws_ok($$update public.price_changes set new_minor = 1 where item_id = (select v from fx where k = 'itemA')$$,
+  '42501', null, '8: a price change row cannot be updated (no UPDATE privilege)');
 select is((select new_minor from public.price_changes where item_id = (select v from fx where k = 'itemA'))::int, 25000, '8: a price change row cannot be updated');
 
 -- 9. The Arabic search text matches with and without the hamza.
