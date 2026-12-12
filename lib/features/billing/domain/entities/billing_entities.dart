@@ -346,6 +346,13 @@ class ReviewFlagEntity extends Equatable {
   /// Whole days the entry has been open (or waited before it was decided), at [now].
   int ageDays(DateTime now) => now.difference(createdAt).inDays;
 
+  /// Whether "Reverse" can be offered: only money rows have something to reverse (an invoice, a void, a payment, a
+  /// cash transfer), and a held row is rejected instead. A day's closing difference (`cash_day_closings`) has no
+  /// reversal: it is settled by Accept with a reason, or by recording the found or missing money (QA2 F59).
+  bool get canReverse =>
+      held ||
+      const <String>{'invoices', 'invoice_voids', 'payments', 'cash_transfers'}.contains(entity);
+
   /// Readiness D2: the row is on hold (not in any total) until it is accepted; rejecting it keeps it
   /// out for good. Set by the server on `no_permission` / `member_disabled` flags.
   bool get held => details['held'] == true;

@@ -3854,7 +3854,8 @@
         "other": "Waiting {} days"
       },
       "read_only": "Waiting for a manager to decide. You can see it here, not decide it.",
-      "same_person": "Decided by the same person who made the entry"
+      "same_person": "Decided by the same person who made the entry",
+      "no_reverse": "A cash difference cannot be reversed. Accept it with a reason, or record the money that was found or is missing."
     },
     "entry": {
       "paid": "{} – already paid",

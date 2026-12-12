@@ -191,23 +191,30 @@ class ReviewScreen extends StatelessWidget {
                                       key: ValueKey<String>('same_${f.id}'),
                                       style: context.type.caption.copyWith(color: c.warning),
                                     ),
+                                  if (f.isOpen && cubit.mayDecide(f) && !f.canReverse)
+                                    Text(
+                                      BillingStrings.reviewNoReverse.tr(),
+                                      key: ValueKey<String>('no_reverse_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.textMuted),
+                                    ),
                                   if (f.isOpen && cubit.mayDecide(f))
                                     Row(
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       spacing: AppSizes.s8,
                                       children: <Widget>[
-                                        AppButton(
-                                          key: ValueKey<String>('reverse_${f.id}'),
-                                          label:
-                                              (f.held
-                                                      ? BillingStrings.reviewReject
-                                                      : BillingStrings.reviewReverse)
-                                                  .tr(),
-                                          variant: AppButtonVariant.secondary,
-                                          onPressed: s.busy
-                                              ? null
-                                              : () => _reverse(context, cubit, f),
-                                        ),
+                                        if (f.canReverse)
+                                          AppButton(
+                                            key: ValueKey<String>('reverse_${f.id}'),
+                                            label:
+                                                (f.held
+                                                        ? BillingStrings.reviewReject
+                                                        : BillingStrings.reviewReverse)
+                                                    .tr(),
+                                            variant: AppButtonVariant.secondary,
+                                            onPressed: s.busy
+                                                ? null
+                                                : () => _reverse(context, cubit, f),
+                                          ),
                                         AppButton(
                                           key: ValueKey<String>('accept_${f.id}'),
                                           label: BillingStrings.reviewAccept.tr(),
