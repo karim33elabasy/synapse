@@ -850,9 +850,14 @@ select is(pg_temp.sg(), 'none', '3.37 under the clinic''s minimum of leads: gone
 -- The sample's appointments sit in November 2026, and this rule looks at the 30 days before today, so they are moved by
 -- the days since the sample's own "today" (2026-11-25) and moved back after 3.66e: the test no longer depends on the day
 -- it runs. (Triggers off: this is the fixture, not a product path.)
+-- The moved rows are remembered by id: moving "the rows in the shifted window" back also hit an appointment that was
+-- never moved (a November 30th booking), which then counted as a late entry of the week of 7 Nov from 30 Nov on.
+create temp table fx_moved as
+  select id from public.appointments
+   where org_id = pg_temp.org() and created_at < timestamptz '2026-11-26 00:00+00' and date between date '2026-11-01' and date '2026-11-25';
 set local session_replication_role = replica;
 update public.appointments set date = date + (current_date - date '2026-11-25')
- where org_id = pg_temp.org() and created_at < timestamptz '2026-11-26 00:00+00' and date between date '2026-11-01' and date '2026-11-25';
+ where id in (select id from fx_moved);
 set local session_replication_role = origin;
 update public.appointments set status = 'no_show' where id = pg_temp.person('growth_sample', 'appt|L02|0');
 select is(pg_temp.sg() || '/' || (pg_temp.sgrule('turn_on_reminders') #>> '{numbers,rate_pct}'),
@@ -1097,7 +1102,7 @@ select is((select string_agg(distinct rule, ',' order by rule) || '/' || count(*
 set local session_replication_role = replica;
 update public.invoices set issued_at = now() where id = pg_temp.v('inv2');
 update public.appointments set date = date - (current_date - date '2026-11-25')
- where org_id = pg_temp.org() and created_at < timestamptz '2026-11-26 00:00+00' and date between date '2026-11-01' + (current_date - date '2026-11-25') and current_date;
+ where id in (select id from fx_moved);
 set local session_replication_role = origin;
 
 -- (4) Weekly report (T040, against M9 20270105100800_growth_weekly): the week of 2026-11-07 against the sheet
