@@ -4213,7 +4213,11 @@
       "no_match": "does not match",
       "transfers": "Transfers",
       "reason": "Reason",
-      "elsewhere": "Closed by the owner from another PC"
+      "elsewhere": "Closed by the owner from another PC",
+      "open_title": "This cash day is still open",
+      "open_body": "The day of {} on {} (opened by {}) has not been closed. Count the drawer and close it.",
+      "close_day": "Close this day",
+      "go_desk": "Go to the Desk to close it"
     },
     "account": {
       "owner": "Owner",

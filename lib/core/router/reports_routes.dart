@@ -16,6 +16,7 @@ import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/cash/presentation/open_day_from_report.dart';
 import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/reports/domain/report_catalogue.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
@@ -111,6 +112,7 @@ abstract class ReportsRoutes {
         currency: rules.currency,
         exporter: exporter(context),
         onBack: () => context.go(_seesReports(context) ? AppRoutes.reports : AppRoutes.settings),
+        onOpenRow: spec.id == 'cash_days' ? openOpenCashDay : null,
       ),
     );
   }

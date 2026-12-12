@@ -32,8 +32,12 @@ class ReportPage extends StatefulWidget {
     required this.currency,
     required this.exporter,
     required this.onBack,
+    this.onOpenRow,
     super.key,
   });
+
+  /// Opens what a tapped row points at (an open cash day, QA2 F44); null: rows do nothing.
+  final void Function(BuildContext context, String openId)? onOpenRow;
 
   final ReportSpec<Object?> spec;
 
@@ -152,7 +156,13 @@ class _ReportPageState extends State<ReportPage> {
             ),
           ),
         Expanded(
-          child: ReportTableView(table: t, text: text),
+          child: ReportTableView(
+            table: t,
+            text: text,
+            onOpenRow: widget.onOpenRow == null
+                ? null
+                : (String id) => widget.onOpenRow!(context, id),
+          ),
         ),
       ],
     );

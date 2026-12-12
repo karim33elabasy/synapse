@@ -56,6 +56,10 @@ abstract class CashStrings {
   static const String closedSummary = 'cash.close.summary';
   static const String printClosing = 'cash.close.print';
   static const String closeOther = 'cash.close.other_pc';
+  static const String reportOpenTitle = 'cash.report.open_title';
+  static const String reportOpenBody = 'cash.report.open_body';
+  static const String reportCloseDay = 'cash.report.close_day';
+  static const String reportGoDesk = 'cash.report.go_desk';
   static const String back = 'cash.back';
   static const String reportTitle = 'cash.report.title';
   static const String reportPc = 'cash.report.pc';
