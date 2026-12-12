@@ -32,6 +32,7 @@ abstract final class SiteGrowthParse {
     for (final Map<String, dynamic> p in _rows(raw))
       if (p['slug'] is String)
         SitePage(
+          id: (p['id'] as String?) ?? '',
           slug: p['slug'] as String,
           titles: titles(p['title']),
           kind: (p['kind'] as String?) ?? '',

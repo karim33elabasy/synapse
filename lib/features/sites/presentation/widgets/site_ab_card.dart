@@ -94,7 +94,7 @@ class _AbRow extends StatelessWidget {
   Future<void> _try(BuildContext context) async {
     final SiteGrowthCubit growth = context.read<SiteGrowthCubit>();
     final SitesCubit sites = context.read<SitesCubit>();
-    final String? slug = await growth.tryVariant(page.slug);
+    final String? slug = await growth.tryVariant(page.id);
     if (slug != null) {
       await sites.start();
       await sites.edit(page: slug);
@@ -112,7 +112,7 @@ class _AbRow extends StatelessWidget {
       confirmLabel: (a ? SitesStrings.abKeepA : SitesStrings.abKeepB).tr(),
       cancelLabel: CommonStrings.cancel.tr(),
     );
-    if (!ok || !await growth.pickVariant(page.slug, winner)) {
+    if (!ok || !await growth.pickVariant(page.id, winner)) {
       return;
     }
     await sites.start();

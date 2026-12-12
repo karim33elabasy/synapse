@@ -309,6 +309,7 @@ class SiteTracking extends Equatable {
 /// A page of the website as `site_get` lists it.
 class SitePage extends Equatable {
   const SitePage({
+    this.id = '',
     required this.slug,
     required this.titles,
     required this.kind,
@@ -316,6 +317,8 @@ class SitePage extends Equatable {
     this.hasForm = false,
   });
 
+  /// The page's uuid (`site_get`): what the test functions (`site_variant_*`) take; [slug] is for showing.
+  final String id;
   final String slug;
   final Map<String, String> titles;
   final String kind;
@@ -329,7 +332,7 @@ class SitePage extends Equatable {
   bool get isLanding => kind == 'landing';
 
   @override
-  List<Object?> get props => <Object?>[slug, titles, kind, hasBooking, hasForm];
+  List<Object?> get props => <Object?>[id, slug, titles, kind, hasBooking, hasForm];
 }
 
 /// The pages a QR code or a test can start from: not the second version of a landing page (`<page>-b`, `v-b`).
