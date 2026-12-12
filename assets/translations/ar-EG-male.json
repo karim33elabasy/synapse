@@ -214,7 +214,22 @@
       "registered": "اتسجّل",
       "details_changed": "اتعدّلت البيانات",
       "family_linked": "اتربط بالأسرة",
-      "balance_reminded": "اتبلّغ وقت الوصول بالمبلغ اللي عليه"
+      "balance_reminded": "اتبلّغ وقت الوصول بالمبلغ اللي عليه",
+      "by": "بواسطة {}",
+      "f_full_name": "الاسم",
+      "f_phone_e164": "التليفون",
+      "f_phone2": "تليفون تاني",
+      "f_gender": "النوع",
+      "f_birth_date": "تاريخ الميلاد",
+      "f_is_birth_date_estimate": "تاريخ الميلاد تقريبي",
+      "f_area": "المنطقة",
+      "f_notes": "ملاحظات",
+      "f_national_id": "الرقم القومي",
+      "f_email": "الإيميل",
+      "f_spoken_name": "الاسم المنطوق",
+      "f_source": "جه منين",
+      "f_family_id": "الأسرة",
+      "f_other": "بيانات تانية"
     },
     "phone_country": {
       "tooltip": "رقم من بلد تانية",

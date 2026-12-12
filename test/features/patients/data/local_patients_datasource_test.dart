@@ -334,6 +334,32 @@ void main() {
       expect(hist.first.changedFields, <String>['full_name']);
     });
 
+    test('a history line says what changed (old to new) and who changed it (F51)', () async {
+      await h.t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          'INSERT INTO ${Tables.members} (id, display_name) VALUES (?, ?)',
+          <Object?>['00000000-0000-4000-8000-000000000003', 'Sara Reception'],
+        );
+      });
+      await h.ds.updatePatient(
+        params: params(name: 'Ahmed Mostafa', area: 'Nasr City'),
+      );
+      final List<PatientHistoryEntryEntity> hist = await h.ds
+          .watchPatientHistory(patientId: p.id)
+          .first;
+      final PatientHistoryEntryEntity e = hist.first;
+      expect(e.actorName, 'Sara Reception');
+      final Map<String, PatientFieldChange> by = <String, PatientFieldChange>{
+        for (final PatientFieldChange c in e.changes) c.field: c,
+      };
+      expect(by['full_name']!.from, 'Ahmd Mostafa');
+      expect(by['full_name']!.to, 'Ahmed Mostafa');
+      expect(by['area']!.from, isNull);
+      expect(by['area']!.to, 'Nasr City');
+      // The registration line has no change list.
+      expect(hist.last.changes, isEmpty);
+    });
+
     test('unknown id: watch and update report not found', () async {
       await expectLater(h.ds.watchPatient(id: 'nope').first, throwsA(isA<NotFoundException>()));
       final result = await h.repo.updatePatient(

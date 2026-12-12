@@ -1,3 +1,4 @@
+import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
 import 'package:synapse/core/db/cols/events_cols.dart';
@@ -78,7 +79,9 @@ abstract class PatientsSql {
       '(SELECT ${ContactsCols.familyId} FROM ${Tables.contacts} WHERE ${CommonCols.id} = ?) '
       'ORDER BY ${CommonCols.createdAt}';
 
-  static const String history =
-      'SELECT * FROM ${Tables.events} '
-      'WHERE ${EventsCols.contactId} IN (${ContactRoot.ids}) ORDER BY ${EventsCols.occurredAt} DESC, ${CommonCols.createdAt} DESC';
+  static final String history =
+      'SELECT e.*, ${SystemMember.nameSql('m')} AS actor_name FROM ${Tables.events} e '
+      'LEFT JOIN ${Tables.members} m ON m.id = e.${EventsCols.actorMemberId} '
+      'WHERE e.${EventsCols.contactId} IN (${ContactRoot.ids}) '
+      'ORDER BY e.${EventsCols.occurredAt} DESC, e.${CommonCols.createdAt} DESC';
 }

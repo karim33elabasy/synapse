@@ -93,6 +93,25 @@ abstract class PatientsStrings {
   static const String historyChanged = 'patients.history.details_changed';
   static const String historyFamily = 'patients.history.family_linked';
   static const String historyBalanceReminded = 'patients.history.balance_reminded';
+  static const String historyBy = 'patients.history.by';
+
+  /// The label of a changed contact column in a history line (F51); other columns read "Other details".
+  static String historyField(String column) => switch (column) {
+    'full_name' ||
+    'phone_e164' ||
+    'phone2' ||
+    'gender' ||
+    'birth_date' ||
+    'is_birth_date_estimate' ||
+    'area' ||
+    'notes' ||
+    'national_id' ||
+    'email' ||
+    'spoken_name' ||
+    'source' ||
+    'family_id' => 'patients.history.f_$column',
+    _ => 'patients.history.f_other',
+  };
   static const String phoneCountryTooltip = 'patients.phone_country.tooltip';
   static const String phoneCountryOther = 'patients.phone_country.other';
   static const String countryEG = 'patients.phone_country.eg';

@@ -214,7 +214,22 @@
       "registered": "Registered",
       "details_changed": "Details changed",
       "family_linked": "Linked to family",
-      "balance_reminded": "Told at arrival what they owe"
+      "balance_reminded": "Told at arrival what they owe",
+      "by": "by {}",
+      "f_full_name": "Name",
+      "f_phone_e164": "Phone",
+      "f_phone2": "Second phone",
+      "f_gender": "Gender",
+      "f_birth_date": "Birth date",
+      "f_is_birth_date_estimate": "Birth date is an estimate",
+      "f_area": "Area",
+      "f_notes": "Notes",
+      "f_national_id": "National ID",
+      "f_email": "Email",
+      "f_spoken_name": "Name as spoken",
+      "f_source": "Where from",
+      "f_family_id": "Family",
+      "f_other": "Other details"
     },
     "phone_country": {
       "tooltip": "Number from another country",
