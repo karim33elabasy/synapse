@@ -10,6 +10,7 @@ import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -122,10 +123,7 @@ Widget _emptyBody(BuildContext context, AuditState s) {
     title: f.from == null
         ? AuditStrings.auditEmpty.tr()
         : AuditStrings.auditEmptyRange.tr(
-            args: <String>[
-              DateFormat.yMMMd(locale).format(f.from!),
-              DateFormat.yMMMd(locale).format(_lastDay(f)),
-            ],
+            args: <String>[AppFormat.date(f.from!, locale), AppFormat.date(_lastDay(f), locale)],
           ),
     body: narrowed ? AuditStrings.auditEmptyFiltered.tr() : null,
     action: s.preset == AuditRangePreset.days30
@@ -149,11 +147,11 @@ String _rangeText(AuditFilter f, String locale) {
   if (f.from == null) {
     return AuditStrings.auditAllDates.tr();
   }
-  final DateFormat d = DateFormat.yMMMd(locale);
+  String d(DateTime x) => AppFormat.date(x, locale);
   final DateTime last = _lastDay(f);
   return f.from!.year == last.year && f.from!.month == last.month && f.from!.day == last.day
-      ? d.format(f.from!)
-      : AuditStrings.auditShowing.tr(args: <String>[d.format(f.from!), d.format(last)]);
+      ? d(f.from!)
+      : AuditStrings.auditShowing.tr(args: <String>[d(f.from!), d(last)]);
 }
 
 class _Filters extends StatelessWidget {
@@ -272,7 +270,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final String when = DateFormat.yMMMd(context.locale.toString()).add_Hm().format(entry.at);
+    final String when =
+        '${AppFormat.date(entry.at, context.locale.languageCode)}, ${AppFormat.time24(entry.at)}';
     return AppCard(
       padding: const EdgeInsets.all(AppSizes.s12),
       child: AppPressable(

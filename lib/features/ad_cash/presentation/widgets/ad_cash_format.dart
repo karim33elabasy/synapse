@@ -13,7 +13,8 @@ import 'package:synapse/features/ad_cash/domain/rules/figures.dart';
 /// money with its currency, ROAS as "×2.5", and a dash with its reason wherever a figure cannot be computed.
 abstract final class AdCashFormat {
   static String money(int minor, String currency) =>
-      '${MoneyFormat.amount(Money(minor, CurrencyCode.of(currency)))} $currency';
+      '${MoneyFormat.amount(Money(minor, CurrencyCode.of(currency)))} '
+      '${AppFormat.currencyLabel(CurrencyCode.of(currency))}';
 
   /// ROAS × 1000 as "×2.5" (one decimal, rounded half away from zero, no floating point).
   static String roas(int x1000) {

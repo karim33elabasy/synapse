@@ -12,7 +12,8 @@ import 'package:synapse/features/growth/domain/rules/periods.dart';
 /// Western digits read left to right in Arabic too (018), a dash for a figure that cannot be worked out.
 abstract final class GrowthFormat {
   static String money(int minor, String currency) =>
-      '${MoneyFormat.amount(Money(minor, CurrencyCode.of(currency)))} $currency';
+      '${MoneyFormat.amount(Money(minor, CurrencyCode.of(currency)))} '
+      '${AppFormat.currencyLabel(CurrencyCode.of(currency))}';
 
   static String moneyOrDash(int? minor, String currency) =>
       minor == null ? AppFormat.emptyValue : money(minor, currency);
@@ -37,7 +38,7 @@ abstract final class GrowthFormat {
       : GrowthStrings.hoursMinutes.tr(args: <String>['${m ~/ 60}', '${m % 60}']);
 
   /// "October 2026".
-  static String month(DateTime m, String languageCode) => DateFormat.yMMMM(languageCode).format(m);
+  static String month(DateTime m, String languageCode) => AppFormat.monthYear(m, languageCode);
 
   /// A whole month as its name, else "1 Nov 2026 – 25 Nov 2026".
   static String period(GrowthPeriod p, String languageCode) {

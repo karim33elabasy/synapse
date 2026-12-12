@@ -6,6 +6,7 @@ import 'package:synapse/core/strings/ai_agent_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/ai_agent/data/ai_agent_remote.dart';
@@ -78,7 +79,7 @@ class _AiStateStripState extends State<AiStateStrip> {
     final DateTime? until = DateTime.tryParse((s['ai_paused_until'] as String?) ?? '')?.toLocal();
     final String label = switch (state) {
       'paused' when until != null => AiAgentStrings.stripPausedUntil.tr(
-        args: <String>[DateFormat('HH:mm', 'en').format(until)],
+        args: <String>[AppFormat.time24(until)],
       ),
       'paused' => AiAgentStrings.stripTakenOver.tr(),
       'handover' => AiAgentStrings.stripWaiting.tr(),

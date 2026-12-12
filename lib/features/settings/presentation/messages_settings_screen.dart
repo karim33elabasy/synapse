@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
@@ -368,13 +369,13 @@ class _ConnectionSection extends StatelessWidget {
                   label: InboxStrings.settingsFreeUsed.tr(),
                   value: conn.freeServiceUsed == null
                       ? '—'
-                      : NumberFormat.decimalPattern(lang).format(conn.freeServiceUsed),
+                      : AppFormat.number(conn.freeServiceUsed!, lang),
                 ),
                 AppInfoRow(
                   label: InboxStrings.settingsKeyExpires.tr(),
                   value: conn.tokenExpiresAt == null
                       ? '—'
-                      : DateFormat.yMMMd(lang).format(conn.tokenExpiresAt!.toLocal()),
+                      : AppFormat.date(conn.tokenExpiresAt!.toLocal(), lang),
                 ),
                 if (isTeam) ...<Widget>[
                   const SizedBox(height: AppSizes.s16),

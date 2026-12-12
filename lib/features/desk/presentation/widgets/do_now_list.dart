@@ -12,6 +12,7 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -422,7 +423,7 @@ class DoNowRow extends StatelessWidget {
 
   String _day(BuildContext context, String date) {
     final DateTime? d = DateTime.tryParse(date);
-    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
+    return d == null ? date : AppFormat.weekdayDate(d, context.locale.languageCode);
   }
 
   /// The second line: how long it waited, or for a task its time and note, for a call its reason

@@ -20,6 +20,7 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/time_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -97,7 +98,7 @@ String clockText(int minutes) =>
 
 String _codeAndPhone(PatientSummaryEntity p) => '${p.code} · ${p.phone}';
 
-String _dayText(DateTime d, String lang) => DateFormat('EEEE d MMMM', lang).format(d);
+String _dayText(DateTime d, String lang) => AppFormat.weekdayDate(d, lang);
 
 /// One day of the day picker: weekday, date and how many free times are left.
 class _DayCard extends StatelessWidget {
@@ -147,7 +148,9 @@ class _DayCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
               Text(
-                isToday ? BookingStrings.today.tr() : DateFormat('EEE', lang).format(choice.day),
+                isToday
+                    ? BookingStrings.today.tr()
+                    : AppFormat.weekday(choice.day, lang, short: true),
                 style: context.type.caption.copyWith(color: fg),
               ),
               Text(choice.day.day.toString(), style: context.type.title.copyWith(color: fg)),

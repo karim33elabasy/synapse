@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
@@ -10,6 +9,7 @@ import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_sync_status.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
@@ -69,9 +69,7 @@ class SyncStatusSlot extends StatelessWidget {
   void _openPanel(BuildContext context, SyncStatusEntity status) {
     final String? last = status.lastContactAt == null
         ? null
-        : intl.DateFormat.yMMMd(
-            context.locale.languageCode,
-          ).add_jm().format(status.lastContactAt!.toLocal());
+        : '${AppFormat.date(status.lastContactAt!.toLocal(), context.locale.languageCode)}, ${AppFormat.time(status.lastContactAt!.toLocal(), context.locale.languageCode)}';
     showDialog<void>(
       context: context,
       barrierColor: context.colors.scrim,

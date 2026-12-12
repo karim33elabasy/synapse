@@ -10,6 +10,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -107,7 +108,7 @@ class _StoryBody extends StatelessWidget {
         String money(int minor) => MoneyFormat.amount(Money(minor, cur));
         final String when = <String>[
           if (DateTime.tryParse(s.date) != null)
-            DateFormat('EEEE d MMMM y', lang).format(DateTime.parse(s.date)),
+            AppFormat.weekdayDateYear(DateTime.parse(s.date), lang),
           if (s.startsMin != null)
             '${(s.startsMin! ~/ 60).toString().padLeft(2, '0')}:${(s.startsMin! % 60).toString().padLeft(2, '0')}',
           if (s.bookingNo != null) '#${s.bookingNo}',

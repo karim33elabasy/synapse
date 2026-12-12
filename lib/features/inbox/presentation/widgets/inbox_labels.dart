@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_message_bubble.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
@@ -135,7 +136,7 @@ abstract final class InboxLabels {
       return InboxStrings.threadYesterday.tr();
     }
     if (days < 7) {
-      return DateFormat.EEEE(lang == 'ar' ? 'ar' : 'en').format(t);
+      return AppFormat.weekday(t, lang == 'ar' ? 'ar' : 'en');
     }
     return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
   }
@@ -160,8 +161,7 @@ abstract final class InboxLabels {
     if (days == 1) {
       return InboxStrings.threadYesterday.tr();
     }
-    final String l = lang == 'ar' ? 'ar' : 'en';
-    return '${DateFormat.EEEE(l).format(t)} ${t.day} ${DateFormat.MMM(l).format(t)}';
+    return AppFormat.weekdayDate(t, lang);
   }
 
   /// "Template · Crown reminder" over a template or a conversation message with buttons (specs/017); null otherwise.

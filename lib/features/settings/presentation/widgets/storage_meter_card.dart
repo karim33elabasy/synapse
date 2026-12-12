@@ -22,7 +22,7 @@ class StorageMeterCard extends StatelessWidget {
 
   /// "12.5 MB" in the app's language; one decimal only when it matters.
   static String megabytes(BuildContext context, int bytes) {
-    final NumberFormat f = NumberFormat('#,##0.#', context.locale.toLanguageTag());
+    final NumberFormat f = NumberFormat('#,##0.#', 'en');
     return SettingsStrings.storageMb.tr(args: <String>[f.format(bytes / _megabyte)]);
   }
 

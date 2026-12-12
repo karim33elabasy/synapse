@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/vendor_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -108,7 +108,7 @@ abstract final class VendorStatementPdf {
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: <pw.Widget>[
             pw.Text(
-              intl.DateFormat('yyyy-MM-dd HH:mm').format(printedAt ?? DateTime.now()),
+              AppFormat.dateTimeNumeric(printedAt ?? DateTime.now()),
               textDirection: pw.TextDirection.ltr,
               style: small,
             ),

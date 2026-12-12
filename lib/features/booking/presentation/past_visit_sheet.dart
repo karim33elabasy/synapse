@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_date_field.dart';
@@ -59,7 +60,7 @@ class _PastVisitBodyState extends State<_PastVisitBody> {
   void _save(PastVisitCubit cubit) {
     final PastVisitState s = cubit.state;
     final String lang = context.locale.languageCode;
-    final String day = s.date == null ? '' : DateFormat('EEEE d MMMM', lang).format(s.date!);
+    final String day = s.date == null ? '' : AppFormat.weekdayDate(s.date!, lang);
     unawaited(
       cubit.save(
         contactId: widget.patient.id,

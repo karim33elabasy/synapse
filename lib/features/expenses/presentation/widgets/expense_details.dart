@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
@@ -10,6 +9,7 @@ import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -98,7 +98,8 @@ class ExpenseDetails extends StatelessWidget {
             AppInfoRow(label: ExpenseStrings.detailsDay.tr(), value: day),
             AppInfoRow(
               label: ExpenseStrings.detailsTime.tr(),
-              value: intl.DateFormat.yMMMd(lang).add_jm().format(e.createdAt.toLocal()),
+              value:
+                  '${AppFormat.date(e.createdAt.toLocal(), lang)}, ${AppFormat.time(e.createdAt.toLocal(), lang)}',
             ),
             AppInfoRow(
               label: ExpenseStrings.listRecordedBy.tr(),
@@ -185,7 +186,7 @@ class ExpenseDetails extends StatelessWidget {
 
   static String _day(String spentAt, String lang) {
     final DateTime? d = DateTime.tryParse(spentAt);
-    return d == null ? spentAt : intl.DateFormat.yMMMEd(lang).format(d);
+    return d == null ? spentAt : AppFormat.weekdayDateYear(d, lang);
   }
 
   Future<void> _reverse(BuildContext context, Expense e) async {

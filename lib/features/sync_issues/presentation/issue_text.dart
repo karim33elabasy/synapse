@@ -1,10 +1,10 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/currency/minor_units.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
+import 'package:synapse/core/utils/app_format.dart';
 
 /// The words for one refused change, shared by the list and the sheet.
 abstract final class IssueText {
@@ -45,13 +45,13 @@ abstract final class IssueText {
     final bool hasTime = raw.contains('T') || raw.contains(' ');
     final DateTime shown = hasTime ? at.toLocal() : at;
     return hasTime
-        ? intl.DateFormat.yMMMd(lang).add_jm().format(shown)
-        : intl.DateFormat.yMMMd(lang).format(shown);
+        ? '${AppFormat.date(shown, lang)}, ${AppFormat.time(shown, lang)}'
+        : AppFormat.date(shown, lang);
   }
 
   static String when(BuildContext context, DateTime? at) => at == null
       ? '—'
-      : intl.DateFormat.yMMMd(context.locale.languageCode).add_jm().format(at.toLocal());
+      : '${AppFormat.date(at.toLocal(), context.locale.languageCode)}, ${AppFormat.time(at.toLocal(), context.locale.languageCode)}';
 
   /// Why, in plain words.
   static String reason(SyncIssueEntity i) =>

@@ -7,6 +7,7 @@ import 'package:synapse/core/strings/inbox_team_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
@@ -276,7 +277,7 @@ class _InboxTeamPanelState extends State<InboxTeamPanel> {
               Icon(AppIcons.edit, size: AppSizes.s16, color: c.textMuted),
               Expanded(
                 child: Text(
-                  '${n['body']}\n${n['by'] ?? ''} · ${DateFormat('d MMM HH:mm', 'en').format(DateTime.parse(n['at'] as String).toLocal())}',
+                  '${n['body']}\n${n['by'] ?? ''} · ${AppFormat.dateTimeNumeric(DateTime.parse(n['at'] as String))}',
                   style: context.type.caption,
                 ),
               ),

@@ -267,7 +267,7 @@ class AdToCashScreen extends StatelessWidget {
                       u.fromCurrency,
                       AdCashFormat.money(u.ratePpm! ~/ 10000, r.clinicCurrency).split(' ').first,
                       r.clinicCurrency,
-                      DateFormat.yMMMM(lang).format(u.rateMonth!),
+                      AppFormat.monthYear(u.rateMonth!, lang),
                     ],
                   ),
                   style: context.type.caption,

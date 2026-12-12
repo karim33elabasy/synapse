@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/time_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -91,9 +92,7 @@ class _DoctorPickerFieldState extends State<DoctorPickerField> {
       }
     } else if (o.nextWorkDay != null) {
       first.add(
-        BookingStrings.nextWorkDay.tr(
-          args: <String>[DateFormat('EEEE d MMM', lang).format(o.nextWorkDay!)],
-        ),
+        BookingStrings.nextWorkDay.tr(args: <String>[AppFormat.weekdayDate(o.nextWorkDay!, lang)]),
       );
     } else {
       first.add(BookingStrings.noWorkDays.tr());
@@ -110,7 +109,10 @@ class _DoctorPickerFieldState extends State<DoctorPickerField> {
         : p.walkIn
         ? null
         : BookingStrings.freeOn.tr(
-            args: <String>[DateFormat('EEE d MMM', lang).format(free), time],
+            args: <String>[
+              '${AppFormat.weekday(free, lang, short: true)} ${AppFormat.dayMonth(free, lang)}',
+              time,
+            ],
           );
     return <String>[first.join(' · '), ?second].join('\n');
   }

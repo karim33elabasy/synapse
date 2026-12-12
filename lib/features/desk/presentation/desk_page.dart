@@ -21,6 +21,7 @@ import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
@@ -873,9 +874,10 @@ class _DeskPageState extends State<DeskPage> {
       appointment: a,
       dayLabel: item.date == null
           ? null
-          : DateFormat.MMMEd(
-              context.locale.toString(),
-            ).format(DateTime.tryParse(item.date!) ?? widget.clock.now()),
+          : AppFormat.weekdayDate(
+              DateTime.tryParse(item.date!) ?? widget.clock.now(),
+              context.locale.languageCode,
+            ),
       reason:
           item.detail ??
           (after ? TaskStrings.callAfterDefault : TaskStrings.callBeforeDefault).tr(),
@@ -1365,7 +1367,7 @@ class _TopBar extends StatelessWidget {
               style: context.type.title.copyWith(color: c.textPrimary),
             ),
             Text(
-              DateFormat.yMMMEd(context.locale.toString()).format(date),
+              AppFormat.weekdayDateYear(date, context.locale.languageCode),
               style: context.type.body.copyWith(color: c.textSecondary),
             ),
             ?syncSlot,

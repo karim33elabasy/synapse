@@ -12,6 +12,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -160,7 +161,7 @@ class _Selectors extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final MonthCubit cubit = context.read<MonthCubit>();
-    final String name = intl.DateFormat.yMMMM(context.locale.languageCode).format(state.month);
+    final String name = AppFormat.monthYear(state.month, context.locale.languageCode);
     return Wrap(
       spacing: AppSizes.s24,
       runSpacing: AppSizes.s12,
@@ -321,8 +322,8 @@ class _SyncNote extends StatelessWidget {
             : ExpenseStrings.monthSyncNote.tr(
                 args: <String>[
                   DateUtils.isSameDay(at, DateTime.now())
-                      ? intl.DateFormat.jm(lang).format(at)
-                      : intl.DateFormat.yMMMd(lang).add_jm().format(at),
+                      ? AppFormat.time(at, lang)
+                      : '${AppFormat.date(at, lang)}, ${AppFormat.time(at, lang)}',
                 ],
               );
         return Padding(

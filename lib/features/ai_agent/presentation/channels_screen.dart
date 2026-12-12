@@ -7,6 +7,7 @@ import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -218,7 +219,7 @@ class _ConnectionCard extends StatelessWidget {
 
   String _when(Object? iso) {
     final DateTime? t = iso is String ? DateTime.tryParse(iso)?.toLocal() : null;
-    return t == null ? '-' : DateFormat('yyyy-MM-dd HH:mm', 'en').format(t);
+    return t == null ? '-' : AppFormat.dateTimeNumeric(t);
   }
 
   @override

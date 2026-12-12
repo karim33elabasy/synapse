@@ -8,6 +8,7 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/time_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -205,8 +206,8 @@ class _BookingRow extends StatelessWidget {
         : BookingStrings.conflictBookedBy.tr(
             args: <String>[
               o.createdBy ?? o.deviceId ?? '',
-              DateFormat.yMd(lang).format(o.createdAt!.toLocal()),
-              DateFormat.jm(lang).format(o.createdAt!.toLocal()),
+              AppFormat.dateNumeric(o.createdAt!.toLocal()),
+              AppFormat.time(o.createdAt!.toLocal(), lang),
             ],
           );
     return Padding(

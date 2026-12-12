@@ -11,6 +11,7 @@ import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
@@ -198,7 +199,7 @@ class _TaskSheetState extends State<_TaskSheet> {
 
   /// Monday … Sunday in the clinic's language.
   String _weekdayName(int iso) =>
-      DateFormat.E(context.locale.toString()).format(DateTime.utc(2024, 1, iso));
+      AppFormat.weekday(DateTime.utc(2024, 1, iso), context.locale.languageCode, short: true);
 
   @override
   Widget build(BuildContext context) {

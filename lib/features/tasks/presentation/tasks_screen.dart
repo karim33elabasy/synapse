@@ -12,6 +12,7 @@ import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -73,7 +74,7 @@ class _TasksScreenState extends State<TasksScreen> {
 
   String _day(String date) {
     final DateTime? d = DateTime.tryParse(date);
-    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
+    return d == null ? date : AppFormat.weekdayDate(d, context.locale.languageCode);
   }
 
   String _time(int? m) => m == null ? TaskStrings.anyTime.tr() : deskClock(m);
@@ -82,7 +83,11 @@ class _TasksScreenState extends State<TasksScreen> {
       ? TaskStrings.everyDay.tr()
       : r.weekdays
             .map(
-              (int d) => DateFormat.E(context.locale.toString()).format(DateTime.utc(2024, 1, d)),
+              (int d) => AppFormat.weekday(
+                DateTime.utc(2024, 1, d),
+                context.locale.languageCode,
+                short: true,
+              ),
             )
             .join('، ');
 
@@ -279,7 +284,7 @@ class _TasksScreenState extends State<TasksScreen> {
     final String who = memberNameLabelOrNull(s.people.memberName(t.doneBy)) ?? '';
     final String when = t.doneAt == null
         ? _day(t.dueDate)
-        : DateFormat.MMMEd(context.locale.toString()).add_jm().format(t.doneAt!.toLocal());
+        : '${AppFormat.weekdayDate(t.doneAt!.toLocal(), context.locale.languageCode)}, ${AppFormat.time(t.doneAt!.toLocal(), context.locale.languageCode)}';
     return AppCard(
       key: ValueKey<String>('tasks_history_${t.id}'),
       padding: const EdgeInsets.all(AppSizes.s4),

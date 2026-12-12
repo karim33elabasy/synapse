@@ -13,6 +13,7 @@ import 'package:synapse/core/strings/plans_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -368,7 +369,7 @@ class _StepRow extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(end: AppSizes.s8),
             child: AppStatusChip(
               label: PlansStrings.labDue.tr(
-                args: <String>[DateFormat.MMMd(context.locale.toString()).format(step.labDueOn!)],
+                args: <String>[AppFormat.dayMonth(step.labDueOn!, context.locale.languageCode)],
               ),
               tone: AppTone.warning,
             ),
