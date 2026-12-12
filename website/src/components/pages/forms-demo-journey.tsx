@@ -9,14 +9,14 @@ import { useT } from '@/lib/i18n';
 const EASE = [0.22, 1, 0.36, 1] as const;
 const STEP_MS = 3000;
 
-/** The approved booking chain (kept in English in both locales, like the other chains on the site) with a one-line explanation. */
+/** The approved booking chain (titles in both languages) with a one-line explanation. */
 const STEPS = [
-  { title: 'Book a Free Demo', en: 'You are here.', ar: 'إنت هنا دلوقتي.' },
-  { title: 'Registration Form', en: 'Tell us about you and your clinic.', ar: 'عرّفنا بيك وبعيادتك.' },
-  { title: 'Select Your Slot', en: 'Pick the day and time that suit you.', ar: 'اختار اليوم والساعة اللي يناسبوك.' },
-  { title: 'Booking Confirmation', en: 'The team confirms your demo time with you.', ar: 'الفريق بيأكد معاك ميعاد الديمو.' },
-  { title: 'Automated Reminders', en: 'A reminder on WhatsApp before the session.', ar: 'تذكير على الواتساب قبل الجلسة.' },
-  { title: 'Attend the Demo', en: 'We get to know your clinic and walk you through the system.', ar: 'نتعرف على عيادتك ونستعرض معاك إمكانيات المنظومة.' },
+  { title: 'Book a Free Demo', titleAr: 'احجز ديمو مجاني', en: 'You are here.', ar: 'إنت هنا دلوقتي.' },
+  { title: 'Registration Form', titleAr: 'استمارة التسجيل', en: 'Tell us about you and your clinic.', ar: 'عرّفنا بيك وبعيادتك.' },
+  { title: 'Select Your Slot', titleAr: 'اختار ميعادك', en: 'Pick the day and time that suit you.', ar: 'اختار اليوم والساعة اللي يناسبوك.' },
+  { title: 'Booking Confirmation', titleAr: 'تأكيد الحجز', en: 'The team confirms your demo time with you.', ar: 'الفريق بيأكد معاك ميعاد الديمو.' },
+  { title: 'Automated Reminders', titleAr: 'تذكيرات تلقائية', en: 'A reminder on WhatsApp before the session.', ar: 'تذكير على الواتساب قبل الجلسة.' },
+  { title: 'Attend the Demo', titleAr: 'حضور الديمو', en: 'We get to know your clinic and walk you through the system.', ar: 'نتعرف على عيادتك ونستعرض معاك إمكانيات المنظومة.' },
 ] as const;
 
 const L = {
@@ -285,7 +285,7 @@ export function DemoJourney({ className = '' }: { className?: string }) {
           <button
             key={s.title}
             type="button"
-            aria-label={`${k + 1}. ${s.title}`}
+            aria-label={`${k + 1}. ${t.locale === 'ar' ? s.titleAr : s.title}`}
             aria-current={k === i ? 'step' : undefined}
             onClick={() => {
               setI(k);
@@ -310,7 +310,7 @@ export function DemoJourney({ className = '' }: { className?: string }) {
 
       <div aria-live={playing ? 'off' : 'polite'} className="mt-3 min-h-[68px]">
         <p className="text-[15.5px] font-semibold text-ink">
-          <span dir="ltr">{step.title}</span>
+          <span>{t.locale === 'ar' ? step.titleAr : step.title}</span>
         </p>
         <p className="mt-1 text-[14.5px] leading-relaxed text-muted">{step[t.locale]}</p>
       </div>

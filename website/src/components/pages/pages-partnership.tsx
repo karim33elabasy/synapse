@@ -14,7 +14,7 @@ import { EASE, IllustrativeTag } from './pages-shared';
 
 const L = {
   en: { day90: 'Day 90', scenario: 'Scenario', example: 'Example: spend against collected revenue, per ad' },
-  ar: { day90: 'Day 90', scenario: 'السيناريو', example: 'مثال: الإنفاق مقابل الإيرادات المحصلة لكل إعلان' },
+  ar: { day90: 'اليوم 90', scenario: 'السيناريو', example: 'مثال: الإنفاق مقابل الإيرادات المحصلة لكل إعلان' },
 } as const;
 
 /* ---------------------------------------------------------------

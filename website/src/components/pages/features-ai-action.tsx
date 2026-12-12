@@ -90,7 +90,7 @@ export function AiInAction() {
               <BoAvatar state={bo} size={52} className="relative" />
             </span>
             <div>
-              <p dir="ltr" className="text-[15px] font-semibold text-white rtl:text-end">Bo · Bondx AI</p>
+              <p className="text-[15px] font-semibold text-white">{site.locale === 'ar' ? 'Bo · ذكاء بوندكس' : 'Bo · Bondx AI'}</p>
               <p className="flex items-center gap-1.5 text-[12.5px] text-white/55">
                 <span className="size-1.5 rounded-full bg-[#5fd6a0]" /> {site.illustrative}
               </p>

@@ -67,7 +67,7 @@ export function Footer() {
         </div>
         <div className="mt-14 flex flex-col gap-2 border-t border-white/10 pt-6 text-[13.5px] text-white/50 sm:flex-row sm:justify-between">
           <p>{t.footer.rights}</p>
-          <p dir="ltr">BondX is a product of {COMPANY.legal}, {COMPANY.entity}.</p>
+          {ar ? <p>بوندكس منتج من <span dir="ltr">{COMPANY.legal}</span>، شركة ذات مسؤولية محدودة في ولاية وايومنغ.</p> : <p>BondX is a product of {COMPANY.legal}, {COMPANY.entity}.</p>}
         </div>
       </div>
     </footer>

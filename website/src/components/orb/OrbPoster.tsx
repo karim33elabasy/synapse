@@ -1,4 +1,7 @@
+'use client';
+
 import { useId } from 'react';
+import { useLocale } from '@/lib/i18n';
 
 /**
  * Static poster of the BondX orb: same sphere and face as the WebGL orb, as pure SVG.
@@ -6,6 +9,7 @@ import { useId } from 'react';
  * Square, scales to its container. The sphere fills 62% of the width (same as the 3D camera).
  */
 export function OrbPoster({ className }: { className?: string }) {
+  const ar = useLocale() === 'ar';
   const id = useId().replace(/:/g, '');
   const k = 0.194; // mark scale: texture spans 2.25 radii of the sphere
   return (
@@ -13,7 +17,7 @@ export function OrbPoster({ className }: { className?: string }) {
       viewBox="0 0 400 400"
       className={className}
       role="img"
-      aria-label="BondX orb"
+      aria-label={ar ? 'كرة بوندكس' : 'BondX orb'}
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>

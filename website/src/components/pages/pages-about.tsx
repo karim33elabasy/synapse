@@ -165,7 +165,7 @@ export function Converge() {
         transition={{ delay: reduce ? 0 : 1.5, duration: 0.6 }}
         className="mt-1 text-center"
       >
-        <p dir="ltr" className="font-display text-[17px] font-semibold text-ink">Bondx | {site.brandLine}</p>
+        <p className="font-display text-[17px] font-semibold text-ink">{site.locale === 'ar' ? 'بوندكس' : 'Bondx'} | {site.brandLine}</p>
         <p dir="ltr" className="mt-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-blue">{t.perspectivesTag}</p>
       </motion.div>
     </div>
