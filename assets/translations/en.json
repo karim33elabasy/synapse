@@ -10379,7 +10379,7 @@
     "px_off_ads_off": "ads are switched off",
     "px_off_broken": "the ads connection has a problem",
     "px_off_other": "not ready yet",
-    "px_test": "Test mode: nothing is sent for real.",
+    "px_test": "Test mode: events are sent as test events only.",
     "px_risky_title": "Pages with a health word",
     "px_risky_body": "Meta may read these words as health information. Changing the word keeps the pixel safe.",
     "px_risky_row": "{}: “{}”",

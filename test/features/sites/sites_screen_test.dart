@@ -187,4 +187,35 @@ void main() {
       expect(find.textContaining('5 scans, 5 in 30 days'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'F69: with test mode on the tracking tab shows one state line, never "On" next to "nothing is sent"',
+    (WidgetTester tester) async {
+      final FakeSitesRemote remote = FakeSitesRemote();
+      remote.tracking = <String, dynamic>{
+        'pixel_id': '12345678',
+        'on': true,
+        'off_reason': null,
+        'test_mode': true,
+        'risky_pages': <Object>[],
+      };
+      final SitesRig rig = SitesRig(remote);
+      await rig.pump(tester);
+      await tester.tap(find.text('Tracking'));
+      await tester.pumpAndSettle();
+      expect(find.text('Test mode: events are sent as test events only.'), findsOneWidget);
+      expect(find.textContaining('are sent to Meta'), findsNothing);
+      expect(find.textContaining('nothing is sent'), findsNothing);
+    },
+  );
+
+  testWidgets('F69: live tracking says it is on', (WidgetTester tester) async {
+    final FakeSitesRemote remote = FakeSitesRemote();
+    final SitesRig rig = SitesRig(remote);
+    await rig.pump(tester);
+    await tester.tap(find.text('Tracking'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('are sent to Meta'), findsOneWidget);
+    expect(find.textContaining('Test mode'), findsNothing);
+  });
 }
