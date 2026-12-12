@@ -1,10 +1,12 @@
 import 'dart:async';
 
 import 'package:dartz/dartz.dart';
+import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/support_strings.dart';
 import 'package:synapse/core/support/domain/support_info.dart';
 import 'package:synapse/features/support/domain/repo/support_repo.dart';
 import 'package:synapse/features/support/domain/usecases/support_usecases.dart';
@@ -70,6 +72,20 @@ void main() {
     await _pump(tester, SupportInfo.empty);
     expect(find.byKey(const ValueKey<String>('support_empty')), findsNothing);
     expect(find.text('support@bondxtech.com'), findsOneWidget);
+  });
+
+  testWidgets('F33: with an e-mail only, no empty Phone or WhatsApp heading shows', (
+    WidgetTester tester,
+  ) async {
+    await _pump(
+      tester,
+      const SupportInfo(
+        emails: <SupportContact>[SupportContact(label: '', value: 'support@example.com')],
+      ),
+    );
+    expect(find.text('support@example.com'), findsOneWidget);
+    expect(find.text(SupportStrings.phones.tr()), findsNothing);
+    expect(find.text(SupportStrings.whatsapp.tr()), findsNothing);
   });
 
   testWidgets('lists phones, WhatsApp, email, hours, message and links, and opens them', (
