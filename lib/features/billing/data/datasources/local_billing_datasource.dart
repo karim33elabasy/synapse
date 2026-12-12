@@ -32,8 +32,11 @@ import 'package:synapse/features/catalog/data/datasources/local_charge_rules_dat
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/visit_charge_rule.dart';
 import 'package:synapse/features/doctor_pay/data/earnings_hook.dart';
+import 'package:synapse/features/instalments/data/instalments_datasource.dart';
+import 'package:synapse/features/instalments/domain/instalments.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
+import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:uuid/uuid.dart';
 
@@ -601,14 +604,50 @@ class LocalBillingDatasource implements ArrivalHooks {
   }
 
   /// A payment from the profile: against [CollectParams.invoiceId], or the oldest unpaid invoices first.
+  ///
+  /// An instalment collection ([CollectParams.scheduleId], QA2 F53) pays the agreement's own instalments from the
+  /// first open one: the money is linked to them (receipt and day show on the row), goes on the agreement's invoice
+  /// when it has one, and otherwise is a deposit linked to the agreement. It never goes to another invoice. The
+  /// instalment the screen showed is checked again inside the write, so a second press (or a second PC that
+  /// already synced) finds it collected and takes nothing.
   Future<({String receiptNo, int paid})> collect(CollectParams p) {
     return db.writeTransaction((DbTransaction tx) async {
       final String currency = await _currency(tx);
       final List<OpenInvoice> open = await _openOf(tx, p.contactId);
-      final List<OpenInvoice> targets = p.invoiceId == null
+      List<OpenInvoice> targets = p.invoiceId == null
           ? open
           : open.where((OpenInvoice o) => o.id == p.invoiceId).toList();
-      if (targets.isEmpty && p.invoiceId != null) {
+      int creditUse = p.useCreditMinor;
+      List<_Link> links = const <_Link>[];
+      bool linkDeposit = false;
+      if (p.scheduleId != null) {
+        final InstalmentPlan? plan = await InstalmentsDatasource.loadIn(
+          (String sql, List<Object?> args) => tx.getAll(sql, args),
+          p.scheduleId!,
+          ClinicTime.at(clock.now(), ClinicTime.clinicZone).date,
+        );
+        if (plan == null || plan.stopped || plan.contactId != p.contactId) {
+          throw const NothingOwedFailure();
+        }
+        final List<InstalmentLine> lines = plan.lines
+            .where((InstalmentLine l) => l.isOpen)
+            .toList();
+        if (lines.isEmpty ||
+            (p.scheduleSeq != null && lines.first.instalment.seq != p.scheduleSeq)) {
+          throw const InstalmentCollectedFailure();
+        }
+        links = <_Link>[
+          for (final InstalmentLine l in lines) _Link(plan.id, l.instalment.seq, l.leftMinor),
+        ];
+        // The agreement's own invoice, or none: never an unrelated open invoice.
+        targets = plan.invoiceId == null
+            ? const <OpenInvoice>[]
+            : open.where((OpenInvoice o) => o.id == plan.invoiceId).toList();
+        linkDeposit = plan.invoiceId == null;
+        if (plan.invoiceId == null) {
+          creditUse = 0;
+        }
+      } else if (targets.isEmpty && p.invoiceId != null) {
         throw const NothingOwedFailure();
       }
       return _collectInside(
@@ -620,7 +659,9 @@ class LocalBillingDatasource implements ArrivalHooks {
         amountMinor: p.amountMinor,
         methodId: p.methodId,
         reference: p.reference,
-        creditUseMinor: p.useCreditMinor,
+        creditUseMinor: creditUse,
+        links: links,
+        linkDeposit: linkDeposit,
       );
     });
   }
@@ -743,9 +784,22 @@ class LocalBillingDatasource implements ArrivalHooks {
         throw RefundTooLargeFailure(max);
       }
       final String currency = pay['currency'] as String;
+      final bool toCredit = p.toCredit && kind == 'payment';
+      // A cash refund comes out of the drawer: never above what the open day should hold (QA2 F58). Another
+      // account (bank, wallet, safe) pays it instead.
+      final String? payWith = toCredit ? null : (p.methodId ?? pay['payment_method_id'] as String?);
+      if (payWith != null && cashDay != null) {
+        final DbRow? m = await tx.getOptional(
+          'SELECT kind FROM ${Tables.paymentMethods} WHERE id = ?',
+          <Object?>[payWith],
+        );
+        final int? drawer = m?['kind'] == 'cash' ? await cashDay!.expectedMinor(tx) : null;
+        if (drawer != null && p.amountMinor > drawer) {
+          throw RefundAboveDrawerFailure(drawer < 0 ? 0 : drawer);
+        }
+      }
       final String receipt = await numbering.nextReceiptNumber(tx);
       final String group = _uuid.v4();
-      final bool toCredit = p.toCredit && kind == 'payment';
       await _insertPayment(
         tx,
         id: p.id,
@@ -815,6 +869,27 @@ class LocalBillingDatasource implements ArrivalHooks {
       <Object?>[appointmentId],
     );
     return r?['item_id'] as String?;
+  }
+
+  /// The services the doctor already recorded on the appointment's visit (a doctor without
+  /// billing.issue records the visit; reception issues the invoice later). Reception's checkout starts
+  /// with exactly these ticked, so nothing the doctor did is lost or left unbilled.
+  Future<List<RecordedService>> recordedServices(String appointmentId) async {
+    final List<DbRow> rows = await db.getAll(
+      'SELECT vi.item_id, vi.qty, vi.site FROM ${Tables.visitItems} vi '
+      'JOIN ${Tables.visits} v ON v.id = vi.visit_id '
+      "WHERE v.appointment_id = ? AND v.deleted_at IS NULL AND vi.deleted_at IS NULL "
+      "AND vi.kind = 'service' ORDER BY vi.created_at",
+      <Object?>[appointmentId],
+    );
+    return RecordedService.merge(<RecordedService>[
+      for (final DbRow r in rows)
+        RecordedService(
+          itemId: r['item_id']! as String,
+          qty: (r['qty'] as num?)?.toInt() ?? 1,
+          site: (r['site'] as String?) ?? '',
+        ),
+    ]);
   }
 
   /// The clinic currency code.
@@ -1336,6 +1411,16 @@ class LocalBillingDatasource implements ArrivalHooks {
         'notes': _blank(l.notes),
       });
     }
+    // specs/031 F-07: a service done on the planned teeth ticks the accepted plan's step (and may finish it).
+    await PlanVisitTicks.tick(
+      tx,
+      contactId: p.contactId,
+      visitId: visitId,
+      lines: <({String itemId, String? site})>[
+        for (final VisitLineParams l in p.lines) (itemId: l.itemId, site: l.site),
+      ],
+      now: _stamp,
+    );
     for (final String d in p.diagnosisItemIds) {
       await tx.insert(Tables.visitItems, <String, Object?>{
         'visit_id': visitId,
@@ -1709,6 +1794,8 @@ class LocalBillingDatasource implements ArrivalHooks {
     required String methodId,
     required String? reference,
     required int creditUseMinor,
+    List<_Link> links = const <_Link>[],
+    bool linkDeposit = false,
   }) async {
     if (amountMinor < 0 || creditUseMinor < 0) {
       throw const NothingOwedFailure();
@@ -1765,19 +1852,23 @@ class LocalBillingDatasource implements ArrivalHooks {
     if (amountMinor > 0) {
       final SplitResult split = PaymentSplit.oldestFirst(left, amountMinor);
       for (final (String invoiceId, int amount) in split.parts) {
-        await _insertPayment(
-          tx,
-          receiptNo: receipt,
-          groupId: group,
-          kind: 'payment',
-          contactId: contactId,
-          branchId: branchId,
-          currency: currency,
-          amountMinor: amount,
-          invoiceId: invoiceId,
-          methodId: method!.id,
-          reference: reference,
-        );
+        for (final (int piece, _Link? link) in _cut(amount, links)) {
+          await _insertPayment(
+            tx,
+            receiptNo: receipt,
+            groupId: group,
+            kind: 'payment',
+            contactId: contactId,
+            branchId: branchId,
+            currency: currency,
+            amountMinor: piece,
+            invoiceId: invoiceId,
+            methodId: method!.id,
+            reference: reference,
+            scheduleId: link?.scheduleId,
+            scheduleSeq: link?.seq,
+          );
+        }
         paid += amount;
         await tx.insertEvent(
           contactId: contactId,
@@ -1790,18 +1881,27 @@ class LocalBillingDatasource implements ArrivalHooks {
         );
       }
       if (split.extraToCreditMinor > 0) {
-        await _insertPayment(
-          tx,
-          receiptNo: receipt,
-          groupId: group,
-          kind: 'deposit',
-          contactId: contactId,
-          branchId: branchId,
-          currency: currency,
-          amountMinor: split.extraToCreditMinor,
-          methodId: method!.id,
-          reference: reference,
-        );
+        // On an agreement with no invoice the instalment money is a deposit linked to the agreement; what is
+        // above the open instalments (and any extra on an invoice) is an ordinary deposit.
+        for (final (int piece, _Link? link) in _cut(
+          split.extraToCreditMinor,
+          linkDeposit ? links : const <_Link>[],
+        )) {
+          await _insertPayment(
+            tx,
+            receiptNo: receipt,
+            groupId: group,
+            kind: 'deposit',
+            contactId: contactId,
+            branchId: branchId,
+            currency: currency,
+            amountMinor: piece,
+            methodId: method!.id,
+            reference: reference,
+            scheduleId: link?.scheduleId,
+            scheduleSeq: link?.seq,
+          );
+        }
         paid += split.extraToCreditMinor;
         await tx.insertEvent(
           contactId: contactId,
@@ -1818,6 +1918,29 @@ class LocalBillingDatasource implements ArrivalHooks {
       );
     }
     return (receiptNo: receipt, paid: paid);
+  }
+
+  /// Cuts [amount] into pieces for the open instalments in [queue] (each piece no larger than what is left of
+  /// its instalment; [queue] is used up as it goes); what is above them is one piece with no link.
+  List<(int, _Link?)> _cut(int amount, List<_Link> queue) {
+    final List<(int, _Link?)> out = <(int, _Link?)>[];
+    int rest = amount;
+    for (final _Link l in queue) {
+      if (rest <= 0) {
+        break;
+      }
+      final int take = l.left < rest ? l.left : rest;
+      if (take <= 0) {
+        continue;
+      }
+      l.left -= take;
+      rest -= take;
+      out.add((take, l));
+    }
+    if (rest > 0) {
+      out.add((rest, null));
+    }
+    return out;
   }
 
   /// The receipt of a payment row already written with [id] (a second run of the same step);
@@ -1851,6 +1974,8 @@ class LocalBillingDatasource implements ArrivalHooks {
     String? reasonText,
     String? approvalId,
     String? appointmentId,
+    String? scheduleId,
+    int? scheduleSeq,
   }) async {
     // A payment carries the cash day this PC has open (slice 006). Cash needs one when the clinic asks for it;
     // credit use never touches the drawer.
@@ -1885,6 +2010,8 @@ class LocalBillingDatasource implements ArrivalHooks {
       'reason_text': _blank(reasonText),
       'approval_id': approvalId,
       'appointment_id': ?appointmentId,
+      PaymentsCols.scheduleId: scheduleId,
+      PaymentsCols.scheduleSeq: scheduleSeq,
       'received_by': identity.memberId,
       'paid_at': _stamp,
       'cash_day_id': cashDayId,
@@ -1948,6 +2075,15 @@ class LocalBillingDatasource implements ArrivalHooks {
       'at': _stamp,
     });
   }
+}
+
+/// The open instalment a collection is being cut for: what is left of it as the pieces are written.
+class _Link {
+  _Link(this.scheduleId, this.seq, this.left);
+
+  final String scheduleId;
+  final int seq;
+  int left;
 }
 
 extension on VisitLineParams {

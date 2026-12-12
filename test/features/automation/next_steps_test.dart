@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/features/automation/data/local_next_steps_datasource.dart';
@@ -175,6 +177,37 @@ void main() {
       final List<NextStepRow> all = await ds.watch(180).first;
       expect(all.fold<int>(0, (int s, NextStepRow r) => s + r.recorded), visits + visits ~/ 2);
       expect(all.where((NextStepRow r) => r.hasRule), hasLength(10));
+    });
+  });
+
+  group('refreshing', () {
+    test('a burst of bookings is worked out once, the first load at once', () async {
+      final TestDatabase t = await TestDatabase.open();
+      addTearDown(t.dispose);
+      const Duration window = Duration(milliseconds: 600);
+      int runs = 0;
+      final StreamSubscription<List<DbRow>> sub = t.db
+          .watch('SELECT COUNT(*) AS n FROM appointments', throttle: window)
+          .listen((_) => runs++);
+      addTearDown(sub.cancel);
+      await Future<void>.delayed(const Duration(milliseconds: 200));
+      expect(runs, 1, reason: 'the first load is immediate');
+      for (int i = 0; i < 8; i++) {
+        await t.db.writeTransaction(
+          (DbTransaction tx) => tx.executeLocal(
+            "INSERT INTO appointments (id, contact_id, status) VALUES ('b$i', 'c$i', 'booked')",
+          ),
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(
+        runs,
+        lessThanOrEqualTo(2),
+        reason: 'eight bookings in a burst, at most one run so far',
+      );
+      await Future<void>.delayed(window + const Duration(milliseconds: 400));
+      expect(runs, lessThanOrEqualTo(3), reason: 'the burst ends in one trailing run');
+      expect(runs, greaterThanOrEqualTo(2));
     });
   });
 }

@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -112,7 +113,7 @@ class _SpecialtyReviewState extends State<SpecialtyReview> {
         AppListTile(
           key: ValueKey<String>('specialty_group_toggle_${d.id}'),
           title: d.displayName(lang),
-          description: countKey.tr(args: <String>['$on', '${items.length}']),
+          description: countKey.counted(items.length, args: <String>['$on', '${items.length}']),
           trailing: Icon(
             open ? AppIcons.chevronUp : AppIcons.chevronDown,
             size: AppSizes.iconDesktop,

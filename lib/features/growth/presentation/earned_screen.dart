@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -125,7 +126,7 @@ class EarnedScreen extends StatelessWidget {
             label: GrowthStrings.earnedTotal.tr(),
             endAligned: true,
             cell: (_, EarnedMonth m) => num(
-              '${money(m.summary.totalMinor)} · ${GrowthStrings.cardPeople.tr(args: <String>['${m.summary.totalPeople}'])}',
+              '${money(m.summary.totalMinor)} · ${GrowthStrings.cardPeople.counted(m.summary.totalPeople)}',
             ),
           ),
           AppTableColumn<EarnedMonth>(

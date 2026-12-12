@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>BondX · Data deletion</title>
+<style>
+  body { margin:0; font:16px/1.6 system-ui, "Segoe UI", Tahoma, sans-serif; background:#f6f7f9; color:#1b1f24; }
+  main { max-width:560px; margin:48px auto; padding:0 16px; }
+  .card { background:#fff; border-radius:16px; padding:28px; }
+  .en { direction:ltr; text-align:left; color:#5b6470; }
+  code { background:#eef1f4; padding:2px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<main><div class="card">
+  <h1>طلب حذف البيانات</h1>
+  <p id="ar">جاري قراءة حالة الطلب…</p>
+  <p class="en" id="en">Reading the request status…</p>
+  <p>رقم الطلب · Confirmation code: <code id="c"></code></p>
+  <p class="en">Questions: support@bondxtech.com</p>
+</div></main>
+<script>
+  // The real status of the request (H3): read back by its code; nothing else is exposed.
+  var c = new URLSearchParams(location.search).get("code") || "";
+  var ok = /^[0-9a-f]{16}$/.test(c);
+  document.getElementById("c").textContent = ok ? c : "-";
+  function say(ar, en) { document.getElementById("ar").textContent = ar; document.getElementById("en").textContent = en; }
+  if (!ok) { say("رقم الطلب غير صحيح.", "This confirmation code is not valid."); }
+  else {
+    fetch("https://cusbnavrvygblecvqlcj.supabase.co/rest/v1/rpc/meta_data_status", {
+      method: "POST",
+      headers: { "content-type": "application/json", "apikey": "sb_publishable_EIR0Ifbi9qHL25GDS991fA_XZiUoBGE" },
+      body: JSON.stringify({ p_code: c })
+    }).then(function (r) { return r.json(); }).then(function (j) {
+      if (j && j.status === "done") {
+        say("تم الحذف بتاريخ " + String(j.done_at || "").slice(0, 10) + ": التوكنات اتمسحت ورقم حسابك على Meta اتشال من بياناتنا، والعيادة اتبلّغت إن الربط اتقطع.",
+            "Done on " + String(j.done_at || "").slice(0, 10) + ": the access tokens were deleted, your Meta account id was removed from our data and the clinic was told the connection ended.");
+      } else if (j && j.status === "received") {
+        say("الطلب وصلنا وجاري تنفيذه.", "We received the request and are carrying it out.");
+      } else {
+        say("مفيش طلب بالرقم ده.", "No request has this code.");
+      }
+    }).catch(function () { say("تعذر قراءة الحالة الآن.", "The status could not be read right now."); });
+  }
+</script>
+</body>
+</html>

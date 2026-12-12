@@ -4,6 +4,10 @@ enum TimelineGroup {
   visits('visits'),
   money('money'),
   appointments('appointments'),
+
+  /// specs/031: messages (one line per conversation and day), calls, website forms, comments, where they came
+  /// from, notes and tasks.
+  contact('contact'),
   changes('changes');
 
   const TimelineGroup(this.value);
@@ -37,7 +41,10 @@ class TimelineEntry extends Equatable {
   final TimelineGroup group;
 
   /// `visit`, `invoice`, `payment`, `deposit`, `refund`, `void`, `booked`, `cancelled`,
-  /// `no_show`, `arrived`, `edited`, `family`, `consent`, `merged`.
+  /// `no_show`, `arrived`, `edited`, `family`, `consent`, `merged`; specs/031 adds `messages_day`, `form`,
+  /// `comment`, `call_logged`, `reminder_call`, `touch`, `lead_created`, `note`, `task`, `task_done`,
+  /// `plan_proposed`, `plan_accepted`, `plan_declined`, `plan_step_done`, `stage_set`, `phone_released`,
+  /// `balance_reminded`.
   final String type;
   final String? branchId;
   final String? actorId;

@@ -33,6 +33,7 @@ import 'package:synapse/features/automation/presentation/rules/rules_screen.dart
 import 'package:synapse/features/settings/domain/usecases/messaging_rules_usecases.dart';
 import 'package:synapse/features/settings/presentation/manager/messaging_rules_cubit.dart';
 import 'package:synapse/features/settings/presentation/messaging_rules_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 
 /// Automation (specs/017), behind the `engine` switch and `automation.view`: the tabs Flows, Rules, Messages,
@@ -49,24 +50,27 @@ List<RouteBase> automationRoutes({
       getIt.isRegistered<ListFlowPresetsUsecase>() && (!lock || PresetRules.canUse(member(c)));
 
   /// The route's page, or "not found" for a member without automation.view (or before the engine is set up).
-  Page<void> gated(BuildContext c, GoRouterState s, Widget Function(BuildContext ctx) build) {
-    if ((lock && !can(c, Permission.automationView)) ||
-        !getIt.isRegistered<WatchTemplatesUsecase>() ||
-        !getIt.isRegistered<WatchFlowsUsecase>()) {
-      return page(s, const NotFoundScreen());
-    }
-    final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
-        ? getIt<AppConfigWatcher>()
-        : ValueNotifier<AppConfig>(const AppConfig());
-    return page(
-      s,
-      FeatureGate(
-        config: config,
-        feature: AppConfig.engine,
-        child: Builder(builder: build),
-      ),
-    );
-  }
+  Page<void> gated(BuildContext _, GoRouterState s, Widget Function(BuildContext ctx) build) =>
+      reactivePage(page, s, (BuildContext c, Widget Function(GoRouterState, Widget) page) {
+        if (lock && !can(c, Permission.automationView)) {
+          return page(s, denied(c));
+        }
+        if (!getIt.isRegistered<WatchTemplatesUsecase>() ||
+            !getIt.isRegistered<WatchFlowsUsecase>()) {
+          return page(s, const NotFoundScreen());
+        }
+        final ValueListenable<AppConfig> config = getIt.isRegistered<AppConfigWatcher>()
+            ? getIt<AppConfigWatcher>()
+            : ValueNotifier<AppConfig>(const AppConfig());
+        return page(
+          s,
+          FeatureGate(
+            config: config,
+            feature: AppConfig.engine,
+            child: Builder(builder: build),
+          ),
+        );
+      });
 
   return <RouteBase>[
     GoRoute(path: AppRoutes.automation, redirect: (_, _) => AppRoutes.automationFlows),

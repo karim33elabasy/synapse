@@ -52,6 +52,8 @@ abstract class PermissionStrings {
   static const String permissionGroupsApprovalsAudit = 'permission_groups.approvals_audit';
   static const String permissionsPatientsAlertsViewTitle = 'permissions.patients.alerts.view.title';
   static const String permissionsPatientsAlertsViewHint = 'permissions.patients.alerts.view.hint';
+  static const String permissionsPatientsFilesTitle = 'permissions.patients.files.title';
+  static const String permissionsPatientsFilesHint = 'permissions.patients.files.hint';
   static const String permissionsPatientsMergeTitle = 'permissions.patients.merge.title';
   static const String permissionsPatientsMergeHint = 'permissions.patients.merge.hint';
   static const String permissionsAppointmentsOverbookTitle =
@@ -115,6 +117,8 @@ abstract class PermissionStrings {
   static const String permissionsTtsWordsHint = 'permissions.tts.words.hint';
   static const String permissionsDoctorsPayOrdersTitle = 'permissions.doctors.pay_orders.title';
   static const String permissionsDoctorsPayOrdersHint = 'permissions.doctors.pay_orders.hint';
+  static const String permissionsDoctorsEarningsTitle = 'permissions.doctors.earnings.title';
+  static const String permissionsDoctorsEarningsHint = 'permissions.doctors.earnings.hint';
   static const String permissionsCashCashInTitle = 'permissions.cash.cash_in.title';
   static const String permissionsCashCashInHint = 'permissions.cash.cash_in.hint';
   static const String permissionsSitesViewTitle = 'permissions.sites.view.title';

@@ -5,6 +5,7 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
@@ -89,7 +90,7 @@ class _DatePickerState extends State<_DatePicker> {
                 ),
                 Expanded(
                   child: Text(
-                    DateFormat('MMMM yyyy', lang).format(_month),
+                    AppFormat.monthYear(_month, lang),
                     textAlign: TextAlign.center,
                     style: context.type.subtitle,
                   ),

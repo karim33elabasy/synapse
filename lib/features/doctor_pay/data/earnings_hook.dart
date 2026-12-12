@@ -43,6 +43,26 @@ class EarningsHook {
     'SELECT 1 AS x FROM ${Tables.doctorPayPlans} WHERE deleted_at IS NULL LIMIT 1',
   )).isEmpty;
 
+  /// SQL true when the invoice bound to `?` (twice) is a long-treatment case: it has an instalment
+  /// agreement, or it is an invoice of a treatment plan with an agreement or earning terms. The
+  /// server books those earnings by the case's earning mode (specs/032 §E), so the PC writes none.
+  static const String caseInvoiceSql =
+      'EXISTS (SELECT 1 FROM ${Tables.paymentSchedules} s WHERE s.invoice_id = ?) OR EXISTS ('
+      'SELECT 1 FROM ${Tables.invoices} ci JOIN ${Tables.treatmentPlanItems} ct '
+      'ON ct.visit_id = ci.visit_id AND ct.deleted_at IS NULL '
+      'JOIN ${Tables.treatmentPlans} cp ON cp.id = ct.plan_id AND cp.deleted_at IS NULL '
+      'WHERE ci.id = ? AND ci.visit_id IS NOT NULL AND (cp.earning_mode IS NOT NULL '
+      'OR cp.doctor_fee_minor IS NOT NULL '
+      'OR EXISTS (SELECT 1 FROM ${Tables.paymentSchedules} cs WHERE cs.treatment_plan_id = cp.id) '
+      'OR EXISTS (SELECT 1 FROM ${Tables.treatmentPlanItems} cf WHERE cf.plan_id = cp.id '
+      'AND cf.deleted_at IS NULL AND cf.doctor_fee_minor IS NOT NULL)))';
+
+  /// Whether [invoiceId] is a long-treatment case (see [caseInvoiceSql]).
+  static Future<bool> isCase(PayRead read, String invoiceId) async => (await read(
+    'SELECT 1 AS x WHERE $caseInvoiceSql',
+    <Object?>[invoiceId, invoiceId],
+  )).isNotEmpty;
+
   /// The invoice with its lines (and each line's category), or null when it is not there.
   static Future<PayInvoice?> invoice(PayRead read, String invoiceId) async {
     final List<DbRow> inv = await read(
@@ -142,7 +162,7 @@ class EarningsHook {
       <Object?>[paymentId],
     );
     final String? invoiceId = p.isEmpty ? null : p.first['invoice_id'] as String?;
-    if (invoiceId == null) {
+    if (invoiceId == null || await isCase(read, invoiceId)) {
       return const <Earning>[];
     }
     final PayInvoice? inv = await invoice(read, invoiceId);
@@ -185,7 +205,7 @@ class EarningsHook {
       _production(tx, invoiceId, voidId, clinicDay(voidedAt));
 
   Future<int> _production(DbTransaction tx, String invoiceId, String? voidId, String? on) async {
-    if (await _noPlans(tx.getAll)) {
+    if (await _noPlans(tx.getAll) || await isCase(tx.getAll, invoiceId)) {
       return 0;
     }
     final PayInvoice? inv = await invoice(tx.getAll, invoiceId);

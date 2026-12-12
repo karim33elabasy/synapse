@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:io' show Directory;
 
-import 'package:flutter/foundation.dart' show kDebugMode;
+import 'package:flutter/foundation.dart' show kDebugMode, kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:get_it/get_it.dart';
 import 'package:intl/intl.dart' show Intl;
@@ -131,10 +131,13 @@ import 'package:synapse/core/utils/region_language.dart';
 import 'package:synapse/core/utils/secure_store.dart';
 import 'package:synapse/core/utils/trusted_clock_service.dart';
 import 'package:synapse/features/ad_cash/data/ad_cash_repo_impl.dart';
+import 'package:synapse/features/ad_cash/data/ads_manager_remote.dart';
+import 'package:synapse/features/ad_cash/data/ads_manager_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/ads_share_repo_impl.dart';
 import 'package:synapse/features/ad_cash/data/local_ad_cash_datasource.dart';
 import 'package:synapse/features/ad_cash/data/local_ads_share_datasource.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ad_cash_repo.dart';
+import 'package:synapse/features/ad_cash/domain/repo/ads_manager_repo.dart';
 import 'package:synapse/features/ad_cash/domain/repo/ads_share_repo.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ad_cash_usecases.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ads_share_usecases.dart';
@@ -166,6 +169,7 @@ import 'package:synapse/features/automation/domain/usecases/template_usecases.da
 import 'package:synapse/features/billing/data/billing_remote.dart';
 import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
 import 'package:synapse/features/billing/data/repo/billing_repo_impl.dart';
+import 'package:synapse/features/billing/data/visit_cancel_service.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
 import 'package:synapse/features/booking/data/datasources/appointment_story_datasource.dart';
@@ -292,9 +296,14 @@ import 'package:synapse/features/inbox/domain/repo/rating_repo.dart';
 import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
+import 'package:synapse/features/instalments/data/instalments_datasource.dart';
+import 'package:synapse/features/money_glance/data/local_money_glance_datasource.dart';
+import 'package:synapse/features/money_glance/data/money_glance_repo_impl.dart';
+import 'package:synapse/features/money_glance/domain/money_glance_repo.dart';
 import 'package:synapse/features/my_panel/data/my_panel_repo_impl.dart';
 import 'package:synapse/features/my_panel/domain/my_panel_repo.dart';
 import 'package:synapse/features/my_panel/domain/my_profile.dart';
+import 'package:synapse/features/patient_files/data/patient_files_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_journeys_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/local_merge_datasource.dart';
@@ -306,11 +315,14 @@ import 'package:synapse/features/patients/data/datasources/main_merge_datasource
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_profile_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_timeline_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/person_card_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/person_crm_datasource.dart';
 import 'package:synapse/features/patients/data/repo/journeys_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/leads_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/merge_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/patient_filter_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/patients_repo_impl.dart';
+import 'package:synapse/features/patients/data/repo/person_crm_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/profile_repo_impl.dart';
 import 'package:synapse/features/patients/data/repo/timeline_repo_impl.dart';
 import 'package:synapse/features/patients/domain/repo/journeys_repo.dart';
@@ -318,6 +330,7 @@ import 'package:synapse/features/patients/domain/repo/leads_repo.dart';
 import 'package:synapse/features/patients/domain/repo/merge_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
 import 'package:synapse/features/patients/domain/repo/patients_repo.dart';
+import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
 import 'package:synapse/features/patients/domain/repo/profile_repo.dart';
 import 'package:synapse/features/patients/domain/repo/timeline_repo.dart';
 import 'package:synapse/features/patients/domain/usecases/family_usecases.dart';
@@ -404,6 +417,11 @@ import 'package:synapse/features/tasks/data/local_tasks_datasource.dart';
 import 'package:synapse/features/tasks/data/tasks_repo_impl.dart';
 import 'package:synapse/features/tasks/domain/tasks_repo.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
+import 'package:synapse/features/treatment_plans/data/treatment_plans_datasource.dart';
+import 'package:synapse/features/vendors/data/local_vendors_datasource.dart';
+import 'package:synapse/features/vendors/data/vendors_repo_impl.dart';
+import 'package:synapse/features/vendors/domain/vendors_repo.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final GetIt getIt = GetIt.instance;
@@ -589,6 +607,37 @@ void registerDependencies({
   getIt.registerLazySingleton<MainMergeDatasource>(
     () => LocalMergeDatasource(db: getIt(), identity: getIt(), clock: getIt()),
   );
+  // specs/032 §D: instalment plans on this PC.
+  getIt.registerLazySingleton(
+    () => InstalmentsDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/031: treatment plans on this PC.
+  getIt.registerLazySingleton(
+    () => TreatmentPlansDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+  );
+  // specs/031 W-12: patient files (X-rays, photos, consent forms): the row at once, the file through the upload queue.
+  getIt.registerLazySingleton(
+    () => PatientFilesDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      uploads: getIt<UploadQueue>(),
+    ),
+  );
+  // specs/031 section 7: the person's 360 card (this PC only).
+  getIt.registerLazySingleton<PersonCardDatasource>(
+    () => PersonCardDatasource(db: getIt(), clock: getIt()),
+  );
+  // specs/031: the person model (stage by hand, numbers and their owners, possible duplicates).
+  getIt.registerLazySingleton<PersonCrmRepo>(
+    () => PersonCrmRepoImpl(
+      datasource: PersonCrmDatasource(db: getIt(), pool: getIt(), identity: getIt()),
+    ),
+  );
+  // QA round: cancel a visit recorded in error (online, billing.void).
+  getIt.registerLazySingleton<VisitCancelService>(
+    () => VisitCancelService(pool: getIt(), identity: getIt()),
+  );
   // specs/016 US2: leads and journeys
   getIt.registerLazySingleton(() => LocalLeadsDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton(() => LocalJourneysDatasource(db: getIt(), clock: getIt()));
@@ -644,6 +693,8 @@ void registerDependencies({
           await sync.resendAfterSignIn(memberId);
         }
       },
+      // Browser build (QA round D): nothing of the clinic stays in the browser once the last person signed out.
+      afterLastSignOut: kIsWeb ? () => getIt<MainDeviceDatasource>().clearPracticeData() : null,
       // Review D item 9: PIN waits in running time, wrong PINs noted for the clinic.
       waits: getIt<RunWaits>(),
       events: getIt<SecurityEventsWriter>(),
@@ -739,6 +790,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchConversationsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => NextInboxPageUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchWaitingCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchNotDeliveredCountUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchOverdueRepliesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchConversationUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchThreadUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => LoadEarlierMessagesUsecase(repo: getIt()));
@@ -924,6 +977,11 @@ void registerDependencies({
   // Reports › From ad to cash (specs/018 T027–T028).
   getIt.registerLazySingleton(() => LocalAdCashDatasource(db: getIt(), clock: getIt()));
   getIt.registerLazySingleton<AdCashRepo>(() => AdCashRepoImpl(local: getIt()));
+  // The owner's online ads actions (specs/029): accounts, pause / resume, daily budget, through meta-ads.
+  getIt.registerLazySingleton<AdsManagerRemote>(() => SupabaseAdsManagerRemote(pool: getIt()));
+  getIt.registerLazySingleton<AdsManagerRepo>(
+    () => AdsManagerRepoImpl(remote: getIt(), identity: getIt()),
+  );
   getIt.registerLazySingleton(() => WatchAdReportUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAdConnectionUsecase(repo: getIt()));
   // A patient's "Share with Meta" (specs/023 US1), on this PC.
@@ -1326,9 +1384,70 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchMonthRowsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchRecordVatUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchAccountExpensesUsecase(repo: getIt()));
+  // Vendors and labs (accounts round): cards, bills on account, payments are expenses.
+  getIt.registerLazySingleton(() => LocalVendorsDatasource(db: getIt(), identity: getIt()));
+  getIt.registerLazySingleton<VendorsRepo>(() => VendorsRepoImpl(local: getIt(), clock: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorTotalsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SaveVendorUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorBillsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchVendorPaymentsUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => RecordVendorBillUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => ReverseVendorBillUsecase(repo: getIt()));
   // Doctor pay (specs/015): plans, rules, shift marks, insert-only earnings and money rows.
   getIt.registerLazySingleton(
-    () => LocalDoctorPayDatasource(db: getIt(), identity: getIt(), clock: getIt()),
+    () => LocalDoctorPayDatasource(
+      db: getIt(),
+      identity: getIt(),
+      clock: getIt(),
+      // A doctor's own PC has no payments: "still to come" is worked out on the server.
+      remoteOwed: (String doctorId) async {
+        final CurrentIdentity who = getIt<CurrentIdentity>();
+        final SupabaseClient? client = getIt<MemberSessionPool>().clientFor(who.memberId);
+        if (client == null) {
+          throw StateError('offline');
+        }
+        final Object? rows = await client
+            .rpc(
+              'doctor_owed_lines',
+              params: <String, dynamic>{'p_org': who.orgId, 'p_doctor': doctorId},
+            )
+            .timeout(const Duration(seconds: 8));
+        return <Map<String, dynamic>>[
+          if (rows is List)
+            for (final Object? r in rows)
+              if (r is Map) Map<String, dynamic>.from(r),
+        ];
+      },
+      remoteSetLongMode: (String? mode) async {
+        final CurrentIdentity who = getIt<CurrentIdentity>();
+        final SupabaseClient? client = getIt<MemberSessionPool>().clientFor(who.memberId);
+        if (client == null) {
+          throw StateError('offline');
+        }
+        await client
+            .rpc(
+              'set_doctor_long_mode',
+              params: <String, dynamic>{'p_org': who.orgId, 'p_mode': mode},
+            )
+            .timeout(const Duration(seconds: 8));
+      },
+      // Long treatments (specs/032 §E): the server books them by the case's earning mode.
+      remoteCaseDues: (String doctorId) async {
+        final CurrentIdentity who = getIt<CurrentIdentity>();
+        final SupabaseClient? client = getIt<MemberSessionPool>().clientFor(who.memberId);
+        if (client == null) {
+          throw StateError('offline');
+        }
+        final Object? row = await client
+            .rpc(
+              'doctor_case_dues',
+              params: <String, dynamic>{'p_org': who.orgId, 'p_doctor': doctorId},
+            )
+            .timeout(const Duration(seconds: 8));
+        return row is Map ? Map<String, dynamic>.from(row) : <String, dynamic>{};
+      },
+    ),
   );
   getIt.registerLazySingleton<DoctorPayRepo>(() => DoctorPayRepoImpl(local: getIt()));
   // The clinic of the member at work names the earning ids, so it is read when used.
@@ -1443,6 +1562,13 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchDaysClosedUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SeenNoticesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => MarkNoticesSeenUsecase(repo: getIt()));
+  // Reports › Money at a glance and Visits not invoiced (accounts round 2).
+  getIt.registerLazySingleton(
+    () => LocalMoneyGlanceDatasource(db: getIt(), reports: getIt<LocalReportsDatasource>()),
+  );
+  getIt.registerLazySingleton<MoneyGlanceRepo>(() => MoneyGlanceRepoImpl(local: getIt()));
+  getIt.registerLazySingleton(() => WatchMoneyGlanceUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => WatchNotInvoicedUsecase(repo: getIt()));
   getIt.registerSingleton<LicenceRecheck>(LicenceRecheck());
   getIt.registerLazySingleton(
     () => LicenceLocalDatasource(db: getIt(), orgId: () => getIt<CurrentIdentity>().orgId),
@@ -1788,6 +1914,8 @@ void registerDependencies({
   getIt.registerLazySingleton(() => RemoveDeviceUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => UnlockSignInUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetStaffDoctorUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffAssistsDoctorUsecase(repo: getIt()));
+  getIt.registerLazySingleton(() => SetStaffPermissionsUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchClinicUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => SetIdleLockMinutesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => GetStorageUsageUsecase(repo: getIt()));
@@ -1837,7 +1965,15 @@ void registerDependencies({
   getIt.registerLazySingleton(() => WatchFamilyBalancesUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => WatchPatientHistoryUsecase(repo: getIt()));
   getIt.registerLazySingleton(() => FindPatientsByPhoneUsecase(repo: getIt()));
-  getIt.registerLazySingleton(() => RegisterPatientUsecase(repo: getIt()));
+  getIt.registerLazySingleton(
+    () => RegisterPatientUsecase(
+      repo: getIt(),
+      idPolicy: () {
+        final ClinicRules r = getIt<ClinicRulesWatcher>().current;
+        return (rule: CountryProfile.of(r.country).nationalId, mode: r.patients.nationalIdCheck);
+      },
+    ),
+  );
   getIt.registerLazySingleton(() => FindPatientsByNationalIdUsecase(repo: getIt()));
   getIt.registerLazySingleton(
     () => UpdatePatientUsecase(
@@ -1967,6 +2103,15 @@ Future<void> startSync() async {
     },
     onVersionRefused: () => unawaited(getIt<AppGateCubit>().refreshQuietly()),
     // Readiness D2: a turned-off member's waiting money goes up through someone signed in here.
+    // QA fix B: a wrong-PIN note about someone with no session on this PC goes up under another signed-in member.
+    noteCarrierFor: (String authorId) async {
+      for (final String id in pool.memberIds) {
+        if (id != authorId && pool.clientFor(id) != null) {
+          return id;
+        }
+      }
+      return null;
+    },
     carrierFor: (String authorId) async {
       final DbRow? m = await db.getOptional(
         'SELECT is_active FROM ${Tables.members} WHERE id = ?',
@@ -2009,6 +2154,14 @@ Future<void> startSync() async {
     onRevoked: (String clinicName) async {
       final MainDeviceDatasource device = getIt<MainDeviceDatasource>();
       await getIt<ClinicClosedNotice>().show(clinicName, pcRemoved: true);
+      await device.clearPracticeData();
+      await device.clearRegistration();
+      await pool.forgetAll();
+    },
+    // QA round D: the clinic switched web access off: this browser is erased too, with its own notice.
+    onWebOff: (String clinicName) async {
+      final MainDeviceDatasource device = getIt<MainDeviceDatasource>();
+      await getIt<ClinicClosedNotice>().show(clinicName, webOff: true);
       await device.clearPracticeData();
       await device.clearRegistration();
       await pool.forgetAll();

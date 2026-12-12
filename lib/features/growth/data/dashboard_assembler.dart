@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
@@ -42,12 +44,57 @@ class DashboardAssembler {
 
   static DateTime _utc(String iso) => DateTime.parse(iso).toUtc();
 
+  /// The recall runs both periods need, read once (the rules cut each period's own): null when neither period's
+  /// runs are on this PC. Started by the caller before the rest, so it reads while the other figures do.
+  Future<List<RecallRunFact>?> _recallRuns(
+    List<GrowthPeriod> periods,
+    GrowthClinic c,
+    DateTime today,
+    DateTime now,
+    String? branchId,
+  ) async {
+    final List<GrowthPeriod> here = <GrowthPeriod>[
+      for (final GrowthPeriod p in periods)
+        if (GrowthHorizons.sourceFor(GrowthFigure.recall, p, today, online: false) ==
+            FigureSource.pc)
+          p,
+    ];
+    if (here.isEmpty) {
+      return null;
+    }
+    DateTime from = here.first.from;
+    DateTime to = here.first.to;
+    DateTime until = _until(here.first, c, now);
+    for (final GrowthPeriod p in here.skip(1)) {
+      from = p.from.isBefore(from) ? p.from : from;
+      to = p.to.isAfter(to) ? p.to : to;
+      final DateTime u = _until(p, c, now);
+      until = u.isBefore(until) ? u : until;
+    }
+    return local.recallRuns(
+      GrowthPeriod(from: from, to: to),
+      c.zone,
+      now,
+      branchId: branchId,
+      pruneBefore: until,
+    );
+  }
+
+  /// The instant a period counts bookings up to: its end, or now when it is not over.
+  static DateTime _until(GrowthPeriod p, GrowthClinic c, DateTime now) {
+    final DateTime to = _utc(
+      LocalGrowthDatasource.midnight(DateTime(p.to.year, p.to.month, p.to.day + 1), c.zone),
+    );
+    return now.isBefore(to) ? now : to;
+  }
+
   Future<PeriodFigures> _figures(
     GrowthPeriod p,
     GrowthClinic c,
     DateTime today,
     DateTime now,
     String? branchId,
+    Future<List<RecallRunFact>?> runs,
   ) async {
     final bool runsHere =
         GrowthHorizons.sourceFor(GrowthFigure.recall, p, today, online: false) == FigureSource.pc;
@@ -64,7 +111,7 @@ class DashboardAssembler {
       testDigits: c.testDigits,
       recall: runsHere
           ? DashboardRules.recallPeople(
-              await local.recallRuns(p, c.zone, now, branchId: branchId),
+              (await runs)!,
               c.testDigits,
               fromUtc: from,
               toUtc: to,
@@ -130,9 +177,18 @@ class DashboardAssembler {
     final GrowthPeriod prev = period.previous();
     // The independent pieces are read side by side (PowerSync reads on its pool); Future.wait passes the first
     // error on as it is.
+    final Future<List<RecallRunFact>?> runs = _recallRuns(
+      <GrowthPeriod>[period, prev],
+      c,
+      today,
+      now,
+      branchId,
+    );
+    // Both periods await it; this listener only keeps an error from being "unhandled" when neither gets there.
+    unawaited(runs.then((_) {}, onError: (Object _) {}));
     final List<Object?> got = await Future.wait<Object?>(<Future<Object?>>[
-      _figures(period, c, today, now, branchId),
-      _figures(prev, c, today, now, branchId),
+      _figures(period, c, today, now, branchId, runs),
+      _figures(prev, c, today, now, branchId, runs),
       if (money)
         _ads(period, prev)
       else

@@ -94,6 +94,10 @@ abstract class PaymentsCols {
 
   /// The appointment this money was taken for (phase 3, review A item 22): the deposit on arrival; null otherwise.
   static const String appointmentId = 'appointment_id';
+
+  /// The instalment agreement and the instalment (seq) this money was collected for (QA2 F53); null otherwise.
+  static const String scheduleId = 'schedule_id';
+  static const String scheduleSeq = 'schedule_seq';
 }
 
 abstract class ReviewFlagsCols {

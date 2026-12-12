@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -29,7 +30,7 @@ class GuideNumbersSection extends StatelessWidget {
 
   String _range(GuideNumber n) =>
       (n == GuideNumber.offlineWarn ? GuideStrings.settingsRangeH : GuideStrings.settingsRangeMin)
-          .tr(args: <String>['${n.min}', '${n.max}']);
+          .counted(n.max, args: <String>['${n.min}', '${n.max}']);
 
   Widget _field(GuideNumber n, String label, String desc) => AppTextField(
     key: ValueKey<String>('guide_number_${n.name}'),

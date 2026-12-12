@@ -530,6 +530,45 @@ function setup(app: HTMLElement): void {
       phone.autocomplete = "tel-national";
       phone.dir = "ltr";
       field(u.phone, phone);
+      // "Booking for someone else": the visit is another person's on this phone (a child, a husband / wife, a parent).
+      // The visitor's own name is optional; the clinic keeps the phone's owner and the person apart.
+      const forBox = el("input");
+      forBox.type = "checkbox";
+      forBox.name = "for_other";
+      const forLbl = el("label", "chk");
+      forLbl.append(forBox, " " + u.forOther);
+      const forRow = el("div", "fld wide");
+      forRow.append(forLbl);
+      grid.append(forRow);
+      const rel = el("select");
+      rel.name = "relation";
+      for (const [v, k] of [["son", "relSon"], ["daughter", "relDaughter"], ["husband", "relHusband"], ["wife", "relWife"], ["father", "relFather"], ["mother", "relMother"], ["brother", "relBrother"], ["sister", "relSister"], ["relative", "relRelative"], ["other", "relOther"]]) {
+        const o = el("option", undefined, u[k] ?? v);
+        o.value = v;
+        rel.append(o);
+      }
+      const booker = el("input");
+      booker.type = "text";
+      booker.name = "booker";
+      booker.maxLength = 80;
+      booker.autocomplete = "off";
+      const forWrap = el("div", "f-grid wide");
+      forWrap.hidden = true;
+      const addIn = (label: string, input: HTMLElement) => {
+        const id = `bkf${++seq}`;
+        input.id = id;
+        const f = el("div", "fld");
+        const l = el("label", undefined, label);
+        l.htmlFor = id;
+        f.append(l, input);
+        forWrap.append(f);
+      };
+      addIn(u.relation, rel);
+      addIn(u.yourName, booker);
+      grid.append(forWrap);
+      forBox.addEventListener("change", () => {
+        forWrap.hidden = !forBox.checked;
+      });
       const hp = el("div", "hp");
       hp.setAttribute("aria-hidden", "true");
       const hpi = el("input");
@@ -609,6 +648,9 @@ function setup(app: HTMLElement): void {
           time: state.time,
           period_id: state.period,
           urgent: state.urgent ? "1" : undefined,
+          for_other: forBox.checked ? "1" : undefined,
+          relation: forBox.checked ? rel.value : undefined,
+          booker: forBox.checked && booker.value.trim().length >= 2 ? booker.value.trim().replace(/\s+/g, " ").slice(0, 80) : undefined,
           website: hpi.value,
           ...source(),
         };

@@ -1919,7 +1919,7 @@ Rows for the keys of `CatalogStrings`, `DoctorsStrings` and `MoneyStrings` that 
 | `room.age` | {} سنة | {} years |
 | `room.alerts` | تنبيهات | Alerts |
 | `room.record_services` | سجّلي الخدمات | Record services |
-| `room.not_linked` | حسابك مش مربوط بدكتور. اسألي صاحب العيادة. | Your account is not linked to a doctor. Ask the owner. |
+| `room.not_linked` | حسابك مش مربوط بدكتور. اطلبي من صاحب العيادة يختار دكتورك من الإعدادات › الفريق. | Your account is not linked to a doctor. Ask the owner to pick your doctor for you in Settings › Team. |
 | `booking_policy.title` | سياسات الحجز | Booking policies |
 | `booking_policy.level.institution` | المؤسسة | Institution |
 | `booking_policy.level.branch` | الفرع | Branch |
@@ -7731,3 +7731,440 @@ The same thing has one word in each Arabic file. Egyptian (ar-EG) / Saudi (ar-SA
 | `app_gate.lock.install.body` | لم تُثبَّت هذه النسخة من SYNAPSE من {}. للمتابعة على هذا الجهاز يلزم تثبيتها من هناك. | This copy of SYNAPSE was not installed from {}. To keep working on this device, install it from there. |
 | `app_gate.action.open_store` | فتح {} | Open {} |
 | `app_gate.pending.install` | {} تغيير على هذه النسخة لم يُرفع بعد. يلزم الإبقاء عليها والتواصل مع الدعم قبل حذفها حتى لا يضيع شيء. | {} changes made on this copy are not uploaded yet. Keep it installed and contact support before removing it, so nothing is lost. |
+| `adcash.manage.insights.title` | الأرقام بتقول إيه | What the numbers say |
+| `adcash.manage.insights.help` | قراءة بسيطة للمدة دي، محسوبة على الجهاز ده من نفس أرقام الجدول اللي تحت. من غير ذكاء اصطناعي ومن غير تكلفة. | A plain reading of this period, worked out on this PC from the same numbers as the table below. No AI is used and it costs nothing. |
+| `adcash.manage.insights.cost_per_came` | تكلفة المريض اللي حضر | Cost of a patient who came |
+| `adcash.manage.insights.cost_per_came_help` | صرف الإعلانات مقسوم على الناس اللي جت من الإعلانات وحضرت العيادة فعلًا. الشرطة معناها إن لسه محدش حضر، أو الصرف ملوش سعر صرف. | Ad spend divided by the people from ads who actually arrived at the clinic. A dash means nobody from ads has arrived yet, or the spend has no exchange rate. |
+| `adcash.manage.insights.leak_title` | الناس وقعت فين | Where people were lost |
+| `adcash.manage.insights.leak_help` | من الناس الجديدة اللي جت من الإعلانات في المدة دي: مين محجزش، مين حجز ومجاش، ومين حضر ولسه مدفعش. | Of the new people who came from ads in this period: who never booked, who booked and did not come, and who came and has not paid yet. |
+| `adcash.manage.insights.leak_not_booked` | {} من {} عميل محتمل محجزوش | {} of {} leads did not book |
+| `adcash.manage.insights.leak_no_show` | {} حجزوا ومجوش | {} booked and did not come |
+| `adcash.manage.insights.leak_not_paid` | {} حضروا ولسه مدفعوش | {} came and have not paid yet |
+| `adcash.manage.insights.best_ad` | أحسن إعلان: {} (رجّع {}) | Best ad: {} (returned {}) |
+| `adcash.manage.insights.worst_ad` | أضعف إعلان: {} (رجّع {}) | Weakest ad: {} (returned {}) |
+| `adcash.manage.advice.title` | المطلوب إيه | What to do |
+| `adcash.manage.advice.pause_no_leads` | «{}» صرفت {} ومجابتش حد. الأفضل إيقافها. | “{}” spent {} and brought no one. Pause it. |
+| `adcash.manage.advice.pause_losing` | «{}» صرفت {} ورجّعت {} لكل 1 اتصرف. الأفضل إيقافها أو تغيير الإعلان. | “{}” spent {} and returned {} for each 1 spent. Pause it or change the ad. |
+| `adcash.manage.advice.leads_not_booking` | «{}»: {} من {} عميل محتمل محجزوش. الإعلان شغّال والمشكلة في المتابعة: رد أسرع واتصال تاني. | “{}”: {} of {} leads did not book. The ad works; the leak is in the follow-up. Answer faster and call them back. |
+| `adcash.manage.advice.no_shows` | «{}»: {} من {} حجز مجوش. تشغيل التذكير والتأكيد قبلها بيوم هيفرق. | “{}”: {} of {} bookings did not come. Turn on reminders and confirm the day before. |
+| `adcash.manage.advice.more_budget` | «{}» بترجّع {} لكل 1 بيتصرف. أي ميزانية زيادة تروح لها الأول. | “{}” returns {} for each 1 spent. More budget goes here first. |
+| `adcash.manage.advice.weak_tracking` | {} من {} شخص جديد مصدرهم مش معروف، فالأرقام دي ناقصة. تسجيل «عرفنا منين» لكل مريض جديد بيكمّلها. | {} of {} new people have no known source, so these numbers are partial. Record how every new patient heard about the clinic. |
+| `adcash.manage.advice.none` | مفيش حاجة محتاجة تغيير في المدة دي. | Nothing needs changing in this period. |
+| `adcash.manage.advice.act` | فتح التحكم فيها | Open its controls |
+| `adcash.manage.services.title` | مرضى الإعلانات دفعوا في إيه | What ad patients paid for |
+| `adcash.manage.services.help` | الفلوس اللي اتحصّلت من المرضى الجداد اللي جم من الإعلانات في المدة دي، حسب الخدمة. الدفعة الجزئية بتتقسم على خدمات الفاتورة بنسبة أسعارها. | Money collected from the new patients who came from ads in this period, by service. A part payment is split over the invoice's services in proportion to their prices. |
+| `adcash.manage.services.col_service` | الخدمة | Service |
+| `adcash.manage.services.col_people` | المرضى | Patients |
+| `adcash.manage.services.col_collected` | المتحصّل | Collected |
+| `adcash.manage.services.empty` | لسه مفيش خدمة مدفوعة من مرضى الإعلانات في المدة دي. | No paid service from ad patients in this period yet. |
+| `adcash.manage.services.other` | أخرى | Other |
+| `adcash.manage.sample_banner` | بيانات تجربة. دي مش إعلانات العيادة الحقيقية ولا مرضاها ولا فلوسها. | SAMPLE DATA. These are not the clinic's real ads, patients or money. |
+| `adcash.manage.open` | التحكم في الحملات | Campaign controls |
+| `adcash.manage.open_help` | إيقاف حملة أو تشغيلها، تغيير ميزانيتها اليومية، تحديث الصرف دلوقتي، ومعرفة التغييرات اللي اتعملت من هنا. محتاج إنترنت. | Pause or resume a campaign, change its daily budget, update the spend now, and see the changes made from here. Needs the internet. |
+| `adcash.manage.intro` | من هنا: إيقاف، تشغيل، أو تغيير الميزانية اليومية. أي حاجة تانية (إعلانات جديدة، جمهور، تصميمات) من مدير الإعلانات. | Pause, resume or change a daily budget here. Everything else (new ads, audiences, creatives) is done in Ads Manager. |
+| `adcash.manage.offline` | تغيير الإعلانات محتاج إنترنت. التقرير نفسه شغّال من غير إنترنت. | Changing ads needs the internet. The report itself works offline. |
+| `adcash.manage.sample` | عيادة تجربة: مفيش حاجة هنا بتوصل ميتا. أي تغيير بيتسجل كتجربة بس. | Sample clinic: nothing here reaches Meta. A change is only recorded as a trial. |
+| `adcash.manage.read_only` | توصيل ميتا ده بيقرا الإعلانات بس ومبيغيّرهاش. الحل: توصيل ميتا تاني مع السماح بإدارة الإعلانات، أو استخدام مدير الإعلانات. | This Meta connection can read ads but not change them. Connect Meta again and allow managing ads, or use Ads Manager. |
+| `adcash.manage.empty` | مفيش حملة شغّالة أو واقفة في حسابات الإعلانات المتوصّلة. | No running or paused campaign was found in the connected ad accounts. |
+| `adcash.manage.status.running` | شغّالة | Running |
+| `adcash.manage.status.paused` | واقفة | Paused |
+| `adcash.manage.status.parent_paused` | مفتوحة بس حملتها واقفة | On, but its campaign is paused |
+| `adcash.manage.status.review` | تحت المراجعة عند ميتا | In review at Meta |
+| `adcash.manage.status.issue` | فيها مشكلة عند ميتا | Has a problem at Meta |
+| `adcash.manage.pause` | إيقاف | Pause |
+| `adcash.manage.resume` | تشغيل | Resume |
+| `adcash.manage.pause_confirm_title` | إيقاف «{}»؟ | Pause “{}”? |
+| `adcash.manage.pause_confirm_body` | هتقف عن الصرف دلوقتي. مفيش حاجة بتتمسح وممكن تتشغّل تاني في أي وقت. التغيير بيتسجل بالاسم. | It stops spending now. Nothing is deleted and it can be resumed any time. The change is recorded with your name. |
+| `adcash.manage.resume_confirm_title` | تشغيل «{}»؟ | Resume “{}”? |
+| `adcash.manage.resume_confirm_body` | هترجع تصرف بميزانيتها اليومية. التغيير بيتسجل بالاسم. | It starts spending again with its daily budget. The change is recorded with your name. |
+| `adcash.manage.budget.daily` | {} في اليوم | {} a day |
+| `adcash.manage.budget.elsewhere` | الميزانية متحددة على المجموعات الإعلانية | Budget is set on its ad sets |
+| `adcash.manage.budget.lifetime` | ميزانية إجمالية (تتغير من مدير الإعلانات) | Lifetime budget (changed in Ads Manager) |
+| `adcash.manage.budget.change` | تغيير الميزانية | Change budget |
+| `adcash.manage.budget.dialog_title` | الميزانية اليومية لـ«{}» | Daily budget of “{}” |
+| `adcash.manage.budget.now` | دلوقتي: {} في اليوم | Now: {} a day |
+| `adcash.manage.budget.new_label` | الميزانية اليومية الجديدة | New daily budget |
+| `adcash.manage.budget.new_help` | بعملة حساب الإعلانات. لحد 3 أضعاف الميزانية الحالية. القفزة الأكبر من مدير الإعلانات عن قصد، لأن ميتا بتتعلم من الأول بعد أي تغيير كبير. | In the ad account's currency. Up to 3 times the current budget; a bigger jump is made in Ads Manager on purpose, because Meta re-learns after a big change. |
+| `adcash.manage.budget.confirm_title` | تغيير الميزانية اليومية؟ | Change the daily budget? |
+| `adcash.manage.budget.confirm_body` | «{}»: من {} إلى {} في اليوم. يعني حوالي {} في الشهر. التغيير بيتسجل بالاسم. | “{}”: from {} to {} a day. That is about {} a month. The change is recorded with your name. |
+| `adcash.manage.budget.invalid` | المبلغ لازم يكون أكبر من صفر. | Write an amount greater than zero. |
+| `adcash.manage.done` | اتنفّذ عند ميتا. | Done at Meta. |
+| `adcash.manage.done_sample` | اتسجل كتجربة. مفيش حاجة اتغيرت عند ميتا (عيادة تجربة). | Recorded as a trial. Nothing was changed at Meta (sample clinic). |
+| `adcash.manage.open_ads_manager` | فتح مدير الإعلانات | Open Ads Manager |
+| `adcash.manage.refresh` | قراءة تاني | Read again |
+| `adcash.manage.sync_now` | تحديث الصرف دلوقتي | Update spend now |
+| `adcash.manage.sync_now_help` | الصرف بيتقري من ميتا كل ليلة. ده بيقرا آخر 28 يوم تاني دلوقتي، بحد أقصى 4 مرات في الساعة. | Spend is read from Meta every night. This reads the last 28 days again now, at most 4 times an hour. |
+| `adcash.manage.sync_done` | الصرف اتقرى تاني. التقرير هيتحدّث خلال لحظات. | Spend was read again. The report updates in a moment. |
+| `adcash.manage.log.title` | التغييرات اللي اتعملت من هنا | Changes made from here |
+| `adcash.manage.log.empty` | لسه مفيش تغيير اتعمل من هنا. | No change was made from here yet. |
+| `adcash.manage.log.pause` | إيقاف «{}» | Paused “{}” |
+| `adcash.manage.log.resume` | تشغيل «{}» | Resumed “{}” |
+| `adcash.manage.log.budget` | الميزانية اليومية لـ«{}»: {} ← {} | Daily budget of “{}”: {} → {} |
+| `adcash.manage.log.refused` | ميتا رفضت | Refused by Meta |
+| `adcash.manage.log.sample` | تجربة | Trial |
+| `adcash.manage.log.by` | {} · {} | {} · {} |
+| `adcash.manage.leads.title` | العملاء من نماذج الإعلانات | Leads from ad forms |
+| `adcash.manage.leads.help` | أي حد بيملا نموذج في إعلان بيوصل كعميل محتمل ومعاه الإعلان، وبتتفتح مهمة للرد عليه فورًا. كل ما الرد أسرع، الحجز بيزيد. | Someone who fills an instant form in an ad arrives as a lead with the ad attached, and a task to answer is opened right away. The sooner the answer, the more of them book. |
+| `adcash.manage.leads.line` | {} في آخر 30 يوم · {} مستنيين رد | {} in the last 30 days · {} waiting for an answer |
+| `adcash.manage.leads.median` | نصهم اترد عليهم خلال {} دقيقة. | Half of them were answered within {} minutes. |
+| `adcash.manage.leads.sync` | قراءة العملاء الجداد دلوقتي | Read new leads now |
+| `adcash.manage.leads.synced` | اتضاف {} شخص جديد. | {} new people added. |
+| `adcash.manage.leads.no_page` | عشان عملاء النماذج يوصلوا، صفحة فيسبوك بتاعة العيادة لازم تكون ضمن توصيل ميتا. | To receive form leads, the clinic's Facebook Page must be part of the Meta connection. |
+| `adcash.manage.connect.title` | حسابات إعلانات العيادة | The clinic's ad accounts |
+| `adcash.manage.connect.intro` | هنا بيتحدد أنهي حسابات إعلانات على ميتا تبع العيادة دي (ممكن حساب لكل فرع، لحد 5). صرفها بيتقري كل ليلة وبيتربط بالمرضى اللي جابتهم. | Choose which Meta ad accounts belong to this clinic (one per branch is fine, up to 5). Their spend is read every night and matched to the patients they brought. |
+| `adcash.manage.connect.need_meta` | الأول العيادة تتوصّل بميتا مرة واحدة، مع السماح بقراءة الإعلانات. نفس التوصيل بيخدم الواتساب والرسائل والإعلانات: من غير تسجيل دخول تاني. | First connect the clinic to Meta once, with permission to read ads. The same connection serves WhatsApp, the inbox and the ads: no second sign-in. |
+| `adcash.manage.connect.open_meta` | فتح توصيل ميتا | Open the Meta connection |
+| `adcash.manage.connect.choose` | اختيار حسابات الإعلانات | Choose ad accounts |
+| `adcash.manage.connect.change` | تغيير حسابات الإعلانات | Change ad accounts |
+| `adcash.manage.connect.save` | حفظ الحسابات | Save accounts |
+| `adcash.manage.connect.saved` | اتوصّل. صرف الأيام اللي فاتت بيتقري دلوقتي. | Connected. The spend of the last days is being read now. |
+| `adcash.manage.connect.none` | تسجيل ميتا ده مفيش عليه حساب إعلانات. اللي بيدير الإعلانات يقدر يدّيه صلاحية من إعدادات ميتا للأعمال، وبعدها هيظهر هنا. | This Meta sign-in has no ad account. The person who runs the ads can give it access in Meta Business settings, then it appears here. |
+| `adcash.manage.connect.pick_one` | لازم حساب واحد على الأقل. | Tick at least one account. |
+| `adcash.manage.connect.account_line` | {} · {} | {} · {} |
+| `adcash.manage.connect.owner_only` | صاحب العيادة بس هو اللي بيحدد حسابات الإعلانات. | Only the clinic owner chooses the ad accounts. |
+| `adcash.manage.connect.disconnect` | فصل | Disconnect |
+| `adcash.manage.connect.disconnect_title` | فصل «{}»؟ | Disconnect “{}”? |
+| `adcash.manage.connect.disconnect_body` | صرفه هيبطل يتقري. اللي اتقرى قبل كده هيفضل في التقارير. | Its spend stops being read. What was already read stays in the reports. |
+| `adcash.manage.connect.disconnected` | اتفصل. | Disconnected. |
+| `adcash.manage.connect.cap_manage` | الحملات ممكن تتوقف وميزانيتها تتغير من التقرير. | Campaigns can be paused and re-budgeted from the report. |
+| `adcash.manage.connect.cap_read_only` | قراءة بس: الصرف والنتايج بيظهروا، والتغيير من مدير الإعلانات. | Read only: spend and results are shown; changes are made in Ads Manager. |
+| `adcash.manage.connect.cap_events_off` | التوصيل ده لسه مبيبعتش النتايج لميتا، فميتا مش بتعرف مين بقى مريض دافع. | This connection cannot send outcomes to Meta yet, so Meta does not learn who became a paying patient. |
+| `adcash.manage.problem.account_disabled` | ميتا قفلته | Disabled by Meta |
+| `adcash.manage.problem.account_unpaid` | عليه فاتورة مش مدفوعة عند ميتا | Has an unpaid bill at Meta |
+| `adcash.manage.problem.account_review` | تحت المراجعة عند ميتا | Under review at Meta |
+| `adcash.manage.problem.account_closed` | مقفول | Closed |
+| `adcash.manage.problem.unknown_currency` | عملته لسه مش مدعومة | Its currency is not supported yet |
+| `adcash.manage.problem.account_in_other_clinic` | متوصّل بعيادة تانية | Already connected to another clinic |
+| `adcash.manage.error.no_meta_connection` | العيادة لسه مش متوصّلة بميتا. التوصيل الأول وبعدين الرجوع هنا. | The clinic is not connected to Meta yet. Connect it first, then come back here. |
+| `adcash.manage.error.token_expired` | تسجيل ميتا انتهى. توصيل ميتا تاني بيحلّها، ومفيش حاجة بتضيع. | The Meta sign-in has expired. Connect Meta again; nothing is lost. |
+| `adcash.manage.error.token_revoked` | ميتا مبقتش تقبل التسجيل ده (كلمة السر اتغيرت أو الصلاحية اتشالت). الحل توصيل ميتا تاني. | Meta no longer accepts this sign-in (the password changed or the access was removed). Connect Meta again. |
+| `adcash.manage.error.no_ads_read` | توصيل ميتا اتعمل من غير صلاحية قراءة الإعلانات. الحل توصيل ميتا تاني مع ترك «الإعلانات» متعلّمة. | The Meta connection was made without permission to read ads. Connect Meta again and keep “ads” ticked. |
+| `adcash.manage.error.no_ads_manage` | ميتا رفضت التغيير: التوصيل ده بيقرا الإعلانات بس. الحل مدير الإعلانات، أو توصيل ميتا تاني مع السماح بإدارة الإعلانات. | Meta refused the change: this connection may read ads but not change them. Use Ads Manager, or connect Meta again and allow managing ads. |
+| `adcash.manage.error.account_not_assigned` | تسجيل ميتا ده مبقاش له صلاحية على حساب الإعلانات ده. | This Meta sign-in has no access to that ad account any more. |
+| `adcash.manage.error.account_in_other_clinic` | واحد من الحسابات دي متوصّل بعيادة تانية. حساب الإعلانات بيكون لعيادة واحدة بس. | One of these ad accounts is already connected to another clinic. An ad account belongs to one clinic only. |
+| `adcash.manage.error.unknown_currency` | واحد من الحسابات دي بيدفع بعملة لسه مش مدعومة. | One of these ad accounts pays in a currency that is not supported yet. |
+| `adcash.manage.error.too_many_accounts` | الحد الأقصى 5 حسابات إعلانات للعيادة. | At most 5 ad accounts per clinic. |
+| `adcash.manage.error.sample_mode` | العيادة دي عليها بيانات تجربة. فريق سينابس بيحوّلها لإعلانات حقيقية الأول. | This clinic shows sample data. The Synapse team switches it to real ads first. |
+| `adcash.manage.error.not_connected` | لسه مفيش حساب إعلانات متوصّل. اختيار حسابات العيادة من الإعدادات › الإعلانات. | No ad account is connected yet. Choose the clinic's ad accounts in Settings › Ads. |
+| `adcash.manage.error.not_found` | الحملة دي لسه مش معروفة هنا. هتظهر بعد تحديث الصرف الجاي. | This campaign is not known here yet. It appears after the next spend update. |
+| `adcash.manage.error.actions_limit` | تغييرات كتير في ساعة واحدة (30). شوية وقت، أو مدير الإعلانات. | Too many changes in one hour (30). Wait a little, or use Ads Manager. |
+| `adcash.manage.error.pull_now_limit` | الصرف اتحدّث 4 مرات في الساعة دي. هيتقري تاني الليلة في كل الأحوال. | The spend was already updated 4 times this hour. It is read again tonight anyway. |
+| `adcash.manage.error.no_daily_budget` | ملهاش ميزانية يومية هنا (الميزانية متحددة في مكان تاني أو إجمالية). التغيير من مدير الإعلانات. | It has no daily budget here (the budget is set elsewhere or is a lifetime budget). Change it in Ads Manager. |
+| `adcash.manage.error.budget_too_big` | أكتر من 3 أضعاف الميزانية الحالية. قفزة بالحجم ده بتتعمل من مدير الإعلانات عن قصد. | More than 3 times the current budget. A jump this big is made in Ads Manager on purpose. |
+| `adcash.manage.error.budget_currency` | الميزانيات بالعملة دي بتتغير من مدير الإعلانات. | Budgets in this currency are changed in Ads Manager. |
+| `adcash.manage.error.same_budget` | دي الميزانية اليومية الحالية فعلًا. | That is already the daily budget. |
+| `adcash.manage.error.busy` | ميتا طالبة تهدئة. المحاولة تاني بعد دقايق. | Meta is asking us to slow down. Try again in a few minutes. |
+| `adcash.manage.error.no_page` | لسه مفيش صفحة فيسبوك مربوطة، فعملاء النماذج مينفعش يتقروا. | No Facebook Page is linked yet, so form leads cannot be read. |
+| `adcash.manage.error.no_leads_permission` | توصيل ميتا ملوش صلاحية قراءة عملاء النماذج. الحل توصيل ميتا تاني مع السماح بالعملاء المحتملين. | The Meta connection may not read form leads. Connect Meta again and allow leads. |
+| `adcash.manage.error.other` | ميتا مقبلتش ده. مفيش حاجة اتغيرت. المحاولة تاني، أو مدير الإعلانات. | Meta did not accept this. Nothing was changed. Try again, or use Ads Manager. |
+| `patients.stage.new` | جديد | New |
+| `patients.stage.contacted` | تم التواصل | Contacted |
+| `patients.stage.booked` | حجز | Booked |
+| `patients.stage.patient` | مريض | Patient |
+| `patients.stage.in_treatment` | تحت العلاج | In treatment |
+| `patients.stage.dormant` | مريض خامل | Dormant |
+| `patients.stage.lost` | مش مهتم | Not interested |
+| `patients.stage.archived` | مؤرشف | Archived |
+| `patients.stage.tip` | بتتحسب لوحدها من اللي حصل فعلًا: الرسايل والحجوزات والزيارات وخطط العلاج. | Worked out from what really happened: messages, bookings, visits and treatment plans. |
+| `patients.filter.stage` | المرحلة | Stage |
+| `patients.filter.stage_help` | بيعرض الناس اللي في أي مرحلة من المختارة. | Shows people at any of the chosen stages. |
+| `patients.stage.mark_lost` | مش مهتم… | Not interested… |
+| `patients.stage.mark_contacted` | تم التواصل معاه | Mark as contacted |
+| `patients.stage.clear_manual` | رجّعي المرحلة تلقائي | Back to automatic stage |
+| `patients.stage.lost_title` | {} مش مهتم | Mark {} as not interested |
+| `patients.stage.lost_body` | هيخرج من قوايم المتابعة. أي رسالة أو حجز جديد بيرجّعه لوحده. | They leave the follow-up lists. A new message or booking brings them back by itself. |
+| `patients.stage.note_label` | ملاحظة (اختياري) | Note (optional) |
+| `patients.stage.saved` | اتحفظت المرحلة | Stage saved |
+| `patients.stage.reason_of` | السبب: {} | Reason: {} |
+| `patients.relation.son` | ابن | Son |
+| `patients.relation.daughter` | بنت | Daughter |
+| `patients.relation.husband` | زوج | Husband |
+| `patients.relation.wife` | زوجة | Wife |
+| `patients.relation.father` | أب | Father |
+| `patients.relation.mother` | أم | Mother |
+| `patients.relation.brother` | أخ | Brother |
+| `patients.relation.sister` | أخت | Sister |
+| `patients.relation.relative` | قريب | Relative |
+| `patients.relation.companion` | مرافق | Companion |
+| `patients.relation.other` | أخرى | Other |
+| `patients.relation.unknown` | لسه متأكدناش | Not confirmed |
+| `patients.phones.title` | الأرقام | Numbers |
+| `patients.phones.own` | رقمه | Own number |
+| `patients.phones.through` | عن طريق {} ({}) | Through {} ({}) |
+| `patients.phones.owner_badge` | المالك الرئيسي | Primary owner |
+| `patients.phones.preferred` | المفضّل | Preferred |
+| `patients.phones.make_preferred` | اتصلي بالرقم ده الأول | Call this number first |
+| `patients.phones.people` | أشخاص على الرقم ده | People on this number |
+| `patients.phones.make_owner` | خليه المالك الرئيسي | Make primary owner |
+| `patients.phones.owner_title` | مين ماسك {} دلوقتي؟ | Who holds {} now? |
+| `patients.phones.owner_family` | نفس العيلة: الكل يفضل على الرقم | Same family: everyone keeps the number |
+| `patients.phones.owner_changed` | الرقم اتغيّر صاحبه: الباقيين يتشالوا منه | The number changed hands: the others lose it |
+| `patients.phones.old_relation` | {} هيتوصل له عن طريقه بصفته | {} is now reached through them as |
+| `patients.phones.owner_saved` | اتغيّر المالك الرئيسي | Primary owner changed |
+| `patients.phones.needs_internet` | تغيير صاحب الرقم محتاج نت. | Changing the owner of a number needs the internet. |
+| `patients.ask.title` | نفس الشخص، ولا فرد تاني على نفس الرقم؟ | Same person, or someone else on this number? |
+| `patients.ask.body` | {} كتب من رقم {}. | {} wrote from the number of {}. |
+| `patients.ask.same` | نفس الشخص: دمج | Same person: merge |
+| `patients.ask.family` | شخص تاني: صلته بـ{} | Someone else: their relation to {} |
+| `patients.ask.badge` | مين ده؟ | Who is this? |
+| `patients.dup.title` | تكرار محتمل | Possible duplicates |
+| `patients.dup.help` | ملفين على نفس الرقم وأساميهم ممكن تكون لنفس الشخص. الدمج بيحتفظ بكل الزيارات والمدفوعات والرسايل. | Two records on one number with names that can be the same person. Merging keeps every visit, payment and message. |
+| `patients.dup.none` | مفيش تكرار محتمل. | No possible duplicates. |
+| `patients.dup.merge` | دمج… | Merge… |
+| `patients.dup.not_same` | مش نفس الشخص: من العيلة | Not the same: family |
+| `patients.dup.open` | تكرار محتمل ({}) | Possible duplicates ({}) |
+| `patients.phones.changed_hands` | الرقم اتغيّر صاحبه: بقى بتاعه | The number changed hands: it is theirs now |
+| `patients.phones.changed_hands_body` | الناس اللي فوق هيتشال الرقم ده من ملفاتهم. | The people listed above lose this number on their files. |
+| `patients.phones.family_relation` | صلته بصاحب الرقم | Their relation to the owner of the number |
+| `plans.title` | خطط العلاج | Treatment plans |
+| `plans.help` | الدكتور بيقترح الخطة، والمريض يوافق أو يرفض، وبعدها بتتنفذ خطوة خطوة. الخطة الموافق عليها واللي لسه فيها خطوات بتخلي المريض «تحت العلاج» وعلى لوحة المتابعة لحد ما تخلص. | A plan is proposed by the doctor, then accepted or declined by the patient, then done step by step. Accepted plans with steps left keep the patient 'in treatment' and on the follow-up board until they are finished. |
+| `plans.none` | مفيش خطة علاج لسه. | No treatment plan yet. |
+| `plans.new` | خطة جديدة | New plan |
+| `plans.plan_title` | اسم الخطة | Plan name |
+| `plans.plan_title_hint` | زرعات الفك السفلي | Implants, lower jaw |
+| `plans.doctor` | الدكتور | Doctor |
+| `plans.status.proposed` | مقترحة | Proposed |
+| `plans.status.accepted` | موافق عليها | Accepted |
+| `plans.status.declined` | مرفوضة | Declined |
+| `plans.status.done` | خلصت | Finished |
+| `plans.status.cancelled` | اتلغت | Cancelled |
+| `plans.accept` | المريض وافق | Patient accepted |
+| `plans.decline` | المريض رفض… | Patient declined… |
+| `plans.decline_title` | رفض ليه؟ | Why did they decline? |
+| `plans.cancel` | إلغاء الخطة | Cancel plan |
+| `plans.add_step` | إضافة خطوة | Add step |
+| `plans.service` | الخدمة | Service |
+| `plans.or_words` | أو بكلمتين | Or in a few words |
+| `plans.teeth` | الأسنان | Teeth |
+| `plans.visit_no` | زيارة {} | Visit {} |
+| `plans.visit_label` | في الزيارة رقم | In visit |
+| `plans.price` | السعر المتوقع | Estimated price |
+| `plans.progress` | {} من {} خطوات اتعملت | {} of {} steps done |
+| `plans.total` | الإجمالي | Total |
+| `plans.step_done` | اتعملت | Done |
+| `plans.step_skip` | مش محتاجينها | Not needed |
+| `plans.need_what` | اختاري خدمة أو اكتبي كلمتين. | Choose a service or write a few words. |
+| `plans.saved` | اتحفظت الخطة | Plan saved |
+| `plans.lab` | المعمل | Lab |
+| `plans.lab_due` | المعمل يسلّم {} | Lab due {} |
+| `plans.permanent` | دائمة | Permanent |
+| `plans.primary` | لبنية | Milk teeth |
+| `plans.upper` | فوق | Upper |
+| `plans.lower` | تحت | Lower |
+| `plans.tooth_tip` | سنة {} (FDI) | Tooth {} (FDI) |
+| `patients.fu.title` | المتابعة | Follow up |
+| `patients.fu.help` | الأماكن اللي المرضى بيضيعوا فيها من أول رسالة لحد ما العلاج يخلص. دوسي على قايمة وبعدين اتصلي أو ابعتي رسالة أو دخّليهم كلهم في مسار. | Where patients slip away between the first message and a finished treatment. Tap a list, then call, message or enter them all into a flow. |
+| `patients.fu.leads_not_booked` | عملاء جداد ما حجزوش | New leads, not booked |
+| `patients.fu.gone_quiet` | اختفوا | Gone quiet |
+| `patients.fu.no_shows` | ما جوش ولا حجزوا تاني | No-shows, not rebooked |
+| `patients.fu.examined_not_started` | اتكشفوا والخطة لسه من غير رد | Examined, plan not answered |
+| `patients.fu.plans_not_finished` | خطط ما خلصتش | Plans not finished |
+| `patients.fu.recall_due` | وقت المتابعة الدورية | Recall due |
+| `patients.fu.count` | {} ({}) | {} ({}) |
+| `patients.filter.plan` | خطة العلاج | Treatment plan |
+| `patients.filter.plan_proposed` | مقترحة ومن غير رد | Proposed, not answered |
+| `patients.filter.plan_unfinished` | موافق عليها وفاضل خطوات | Accepted, steps left |
+| `patients.timeline.f_contact` | التواصل | Contact |
+| `patients.timeline.t_messages_day` | {} رسايل على {} | {} messages on {} |
+| `patients.timeline.t_messages_replies` | ردّينا {} مرة | {} replies from us |
+| `patients.timeline.t_from_ad` | من إعلان | from an ad |
+| `patients.timeline.t_form` | ملا فورم على الموقع | Filled a form on the website |
+| `patients.timeline.t_comment` | علّق على {} | Commented on {} |
+| `patients.timeline.t_call_logged` | مكالمة تليفون | Phone call |
+| `patients.timeline.t_reminder_call` | مكالمة تذكير: {} | Reminder call: {} |
+| `patients.timeline.t_touch` | تواصل معانا على {} | Got in touch on {} |
+| `patients.timeline.t_source` | جه من: {} | Came from: {} |
+| `patients.timeline.t_lead_created` | عميل جديد من {} | New lead from {} |
+| `patients.timeline.t_note` | ملاحظة: {} | Note: {} |
+| `patients.timeline.t_task` | مهمة: {} | Task: {} |
+| `patients.timeline.t_task_done` | المهمة خلصت: {} | Task done: {} |
+| `patients.timeline.t_task_call` | الاتصال بيه | Call the person |
+| `patients.timeline.t_task_request` | طلب حجز من الموقع | Website booking request |
+| `patients.timeline.t_plan_proposed` | اتعرضت خطة علاج: {} | Treatment plan proposed: {} |
+| `patients.timeline.t_plan_accepted` | وافق على الخطة: {} | Plan accepted: {} |
+| `patients.timeline.t_plan_declined` | رفض الخطة: {} | Plan declined: {} |
+| `patients.timeline.t_plan_step_done` | خطوة في الخطة خلصت: {} | Plan step done: {} |
+| `patients.timeline.t_stage_set` | المرحلة اتغيرت باليد: {} | Stage set by hand: {} |
+| `patients.timeline.t_stage_auto` | المرحلة رجعت تلقائي | Stage back to automatic |
+| `patients.timeline.t_phone_released` | الرقم بقى بتاع حد تاني | The number moved to someone else |
+| `patients.timeline.t_balance_reminded` | اتفكّر بالمبلغ المتبقي | Reminded of the balance |
+| `patients.card.title` | نظرة سريعة | At a glance |
+| `patients.card.next` | الخطوة الجاية | Next step |
+| `patients.card.nba_confirm_request` | فيه طلب حجز من الموقع مستني: كلّمه وأكّد | A website request is waiting: call and confirm it |
+| `patients.card.nba_confirm_booking` | حاجز يوم {} ومأكّدش: كلّمه يأكّد | Booked for {} and not confirmed: call to confirm |
+| `patients.card.nba_call_back` | طالب نكلّمه | Asked to be called back |
+| `patients.card.nba_call_lead` | لسه ما حجزش: كلّمه واحجزله | Not booked yet: call and book |
+| `patients.card.nba_answer_plan` | خطة «{}» مستنية رده | Plan «{}» is waiting for an answer |
+| `patients.card.nba_book_next_step` | فاضل {} خطوات في الخطة ومفيش حجز | {} plan steps left and nothing booked |
+| `patients.card.nba_collect` | عليه {} | Owes {} |
+| `patients.card.nba_recall` | آخر زيارة {}: وقت المتابعة | Last visit {}: time for a check-up |
+| `patients.card.nba_none` | مفيش حاجة مستنية | Nothing waiting |
+| `patients.card.act_call` | اتصال | Call |
+| `patients.card.act_whatsapp` | واتساب | WhatsApp |
+| `patients.card.act_book` | حجز | Book |
+| `patients.card.act_task` | مهمة | Task |
+| `patients.card.act_note` | ملاحظة | Note |
+| `patients.card.act_open` | افتح الملف | Open file |
+| `patients.card.first_from` | أول مرة جه من | First came from |
+| `patients.card.last_from` | آخر تواصل | Last contact |
+| `patients.card.since` | معانا من | With us since |
+| `patients.card.last_visit` | آخر زيارة | Last visit |
+| `patients.card.next_booking` | الحجز الجاي | Next booking |
+| `patients.card.no_booking` | مفيش | None |
+| `patients.card.never` | لسه | Not yet |
+| `patients.card.no_shows` | غاب عن {} مواعيد | No-shows: {} |
+| `patients.card.assigned` | المسؤول عنه | Looked after by |
+| `patients.card.nobody` | لسه محدش | Nobody yet |
+| `patients.card.balance` | الحساب | Balance |
+| `patients.card.credit` | ليه رصيد {} | In credit {} |
+| `patients.card.settled` | مفيش عليه حاجة | Nothing owed |
+| `patients.card.whatsapp` | رسايل واتساب | WhatsApp messages |
+| `patients.card.consent_yes` | موافق | agreed |
+| `patients.card.consent_no` | رافض | refused |
+| `patients.card.consent_unknown` | لسه ما اتسألش | not asked yet |
+| `patients.card.no_messages` | طالب ميتبعتلوش رسايل | Asked for no messages |
+| `patients.card.last_note` | آخر ملاحظة | Latest note |
+| `patients.card.src_walk_in` | من العيادة | At the clinic |
+| `patients.card.src_import` | قايمة اتنقلت | Imported list |
+| `patients.card.src_website` | الموقع | Website |
+| `patients.card.src_phone` | مكالمة | Phone call |
+| `patients.card.src_lead_form` | فورم إعلان | Ad form |
+| `patients.card.src_unknown` | مش معروف | Not known |
+| `patients.card.call_title` | المكالمة مع {} وصلت لإيه؟ | What came of the call with {}? |
+| `patients.card.call_copied` | الرقم اتنسخ: {} | Number copied: {} |
+| `patients.card.call_outcome` | النتيجة | Outcome |
+| `patients.card.call_note` | ملاحظة (لو حابب) | Note (optional) |
+| `patients.card.call_saved` | المكالمة اتسجلت في السجل | Call saved on the timeline |
+| `patients.card.note_title` | ملاحظة عن {} | Note about {} |
+| `patients.card.note_label` | الملاحظة | Note |
+| `patients.card.note_saved` | الملاحظة اتحفظت | Note saved |
+| `patients.card.task_title` | مهمة اتصال بـ{} | Call task for {} |
+| `patients.card.task_what` | المطلوب | What to do |
+| `patients.card.task_default` | نكلّمه تاني | Call back |
+| `patients.card.task_when` | إمتى | When |
+| `patients.card.task_today` | النهارده | Today |
+| `patients.card.task_tomorrow` | بكرة | Tomorrow |
+| `patients.card.task_next_week` | بعد أسبوع | In a week |
+| `patients.card.task_saved` | اتضافت لمكالمات الاستقبال | Added to the calls in Reception |
+| `plans.from_plan` | من خطة العلاج | From the treatment plan |
+| `plans.from_plan_help` | دوسي على خطوة تتضاف للزيارة دي. لما تحفظي الزيارة الخطوة بتتعلّم إنها خلصت. | Tap a step to add it to this visit. Saving the visit marks the step done. |
+| `plans.step_not_offered` | الدكتور ده مش بيقدّم «{}». اختاري الخدمة بإيدك. | This doctor does not offer «{}». Pick the service by hand. |
+| `plans.choose_teeth` | الأسنان | Teeth |
+| `plans.teeth_for` | أسنان {} | Teeth for {} |
+| `plans.lab_title` | شغل المعمل: {} | Lab work: {} |
+| `plans.lab_name` | المعمل | Lab |
+| `plans.lab_pick` | اختاري معمل من معامل العيادة | Pick one of the clinic's labs |
+| `plans.lab_sent` | اتبعت للمعمل | Sent to the lab |
+| `plans.lab_due_back` | المفروض يرجع | Due back |
+| `plans.lab_received` | رجع من المعمل | Back from the lab |
+| `plans.lab_try_in` | البروفة | Try-in |
+| `plans.lab_saved` | مواعيد المعمل اتحفظت | Lab dates saved |
+| `plans.lab_open_account` | حساب المعمل وفواتيره | Lab's account and bills |
+| `plans.lab_cases_title` | شغل المعامل | Lab cases |
+| `plans.lab_case_late` | متأخر من {} | Late since {} |
+| `plans.lab_case_due` | راجع {} | Due {} |
+| `plans.lab_case_back` | رجع، البروفة {} | Back, try-in {} |
+| `plans.lab_case_no_date` | في المعمل، من غير ميعاد | At the lab, no date |
+| `plans.lab_date_order` | مينفعش يرجع من المعمل قبل ما يتبعت. | Back from the lab cannot be before it was sent. |
+| `patients.card.nba_instalment_late` | أقساط متأخرة: {} | Instalments overdue: {} |
+| `patients.card.nba_instalment_soon` | قسط {} ميعاده {} | Instalment of {} due {} |
+| `desk.open_schedules` | افتح مواعيد الدكاترة | Open doctors' hours |
+| `audit.range_today` | النهارده | Today |
+| `audit.range_7` | 7 أيام | 7 days |
+| `audit.range_30` | 30 يوم | 30 days |
+| `audit.range_month` | الشهر ده | This month |
+| `audit.range_custom` | فترة مخصصة | Custom |
+| `audit.showing` | بنعرض من {} إلى {} | Showing {} to {} |
+| `audit.all_dates` | كل التواريخ | All dates |
+| `audit.empty_range` | مفيش نشاط من {} إلى {} | No activity from {} to {} |
+| `audit.empty_filtered` | فيه فلتر شغّال (مين أو إيه). اختار «الكل» عشان تشوف كل حاجة في الأيام دي. | A filter (Who or What) is on. Choose All to see everything in these days. |
+| `audit.show_month` | اعرض آخر 30 يوم | Show the last 30 days |
+| `audit.error_detail` | التفصيل: {} | Detail: {} |
+| `audit.pick_help` | اضغط على أول يوم ثم آخر يوم | Tap the first day, then the last day |
+| `audit.raw` | تفاصيل تقنية | Technical details |
+| `devices.manage.no_permission` | القايمة دي بيشوفها بس اللي عنده صلاحية «إدارة الأجهزة» | Only members with Manage devices can see this list |
+| `devices.manage.load_offline` | مفيش نت: ماقدرناش نجيب الأجهزة. اتصل بالنت وجرّب تاني. | No internet: the devices could not be loaded. Connect and try again. |
+| `devices.manage.load_detail` | التفصيل: {} | Detail: {} |
+| `devices.manage.stale` | قديم | Stale |
+| `devices.manage.stale_old_version` | شغال بنسخة {}، وأحدث نسخة في العيادة {}. | Runs version {}; the newest in the clinic is {}. |
+| `devices.manage.sign_out_wipe` | اخرجي وامسحي | Sign out & wipe |
+| `devices.manage.wipe_title` | تخرّج وتمسح «{}»؟ | Sign out and wipe “{}”? |
+| `devices.manage.wipe_body` | كل اللي داخلين عليه هيخرجوا دلوقتي، وبيانات العيادة هتتمسح منه أول ما يتصل بالنت. أي شغل ماتبعتش هيضيع. | Everyone on it is signed out now and the clinic's data is erased from it the next time it connects. Work it has not sent is lost. |
+| `devices.manage.wipe_reason` | جهاز قديم اتشال | Stale device removed |
+| `devices.manage.stale_not_seen` | ماظهرش بقاله {} يوم. | Not seen for {} days. |
+| `shell.no_access.title` | الصفحة دي لـ {} | This page is for {} |
+| `shell.no_access.body` | إنت داخل بدور {}. لو محتاج الصفحة دي، اطلب من صاحب العيادة يفتحها لدورك. | You are signed in as {}. If you need this page, ask the clinic owner to open it for your role. |
+| `shell.no_access.back` | ارجع | Go back |
+| `shell.no_access.join` |  أو  |  or  |
+| `doctor_pay.money.today_title` | المطلوب صرفه النهارده | To pay today |
+| `doctor_pay.money.today_help` | أوامر الصرف اللي المحاسب أو المالك اعتمدها. كل أمر بيتصرف من هنا، ونسب الدكاترة وأرباحهم وأرصدتهم مش بتظهر لدورك. | The pay orders your accountant or the owner approved. Each one is paid from here; the doctors' shares, earnings and balances are not shown to your role. |
+| `doctor_pay.money.today_empty` | مفيش حاجة تتصرف النهارده | Nothing to pay today |
+| `doctor_pay.money.today_empty_hint` | لما المحاسب أو المالك يبعت أمر صرف هيظهر هنا. | When the accountant or the owner sends a pay order, it appears here. |
+| `doctor_pay.money.today_period` | عن الفترة لحد {} | For the period up to {} |
+| `doctor_pay.pay.order_line` | أمر صرف: {} عن الفترة لحد {} | Pay order: {} for the period up to {} |
+| `doctor_pay.pay.from_drawer` | هيتصرف من درج الجهاز ده، وبيتحسب في يومية الخزنة النهارده، فلازم اليومية تكون مفتوحة. | Paid from this PC's drawer. It counts in today's cash day, so the day must be open. |
+| `doctor_pay.pay.from_account` | هيتصرف من الحساب المحدد فوق. مش بيمس الدرج، فمش محتاج يومية خزنة مفتوحة. | Paid from the account selected above. It does not touch the drawer, so no cash day is needed. |
+| `doctor_pay.pay.open_day` | فتح يومية الخزنة | Open the cash day |
+| `billing.entry.day_closed` | يومية الخزنة مقفولة | The cash day is closed |
+| `billing.entry.day_closed_body` | يومية الخزنة مقفولة فمينفعش نستلم كاش لسه. افتحي اليومية وإللي كتبتيه هيفضل زي ما هو. | The cash day is closed, so cash cannot be taken yet. Open the day and what you typed stays. |
+| `billing.entry.day_closed_ask` | يومية الخزنة مقفولة. اطلبي من حد يقدر يفتحها. | The cash day is closed. Ask someone who can open it. |
+| `billing.entry.no_destination_owner` | الطريقة دي لسه معندهاش حساب تروحله الفلوس. الدفعة هتتسجل، بس هتظهر "غير موزعة" لحد ما تختاري هتروح فين (الإعدادات > الفلوس). | This method has no account for its money yet. The payment is taken, but it shows as unassigned until you choose where it goes (Settings > Money). |
+| `billing.entry.no_destination_ask` | اطلبي من المالك يختار الفلوس دي تروح فين. | Ask the owner to choose where this money goes. |
+| `billing.review.rule.over_payout_limit` | صرف لدكتور فوق الحد | Doctor payout above the limit |
+| `billing.review.rule.no_pay_order` | صرف لدكتور من غير أمر صرف | Doctor payout with no pay order |
+| `billing.review.rule.account_not_allowed` | مدفوع من حساب مش مسموح لصاحب العملية | Paid from an account this person may not use |
+| `billing.review.rule.bad_reversal` | عكس عملية مش مطابق للأصل | Reversal that does not match its entry |
+| `billing.review.rule.over_expense_limit` | مصروف فوق الحد | Expense above the limit |
+| `billing.review.waiting_days` | مستني من {} يوم | Waiting {} days |
+| `billing.review.read_only` | مستني مدير يبتّ فيها. تقدري تشوفيها هنا من غير ما تبتّي. | Waiting for a manager to decide. You can see it here, not decide it. |
+| `billing.review.same_person` | اتبتّ فيها من نفس الشخص اللي عملها | Decided by the same person who made the entry |
+| `cash.open.absurd_title` | هل {} فعلاً مبلغ فتح اليومية؟ | Is {} really the opening amount? |
+| `cash.open.absurd_body` | ده أكتر من {}. راجعي المبلغ: ممكن يكون عدد الورقات اتكتب كمبلغ، أو صفر زيادة. | That is more than {}. Check the amount: it may be the number of notes typed as an amount, or an extra zero. |
+| `cash.open.absurd_yes` | أيوه، صح | Yes, it is right |
+| `cash.open.absurd_change` | تعديل | Change it |
+| `cash.open.amount_label` | مبلغ فتح اليومية | Opening amount |
+| `cash.open.amount_is` | اليومية هتفتح بمبلغ | The day opens with |
+| `cash.open.open_with` | فتح اليومية بمبلغ {} | Open the day with {} |
+| `cash.open.change_amount` | تعديل المبلغ | Change the amount |
+| `desk.do_now.review` | {} عمليات فلوس مستنية قرارك. | {} money entries wait for your decision. |
+| `desk.do_now.review_old` | {} عمليات فلوس مستنية قرارك، وأقدمها مستني من {} يوم. | {} money entries wait for your decision; the oldest has waited {} days. |
+| `permissions.doctors.earnings.title` | عرض أرباح الدكاترة | See doctors’ earnings |
+| `permissions.doctors.earnings.hint` | نسبة كل دكتور وأرباحه الكلية ورصيده. من غيرها صفحة الفلوس بتعرض بس المطلوب صرفه النهارده، والجهاز مبيستلمش أرباح الدكاترة التانيين خالص. | Every doctor's share, total earnings and balance. Without it the Money page shows only what to pay today, and this PC does not receive other doctors' earnings at all. |
+| `settings.desc.home_cash_days_report` | كل يومية خزنة: فتحت بكام، واتحصّل كام، واتصرف كام، وإيه اللي اتعدّ في القفل. | Each cash day: what was opened with, taken in, paid out and counted at the close. |
+| `money_glance.leak.unassigned` | فلوس كارت ومحفظة مش متوزعة على حساب | Card and wallet money not assigned to an account |
+| `money_glance.leak.unassigned_desc` | {} دفعة بمجموع {} عدّت من طريقة مالهاش حساب. اختار كل طريقة بتروح فين من الإعدادات > الفلوس. | {} payments, {} in all, went through a method with no account. Choose where each method pays in Settings > Money. |
+| `cash.unassigned_note` | {} دفعة كارت أو محفظة ({}) في آخر ٣٠ يوم مش داخلة في أي حساب: الطريقة مالهاش وجهة. المالك بيختارها من الإعدادات > الفلوس. | {} card or wallet payments ({}) in the last 30 days are not in any account: their method has no destination. The owner chooses it in Settings > Money. |
+| `cash.errors.confirm_in` | اللي قلته ما اتسجلش. جرّبي تاني. | Your answer was not saved. Try again. |
+| `doctor_pay.pay.order_not_marked` | الصرف اتسجل، بس أمر الصرف ما اتعلّمش إنه اتدفع. راجعي الأمر قبل ما تصرفي تاني. | The payout is saved, but the pay order was not marked as paid. Check the order before paying again. |
+| `doctor_pay.orders.today` | النهارده | Today |
+| `inbox.message.reason_test_number` | الرقم ده مايقدرش يستقبل رسايل من رقم واتساب تجريبي | this number cannot receive messages from a test WhatsApp number |
+| `inbox.message.reason_template_values` | قيم القالب مش زي اللي واتساب وافق عليه | the template values do not match what WhatsApp approved |
+| `inbox.message.reason_quality` | واتساب وقّفها عشان يحمي جودة الرقم. استني شوية أو ابعتي قالب | WhatsApp held it back to protect the number's quality. Wait, or send a template |
+| `inbox.message.reason_unsupported` | واتساب مش بيقبل النوع ده من الرسايل | WhatsApp does not accept this kind of message |
+| `inbox.message.reason_rate` | واتساب طلب نبطّئ شوية. جرّبي تاني بعد دقايق | WhatsApp asked us to slow down. Try again in a few minutes |
+| `inbox.message.send_template` | ابعتي قالب | Send a template |
+| `inbox.composer.window_closed_why` | عدّى أكتر من 24 ساعة من آخر رسالة منهم. واتساب دلوقتي بيقبل قالب معتمد بس. الإرسال باليد بيتم من تليفون العيادة. | More than 24 hours since their last message. WhatsApp now only takes an approved template. Sending by hand uses the clinic's phone. |
+| `inbox.composer.window_closed_no_templates` | القوالب بيبعتها اللي معاهم صلاحية الأتمتة. اطلبي منهم، أو ابعتي باليد. | Templates are sent by people with Automation access. Ask them, or send by hand. |
+| `inbox.list.tab_not_delivered` | ماوصلتش | Not delivered |
+| `inbox.list.tab_not_delivered_count` | ماوصلتش ({}) | Not delivered ({}) |
+| `inbox.state.empty_not_delivered` | كل الرسايل اللي بعتّيها وصلت | Every message you sent was delivered |
+| `inbox.list.overdue` | {} استنوا أكتر من حد الرد | {} waited longer than your reply limit |
+| `tasks.overdue_replies` | {} مستنيين رد أكتر من الحد | {} waiting past the reply limit |
+| `tasks.overdue_open` | افتحي «اعمل دلوقتي» | Open in Do now |
+| `tasks.read_only` | الترخيص للقراءة بس: مش هينفع نحفظ مهام دلوقتي. | The licence is read-only: tasks cannot be saved now. |
+| `desk.do_now.replies_overdue` | {} مستنيين رد | {} waiting for a reply |
+| `automation.settings.cap_value_egp` | {} دولار في اليوم (حوالي {} جنيه)، بيحددها فريق Synapse | USD {} a day (about EGP {}), set by the Synapse team |
+| `automation.settings.cap_why` | ميتا بتحاسب على واتساب بالدولار، عشان كده الحد بالدولار. رقم الجنيه للتقريب بس. | Meta bills WhatsApp in US dollars, so the cap is in dollars. The pound figure is only a guide. |
+| `automation.settings.quiet_summary` | كل يوم من {} لحد {}، مفيش رسالة أوتوماتيك بتتبعت. | Every day from {} to {}, no automatic message is sent. |
+| `inbox.settings.test_number` | رقم تجريبي: المرضى مش هيقدروا يوصلوا للعيادة من خلاله. اربطي رقم العيادة نفسها. | Test number: patients cannot reach this clinic through it. Connect your clinic's own number. |
+| `inbox.meta.check_name` | اتأكدي إن دي صفحة العيادة نفسها. صفحة باسم تاني مش بتاعة عيادتك. | Check that this is your clinic's own page. A page with another name is not your clinic. |
+| `ai_agent.conn_no_webhook` | لسه ماوصلتش أي رسالة من خلال الربط ده. هو محفوظ كمتصل لكن مش متأكد منه. | No message has arrived through this connection yet. It is saved as connected, but not proven. |
+| `time.unit.second` | {} ثانية | {} seconds |
+| `time.unit.minute` | {} دقيقة | {} minutes |
+| `time.unit.hour` | {} ساعة | {} hours |
+| `time.unit.day` | {} يوم | {} days |
+| `time.unit.month` | {} شهر | {} months |
+| `inbox.meta.name_mismatch` | الصفحة دي اسمها «{}» مش اسم عيادتك. المرضى اللي بيراسلوا عيادتك ممكن مايوصلوش للبرنامج ده. | This page is named {}, not your clinic. Patients who message your clinic may not reach this app. |
+| `inbox.settings.name_mismatch` | الرقم ده اسمه «{}» مش اسم عيادتك. المرضى اللي بيراسلوا عيادتك ممكن مايوصلوش للبرنامج ده. | This number is named {}, not your clinic. Patients who message your clinic may not reach this app. |
+| `inbox.settings.display_name` | الاسم اللي المرضى بيشوفوه | Name patients see |
+| `guide.hints.att_review_waiting` | فيه عمليات فلوس مستنية قرار؛ افتحي القايمة وقرري في كل واحدة. | Money entries wait for someone to decide; open the list and decide each one. |

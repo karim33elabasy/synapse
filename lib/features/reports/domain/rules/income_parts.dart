@@ -58,6 +58,8 @@ abstract class DoctorShares {
   /// fixed parts, guarantee top-ups). Adjustments, payouts and advances are not earnings.
   static const Set<StatementLineKind> earnedKinds = <StatementLineKind>{
     StatementLineKind.share,
+    StatementLineKind.stepPay,
+    StatementLineKind.fixedFee,
     StatementLineKind.takeBack,
     StatementLineKind.costAdjust,
     StatementLineKind.shiftFixed,

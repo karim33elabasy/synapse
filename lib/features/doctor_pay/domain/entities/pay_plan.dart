@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 
 /// Reads a wire value back to its enum, falling back to [fallback] for an unknown one.
 T wireOf<T extends Enum>(List<T> values, String Function(T) wire, String? v, T fallback) {
@@ -134,6 +135,7 @@ class PayPlan extends Equatable {
     this.payEvery = PayEvery.onRequest,
     this.payDay,
     this.targetMinor = 0,
+    this.longMode,
   });
 
   final String id;
@@ -174,6 +176,10 @@ class PayPlan extends Equatable {
 
   /// The month target: the percent is earned only on what is above it ([PayPreset.salaryTarget]).
   final int targetMinor;
+
+  /// How this doctor earns on long treatments (instalment agreements, plans); null = the clinic's
+  /// default (specs/032 §E). Ordinary invoices keep [basis].
+  final EarningMode? longMode;
 
   bool get hasTarget => targetMinor > 0;
 
@@ -231,6 +237,7 @@ class PayPlan extends Equatable {
     PayEvery? payEvery,
     int? Function()? payDay,
     int? targetMinor,
+    EarningMode? Function()? longMode,
   }) => PayPlan(
     id: id ?? this.id,
     doctorId: doctorId,
@@ -254,6 +261,7 @@ class PayPlan extends Equatable {
     payEvery: payEvery ?? this.payEvery,
     payDay: payDay == null ? this.payDay : payDay(),
     targetMinor: targetMinor ?? this.targetMinor,
+    longMode: longMode == null ? this.longMode : longMode(),
   );
 
   @override
@@ -280,6 +288,7 @@ class PayPlan extends Equatable {
     payEvery,
     payDay,
     targetMinor,
+    longMode,
   ];
 }
 
@@ -293,6 +302,7 @@ class PayRule extends Equatable {
     required this.targetId,
     required this.shareKind,
     required this.shareValue,
+    this.earningMode,
   });
 
   final String id;
@@ -304,16 +314,33 @@ class PayRule extends Equatable {
   final ShareKind shareKind;
   final int shareValue;
 
-  PayRule copyWith({RuleScope? scope, String? targetId, ShareKind? shareKind, int? shareValue}) =>
-      PayRule(
-        id: id,
-        planId: planId,
-        scope: scope ?? this.scope,
-        targetId: targetId ?? this.targetId,
-        shareKind: shareKind ?? this.shareKind,
-        shareValue: shareValue ?? this.shareValue,
-      );
+  /// When this service / category earns on long treatments (specs/032 §E); null = the doctor's.
+  final EarningMode? earningMode;
+
+  PayRule copyWith({
+    RuleScope? scope,
+    String? targetId,
+    ShareKind? shareKind,
+    int? shareValue,
+    EarningMode? Function()? earningMode,
+  }) => PayRule(
+    id: id,
+    planId: planId,
+    scope: scope ?? this.scope,
+    targetId: targetId ?? this.targetId,
+    shareKind: shareKind ?? this.shareKind,
+    shareValue: shareValue ?? this.shareValue,
+    earningMode: earningMode == null ? this.earningMode : earningMode(),
+  );
 
   @override
-  List<Object?> get props => <Object?>[id, planId, scope, targetId, shareKind, shareValue];
+  List<Object?> get props => <Object?>[
+    id,
+    planId,
+    scope,
+    targetId,
+    shareKind,
+    shareValue,
+    earningMode,
+  ];
 }

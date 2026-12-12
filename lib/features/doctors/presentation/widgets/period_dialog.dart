@@ -234,6 +234,8 @@ class _PeriodFormState extends State<_PeriodForm> {
                     help: DoctorsStrings.infoPeriodStart.tr(),
                     description: DoctorsStrings.descPeriodStart.tr(),
                     autofocus: true,
+                    // «9» for a start is 9 in the morning; evening starts are typed «5», «6», «8م».
+                    window: (start: 7 * 60, end: 18 * 60 + 30),
                     onChanged: (int? m) => setState(() => _starts = m),
                   ),
                 ),

@@ -5,7 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:synapse/core/documents/logo_cache.dart';
+import 'package:synapse/core/files/image_compress.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -29,22 +29,26 @@ class IdentityLogoRow extends StatelessWidget {
     final MoneySettingsCubit cubit = context.read<MoneySettingsCubit>();
     final XFile? file = await openFile(
       acceptedTypeGroups: const <XTypeGroup>[
-        XTypeGroup(label: 'images', extensions: <String>['png', 'jpg', 'jpeg']),
+        XTypeGroup(label: 'images', extensions: <String>['png', 'jpg', 'jpeg', 'webp']),
       ],
     );
     if (file == null) {
       return;
     }
-    final Uint8List bytes = await file.readAsBytes();
-    final String ext = bytes.length > 3 && bytes[0] == 0x89 ? 'png' : 'jpg';
+    // Any size is taken: the picture is made small here (512 px, no metadata) before it is uploaded.
+    final CompressResult r = await ImageCompress.run(
+      await file.readAsBytes(),
+      profile: CompressProfile.logo,
+    );
     if (!context.mounted) {
       return;
     }
-    if (bytes.length > 512 * 1024 || !LogoCache.isImage(bytes)) {
+    final Uint8List? bytes = r.bytes;
+    if (bytes == null) {
       AppToast.show(context, message: CashStrings.logoTooBig.tr(), tone: AppTone.danger);
       return;
     }
-    await cubit.uploadLogo(bytes, ext);
+    await cubit.uploadLogo(bytes, r.extension);
   }
 
   @override

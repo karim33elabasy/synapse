@@ -30,7 +30,9 @@ class AppEnv {
   static String get appVersion => AppVersion.current;
 
   /// The platform the server's version gate knows: windows, android, macos, linux or ios.
-  static String get platformName => switch (defaultTargetPlatform) {
+  static String get platformName => kIsWeb ? 'web' : _nativePlatformName;
+
+  static String get _nativePlatformName => switch (defaultTargetPlatform) {
     TargetPlatform.windows => 'windows',
     TargetPlatform.android => 'android',
     TargetPlatform.macOS => 'macos',

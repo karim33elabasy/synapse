@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -97,7 +98,7 @@ class SpecialtyTiles extends StatelessWidget {
   }
 
   static String _counts(int services, int diagnoses) =>
-      CatalogStrings.specialtyCounts.tr(args: <String>['$services', '$diagnoses']);
+      CatalogStrings.specialtyCounts.counted(services, args: <String>['$services', '$diagnoses']);
 }
 
 class _Tile extends StatelessWidget {

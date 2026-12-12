@@ -4,8 +4,11 @@ import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart'
     show AuthException, AuthRetryableFetchException, FunctionException, PostgrestException;
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/files/clinic_storage.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 import 'package:synapse/core/utils/safe_code.dart';
 
@@ -44,6 +47,13 @@ abstract class FailureMapper {
     }
     if (error is ServerCodeException) {
       return fromServerCode(error.code);
+    }
+    if (error is ClinicStorageException) {
+      // The clinic's files on R2: a full storage has its own message; the rest are the usual codes.
+      if (error.isQuota) {
+        return const Failure(errorMessage: 'quota', messageKey: 'settings.storage.full');
+      }
+      return error.isOffline ? const NeedsInternetFailure() : fromServerCode(error.code);
     }
     if (error is AuthException) {
       return _fromAuth(error);
@@ -131,6 +141,21 @@ abstract class FailureMapper {
         return const ValidationFailure(
           field: 'password',
           messageKey: 'auth.validation.password_invalid',
+        );
+      case 'visit_has_invoice':
+        return const Failure(
+          errorMessage: 'visit_has_invoice',
+          messageKey: BillingStrings.errorsVisitHasInvoice,
+        );
+      case 'unlink_unavailable':
+        return const Failure(
+          errorMessage: 'unlink_unavailable',
+          messageKey: PatientsStrings.leadFoldUnavailable,
+        );
+      case 'password_leaked':
+        return const ValidationFailure(
+          field: 'password',
+          messageKey: AuthStrings.validationPasswordLeaked,
         );
       case 'reason_required':
         return const ValidationFailure(

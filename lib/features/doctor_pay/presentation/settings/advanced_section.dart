@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -14,13 +15,17 @@ import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
+import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_table.dart';
+import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/pay_lookups_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/pay_plan_cubit.dart';
 import 'package:synapse/features/doctor_pay/presentation/settings/rule_dialog.dart';
+import 'package:synapse/features/doctor_pay/presentation/widgets/earning_mode_picker.dart';
 import 'package:synapse/features/doctor_pay/presentation/widgets/pay_fields.dart';
 
 /// 4. "Advanced" (folded, specs/015 T021): share rules per service, category or branch, who carries
@@ -57,6 +62,12 @@ class _AdvancedSectionState extends State<AdvancedSection> {
       lookups: widget.lookups,
       currency: widget.currency,
       existing: existing,
+      inherited: EarningModes.resolve(
+        doctor: widget.state.draft.longMode,
+        clinic: widget.lookups.clinicMode,
+      ),
+      doctorName: widget.lookups.doctorName,
+      canSetMode: _cubit.canEdit,
     );
     if (r == null) {
       return;
@@ -66,7 +77,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
       _cubit.dropRule(existing.scope, existing.targetId);
     }
     if (!r.remove) {
-      _cubit.putRule(r.scope, r.targetId, r.kind, r.value);
+      _cubit.putRule(r.scope, r.targetId, r.kind, r.value, earningMode: r.earningMode);
     }
   }
 
@@ -99,6 +110,62 @@ class _AdvancedSectionState extends State<AdvancedSection> {
         onPressed: () => setState(() => _open = !_open),
       ),
       child: _open ? _body(context) : const SizedBox.shrink(),
+    );
+  }
+
+  /// specs/032 §E: when this doctor earns on instalment agreements and treatment plans, and the
+  /// clinic's default, each with the mode in force in one plain sentence.
+  Widget _longTreatments(BuildContext context, PayPlan p, bool can) {
+    final PayLookups l = widget.lookups;
+    final EffectiveEarningMode clinic = EarningModes.resolve(clinic: l.clinicMode);
+    final EffectiveEarningMode mine = EarningModes.resolve(
+      doctor: p.longMode,
+      clinic: l.clinicMode,
+    );
+    final String doctor = l.doctorName.isEmpty
+        ? DoctorPayStrings.modeLevelDoctor.tr()
+        : l.doctorName;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s16,
+      children: <Widget>[
+        EarningModePicker(
+          key: const ValueKey<String>('plan_long_mode'),
+          label: DoctorPayStrings.modeTitle.tr(),
+          help: DoctorPayStrings.modeHelp.tr(),
+          value: p.longMode,
+          inherited: clinic,
+          enabled: can,
+          explanation: EarningModeWords.explain(
+            mine.mode,
+            doctor: doctor,
+            rate: EarningModeWords.rate(p.shareKind, p.shareValue, widget.currency),
+          ),
+          onChanged: (EarningMode? m) => _set((PayPlan x) => x.copyWith(longMode: () => m)),
+        ),
+        EarningModePicker(
+          key: const ValueKey<String>('clinic_long_mode'),
+          label: DoctorPayStrings.modeClinicTitle.tr(),
+          help: DoctorPayStrings.modeClinicHelp.tr(),
+          value: l.clinicMode,
+          inherited: const EffectiveEarningMode(EarningModes.builtIn, EarningModeLevel.builtIn),
+          enabled: can,
+          disabledNote: DoctorPayStrings.modeOnlyOwner.tr(),
+          onChanged: (EarningMode? m) => unawaited(_saveClinic(m)),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _saveClinic(EarningMode? m) async {
+    final bool ok = await context.read<PayLookupsCubit>().setClinicMode(m);
+    if (!mounted) {
+      return;
+    }
+    AppToast.show(
+      context,
+      message: (ok ? DoctorPayStrings.modeSaved : DoctorPayStrings.modeOnlyOwner).tr(),
+      tone: ok ? AppTone.success : AppTone.warning,
     );
   }
 
@@ -156,6 +223,15 @@ class _AdvancedSectionState extends State<AdvancedSection> {
                   endAligned: true,
                   cell: (_, PayRule r) => Text(_share(r)),
                 ),
+                AppTableColumn<PayRule>(
+                  label: DoctorPayStrings.ruleModeColumn.tr(),
+                  flex: 2,
+                  cell: (_, PayRule r) => Text(
+                    r.scope == RuleScope.branch || r.earningMode == null
+                        ? DoctorPayStrings.ruleModeDefault.tr()
+                        : EarningModeWords.label(r.earningMode!),
+                  ),
+                ),
               ],
               items: rules,
               idOf: (PayRule r) => '${r.scope.wire}|${r.targetId}',
@@ -198,6 +274,7 @@ class _AdvancedSectionState extends State<AdvancedSection> {
           value: p.basis,
           onChanged: (PayBasis v) => _set((PayPlan x) => x.copyWith(basis: v)),
         ),
+        _longTreatments(context, p, can),
         Wrap(
           spacing: AppSizes.s16,
           runSpacing: AppSizes.s16,

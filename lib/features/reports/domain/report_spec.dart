@@ -93,15 +93,18 @@ class ReportNumber extends Equatable {
 /// One row. [cells] follow the table's columns: a [ReportLabel] for text, `String` for dates,
 /// `int` (minor units, counts, basis points) or a [ReportNumber] for numbers, `null` for empty.
 class ReportRow extends Equatable {
-  const ReportRow(this.cells, {this.strong = false});
+  const ReportRow(this.cells, {this.strong = false, this.openId});
 
   final List<Object?> cells;
+
+  /// What tapping the row opens (QA2 F44: an open cash day offers to close it); null: the row is not tappable.
+  final String? openId;
 
   /// A subtotal or headline line, shown in bold.
   final bool strong;
 
   @override
-  List<Object?> get props => <Object?>[cells, strong];
+  List<Object?> get props => <Object?>[cells, strong, openId];
 }
 
 /// What a report shows: the same object feeds the screen, the PDF and the Excel file, so their

@@ -10,6 +10,7 @@ import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -142,7 +143,7 @@ class PatientAppointmentsSection extends StatelessWidget {
   Widget _row(BuildContext context, AppointmentEntity a) {
     final String lang = context.locale.languageCode;
     final String when = <String>[
-      DateFormat('EEE d MMM', lang).format(DateTime.parse(a.date)),
+      '${AppFormat.weekday(DateTime.parse(a.date), lang, short: true)} ${AppFormat.dayMonth(DateTime.parse(a.date), lang)}',
       if (a.startsMin != null) clockText(a.startsMin!),
     ].join(' · ');
     final String who = <String>[?appointmentDoctorText(a), ?a.serviceName].join(' · ');

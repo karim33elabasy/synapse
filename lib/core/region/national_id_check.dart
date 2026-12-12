@@ -1,7 +1,8 @@
 import 'package:synapse/core/region/country_profile.dart';
 
-/// How strictly a form treats a bad national ID. It only decides block versus warn.
-enum NationalIdMode { strict, loose, off }
+/// How a form treats the national ID. [off]: no check. [loose]: a wrong number only warns. [strict]: optional, but a
+/// wrong number cannot be saved ("Optional, checked when entered"). [required]: registration needs a valid number.
+enum NationalIdMode { strict, loose, off, required }
 
 /// What an Egyptian national ID tells us.
 class EgyptianIdInfo {

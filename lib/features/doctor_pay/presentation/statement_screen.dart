@@ -270,6 +270,8 @@ class StatementScreen extends StatelessWidget {
 
   static (IconData, Color) _look(AppColors c, StatementLineKind k) => switch (k) {
     StatementLineKind.share => (AppIcons.add, c.success),
+    StatementLineKind.stepPay => (AppIcons.checkCircle, c.success),
+    StatementLineKind.fixedFee => (AppIcons.money, c.success),
     StatementLineKind.takeBack => (AppIcons.undo, c.danger),
     StatementLineKind.costAdjust => (AppIcons.receipt, c.warning),
     StatementLineKind.shiftFixed => (AppIcons.clock, c.info),

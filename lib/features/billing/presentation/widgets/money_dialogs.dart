@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -11,11 +12,14 @@ import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
+import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/rules/money_rules.dart';
+import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/method_label.dart';
 
 /// What a collect or deposit dialog returns.
@@ -43,7 +47,11 @@ Future<MoneyEntry?> showMoneyEntryDialog(
   required List<OpenInvoice> open,
   required int creditMinor,
   bool deposit = false,
+  int? initialMinor,
+  String? instalmentNote,
+  int? instalmentMinor,
 }) {
+  final BillingFactory? f = readBillingFactory(context);
   return showDialog<MoneyEntry>(
     context: context,
     barrierColor: context.colors.scrim,
@@ -54,6 +62,14 @@ Future<MoneyEntry?> showMoneyEntryDialog(
       open: open,
       creditMinor: creditMinor,
       deposit: deposit,
+      initialMinor: initialMinor,
+      instalmentNote: instalmentNote,
+      instalmentMinor: instalmentMinor,
+      isDayOpen: f?.isCashDayOpen,
+      // The dialog sits on the root navigator, outside the providers that hold the cash factory: the shortcut
+      // opens the day with the caller's own context (QA2 F73), which is still mounted while the dialog is up.
+      openDay: f?.openCashDay == null ? null : (_) => f!.openCashDay!(context),
+      isOwner: f?.isOwner ?? false,
     ),
   );
 }
@@ -66,8 +82,32 @@ class _MoneyEntryDialog extends StatefulWidget {
     required this.open,
     required this.creditMinor,
     required this.deposit,
+    this.initialMinor,
+    this.instalmentNote,
+    this.instalmentMinor,
+    this.isDayOpen,
+    this.openDay,
+    this.isOwner = false,
   });
 
+  /// "Pays the instalment due ..." when the dialog collects an instalment; the usual "pays invoice" lines
+  /// are replaced by it (the money goes to that instalment, never to another invoice).
+  final String? instalmentNote;
+
+  /// What the instalment asks for; more than that goes to credit.
+  final int? instalmentMinor;
+
+  /// Whether this PC's cash day is open; null does not warn (the save still says why it was refused).
+  final Future<bool> Function()? isDayOpen;
+
+  /// Opens the cash day (true when it was opened); null when the member may not.
+  final Future<bool> Function(BuildContext context)? openDay;
+
+  /// The owner may take money through a method with no destination (a warning); others may not.
+  final bool isOwner;
+
+  /// The amount the dialog starts with (an instalment); null starts with everything owed.
+  final int? initialMinor;
   final String title;
   final CurrencyCode currency;
   final List<PaymentMethodEntity> methods;
@@ -80,12 +120,42 @@ class _MoneyEntryDialog extends StatefulWidget {
 }
 
 class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
-  late int _amount = widget.deposit
-      ? 0
-      : widget.open.fold<int>(0, (int a, OpenInvoice o) => a + o.owedMinor);
+  late int _amount =
+      widget.initialMinor ??
+      (widget.deposit ? 0 : widget.open.fold<int>(0, (int a, OpenInvoice o) => a + o.owedMinor));
   late String _methodId = widget.methods.isEmpty ? '' : widget.methods.first.id;
   String _reference = '';
   bool _useCredit = false;
+
+  /// Null until known (or never known): no warning.
+  bool? _dayOpen;
+
+  @override
+  void initState() {
+    super.initState();
+    final Future<bool> Function()? check = widget.isDayOpen;
+    if (check != null) {
+      check().then((bool v) {
+        if (mounted) {
+          setState(() => _dayOpen = v);
+        }
+      }, onError: (_) {});
+    }
+  }
+
+  /// Cash is picked and the cash day is closed: the reason shows before the amount is typed.
+  bool get _cashNeedsDay => _method?.kind == PaymentMethodKind.cash && _dayOpen == false;
+
+  /// A non-cash method whose money has no account to go to yet (F12).
+  bool get _noDestination =>
+      _method != null && _method!.kind != PaymentMethodKind.cash && _method!.destAccountId == null;
+
+  Future<void> _openDay() async {
+    final bool ok = await widget.openDay!(context);
+    if (ok && mounted) {
+      setState(() => _dayOpen = true);
+    }
+  }
 
   String _fmt(int minor) => MoneyFormat.amount(Money(minor, widget.currency));
 
@@ -114,11 +184,25 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
     if (_amount > 0 && (m == null || (m.needsReference && _reference.trim().isEmpty))) {
       return false;
     }
+    if (_cashNeedsDay) {
+      return false;
+    }
+    if (_amount > 0 && _noDestination && !widget.isOwner) {
+      return false;
+    }
     return true;
   }
 
   /// The first thing missing before the money can be taken (null when nothing is).
   String? get _missing {
+    if (_cashNeedsDay) {
+      return widget.openDay == null
+          ? BillingStrings.entryDayClosedAsk
+          : BillingStrings.entryDayClosed;
+    }
+    if (_noDestination && !widget.isOwner && _amount > 0) {
+      return BillingStrings.entryNoDestinationAsk;
+    }
     if (_amount <= 0 && _credit <= 0) {
       return BillingStrings.entryNeedAmount;
     }
@@ -161,19 +245,71 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
               value: _methodId,
               onChanged: (String v) => setState(() => _methodId = v),
             ),
+          if (_cashNeedsDay)
+            Column(
+              key: const ValueKey<String>('entry_day_closed'),
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                AppBanner(
+                  message:
+                      (widget.openDay == null
+                              ? BillingStrings.entryDayClosedAsk
+                              : BillingStrings.entryDayClosedBody)
+                          .tr(),
+                  icon: AppIcons.wallet,
+                  fg: c.warning,
+                  bg: c.warningSoft,
+                ),
+                if (widget.openDay != null)
+                  AppButton(
+                    key: const ValueKey<String>('entry_open_day'),
+                    label: CashStrings.openDayToTake.tr(),
+                    variant: AppButtonVariant.soft,
+                    onPressed: _openDay,
+                  ),
+              ],
+            ),
+          if (_noDestination)
+            AppBanner(
+              key: const ValueKey<String>('entry_no_destination'),
+              message:
+                  (widget.isOwner
+                          ? BillingStrings.entryNoDestinationOwner
+                          : BillingStrings.entryNoDestinationAsk)
+                      .tr(),
+              icon: AppIcons.warning,
+              fg: c.warning,
+              bg: c.warningSoft,
+            ),
           if (_method?.needsReference ?? false)
             AppTextField(
               label: BillingStrings.reference.tr(),
               help: BillingStrings.referenceHelp.tr(),
               onChanged: (String v) => setState(() => _reference = v),
             ),
-          if (!widget.deposit && widget.creditMinor > 0)
+          if (widget.instalmentNote != null)
+            Text(
+              widget.instalmentNote!,
+              key: const ValueKey<String>('entry_instalment_note'),
+              style: context.type.caption.copyWith(color: c.textSecondary),
+            ),
+          if (widget.instalmentNote != null &&
+              widget.instalmentMinor != null &&
+              _amount > widget.instalmentMinor!)
+            Text(
+              BillingStrings.splitCredit.tr(
+                args: <String>[_fmt(_amount - widget.instalmentMinor!)],
+              ),
+              style: context.type.caption.copyWith(color: c.success),
+            ),
+          if (!widget.deposit && widget.creditMinor > 0 && widget.open.isNotEmpty)
             AppCheckbox(
               value: _useCredit,
               label: BillingStrings.useCredit.tr(args: <String>[_fmt(widget.creditMinor)]),
               onChanged: (bool v) => setState(() => _useCredit = v),
             ),
-          if (!widget.deposit)
+          if (!widget.deposit && widget.instalmentNote == null)
             for (final (String id, int _) in split.parts)
               Text(
                 BillingStrings.splitPays.tr(
@@ -181,7 +317,7 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
                 ),
                 style: context.type.caption.copyWith(color: c.textSecondary),
               ),
-          if (split.extraToCreditMinor > 0 && !widget.deposit)
+          if (split.extraToCreditMinor > 0 && !widget.deposit && widget.instalmentNote == null)
             Text(
               BillingStrings.splitCredit.tr(args: <String>[_fmt(split.extraToCreditMinor)]),
               style: context.type.caption.copyWith(color: c.success),
@@ -233,6 +369,8 @@ Future<RefundEntry?> showRefundDialog(
   required List<PaymentMethodEntity> methods,
   required String? defaultMethodId,
   required bool canGoToCredit,
+  int? drawerMinor,
+  int creditMinor = 0,
 }) {
   return showDialog<RefundEntry>(
     context: context,
@@ -243,6 +381,8 @@ Future<RefundEntry?> showRefundDialog(
       methods: methods,
       defaultMethodId: defaultMethodId,
       canGoToCredit: canGoToCredit,
+      drawerMinor: drawerMinor,
+      creditMinor: creditMinor,
     ),
   );
 }
@@ -254,7 +394,15 @@ class _RefundDialog extends StatefulWidget {
     required this.methods,
     required this.defaultMethodId,
     required this.canGoToCredit,
+    this.drawerMinor,
+    this.creditMinor = 0,
   });
+
+  /// What the open cash day's drawer should hold; a cash refund above it is blocked (QA2 F58). Null: unknown.
+  final int? drawerMinor;
+
+  /// The patient's credit now: a refund to the patient re-opens the invoice and the credit covers it (QA2 F57).
+  final int creditMinor;
 
   final CurrencyCode currency;
   final int maxMinor;
@@ -272,11 +420,31 @@ class _RefundDialogState extends State<_RefundDialog> {
   late String? _methodId =
       widget.defaultMethodId ?? (widget.methods.isEmpty ? null : widget.methods.first.id);
 
+  PaymentMethodEntity? get _method {
+    for (final PaymentMethodEntity m in widget.methods) {
+      if (m.id == _methodId) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  /// A cash refund from the drawer for more than the open day's expected cash (QA2 F58).
+  bool get _overDrawer =>
+      !_toCredit &&
+      widget.drawerMinor != null &&
+      _method?.kind == PaymentMethodKind.cash &&
+      _amount > widget.drawerMinor!;
+
   @override
   Widget build(BuildContext context) {
     final String lang = context.locale.languageCode;
     final bool valid =
-        _amount > 0 && _amount <= widget.maxMinor && (_toCredit || _methodId != null);
+        _amount > 0 &&
+        _amount <= widget.maxMinor &&
+        (_toCredit || _methodId != null) &&
+        !_overDrawer;
+    final int creditCovers = _amount < widget.creditMinor ? _amount : widget.creditMinor;
     return AppDialog(
       title: BillingStrings.refundTitle.tr(),
       body: Column(
@@ -317,6 +485,39 @@ class _RefundDialogState extends State<_RefundDialog> {
               value: _methodId ?? widget.methods.first.id,
               onChanged: (String v) => setState(() => _methodId = v),
             ),
+          if (_overDrawer) ...<Widget>[
+            AppBanner(
+              key: const ValueKey<String>('refund_over_drawer'),
+              message: BillingStrings.refundDrawer.tr(
+                args: <String>[MoneyFormat.amount(Money(widget.drawerMinor!, widget.currency))],
+              ),
+              icon: AppIcons.warning,
+              fg: context.colors.warning,
+              bg: context.colors.warningSoft,
+            ),
+            for (final PaymentMethodEntity m
+                in widget.methods
+                    .where((PaymentMethodEntity m) => m.kind != PaymentMethodKind.cash)
+                    .take(1))
+              AppButton(
+                key: const ValueKey<String>('refund_other_account'),
+                label: BillingStrings.refundOtherAccount.tr(),
+                variant: AppButtonVariant.soft,
+                onPressed: () => setState(() => _methodId = m.id),
+              ),
+          ],
+          if (!_toCredit && widget.canGoToCredit && widget.creditMinor > 0 && creditCovers > 0)
+            Text(
+              BillingStrings.refundCreditNote.tr(
+                args: <String>[
+                  MoneyFormat.amount(Money(_amount, widget.currency)),
+                  MoneyFormat.amount(Money(widget.creditMinor, widget.currency)),
+                  MoneyFormat.amount(Money(widget.creditMinor - creditCovers, widget.currency)),
+                ],
+              ),
+              key: const ValueKey<String>('refund_credit_note'),
+              style: context.type.caption.copyWith(color: context.colors.textSecondary),
+            ),
         ],
       ),
       actions: <Widget>[
@@ -329,7 +530,9 @@ class _RefundDialogState extends State<_RefundDialog> {
           key: const ValueKey<String>('refund_confirm'),
           label: BillingStrings.confirmRefund.tr(),
           disabledReason:
-              (_amount <= 0
+              (_overDrawer
+                      ? BillingStrings.refundOtherAccount
+                      : _amount <= 0
                       ? BillingStrings.entryNeedAmount
                       : (_amount > widget.maxMinor
                             ? BillingStrings.refundTooMuch

@@ -21,8 +21,10 @@ class CountValue {
   final Map<int, int> counts;
 }
 
-/// The drawer count: a notes-and-coins grid (rows "note x pieces = subtotal" and a running total) or, when
-/// the helper is off or the person prefers it, a single amount field. Blind: it never shows what is expected.
+/// The drawer count: ONE clear amount field first, and an optional "Count notes and coins" expander with the
+/// grid (rows "note x pieces = subtotal" and a running total) that fills the amount. The amount is the thing
+/// to type, so it can no longer be mistaken for a pieces box (QA fix B: 5,000 typed as 5,000 notes of 200).
+/// Blind: it never shows what is expected.
 class CountInput extends StatefulWidget {
   const CountInput({
     required this.currency,
@@ -30,13 +32,17 @@ class CountInput extends StatefulWidget {
     this.helper = true,
     this.hidden = const <int>[],
     this.autofocus = true,
+    this.fieldLabel,
     super.key,
   });
+
+  /// The label of the amount field (a key already translated); null says "Counted in the drawer".
+  final String? fieldLabel;
 
   final CurrencyCode currency;
   final ValueChanged<CountValue?> onChanged;
 
-  /// The clinic's setting "count with notes and coins".
+  /// The clinic's setting "count with notes and coins": whether the expander is offered at all.
   final bool helper;
   final List<int> hidden;
   final bool autofocus;
@@ -46,9 +52,10 @@ class CountInput extends StatefulWidget {
 }
 
 class _CountInputState extends State<CountInput> {
-  late bool _grid = widget.helper;
+  bool _grid = false;
   final Map<int, int> _counts = <int, int>{};
   int _typed = 0;
+  int _fieldRev = 0;
 
   String _fmt(int minor) => MoneyFormat.amount(Money(minor, widget.currency));
 
@@ -83,9 +90,10 @@ class _CountInputState extends State<CountInput> {
             )
         else
           AppMoneyField(
-            key: const ValueKey<String>('count_total'),
+            key: ValueKey<String>(_fieldRev == 0 ? 'count_total' : 'count_total_$_fieldRev'),
             currency: widget.currency,
-            label: CashStrings.countedLabel.tr(),
+            label: widget.fieldLabel ?? CashStrings.countedLabel.tr(),
+            initial: _typed > 0 ? Money(_typed, widget.currency) : null,
             autofocus: widget.autofocus,
             onChanged: (Money? m) {
               setState(() => _typed = m?.minor ?? 0);
@@ -115,6 +123,11 @@ class _CountInputState extends State<CountInput> {
               label: _grid ? CashStrings.countTypeTotal.tr() : CashStrings.countWithNotes.tr(),
               variant: AppButtonVariant.ghost,
               onPressed: () => setState(() {
+                if (_grid) {
+                  // Back to the single field: it keeps what the pieces added up to.
+                  _typed = Denominations.total(_counts);
+                  _fieldRev++;
+                }
                 _grid = !_grid;
                 _emit();
               }),

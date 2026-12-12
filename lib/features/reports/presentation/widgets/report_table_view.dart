@@ -12,10 +12,13 @@ import 'package:synapse/features/reports/presentation/report_text.dart';
 /// §6.3: amounts end-aligned and tabular, the currency once in the heading, negatives in the danger
 /// colour).
 class ReportTableView extends StatelessWidget {
-  const ReportTableView({required this.table, required this.text, super.key});
+  const ReportTableView({required this.table, required this.text, this.onOpenRow, super.key});
 
   final ReportTable table;
   final ReportText text;
+
+  /// Called with the row's `openId` when a row that has one is tapped.
+  final void Function(String openId)? onOpenRow;
 
   static int flexOf(ReportColumn c) => c.isNumber ? 2 : (c.kind == ReportColumnKind.text ? 3 : 2);
 
@@ -47,7 +50,12 @@ class ReportTableView extends StatelessWidget {
             ],
             items: items,
             idOf: ((int, ReportRow) r) => '${r.$1}',
-            onOpen: (_) {},
+            onOpen: ((int, ReportRow) r) {
+              final String? id = r.$2.openId;
+              if (id != null) {
+                onOpenRow?.call(id);
+              }
+            },
           ),
         ),
         if (t.totals != null) _Totals(table: t, text: text),

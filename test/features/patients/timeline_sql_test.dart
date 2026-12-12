@@ -82,4 +82,53 @@ void main() {
     );
     expect(all.entries, isA<List<TimelineEntry>>());
   });
+
+  test('specs/031: messages are one line per conversation and day; plans and notes show', () async {
+    final p = await h.add('Hoda Samir', '01000000005');
+    Future<void> received(String conv, String at) => h.t.db.writeTransaction(
+      (tx) => tx.insert(Tables.events, <String, Object?>{
+        'contact_id': p.id,
+        'event_type_key': 'message_received',
+        'occurred_at': at,
+        'data': '{"channel":"whatsapp","conversation_id":"$conv","from_ad":false}',
+      }),
+    );
+    await received('c1', '2026-03-01T09:00:00Z');
+    await received('c1', '2026-03-01T10:00:00Z');
+    await received('c1', '2026-03-02T10:00:00Z');
+    await h.t.db.writeTransaction((tx) async {
+      await tx.insert(Tables.events, <String, Object?>{
+        'contact_id': p.id,
+        'event_type_key': 'note_added',
+        'occurred_at': '2026-03-03T10:00:00Z',
+        'data': '{"text":"Prefers evenings"}',
+      });
+      await tx.insert(Tables.treatmentPlans, <String, Object?>{
+        'id': 'plan1',
+        'contact_id': p.id,
+        'title': 'Implants',
+        'status': 'declined',
+        'proposed_at': '2026-03-04T10:00:00Z',
+        'decided_at': '2026-03-05T10:00:00Z',
+        'decline_reason': 'price',
+      });
+    });
+    final TimelinePage all = await ds.page(
+      patientId: p.id,
+      groups: TimelineGroup.values.toSet(),
+      withAudit: false,
+    );
+    final List<String> types = all.entries.map((TimelineEntry e) => e.type).toList();
+    expect(types, <String>[
+      'plan_declined',
+      'plan_proposed',
+      'note',
+      'messages_day',
+      'messages_day',
+    ]);
+    final TimelineEntry day = all.entries.last;
+    expect(day.args['in'], 2);
+    expect(day.args['channel'], 'whatsapp');
+    expect(all.entries.first.args['reason'], 'price');
+  });
 }

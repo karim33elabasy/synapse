@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/approvals/domain/entities/approval_policy.dart';
 import 'package:synapse/core/auth/domain/entities/branch_entity.dart';
 import 'package:synapse/core/auth/domain/entities/role_limits.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -152,7 +153,7 @@ class _RoleLimitsFormState extends State<RoleLimitsForm> {
                     ? RolesStrings.rolesDaysUnlimited.tr()
                     : (int.tryParse(_days.text) ?? 0) == 0
                     ? RolesStrings.rolesDaysToday.tr()
-                    : RolesStrings.rolesDaysN.tr(args: <String>[_days.text]),
+                    : RolesStrings.rolesDaysN.counted((int.tryParse(_days.text) ?? 0)),
                 enabled: widget.enabled,
                 kind: AppTextFieldKind.number,
                 onChanged: (String v) {

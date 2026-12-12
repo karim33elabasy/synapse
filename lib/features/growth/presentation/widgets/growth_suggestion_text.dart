@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/features/growth/domain/entities/suggestion.dart';
 
@@ -45,7 +46,7 @@ abstract final class GrowthSuggestionText {
 
   static String sentence(Suggestion s) {
     final (String key, List<String> args) = sentenceKey(s);
-    return key.tr(args: args);
+    return trCounted(key, args);
   }
 
   /// The button's label; null for "ask the Synapse team" (no button, the ask line instead).

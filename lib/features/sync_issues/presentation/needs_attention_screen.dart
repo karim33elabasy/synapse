@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
@@ -52,7 +53,7 @@ class NeedsAttentionScreen extends StatelessWidget {
     final bool ok = await showAppConfirm(
       context,
       title: SyncStrings.clearTitle.tr(),
-      body: SyncStrings.clearBody.tr(args: <String>['${items.length}']),
+      body: SyncStrings.clearBody.counted(items.length),
       confirmLabel: SyncStrings.clearConfirm.tr(),
       cancelLabel: CommonStrings.cancel.tr(),
       danger: true,
@@ -171,7 +172,7 @@ class _GroupRow extends StatelessWidget {
     final SyncIssueEntity latest = group.latest;
     final bool manyRecords = group.issues.length > 1;
     final String subject = manyRecords
-        ? SyncStrings.recordsCount.tr(args: <String>['${group.issues.length}'])
+        ? SyncStrings.recordsCount.counted(group.issues.length)
         : IssueText.subject(context, latest);
     final String meta = <String>[
       SyncStrings.lastAt.tr(args: <String>[IssueText.when(context, group.latestAt)]),

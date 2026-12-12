@@ -1,10 +1,12 @@
 import 'dart:io';
 
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/clock/clock_health.dart';
 import 'package:synapse/core/licence/domain/trusted_clock.dart';
 import 'package:synapse/core/strings/clock_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -57,12 +59,15 @@ class ClockAppStrip extends StatelessWidget {
   /// The banner text for [c]; null when the clock is fine.
   static String? clockMessage(ClockCheck c) => switch (c.status) {
     ClockStatus.ok => null,
-    ClockStatus.ahead => ClockStrings.clockAhead.tr(args: <String>['${c.minutes}']),
-    ClockStatus.behind => ClockStrings.clockBehind.tr(args: <String>['${c.minutes}']),
+    ClockStatus.ahead => ClockStrings.clockAhead.counted(c.minutes),
+    ClockStatus.behind => ClockStrings.clockBehind.counted(c.minutes),
     ClockStatus.setBack => ClockStrings.clockSetBack.tr(),
   };
 
   static Future<void> Function()? _platformSettings() {
+    if (kIsWeb) {
+      return null;
+    }
     final Uri? uri = Platform.isWindows
         ? Uri.parse('ms-settings:dateandtime')
         : Platform.isMacOS

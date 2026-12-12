@@ -26,6 +26,8 @@ import 'package:synapse/core/db/cols/local_counters_cols.dart';
 import 'package:synapse/core/db/cols/member_sessions_cols.dart';
 import 'package:synapse/core/db/cols/members_cols.dart';
 import 'package:synapse/core/db/cols/organizations_cols.dart';
+import 'package:synapse/core/db/cols/patient_file_cols.dart';
+import 'package:synapse/core/db/cols/payment_schedule_cols.dart';
 import 'package:synapse/core/db/cols/phase4_cols.dart';
 import 'package:synapse/core/db/cols/platform_settings_cols.dart';
 import 'package:synapse/core/db/cols/roles_cols.dart';
@@ -33,6 +35,7 @@ import 'package:synapse/core/db/cols/room_signals_cols.dart';
 import 'package:synapse/core/db/cols/staff_tasks_cols.dart';
 import 'package:synapse/core/db/cols/subscriptions_cols.dart';
 import 'package:synapse/core/db/cols/sync_issues_cols.dart';
+import 'package:synapse/core/db/cols/treatment_plan_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/engine_schema.dart';
 import 'package:synapse/core/db/growth_report_schema.dart';
@@ -96,6 +99,15 @@ const Schema appSchema = Schema(<Table>[
       Column.integer(ContactsCols.liveFlows),
       Column.text(ContactsCols.talkedAt),
       Column.text(ContactsCols.readyAt),
+      Column.text(ContactsCols.stage),
+      Column.text(ContactsCols.stageAt),
+      Column.text(ContactsCols.stageManual),
+      Column.text(ContactsCols.stageReason),
+      Column.text(ContactsCols.stageNote),
+      Column.text(ContactsCols.lastTouchId),
+      Column.text(ContactsCols.ownerMemberId),
+      Column.text(ContactsCols.phoneRelation),
+      Column.text(ContactsCols.phonePreferred),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -111,6 +123,8 @@ const Schema appSchema = Schema(<Table>[
       // The ad-to-cash report finds the people of an ad by their first touch (specs/018 R23).
       Index('contacts_first_touch', <IndexedColumn>[IndexedColumn(ContactsCols.firstTouchId)]),
       // The funnel's talked and Ready steps (specs/019 R24).
+      // "Made in the period" (the Growth dashboard's leads without a touch, specs/019 R24).
+      Index('contacts_created', <IndexedColumn>[IndexedColumn(CommonCols.createdAt)]),
       Index('contacts_talked', <IndexedColumn>[IndexedColumn(ContactsCols.talkedAt)]),
       Index('contacts_ready', <IndexedColumn>[IndexedColumn(ContactsCols.readyAt)]),
     ],
@@ -181,6 +195,22 @@ const Schema appSchema = Schema(<Table>[
     Column.text(RolesCols.copiedFrom),
     Column.text(RolesCols.deletedAt),
   ]),
+  // specs/031: the primary owner of each number. Downloaded, never written here.
+  Table(
+    Tables.phoneOwners,
+    <Column>[
+      Column.text(CommonCols.orgId),
+      Column.text(PhoneOwnersCols.phoneE164),
+      Column.text(PhoneOwnersCols.contactId),
+      Column.text(PhoneOwnersCols.setAt),
+      Column.text(CommonCols.updatedAt),
+      Column.text(CommonCols.deletedAt),
+    ],
+    indexes: <Index>[
+      Index('phone_owners_phone', <IndexedColumn>[IndexedColumn(PhoneOwnersCols.phoneE164)]),
+      Index('phone_owners_contact', <IndexedColumn>[IndexedColumn(PhoneOwnersCols.contactId)]),
+    ],
+  ),
   // Slice 008: licence periods and the renewal contact. Downloaded, never written here.
   Table(Tables.subscriptions, <Column>[
     Column.text(CommonCols.orgId),
@@ -208,10 +238,12 @@ const Schema appSchema = Schema(<Table>[
     Column.text(MembersCols.gender),
     Column.text(MembersCols.locale),
     Column.text(MembersCols.doctorId),
+    Column.text(MembersCols.assistsDoctorId),
     Column.text(MembersCols.helpMode),
     Column.integer(MembersCols.helpDays),
     Column.text(MembersCols.helpLastDay),
     Column.integer(MembersCols.isSystem),
+    Column.text(MembersCols.permissionOverrides),
   ]),
   Table(Tables.devices, <Column>[
     Column.text(CommonCols.orgId),
@@ -663,9 +695,13 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(AppointmentsCols.starts),
       ]),
       // A person's first booking made at or after their first ad touch (specs/018 R23).
+      // ... and, read to the end, the latest booking of a person for the report "no next step" (specs/017 R19).
       Index('appointments_contact_created', <IndexedColumn>[
         IndexedColumn(AppointmentsCols.contactId),
         IndexedColumn(CommonCols.createdAt),
+        IndexedColumn(AppointmentsCols.date),
+        IndexedColumn(AppointmentsCols.status),
+        IndexedColumn(CommonCols.deletedAt),
       ]),
       Index('appointments_period_no', <IndexedColumn>[
         IndexedColumn(AppointmentsCols.doctorId),
@@ -679,6 +715,8 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(AppointmentsCols.date),
         IndexedColumn(AppointmentsCols.starts),
       ]),
+      // "Made in the period" (the Growth dashboard's bookings, specs/019 R24).
+      Index('appointments_created', <IndexedColumn>[IndexedColumn(CommonCols.createdAt)]),
       Index('appointments_date', <IndexedColumn>[IndexedColumn(AppointmentsCols.date)]),
     ],
   ),
@@ -720,6 +758,8 @@ const Schema appSchema = Schema(<Table>[
         IndexedColumn(QueueTicketsCols.contactId),
         IndexedColumn(QueueTicketsCols.arrivedAt),
       ]),
+      // Arrivals of a period (the Growth dashboard, specs/019 R24).
+      Index('queue_tickets_arrived', <IndexedColumn>[IndexedColumn(QueueTicketsCols.arrivedAt)]),
     ],
   ),
   Table(Tables.queueMoves, <Column>[
@@ -771,7 +811,126 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('visits_contact', <IndexedColumn>[IndexedColumn(VisitsCols.contactId)]),
       Index('visits_doctor', <IndexedColumn>[IndexedColumn(VisitsCols.doctorId)]),
-      Index('visits_day', <IndexedColumn>[IndexedColumn(VisitsCols.visitedAt)]),
+      // Covers the day range of the report "no next step" (specs/017 R19): the day, the person and "not deleted".
+      Index('visits_day', <IndexedColumn>[
+        IndexedColumn(VisitsCols.visitedAt),
+        IndexedColumn(VisitsCols.contactId),
+        IndexedColumn(CommonCols.deletedAt),
+      ]),
+    ],
+  ),
+  // specs/032 §D: instalment agreements (save_payment_schedule).
+  Table(
+    Tables.paymentSchedules,
+    <Column>[
+      Column.text(PaymentSchedulesCols.branchId),
+      Column.text(PaymentSchedulesCols.contactId),
+      Column.text(PaymentSchedulesCols.invoiceId),
+      Column.text(PaymentSchedulesCols.treatmentPlanId),
+      Column.integer(PaymentSchedulesCols.totalMinor),
+      Column.text(PaymentSchedulesCols.currency),
+      Column.text(PaymentSchedulesCols.instalments),
+      Column.text(PaymentSchedulesCols.status),
+      Column.text(PaymentSchedulesCols.note),
+      Column.text(PaymentSchedulesCols.earningMode),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('payment_schedules_contact', <IndexedColumn>[
+        IndexedColumn(PaymentSchedulesCols.contactId),
+      ]),
+      Index('payment_schedules_invoice', <IndexedColumn>[
+        IndexedColumn(PaymentSchedulesCols.invoiceId),
+      ]),
+    ],
+  ),
+  // specs/031: treatment plans (merge_row, visits.record).
+  Table(
+    Tables.treatmentPlans,
+    <Column>[
+      Column.text(TreatmentPlansCols.branchId),
+      Column.text(TreatmentPlansCols.contactId),
+      Column.text(TreatmentPlansCols.doctorId),
+      Column.text(TreatmentPlansCols.title),
+      Column.text(TreatmentPlansCols.notes),
+      Column.text(TreatmentPlansCols.status),
+      Column.text(TreatmentPlansCols.proposedAt),
+      Column.text(TreatmentPlansCols.decidedAt),
+      Column.text(TreatmentPlansCols.decidedBy),
+      Column.text(TreatmentPlansCols.declineReason),
+      Column.text(TreatmentPlansCols.declineNote),
+      Column.text(TreatmentPlansCols.earningMode),
+      Column.integer(TreatmentPlansCols.doctorFeeMinor),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('treatment_plans_contact', <IndexedColumn>[
+        IndexedColumn(TreatmentPlansCols.contactId),
+      ]),
+      Index('treatment_plans_status', <IndexedColumn>[IndexedColumn(TreatmentPlansCols.status)]),
+    ],
+  ),
+  Table(
+    Tables.treatmentPlanItems,
+    <Column>[
+      Column.text(TreatmentPlanItemsCols.planId),
+      Column.text(TreatmentPlanItemsCols.itemId),
+      Column.text(TreatmentPlanItemsCols.label),
+      Column.text(TreatmentPlanItemsCols.site),
+      Column.integer(TreatmentPlanItemsCols.stage),
+      Column.integer(TreatmentPlanItemsCols.sort),
+      Column.integer(TreatmentPlanItemsCols.qty),
+      Column.integer(TreatmentPlanItemsCols.priceMinor),
+      Column.text(TreatmentPlanItemsCols.status),
+      Column.text(TreatmentPlanItemsCols.doneAt),
+      Column.text(TreatmentPlanItemsCols.visitId),
+      Column.text(TreatmentPlanItemsCols.notes),
+      Column.text(TreatmentPlanItemsCols.labName),
+      Column.text(TreatmentPlanItemsCols.labSentOn),
+      Column.text(TreatmentPlanItemsCols.labDueOn),
+      Column.text(TreatmentPlanItemsCols.labReceivedOn),
+      Column.text(TreatmentPlanItemsCols.labTryInOn),
+      Column.text(TreatmentPlanItemsCols.doctorId),
+      Column.integer(TreatmentPlanItemsCols.doctorFeeMinor),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('treatment_plan_items_plan', <IndexedColumn>[
+        IndexedColumn(TreatmentPlanItemsCols.planId),
+      ]),
+    ],
+  ),
+  Table(
+    Tables.patientFiles,
+    <Column>[
+      Column.text(PatientFilesCols.branchId),
+      Column.text(PatientFilesCols.contactId),
+      Column.text(PatientFilesCols.kind),
+      Column.text(PatientFilesCols.title),
+      Column.text(PatientFilesCols.takenAt),
+      Column.text(PatientFilesCols.teeth),
+      Column.text(PatientFilesCols.visitId),
+      Column.text(PatientFilesCols.planId),
+      Column.text(PatientFilesCols.phase),
+      Column.text(PatientFilesCols.pairOf),
+      Column.integer(PatientFilesCols.sizeBytes),
+      Column.text(PatientFilesCols.mime),
+      Column.text(PatientFilesCols.storageKey),
+      Column.text(CommonCols.deletedAt),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('patient_files_contact', <IndexedColumn>[IndexedColumn(PatientFilesCols.contactId)]),
     ],
   ),
   Table(
@@ -789,7 +948,13 @@ const Schema appSchema = Schema(<Table>[
     ],
     trackMetadata: true,
     indexes: <Index>[
-      Index('visit_items_visit', <IndexedColumn>[IndexedColumn(VisitItemsCols.visitId)]),
+      // Covers the report "no next step" (specs/017 R19): the items of a visit are read from the index alone.
+      Index('visit_items_visit', <IndexedColumn>[
+        IndexedColumn(VisitItemsCols.visitId),
+        IndexedColumn(VisitItemsCols.kind),
+        IndexedColumn(VisitItemsCols.itemId),
+        IndexedColumn(CommonCols.deletedAt),
+      ]),
     ],
   ),
   Table(
@@ -892,6 +1057,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(PaymentsCols.accountId),
       Column.text(PaymentsCols.approvalId),
       Column.text(PaymentsCols.appointmentId),
+      Column.text(PaymentsCols.scheduleId),
+      Column.integer(PaymentsCols.scheduleSeq),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],
@@ -1198,6 +1365,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(ExpenseCategoriesCols.sort),
     Column.integer(ExpenseCategoriesCols.desk),
     Column.integer(ExpenseCategoriesCols.isActive),
+    Column.text(ExpenseCategoriesCols.scope),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
@@ -1238,6 +1406,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(ExpensesCols.spentAt),
       Column.text(ExpensesCols.recordedBy),
       Column.text(ExpensesCols.invoiceLineId),
+      Column.text(ExpensesCols.vendorId),
+      Column.integer(ExpensesCols.paysVendor),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],
@@ -1246,6 +1416,47 @@ const Schema appSchema = Schema(<Table>[
       Index('expenses_day', <IndexedColumn>[IndexedColumn(ExpensesCols.cashDayId)]),
       Index('expenses_spent', <IndexedColumn>[IndexedColumn(ExpensesCols.spentAt)]),
       Index('expenses_template', <IndexedColumn>[IndexedColumn(ExpensesCols.templateId)]),
+      Index('expenses_vendor', <IndexedColumn>[IndexedColumn(ExpensesCols.vendorId)]),
+    ],
+  ),
+  Table(Tables.vendors, <Column>[
+    Column.text(VendorsCols.name),
+    Column.text(VendorsCols.kind),
+    Column.text(VendorsCols.phone),
+    Column.text(VendorsCols.phone2),
+    Column.text(VendorsCols.address),
+    Column.text(VendorsCols.taxNo),
+    Column.text(VendorsCols.notes),
+    Column.text(VendorsCols.defaultCategoryId),
+    Column.integer(VendorsCols.isActive),
+    Column.text(CommonCols.deletedAt),
+    Column.text(CommonCols.serverReceivedAt),
+    ..._stamps,
+  ], trackMetadata: true),
+  Table(
+    Tables.vendorBills,
+    <Column>[
+      Column.text(VendorBillsCols.branchId),
+      Column.text(VendorBillsCols.vendorId),
+      Column.integer(VendorBillsCols.amountMinor),
+      Column.text(VendorBillsCols.currency),
+      Column.text(VendorBillsCols.billedOn),
+      Column.text(VendorBillsCols.dueOn),
+      Column.text(VendorBillsCols.reference),
+      Column.text(VendorBillsCols.note),
+      Column.text(VendorBillsCols.categoryId),
+      Column.text(VendorBillsCols.doctorId),
+      Column.text(VendorBillsCols.contactId),
+      Column.text(VendorBillsCols.invoiceLineId),
+      Column.text(VendorBillsCols.photoPath),
+      Column.text(VendorBillsCols.reversesBillId),
+      Column.text(VendorBillsCols.reason),
+      Column.text(CommonCols.serverReceivedAt),
+      ..._stamps,
+    ],
+    trackMetadata: true,
+    indexes: <Index>[
+      Index('vendor_bills_vendor', <IndexedColumn>[IndexedColumn(VendorBillsCols.vendorId)]),
     ],
   ),
   Table(
@@ -1316,6 +1527,7 @@ const Schema appSchema = Schema(<Table>[
     Column.integer(ChannelConnectionsCols.manualDailyLimit),
     Column.integer(ChannelConnectionsCols.wabaStatusFields),
     Column.text(ChannelConnectionsCols.setupError),
+    Column.text(ChannelConnectionsCols.verifiedName),
     Column.text(CommonCols.deletedAt),
     Column.text(CommonCols.serverReceivedAt),
     ..._stamps,
@@ -1378,6 +1590,8 @@ const Schema appSchema = Schema(<Table>[
     indexes: <Index>[
       Index('ad_touches_contact', <IndexedColumn>[IndexedColumn(AdTouchesCols.contactId)]),
       Index('ad_touches_ad', <IndexedColumn>[IndexedColumn(AdTouchesCols.adId)]),
+      // The leads and the ad report read the touches of a period by their date (specs/019 R24).
+      Index('ad_touches_touched', <IndexedColumn>[IndexedColumn(AdTouchesCols.touchedAt)]),
     ],
   ),
   Table(
@@ -1598,6 +1812,7 @@ const List<Table> doctorPayTables = <Table>[
       Column.text(DoctorPayPlansCols.payEvery),
       Column.integer(DoctorPayPlansCols.payDay),
       Column.integer(DoctorPayPlansCols.targetMinor),
+      Column.text(DoctorPayPlansCols.longMode),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -1618,6 +1833,7 @@ const List<Table> doctorPayTables = <Table>[
       Column.text(DoctorPayRulesCols.targetId),
       Column.text(DoctorPayRulesCols.shareKind),
       Column.integer(DoctorPayRulesCols.shareValue),
+      Column.text(DoctorPayRulesCols.earningMode),
       Column.text(CommonCols.deletedAt),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
@@ -1666,6 +1882,7 @@ const List<Table> doctorPayTables = <Table>[
       Column.integer(DoctorEarningsCols.rateValue),
       Column.text(DoctorEarningsCols.planId),
       Column.integer(DoctorEarningsCols.shareMinor),
+      Column.text(DoctorEarningsCols.accrual),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],

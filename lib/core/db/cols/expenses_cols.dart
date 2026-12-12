@@ -7,6 +7,9 @@ abstract class ExpenseCategoriesCols {
   /// Offered in the receptionist's quick sheet.
   static const String desk = 'desk';
   static const String isActive = 'is_active';
+
+  /// Who the item is charged to: `clinic`, `branch` or `doctor`.
+  static const String scope = 'scope';
 }
 
 /// `expenses` (specs/014): money paid out; insert-only, a mistake is reversed with a reason.
@@ -35,6 +38,48 @@ abstract class ExpensesCols {
 
   /// The invoice line a lab bill is for (specs/015 R5): corrects the doctor's share openly.
   static const String invoiceLineId = 'invoice_line_id';
+
+  /// The outside party (lab, supplier, service company) the expense is for.
+  static const String vendorId = 'vendor_id';
+
+  /// 1 when the expense pays down what the clinic owes [vendorId] (0: bought and paid on the spot).
+  static const String paysVendor = 'pays_vendor';
+}
+
+/// `vendors`: the outside parties the clinic deals with (a lab, a supplier, a service company).
+abstract class VendorsCols {
+  static const String name = 'name';
+
+  /// `lab`, `supplier`, `service` or `other`.
+  static const String kind = 'kind';
+  static const String phone = 'phone';
+  static const String phone2 = 'phone2';
+  static const String address = 'address';
+  static const String taxNo = 'tax_no';
+  static const String notes = 'notes';
+  static const String defaultCategoryId = 'default_category_id';
+  static const String isActive = 'is_active';
+}
+
+/// `vendor_bills`: what a vendor billed the clinic on account; insert-only, a mistake is reversed.
+abstract class VendorBillsCols {
+  static const String branchId = 'branch_id';
+  static const String vendorId = 'vendor_id';
+  static const String amountMinor = 'amount_minor';
+  static const String currency = 'currency';
+
+  /// The day on the vendor's bill (`yyyy-MM-dd`).
+  static const String billedOn = 'billed_on';
+  static const String dueOn = 'due_on';
+  static const String reference = 'reference';
+  static const String note = 'note';
+  static const String categoryId = 'category_id';
+  static const String doctorId = 'doctor_id';
+  static const String contactId = 'contact_id';
+  static const String invoiceLineId = 'invoice_line_id';
+  static const String photoPath = 'photo_path';
+  static const String reversesBillId = 'reverses_bill_id';
+  static const String reason = 'reason';
 }
 
 /// `expense_templates` (specs/014): a monthly expense recorded with one tap (never by itself).

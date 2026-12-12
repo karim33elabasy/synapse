@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/alerts/manager/alerts_cubit.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/shell_strings.dart';
 import 'package:synapse/core/strings/tts_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -183,14 +184,14 @@ class _AlertLine extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: <Widget>[
         Text(
-          a.titleKey.tr(args: a.titleArgs),
+          trCounted(a.titleKey, a.titleArgs),
           style: context.type.bodyStrong.copyWith(
             color: a.route == null ? c.textPrimary : c.primary,
           ),
         ),
         if (a.bodyKey != null)
           Text(
-            a.bodyKey!.tr(args: a.bodyArgs),
+            trCounted(a.bodyKey!, a.bodyArgs),
             style: context.type.body.copyWith(color: c.textSecondary),
           ),
         AppDateText(

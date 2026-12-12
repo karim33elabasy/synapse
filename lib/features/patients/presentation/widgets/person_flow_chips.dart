@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -51,7 +52,7 @@ class PersonFlowChips extends StatelessWidget {
             return p.liveCount == 0
                 ? const SizedBox.shrink()
                 : AppStatusChip(
-                    label: AutomationStrings.flowInCount.tr(args: <String>['${p.liveCount}']),
+                    label: AutomationStrings.flowInCount.counted(p.liveCount),
                     tone: AppTone.info,
                   );
           }

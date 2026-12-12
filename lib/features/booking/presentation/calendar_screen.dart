@@ -15,6 +15,7 @@ import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -349,7 +350,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
                         if (s.day != null)
                           Flexible(
                             child: Text(
-                              DateFormat('EEEE d MMMM', context.locale.languageCode).format(s.day!),
+                              AppFormat.weekdayDate(s.day!, context.locale.languageCode),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: context.type.title,
@@ -435,7 +436,9 @@ class _CalendarScreenState extends State<CalendarScreen> {
     final int late = _tab == CalendarTab.day && widget.canManage ? s.lateToClose.length : 0;
     final String title = _tab == CalendarTab.confirm
         ? BookingStrings.tabConfirm.tr()
-        : (s.day == null ? '' : DateFormat('EEE d MMM', lang).format(s.day!));
+        : (s.day == null
+              ? ''
+              : '${AppFormat.weekday(s.day!, lang, short: true)} ${AppFormat.dayMonth(s.day!, lang)}');
     final String chip = switch (_tab) {
       CalendarTab.day => BookingStrings.tabDay.tr(),
       CalendarTab.week => _weekDoctor(s)?.displayName ?? BookingStrings.tabWeek.tr(),
@@ -772,9 +775,7 @@ class _CalendarScreenState extends State<CalendarScreen> {
       controller: _scroll,
       children: <Widget>[
         Text(
-          BookingStrings.confirmHeading.tr(
-            args: <String>[DateFormat('EEEE d MMMM', lang).format(day)],
-          ),
+          BookingStrings.confirmHeading.tr(args: <String>[AppFormat.weekdayDate(day, lang)]),
           style: context.type.title,
         ),
         const SizedBox(height: AppSizes.s12),

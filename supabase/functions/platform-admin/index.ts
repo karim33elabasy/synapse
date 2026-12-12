@@ -21,12 +21,21 @@
 // close the form, the monthly cap, a new subdomain), site_reserved; they run as the caller (platform_sites,
 // platform_site_set, platform_site_reserved check the platform admin and write site_audit and platform_audit).
 // Templates from the team (specs/024 US11, T049): templates_list, template_save (the pages pass the renderer's own
-// validateSite, bundled in site_schema.js by sites/build_schema.mjs, before SQL checks them again), template_active
+// validateSite, bundled by sites/build_schema.mjs into an R2 file that load.ts fetches and checks by SHA-256 (503
+// schema_unavailable if it cannot; no other action needs it), before SQL checks them again), template_active
 // (retire / restore), template_from_site (a clinic page stripped of clinic data, images and phone numbers, to review
 // and save); they run as the caller (platform_templates, platform_template_save, platform_template_active,
 // platform_template_from_site check the platform admin and write platform_audit).
 // Support and contact (migration 20270511010000_support_settings): support_get, support_set {support}; they run as
 // the caller (platform_support_get, platform_support_set check the platform admin, validate and write platform_audit).
+// R2 cleanup and custom domains (infra round, migration 20270580010000): delete_clinic also empties the clinic's R2
+// prefixes / KV keys through the Worker (`/_internal/purge`, a 5-minute token in platform_worker_tokens) and deletes its custom
+// hostnames at Cloudflare (CLOUDFLARE_API_TOKEN); what cannot go at once stays in platform_r2_cleanups (written by
+// triggers in the deleting transaction) for the Worker's hourly retry. r2_cleanups (list), r2_cleanup_retry {clinic_id},
+// r2_orphans (R2 prefixes with no clinic / site), r2_orphan_clean {kind: clinic|label, id}, domains_list,
+// domain_remove {id}.
+// Website chat (migration 20270590010000_site_chat): chat_list {filter: all|leads, before?, limit?}, chat_get {session_id},
+// chat_close {session_id}, chat_settings_get, chat_settings_set {settings}.
 // Versions and connectivity (migrations 20270512010000_app_version_gate, 20270512010100_app_version_gate_store):
 // versions_get, versions_set {versions}, versions_releases (the public GitHub releases); they run as the caller (platform_app_versions_get / _set check the platform
 // admin, validate and write platform_audit). versions_get also says whether the Play Integrity secret exists (never
@@ -34,7 +43,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
 import bcrypt from "npm:bcryptjs@2.4.3";
-import { DEFAULT_LANGUAGES, errorDetail, validateSite } from "./site_schema.js";
+import { withCors } from "../_shared/cors.ts";
+import { schema } from "./load.ts";
+import { cfConfig, deleteHostname, turnstileDomains } from "../_shared/cf_saas.ts";
+import { type AiCtl, aiControl, type FileRow } from "./ai_control.ts";
+import { BO_MODELS, callGemini } from "../_shared/bo.ts";
+import { fetchPage } from "../_shared/doc_text.ts";
 
 // Internal address for sign-in names; the same as staff-admin and the app.
 const STAFF_EMAIL_DOMAIN = "staff.synapse.invalid";
@@ -43,24 +57,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Actions a clinic's hidden Synapse team member may call too (the database checks the clinic).
 const TEAM_ACTIONS = new Set(["preset_list", "preset_get", "preset_save", "preset_apply"]);
 
-// The console is a static page served from another origin.
-const CORS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
+// CORS (../_shared/cors.ts withCors): the console (https://bondxtech.com/admincontrol, localhost, or a file:// copy) and the web app.
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
     status,
-    headers: { ...CORS, "content-type": "application/json" },
+    headers: { "content-type": "application/json" },
   });
 const fail = (status: number, code: string) => json(status, { code });
 
 type Admin = ReturnType<typeof createClient>;
 
-Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -104,6 +112,15 @@ Deno.serve(async (req: Request) => {
       if (typeof actor !== "string") return fail(403, "not_allowed");
     }
     const adminId = userData.user.id;
+    // The chat tables have no generated types; typed loosely on purpose (service role, platform admin verified above).
+    // deno-lint-ignore no-explicit-any
+    const cdb = admin as any;
+
+    // AI control panels (website assistant, clinics' agent): ai_control.ts.
+    {
+      const r = await aiControl(String(body.action), body, aiCtl(admin, cdb, adminId, req));
+      if (r) return r;
+    }
 
     switch (body.action) {
       case "create_clinic":
@@ -114,6 +131,38 @@ Deno.serve(async (req: Request) => {
         return await setMemberActive(admin, adminId, body);
       case "delete_clinic":
         return await deleteClinic(caller, admin, adminId, body);
+      case "r2_cleanups":
+        return await rpc(caller, "platform_r2_cleanups_list", {}, "cleanups");
+      case "r2_cleanup_retry": {
+        if (!isUuid(body.clinic_id)) return fail(400, "invalid_input");
+        await admin.from("platform_r2_cleanups").update({ attempts: 0, last_try_at: null, done_at: null }).eq("clinic_id", body.clinic_id);
+        const r = await cleanupClinic(admin, body.clinic_id as string);
+        await log(admin, adminId, "r2_cleanup_retry", null, { clinic_id: body.clinic_id, ...r });
+        return json(200, r);
+      }
+      case "r2_orphans": {
+        const r = await workerCall(admin, "/_internal/orphans", {});
+        return r ? json(200, { orphans: r }) : fail(502, "worker_unavailable");
+      }
+      case "r2_orphan_clean": {
+        // An orphan prefix becomes a cleanup row; the Worker's plan still refuses anything a clinic or site uses.
+        const kind = body.kind, id = typeof body.id === "string" ? body.id.toLowerCase() : "";
+        let clinicId: string;
+        if (kind === "clinic" && UUID.test(id)) {
+          clinicId = id;
+          await admin.from("platform_r2_cleanups").upsert({ clinic_id: id, clinic_name: "(orphan)", done_at: null, attempts: 0, last_try_at: null }, { onConflict: "clinic_id" });
+        } else if (kind === "label" && /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/.test(id)) {
+          clinicId = crypto.randomUUID();
+          await admin.from("platform_r2_cleanups").insert({ clinic_id: clinicId, clinic_name: `(orphan ${id})`, labels: [id] });
+        } else return fail(400, "invalid_input");
+        const r = await cleanupClinic(admin, clinicId);
+        await log(admin, adminId, "r2_orphan_clean", null, { kind, id, ...r });
+        return json(200, r);
+      }
+      case "domains_list":
+        return await rpc(caller, "platform_site_domains", {}, "domains");
+      case "domain_remove":
+        return await domainRemove(admin, adminId, body);
       case "list_team":
         return await listTeam(admin);
       case "set_system_admin":
@@ -329,6 +378,10 @@ Deno.serve(async (req: Request) => {
         const r = row as Record<string, unknown>;
         const theme = r.theme && typeof r.theme === "object" && !Array.isArray(r.theme) ? r.theme : undefined;
         // specs/025: a template may hold custom code only when the platform admin allows it explicitly on this save.
+        // The schema bundle lives in R2 (load.ts): fetched only here, checked by SHA-256; unavailable -> 503, nothing saved.
+        const S = await schema().catch(() => null);
+        if (!S) return fail(503, "schema_unavailable");
+        const { DEFAULT_LANGUAGES, errorDetail, validateSite } = S;
         const check = validateSite({ subdomain: "template-check", default_lang: "ar", extra_langs: ["en"], theme }, r.pages,
           DEFAULT_LANGUAGES, { customCode: body.allow_custom_code === true });
         if (!check.ok) {
@@ -343,13 +396,200 @@ Deno.serve(async (req: Request) => {
         if (!isUuid(body.site_id)) return fail(400, "invalid_input");
         return await rpc(caller, "platform_template_from_site",
           { p_site: body.site_id, p_slug: typeof body.slug === "string" ? body.slug.slice(0, 40) : "" }, "page");
+      // Website visitor chat ("Bo", migration 20270590010000_site_chat): the caller is already a verified platform admin;
+      // the tables are service-role only. Settings changes and closing a chat are written to platform_audit.
+      case "chat_list": {
+        const before = typeof body.before === "string" && !Number.isNaN(Date.parse(body.before)) ? body.before : null;
+        const { data, error } = await cdb.rpc("site_chat_admin_list", {
+          p_leads_only: body.filter === "leads", p_before: before,
+          p_limit: typeof body.limit === "number" ? Math.max(1, Math.min(100, Math.round(body.limit))) : 25,
+        });
+        if (error) return fail(500, "server_error");
+        const day = new Date(); day.setUTCHours(0, 0, 0, 0);
+        const week = new Date(Date.now() - 7 * 86_400_000);
+        const [today, leads] = await Promise.all([
+          cdb.from("site_chat_sessions").select("id", { count: "exact", head: true }).gte("started_at", day.toISOString()),
+          cdb.from("site_chat_sessions").select("id", { count: "exact", head: true }).gte("lead_captured_at", week.toISOString()),
+        ]);
+        return json(200, { sessions: data ?? [], counters: { today: today.count ?? 0, leads_week: leads.count ?? 0 } });
+      }
+      case "chat_get": {
+        if (!isUuid(body.session_id)) return fail(400, "invalid_input");
+        const { data: sess } = await cdb.from("site_chat_sessions").select("*").eq("id", body.session_id).maybeSingle();
+        if (!sess) return fail(404, "not_found");
+        const { data: msgs } = await cdb.from("site_chat_messages").select("id, role, content, created_at")
+          .eq("session_id", body.session_id).order("created_at", { ascending: true }).limit(500);
+        const { ip_hash: _omit, ...safe } = sess as Record<string, unknown>;
+        return json(200, { session: safe, messages: msgs ?? [] });
+      }
+      case "chat_close": {
+        if (!isUuid(body.session_id)) return fail(400, "invalid_input");
+        const { data, error } = await cdb.from("site_chat_sessions").update({ status: "closed" }).eq("id", body.session_id).select("id").maybeSingle();
+        if (error) return fail(500, "server_error");
+        if (!data) return fail(404, "not_found");
+        await log(cdb, adminId, "chat_close", null, { session_id: body.session_id });
+        return json(200, { ok: true });
+      }
+      case "chat_settings_get": {
+        const { data, error } = await cdb.from("site_chat_settings")
+          .select("enabled, system_knowledge, daily_message_cap, per_session_cap, notify_email, updated_at").eq("id", 1).maybeSingle();
+        if (error) return fail(500, "server_error");
+        return json(200, { settings: data });
+      }
+      case "chat_settings_set": {
+        const s = body.settings;
+        if (!s || typeof s !== "object" || Array.isArray(s)) return fail(400, "invalid_input");
+        const v = s as Record<string, unknown>;
+        const int = (x: unknown, max: number) => typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= max;
+        const email = typeof v.notify_email === "string" ? v.notify_email.trim() : "";
+        if (typeof v.enabled !== "boolean" || typeof v.system_knowledge !== "string" || v.system_knowledge.length > 20000 ||
+          !int(v.daily_message_cap, 100000) || !int(v.per_session_cap, 1000) ||
+          (email !== "" && (email.length > 200 || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(email)))) {
+          return fail(400, "invalid_input");
+        }
+        const { error } = await cdb.from("site_chat_settings").update({
+          enabled: v.enabled, system_knowledge: v.system_knowledge, daily_message_cap: v.daily_message_cap,
+          per_session_cap: v.per_session_cap, notify_email: email || null, updated_at: new Date().toISOString(),
+        }).eq("id", 1);
+        if (error) return fail(500, "server_error");
+        await log(cdb, adminId, "chat_settings_set", null, {
+          enabled: v.enabled, daily_message_cap: v.daily_message_cap, per_session_cap: v.per_session_cap,
+          knowledge_chars: (v.system_knowledge as string).length,
+        });
+        return json(200, { ok: true });
+      }
       default:
         return fail(400, "invalid_input");
     }
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}, { allowNull: true }));
+
+// ---- AI control wiring (the real database, model, R2 and web fetch behind ai_control.ts's AiCtl) ----
+
+const FILE_COLS = "id, name, kind, mime, bytes, r2_key, source_url, chars, enabled, status, error, created_at, updated_at";
+// deno-lint-ignore no-explicit-any
+function aiCtl(admin: Admin, cdb: any, adminId: string, req: Request): AiCtl {
+  const modelOk = (m: unknown) => typeof m === "string" && BO_MODELS.some((x) => x.id === m);
+  return {
+    adminId,
+    audit: async (action, detail) => {
+      await log(admin, adminId, action, null, detail).catch(() => null);
+    },
+    db: {
+      rpc: async (fn, args) => {
+        const { data, error } = await cdb.rpc(fn, args);
+        return { data, error: error ? { message: String(error.message ?? "") } : null };
+      },
+      boSettings: async () => {
+        const { data } = await cdb.from("site_chat_settings").select("*").eq("id", 1).maybeSingle();
+        return data ?? null;
+      },
+      aiSettingsModel: async () => {
+        const { data } = await cdb.from("ai_settings").select("model").eq("id", 1).maybeSingle();
+        const m = String(data?.model ?? "");
+        return modelOk(m) ? m : (m || "gemini-3.1-flash-lite");
+      },
+      listFiles: async (withContent) => {
+        const { data } = await cdb.from("site_chat_files").select(withContent ? `${FILE_COLS}, content` : FILE_COLS)
+          .order("created_at", { ascending: true }).limit(100);
+        return (data ?? []) as FileRow[];
+      },
+      getFile: async (id) => {
+        const { data } = await cdb.from("site_chat_files").select(FILE_COLS).eq("id", id).maybeSingle();
+        return (data as FileRow | null) ?? null;
+      },
+      insertFile: async (row) => {
+        const { data, error } = await cdb.from("site_chat_files").insert(row).select(FILE_COLS).single();
+        if (error) throw error;
+        return data as FileRow;
+      },
+      updateFile: async (id, patch) => {
+        const { data } = await cdb.from("site_chat_files").update(patch).eq("id", id).select("id").maybeSingle();
+        return !!data;
+      },
+      deleteFile: async (id) => {
+        const { error } = await cdb.from("site_chat_files").delete().eq("id", id);
+        return !error;
+      },
+      agentPlatform: async () => {
+        const [{ data: p }, { data: c }] = await Promise.all([
+          cdb.from("ai_agent_platform").select("guidance, temperature, max_tokens, defaults, version, updated_at").eq("id", 1).maybeSingle(),
+          cdb.from("platform_settings").select("value").eq("key", "ai_agent").maybeSingle(),
+        ]);
+        if (!p) return null;
+        const v = (c?.value ?? {}) as Record<string, unknown>;
+        return { ...p, enabled: v.enabled !== false, models: v.models ?? {}, quota: v.quota ?? {}, test_daily: v.test_daily ?? null };
+      },
+      emails: async (ids) => {
+        const out: Record<string, string> = {};
+        for (const id of ids.slice(0, 20)) {
+          const { data } = await admin.auth.admin.getUserById(id);
+          if (data?.user?.email) out[id] = data.user.email;
+        }
+        return out;
+      },
+      versions: async (scope) => {
+        const { data } = await cdb.from("platform_ai_versions").select("version, note, changed_by, changed_at").eq("scope", scope)
+          .order("version", { ascending: false }).limit(50);
+        return data ?? [];
+      },
+      version: async (scope, version) => {
+        const { data } = await cdb.from("platform_ai_versions").select("snapshot").eq("scope", scope).eq("version", version).maybeSingle();
+        return data?.snapshot ?? null;
+      },
+    },
+    aiKey: async () => {
+      const { data } = await cdb.rpc("ai_key");
+      return typeof data === "string" && data.length >= 20 ? data : null;
+    },
+    model: callGemini,
+    // A PDF is read by the model, as the clinics' knowledge base does (the model reads the file's text; nothing is stored there).
+    pdfText: async (key, base64) => {
+      const { data: s } = await cdb.from("ai_settings").select("model").eq("id", 1).maybeSingle();
+      const model = String(s?.model ?? "gemini-3.1-flash-lite");
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST", headers: { "content-type": "application/json", "x-goog-api-key": key }, signal: AbortSignal.timeout(50_000),
+        body: JSON.stringify({ contents: [{ role: "user", parts: [{ inlineData: { mimeType: "application/pdf", data: base64 } },
+          { text: "Return the full text of this document as plain text, keeping headings and lists. No commentary." }] }],
+          generationConfig: { temperature: 0, maxOutputTokens: 16000 } }),
+      });
+      if (!res.ok) throw new Error(`model_http_${res.status}`);
+      const j = await res.json() as { candidates?: { content?: { parts?: { text?: string; thought?: boolean }[] } }[] };
+      return (j.candidates?.[0]?.content?.parts ?? []).filter((x) => !x.thought).map((x) => x.text ?? "").join("");
+    },
+    r2: {
+      put: async (key, bytes, mime) => {
+        const t = await tokenFor(admin);
+        if (!t) return false;
+        try {
+          const r = await fetch(`https://static.${Deno.env.get("SITES_ROOT_DOMAIN") ?? "bondxtech.com"}/_internal/kb/put?key=${encodeURIComponent(key)}`, {
+            method: "POST", headers: { authorization: `Bearer ${t}`, "x-content-type": mime, "content-type": "application/octet-stream" },
+            body: bytes as Uint8Array<ArrayBuffer>, signal: AbortSignal.timeout(30_000),
+          });
+          return r.ok;
+        } catch {
+          return false;
+        }
+      },
+      del: async (key) => {
+        const r = await workerCall(admin, `/_internal/kb/delete?key=${encodeURIComponent(key)}`, {});
+        return r !== null;
+      },
+    },
+    page: fetchPage,
+    // The clinics' agent test runs inside ai-agent (same prompt, tools as dry runs, nothing sent to Meta).
+    agentTest: async (b) => {
+      const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/ai-agent`, {
+        method: "POST", signal: AbortSignal.timeout(60_000),
+        headers: { "content-type": "application/json", authorization: req.headers.get("Authorization") ?? "", apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" },
+        body: JSON.stringify(b),
+      });
+      return new Response(await r.text(), { status: r.status, headers: { "content-type": "application/json" } });
+    },
+  };
+}
 
 async function log(admin: Admin, adminId: string, action: string, orgId: string | null, detail: unknown) {
   await admin.from("platform_audit").insert({ admin_id: adminId, action, org_id: orgId, detail });
@@ -497,11 +737,15 @@ async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: 
     if (r.error) filesFailed = true;
     else filesRemoved = files.length;
   }
-  if (failedUsers.length > 0 || filesFailed) {
+  // R2 / KV / custom hostnames: the deleting transaction wrote the cleanup row; carry it out now.
+  const r2 = await cleanupClinic(admin, orgId);
+  if (failedUsers.length > 0 || filesFailed || !r2.complete) {
     await log(admin, adminId, "clinic_delete_cleanup_failed", null, {
       clinic_id: orgId,
       accounts_left: failedUsers,
       files_left: filesFailed,
+      r2_left: !r2.complete,
+      r2_error: r2.error ?? null,
     });
   }
   return json(200, {
@@ -511,7 +755,93 @@ async function deleteClinic(caller: Admin, admin: Admin, adminId: string, body: 
     accounts_left: failedUsers.length,
     files_removed: filesRemoved,
     files_left: filesFailed,
+    r2_deleted: r2.deleted,
+    r2_pending: !r2.complete,
   });
+}
+
+// ---- R2 cleanup and custom domains (infra round) ----
+
+/**
+ * The Worker's internal routes (static host): purge / orphans. The caller proves itself with a fresh random token whose
+ * SHA-256 sits in platform_worker_tokens for 5 minutes (the Worker asks the database through sites-public); no shared
+ * secret lives here. Null when unreachable.
+ */
+let workerToken: { token: string; until: number } | null = null;
+async function tokenFor(admin: Admin): Promise<string | null> {
+  if (workerToken && workerToken.until > Date.now()) return workerToken.token;
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (x) => x.toString(16).padStart(2, "0")).join("");
+  const sha = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token))), (x) => x.toString(16).padStart(2, "0")).join("");
+  const now = Date.now();
+  await admin.from("platform_worker_tokens").delete().lt("expires_at", new Date(now).toISOString());
+  const { error } = await admin.from("platform_worker_tokens").insert({ sha256: sha, purpose: "purge", expires_at: new Date(now + 5 * 60_000).toISOString() });
+  if (error) return null;
+  workerToken = { token, until: now + 4 * 60_000 };
+  return token;
+}
+
+async function workerCall(admin: Admin, path: string, body: Record<string, unknown>): Promise<Record<string, unknown> | null> {
+  const secret = await tokenFor(admin);
+  if (!secret) return null;
+  try {
+    const r = await fetch(`https://static.${Deno.env.get("SITES_ROOT_DOMAIN") ?? "bondxtech.com"}${path}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(25_000),
+    });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * One clinic's cleanup now: its custom hostnames at Cloudflare, then the Worker's purge (a few rounds; each round is
+ * idempotent). What is left stays pending in platform_r2_cleanups for the hourly retry and the console.
+ */
+async function cleanupClinic(admin: Admin, clinicId: string): Promise<{ complete: boolean; deleted: Record<string, number>; error?: string }> {
+  const deleted: Record<string, number> = { clinic: 0, sites: 0, media: 0, kv: 0, hostnames: 0 };
+  const { data: row } = await admin.from("platform_r2_cleanups").select("cf_ids, hosts").eq("clinic_id", clinicId).maybeSingle();
+  const c = cfConfig((k) => Deno.env.get(k));
+  const ids: string[] = Array.isArray(row?.cf_ids) ? row.cf_ids : [];
+  if (ids.length) {
+    if (!c.token) return { complete: false, deleted, error: "cloudflare_token_missing" };
+    const left: string[] = [];
+    for (const id of ids) {
+      if (await deleteHostname(c, id)) deleted.hostnames++;
+      else left.push(id);
+    }
+    await admin.from("platform_r2_cleanups").update({ cf_ids: left }).eq("clinic_id", clinicId);
+    if (Array.isArray(row?.hosts) && row.hosts.length) await turnstileDomains(c, [], row.hosts).catch(() => false);
+    if (left.length) return { complete: false, deleted, error: "cloudflare_delete_failed" };
+  }
+  for (let i = 0; i < 5; i++) {
+    const r = await workerCall(admin, "/_internal/purge", { clinic_id: clinicId });
+    if (!r) return { complete: false, deleted, error: "worker_unavailable" };
+    const d = (r.deleted ?? {}) as Record<string, number>;
+    for (const k of ["clinic", "sites", "media"]) deleted[k] += Number(d[k] ?? 0);
+    deleted.kv += Number(r.kv ?? 0);
+    if (r.complete === true) return { complete: true, deleted };
+  }
+  return { complete: false, deleted, error: "more_left" };
+}
+
+/** Console: remove a clinic's custom domain (Cloudflare first, then the row; the Worker stops serving within a minute). */
+async function domainRemove(admin: Admin, adminId: string, body: Record<string, unknown>) {
+  if (!isUuid(body.id)) return fail(400, "invalid_input");
+  const { data: d } = await admin.from("site_domains").select("*").eq("id", body.id).maybeSingle();
+  if (!d) return fail(404, "not_found");
+  const c = cfConfig((k) => Deno.env.get(k));
+  for (const id of [d.cf_id, d.alt_cf_id].filter((x): x is string => typeof x === "string")) {
+    if (!c.token) return fail(409, "cloudflare_token_missing");
+    if (!(await deleteHostname(c, id))) return fail(502, "cloudflare_error");
+  }
+  if (d.status === "active") await turnstileDomains(c, [], [d.host, ...(d.alt_host ? [d.alt_host] : [])]).catch(() => false);
+  await admin.from("site_domains").delete().eq("id", d.id);
+  await log(admin, adminId, "site_domain_removed", d.org_id, { host: d.host, alt_host: d.alt_host, reason: typeof body.reason === "string" ? body.reason.slice(0, 200) : null });
+  return json(200, { ok: true });
 }
 
 // ---- Growth engine (specs/016 US7) ----

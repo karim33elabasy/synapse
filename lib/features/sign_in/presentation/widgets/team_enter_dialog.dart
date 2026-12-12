@@ -10,6 +10,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -74,7 +75,7 @@ class _TeamEnterDialogState extends State<TeamEnterDialog> {
     }
     if (f is TeamLockedFailure && f.until != null) {
       final String lang = context.locale.languageCode;
-      return f.messageKey.tr(args: <String>[DateFormat.jm(lang).format(f.until!)]);
+      return f.messageKey.tr(args: <String>[AppFormat.time(f.until!, lang)]);
     }
     if (f is TeamOtherClinicFailure) {
       return f.messageKey.tr(args: <String>[f.pcClinicName]);

@@ -1,0 +1,26 @@
+/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: public, max-age=3600
+/
+  Cache-Control: no-store
+/index.html
+  Cache-Control: no-store
+/flutter_bootstrap.js
+  Cache-Control: no-store
+/flutter_service_worker.js
+  Cache-Control: no-store
+/flutter.js
+  Cache-Control: no-store
+/version.json
+  Cache-Control: no-store
+/sqlite3.wasm
+  Cache-Control: no-cache
+/powersync_db.worker.js
+  Cache-Control: no-cache
+/manifest.json
+  Cache-Control: no-store
+/meta/*
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-inline' https://connect.facebook.net; connect-src https://cusbnavrvygblecvqlcj.supabase.co https://*.facebook.com https://*.facebook.net; frame-src https://*.facebook.com; img-src 'self' data: https://*.facebook.com https://*.fbcdn.net; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'

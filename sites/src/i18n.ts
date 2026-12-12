@@ -48,6 +48,19 @@ export interface Ui {
   servicesLabel: string;
   branchesLabel: string;
   optional: string;
+  forOther: string;
+  relation: string;
+  relSon: string;
+  relDaughter: string;
+  relHusband: string;
+  relWife: string;
+  relFather: string;
+  relMother: string;
+  relBrother: string;
+  relSister: string;
+  relRelative: string;
+  relOther: string;
+  yourName: string;
   dockCall: string;
   dockBook: string;
   other: string;
@@ -100,6 +113,19 @@ const AR: Ui = {
   servicesLabel: "الخدمات",
   branchesLabel: "الفروع",
   optional: "اختياري",
+  forOther: "الطلب لشخص آخر (ابني، زوجي، والدي…) — اكتب اسمه فوق",
+  relation: "صلتك بالمريض",
+  relSon: "ابني",
+  relDaughter: "بنتي",
+  relHusband: "زوجي",
+  relWife: "زوجتي",
+  relFather: "أبي",
+  relMother: "أمي",
+  relBrother: "أخي",
+  relSister: "أختي",
+  relRelative: "قريبي",
+  relOther: "آخر",
+  yourName: "اسمك أنت (اختياري)",
   dockCall: "اتصال",
   dockBook: "احجز",
   other: "خدمات أخرى",
@@ -152,6 +178,19 @@ const EN: Ui = {
   servicesLabel: "Services",
   branchesLabel: "Branches",
   optional: "optional",
+  forOther: "This request is for someone else (my child, spouse, parent…) — type their name above",
+  relation: "Your relation to the patient",
+  relSon: "My son",
+  relDaughter: "My daughter",
+  relHusband: "My husband",
+  relWife: "My wife",
+  relFather: "My father",
+  relMother: "My mother",
+  relBrother: "My brother",
+  relSister: "My sister",
+  relRelative: "A relative",
+  relOther: "Other",
+  yourName: "Your own name (optional)",
   dockCall: "Call",
   dockBook: "Book",
   other: "Other services",

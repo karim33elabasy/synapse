@@ -75,8 +75,8 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
 
 ## Growth engine pages (specs/016)
 
-- **Synapse team** (nav): the people who can use this console and enter clinics from the Windows app's
-  "Synapse team" link. Only the owner adds, removes and sets passcodes; others see the list.
+- **BondX team** (nav): the people who can use this console and enter clinics from the Windows app's
+  "BondX team" link. Only the owner adds, removes and sets passcodes; others see the list.
 - **Clinic › WhatsApp** tab: connect the clinic's own WhatsApp number with its Meta values. The receiving address
   and verify token are shown once after connecting. Steps for the clinic's Meta side: `docs/whatsapp-setup.md`.
 - **Switches** (nav): pause Inbox, WhatsApp sending or Tags and set the lowest app version, for all clinics or one.
@@ -85,7 +85,7 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
 
 - **Sites** (nav): every clinic's website on `bondxtech.com` with its address, state, form state, this month's visits,
   form opens and requests against the monthly cap (meter). Per site: close or reopen the form (reopening a form at its
-  cap offers a higher cap), the monthly cap, a new address (Synapse only; the clinic publishes again afterwards), take
+  cap offers a higher cap), the monthly cap, a new address (BondX only; the clinic publishes again afterwards), take
   down or restore (a reason is required), the site's last 20 changes, and (specs/025) **Builder** (credit footer on / light /
   off and custom code on / off, each with a reason, and the palette lock) and **Storage** (use by kind and the clinic's
   limit, with a reason). Builder and Storage send `site_set` fields `credit_footer`, `custom_code`, `palette_locked` and
@@ -95,7 +95,7 @@ checked by hash, and only this Supabase project), `config.js` with the two publi
 
 ## Support & contact (الدعم والتواصل)
 
-- **Support & contact** (nav): the Synapse team's support phones (or a 5-digit Egyptian hotline), WhatsApp numbers and
+- **Support & contact** (nav): the BondX team's support phones (or a 5-digit Egyptian hotline), WhatsApp numbers and
   emails (up to 5 each, with a label), when we are available and an optional support message (English and Arabic), and
   the social links (Facebook, Instagram, TikTok, YouTube, LinkedIn, X, website; https on each network's own host). Every
   clinic's app shows them in Settings › Help and support, also offline from its last sync; the first phone, WhatsApp

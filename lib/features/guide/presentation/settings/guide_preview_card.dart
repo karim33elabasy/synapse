@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -91,7 +92,7 @@ class GuidePreviewCard extends StatelessWidget {
                 spacing: AppSizes.s8,
                 children: <Widget>[
                   Text(
-                    card.titleKey.tr(args: card.titleArgs),
+                    trCounted(card.titleKey, card.titleArgs),
                     style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                   ),
                   for (int i = 0; i < card.steps.length; i++)
@@ -104,7 +105,7 @@ class GuidePreviewCard extends StatelessWidget {
                         ),
                         Expanded(
                           child: Text(
-                            card.steps[i].textKey.tr(args: card.steps[i].args),
+                            trCounted(card.steps[i].textKey, card.steps[i].args),
                             style: context.type.body.copyWith(color: c.textPrimary),
                           ),
                         ),

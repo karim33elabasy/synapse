@@ -11,13 +11,22 @@ import 'package:synapse/features/tasks/domain/task_people.dart';
 import 'package:synapse/features/tasks/domain/tasks_usecases.dart';
 
 class TasksState extends Equatable {
-  const TasksState({this.routines, this.tasks, this.people = const TaskPeople(), this.failure});
+  const TasksState({
+    this.routines,
+    this.tasks,
+    this.people = const TaskPeople(),
+    this.failure,
+    this.overdue = 0,
+  });
 
   /// Null until read.
   final List<TaskRoutine>? routines;
   final List<StaffTask>? tasks;
   final TaskPeople people;
   final Failure? failure;
+
+  /// Conversations waiting past the reply limit.
+  final int overdue;
 
   bool get loaded => routines != null && tasks != null;
 
@@ -51,15 +60,17 @@ class TasksState extends Equatable {
     List<StaffTask>? tasks,
     TaskPeople? people,
     Failure? Function()? failure,
+    int? overdue,
   }) => TasksState(
     routines: routines ?? this.routines,
     tasks: tasks ?? this.tasks,
     people: people ?? this.people,
     failure: failure != null ? failure() : this.failure,
+    overdue: overdue ?? this.overdue,
   );
 
   @override
-  List<Object?> get props => <Object?>[routines, tasks, people, failure];
+  List<Object?> get props => <Object?>[routines, tasks, people, failure, overdue];
 }
 
 /// Settings → Tasks: one-off tasks, daily routines and what was marked (needs tasks.manage).
@@ -74,6 +85,7 @@ class TasksCubit extends Cubit<TasksState> {
     required this.saveRoutineUsecase,
     required this.setRoutineActiveUsecase,
     required this.cancelTaskUsecase,
+    this.overdueReplies,
   }) : super(const TasksState());
 
   final CurrentMember? member;
@@ -87,6 +99,9 @@ class TasksCubit extends Cubit<TasksState> {
   final SaveRoutineUsecase saveRoutineUsecase;
   final SetRoutineActiveUsecase setRoutineActiveUsecase;
   final CancelStaffTaskUsecase cancelTaskUsecase;
+
+  /// How many conversations wait past the reply limit (they are Reply lines in Do now); null hides it.
+  final Stream<int>? overdueReplies;
 
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
 
@@ -112,6 +127,12 @@ class TasksCubit extends Cubit<TasksState> {
           });
         }),
       )
+      ..addAll(<StreamSubscription<Object?>>[
+        if (overdueReplies != null)
+          overdueReplies!.listen((int n) {
+            if (!isClosed) emit(state.copyWith(overdue: n));
+          }),
+      ])
       ..add(
         watchPeople(params: const NoParams()).listen((Either<Failure, TaskPeople> r) {
           r.fold(fail, (TaskPeople p) {

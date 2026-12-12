@@ -152,8 +152,11 @@ class LocalLeadsDatasource {
     if (r['touch_id'] is String && r['headline'] == null && r['touched_at'] == null) {
       return const CameFrom(kind: CameFromKind.ad);
     }
-    return CameFrom(
-      kind: r['source'] == 'whatsapp' ? CameFromKind.directMessage : CameFromKind.walkIn,
-    );
+    final Object? source = r['source'];
+    // What reception asked at the desk ("How did you hear about us?") is shown as it was answered.
+    if (source is String && const <String>{'referral', 'ad', 'website', 'other'}.contains(source)) {
+      return CameFrom(kind: CameFromKind.heard, heard: source);
+    }
+    return CameFrom(kind: source == 'whatsapp' ? CameFromKind.directMessage : CameFromKind.walkIn);
   });
 }

@@ -88,6 +88,10 @@ DoctorPayFactory buildDoctorPayFactory({
   )).fold((Failure f) => f.messageKey, (_) => null);
   return DoctorPayFactory(
     canPay: canWrite && can(Permission.doctorsPay),
+    canSeeEarnings:
+        can(Permission.doctorsEarnings) ||
+        can(Permission.doctorsManage) ||
+        can(Permission.reportsView),
     canSendOrders: canWrite && can(Permission.doctorsPayOrders),
     canManage: manage,
     canOversee: can(Permission.cashOversee),
@@ -119,8 +123,9 @@ DoctorPayFactory buildDoctorPayFactory({
         ),
       ),
     ),
-    createPayoutCubit: (String doctorId, {bool advance = false}) => PayoutCubit(
+    createPayoutCubit: (String doctorId, {bool advance = false, int? orderMinor}) => PayoutCubit(
       doctorId: doctorId,
+      orderMinor: orderMinor,
       branchId: branch(),
       today: _today(),
       advanceOnly: advance,

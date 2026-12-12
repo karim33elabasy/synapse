@@ -23,6 +23,12 @@ abstract class InboxRepo {
   /// How many conversations wait for a reply (the rail badge and the Waiting tab).
   Stream<Either<Failure, int>> watchWaitingCount();
 
+  /// How many conversations wait longer than the reply limit (they are Reply lines in Do now).
+  Stream<Either<Failure, int>> watchOverdueCount();
+
+  /// How many conversations hold a message of ours that was not delivered (the Not delivered tab).
+  Stream<Either<Failure, int>> watchNotDeliveredCount();
+
   /// One conversation, live; null when it is not on this PC.
   Stream<Either<Failure, ConversationEntity?>> watchConversation({required String id});
 

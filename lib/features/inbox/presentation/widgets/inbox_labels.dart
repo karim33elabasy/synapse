@@ -1,5 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_conversation_tile.dart';
 import 'package:synapse/core/widgets/app_message_bubble.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
@@ -76,6 +78,24 @@ abstract final class InboxLabels {
     return InboxSendFailure.keyOf(m.failureCode ?? '').tr();
   }
 
+  /// Whether **Send again** is offered: our own failed message, whose reason can pass, while the
+  /// reply window is open (after it closes the same message can only be refused).
+  static bool canSendAgain(MessageEntity m, {required bool windowOpen}) =>
+      m.ours &&
+      !m.byHand &&
+      m.state == MessageState.failed &&
+      windowOpen &&
+      !InboxSendFailure.needsTemplate(m.failureCode) &&
+      InboxSendFailure.retryable(m.failureCode);
+
+  /// Whether the failed bubble offers **Send a template** instead: the message needed a template, or
+  /// the window has closed since.
+  static bool offersTemplate(MessageEntity m, {required bool windowOpen}) =>
+      m.ours &&
+      !m.byHand &&
+      m.state == MessageState.failed &&
+      (!windowOpen || InboxSendFailure.needsTemplate(m.failureCode));
+
   static String waState(WaState s) => switch (s) {
     WaState.confirmed => InboxStrings.whatsappConfirmed.tr(),
     WaState.none => InboxStrings.whatsappNone.tr(),
@@ -92,9 +112,9 @@ abstract final class InboxLabels {
   };
 
   static String engagementHint(Engagement e) => switch (e) {
-    Engagement.engaged => InboxStrings.engagementEngagedHint.tr(args: <String>['14']),
-    Engagement.readsNoReply => InboxStrings.engagementReadsNoReplyHint.tr(args: <String>['3']),
-    Engagement.doesNotRead => InboxStrings.engagementDoesNotReadHint.tr(args: <String>['3']),
+    Engagement.engaged => InboxStrings.engagementEngagedHint.counted(14),
+    Engagement.readsNoReply => InboxStrings.engagementReadsNoReplyHint.counted(3),
+    Engagement.doesNotRead => InboxStrings.engagementDoesNotReadHint.counted(3),
     Engagement.unreachable => InboxStrings.engagementUnreachableHint.tr(),
     Engagement.saidNo => InboxStrings.engagementSaidNoHint.tr(),
     Engagement.unknown => InboxStrings.engagementUnknownHint.tr(),
@@ -116,7 +136,7 @@ abstract final class InboxLabels {
       return InboxStrings.threadYesterday.tr();
     }
     if (days < 7) {
-      return DateFormat.EEEE(lang == 'ar' ? 'ar' : 'en').format(t);
+      return AppFormat.weekday(t, lang == 'ar' ? 'ar' : 'en');
     }
     return '${t.day.toString().padLeft(2, '0')}/${t.month.toString().padLeft(2, '0')}';
   }
@@ -141,8 +161,7 @@ abstract final class InboxLabels {
     if (days == 1) {
       return InboxStrings.threadYesterday.tr();
     }
-    final String l = lang == 'ar' ? 'ar' : 'en';
-    return '${DateFormat.EEEE(l).format(t)} ${t.day} ${DateFormat.MMM(l).format(t)}';
+    return AppFormat.weekdayDate(t, lang);
   }
 
   /// "Template · Crown reminder" over a template or a conversation message with buttons (specs/017); null otherwise.

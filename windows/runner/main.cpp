@@ -45,7 +45,7 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   Win32Window::Point origin(static_cast<unsigned int>(work_x + (work_w - width) / 2),
                             static_cast<unsigned int>(work_y + (work_h - height) / 2));
   Win32Window::Size size(static_cast<unsigned int>(width), static_cast<unsigned int>(height));
-  if (!window.Create(L"SYNAPSE", origin, size)) {
+  if (!window.Create(L"BondX", origin, size)) {
     return EXIT_FAILURE;
   }
   window.SetQuitOnClose(true);

@@ -134,18 +134,21 @@ class _PixelState extends State<_Pixel> {
                 runSpacing: AppSizes.s8,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: <Widget>[
-                  AppStatusChip(
-                    key: const ValueKey<String>('sites_pixel_state'),
-                    label: t.on
-                        ? SitesStrings.pxOn.tr()
-                        : SitesStrings.pxOff.tr(args: <String>[_reason(t.offReason).tr()]),
-                    tone: t.on ? AppTone.success : AppTone.neutral,
-                  ),
-                  if (t.testMode)
+                  // One state line: in test mode (the pixel is on, but only for test events) it says that and nothing
+                  // else, so "On" and "nothing is sent" never stand side by side.
+                  if (t.on && t.testMode)
                     AppStatusChip(
                       key: const ValueKey<String>('sites_pixel_test'),
                       label: SitesStrings.pxTest.tr(),
                       tone: AppTone.warning,
+                    )
+                  else
+                    AppStatusChip(
+                      key: const ValueKey<String>('sites_pixel_state'),
+                      label: t.on
+                          ? SitesStrings.pxOn.tr()
+                          : SitesStrings.pxOff.tr(args: <String>[_reason(t.offReason).tr()]),
+                      tone: t.on ? AppTone.success : AppTone.neutral,
                     ),
                 ],
               ),

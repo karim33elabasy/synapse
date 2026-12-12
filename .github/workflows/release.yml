@@ -1,4 +1,4 @@
-# Builds every release package of SYNAPSE and, when asked, makes a GitHub Release with them.
+# Builds every release package of BondX and, when asked, makes a GitHub Release with them.
 #
 #   Windows  x64 : installer (.exe), portable .zip, Microsoft Store package (.msix)
 #   Windows arm64: portable .zip
@@ -105,7 +105,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path build/windows/${{ matrix.arch }}/runner/Release/* -DestinationPath "dist/SYNAPSE-$env:VERSION-windows-${{ matrix.arch }}.zip"
+          Compress-Archive -Path build/windows/${{ matrix.arch }}/runner/Release/* -DestinationPath "dist/BondX-$env:VERSION-windows-${{ matrix.arch }}.zip"
       - name: Installer (Inno Setup)
         if: matrix.arch == 'x64'
         shell: pwsh
@@ -116,13 +116,13 @@ jobs:
           Invoke-WebRequest https://aka.ms/vs/17/release/vc_redist.x64.exe -OutFile windows/installer/redist/vc_redist.x64.exe
           & $iscc "/DAppVersion=$env:VERSION" windows\installer\synapse.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Copy-Item build/installer/*.exe "dist/SYNAPSE-$env:VERSION-windows-x64-setup.exe"
+          Copy-Item build/installer/*.exe "dist/BondX-$env:VERSION-windows-x64-setup.exe"
       - name: Microsoft Store package (MSIX, signed by the Store)
         if: matrix.arch == 'x64'
         shell: pwsh
         run: |
-          dart run msix:create --build-windows false --store --version "$env:VERSION.0" --output-path build/msix --output-name SYNAPSE
-          Copy-Item build/msix/SYNAPSE.msix "dist/SYNAPSE-$env:VERSION-windows-x64-store.msix"
+          dart run msix:create --build-windows false --store --version "$env:VERSION.0" --output-path build/msix --output-name BondX
+          Copy-Item build/msix/BondX.msix "dist/BondX-$env:VERSION-windows-x64-store.msix"
       - uses: actions/upload-artifact@v4
         with:
           name: release-windows-${{ matrix.arch }}
@@ -166,7 +166,7 @@ jobs:
           security list-keychains -d user -s "$keychain" $(security list-keychains -d user | tr -d '"')
           rm "$RUNNER_TEMP/cert.p12"
           identity="Developer ID Application"
-          app="build/macos/Build/Products/Release/SYNAPSE.app"
+          app="build/macos/Build/Products/Release/BondX.app"
           sign() { codesign --force --timestamp --options runtime --keychain "$keychain" --sign "$identity" "$@"; }
           # Inside out: every library and framework first, then the app with its entitlements.
           find "$app/Contents/Frameworks" -depth \( -name "*.dylib" -o -name "*.framework" \) -print0 |
@@ -177,7 +177,7 @@ jobs:
         if: env.MACOS_CERTIFICATE_P12_BASE64 != '' && env.APPLE_ID != ''
         run: |
           set -euo pipefail
-          app="build/macos/Build/Products/Release/SYNAPSE.app"
+          app="build/macos/Build/Products/Release/BondX.app"
           ditto -c -k --keepParent "$app" "$RUNNER_TEMP/notarise.zip"
           xcrun notarytool submit "$RUNNER_TEMP/notarise.zip" --apple-id "$APPLE_ID" \
             --password "$APPLE_APP_PASSWORD" --team-id "$APPLE_TEAM_ID" --wait
@@ -186,13 +186,13 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p dist "$RUNNER_TEMP/dmg"
-          app="build/macos/Build/Products/Release/SYNAPSE.app"
-          ditto -c -k --keepParent "$app" "dist/SYNAPSE-$VERSION-macos-universal.zip"
+          app="build/macos/Build/Products/Release/BondX.app"
+          ditto -c -k --keepParent "$app" "dist/BondX-$VERSION-macos-universal.zip"
           cp -R "$app" "$RUNNER_TEMP/dmg/"
           ln -s /Applications "$RUNNER_TEMP/dmg/Applications"
-          hdiutil create -volname "SYNAPSE" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO \
-            "dist/SYNAPSE-$VERSION-macos-universal.dmg"
-          lipo -info "$app/Contents/MacOS/SYNAPSE" | tee -a "$GITHUB_STEP_SUMMARY"
+          hdiutil create -volname "BondX" -srcfolder "$RUNNER_TEMP/dmg" -ov -format UDZO \
+            "dist/BondX-$VERSION-macos-universal.dmg"
+          lipo -info "$app/Contents/MacOS/BondX" | tee -a "$GITHUB_STEP_SUMMARY"
           if [ -z "$MACOS_CERTIFICATE_P12_BASE64" ]; then
             echo "macOS: ad-hoc signed, not notarised (no signing secrets). First open: right-click › Open." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -240,20 +240,20 @@ jobs:
           set -euo pipefail
           bundle="build/linux/${{ matrix.arch }}/release/bundle"
           mkdir -p dist
-          tar -C "$bundle" -czf "dist/SYNAPSE-$VERSION-linux-${{ matrix.arch }}.tar.gz" .
+          tar -C "$bundle" -czf "dist/BondX-$VERSION-linux-${{ matrix.arch }}.tar.gz" .
           root="$RUNNER_TEMP/deb"
           mkdir -p "$root/DEBIAN" "$root/opt/synapse" "$root/usr/bin" "$root/usr/share/applications" \
             "$root/usr/share/icons/hicolor/256x256/apps"
           cp -R "$bundle"/. "$root/opt/synapse/"
           ln -s /opt/synapse/synapse "$root/usr/bin/synapse"
-          cp assets/images/brandkit/SYNAPSE-app-icon-256.png "$root/usr/share/icons/hicolor/256x256/apps/com.karimelabasy.synapse.png"
-          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=SYNAPSE' 'Comment=Clinic management' \
+          cp assets/images/brandkit/BondX-app-icon-256.png "$root/usr/share/icons/hicolor/256x256/apps/com.karimelabasy.synapse.png"
+          printf '%s\n' '[Desktop Entry]' 'Type=Application' 'Name=BondX' 'Comment=Clinic management' \
             'Exec=/opt/synapse/synapse' 'Icon=com.karimelabasy.synapse' 'Categories=Office;MedicalSoftware;' \
             'StartupWMClass=com.karimelabasy.synapse' > "$root/usr/share/applications/com.karimelabasy.synapse.desktop"
           printf '%s\n' "Package: synapse" "Version: $VERSION" "Architecture: ${{ matrix.deb_arch }}" \
-            "Maintainer: SYNAPSE" "Depends: libgtk-3-0, libsecret-1-0, libjsoncpp25 | libjsoncpp24, libasound2 | libasound2t64" \
-            "Section: misc" "Priority: optional" "Description: SYNAPSE clinic management" > "$root/DEBIAN/control"
-          dpkg-deb --root-owner-group --build "$root" "dist/SYNAPSE-$VERSION-linux-${{ matrix.arch }}.deb"
+            "Maintainer: BondX" "Depends: libgtk-3-0, libsecret-1-0, libjsoncpp25 | libjsoncpp24, libasound2 | libasound2t64" \
+            "Section: misc" "Priority: optional" "Description: BondX clinic management" > "$root/DEBIAN/control"
+          dpkg-deb --root-owner-group --build "$root" "dist/BondX-$VERSION-linux-${{ matrix.arch }}.deb"
       - uses: actions/upload-artifact@v4
         with:
           name: release-linux-${{ matrix.arch }}
@@ -302,10 +302,10 @@ jobs:
           mkdir -p dist
           out=build/app/outputs
           for abi in arm64-v8a armeabi-v7a x86_64; do
-            cp "$out/flutter-apk/app-$abi-release.apk" "dist/SYNAPSE-$VERSION-android-$abi.apk"
+            cp "$out/flutter-apk/app-$abi-release.apk" "dist/BondX-$VERSION-android-$abi.apk"
           done
-          cp "$out/flutter-apk/app-release.apk" "dist/SYNAPSE-$VERSION-android-universal.apk"
-          cp "$out/bundle/release/app-release.aab" "dist/SYNAPSE-$VERSION-android-play.aab"
+          cp "$out/flutter-apk/app-release.apk" "dist/BondX-$VERSION-android-universal.apk"
+          cp "$out/bundle/release/app-release.aab" "dist/BondX-$VERSION-android-play.aab"
           if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
             echo "Android: signed with the DEBUG key (no keystore secret). Not for the Play Store." >> "$GITHUB_STEP_SUMMARY"
           fi
@@ -340,11 +340,18 @@ jobs:
           set -euo pipefail
           if [ -z "$(ls -A dist 2>/dev/null)" ]; then echo "::error::No platform was built."; exit 1; fi
           cd dist
+          # Legacy names: copies installed before the rebrand look for SYNAPSE-<ver>-... in the release (and its
+          # SHA256SUMS.txt line). Keep these for a few releases so they can update once to BondX; see
+          # docs/windows-release.md, then delete this block.
+          for f in BondX-"$VERSION"-windows-*; do
+            [ -e "$f" ] || continue
+            cp "$f" "SYNAPSE-${f#BondX-}"
+          done
           sha256sum * > SHA256SUMS.txt
-          { echo "### SYNAPSE $VERSION"; echo; echo '```'; ls -lh | tail -n +2; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### BondX $VERSION"; echo; echo '```'; ls -lh | tail -n +2; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: SYNAPSE-${{ env.VERSION }}-all
+          name: BondX-${{ env.VERSION }}-all
           path: dist/*
           retention-days: 30
       - name: GitHub Release
@@ -353,7 +360,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ env.VERSION }}
-          name: SYNAPSE ${{ env.VERSION }}
+          name: BondX ${{ env.VERSION }}
           draft: ${{ inputs.release != 'published' }}
           target_commitish: ${{ github.sha }}
           files: dist/*

@@ -1,7 +1,7 @@
 // staff-admin: the only place that holds the Auth admin key (constitution IV, research R19).
 // It verifies the caller's token, resolves who they are, then calls one SQL function with the
 // service role. Errors are returned as { "code": "<code>" } only, never a stack trace or message.
-// Actions: create_clinic, create_member, reset_password, set_active, set_role, set_gender, set_doctor.
+// Actions: create_clinic, create_member, reset_password, set_active, set_role, set_gender, set_doctor, set_assists_doctor.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // Internal address for sign-in names (research R2). Change here and in
@@ -16,10 +16,15 @@ const json = (status: number, body: Record<string, unknown>) =>
   });
 
 const fail = (status: number, code: string) => json(status, { code });
+// Auth refuses a password found in known leaks (leaked-password protection) with code weak_password.
+const isWeakPassword = (e: unknown) => (e as { code?: string } | null)?.code === "weak_password";
 
 type Branch = { name: string; code: string };
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+import { isCommonPassword } from "../_shared/common_passwords.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
 
@@ -56,6 +61,7 @@ Deno.serve(async (req: Request) => {
       case "set_role":
       case "set_gender":
       case "set_doctor":
+      case "set_assists_doctor":
         return await memberAction(String(body.action), userData.user.id, admin, body);
       default:
         return fail(400, "invalid_input");
@@ -63,7 +69,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 async function createClinic(
   caller: ReturnType<typeof createClient>,
@@ -101,6 +107,7 @@ async function createClinic(
     email_confirm: true,
   });
   if (created.error || !created.data.user) {
+    if (isWeakPassword(created.error)) return fail(400, "password_leaked");
     const already = (created.error?.message ?? "").toLowerCase().includes("already");
     return already ? fail(409, "sign_in_name_taken") : fail(500, "server_error");
   }
@@ -193,6 +200,7 @@ async function memberAction(
     if (password.length < 8 || password.length > 72 || password === signInName) {
       return fail(400, "password_invalid");
     }
+    if (isCommonPassword(password)) return fail(400, "password_leaked");
     const { data: taken } = await admin.from("members").select("id").eq("sign_in_name", signInName).maybeSingle();
     if (taken) return fail(409, "sign_in_name_taken");
 
@@ -202,6 +210,7 @@ async function memberAction(
       email_confirm: true,
     });
     if (created.error || !created.data.user) {
+      if (isWeakPassword(created.error)) return fail(400, "password_leaked");
       const already = (created.error?.message ?? "").toLowerCase().includes("already");
       return already ? fail(409, "sign_in_name_taken") : fail(500, "server_error");
     }
@@ -242,6 +251,7 @@ async function memberAction(
   if (action === "reset_password") {
     const temporary = typeof body.temporary_password === "string" ? body.temporary_password : "";
     if (temporary.length < 8 || temporary.length > 72) return fail(400, "password_invalid");
+    if (isCommonPassword(temporary)) return fail(400, "password_leaked");
     const flags = await admin.rpc("staff_reset_password_flags", {
       p_org_id: orgId,
       p_caller_member_id: callerMemberId,
@@ -249,7 +259,7 @@ async function memberAction(
     });
     if (flags.error) return sqlError(flags.error.message);
     const updated = await admin.auth.admin.updateUserById(targetUser, { password: temporary });
-    if (updated.error) return fail(500, "server_error");
+    if (updated.error) return isWeakPassword(updated.error) ? fail(400, "password_leaked") : fail(500, "server_error");
     return json(200, {});
   }
 
@@ -275,6 +285,20 @@ async function memberAction(
       p_doctor_id: doctorId,
     });
     if (linked.error) return sqlError(linked.error.message);
+    return json(200, {});
+  }
+
+  if (action === "set_assists_doctor") {
+    // The doctor an assistant works with (specs/031 W-06). Null clears it; several assistants may share a doctor.
+    const doctorId = body.doctor_id === null || body.doctor_id === undefined ? null : String(body.doctor_id);
+    if (doctorId !== null && !UUID.test(doctorId)) return fail(400, "invalid_input");
+    const assisted = await admin.rpc("staff_set_assists_doctor", {
+      p_org_id: orgId,
+      p_caller_member_id: callerMemberId,
+      p_member_id: memberId,
+      p_doctor_id: doctorId,
+    });
+    if (assisted.error) return sqlError(assisted.error.message);
     return json(200, {});
   }
 

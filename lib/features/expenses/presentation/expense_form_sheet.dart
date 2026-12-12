@@ -13,6 +13,7 @@ import 'package:synapse/core/licence/presentation/licence_cubit.dart';
 import 'package:synapse/core/region/clinic_rules_watcher.dart';
 import 'package:synapse/core/strings/approval_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/strings/vendor_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -31,10 +32,16 @@ import 'package:synapse/features/expenses/presentation/widgets/bill_photo_field.
 import 'package:synapse/features/expenses/presentation/widgets/expense_form_fields.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/linked_line_field.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
 
 /// Opens the full expense form ("Add expense", specs/014 US3), prefilled from [template] when given
-/// (US4 "Record"). The bill photo (US6) shows when this PC keeps photos.
-Future<void> openExpenseForm(BuildContext context, {ExpenseTemplate? template}) async {
+/// (US4 "Record"). The bill photo (US6) shows when this PC keeps photos. [payVendor] opens it as a
+/// payment to a vendor (what is owed prefilled; changing the amount pays part of it).
+Future<void> openExpenseForm(
+  BuildContext context, {
+  ExpenseTemplate? template,
+  ({String id, String name, int amountMinor, String? categoryId})? payVendor,
+}) async {
   CurrentMember? member;
   try {
     final SessionState s = context.read<SessionBloc>().state;
@@ -65,6 +72,7 @@ Future<void> openExpenseForm(BuildContext context, {ExpenseTemplate? template}) 
         deviceId: who.deviceId,
         today: DateTime(now.year, now.month, now.day),
         template: template,
+        payVendor: payVendor,
         watchCategories: getIt(),
         watchAccounts: getIt(),
         watchOpenDay: getIt(),
@@ -73,6 +81,12 @@ Future<void> openExpenseForm(BuildContext context, {ExpenseTemplate? template}) 
         recentPayees: getIt(),
         record: getIt(),
         saveTemplate: getIt(),
+        watchVendors: getIt.isRegistered<WatchVendorsUsecase>()
+            ? getIt<WatchVendorsUsecase>()
+            : null,
+        watchVendorTotals: getIt.isRegistered<WatchVendorTotalsUsecase>()
+            ? getIt<WatchVendorTotalsUsecase>()
+            : null,
         orgId: who.orgId,
         uploads: getIt.isRegistered<UploadQueue>() ? getIt<UploadQueue>() : null,
       )..start(),
@@ -112,7 +126,10 @@ class ExpenseFormSheet extends StatelessWidget {
       },
       builder: (BuildContext context, ExpenseFormState s) {
         final ExpenseTemplate? t = cubit.template;
-        final String title = t == null
+        final String? payee = cubit.payVendor?.name;
+        final String title = payee != null
+            ? VendorStrings.formTitlePay.tr(args: <String>[payee])
+            : t == null
             ? ExpenseStrings.formTitle.tr()
             : ExpenseStrings.formTitleTemplate.tr(
                 args: <String>[
@@ -155,7 +172,7 @@ class ExpenseFormSheet extends StatelessWidget {
                   value: s.draft.invoiceLineId,
                   onChanged: cubit.setLinkedLine,
                 ),
-              ExpenseTextFields(state: s, cubit: cubit),
+              ExpenseTextFields(state: s, cubit: cubit, currency: currency),
               if (s.recordVat) ExpenseVatFields(currency: currency, state: s, cubit: cubit),
               if (cubit.uploads != null)
                 BillPhotoField(

@@ -15,7 +15,7 @@ import 'package:synapse/core/widgets/hairline/hairline_figure.dart';
 
 /// The product's name: a brand, never translated or transliterated (review D item 8).
 abstract final class BrandConstants {
-  static const String productName = 'SYNAPSE';
+  static const String productName = 'BondX';
 
   /// The name inside a sentence of either direction, kept whole (first-strong isolate).
   static const String isolated = '\u2068$productName\u2069';
@@ -159,7 +159,9 @@ class _FormSide extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
                     if (!wide) ...<Widget>[
-                      const Center(child: BrandSymbol(height: AppSizes.s48)),
+                      Center(
+                        child: BrandSymbol(height: AppSizes.s48, onDark: c.isDark),
+                      ),
                       const SizedBox(height: AppSizes.s16),
                       Text(
                         heading,
@@ -296,7 +298,7 @@ class _BrandPanel extends StatelessWidget {
   }
 }
 
-/// The product panel: eyebrow, outcome headline, one line, four proof points, the trust line. The SYNAPSE lockup
+/// The product panel: eyebrow, outcome headline, one line, four proof points, the trust line. The BondX lockup
 /// says the name; it is never translated or repeated.
 class _ProductPanel extends StatelessWidget {
   const _ProductPanel({required this.box});
@@ -428,7 +430,7 @@ class _ProductPanel extends StatelessWidget {
 }
 
 /// The clinic panel: its logo and name, a greeting, "ready for today", whether this PC is up to date, one line
-/// of the day, and "Runs on SYNAPSE". No patient data: the lock screen stays private.
+/// of the day, and "Runs on BondX". No patient data: the lock screen stays private.
 class _ClinicPanel extends StatelessWidget {
   const _ClinicPanel({required this.brand});
 

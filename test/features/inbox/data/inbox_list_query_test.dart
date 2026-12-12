@@ -66,4 +66,56 @@ void main() {
     expect(two.take(50), first);
     expect(await local.nextPage(all, afterId: two.last), isNull);
   });
+
+  test(
+    'the Not delivered tab lists conversations whose failed message was not followed by a sent one',
+    () async {
+      const InboxFilter tab = InboxFilter(tab: InboxTab.notDelivered);
+      expect(await ids(tab), isEmpty);
+      expect(await local.watchNotDeliveredCount().first, 0);
+      Future<void> out(String id, String cv, String state, Duration ago) => t.db.writeTransaction((
+        DbTransaction tx,
+      ) async {
+        await tx.executeLocal(
+          'INSERT INTO messages (id, conversation_id, direction, kind, body, sent_via, state, occurred_at) '
+          "VALUES (?, ?, 'out', 'text', 'x', 'api', ?, ?)",
+          <Object?>[id, cv, state, t.clock.now().subtract(ago).toUtc().toIso8601String()],
+        );
+      });
+      await out('f1', InboxSeed.cvSara, 'failed', const Duration(hours: 2));
+      expect(await ids(tab), <String>[InboxSeed.cvSara]);
+      expect(await local.watchNotDeliveredCount().first, 1);
+      // A later message of ours that went out settles it.
+      await out('s1', InboxSeed.cvSara, 'sent', const Duration(hours: 1));
+      expect(await ids(tab), isEmpty);
+      expect(await local.watchNotDeliveredCount().first, 0);
+    },
+  );
+
+  test('overdue replies count the ones waiting past the reply limit (30 minutes by default)', () async {
+    final int before = await local.watchOverdueCount().first;
+    await t.db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'INSERT INTO conversations (id, identity_id, last_message_at, waiting_since, unread_count) '
+        'VALUES (?, ?, ?, ?, 1)',
+        <Object?>[
+          'late1',
+          'i2',
+          DateTime.now().toUtc().toIso8601String(),
+          DateTime.now().subtract(const Duration(hours: 3)).toUtc().toIso8601String(),
+        ],
+      );
+      await tx.executeLocal(
+        'INSERT INTO conversations (id, identity_id, last_message_at, waiting_since, unread_count) '
+        'VALUES (?, ?, ?, ?, 1)',
+        <Object?>[
+          'fresh1',
+          'i2',
+          DateTime.now().toUtc().toIso8601String(),
+          DateTime.now().toUtc().toIso8601String(),
+        ],
+      );
+    });
+    expect(await local.watchOverdueCount().first, before + 1);
+  });
 }

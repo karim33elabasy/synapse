@@ -132,6 +132,12 @@ abstract class BillingModels {
         'payment_account_mismatch' => ReviewRule.paymentAccountMismatch,
         'clock_backdated' => ReviewRule.clockBackdated,
         'clock_future' => ReviewRule.clockFuture,
+        'over_payout_limit' => ReviewRule.overPayoutLimit,
+        'no_pay_order' => ReviewRule.noPayOrder,
+        'account_not_allowed' => ReviewRule.accountNotAllowed,
+        'bad_reversal' => ReviewRule.badReversal,
+        'over_expense_limit' => ReviewRule.overExpenseLimit,
+        'instalment_double' => ReviewRule.instalmentDouble,
         _ => ReviewRule.totalsMismatch,
       },
       details: details,
@@ -141,6 +147,7 @@ abstract class BillingModels {
       label: (r['label'] as String?) ?? '',
       amountMinor: _i(r['amount_minor']),
       memberName: (r['by_name'] as String?) ?? '',
+      decidedBy: _s(r['decided_by']),
     );
   }
 }

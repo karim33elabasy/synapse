@@ -46,6 +46,10 @@ abstract class UploadRemote {
     required Map<String, dynamic> row,
   });
 
+  /// `record_security_event`: a wrong-PIN (or approver-PIN, clock) note. The server records it as the member whose
+  /// session sends it, about the member named in the row (QA fix B: the PIN's owner is often not the session).
+  Future<void> recordSecurityEvent({required String memberId, required Map<String, dynamic> row});
+
   /// `record_money` (slice 005): invoices, their lines and voids, and payments. The server keeps
   /// every well-formed row and flags rule breaches for the owner; sending a row twice has no effect.
   Future<void> recordMoney({
@@ -56,6 +60,14 @@ abstract class UploadRemote {
 
   /// `record_expense`: one expense (specs/014), kept even when it breaks a rule (then flagged).
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row});
+
+  /// `record_vendor_bill`: one bill a vendor sent on account (insert-only; the same id twice is a
+  /// duplicate).
+  Future<void> recordVendorBill({required String memberId, required Map<String, dynamic> row});
+
+  /// `save_payment_schedule` (specs/032 §D): an instalment agreement, new or edited (a PATCH carries only
+  /// the changed columns; the server lays them over its row and checks the totals).
+  Future<void> savePaymentSchedule({required String memberId, required Map<String, dynamic> row});
 
   /// `record_doctor_money`: one payout, advance or adjustment (specs/015), kept and flagged when it
   /// breaks a rule; the same id twice is a duplicate.
@@ -229,6 +241,14 @@ class SupabaseUploadRemote implements UploadRemote {
   }
 
   @override
+  Future<void> recordSecurityEvent({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).rpc('record_security_event', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
   Future<void> recordMoney({
     required String memberId,
     required String table,
@@ -242,6 +262,22 @@ class SupabaseUploadRemote implements UploadRemote {
   @override
   Future<void> recordExpense({required String memberId, required Map<String, dynamic> row}) async {
     await _client(memberId).rpc('record_expense', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
+  Future<void> recordVendorBill({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).rpc('record_vendor_bill', params: <String, dynamic>{'p_row': row});
+  }
+
+  @override
+  Future<void> savePaymentSchedule({
+    required String memberId,
+    required Map<String, dynamic> row,
+  }) async {
+    await _client(memberId).rpc('save_payment_schedule', params: <String, dynamic>{'p_row': row});
   }
 
   @override

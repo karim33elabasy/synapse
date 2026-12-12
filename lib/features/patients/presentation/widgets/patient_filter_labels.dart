@@ -8,7 +8,9 @@ import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 import 'package:synapse/features/tags/presentation/widgets/tag_labels.dart';
@@ -150,6 +152,26 @@ List<ActiveFilterChip> activeFilterChips(PatientFilter f, PatientFilterOptions? 
   }
   if (f.leadsOnly) {
     add('leads', PatientsStrings.viewLeads.tr(), f.copyWith(leadsOnly: false));
+  }
+  if (f.plan != null) {
+    add(
+      'plan',
+      _lv(
+        PatientsStrings.filterPlan,
+        (f.plan == PlanFilter.proposed
+                ? PatientsStrings.filterPlanProposed
+                : PatientsStrings.filterPlanUnfinished)
+            .tr(),
+      ),
+      f.copyWith(plan: () => null),
+    );
+  }
+  for (final PersonStage s in f.stages) {
+    add(
+      'stage_${s.value}',
+      _lv(PatientsStrings.filterStage, personStageLabel(s).tr()),
+      f.copyWith(stages: <PersonStage>{...f.stages}..remove(s)),
+    );
   }
   if (f.incompleteOnly) {
     add('incomplete', PatientsStrings.filterIncomplete.tr(), f.copyWith(incompleteOnly: false));

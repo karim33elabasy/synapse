@@ -480,7 +480,7 @@ void main() {
       WidgetTester tester,
     ) async {
       await pump(tester, manage: false);
-      expect(find.text('Ask the Synapse team to turn it on'), findsOneWidget);
+      expect(find.text('Ask the BondX team to turn it on'), findsOneWidget);
       expect(find.text('Turn on'), findsNothing);
     });
   });

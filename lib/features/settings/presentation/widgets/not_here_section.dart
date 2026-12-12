@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/region/not_here_rule.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -44,7 +45,7 @@ class _NotHereSectionState extends State<NotHereSection> {
             label: SettingsStrings.notHereLabel.tr(),
             placeholder: SettingsStrings.notHereLabel.tr(),
             items: choices,
-            labelOf: (int n) => SettingsStrings.notHereOption.tr(args: <String>['$n']),
+            labelOf: (int n) => SettingsStrings.notHereOption.counted(n),
             value: _value,
             onChanged: (int n) => setState(() => _value = n),
           ),

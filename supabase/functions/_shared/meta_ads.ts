@@ -1,4 +1,4 @@
-// Meta ads for the growth engine's station 6 (specs/018 research R1–R21): one code path, two transports.
+// Meta ads for the growth engine's station 6 (specs/018 research R1-R21): one code path, two transports.
 // `liveTransport` talks to the Graph API with the clinic's token; `sampleTransport` answers from the recorded sample
 // account (fixtures/meta_ads_sample), so a sample clinic, the Deno test and the live account share every line but the
 // transport. Used by the meta-ads Edge Function only. The recorded files are not bundled with the function: the sample
@@ -43,11 +43,11 @@ export function cachedSampleLoader(load: SampleLoader): SampleLoader {
   };
 }
 
-/** Insights of research R1: one request (with pages) gives every ad × day with its ad set and campaign. */
+/** Insights of research R1: one request (with pages) gives every ad ? day with its ad set and campaign. */
 export const INSIGHTS_FIELDS =
   "account_currency,campaign_id,campaign_name,adset_id,adset_name,ad_id,ad_name,spend,impressions,clicks,actions," +
   "date_start,date_stop";
-/** Meta's count of conversations started (research R7); absent → null. */
+/** Meta's count of conversations started (research R7); absent -> null. */
 export const CONVERSATIONS_ACTION = "onsite_conversion.messaging_conversation_started_7d";
 /** The scopes a clinic's token needs (research R8). */
 export const NEEDED_SCOPES = { ads: "ads_read", events: "whatsapp_business_manage_events" } as const;
@@ -250,7 +250,7 @@ export function parseSpend(value: string, currency: string): number {
   return Number(n);
 }
 
-/** The console's rate ("1 USD = 50.10 EGP") as minor units of [to] per minor unit of [from] × 10^6 (research R21). */
+/** The console's rate ("1 USD = 50.10 EGP") as minor units of [to] per minor unit of [from] ? 10^6 (research R21). */
 export function rateToPpm(rate: string, from: string, to: string): number {
   const ef = CURRENCY_EXPONENT[from];
   const et = CURRENCY_EXPONENT[to];
@@ -336,7 +336,7 @@ export function toSpendRow(r: Json, currency: string): SpendRow | null {
   };
 }
 
-/** Every ad × day of [from]…[to] for one ad account, all pages, or why not (research R1, R5, R6). */
+/** Every ad ? day of [from]...[to] for one ad account, all pages, or why not (research R1, R5, R6). */
 export async function readInsights(t: MetaTransport, accountId: string, from: string, to: string, currency: string):
   Promise<ReadResult> {
   const rows: SpendRow[] = [];
@@ -561,7 +561,7 @@ export async function runPulls(db: Rpc, opts: {
   return totals;
 }
 
-// ------------------------------------------------------------------------------ sending outcomes (R10, R13–R17)
+// ------------------------------------------------------------------------------ sending outcomes (R10, R13-R17)
 
 /** Meta takes up to 1,000 events in one request (research R10). */
 export const SEND_BATCH = 1000;
@@ -575,7 +575,7 @@ const USER_KEYS = ["whatsapp_business_account_id", "ctwa_clid", "page_id", "ph"]
 /** Offline events (specs/023: walk-ins, phone bookings): hashed phone, hashed person id, hashed country; nothing else. */
 const STORE_USER_KEYS = ["ph", "external_id", "country"] as const;
 /**
- * Website events (specs/024 FR-043–FR-045: a clinic page's generic `Contact`): hashed phone, person id and country,
+ * Website events (specs/024 FR-043-FR-045: a clinic page's generic `Contact`): hashed phone, person id and country,
  * and Meta's click cookie value `fbc`; the event carries the site's origin only (never a page path) and no custom_data.
  */
 const WEB_USER_KEYS = ["ph", "external_id", "country", "fbc"] as const;
@@ -784,7 +784,7 @@ type ClaimRow = { org_id: string; dataset_id: string; mode: "live" | "sample"; t
   sample_variant: string; events: Json[] };
 
 /**
- * The sender (meta-ads `send`, research R14–R17): claims the outcomes that wait (ads_claim_outcomes builds each event
+ * The sender (meta-ads `send`, research R14-R17): claims the outcomes that wait (ads_claim_outcomes builds each event
  * with the hashed phone and applies the guards and the 7-day limit), sends them per clinic in batches of up to
  * 1,000 with the test code in test mode, through the sample's answers for a sample clinic (never Meta), and saves
  * every event's answer (ads_outcome_results). Stops at [budgetMs], or after a round that left events waiting.

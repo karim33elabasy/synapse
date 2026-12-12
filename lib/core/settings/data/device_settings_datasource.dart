@@ -139,6 +139,16 @@ class LocalDeviceSettingsDatasource implements MainDeviceSettingsDatasource {
         );
   }
 
+  /// Removes one of this PC's settings (it follows the default again).
+  Future<void> clearValue(String key) {
+    return db.writeTransaction((DbTransaction tx) async {
+      await tx.executeLocal(
+        'DELETE FROM ${Tables.deviceSettings} WHERE ${CommonCols.id} = ?',
+        <Object?>[key],
+      );
+    });
+  }
+
   Future<void> writeValue(String key, String value) {
     return db.writeTransaction((DbTransaction tx) async {
       await tx.executeLocal(

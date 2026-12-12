@@ -64,6 +64,13 @@ void main() {
       Tables.patientFlags,
       Tables.contactFlags,
       Tables.channelConsents,
+      Tables.phoneOwners,
+      Tables.vendors,
+      Tables.vendorBills,
+      Tables.paymentSchedules,
+      Tables.treatmentPlans,
+      Tables.treatmentPlanItems,
+      Tables.patientFiles,
       Tables.consentChanges,
       Tables.contactMerges,
       Tables.taskRoutines,
@@ -240,4 +247,16 @@ void main() {
     expect(_t(Tables.members).columns.map((Column c) => c.name), contains('doctor_id'));
     expect(_t(Tables.contacts).columns.map((Column c) => c.name), contains('needs_completion'));
   });
+
+  test(
+    'the period indexes the Growth dashboard and the ad report cut by are declared (specs/019 R24)',
+    () {
+      Set<String> indexes(String table) => _t(table).indexes.map((Index i) => i.name).toSet();
+      expect(indexes(Tables.adTouches), contains('ad_touches_touched'));
+      expect(indexes(Tables.contacts), contains('contacts_created'));
+      expect(indexes(Tables.appointments), contains('appointments_created'));
+      expect(indexes(Tables.queueTickets), contains('queue_tickets_arrived'));
+      expect(indexes(Tables.payments), contains('payments_paid_at'));
+    },
+  );
 }

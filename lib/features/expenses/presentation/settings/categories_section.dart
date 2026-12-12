@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/strings/vendor_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -14,6 +15,7 @@ import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
+import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/presentation/manager/expense_settings_cubit.dart';
@@ -133,6 +135,25 @@ class _Row extends StatelessWidget {
                   AppStatusChip(label: ExpenseStrings.settingsOff.tr(), tone: AppTone.neutral),
               ],
             ),
+          ),
+          // Who the item is charged to: only a "doctor" item lets an expense name a doctor.
+          SizedBox(
+            width: 170,
+            child: canManage
+                ? AppSelect<ExpenseScope>(
+                    key: ValueKey<String>('expense_category_scope_${x.id}'),
+                    items: ExpenseScope.values,
+                    labelOf: _scopeLabel,
+                    value: x.scope,
+                    placeholder: _scopeLabel(x.scope),
+                    help: VendorStrings.settingsScopeHelp.tr(),
+                    onChanged: (ExpenseScope v) {
+                      if (v != x.scope) {
+                        unawaited(cubit.saveCategory(x.copyWith(scope: v)));
+                      }
+                    },
+                  )
+                : AppStatusChip(label: _scopeLabel(x.scope), tone: AppTone.neutral),
           ),
           SizedBox(
             width: 200,
@@ -278,3 +299,9 @@ class _NamesDialogState extends State<_NamesDialog> {
     ],
   );
 }
+
+String _scopeLabel(ExpenseScope s) => switch (s) {
+  ExpenseScope.clinic => VendorStrings.scopeClinic.tr(),
+  ExpenseScope.branch => VendorStrings.scopeBranch.tr(),
+  ExpenseScope.doctor => VendorStrings.scopeDoctor.tr(),
+};

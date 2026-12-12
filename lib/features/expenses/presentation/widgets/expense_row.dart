@@ -1,11 +1,11 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_motion.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -42,8 +42,8 @@ class ExpenseRow extends StatelessWidget {
     final String lang = context.locale.languageCode;
     final DateTime? day = DateTime.tryParse(e.spentAt);
     final String when = <String>[
-      if (day != null) intl.DateFormat.MMMd(lang).format(day),
-      intl.DateFormat.jm(lang).format(e.createdAt.toLocal()),
+      if (day != null) AppFormat.dayMonth(day, lang),
+      AppFormat.time(e.createdAt.toLocal(), lang),
     ].join(' · ');
     final String meta = <String>[
       if (accountName.isNotEmpty) accountName,

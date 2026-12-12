@@ -134,6 +134,7 @@ class FlowsList extends StatelessWidget {
     return <AppTableColumn<FlowEntity>>[
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColKind.tr(),
+        minWidth: 96,
         cell: (_, FlowEntity f) => Align(
           alignment: AlignmentDirectional.centerStart,
           child: AppStatusChip(label: FlowLabels.kind(f.kind), tone: FlowLabels.kindTone(f.kind)),
@@ -141,6 +142,7 @@ class FlowsList extends StatelessWidget {
       ),
       AppTableColumn<FlowEntity>(
         label: GrowthStrings.groupLabel.tr(),
+        minWidth: 110,
         flex: 2,
         cell: (_, FlowEntity f) => Text(
           FlowLabels.reportGroup(f.reportGroup),
@@ -151,6 +153,7 @@ class FlowsList extends StatelessWidget {
       ),
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColPriority.tr(),
+        minWidth: 84,
         cell: (_, FlowEntity f) => Row(
           spacing: AppSizes.s4,
           children: <Widget>[
@@ -161,6 +164,7 @@ class FlowsList extends StatelessWidget {
       ),
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColName.tr(),
+        minWidth: 200,
         flex: 4,
         cell: (_, FlowEntity f) => Column(
           mainAxisSize: MainAxisSize.min,
@@ -181,6 +185,7 @@ class FlowsList extends StatelessWidget {
       ),
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColState.tr(),
+        minWidth: 110,
         flex: 2,
         cell: (_, FlowEntity f) => Align(
           alignment: AlignmentDirectional.centerStart,
@@ -193,22 +198,26 @@ class FlowsList extends StatelessWidget {
       ),
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColInside.tr(),
+        minWidth: 100,
         endAligned: true,
         cell: (_, FlowEntity f) => number(f.insideNow),
       ),
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColEntered.tr(),
+        minWidth: 96,
         endAligned: true,
         cell: (_, FlowEntity f) => number(f.entered30),
       ),
       AppTableColumn<FlowEntity>(
         label: AutomationStrings.flowColBooked.tr(),
+        minWidth: 96,
         endAligned: true,
         cell: (_, FlowEntity f) => number(f.booked30),
       ),
       if (cubit.canManage)
         AppTableColumn<FlowEntity>(
           label: AutomationStrings.flowColActions.tr(),
+          minWidth: 120,
           flex: 2,
           endAligned: true,
           cell: (BuildContext ctx, FlowEntity f) => _actions(ctx, cubit, f),

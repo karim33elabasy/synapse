@@ -3,8 +3,12 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
+import 'package:synapse/core/router/app_routes.dart';
+import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/room_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -13,19 +17,40 @@ import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
+import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/billing/presentation/billing_actions.dart';
+import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/doctor_pay/presentation/my_statement_button.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
 import 'package:synapse/features/queue/domain/entities/patient_call.dart';
 import 'package:synapse/features/queue/presentation/widgets/call_bar.dart';
 import 'package:synapse/features/room/domain/room_view.dart';
 import 'package:synapse/features/room/presentation/manager/room_cubit.dart';
+import 'package:synapse/features/treatment_plans/data/lab_cases.dart';
+import 'package:synapse/features/treatment_plans/presentation/lab_cases_list.dart';
 
 /// The doctor's room screen: large type, one big button. No booking, no money, no other doctors.
 class RoomPage extends StatelessWidget {
-  const RoomPage({this.linked = true, super.key});
+  const RoomPage({this.linked = true, this.labCases, this.today, super.key});
 
   /// `false` when the signed-in member has no linked doctor.
   final bool linked;
+
+  /// specs/031 F-08: the lab cases (the doctor's, or everyone's when not linked); null hides them.
+  final Stream<List<LabCase>>? labCases;
+  final DateTime? today;
+
+  Widget _labs() {
+    final Stream<List<LabCase>>? cases = labCases;
+    if (cases == null) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(top: AppSizes.s16),
+      child: LabCasesList(cases: cases, today: today ?? DateTime.now()),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +58,15 @@ class RoomPage extends StatelessWidget {
     if (!linked) {
       return Scaffold(
         backgroundColor: c.canvas,
-        body: AppEmptyState(icon: Icons.link_off, title: RoomStrings.roomNotLinked.tr()),
+        body: labCases == null
+            ? AppEmptyState(icon: Icons.link_off, title: RoomStrings.roomNotLinked.tr())
+            : ListView(
+                padding: const EdgeInsetsDirectional.all(AppSizes.s24),
+                children: <Widget>[
+                  AppEmptyState(icon: Icons.link_off, title: RoomStrings.roomNotLinked.tr()),
+                  _labs(),
+                ],
+              ),
       );
     }
     return Scaffold(
@@ -121,7 +154,9 @@ class RoomPage extends StatelessWidget {
                       ),
                     ),
                     // The doctor's own statement, when their plan allows it (specs/015 T040).
-                    MyStatementButton(doctorId: cubit.doctorId),
+                    // Never for an assistant: the pay statement is the doctor's own (W-06).
+                    if (cubit.member == null || cubit.member!.doctorId == cubit.doctorId)
+                      MyStatementButton(doctorId: cubit.doctorId),
                   ],
                 ),
                 const SizedBox(height: AppSizes.s16),
@@ -162,6 +197,7 @@ class RoomPage extends StatelessWidget {
                       ),
                     ),
                 ],
+                _labs(),
                 const Spacer(),
                 if (showNextIn && v.current != null)
                   Padding(
@@ -238,11 +274,47 @@ class _Current extends StatelessWidget {
             label: DoctorsStrings.coveringFor.tr(args: <String>[p.ticket!.coveredForName!]),
             tone: AppTone.info,
           ),
+        // The alert words in the user's language (was the raw code: "allergy" in the Arabic room).
         if (p.alertKinds.isNotEmpty)
           Text(
-            '${RoomStrings.roomAlerts.tr()}: ${p.alertKinds.map((k) => k.value).join(', ')}',
+            '${RoomStrings.roomAlerts.tr()}: ${p.alertKinds.map(alertKindLabel).join('، ')}',
             style: context.type.subtitle.copyWith(color: c.textSecondary),
           ),
+        // The doctor records the visit (services on the teeth, diagnosis, the plan's step) and opens the file
+        // (history, treatment plans) from the room (core-2 walkthrough: neither was reachable for a doctor).
+        Padding(
+          padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
+          child: Wrap(
+            spacing: AppSizes.s8,
+            runSpacing: AppSizes.s8,
+            children: <Widget>[
+              if (readBillingFactory(context)?.canRecord ?? false)
+                AppButton(
+                  key: const ValueKey<String>('room_record_visit'),
+                  label: BillingStrings.recordTitle.tr(),
+                  icon: AppIcons.add,
+                  onPressed: () => unawaited(
+                    openRecordVisit(
+                      context,
+                      contactId: p.contactId,
+                      patientName: p.name,
+                      doctorId: context.read<RoomCubit>().doctorId,
+                      branchId: p.ticket?.branchId ?? context.read<RoomCubit>().branchId,
+                      appointmentId: (p.ticket?.appointmentId ?? '').isEmpty
+                          ? null
+                          : p.ticket!.appointmentId,
+                    ),
+                  ),
+                ),
+              AppButton(
+                key: const ValueKey<String>('room_open_file'),
+                label: PatientsStrings.actOpen.tr(),
+                variant: AppButtonVariant.secondary,
+                onPressed: () => context.go(AppRoutes.patient(p.contactId)),
+              ),
+            ],
+          ),
+        ),
       ],
     );
   }

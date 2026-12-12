@@ -7,6 +7,7 @@ import 'package:synapse/core/app_gate/domain/app_updater.dart';
 import 'package:synapse/core/app_gate/domain/entities/gate_state.dart';
 import 'package:synapse/core/app_gate/presentation/app_gate_cubit.dart';
 import 'package:synapse/core/strings/app_gate_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/support/domain/support_info.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
@@ -265,7 +266,7 @@ class _Pending extends StatelessWidget {
                 GateLock.version => AppGateStrings.pendingVersion,
                 GateLock.install => AppGateStrings.pendingInstall,
                 _ => AppGateStrings.pendingOffline,
-              }.tr(args: <String>['$n']);
+              }.counted(n);
         return Row(
           spacing: AppSizes.s8,
           children: <Widget>[

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
@@ -55,7 +56,7 @@ class GuideStepTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final String text = step.textKey.tr(args: step.args);
+    final String text = trCounted(step.textKey, step.args);
     final String hint = step.hintKey.tr();
     final bool done = step.state == GuideStepState.done || step.state == GuideStepState.skipped;
     final bool ask = step.state == GuideStepState.askRole;

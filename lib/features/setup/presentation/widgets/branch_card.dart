@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/setup_branches_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -154,7 +155,7 @@ class BranchCard extends StatelessWidget {
     if (ago.inHours < 24) {
       return SetupBranchesStrings.seenHours.tr(args: <String>['${ago.inHours}']);
     }
-    return SetupBranchesStrings.seenDays.tr(args: <String>['${ago.inDays}']);
+    return SetupBranchesStrings.seenDays.counted(ago.inDays);
   }
 }
 

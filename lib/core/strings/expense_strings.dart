@@ -57,6 +57,9 @@ abstract class ExpenseStrings {
   static const String photoCameraFailed = 'expenses.photo.camera_failed';
   static const String photoNotImage = 'expenses.photo.not_image';
   static const String photoTooLarge = 'expenses.photo.too_large';
+  static const String photoSaved = 'expenses.photo.saved';
+  static const String photoPdf = 'expenses.photo.pdf';
+  static const String photoOpenPdf = 'expenses.photo.open_pdf';
   static const String photoWaiting = 'expenses.photo.waiting';
   static const String photoNotUploaded = 'expenses.photo.not_uploaded';
   static const String photoNotUploadedAnyPc = 'expenses.photo.not_uploaded_any_pc';

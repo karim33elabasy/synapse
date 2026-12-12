@@ -1,6 +1,8 @@
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
+import 'package:synapse/core/auth/domain/validators/common_passwords.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 
 /// Field names used in [ValidationFailure.field] by the sign-in, PC and staff forms.
 abstract class AuthFields {
@@ -58,6 +60,9 @@ abstract class AuthValidators {
     }
     if (input.toLowerCase() == tidySignInName(signInName)) {
       return _f(AuthFields.password, 'auth.validation.password_same_as_name');
+    }
+    if (commonPasswords.contains(input.toLowerCase())) {
+      return _f(AuthFields.password, AuthStrings.validationPasswordLeaked);
     }
     return null;
   }

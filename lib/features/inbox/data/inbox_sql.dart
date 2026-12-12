@@ -62,6 +62,8 @@ abstract final class InboxSql {
         w.write('AND c.${ConversationsCols.waitingSince} IS NOT NULL ');
       case InboxTab.all:
         break;
+      case InboxTab.notDelivered:
+        w.write('AND $_notDelivered ');
       case InboxTab.mine:
         // The member who sent the latest of our messages.
         w.write(
@@ -116,6 +118,13 @@ abstract final class InboxSql {
         'IN (${_marks(f.waStates.length)}) ',
       );
       p.addAll(f.waStates.map((WaState s) => s.value));
+    }
+    if (f.channels.isNotEmpty) {
+      w.write('AND i.${ChannelIdentitiesCols.channel} IN (${_marks(f.channels.length)}) ');
+      p.addAll(f.channels.map((InboxChannel c) => c.value));
+    }
+    if (f.unreadOnly) {
+      w.write('AND COALESCE(c.${ConversationsCols.unreadCount}, 0) > 0 ');
     }
     if (f.noPersonOnly) {
       w.write('AND c.${ConversationsCols.contactId} IS NULL ');
@@ -180,6 +189,32 @@ abstract final class InboxSql {
   }
 
   static const String one = '$_row $_from AND c.$_id = ?';
+
+  /// A failed message of ours with no later message of ours that went out: the person was not
+  /// answered, and nobody may know.
+  static const String _notDelivered =
+      'EXISTS (SELECT 1 FROM ${Tables.messages} f '
+      'WHERE f.${MessagesCols.conversationId} = c.$_id '
+      "AND f.${MessagesCols.direction} = '${InboxCodes.directionOut}' "
+      "AND f.${MessagesCols.state} = 'failed' AND f.$_del IS NULL "
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.messages} g '
+      'WHERE g.${MessagesCols.conversationId} = c.$_id '
+      "AND g.${MessagesCols.direction} = '${InboxCodes.directionOut}' "
+      "AND g.${MessagesCols.state} <> 'failed' AND g.$_del IS NULL "
+      'AND datetime(g.${MessagesCols.occurredAt}) > datetime(f.${MessagesCols.occurredAt})))';
+
+  static const String notDeliveredCount =
+      'SELECT COUNT(*) AS n FROM ${Tables.conversations} c '
+      'WHERE c.$_del IS NULL AND $_notDelivered';
+
+  /// Conversations waiting longer than the clinic's reply limit (30 minutes when none is saved).
+  static const String overdueCount =
+      'SELECT COUNT(*) AS n FROM ${Tables.conversations} c '
+      'WHERE c.$_del IS NULL AND c.${ConversationsCols.waitingSince} IS NOT NULL '
+      "AND (julianday('now') - julianday(c.${ConversationsCols.waitingSince})) * 1440 >= COALESCE("
+      '(SELECT ${ChannelConnectionsCols.replyLimitMinutes} FROM ${Tables.channelConnections} '
+      "WHERE ${ChannelConnectionsCols.channel} = 'whatsapp' AND $_del IS NULL "
+      'ORDER BY ${CommonCols.updatedAt} DESC LIMIT 1), 30)';
 
   static const String waitingCount =
       'SELECT COUNT(*) AS n FROM ${Tables.conversations} '

@@ -1,11 +1,11 @@
 import 'dart:async';
 
 import 'package:dartz/dartz.dart';
-import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/alerts/data/alerts_service.dart';
 import 'package:synapse/core/alerts/domain/alert_entity.dart';
 import 'package:synapse/core/alerts/domain/alerts_repo.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/utils/app_logger.dart';
 
 /// Alerts kept in memory for this session. Later slices feed this from synced rows.
@@ -33,8 +33,8 @@ class AlertsRepoImpl implements AlertsRepo {
     try {
       await service.show(
         id: alert.id.hashCode & 0x7fffffff,
-        title: alert.titleKey.tr(args: alert.titleArgs),
-        body: alert.bodyKey?.tr(args: alert.bodyArgs),
+        title: trCounted(alert.titleKey, alert.titleArgs),
+        body: alert.bodyKey == null ? null : trCounted(alert.bodyKey!, alert.bodyArgs),
         route: alert.route,
       );
     } catch (e) {

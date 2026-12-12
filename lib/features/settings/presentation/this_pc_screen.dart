@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -9,11 +11,13 @@ import 'package:synapse/core/settings/domain/display_size.dart';
 import 'package:synapse/core/settings/domain/effects_setting.dart';
 import 'package:synapse/core/settings/manager/display_size_cubit.dart';
 import 'package:synapse/core/settings/manager/effects_cubit.dart';
+import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_zoom.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
@@ -21,6 +25,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_info_row.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
+import 'package:synapse/core/widgets/app_select.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/features/settings/presentation/manager/registration_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/sign_out_section.dart';
@@ -67,6 +72,8 @@ class ThisPcScreen extends StatelessWidget {
                             return _FactsCard(registration: state.data!, showSignOut: showSignOut);
                           },
                     ),
+                    const SizedBox(height: AppSizes.s16),
+                    const ThisPcLanguageCard(),
                     const SizedBox(height: AppSizes.s16),
                     const _DisplaySizeCard(),
                     const SizedBox(height: AppSizes.s16),
@@ -117,6 +124,35 @@ class _FactsCard extends StatelessWidget {
           ),
           if (showSignOut) const SignOutSection(),
         ],
+      ),
+    );
+  }
+}
+
+/// The language of the app (QA2 F60): the same choice as the Language button of the sign-in and lock
+/// screens (Egyptian in female or male forms, Saudi, standard Arabic, English), so it is also found in
+/// Settings. It is saved the way that button saves it.
+class ThisPcLanguageCard extends StatelessWidget {
+  const ThisPcLanguageCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final AppLanguage current = AppLanguage.shown(context.locale);
+    return AppCard(
+      key: const ValueKey<String>('this_pc_language_card'),
+      child: AppSelect<AppLanguage>(
+        key: const ValueKey<String>('this_pc_language'),
+        items: AppLanguage.values,
+        labelOf: (AppLanguage l) => l.label,
+        value: current,
+        label: AuthStrings.panelLanguageLabel.tr(),
+        placeholder: AuthStrings.panelLanguageLabel.tr(),
+        help: AuthStrings.panelLanguageHelp.tr(),
+        onChanged: (AppLanguage l) {
+          if (l != current) {
+            unawaited(LanguageSwitcher.choose(context, l));
+          }
+        },
       ),
     );
   }

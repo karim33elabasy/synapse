@@ -398,11 +398,13 @@ List<DoNowItem> webRequestItems(MessageDuties m) => <DoNowItem>[
       subjectId: w.taskId,
       action: w.heldId == null ? DoNowAction.webRequestBook : DoNowAction.webRequestConfirm,
       since: w.createdAt,
-      label: w.name,
+      // The name the visitor typed: the matched file may be a parent's (the same phone).
+      label: w.typedName ?? w.name,
       doctorId: w.doctorId,
       date: w.heldDate ?? w.day,
       startsMin: _clockMin(w.heldStarts),
       urgent: w.urgent,
+      web: w,
       detail: <String>[
         if ((w.phone ?? '').isNotEmpty) w.phone!,
         ?w.doctorName,

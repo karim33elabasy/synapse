@@ -6,6 +6,7 @@ import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -20,6 +21,7 @@ import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
+import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/cash/domain/entities/cash_entities.dart';
 import 'package:synapse/features/cash/presentation/cash_factory.dart';
@@ -88,6 +90,29 @@ class _CashDaysScreenState extends State<CashDaysScreen> {
               load: widget.cash.loadAccountTotals!,
               currency: _currency,
             ),
+          ),
+        if (widget.cash.watchUnassigned != null)
+          StreamBuilder<({int count, int totalMinor})>(
+            stream: widget.cash.watchUnassigned!(),
+            builder: (BuildContext context, AsyncSnapshot<({int count, int totalMinor})> snap) {
+              final ({int count, int totalMinor})? u = snap.data;
+              if (u == null || u.count <= 0) {
+                return const SizedBox.shrink();
+              }
+              return Padding(
+                padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
+                child: AppBanner(
+                  key: const ValueKey<String>('cash_unassigned'),
+                  message: CashStrings.unassignedNote.counted(
+                    u.count,
+                    args: <String>['${u.count}', '${_fmt(u.totalMinor)} ${_currency.code}'],
+                  ),
+                  icon: AppIcons.warning,
+                  fg: c.warning,
+                  bg: c.warningSoft,
+                ),
+              );
+            },
           ),
         Padding(
           padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),

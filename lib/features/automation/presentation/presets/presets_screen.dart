@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -45,7 +46,7 @@ class PresetsScreen extends StatelessWidget {
       context,
       message: made.unmatched == 0
           ? done
-          : '$done ${AutomationStrings.presetsAppliedUnmatched.tr(args: <String>['${made.unmatched}'])}',
+          : '$done ${AutomationStrings.presetsAppliedUnmatched.counted(made.unmatched)}',
       tone: made.unmatched == 0 ? AppTone.success : AppTone.warning,
     );
     context.go(

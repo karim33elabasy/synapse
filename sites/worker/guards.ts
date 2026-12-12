@@ -50,9 +50,9 @@ export const FONT_FILE = /^\/_fonts\/([a-z0-9-]{3,40}-(?:arabic|latin)-[47]00-no
 
 /**
  * A platform file for the Edge Functions on the platform's static host (`static.<root>`, a reserved name that never
- * serves a site): `/_edge/site_ai.<sha256 first 16 hex>.js`, the sites-ai bundle (sites/build_schema.mjs).
+ * serves a site): `/_edge/site_ai.<sha256 first 16 hex>.js` (sites-ai) or `/_edge/site_schema.<...>.js` (platform-admin), built by sites/build_schema.mjs.
  */
-export const EDGE_FILE = /^\/_edge\/(site_ai\.[0-9a-f]{16}\.js)$/;
+export const EDGE_FILE = /^\/_edge\/(site_(?:ai|schema)\.[0-9a-f]{16}\.js)$/;
 /** `static.<root>` (any case, optional port or trailing dot) → true. */
 export function isStaticHost(host: string, root: string): boolean {
   return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === "static." + root.toLowerCase();
@@ -161,12 +161,14 @@ export const FORM_KEYS = [
   "utm_source", "utm_medium", "utm_campaign", "utm_content", "fbclid", "gclid", "ad_id", "ref_host",
   // US6: a UUID the pixel's generic event shares with the server event (SQL keeps a UUID only).
   "event_id",
+  // Spec 030: the visit is for someone else on this phone (SQL keeps "1", a known relation and a clean name).
+  "for_other", "relation", "booker",
 ] as const;
 
 const LIMITS: Record<string, number> = {
   page: 40, name: 80, phone: 30, doctor_id: 36, item_id: 36, day: 10, note: 500, consent: 40,
   utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100, fbclid: 300, gclid: 300, ad_id: 30,
-  ref_host: 100, event_id: 36,
+  ref_host: 100, event_id: 36, for_other: 1, relation: 10, booker: 80,
 };
 
 export type FormCheck =
@@ -258,6 +260,8 @@ export const BOOK_LIMITS: Record<string, number> = {
   page: 40, idem: 64, name: 80, phone: 30, consent: 40, note: 300, doctor_id: 36, branch_id: 36, item_id: 36,
   period_id: 36, day: 10, time: 5, utm_source: 100, utm_medium: 100, utm_campaign: 100, utm_content: 100,
   fbclid: 300, gclid: 300, ad_id: 30, ref_host: 100,
+  // Spec 030: "for someone else" (SQL keeps "1" and a known relation only).
+  for_other: 1, relation: 10, booker: 80,
   // US10: "1" asks for the urgent visit today (SQL decides whether it is offered and books it).
   urgent: 1,
 };
@@ -431,4 +435,33 @@ export function nextAnswer(per: [string, { day: string; time?: string } | null][
     if (!any || `${x.day} ${x.time ?? "99:99"}` < `${any.day} ${any.time ?? "99:99"}`) any = x;
   }
   return { ok: true, doctors, any };
+}
+
+/**
+ * The quick web test build of the app on `app.<root>` (tool/publish_webapp.sh): files in R2 under `platform/webapp/`,
+ * any path that is not a file falls back to index.html (Flutter routes in the browser).
+ */
+export const WEBAPP_PREFIX = "platform/webapp/";
+export function isWebappHost(host: string, root: string): boolean {
+  return host.toLowerCase().replace(/:\d{1,5}$/, "").replace(/\.$/, "") === "app." + root.toLowerCase();
+}
+export const WEBAPP_TYPES: Record<string, string> = {
+  html: "text/html; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8",
+  css: "text/css; charset=utf-8", json: "application/json", wasm: "application/wasm", map: "application/json",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml",
+  ico: "image/x-icon", ttf: "font/ttf", otf: "font/otf", woff: "font/woff", woff2: "font/woff2",
+  txt: "text/plain; charset=utf-8", bin: "application/octet-stream", frag: "text/plain; charset=utf-8",
+  "": "application/octet-stream",
+};
+/** A request path → the R2 key relative to the prefix and its type, or null for names never served. */
+export function webappFile(path: string): { file: string; type: string } | null {
+  let rest: string;
+  try { rest = decodeURIComponent(path.replace(/^\/+/, "")); } catch { return null; }
+  const file = rest === "" ? "index.html" : rest;
+  if (file.length > 300 || file.includes("..") || file.split("/").some((seg) => seg === "" || seg.startsWith("."))) return null;
+  const last = file.slice(file.lastIndexOf("/") + 1);
+  const dot = last.lastIndexOf(".");
+  const ext = dot > 0 ? last.slice(dot + 1).toLowerCase() : "";
+  const type = WEBAPP_TYPES[ext];
+  return type ? { file, type } : null;
 }

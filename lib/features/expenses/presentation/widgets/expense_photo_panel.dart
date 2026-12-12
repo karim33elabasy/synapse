@@ -76,7 +76,7 @@ class ExpensePhotoPanel extends StatelessWidget {
           title: ExpenseStrings.photoAddLater.tr(),
           body: BillPhotoField(
             localPath: kept,
-            keep: (bytes) => uploads.keep(bytes),
+            keep: uploads.keep,
             onChanged: (String? p) => set(() => kept = p),
           ),
           actions: <Widget>[

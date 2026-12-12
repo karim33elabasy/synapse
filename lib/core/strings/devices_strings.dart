@@ -74,9 +74,26 @@ abstract class DevicesStrings {
   static const String save = 'devices.manage.save';
   static const String notThisPc = 'devices.manage.not_this_pc';
   static const String pcRemovedNotice = 'devices.manage.pc_removed_notice';
+  static const String webOffNotice = 'devices.manage.web_off_notice';
+  static const String webAccessTitle = 'devices.manage.web_access_title';
+  static const String webAccessBody = 'devices.manage.web_access_body';
+  static const String webAccessSwitch = 'devices.manage.web_access_switch';
+  static const String webAccessOffHint = 'devices.manage.web_access_off_hint';
+  static const String webAccessSaved = 'devices.manage.web_access_saved';
+  static const String webAccessFailed = 'devices.manage.web_access_failed';
   static const String agoMinutes = 'devices.manage.ago_minutes';
   static const String agoHours = 'devices.manage.ago_hours';
   static const String agoDays = 'devices.manage.ago_days';
   static const String removeAction = 'devices.manage.remove_action';
   static const String nameMismatch = 'devices.manage.name_mismatch';
+  static const String noPermission = 'devices.manage.no_permission';
+  static const String loadOffline = 'devices.manage.load_offline';
+  static const String loadDetail = 'devices.manage.load_detail';
+  static const String stale = 'devices.manage.stale';
+  static const String staleOldVersion = 'devices.manage.stale_old_version';
+  static const String signOutWipe = 'devices.manage.sign_out_wipe';
+  static const String wipeTitle = 'devices.manage.wipe_title';
+  static const String wipeBody = 'devices.manage.wipe_body';
+  static const String wipeReason = 'devices.manage.wipe_reason';
+  static const String staleNotSeen = 'devices.manage.stale_not_seen';
 }

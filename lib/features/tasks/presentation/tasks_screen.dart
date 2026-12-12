@@ -3,13 +3,16 @@ import 'dart:async';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
+import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -21,6 +24,7 @@ import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/widgets/task_labels.dart';
@@ -70,7 +74,7 @@ class _TasksScreenState extends State<TasksScreen> {
 
   String _day(String date) {
     final DateTime? d = DateTime.tryParse(date);
-    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
+    return d == null ? date : AppFormat.weekdayDate(d, context.locale.languageCode);
   }
 
   String _time(int? m) => m == null ? TaskStrings.anyTime.tr() : deskClock(m);
@@ -79,7 +83,11 @@ class _TasksScreenState extends State<TasksScreen> {
       ? TaskStrings.everyDay.tr()
       : r.weekdays
             .map(
-              (int d) => DateFormat.E(context.locale.toString()).format(DateTime.utc(2024, 1, d)),
+              (int d) => AppFormat.weekday(
+                DateTime.utc(2024, 1, d),
+                context.locale.languageCode,
+                short: true,
+              ),
             )
             .join('، ');
 
@@ -114,6 +122,21 @@ class _TasksScreenState extends State<TasksScreen> {
                 ],
               ),
             ),
+            if (s.overdue > 0) ...<Widget>[
+              const SizedBox(height: AppSizes.s12),
+              AppBanner(
+                key: const ValueKey<String>('tasks_overdue_replies'),
+                message: TaskStrings.taskOverdueReplies.tr(args: <String>['${s.overdue}']),
+                icon: AppIcons.chat,
+                fg: context.colors.warning,
+                bg: context.colors.warningSoft,
+                action: AppButton(
+                  label: TaskStrings.taskOverdueOpen.tr(),
+                  variant: AppButtonVariant.secondary,
+                  onPressed: () => context.go(AppRoutes.desk),
+                ),
+              ),
+            ],
             const SizedBox(height: AppSizes.s12),
             AppTabs<_Tab>(
               tabs: <AppTab<_Tab>>[
@@ -197,12 +220,19 @@ class _TasksScreenState extends State<TasksScreen> {
     padding: const EdgeInsets.all(AppSizes.s4),
     child: AppListTile(
       title: t.title,
-      subtitle: _line(<String>[
-        taskForLabel(t, s.people),
-        _day(t.dueDate),
-        _time(t.dueMin),
-        t.note ?? '',
-      ], urgent: t.urgent),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          RecordNotSaved(recordIds: <String>{t.id}),
+          _line(<String>[
+            taskForLabel(t, s.people),
+            _day(t.dueDate),
+            _time(t.dueMin),
+            t.note ?? '',
+          ], urgent: t.urgent),
+        ],
+      ),
       onPressed: writable ? () => unawaited(_open(routine: false, task: t)) : null,
       trailing: AppButton(
         key: ValueKey<String>('tasks_take_off_${t.id}'),
@@ -218,13 +248,20 @@ class _TasksScreenState extends State<TasksScreen> {
     padding: const EdgeInsets.all(AppSizes.s4),
     child: AppListTile(
       title: r.title,
-      subtitle: _line(<String>[
-        taskForLabel(r, s.people),
-        _days(r),
-        _time(r.dueMin),
-        if (!r.active) TaskStrings.off.tr(),
-        r.note ?? '',
-      ], urgent: r.urgent),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          RecordNotSaved(recordIds: <String>{r.id}),
+          _line(<String>[
+            taskForLabel(r, s.people),
+            _days(r),
+            _time(r.dueMin),
+            if (!r.active) TaskStrings.off.tr(),
+            r.note ?? '',
+          ], urgent: r.urgent),
+        ],
+      ),
       onPressed: writable ? () => unawaited(_open(routine: true, r: r)) : null,
       trailing: AppButton(
         key: ValueKey<String>('tasks_routine_toggle_${r.id}'),
@@ -247,7 +284,7 @@ class _TasksScreenState extends State<TasksScreen> {
     final String who = memberNameLabelOrNull(s.people.memberName(t.doneBy)) ?? '';
     final String when = t.doneAt == null
         ? _day(t.dueDate)
-        : DateFormat.MMMEd(context.locale.toString()).add_jm().format(t.doneAt!.toLocal());
+        : '${AppFormat.weekdayDate(t.doneAt!.toLocal(), context.locale.languageCode)}, ${AppFormat.time(t.doneAt!.toLocal(), context.locale.languageCode)}';
     return AppCard(
       key: ValueKey<String>('tasks_history_${t.id}'),
       padding: const EdgeInsets.all(AppSizes.s4),

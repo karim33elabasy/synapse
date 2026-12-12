@@ -56,6 +56,7 @@ abstract class DeskStrings {
   static const String deskDoNowConfirmOne = 'desk.do_now.confirm_one';
   static const String deskDoNowEmpty = 'desk.do_now.empty';
   static const String deskAgeMin = 'desk.age_min';
+  static const String deskAgeDays = 'desk.age_days';
   static const String deskActCheckout = 'desk.act.checkout';
   static const String deskActCollectAmount = 'desk.act.collect_amount';
   static const String deskActSeeQueue = 'desk.act.see_queue';
@@ -171,4 +172,37 @@ abstract class DeskStrings {
   static const String deskWebRequestReason = 'desk.web_request.reason';
   static const String deskWebRequestHeld = 'desk.web_request.held';
   static const String deskWebRequestConfirm = 'desk.web_request.confirm';
+  static const String deskWebRequestPatient = 'desk.web_request.patient';
+  static const String deskWebRequestLead = 'desk.web_request.lead';
+  static const String deskWebRequestNew = 'desk.web_request.new';
+  static const String deskWebRequestOtherName = 'desk.web_request.other_name';
+  static const String deskWebRequestSamePhone = 'desk.web_request.same_phone';
+  static const String deskWebRequestForOther = 'desk.web_request.for_other';
+  static const String deskWebRequestAsk = 'desk.web_request.ask_reception';
+  static const String deskWebRequestRepeat = 'desk.web_request.repeat';
+  static const String deskWebRequestUpcoming = 'desk.web_request.upcoming';
+  static const String deskOpenSchedules = 'desk.open_schedules';
+
+  // specs/031 C: the WhatsApp reply after a website request is confirmed or declined.
+  static const String webReplyTitleConfirm = 'desk.web_reply.title_confirm';
+  static const String webReplyTitleDecline = 'desk.web_reply.title_decline';
+  static const String webReplyTo = 'desk.web_reply.to';
+  static const String webReplyToFor = 'desk.web_reply.to_for';
+  static const String webReplyRefused = 'desk.web_reply.refused';
+  static const String webReplyArabic = 'desk.web_reply.arabic';
+  static const String webReplyEnglish = 'desk.web_reply.english';
+  static const String webReplyMessage = 'desk.web_reply.message';
+  static const String webReplyViaInbox = 'desk.web_reply.via_inbox';
+  static const String webReplyViaWeb = 'desk.web_reply.via_web';
+  static const String webReplyNever = 'desk.web_reply.never';
+  static const String webReplyNeverHint = 'desk.web_reply.never_hint';
+  static const String webReplySkip = 'desk.web_reply.skip';
+  static const String webReplySend = 'desk.web_reply.send';
+  static const String webReplyCopyNumber = 'desk.web_reply.copy_number';
+  static const String webReplyCopied = 'desk.web_reply.copied';
+  static const String webReplyMessageHelp = 'desk.web_reply.message_help';
+  static const String webReplyEmpty = 'desk.web_reply.empty';
+  static const String deskDoNowReview = 'desk.do_now.review';
+  static const String deskDoNowReviewOld = 'desk.do_now.review_old';
+  static const String deskDoNowReplies = 'desk.do_now.replies_overdue';
 }

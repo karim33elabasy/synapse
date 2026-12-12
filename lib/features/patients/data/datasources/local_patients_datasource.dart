@@ -13,9 +13,11 @@ import 'package:synapse/core/utils/phone_util.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/features/patients/data/datasources/local_leads_datasource.dart';
 import 'package:synapse/features/patients/data/datasources/main_patients_datasource.dart';
+import 'package:synapse/features/patients/data/datasources/patient_search_sql.dart';
 import 'package:synapse/features/patients/data/datasources/patients_sql.dart';
 import 'package:synapse/features/patients/data/models/patient_history_entry_model.dart';
 import 'package:synapse/features/patients/data/models/patient_model.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
 import 'package:synapse/features/patients/domain/params/update_patient_params.dart';
 import 'package:synapse/features/patients/domain/validators/patient_validators.dart';
@@ -41,9 +43,10 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
 
   @override
   Stream<List<PatientSummaryModel>> watchPatients({required String query, required int limit}) {
-    final Stream<List<DbRow>> rows = query.isEmpty
+    final PatientSearchSql search = PatientSearchSql(query);
+    final Stream<List<DbRow>> rows = search.isEmpty
         ? db.watch(PatientsSql.recent, parameters: <Object?>[limit])
-        : db.watch(PatientsSql.search, parameters: PatientsSql.searchParams(query, limit));
+        : db.watch(PatientsSql.search(search), parameters: PatientsSql.searchParams(search, limit));
     return rows.map((List<DbRow> r) => r.map(PatientSummaryModel.fromRow).toList(growable: false));
   }
 
@@ -126,7 +129,11 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ContactsCols.gender: params.gender?.value,
         ContactsCols.birthDateIsEstimate: 0,
         ContactsCols.familyId: familyId,
-        ContactsCols.source: 'walk_in',
+        ContactsCols.phoneRelation: familyId == null
+            ? null
+            : (params.phoneRelation ?? PhoneRelation.other).value,
+        ContactsCols.source: params.source,
+        ContactsCols.nationalId: _idOrNull(params.nationalId),
         ContactsCols.lifecycle: 'active',
         ContactsCols.firstBranchId: identity.branchId,
         ContactsCols.searchText: SearchNormalizer.buildSearchText(
@@ -136,11 +143,19 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         ),
       });
       await tx.insertEvent(contactId: id, typeKey: EventKeys.contactCreated);
+      if (params.takeNumber) {
+        await _releaseNumber(tx, phone.e164, keep: id);
+      }
       if (params.linkLeadId != null) {
         await LocalLeadsDatasource.queueLink(tx, leadId: params.linkLeadId!, patientId: id);
       }
       return PatientModel.fromRow((await tx.getOptional(PatientsSql.byId, <Object?>[id]))!);
     });
+  }
+
+  static String? _idOrNull(String? raw) {
+    final String id = NationalIdCheck.normalise(raw ?? '');
+    return id.isEmpty ? null : id;
   }
 
   //══════════════════════════════════════════════
@@ -185,6 +200,9 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
         nationalId: nationalId,
         email: tidy(params.email),
       )..[ContactsCols.spokenName] = tidy(params.spokenName);
+      if (params.source != null) {
+        wanted[ContactsCols.source] = params.source;
+      }
 
       final DbRow changes = <String, Object?>{};
       final Map<String, Object?> diff = <String, Object?>{};
@@ -274,5 +292,25 @@ class LocalPatientsDatasource implements MainPatientsDatasource {
       );
     }
     return familyId;
+  }
+
+  /// The number changed hands: everyone else on [e164] loses it (a main number is replaced by their second one,
+  /// or emptied). The server then makes the person who kept it the number's owner.
+  static Future<void> _releaseNumber(DbTransaction tx, String e164, {required String keep}) async {
+    final List<DbRow> rows = await tx.getAll(
+      'SELECT ${CommonCols.id}, ${ContactsCols.phoneE164}, ${ContactsCols.phone2} FROM ${Tables.contacts} '
+      'WHERE ${CommonCols.deletedAt} IS NULL AND ${CommonCols.id} != ? '
+      'AND (${ContactsCols.phoneE164} = ? OR ${ContactsCols.phone2} = ?)',
+      <Object?>[keep, e164, e164],
+    );
+    for (final DbRow r in rows) {
+      final bool main = r[ContactsCols.phoneE164] == e164;
+      final String? second = r[ContactsCols.phone2] as String?;
+      await tx.update(Tables.contacts, r[CommonCols.id]! as String, <String, Object?>{
+        if (main) ContactsCols.phoneE164: second == e164 ? '' : (second ?? ''),
+        if (main) ContactsCols.phoneRelation: null,
+        ContactsCols.phone2: null,
+      });
+    }
   }
 }

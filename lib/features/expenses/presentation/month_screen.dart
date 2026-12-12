@@ -12,6 +12,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_card.dart';
@@ -30,10 +31,13 @@ import 'package:synapse/features/expenses/presentation/widgets/month_category_ba
 /// by category and the net, for the whole clinic or one branch, with last month beside each figure.
 /// Shown to `cash.oversee` (the route checks it). Needs a [MonthCubit] above it.
 class MonthScreen extends StatelessWidget {
-  const MonthScreen({required this.currency, super.key});
+  const MonthScreen({required this.currency, this.payables, super.key});
 
   /// The clinic's currency code (`EGP`, `SAR`…).
   final String currency;
+
+  /// What the clinic owes vendors now (null: not shown).
+  final Widget? payables;
 
   @override
   Widget build(BuildContext context) {
@@ -125,6 +129,7 @@ class MonthScreen extends StatelessWidget {
                   lastMinor: last?.vatMinor ?? 0,
                   currency: code,
                 ),
+              ?payables,
             ],
           ),
           MonthCategoryBars(
@@ -156,7 +161,7 @@ class _Selectors extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final MonthCubit cubit = context.read<MonthCubit>();
-    final String name = intl.DateFormat.yMMMM(context.locale.languageCode).format(state.month);
+    final String name = AppFormat.monthYear(state.month, context.locale.languageCode);
     return Wrap(
       spacing: AppSizes.s24,
       runSpacing: AppSizes.s12,
@@ -317,8 +322,8 @@ class _SyncNote extends StatelessWidget {
             : ExpenseStrings.monthSyncNote.tr(
                 args: <String>[
                   DateUtils.isSameDay(at, DateTime.now())
-                      ? intl.DateFormat.jm(lang).format(at)
-                      : intl.DateFormat.yMMMd(lang).add_jm().format(at),
+                      ? AppFormat.time(at, lang)
+                      : '${AppFormat.date(at, lang)}, ${AppFormat.time(at, lang)}',
                 ],
               );
         return Padding(

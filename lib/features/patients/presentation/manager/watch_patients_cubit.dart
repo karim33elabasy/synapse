@@ -40,7 +40,7 @@ class SuccessWatchPatientsState extends WatchPatientsState {
   final PatientFilter filter;
   final PatientSort sort;
 
-  /// Every match, not only the rows shown; null on the plain list (not counted there).
+  /// Every match, not only the rows shown; null only where the filter engine is not wired.
   final int? total;
 
   /// Per patient id, when the order or a filter needed them.
@@ -142,7 +142,8 @@ class WatchPatientsCubit extends Cubit<WatchPatientsState> {
     final PatientFilter f = _filter;
     final PatientSort s = _sort;
     final WatchFilteredPatientsUsecase? filtered = watchFilteredUsecase;
-    if (filtered != null && (!f.isEmpty || s != PatientSort.recent)) {
+    // With the filter engine wired the plain list is counted and paged too: "Showing 50 of 803" and "Show more".
+    if (filtered != null) {
       _subscription =
           filtered(
             params: WatchFilteredPatientsParams(filter: f, query: q, sort: s, limit: _limit),

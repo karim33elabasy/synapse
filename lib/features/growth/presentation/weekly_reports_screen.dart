@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -87,7 +88,7 @@ class WeeklyReportsScreen extends StatelessWidget {
       title: GrowthStrings.weeklyWeekOf.tr(args: <String>[AppFormat.date(w.weekStart, lang)]),
       description: w.lateEntries == 0
           ? prepared
-          : '$prepared · ${GrowthStrings.weeklyLate.tr(args: <String>['${w.lateEntries}'])}',
+          : '$prepared · ${GrowthStrings.weeklyLate.counted(w.lateEntries)}',
       leading: Icon(AppIcons.reports, size: AppSizes.s20, color: context.colors.primary),
       trailing: Wrap(
         spacing: AppSizes.s8,

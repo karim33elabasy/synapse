@@ -331,6 +331,19 @@ class LocalDutiesDatasource {
       heldDate: text(r['held_date']),
       heldStarts: text(r['held_starts']),
       urgent: data['urgent'] == true,
+      typedName: text(data['name']),
+      person: text(data['person']),
+      fileName: text(data['file_name']),
+      nameDiffers: data['name_differs'] == true,
+      samePhone: data['same_phone'] is num ? (data['same_phone'] as num).toInt() : 0,
+      repeat: data['repeat'] is num ? (data['repeat'] as num).toInt() : 1,
+      upcomingDate: data['upcoming'] is Map<String, dynamic>
+          ? text((data['upcoming'] as Map<String, dynamic>)['date'])
+          : null,
+      forOther: data['for_other'] == true,
+      relation: text(data['relation']),
+      ownerName: text(data['owner_name']),
+      askReception: data['ask_reception'] == true,
     );
   }
 

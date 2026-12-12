@@ -104,6 +104,10 @@ function setup(form: HTMLFormElement): void {
     day.max = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 60));
   }
 
+  const other = form.querySelector<HTMLInputElement>("input[name=for_other]");
+  const otherBox = form.querySelector<HTMLElement>(".f-other");
+  if (other && otherBox) other.addEventListener("change", () => (otherBox.hidden = !other.checked));
+
   if (cfg.preview) {
     if (btn) btn.disabled = true;
     say(cfg.msg.preview, "");
@@ -163,6 +167,11 @@ function setup(form: HTMLFormElement): void {
       ...source(),
     };
     for (const k of ["doctor_id", "item_id", "day"]) if (val(k)) fields[k] = val(k);
+    if (val("for_other") === "1") {
+      fields.for_other = "1";
+      if (val("relation")) fields.relation = val("relation");
+      if (val("booker").length >= 2) fields.booker = val("booker").slice(0, 80);
+    }
 
     busy = true;
     if (btn) btn.disabled = true;

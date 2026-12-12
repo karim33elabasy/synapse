@@ -100,3 +100,40 @@ export function rovingKeys(e: { key: string; currentTarget: Element; target: Eve
   e.preventDefault();
   items[j].focus();
 }
+
+// ------------------------------------------------------------------------------------------------ spec 030
+const AR_LATIN: Record<string, string> = { "ا": "a", "أ": "a", "إ": "e", "آ": "a", "ٱ": "a", "ب": "b", "ت": "t", "ث": "th", "ج": "g", "ح": "h", "خ": "kh", "د": "d", "ذ": "z",
+  "ر": "r", "ز": "z", "س": "s", "ش": "sh", "ص": "s", "ض": "d", "ط": "t", "ظ": "z", "ع": "a", "غ": "gh", "ف": "f", "ق": "q", "ك": "k", "ل": "l", "م": "m", "ن": "n",
+  "ه": "h", "ة": "a", "و": "w", "ؤ": "o", "ي": "y", "ى": "a", "ئ": "e", "ء": "", "٠": "0", "١": "1", "٢": "2", "٣": "3", "٤": "4", "٥": "5", "٦": "6", "٧": "7", "٨": "8", "٩": "9" };
+/** A page address from any title: Latin kept, Arabic letters written in Latin, the rest a hyphen (≤ 40). */
+export function slugOf(title: string): string {
+  const latin = [...title.toLowerCase().replace(/[\u064B-\u0652\u0640]/g, "")].map((ch) => AR_LATIN[ch] ?? ch).join("");
+  return latin.replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40).replace(/-+$/, "");
+}
+/** A free slug: `base`, else `base-2`, `base-3`… (`page` when the title gives nothing). */
+export function freeSlug(title: string, taken: (slug: string) => boolean): string {
+  const base = slugOf(title) || "page";
+  if (!taken(base)) return base;
+  for (let n = 2; n < 500; n++) {
+    const s = `${base.slice(0, 36)}-${n}`;
+    if (!taken(s)) return s;
+  }
+  return base;
+}
+/**
+ * What a person types as a link → a storable link: `www.x.com` gets https, a phone number becomes `tel:` (Egyptian
+ * mobiles in E.164), an e-mail `mailto:`, `wa.me/…` https. Anything already valid is returned as it is.
+ */
+export function normaliseLink(raw: string): string {
+  const v = raw.trim();
+  if (!v || /^(https:\/\/|tel:|mailto:|#|\/|@)/i.test(v)) return v;
+  if (/^http:\/\//i.test(v)) return "https://" + v.slice(7);
+  if (/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(v)) return "mailto:" + v;
+  const digits = v.replace(/[\s().-]/g, "").replace(/[٠-٩]/g, (d) => String("٠١٢٣٤٥٦٧٨٩".indexOf(d)));
+  if (/^\+?[0-9]{7,15}$/.test(digits)) {
+    const d = digits.replace(/^00/, "+");
+    return "tel:" + (/^01[0125][0-9]{8}$/.test(d) ? "+20" + d.slice(1) : d);
+  }
+  if (/^[a-z0-9-]+(\.[a-z0-9-]+)+(\/|$|\?)/i.test(v)) return "https://" + v;
+  return v;
+}

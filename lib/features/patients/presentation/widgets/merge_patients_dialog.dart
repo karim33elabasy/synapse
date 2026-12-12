@@ -35,6 +35,7 @@ Future<String?> showMergePatientsSheet(
   BuildContext context, {
   required PatientsFactory factory,
   required String patientId,
+  PatientSummaryEntity? other,
 }) {
   return showAppSideSheet<String>(
     context,
@@ -44,15 +45,19 @@ Future<String?> showMergePatientsSheet(
         BlocProvider<MergePreviewCubit>(create: (_) => factory.createMergePreviewCubit()),
         BlocProvider<WatchPatientsCubit>(create: (_) => factory.createSearchCubit()..watch()),
       ],
-      child: MergePatientsSheet(patientId: patientId),
+      child: MergePatientsSheet(patientId: patientId, other: other),
     ),
   );
 }
 
 class MergePatientsSheet extends StatefulWidget {
-  const MergePatientsSheet({required this.patientId, super.key});
+  const MergePatientsSheet({required this.patientId, this.other, super.key});
 
   final String patientId;
+
+  /// The other record when it is already known (a possible duplicate, "same person"): the sheet opens on the
+  /// comparison step.
+  final PatientSummaryEntity? other;
 
   @override
   State<MergePatientsSheet> createState() => _MergePatientsSheetState();
@@ -76,6 +81,19 @@ class _MergePatientsSheetState extends State<MergePatientsSheet> {
     },
   );
   DraftRegistry? _drafts;
+
+  @override
+  void initState() {
+    super.initState();
+    final PatientSummaryEntity? other = widget.other;
+    if (other != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          _pick(other);
+        }
+      });
+    }
+  }
 
   @override
   void didChangeDependencies() {

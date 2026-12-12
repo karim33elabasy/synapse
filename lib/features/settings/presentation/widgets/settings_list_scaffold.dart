@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
@@ -143,7 +144,7 @@ class _UseCountState extends State<UseCount> {
       builder: (BuildContext context, AsyncSnapshot<int> snap) {
         if (!snap.hasData) return const SizedBox.shrink();
         return Text(
-          PatientsStrings.payersUsing.tr(args: <String>['${snap.data}']),
+          PatientsStrings.payersUsing.counted(snap.data ?? 0),
           style: context.type.body.copyWith(color: context.colors.textMuted),
         );
       },

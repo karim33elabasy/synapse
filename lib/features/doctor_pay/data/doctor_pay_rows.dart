@@ -3,6 +3,7 @@ import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/doctor_pay_cols.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 
 /// Rows of the five doctor pay tables read back into entities.
@@ -44,6 +45,7 @@ abstract final class DoctorPayRows {
     assistValue: intOf(r[DoctorPayPlansCols.assistValue]),
     showStatement: flag(r[DoctorPayPlansCols.showStatement]),
     note: r[DoctorPayPlansCols.note] as String?,
+    longMode: EarningMode.of(r[DoctorPayPlansCols.longMode] as String?),
   );
 
   static PayRule rule(DbRow r) => PayRule(
@@ -53,6 +55,7 @@ abstract final class DoctorPayRows {
     targetId: text(r[DoctorPayRulesCols.targetId]),
     shareKind: ShareKind.of(r[DoctorPayRulesCols.shareKind] as String?),
     shareValue: intOf(r[DoctorPayRulesCols.shareValue]),
+    earningMode: EarningMode.of(r[DoctorPayRulesCols.earningMode] as String?),
   );
 
   static ShiftWorked shift(DbRow r) => ShiftWorked(
@@ -83,6 +86,7 @@ abstract final class DoctorPayRows {
     rateValue: intOf(r[DoctorEarningsCols.rateValue]),
     planId: text(r[DoctorEarningsCols.planId]),
     shareMinor: intOf(r[DoctorEarningsCols.shareMinor]),
+    accrual: EarningAccrual.of(r[DoctorEarningsCols.accrual] as String?),
   );
 
   static DoctorMoney money(DbRow r) => DoctorMoney(

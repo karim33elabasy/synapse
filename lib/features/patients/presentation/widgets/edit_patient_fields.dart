@@ -26,6 +26,7 @@ class EditPatientFields extends StatelessWidget {
     this.nationalIdWarning,
     this.nationalIdMatches,
     this.onNationalIdChanged,
+    this.heardField,
     super.key,
   });
 
@@ -46,6 +47,9 @@ class EditPatientFields extends StatelessWidget {
   final String? nationalIdWarning;
   final Widget? nationalIdMatches;
   final ValueChanged<String>? onNationalIdChanged;
+
+  /// "How did you hear about us?", shown under the ID; null when the clinic's list is empty.
+  final Widget? heardField;
 
   Widget _field(
     String field,
@@ -234,6 +238,7 @@ class EditPatientFields extends StatelessWidget {
           const SizedBox(height: AppSizes.s8),
           nationalIdMatches!,
         ],
+        if (heardField != null) ...<Widget>[gap, heardField!],
         gap,
         _field(
           PatientFields.email,

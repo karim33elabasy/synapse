@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -111,7 +112,7 @@ class ActiveFiltersBar extends StatelessWidget {
             Padding(
               padding: const EdgeInsetsDirectional.only(end: AppSizes.s8),
               child: Text(
-                PatientsStrings.filterResultCount.tr(args: <String>['$total']),
+                PatientsStrings.filterResultCount.counted(total),
                 key: const ValueKey<String>('patients_count'),
                 style: context.type.bodyStrong.copyWith(color: c.textPrimary),
               ),

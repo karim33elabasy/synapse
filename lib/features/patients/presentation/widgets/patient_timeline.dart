@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/ai_agent_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/error_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -18,14 +20,19 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_states.dart';
 import 'package:synapse/core/widgets/app_value_text.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_access.dart';
+import 'package:synapse/features/patients/domain/entities/journey.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/patients/domain/entities/timeline_entry.dart';
 import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
+import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 import 'package:synapse/features/patients/presentation/widgets/timeline_engine_labels.dart';
 
 enum _Bucket { today, week, month, earlier }
 
 /// The patient's whole history in one list: visits, money, appointments and changes,
-/// newest first, with filter chips (Alt+1…5) and a "load more" at the end.
+/// newest first, with filter chips (Alt+1…6) and a "load more" at the end.
 class PatientTimeline extends StatelessWidget {
   const PatientTimeline({super.key, this.hijri = false});
 
@@ -37,6 +44,7 @@ class PatientTimeline extends StatelessWidget {
     TimelineGroup.visits,
     TimelineGroup.money,
     TimelineGroup.appointments,
+    TimelineGroup.contact,
     TimelineGroup.changes,
   ];
 
@@ -45,6 +53,7 @@ class PatientTimeline extends StatelessWidget {
     TimelineGroup.visits => PatientsStrings.tlVisits,
     TimelineGroup.money => PatientsStrings.tlMoney,
     TimelineGroup.appointments => PatientsStrings.tlAppointments,
+    TimelineGroup.contact => PatientsStrings.tlContact,
     TimelineGroup.changes => PatientsStrings.tlChanges,
   };
 
@@ -64,6 +73,8 @@ class PatientTimeline extends StatelessWidget {
         const SingleActivator(LogicalKeyboardKey.digit4, alt: true): () =>
             _pick(context, TimelineGroup.appointments),
         const SingleActivator(LogicalKeyboardKey.digit5, alt: true): () =>
+            _pick(context, TimelineGroup.contact),
+        const SingleActivator(LogicalKeyboardKey.digit6, alt: true): () =>
             _pick(context, TimelineGroup.changes),
       },
       child: AppSection(
@@ -131,7 +142,12 @@ class PatientTimeline extends StatelessWidget {
     ).date;
     final List<Widget> rows = <Widget>[];
     _Bucket? last;
+    // specs/031 B: file lines only for members who may see the patient's files.
+    final bool files = PatientFilesAccess.canRead(context);
     for (final TimelineEntry e in state.entries) {
+      if (!files && e.type == 'file_added') {
+        continue;
+      }
       final _Bucket b = _bucket(e.at, today);
       if (b != last) {
         rows.add(_header(context, b));
@@ -247,14 +263,144 @@ class _Row extends StatelessWidget {
           ].join(' · '),
         ],
       ),
-      _ => PatientsStrings.tlOther.tr(),
+      _ => _crm(a, lang) ?? PatientsStrings.tlOther.tr(),
     };
+  }
+
+  static String _text(Object? v) => v is String ? v.trim() : (v == null ? '' : '$v');
+
+  static String _join(List<String> parts) => parts.where((String p) => p.isNotEmpty).join(' · ');
+
+  static String _channel(Object? v) => switch (v) {
+    'whatsapp' => AiAgentStrings.chWhatsapp.tr(),
+    'messenger' => AiAgentStrings.chMessenger.tr(),
+    'instagram' => AiAgentStrings.chInstagram.tr(),
+    'form' || 'online_booking' => PatientsStrings.tlForm.tr(),
+    'call' => PatientsStrings.tlCallLogged.tr(),
+    _ => _text(v),
+  };
+
+  static String _taskTitle(Map<String, Object?> a, String lang) {
+    final String ar = _text(a['title_ar']);
+    final String en = _text(a['title_en']);
+    final String title = lang == 'ar' ? (ar.isNotEmpty ? ar : en) : (en.isNotEmpty ? en : ar);
+    if (title.isNotEmpty) {
+      return title;
+    }
+    return a['kind'] == 'web_request'
+        ? PatientsStrings.tlTaskRequest.tr()
+        : PatientsStrings.tlTaskCall.tr();
+  }
+
+  static String _reason(Object? code) {
+    final JourneyLostReason? r = JourneyLostReason.fromValue(_text(code));
+    return r == null ? _text(code) : lostReasonLabel(r).tr();
+  }
+
+  /// The person-model lines (specs/031): contact, plans, tasks, notes and the stage.
+  String? _crm(Map<String, Object?> a, String lang) {
+    switch (entry.type) {
+      case 'messages_day':
+        final Object? inN = a['in'];
+        final Object? outN = a['out'];
+        return _join(<String>[
+          PatientsStrings.tlMessagesDay.counted(
+            inN is num ? inN : 0,
+            args: <String>['${inN ?? 0}', _channel(a['channel'])],
+          ),
+          if (outN is num && outN > 0) PatientsStrings.tlMessagesReplies.counted(outN),
+          if (a['from_ad'] == 1 || a['from_ad'] == true) PatientsStrings.tlFromAd.tr(),
+        ]);
+      case 'form':
+        return _join(<String>[
+          PatientsStrings.tlForm.tr(),
+          _text(a['page']),
+          _text(a['utm_campaign']),
+        ]);
+      case 'comment':
+        return PatientsStrings.tlComment.tr(args: <String>[_channel(a['channel'])]);
+      case 'call_logged':
+        return _join(<String>[PatientsStrings.tlCallLogged.tr(), _text(a['note'])]);
+      case 'reminder_call':
+        return _join(<String>[
+          PatientsStrings.tlReminderCall.tr(
+            args: <String>[TimelineEngineLabels.outcome(a['outcome'])],
+          ),
+          _text(a['note']),
+        ]);
+      case 'touch':
+        return PatientsStrings.tlTouch.tr(args: <String>[_channel(a['channel'])]);
+      case 'source':
+        return PatientsStrings.tlSource.tr(
+          args: <String>[
+            _join(<String>[
+              _channel(a['channel']),
+              _text(a['headline']).isNotEmpty ? _text(a['headline']) : _text(a['url']),
+            ]),
+          ],
+        );
+      case 'lead_created':
+        return PatientsStrings.tlLeadCreated.tr(args: <String>[_channel(a['channel'])]);
+      case 'note':
+        return PatientsStrings.tlNote.tr(args: <String>[_text(a['text'])]);
+      case 'task':
+        return _join(<String>[
+          PatientsStrings.tlTask.tr(args: <String>[_taskTitle(a, lang)]),
+          _text(a['note']),
+        ]);
+      case 'task_done':
+        return _join(<String>[
+          PatientsStrings.tlTaskDone.tr(args: <String>[_taskTitle(a, lang)]),
+          if (a['outcome'] != null) TimelineEngineLabels.outcome(a['outcome']),
+          _text(a['note']),
+        ]);
+      case 'whatsapp_reply_sent':
+        return a['kind'] == 'declined'
+            ? PatientsStrings.tlWaReplyDeclined.tr(args: <String>[_text(a['to'])])
+            : PatientsStrings.tlWaReplyConfirmed.tr(args: <String>[_text(a['to'])]);
+      case 'file_added':
+        return PatientsStrings.tlFileAdded.tr(args: <String>[_text(a['title'])]);
+      case 'plan_proposed':
+        return PatientsStrings.tlPlanProposed.tr(args: <String>[_text(a['title'])]);
+      case 'plan_accepted':
+        return PatientsStrings.tlPlanAccepted.tr(args: <String>[_text(a['title'])]);
+      case 'plan_declined':
+        return _join(<String>[
+          PatientsStrings.tlPlanDeclined.tr(args: <String>[_text(a['title'])]),
+          if (a['reason'] != null) _reason(a['reason']),
+          _text(a['note']),
+        ]);
+      case 'plan_step_done':
+        return PatientsStrings.tlPlanStepDone.tr(
+          args: <String>[
+            _join(<String>[_text(a['label']), _text(a['site'])]),
+          ],
+        );
+      case 'stage_set':
+        final PersonStage? to = PersonStage.fromValue(_text(a['to']));
+        if (a['manual'] == null && a['reason'] == null && to == null) {
+          return PatientsStrings.tlStageAuto.tr();
+        }
+        return _join(<String>[
+          PatientsStrings.tlStageSet.tr(
+            args: <String>[to == null ? '' : personStageLabel(to).tr()],
+          ),
+          if (a['reason'] != null) _reason(a['reason']),
+          _text(a['note']),
+        ]);
+      case 'phone_released':
+        return PatientsStrings.tlPhoneReleased.tr();
+      case 'balance_reminded':
+        return PatientsStrings.tlBalanceReminded.tr();
+    }
+    return null;
   }
 
   Color _dot(AppColors c) => switch (entry.group) {
     TimelineGroup.visits => c.success,
     TimelineGroup.money => c.warning,
     TimelineGroup.appointments => c.primary,
+    TimelineGroup.contact => c.info,
     TimelineGroup.changes => c.borderControl,
   };
 

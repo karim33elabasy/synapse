@@ -299,7 +299,9 @@ class QuickExpenseCubit extends Cubit<QuickExpenseState> {
     final String id = _expenseId;
     final ExpenseDraft d = state.draft.copyWith(accountId: day.accountId);
     final String? local = uploads == null ? null : d.photoLocalPath;
-    final String? photoPath = local == null ? null : UploadQueue.expensePhotoPath(orgId, id);
+    final String? photoPath = local == null
+        ? null
+        : UploadQueue.expensePhotoPath(orgId, id, localPath: local);
     final Either<Failure, String> r = await record(
       params: RecordExpenseParams(
         id: id,

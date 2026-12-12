@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -44,7 +45,7 @@ class GuideCardView extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 child: Text(
-                  card.titleKey.tr(args: card.titleArgs),
+                  trCounted(card.titleKey, card.titleArgs),
                   style: context.type.bodyStrong.copyWith(color: c.textPrimary),
                 ),
               ),

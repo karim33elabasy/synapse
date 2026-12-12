@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
@@ -10,6 +9,7 @@ import 'package:synapse/core/strings/expense_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -21,7 +21,9 @@ import 'package:synapse/core/widgets/app_reason_dialog.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
+import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_marks.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 
 /// Every field of the selected expense, its photo, the link to its reversal or original, and
 /// "Reverse…" when the member may (specs/014 FR-011, FR-012). Reads [ExpensesCubit] above it.
@@ -75,6 +77,7 @@ class ExpenseDetails extends StatelessWidget {
           style: t.numeric(t.display).copyWith(color: e.amountMinor < 0 ? c.danger : c.textPrimary),
         ),
         ExpenseMarks(expense: e),
+        RecordNotSaved(recordIds: <String>{e.id}),
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -84,13 +87,19 @@ class ExpenseDetails extends StatelessWidget {
             ),
             AppInfoRow(
               label: ExpenseStrings.listAccount.tr(),
-              value: text(s.account(e.accountId)?.name),
+              // The name, or the kind ("Owner") when the account has no name of its own (QA fix B, F21).
+              value: text(
+                s.account(e.accountId) == null
+                    ? null
+                    : ExpenseLabels.account(s.account(e.accountId)!),
+              ),
             ),
             AppInfoRow(label: ExpenseStrings.detailsPaidTo.tr(), value: text(e.paidTo)),
             AppInfoRow(label: ExpenseStrings.detailsDay.tr(), value: day),
             AppInfoRow(
               label: ExpenseStrings.detailsTime.tr(),
-              value: intl.DateFormat.yMMMd(lang).add_jm().format(e.createdAt.toLocal()),
+              value:
+                  '${AppFormat.date(e.createdAt.toLocal(), lang)}, ${AppFormat.time(e.createdAt.toLocal(), lang)}',
             ),
             AppInfoRow(
               label: ExpenseStrings.listRecordedBy.tr(),
@@ -177,7 +186,7 @@ class ExpenseDetails extends StatelessWidget {
 
   static String _day(String spentAt, String lang) {
     final DateTime? d = DateTime.tryParse(spentAt);
-    return d == null ? spentAt : intl.DateFormat.yMMMEd(lang).format(d);
+    return d == null ? spentAt : AppFormat.weekdayDateYear(d, lang);
   }
 
   Future<void> _reverse(BuildContext context, Expense e) async {

@@ -4,9 +4,9 @@
 // Entry 1, the jobs: header x-engine-secret (engine_secret_ok, read with the service role; _engine_call sends no
 // Authorization header). Body { "action": "pull" } from growth_nightly / growth_tick: pulls every due range of every
 // connected ad account until none is left or 110 s. { "action": "send" } from growth_tick (outcomes waiting, at most
-// every 10 minutes): claims, sends and records outcomes until none is left or 110 s (research R14–R17).
-// { "action": "nightly" } from growth_nightly (specs/023 US3), the night's ONE Edge call: pull → send (the day's
-// outcomes) → spend_reconcile → wa_health through _shared/nightly.ts, each step on its own within one budget; the
+// every 10 minutes): claims, sends and records outcomes until none is left or 110 s (research R14-R17).
+// { "action": "nightly" } from growth_nightly (specs/023 US3), the night's ONE Edge call: pull -> send (the day's
+// outcomes) -> spend_reconcile -> wa_health through _shared/nightly.ts, each step on its own within one budget; the
 // answer reports every step. growth_tick no longer wakes `send`; `pull` and `send` stay for the hourly pull retry
 // and by hand.
 //
@@ -15,7 +15,13 @@
 // set_test, set_sending, pull_now, set_rate, outcomes (platform_ads_outcomes), and the platform-wide event_map /
 // set_event_map (no org_id). Every action writes
 // platform_audit with the admin's id; no token or test code is ever written there, logged or answered.
-// Errors are { "code": … } only.
+// Errors are { "code": ... } only.
+//
+// Entry 3, the clinic owner (specs/029): a clinic member's session whose role holds reports.money_ads (a platform
+// admin may act for support). Actions my_* in ./clinic.ts: my_overview, my_accounts, my_connect, my_disconnect,
+// my_structure, my_set_status, my_set_budget, my_sync, my_leads_sync. The token is the one the shared Meta connection
+// handed over (ads_adopt_meta_token); it never leaves the server. Jobs entry also takes { action: "lead" } (one
+// instant-form lead from the Page webhook) and { action: "leads" } (the catch-up poll).
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { type NightStep, runNightly } from "../_shared/nightly.ts";
 import { type NightDb, spendReconcile, waHealth } from "../_shared/wa_nightly.ts";
@@ -33,6 +39,7 @@ import {
   SAMPLE_WABA_ID,
   sampleTransport,
 } from "../_shared/meta_ads.ts";
+import { clinicEntry, leadFromWebhook, runLeadPolls } from "./clinic.ts";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DIGITS = /^[0-9]{1,30}$/;
@@ -45,13 +52,14 @@ const BUDGET_MS = 110_000;
  * day's outcomes, then the WhatsApp side; what does not fit waits for the next night (and the hourly pull retry).
  */
 const NIGHT_BUDGET_MS = 130_000;
-const NIGHT_CAPS = { pull: 50_000, send: 40_000, spend_reconcile: 20_000, wa_health: 25_000 } as const;
+const NIGHT_CAPS = { pull: 50_000, send: 40_000, spend_reconcile: 20_000, wa_health: 25_000, leads: 15_000 } as const;
 /** "Pull now" and the first pull after a connect answer the console sooner. */
 const CONSOLE_BUDGET_MS = 90_000;
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Headers":
+    "authorization, x-client-info, apikey, content-type, x-synapse-version, x-synapse-platform, x-synapse-source",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (status: number, body: Record<string, unknown>) =>
@@ -128,6 +136,13 @@ Deno.serve(async (req: Request) => {
       if (body.action === "nightly") {
         return json(200, await runNightly(nightSteps(admin), { budgetMs: NIGHT_BUDGET_MS }));
       }
+      // specs/029: one instant-form lead named by the Page's webhook, and the catch-up poll of every clinic's forms.
+      if (body.action === "lead") {
+        return json(200, await leadFromWebhook(admin, body, GRAPH_VERSION));
+      }
+      if (body.action === "leads") {
+        return json(200, await runLeadPolls(admin, { budgetMs: 60_000, graphVersion: GRAPH_VERSION }));
+      }
       return fail(400, "invalid_input");
     }
 
@@ -138,11 +153,19 @@ Deno.serve(async (req: Request) => {
     });
     const { data: userData, error: userError } = await caller.auth.getUser();
     if (userError || !userData.user) return fail(401, "not_allowed");
+    // Entry 3 (specs/029): the clinic owner (reports.money_ads), every action named my_*.
+    if (typeof body.action === "string" && body.action.startsWith("my_")) {
+      const r = await clinicEntry({
+        admin, caller, userId: userData.user.id, body, graphVersion: GRAPH_VERSION, sampleFiles: sampleFiles(admin),
+        later,
+      });
+      return json(r.status, r.body);
+    }
     const { data: isAdmin } = await caller.rpc("is_platform_admin");
     if (isAdmin !== true) return fail(403, "not_allowed");
     const adminId = userData.user.id;
 
-    // Platform-wide: the Meta name of each outcome (research R12; console Platform › Ads events).
+    // Platform-wide: the Meta name of each outcome (research R12; console Platform ? Ads events).
     if (body.action === "event_map") {
       const { data } = await admin.from("platform_settings").select("value").eq("key", "ads_event_map").maybeSingle();
       return json(200, { map: data?.value ?? null });
@@ -236,6 +259,9 @@ function nightSteps(admin: Admin): NightStep[] {
       run: (budgetMs) => spendReconcile(db, { budgetMs, graphVersion: GRAPH_VERSION }) },
     { name: "wa_health", capMs: NIGHT_CAPS.wa_health,
       run: (budgetMs) => waHealth(db, { budgetMs, graphVersion: GRAPH_VERSION }) },
+    // specs/029: instant-form leads a webhook missed (last, so it never takes time from the steps above).
+    { name: "leads", capMs: NIGHT_CAPS.leads,
+      run: (budgetMs) => runLeadPolls(admin, { budgetMs, graphVersion: GRAPH_VERSION }) },
   ];
 }
 
@@ -254,7 +280,7 @@ async function call(admin: Admin, fn: string, args: Record<string, unknown>, key
   return json(200, { [key]: data ?? true });
 }
 
-/** "act_123" or "123" → "123"; anything else → null. */
+/** "act_123" or "123" -> "123"; anything else -> null. */
 function accountId(v: unknown): string | null {
   const s = typeof v === "string" ? v.trim().replace(/^act_/, "") : "";
   return DIGITS.test(s) ? s : null;

@@ -5,6 +5,7 @@ import 'package:synapse/features/doctor_pay/domain/entities/doctor_money.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/earning.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/pay_inputs.dart';
+import 'package:synapse/features/doctor_pay/domain/rules/statement_inputs.dart';
 
 /// Which rows to read: one doctor (or all when null), up to [toDay] and from [fromDay] (or from
 /// the beginning when null, which a statement needs for its opening balance).
@@ -28,6 +29,7 @@ class PayLedger extends Equatable {
     required this.money,
     required this.shifts,
     this.owed = const <OwedLine>[],
+    this.caseDues = CaseDues.none,
   });
 
   final List<PayPlan> plans;
@@ -39,8 +41,11 @@ class PayLedger extends Equatable {
   /// Lines patients still owe on (for "still to come").
   final List<OwedLine> owed;
 
+  /// Long-treatment dues still to come (specs/032 §E).
+  final CaseDues caseDues;
+
   @override
-  List<Object?> get props => <Object?>[plans, rules, earnings, money, shifts, owed];
+  List<Object?> get props => <Object?>[plans, rules, earnings, money, shifts, owed, caseDues];
 }
 
 /// A shift mark to write (the repository makes its deterministic id).

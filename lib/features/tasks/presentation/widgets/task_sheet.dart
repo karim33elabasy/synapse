@@ -11,6 +11,7 @@ import 'package:synapse/core/strings/task_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
@@ -22,6 +23,7 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_time_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/tasks/domain/task_entities.dart';
 import 'package:synapse/features/tasks/domain/task_people.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
@@ -197,7 +199,7 @@ class _TaskSheetState extends State<_TaskSheet> {
 
   /// Monday … Sunday in the clinic's language.
   String _weekdayName(int iso) =>
-      DateFormat.E(context.locale.toString()).format(DateTime.utc(2024, 1, iso));
+      AppFormat.weekday(DateTime.utc(2024, 1, iso), context.locale.languageCode, short: true);
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +208,6 @@ class _TaskSheetState extends State<_TaskSheet> {
     final TaskFor? who = _chosen(options);
     final bool editing = _old != null;
     final AppColors c = context.colors;
-    final Failure? other = _failure is ValidationFailure ? null : _failure;
     return AppSideSheet(
       title:
           (widget.routine
@@ -215,16 +216,33 @@ class _TaskSheetState extends State<_TaskSheet> {
               .tr(),
       closeTooltip: TaskStrings.close.tr(),
       onCloseRequested: widget.onClose,
-      footer: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: AppSizes.s8,
         children: <Widget>[
-          AppButton(
-            key: const ValueKey<String>('task_save'),
-            label: TaskStrings.save.tr(),
-            isLoading: _busy,
-            onPressed: _busy || !LicenceWriteScope.canWrite(context)
-                ? null
-                : () => unawaited(_save(who)),
+          // Any refusal shows here, next to Save, where the eyes are (the sheet may be scrolled).
+          if (_failure != null)
+            Text(
+              key: const ValueKey<String>('task_error'),
+              _failure!.messageKey.tr(),
+              style: context.type.body.copyWith(color: c.danger),
+            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.end,
+            children: <Widget>[
+              AppButton(
+                key: const ValueKey<String>('task_save'),
+                label: TaskStrings.save.tr(),
+                isLoading: _busy,
+                onPressed: _busy || !LicenceWriteScope.canWrite(context)
+                    ? null
+                    : () => unawaited(_save(who)),
+                disabledReason: LicenceWriteScope.canWrite(context)
+                    ? null
+                    : TaskStrings.taskReadOnly.tr(),
+              ),
+            ],
           ),
         ],
       ),
@@ -232,8 +250,8 @@ class _TaskSheetState extends State<_TaskSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s16,
         children: <Widget>[
-          if (other != null)
-            Text(other.messageKey.tr(), style: context.type.body.copyWith(color: c.danger)),
+          // A task or routine this PC saved but the clinic's server refused says so, with Retry (F25 / F26).
+          if (_old != null) RecordNotSaved(recordIds: <String>{_old.id}),
           AppTextField(
             key: const ValueKey<String>('task_title'),
             controller: _title,

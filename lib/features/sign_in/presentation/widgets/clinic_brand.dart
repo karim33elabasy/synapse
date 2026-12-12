@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/documents/logo_cache.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_status_entity.dart';
 import 'package:synapse/core/sync/manager/sync_status_cubit.dart';
@@ -58,5 +59,5 @@ String _ago(Duration d) {
   if (d.inHours < 48) {
     return DevicesStrings.agoHours.tr(args: <String>['${d.inHours}']);
   }
-  return DevicesStrings.agoDays.tr(args: <String>['${d.inDays}']);
+  return DevicesStrings.agoDays.counted(d.inDays);
 }

@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -19,6 +20,7 @@ import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/devices/domain/clinic_device.dart';
 import 'package:synapse/features/devices/presentation/devices_cubit.dart';
+import 'package:synapse/features/devices/presentation/web_access_card.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/settings_back_button.dart';
 
@@ -41,6 +43,12 @@ class DevicesScreen extends StatelessWidget {
           title: DevicesStrings.manageTitle.tr(),
           subtitle: DevicesStrings.manageIntro.tr(),
         ),
+        OnlineScope(
+          builder: (BuildContext context, bool online) => Padding(
+            padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s12),
+            child: WebAccessCard(online: online),
+          ),
+        ),
         Expanded(
           child: OnlineScope(
             builder: (BuildContext context, bool online) => BlocBuilder<DevicesCubit, DevicesState>(
@@ -58,16 +66,13 @@ class DevicesScreen extends StatelessWidget {
       return const AppSkeleton(rows: 4);
     }
     if (s.devices.isEmpty && s.failure != null) {
-      return AppErrorState(
-        message: DevicesStrings.loadFailed.tr(),
-        retryLabel: DevicesStrings.retry.tr(),
-        onRetry: cubit.load,
-      );
+      return _loadError(context, s.failure!, cubit);
     }
     if (s.devices.isEmpty) {
       return AppEmptyState(icon: AppIcons.pc, title: DevicesStrings.empty.tr());
     }
     final DateTime at = now().toUtc();
+    final String? newest = ClinicDevice.newestOf(s.devices.map((ClinicDevice d) => d.appVersion));
     return ListView(
       padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s24),
       children: <Widget>[
@@ -77,6 +82,7 @@ class DevicesScreen extends StatelessWidget {
             device: d,
             isThisPc: d.id == thisDeviceId,
             now: at,
+            newest: newest,
             canAct: online && !s.busy,
           ),
           const SizedBox(height: AppSizes.s12),
@@ -86,6 +92,27 @@ class DevicesScreen extends StatelessWidget {
   }
 }
 
+/// Says WHY the list is missing: no permission, no internet, or a server problem. Never "need the
+/// internet" for a refusal.
+Widget _loadError(BuildContext context, Failure f, DevicesCubit cubit) {
+  final bool refused = f is NotAllowedFailure;
+  final bool offline = f is NeedsInternetFailure;
+  return AppEmptyState(
+    key: ValueKey<String>(refused ? 'devices_not_allowed' : 'devices_load_failed'),
+    icon: refused ? AppIcons.lock : AppIcons.error,
+    title: refused
+        ? DevicesStrings.noPermission.tr()
+        : (offline ? DevicesStrings.loadOffline.tr() : DevicesStrings.loadFailed.tr()),
+    body: refused || offline ? null : DevicesStrings.loadDetail.tr(args: <String>[f.errorMessage]),
+    action: AppButton(
+      key: const ValueKey<String>('devices_retry'),
+      label: DevicesStrings.retry.tr(),
+      variant: AppButtonVariant.secondary,
+      onPressed: cubit.load,
+    ),
+  );
+}
+
 String _ago(Duration d) {
   if (d.inMinutes < 60) {
     return DevicesStrings.agoMinutes.tr(args: <String>['${d.inMinutes < 1 ? 1 : d.inMinutes}']);
@@ -93,7 +120,7 @@ String _ago(Duration d) {
   if (d.inHours < 48) {
     return DevicesStrings.agoHours.tr(args: <String>['${d.inHours}']);
   }
-  return DevicesStrings.agoDays.tr(args: <String>['${d.inDays}']);
+  return DevicesStrings.agoDays.counted(d.inDays);
 }
 
 String _os(ClinicDevice d) {
@@ -114,12 +141,16 @@ class _DeviceCard extends StatelessWidget {
     required this.isThisPc,
     required this.now,
     required this.canAct,
+    this.newest,
     super.key,
   });
 
   final ClinicDevice device;
   final bool isThisPc;
   final DateTime now;
+
+  /// The newest app version in the clinic, to spot a PC far behind it.
+  final String? newest;
   final bool canAct;
 
   @override
@@ -173,9 +204,16 @@ class _DeviceCard extends StatelessWidget {
                           args: <String>[_ago(now.difference(d.lastSeenAt!))],
                         ),
                 ),
+              if (d.staleAt(now, newest: newest))
+                AppStatusChip(
+                  key: ValueKey<String>('device_stale_${d.code}'),
+                  label: DevicesStrings.stale.tr(),
+                  tone: AppTone.warning,
+                  icon: AppIcons.warning,
+                ),
               if (clockOff != null && !d.removed)
                 AppStatusChip(
-                  label: DevicesStrings.clockOff.tr(args: <String>['$clockOff']),
+                  label: DevicesStrings.clockOff.counted(clockOff),
                   tone: AppTone.warning,
                 ),
             ],
@@ -192,6 +230,8 @@ class _DeviceCard extends StatelessWidget {
               DevicesStrings.lastMember.tr(args: <String>[d.lastMemberName!]),
               style: context.type.caption.copyWith(color: c.textMuted),
             ),
+          if (d.staleAt(now, newest: newest))
+            Text(_staleWhy(d), style: context.type.caption.copyWith(color: c.textMuted)),
           if (!d.removed)
             Wrap(
               spacing: AppSizes.s8,
@@ -204,6 +244,13 @@ class _DeviceCard extends StatelessWidget {
                   variant: AppButtonVariant.secondary,
                   onPressed: canAct ? () => _rename(context) : null,
                 ),
+                if (d.staleAt(now, newest: newest) && !isThisPc)
+                  AppButton(
+                    key: ValueKey<String>('device_wipe_${d.code}'),
+                    label: DevicesStrings.signOutWipe.tr(),
+                    variant: AppButtonVariant.danger,
+                    onPressed: canAct ? () => _wipe(context) : null,
+                  ),
                 AppButton(
                   key: ValueKey<String>('device_remove_${d.code}'),
                   label: DevicesStrings.remove.tr(),
@@ -216,6 +263,37 @@ class _DeviceCard extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _staleWhy(ClinicDevice d) {
+    final int? days = d.daysSinceSeen(now);
+    if (days != null && days > ClinicDevice.staleAfterDays) {
+      return DevicesStrings.staleNotSeen.counted(days);
+    }
+    return DevicesStrings.staleOldVersion.tr(args: <String>[d.appVersion ?? '', newest ?? '']);
+  }
+
+  /// One step: sign everyone out and erase the clinic's data from this PC (the existing "lost or
+  /// stolen" removal: cut off now, erased the next time it connects).
+  Future<void> _wipe(BuildContext context) async {
+    final DevicesCubit cubit = context.read<DevicesCubit>();
+    final bool yes = await showAppConfirm(
+      context,
+      title: DevicesStrings.wipeTitle.tr(args: <String>[device.name]),
+      body: DevicesStrings.wipeBody.tr(),
+      confirmLabel: DevicesStrings.signOutWipe.tr(),
+      cancelLabel: DevicesStrings.cancel.tr(),
+      danger: true,
+    );
+    if (!yes || !context.mounted) {
+      return;
+    }
+    final String reason = DevicesStrings.wipeReason.tr();
+    if (await cubit.remove(device.id, reason, RevokeMode.stolen) && context.mounted) {
+      AppToast.show(context, message: DevicesStrings.removedToast.tr());
+    } else if (context.mounted) {
+      _failed(context, cubit.state.failure);
+    }
   }
 
   Future<void> _rename(BuildContext context) async {

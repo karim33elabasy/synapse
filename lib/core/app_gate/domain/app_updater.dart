@@ -37,7 +37,7 @@ class UpdateProgress extends Equatable {
 /// Gets the latest build onto this PC. Never touches the local database or the upload queue: the new build opens the
 /// same files and sends what is waiting.
 abstract interface class AppUpdater {
-  /// Whether this install can download and start the installer itself (Windows, installed with the SYNAPSE
+  /// Whether this install can download and start the installer itself (Windows, installed with the BondX
   /// installer). Elsewhere [update] opens the download in the browser.
   bool get canInstall;
 

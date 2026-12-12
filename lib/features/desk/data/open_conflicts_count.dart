@@ -1,4 +1,5 @@
 import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/tables.dart';

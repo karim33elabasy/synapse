@@ -1,4 +1,4 @@
-# Releasing SYNAPSE: Windows (Microsoft Store) and Android
+# Releasing BondX: Windows (Microsoft Store) and Android
 
 ## What every build contains
 
@@ -19,6 +19,14 @@ the app. To point a build at another project, pass `--dart-define-from-file=env/
 | Windows 7 and 8 / 8.1 | No | Flutter dropped them in Flutter 3.19 / Dart 3.3; newer engines call Windows 8+ APIs |
 | 32-bit Windows | No | Flutter has never built 32-bit Windows apps |
 | Android 32-bit (armeabi-v7a), 64-bit (arm64-v8a), x86_64 | Yes | `flutter build apk --split-per-abi` makes one APK each |
+
+## Legacy `SYNAPSE-...` file names (temporary)
+
+Copies installed before the rebrand to BondX look for `SYNAPSE-<ver>-windows-x64-setup.exe` (and its line in
+`SHA256SUMS.txt`) in the release. So the Release workflow ("Checksums and list" step) also uploads every
+`BondX-<ver>-windows-*` file (setup.exe, store .msix, .zip) under the old `SYNAPSE-<ver>-windows-*` name. After a few
+releases, when no clinic still runs a pre-rebrand build (check the app-lease console for old versions), delete that
+`for` loop from `.github/workflows/release.yml` and this section.
 
 ## Windows: signing for free through the Microsoft Store
 
@@ -73,13 +81,13 @@ The policy made on freeprivacypolicy.com does not match the app:
 ### What is left in Partner Center
 
 The identity is in `pubspec.yaml` and in the repository variables, so every **Build** run adds the artifact
-**SYNAPSE-msix-store** (`SYNAPSE.msix`). Then, in the draft submission:
+**BondX-msix-store** (`BondX.msix`). Then, in the draft submission:
 - upload the `.msix` under Packages;
 - fill in the store listing (Arabic and English, text below) and screenshots;
 - correct the privacy policy (above);
 - submit for certification (usually 1–3 days).
 
-The Inno Setup installer (`SYNAPSE-windows-installer`) is still built for PCs without the Store. It is unsigned, so
+The Inno Setup installer (`BondX-windows-installer`) is still built for PCs without the Store. It is unsigned, so
 Windows shows a SmartScreen warning ("More info › Run anyway"). Signing it needs an OV certificate (about $200–230 a
 year, with a cloud HSM for CI). Buy one only if clinics need the `.exe` route.
 
@@ -87,13 +95,13 @@ year, with a cloud HSM for CI). Buy one only if clinics need the `.exe` route.
 
 Paste this into Claude in Chrome after signing in to your Microsoft account:
 
-> I am publishing a Windows desktop app called SYNAPSE (a clinic management app, Flutter, packaged as MSIX) to the
+> I am publishing a Windows desktop app called BondX (a clinic management app, Flutter, packaged as MSIX) to the
 > Microsoft Store as a company. Please guide me through Partner Center step by step, doing the clicks with me where
 > you can:
 > 1. Go to https://partner.microsoft.com/dashboard and start the Windows & Xbox (apps) developer registration as a
 >    **company** account (it is free now). Stop and ask me whenever my own details are needed (legal company name,
 >    address, phone, the verification e-mail, identity checks). Never invent them.
-> 2. When the account is ready, create a new app and reserve the name "SYNAPSE". If it is taken, suggest close
+> 2. When the account is ready, create a new app and reserve the name "BondX". If it is taken, suggest close
 >    alternatives and ask me which to use.
 > 3. Open the app's Product management › Product identity page. Copy for me, exactly: Package/Identity/Name,
 >    Package/Identity/Publisher and Package/Properties/PublisherDisplayName.
@@ -109,7 +117,7 @@ Paste this into Claude in Chrome after signing in to your Microsoft account:
 
 ## Android
 
-`flutter build apk --release --split-per-abi` (in CI: artifact **SYNAPSE-android-apks**) makes:
+`flutter build apk --release --split-per-abi` (in CI: artifact **BondX-android-apks**) makes:
 - `app-armeabi-v7a-release.apk`: 32-bit phones and tablets;
 - `app-arm64-v8a-release.apk`: most phones and tablets;
 - `app-x86_64-release.apk`.

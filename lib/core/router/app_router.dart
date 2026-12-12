@@ -50,10 +50,13 @@ import 'package:synapse/core/router/doctor_pay_route.dart';
 import 'package:synapse/core/router/growth_routes.dart';
 import 'package:synapse/core/router/growth_weekly_routes.dart';
 import 'package:synapse/core/router/inbox_routes.dart';
+import 'package:synapse/core/router/instalments_wiring.dart';
+import 'package:synapse/core/router/money_glance_routes.dart';
 import 'package:synapse/core/router/money_routes.dart';
 import 'package:synapse/core/router/quick_expense_route.dart';
 import 'package:synapse/core/router/reports_routes.dart';
 import 'package:synapse/core/router/sites_routes.dart';
+import 'package:synapse/core/router/vendors_routes.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/sync/data/clinic_watch.dart';
@@ -62,6 +65,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/core/utils/currency_code.dart';
+import 'package:synapse/core/utils/dental_scope.dart';
 import 'package:synapse/core/utils/dev_tools.dart';
 import 'package:synapse/core/utils/language_switcher.dart';
 import 'package:synapse/core/utils/member_language.dart';
@@ -70,12 +74,20 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_watch_builder.dart';
 import 'package:synapse/features/ad_cash/domain/usecases/ads_share_usecases.dart';
+import 'package:synapse/features/ai_agent/data/ai_agent_remote.dart';
+import 'package:synapse/features/ai_agent/presentation/ai_agent_cubit.dart';
+import 'package:synapse/features/ai_agent/presentation/ai_agent_screen.dart';
+import 'package:synapse/features/ai_agent/presentation/channels_cubit.dart';
+import 'package:synapse/features/ai_agent/presentation/channels_screen.dart';
+import 'package:synapse/features/ai_agent/presentation/comments_screen.dart';
 import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
 import 'package:synapse/features/automation/domain/usecases/flow_usecases.dart';
 import 'package:synapse/features/automation/domain/usecases/rule_usecases.dart';
 import 'package:synapse/features/automation/presentation/entry/flow_entry_cubit.dart';
 import 'package:synapse/features/automation/presentation/flows/flow_problem_count.dart';
+import 'package:synapse/features/billing/data/datasources/local_billing_datasource.dart';
+import 'package:synapse/features/billing/data/visit_cancel_service.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
@@ -84,6 +96,7 @@ import 'package:synapse/features/billing/presentation/documents/receipt_pdf.dart
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/record_visit_cubit.dart';
 import 'package:synapse/features/billing/presentation/manager/review_cubit.dart';
+import 'package:synapse/features/billing/presentation/review_open_count.dart';
 import 'package:synapse/features/billing/presentation/review_screen.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
@@ -121,11 +134,13 @@ import 'package:synapse/features/conflicts/domain/conflicts_repository.dart';
 import 'package:synapse/features/conflicts/presentation/conflict_sheet.dart';
 import 'package:synapse/features/conflicts/presentation/manager/conflict_cubit.dart';
 import 'package:synapse/features/desk/data/open_conflicts_count.dart';
+import 'package:synapse/features/desk/data/web_reply_source.dart';
 import 'package:synapse/features/desk/presentation/desk_page.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_cubit.dart';
 import 'package:synapse/features/desk/presentation/manager/desk_message_actions.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_sheets.dart'
     show showCompleteOnArrival;
+import 'package:synapse/features/desk/presentation/widgets/web_reply_sheet.dart';
 import 'package:synapse/features/dev_gallery/domain/usecases/sample_data_usecases.dart';
 import 'package:synapse/features/dev_gallery/presentation/gallery_screen.dart';
 import 'package:synapse/features/dev_gallery/presentation/manager/sample_data_cubit.dart';
@@ -169,23 +184,33 @@ import 'package:synapse/features/inbox/domain/usecases/inbox_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/person_usecases.dart';
 import 'package:synapse/features/inbox/domain/usecases/rating_usecases.dart';
 import 'package:synapse/features/inbox/presentation/inbox_waiting_count.dart';
+import 'package:synapse/features/instalments/data/instalments_datasource.dart';
+import 'package:synapse/features/instalments/domain/instalments.dart';
+import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/my_panel/presentation/change_password_sheet.dart';
 import 'package:synapse/features/my_panel/presentation/manager/change_password_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/manager/my_panel_cubit.dart';
 import 'package:synapse/features/my_panel/presentation/my_panel_screen.dart';
 import 'package:synapse/features/my_panel/presentation/sign_out_flow.dart';
+import 'package:synapse/features/patient_files/data/patient_files_datasource.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
+import 'package:synapse/features/patients/data/datasources/person_card_datasource.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/entities/payer.dart';
+import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
+import 'package:synapse/features/patients/domain/repo/person_crm_repo.dart';
 import 'package:synapse/features/patients/domain/usecases/journey_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/lead_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patient_usecases.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/join_family_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/journeys_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/lead_match_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/link_lead_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/merge_cubits.dart';
+import 'package:synapse/features/patients/presentation/manager/name_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/national_id_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_ads_share_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_alerts_cubit.dart';
@@ -195,6 +220,8 @@ import 'package:synapse/features/patients/presentation/manager/patient_messages_
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_reach_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_card_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/phone_matches_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/profile_extras_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/set_guardian_cubit.dart';
@@ -248,6 +275,7 @@ import 'package:synapse/features/setup/presentation/setup_banner.dart';
 import 'package:synapse/features/setup/presentation/setup_screen.dart';
 import 'package:synapse/features/shell/presentation/app_scaffold_shell.dart';
 import 'package:synapse/features/shell/presentation/coming_soon_screen.dart';
+import 'package:synapse/features/shell/presentation/no_access_screen.dart';
 import 'package:synapse/features/shell/presentation/not_found_screen.dart';
 import 'package:synapse/features/shell/presentation/widgets/sync_status_slot.dart';
 import 'package:synapse/features/sign_in/presentation/change_pin_sheet.dart';
@@ -273,8 +301,16 @@ import 'package:synapse/features/tags/presentation/tags_settings_screen.dart';
 import 'package:synapse/features/tags/presentation/temperature_settings_screen.dart';
 import 'package:synapse/features/tasks/presentation/manager/tasks_cubit.dart';
 import 'package:synapse/features/tasks/presentation/tasks_screen.dart';
+import 'package:synapse/features/treatment_plans/data/lab_cases.dart';
+import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
+import 'package:synapse/features/treatment_plans/data/treatment_plans_datasource.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
+import 'package:synapse/features/vendors/domain/vendor_entities.dart';
+import 'package:synapse/features/vendors/domain/vendors_usecases.dart';
+import 'package:synapse/features/vendors/presentation/vendor_payables_card.dart';
 import 'package:synapse/features/visits/domain/entities/visit_entities.dart';
 import 'package:synapse/features/visits/presentation/documents/visit_slip_pdf.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// All routes sit inside one shell (rail and top bar). This file is part of the
 /// composition root: it is the only place besides `app_providers.dart` that reads `getIt`.
@@ -375,6 +411,7 @@ abstract class AppRouter {
                       watchBookingSettingsUsecase: getIt(),
                       watchDoctorBusyUsecase: getIt(),
                       addWalkInUsecase: getIt(),
+                      watchDoctorHoursUsecase: getIt(),
                       adviseVisitKindUsecase: getIt(),
                       watchDayChoicesUsecase: getIt(),
                       watchWaitingCountsUsecase: getIt(),
@@ -427,6 +464,15 @@ abstract class AppRouter {
                   ),
                 ),
                 RepositoryProvider<BillingFactory>.value(value: _billingFactory(context, lock)),
+                // specs/032 §D: instalment plans (profile, treatment plans, Desk, Money at a glance).
+                if (buildInstalmentsFactory(
+                      context,
+                      lock: lock,
+                      member: lock ? _currentMember(context) : null,
+                      canWrite: !lock || (context.read<LicenceCubit?>()?.state.canWrite ?? true),
+                    )
+                    case final InstalmentsFactory f)
+                  RepositoryProvider<InstalmentsFactory>.value(value: f),
                 RepositoryProvider<CashFactory>.value(value: _cashFactory(context, lock)),
                 RepositoryProvider<QuickExpenseFactory>.value(
                   value: buildQuickExpenseFactory(
@@ -468,6 +514,9 @@ abstract class AppRouter {
                       registration: registration,
                       openConflicts: lock ? _openConflicts() : null,
                       inboxWaiting: lock ? _inboxWaiting() : null,
+                      reviewOpen: lock && _can(context, Permission.billingReview)
+                          ? _reviewOpen()
+                          : null,
                       automationProblems: lock ? _automationProblems() : null,
                       userName: lock ? _userName(context) : null,
                       onLock: lock
@@ -515,11 +564,28 @@ abstract class AppRouter {
             GoRoute(
               path: AppRoutes.room,
               pageBuilder: (BuildContext c, GoRouterState s) {
-                final String? doctorId = _currentMember(c)?.doctorId;
+                // specs/031 W-06: an assistant works in the room of the doctor they assist.
+                final String? doctorId = _currentMember(c)?.roomDoctorId;
+                // specs/031 F-08: lab cases for who records visits (the doctor and the assistant).
+                final DateTime today = ClinicTime.at(
+                  getIt<ClockService>().now(),
+                  ClinicTime.clinicZone,
+                ).date;
+                final Stream<List<LabCase>>? labs =
+                    (!lock || _can(c, Permission.visitsRecord)) && getIt.isRegistered<AppDatabase>()
+                    ? LabCases.watch(
+                        getIt(),
+                        today:
+                            '${today.year.toString().padLeft(4, '0')}-'
+                            '${today.month.toString().padLeft(2, '0')}-'
+                            '${today.day.toString().padLeft(2, '0')}',
+                        doctorId: doctorId,
+                      )
+                    : null;
                 return _page(
                   s,
                   doctorId == null
-                      ? const RoomPage(linked: false)
+                      ? RoomPage(linked: false, labCases: labs, today: today)
                       : BlocProvider<RoomCubit>(
                           create: (_) => RoomCubit(
                             doctorId: doctorId,
@@ -530,7 +596,7 @@ abstract class AppRouter {
                             member: lock ? _currentMember(c) : null,
                             roomStepUsecase: getIt(),
                           )..start(),
-                          child: const RoomPage(),
+                          child: RoomPage(labCases: labs, today: today),
                         ),
                 );
               },
@@ -544,7 +610,14 @@ abstract class AppRouter {
                     if (lock &&
                         !_can(c, Permission.appointmentsManage) &&
                         !_can(c, Permission.queueManage)) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.receptionist,
+                          PageFor.branchManager,
+                        ],
+                      );
                     }
                     final PatientsFactory? pf = readOptional<PatientsFactory>(c);
                     return BlocProvider<DeskCubit>(
@@ -593,6 +666,19 @@ abstract class AppRouter {
                         syncSlot: const SyncStatusSlot(compact: true),
                         branchId: getIt<CurrentIdentity>().branchId,
                         cancelReasons: () => getIt<ClinicRulesWatcher>().current.cancelReasons,
+                        offerWebReply: (BuildContext ctx, WebReplyRequest r) {
+                          final LocalDeviceSettingsDatasource prefs = LocalDeviceSettingsDatasource(
+                            db: getIt(),
+                          );
+                          return offerWebReply(
+                            ctx,
+                            request: r,
+                            replies: getIt<ClinicRulesWatcher>().current.webReplies,
+                            source: WebReplySource(db: getIt()),
+                            readSetting: prefs.readValue,
+                            writeSetting: prefs.writeValue,
+                          );
+                        },
                         createNextSteps: () {
                           late final NextStepsCubit cubit;
                           cubit = NextStepsCubit(
@@ -644,7 +730,10 @@ abstract class AppRouter {
                         (!_can(c, Permission.adminApproveRequests) ||
                             getIt<ClinicRulesWatcher>().current.approval.mode ==
                                 ApprovalMode.pinOnly)) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <PageFor>[PageFor.owner, PageFor.branchManager],
+                      );
                     }
                     return BlocProvider<ApprovalsInboxCubit>(
                       create: (_) => ApprovalsInboxCubit(
@@ -667,7 +756,14 @@ abstract class AppRouter {
                 Builder(
                   builder: (BuildContext c) {
                     if (lock && !_can(c, Permission.tasksManage)) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.receptionist,
+                          PageFor.branchManager,
+                        ],
+                      );
                     }
                     final DateTime today = ClinicTime.at(
                       getIt<ClockService>().now(),
@@ -688,6 +784,11 @@ abstract class AppRouter {
                         saveRoutineUsecase: getIt(),
                         setRoutineActiveUsecase: getIt(),
                         cancelTaskUsecase: getIt(),
+                        overdueReplies: getIt.isRegistered<WatchOverdueRepliesUsecase>()
+                            ? getIt<WatchOverdueRepliesUsecase>()(
+                                params: const NoParams(),
+                              ).map((Either<Failure, int> r) => r.fold((_) => 0, (int n) => n))
+                            : null,
                       )..start(),
                       child: TasksScreen(today: today, branchId: getIt<CurrentIdentity>().branchId),
                     );
@@ -704,11 +805,11 @@ abstract class AppRouter {
               path: AppRoutes.expenses,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
-                Builder(
+                SessionBuilder(
                   builder: (BuildContext c) {
                     final CurrentMember? member = lock ? _currentMember(c) : null;
                     if (lock && !ExpenseRules.canRecord(member)) {
-                      return const NotFoundScreen();
+                      return denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]);
                     }
                     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
                     final ({ExpenseFilter filter, ExpensePeriod period})? start = _expensesStart(
@@ -762,10 +863,10 @@ abstract class AppRouter {
               path: AppRoutes.expensesMonth,
               pageBuilder: (BuildContext c, GoRouterState s) => _page(
                 s,
-                Builder(
+                SessionBuilder(
                   builder: (BuildContext c) {
                     if (lock && !_canOverseeMoney(_currentMember(c))) {
-                      return const NotFoundScreen();
+                      return denied(c, roles: const <PageFor>[PageFor.owner, PageFor.accountant]);
                     }
                     return BlocProvider<MonthCubit>(
                       create: (_) => MonthCubit(
@@ -776,7 +877,24 @@ abstract class AppRouter {
                         watchBranches: getIt(),
                         watchShares: getIt(),
                       )..start(),
-                      child: MonthScreen(currency: getIt<ClinicRulesWatcher>().current.currency),
+                      child: MonthScreen(
+                        currency: getIt<ClinicRulesWatcher>().current.currency,
+                        payables: VendorPayablesCard(
+                          currency: CurrencyCode.of(getIt<ClinicRulesWatcher>().current.currency),
+                          owedMinor: getIt<WatchVendorTotalsUsecase>()(params: const NoParams())
+                              .map(
+                                (Either<Failure, Map<String, VendorTotals>> r) => r
+                                    .getOrElse(() => const <String, VendorTotals>{})
+                                    .values
+                                    .fold<int>(
+                                      0,
+                                      (int a, VendorTotals t) =>
+                                          a + (t.owedMinor > 0 ? t.owedMinor : 0),
+                                    ),
+                              ),
+                          onOpen: () => c.go(AppRoutes.vendors),
+                        ),
+                      ),
                     );
                   },
                 ),
@@ -789,7 +907,14 @@ abstract class AppRouter {
                 Builder(
                   builder: (BuildContext c) {
                     if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
-                      return const NotFoundScreen();
+                      return denied(
+                        c,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.accountant,
+                          PageFor.branchManager,
+                        ],
+                      );
                     }
                     return ReportsRoutes.home(
                       c,
@@ -806,6 +931,13 @@ abstract class AppRouter {
             ...adToCashRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...growthRoutes(lock: lock, page: _page, can: _can, today: _clinicToday),
             ...sitesRoutes(lock: lock, page: _page, can: _can, member: _currentMember),
+            ...vendorsRoutes(lock: lock, page: _page, member: _currentMember, today: _clinicToday),
+            ...moneyGlanceRoutes(
+              lock: lock,
+              page: _page,
+              member: _currentMember,
+              today: _clinicToday,
+            ),
             ...growthWeeklyRoutes(lock: lock, page: _page, can: _can),
             GoRoute(
               path: AppRoutes.reportPage,
@@ -813,8 +945,19 @@ abstract class AppRouter {
                 s,
                 Builder(
                   builder: (BuildContext c) {
-                    if (lock && !ReportsRoutes.canSee(_currentMember(c))) {
-                      return const NotFoundScreen();
+                    // Reports.view reads every report; a cashier (cash.manage) reads the Cash days report only.
+                    if (lock &&
+                        !ReportsRoutes.canSee(_currentMember(c)) &&
+                        !(s.pathParameters['id'] == 'cash_days' &&
+                            _can(c, Permission.cashManage))) {
+                      return denied(
+                        c,
+                        roles: const <PageFor>[
+                          PageFor.owner,
+                          PageFor.accountant,
+                          PageFor.branchManager,
+                        ],
+                      );
                     }
                     return ReportsRoutes.page(c, s, today: _clinicToday);
                   },
@@ -871,10 +1014,13 @@ abstract class AppRouter {
                           )..start(),
                         ),
                     ],
-                    child: PatientsScreen(
-                      registerRequest: q['new'] == '1'
-                          ? RegisterRequest(name: q['name'], phone: q['phone'])
-                          : null,
+                    child: Builder(
+                      builder: (BuildContext c) => PatientsScreen(
+                        canMerge: lock && _can(c, Permission.patientsMerge),
+                        registerRequest: q['new'] == '1'
+                            ? RegisterRequest(name: q['name'], phone: q['phone'])
+                            : null,
+                      ),
                     ),
                   ),
                 );
@@ -927,6 +1073,11 @@ abstract class AppRouter {
                                   _can(c, Permission.patientsEdit) ||
                                   _can(c, Permission.tagsManage),
                               canMerge: _can(c, Permission.patientsMerge),
+                              canPlan: _can(c, Permission.visitsRecord),
+                              canFiles:
+                                  _can(c, Permission.patientsFiles) &&
+                                  (_can(c, Permission.patientsEdit) ||
+                                      _can(c, Permission.visitsRecord)),
                               canCreate: _can(c, Permission.patientsCreate),
                               canManagePayers: _can(c, Permission.settingsClinic),
                               payerKinds: <PayerKind>[
@@ -969,7 +1120,12 @@ abstract class AppRouter {
                       canEditRoles: lock && _can(c, Permission.rolesEdit),
                       canManageDevices: lock && _can(c, Permission.devicesManage),
                       canEditClinic: lock && _can(c, Permission.settingsClinic),
-                      canReview: lock && _can(c, Permission.billingReview),
+                      // Deciders, and (read only) the people whose own entries wait for a decision.
+                      canReview: lock && _canSeeReview(c),
+                      canCashDaysReport:
+                          lock &&
+                          _can(c, Permission.cashManage) &&
+                          !_can(c, Permission.reportsView),
                       canViewAudit: lock && _can(c, Permission.adminViewAuditLog),
                       canBookingSettings: lock && _can(c, Permission.bookingSettings),
                       canExpenses: lock && _canExpenses(c),
@@ -1074,10 +1230,10 @@ abstract class AppRouter {
                   path: 'catalog/price-entry',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.catalogManage)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<PriceEntryCubit>(
                           create: (_) => PriceEntryCubit(
@@ -1096,10 +1252,10 @@ abstract class AppRouter {
                   path: 'staff',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.staffManage)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return MultiBlocProvider(
                           providers: <BlocProvider<dynamic>>[
@@ -1126,6 +1282,8 @@ abstract class AppRouter {
                               setGenderUsecase: getIt(),
                               setMemberRoleUsecase: getIt(),
                               setDoctorUsecase: getIt(),
+                              setAssistsDoctorUsecase: getIt(),
+                              setPermissionsUsecase: getIt(),
                               signInLockedUsecase: getIt(),
                               unlockSignInUsecase: getIt(),
                             ),
@@ -1139,10 +1297,10 @@ abstract class AppRouter {
                   path: 'clinic',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return MultiBlocProvider(
                           providers: <SingleChildWidget>[
@@ -1175,10 +1333,10 @@ abstract class AppRouter {
                   path: 'messages',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_canMessages(c)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         final CurrentMember? member = lock ? _currentMember(c) : null;
                         return BlocProvider<MessagesSettingsCubit>(
@@ -1203,10 +1361,10 @@ abstract class AppRouter {
                   path: 'devices',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.devicesManage)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<DevicesCubit>(
                           create: (_) => DevicesCubit(
@@ -1227,10 +1385,10 @@ abstract class AppRouter {
                   path: 'roles',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.rolesEdit)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<RolesCubit>(
                           create: (_) => RolesCubit(watch: getIt(), copy: getIt(), delete: getIt()),
@@ -1244,10 +1402,10 @@ abstract class AppRouter {
                       path: ':id',
                       pageBuilder: (_, GoRouterState s) => _page(
                         s,
-                        Builder(
+                        SessionBuilder(
                           builder: (BuildContext c) {
                             if (lock && !_can(c, Permission.rolesEdit)) {
-                              return const NotFoundScreen();
+                              return denied(c);
                             }
                             return RoleEditorPage(
                               key: ValueKey<String>(s.pathParameters['id']!),
@@ -1263,10 +1421,10 @@ abstract class AppRouter {
                   path: 'audit',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.adminViewAuditLog)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<AuditCubit>(
                           create: (_) => AuditCubit(watch: getIt(), members: getIt())..start(),
@@ -1280,10 +1438,10 @@ abstract class AppRouter {
                   path: 'booking',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.bookingSettings)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<BookingPoliciesCubit>(
                           create: (_) => BookingPoliciesCubit(
@@ -1306,10 +1464,10 @@ abstract class AppRouter {
                   path: 'policy',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<ApprovalPolicyCubit>(
                           create: (_) => ApprovalPolicyCubit(
@@ -1327,10 +1485,10 @@ abstract class AppRouter {
                   path: 'patient-rules',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<ClinicRulesCubit>(
                           create: (_) => ClinicRulesCubit(
@@ -1348,10 +1506,10 @@ abstract class AppRouter {
                   path: 'payers',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<PayersAdminCubit>(
                           create: (_) => PayersAdminCubit(
@@ -1369,11 +1527,11 @@ abstract class AppRouter {
                   path: 'tags',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if ((lock && !_can(c, Permission.tagsManage)) ||
                             !getIt.isRegistered<WatchTagCatalogueUsecase>()) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<TagsSettingsCubit>(
                           create: (_) => TagsSettingsCubit(
@@ -1393,11 +1551,11 @@ abstract class AppRouter {
                   path: 'temperature',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if ((lock && !_can(c, Permission.tagsManage)) ||
                             !getIt.isRegistered<WatchEngagementSettingsUsecase>()) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<TemperatureSettingsCubit>(
                           create: (_) => TemperatureSettingsCubit(
@@ -1438,10 +1596,10 @@ abstract class AppRouter {
                   path: 'money',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
                         if (lock && !_can(c, Permission.settingsClinic)) {
-                          return const NotFoundScreen();
+                          return denied(c);
                         }
                         return BlocProvider<MoneySettingsCubit>(
                           create: (_) => MoneySettingsCubit(
@@ -1473,7 +1631,10 @@ abstract class AppRouter {
                     Builder(
                       builder: (BuildContext c) {
                         if (lock && !_canExpenses(c)) {
-                          return const NotFoundScreen();
+                          return denied(
+                            c,
+                            roles: const <PageFor>[PageFor.owner, PageFor.accountant],
+                          );
                         }
                         final CurrentMember? m = lock ? _currentMember(c) : null;
                         return BlocProvider<ExpenseSettingsCubit>(
@@ -1507,10 +1668,10 @@ abstract class AppRouter {
                   path: 'review',
                   pageBuilder: (_, GoRouterState s) => _page(
                     s,
-                    Builder(
+                    SessionBuilder(
                       builder: (BuildContext c) {
-                        if (lock && !_can(c, Permission.billingReview)) {
-                          return const NotFoundScreen();
+                        if (lock && !_canSeeReview(c)) {
+                          return denied(c);
                         }
                         return FutureBuilder<String>(
                           future: getIt<LoadClinicCurrencyUsecase>()(
@@ -1526,6 +1687,7 @@ abstract class AppRouter {
                                 watchFlags: getIt(),
                                 decide: getIt(),
                                 currency: snap.data!,
+                                canDecide: !lock || _can(c, Permission.billingReview),
                               ),
                               child: const ReviewScreen(),
                             );
@@ -1545,6 +1707,70 @@ abstract class AppRouter {
                         return BlocProvider<LicencePageCubit>(
                           create: (_) => LicencePageCubit(watchHistory: getIt())..watch(),
                           child: LicencePage(canSeeDetails: details),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                // specs/028: the AI agent (read by inbox.view, changed by settings.clinic), the Meta channels
+                // (settings.clinic) and the comments page (inbox.view; replies need inbox.reply).
+                GoRoute(
+                  path: 'ai-agent',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    SessionBuilder(
+                      builder: (BuildContext c) {
+                        if (lock && !_canMessages(c)) {
+                          return denied(c);
+                        }
+                        return BlocProvider<AiAgentCubit>(
+                          create: (_) => AiAgentCubit(
+                            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+                            canEdit: !lock || _can(c, Permission.settingsClinic),
+                          )..load(),
+                          child: AiAgentScreen(onBack: () => c.go(AppRoutes.settings)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'channels',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    SessionBuilder(
+                      builder: (BuildContext c) {
+                        if (lock && !_can(c, Permission.settingsClinic)) {
+                          return denied(c);
+                        }
+                        return BlocProvider<ChannelsCubit>(
+                          create: (_) => ChannelsCubit(
+                            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+                            openUrl: (Uri u) => launchUrl(u, mode: LaunchMode.externalApplication),
+                            canEdit: true,
+                          )..load(),
+                          child: ChannelsScreen(onBack: () => c.go(AppRoutes.settings)),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+                GoRoute(
+                  path: 'comments',
+                  pageBuilder: (_, GoRouterState s) => _page(
+                    s,
+                    SessionBuilder(
+                      builder: (BuildContext c) {
+                        if (lock && !_canMessages(c)) {
+                          return denied(c);
+                        }
+                        return BlocProvider<CommentsCubit>(
+                          create: (_) => CommentsCubit(
+                            remote: AiAgentRemote(pool: getIt(), identity: getIt()),
+                            canReply: !lock || _can(c, Permission.inboxReply),
+                            canEditRules: !lock || _can(c, Permission.settingsClinic),
+                          )..load(),
+                          child: CommentsScreen(onBack: () => c.go(AppRoutes.settings)),
                         );
                       },
                     ),
@@ -1854,7 +2080,9 @@ abstract class AppRouter {
                   // `?doctor=<id>` (from a Desk card) opens that doctor's line.
                   create: (_) {
                     final QueueCubit q = _queueCubit(c, lock)..start();
-                    final String doctor = s.uri.queryParameters['doctor'] ?? '';
+                    // An assistant (or a doctor) opens the line of their own doctor (specs/031 W-06).
+                    final String doctor =
+                        s.uri.queryParameters['doctor'] ?? _currentMember(c)?.roomDoctorId ?? '';
                     if (doctor.isNotEmpty) {
                       q.chooseDoctor(doctor);
                     }
@@ -1923,7 +2151,13 @@ abstract class AppRouter {
       errorPageBuilder: (BuildContext context, GoRouterState state) {
         return _page(
           state,
-          AppScaffoldShell(location: state.uri.path, child: const NotFoundScreen()),
+          AppScaffoldShell(
+            location: state.uri.path,
+            child: NotFoundScreen(
+              // An unknown address under /reports/ falls back to the Reports hub (QA2 F54).
+              inReports: NotFoundScreen.isReportsPath(state.uri.path),
+            ),
+          ),
         );
       },
     );
@@ -2039,6 +2273,24 @@ abstract class AppRouter {
               child: child,
             ),
     );
+  }
+
+  /// "To review": `billing.review` decides; the others who take money read their own entries (QA fix B, F24).
+  static bool _canSeeReview(BuildContext c) =>
+      _can(c, Permission.billingReview) ||
+      _can(c, Permission.billingCollect) ||
+      _can(c, Permission.cashManage) ||
+      _can(c, Permission.expensesRecord) ||
+      _can(c, Permission.doctorsPay);
+
+  static ReviewOpenCount? _reviewCount;
+
+  /// The rail badge of Settings (QA fix B, F31): the "To review" entries still open, for members who decide them.
+  static ValueListenable<int>? _reviewOpen() {
+    if (!getIt.isRegistered<WatchReviewFlagsUsecase>()) {
+      return null;
+    }
+    return _reviewCount ??= ReviewOpenCount(getIt<WatchReviewFlagsUsecase>());
   }
 
   static OpenConflictsCount? _conflicts;
@@ -2246,6 +2498,13 @@ abstract class AppRouter {
       openCashDay: lock && _can(context, Permission.cashManage)
           ? (BuildContext ctx) async => (await showOpenDayDialog(ctx)) == OpenDayOutcome.opened
           : null,
+      isCashDayOpen: () async => (await getIt<WatchOpenDayUsecase>()(
+        params: const NoParams(),
+      ).first).fold((Failure _) => true, (CashDayView? d) => d != null),
+      drawerExpectedMinor: () async => (await getIt<WatchOpenDayUsecase>()(
+        params: const NoParams(),
+      ).first).fold((Failure _) => null, (CashDayView? d) => d?.expectedMinor),
+      isOwner: member != null && ExpenseRules.isOwner(member),
       recordReminder: (String contactId, int owedMinor, String? appointmentId) async {
         await getIt<RecordBalanceReminderUsecase>()(
           params: (contactId: contactId, owedMinor: owedMinor, appointmentId: appointmentId),
@@ -2258,6 +2517,10 @@ abstract class AppRouter {
           (_can(context, Permission.visitsRecord) || _can(context, Permission.billingIssue)),
       canCollect: lock && _can(context, Permission.billingCollect),
       canVoid: lock && _can(context, Permission.billingVoid),
+      cancelVisit:
+          lock && _can(context, Permission.billingVoid) && getIt.isRegistered<VisitCancelService>()
+          ? getIt<VisitCancelService>().cancel
+          : null,
       canRefund: lock && _can(context, Permission.billingRefund),
       approvals: lock && getIt.isRegistered<ApprovalAsker>() ? getIt<ApprovalAsker>() : null,
       moneySteps: (String contactId) => PatientMoneySteps(
@@ -2289,6 +2552,14 @@ abstract class AppRouter {
         autoCharges: getIt(),
         advise: getIt(),
         today: () => ClinicTime.at(getIt<ClockService>().now(), ClinicTime.clinicZone).date,
+        // specs/031 F-07: "From the plan" (the doctor's role holds the plans; others see nothing to pick).
+        loadPlanSteps: getIt.isRegistered<AppDatabase>()
+            ? (String contactId) => PlanVisitTicks.openSteps(getIt(), contactId)
+            : null,
+        // specs/031 W-11: the teeth chart only where teeth make sense.
+        loadDental: getIt.isRegistered<AppDatabase>()
+            ? () => DentalScope.load(getIt<AppDatabase>())
+            : null,
       ),
       watchPatientDiagnoses: (String contactId) =>
           getIt<WatchPatientDiagnosesUsecase>()(params: contactId).map(
@@ -2351,6 +2622,9 @@ abstract class AppRouter {
       )).getOrElse(() => 'EGP'),
       loadBookedItem: (String appointmentId) async =>
           (await getIt<LoadBookedItemUsecase>()(params: appointmentId)).getOrElse(() => null),
+      loadRecorded: getIt.isRegistered<LocalBillingDatasource>()
+          ? getIt<LocalBillingDatasource>().recordedServices
+          : null,
       printSlip: (String appointmentId) async {
         final VisitSlipEntity? slip = (await getIt<BuildVisitSlipUsecase>()(
           params: appointmentId,
@@ -2373,7 +2647,12 @@ abstract class AppRouter {
           return false;
         }
         final String lang = context.mounted ? context.locale.languageCode : 'en';
-        final Uint8List bytes = await ReceiptPdf.build(r, language: lang, copy: copy);
+        final Uint8List bytes = await ReceiptPdf.build(
+          r,
+          language: lang,
+          copy: copy,
+          instalmentNote: await instalmentNoteForReceipt(receiptNo, r.currency),
+        );
         return _printOrExplain(context.mounted ? context : null, bytes, name: receiptNo);
       },
     );
@@ -2427,6 +2706,7 @@ abstract class AppRouter {
           return FailureMapper.map(e, trace).messageKey;
         }
       },
+      watchUnassigned: () => getIt<LocalCashDatasource>().watchUnassigned(),
       watchCashInsToConfirm: () => getIt<LocalCashDatasource>().watchCashInsToConfirm(),
       confirmCashIn: (String id, {required bool ok}) =>
           getIt<LocalCashDatasource>().confirmCashIn(id, ok: ok),
@@ -2480,8 +2760,17 @@ abstract class AppRouter {
   }
 
   /// Where a room-only member must go instead of [path]; `null` when [path] is fine.
+  /// A doctor or assistant may still open one patient's file from the room (history, treatment plans, the
+  /// visit), and their own panel (PIN, password); the patient list and everything else stays closed.
   static String? roomOnlyRedirect(CurrentMember? member, String path) {
     if (member == null || !member.isRoomOnly || path == AppRoutes.room) {
+      return null;
+    }
+    final bool file =
+        member.can(Permission.patientsView) &&
+        path.startsWith('${AppRoutes.patients}/') &&
+        path != AppRoutes.patientsNew;
+    if (file || path == AppRoutes.myPanel) {
       return null;
     }
     return AppRoutes.room;
@@ -2697,6 +2986,9 @@ abstract class AppRouter {
 
   static PatientsFactory patientsFactory() {
     return PatientsFactory(
+      nationalIdPolicy: _nationalIdPolicy,
+      createNameMatchesCubit: () => NameMatchesCubit(watchPatientsUsecase: getIt()),
+      heardFromOptions: () => getIt<ClinicRulesWatcher>().current.patients.heardFrom,
       createPatientCubit: () =>
           PatientCubit(registerPatientUsecase: getIt(), updatePatientUsecase: getIt()),
       createPhoneMatchesCubit: ({String? exceptPatientId}) =>
@@ -2749,6 +3041,39 @@ abstract class AppRouter {
             )
           : null,
       createMergeCubit: () => MergeCubit(mergePatientsUsecase: getIt()),
+      // The person model (specs/031); left out where it is not registered (tests).
+      createPersonCrmCubit: getIt.isRegistered<PersonCrmRepo>()
+          ? () => PersonCrmCubit(repo: getIt())
+          : null,
+      createPhonePeopleCubit: getIt.isRegistered<PersonCrmRepo>()
+          ? () => PhonePeopleCubit(repo: getIt())
+          : null,
+      createDuplicatesCubit: getIt.isRegistered<PersonCrmRepo>()
+          ? () => DuplicatesCubit(repo: getIt())
+          : null,
+      createFollowUpCubit: getIt.isRegistered<PatientFilterRepo>()
+          ? () => FollowUpCubit(repo: getIt(), clock: getIt())
+          : null,
+      createPersonCardCubit: getIt.isRegistered<PersonCardDatasource>()
+          ? () => PersonCardCubit(
+              source: getIt(),
+              // specs/032: instalments on the card (the rows reach only money roles' PCs).
+              instalments: getIt.isRegistered<InstalmentsDatasource>()
+                  ? (String id) => getIt<InstalmentsDatasource>().watchForContact(id).map((
+                      List<InstalmentPlan> plans,
+                    ) {
+                      final InstalmentDigest d = InstalmentDigest.of(plans);
+                      return (overdue: d.overdueMinor, next: d.nextAmountMinor, on: d.nextDueOn);
+                    })
+                  : null,
+            )
+          : null,
+      createTreatmentPlansCubit: getIt.isRegistered<TreatmentPlansDatasource>()
+          ? () => TreatmentPlansCubit(source: getIt())
+          : null,
+      createPatientFilesCubit: getIt.isRegistered<PatientFilesDatasource>()
+          ? () => PatientFilesCubit(source: getIt())
+          : null,
       // The saved filter is a convenience: without a local database (tests) it is skipped.
       createTimelineCubit: () => TimelineCubit(
         loadTimelinePageUsecase: getIt(),

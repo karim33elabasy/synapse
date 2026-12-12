@@ -24,6 +24,7 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
     required this.remote,
     this.hasher = const PinHasher(),
     this.afterSignIn,
+    this.afterLastSignOut,
     this.waits,
     this.events,
   });
@@ -54,6 +55,10 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
   /// Runs after a member signed in with their password (their saved sign-in is fresh again): the
   /// app sends the changes of theirs that were set aside while they had none.
   final Future<void> Function(String memberId)? afterSignIn;
+
+  /// Runs after the last person signed out of this device and nothing of theirs is waiting to be sent: the
+  /// browser build erases its local copy of the clinic here (QA round D); the apps keep theirs (encrypted).
+  final Future<void> Function()? afterLastSignOut;
 
   @override
   Stream<Either<Failure, List<SignedInMemberEntity>>> watchSignedInMembers() {
@@ -129,6 +134,14 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       );
       await local.clearNeedsPasswordChange(request.memberId);
       return unit;
+    });
+  }
+
+  @override
+  Future<Either<Failure, int>> requiredPinLength({required String memberId}) {
+    return execute<int>(() async {
+      final SessionRow row = await _requireRow(memberId);
+      return AuthValidators.pinMinFor(row.toCurrent());
     });
   }
 
@@ -245,6 +258,13 @@ class SessionRepoImpl with RepoExecutor implements SessionRepo {
       }
       await remote.forget(memberId: memberId);
       await local.removeSignIn(memberId);
+      if (afterLastSignOut != null && (await local.savedMemberIds()).isEmpty) {
+        try {
+          await afterLastSignOut!();
+        } on Object {
+          AppLogger.error('erasing the local copy after the last sign-out failed');
+        }
+      }
       return unit;
     });
   }

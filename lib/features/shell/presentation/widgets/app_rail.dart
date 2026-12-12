@@ -276,9 +276,14 @@ class AppRail extends StatelessWidget {
                       ),
                     )
                   else
-                    Tooltip(
-                      message: CommonStrings.appName.tr(),
-                      child: const BrandSymbol(height: AppSizes.s32),
+                    Flexible(
+                      child: Tooltip(
+                        message: CommonStrings.appName.tr(),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: BrandSymbol(height: AppSizes.s32, onDark: true),
+                        ),
+                      ),
                     ),
                 ],
               ),

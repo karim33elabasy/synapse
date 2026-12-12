@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
 import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -127,7 +128,7 @@ class _AbsenceTodayViewState extends State<AbsenceTodayView> {
               key: const ValueKey<String>('day_absence_apply'),
               label: s.affected.isEmpty
                   ? DoctorsStrings.dayApplyNone.tr()
-                  : DoctorsStrings.dayApply.tr(args: <String>['$decided']),
+                  : DoctorsStrings.dayApply.counted(decided),
               size: AppButtonSize.lg,
               variant: AppButtonVariant.danger,
               expand: true,

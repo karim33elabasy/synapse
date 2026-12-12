@@ -12,12 +12,13 @@ enum StorageLevel {
   full,
 }
 
-/// `org_storage_usage`: bytes used by kind (website media, bill photos, brand files, other) against the
+/// `org_storage_usage`: bytes used by kind (website media, bill photos, patient files, brand files, other) against the
 /// clinic's limit. Money-free and patient-free: only sizes.
 class StorageUsage extends Equatable {
   const StorageUsage({
     required this.siteMedia,
     required this.billPhotos,
+    this.patientFiles = 0,
     required this.brand,
     required this.other,
     required this.total,
@@ -26,6 +27,9 @@ class StorageUsage extends Equatable {
 
   final int siteMedia;
   final int billPhotos;
+
+  /// Patient files (X-rays, photos, consents) on R2.
+  final int patientFiles;
   final int brand;
   final int other;
   final int total;
@@ -58,6 +62,7 @@ class StorageUsage extends Equatable {
     return StorageUsage(
       siteMedia: n('site_media') ?? 0,
       billPhotos: n('bill_photos') ?? 0,
+      patientFiles: n('patient_files') ?? 0,
       brand: n('brand') ?? 0,
       other: n('other') ?? 0,
       total: total,
@@ -66,5 +71,13 @@ class StorageUsage extends Equatable {
   }
 
   @override
-  List<Object?> get props => <Object?>[siteMedia, billPhotos, brand, other, total, limit];
+  List<Object?> get props => <Object?>[
+    siteMedia,
+    billPhotos,
+    patientFiles,
+    brand,
+    other,
+    total,
+    limit,
+  ];
 }

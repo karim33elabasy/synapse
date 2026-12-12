@@ -43,6 +43,7 @@ class EditPatientForm {
       email = TextEditingController(text: patient.email ?? ''),
       spokenName = TextEditingController(text: patient.spokenName ?? ''),
       gender = patient.gender,
+      heard = patient.source,
       birthMode = patient.isBirthDateEstimate ? BirthMode.age : BirthMode.date {
     _initial = _snapshot();
   }
@@ -64,6 +65,9 @@ class EditPatientForm {
   /// Empty by default: the voice says the written name (review A item 10).
   final TextEditingController spokenName;
   PatientGender? gender;
+
+  /// "How did you hear about us?" (`contacts.source`).
+  String? heard;
   BirthMode birthMode;
   late final String _initial;
 
@@ -105,6 +109,7 @@ class EditPatientForm {
   String _snapshot() => <String>[
     ..._controllers.map((TextEditingController c) => c.text),
     '$gender',
+    '$heard',
     '$birthMode',
   ].join('|');
 
@@ -170,6 +175,7 @@ class EditPatientForm {
         nationalId: nationalId.text,
         email: email.text,
         spokenName: spokenName.text,
+        source: heard != patient.source ? heard : null,
         familyOfPatientId: familyOfPatientId,
       ),
     );

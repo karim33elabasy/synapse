@@ -666,6 +666,23 @@
    ]
   },
   {
+   "key": "att_review_waiting",
+   "trigger": "attention:review_waiting",
+   "subject": "item",
+   "title": "desk.do_now.review",
+   "urgency": 2,
+   "can_turn_off": false,
+   "steps": [
+    {
+     "key": "act",
+     "text": "desk.do_now.review",
+     "hint": "guide.hints.att_review_waiting",
+     "condition": "attention_cleared",
+     "action": "attention"
+    }
+   ]
+  },
+  {
    "key": "att_collect_difference",
    "trigger": "attention:collect_difference",
    "subject": "item",

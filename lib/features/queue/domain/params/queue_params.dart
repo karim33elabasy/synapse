@@ -26,6 +26,7 @@ class WalkInParams {
     this.kindSuggested,
     this.freeFollowUp = false,
     this.lateConfirmed = false,
+    this.offDayReason,
     this.followUpFee,
   });
 
@@ -35,6 +36,9 @@ class WalkInParams {
 
   final CurrentMember? member;
   final String contactId;
+
+  /// The owner or a manager added a walk-in for a doctor who is off today, and said why (audited).
+  final String? offDayReason;
 
   /// "Add anyway" was chosen after "The doctor takes walk-ins until …" (the doctor agreed).
   final bool lateConfirmed;

@@ -3,7 +3,7 @@
 # The sherpa-onnx macOS library has its own onnxruntime built in but keeps it private, so the
 # app ships Microsoft's official onnxruntime dylib as well. CocoaPods downloads Microsoft's NuGet
 # package once (checked against its SHA-256), joins the arm64 and x86_64 builds into one
-# universal dylib, and embeds it in SYNAPSE.app/Contents/Frameworks.
+# universal dylib, and embeds it in BondX.app/Contents/Frameworks.
 # lib/core/tts/data/engine/ort_tashkeel.dart opens it from there.
 #
 # This dylib needs macOS 13.3 or later. On an older Mac it is not loaded, and the voices

@@ -113,6 +113,49 @@ void main() {
       expect(await find('0101234'), <String>['أحمد مصطفى']);
     });
 
+    test('every word is looked for, in any order and across spaces (specs/031 F-01)', () async {
+      h.tick();
+      await h.add('محمد أحمد علي', '01011112222');
+      h.tick();
+      await h.add('عبد الله حسن', '01033334444');
+      expect(await find('محمد علي'), <String>['محمد أحمد علي']);
+      expect(await find('علي محمد'), <String>['محمد أحمد علي']);
+      expect(await find('عبدالله'), <String>['عبد الله حسن']);
+      expect(await find('ahmed mohamed'), <String>['Mohamed Ahmed']);
+      expect(await find('ahmed zzz'), isEmpty);
+    });
+
+    test('a phone typed with spaces, dashes, +20 or 0020 (specs/031 F-01)', () async {
+      expect(await find('010 1234 5678'), <String>['أحمد مصطفى']);
+      expect(await find('+20 101 234 5678'), <String>['أحمد مصطفى']);
+      expect(await find('0020-101-234-5678'), <String>['أحمد مصطفى']);
+      expect(await find('ahmed 0155'), <String>['Ahmed Samir']);
+    });
+
+    test(
+      'a number lists its primary owner first, people reached through it last (specs/031 F-10)',
+      () async {
+        final mother = await h.add('Salma Ali', '01099887766');
+        h.tick();
+        final son = await h.add('Youssef Karim', '01099887766', familyOf: mother.id);
+        await h.t.db.writeTransaction((DbTransaction tx) async {
+          await tx.update(Tables.contacts, son.id, <String, Object?>{'phone_relation': 'son'});
+        });
+        await h.t.db.writeTransaction(
+          (DbTransaction tx) => tx.executeLocal(
+            'INSERT INTO ${Tables.phoneOwners} (id, phone_e164, contact_id) VALUES (?, ?, ?)',
+            <Object?>['owner1', mother.phone, mother.id],
+          ),
+        );
+        h.tick();
+        // The son was changed last, so without the rule he would come first.
+        await h.t.db.writeTransaction(
+          (DbTransaction tx) => tx.update(Tables.contacts, son.id, <String, Object?>{'area': 'x'}),
+        );
+        expect(await find('01099887766'), <String>['Salma Ali', 'Youssef Karim']);
+      },
+    );
+
     test('part of the patient number', () async {
       expect(await find('a-000003'), <String>['Mohamed Ahmed']);
     });
@@ -289,6 +332,32 @@ void main() {
         PatientHistoryType.registered,
       ]);
       expect(hist.first.changedFields, <String>['full_name']);
+    });
+
+    test('a history line says what changed (old to new) and who changed it (F51)', () async {
+      await h.t.db.writeTransaction((DbTransaction tx) async {
+        await tx.executeLocal(
+          'INSERT INTO ${Tables.members} (id, display_name) VALUES (?, ?)',
+          <Object?>['00000000-0000-4000-8000-000000000003', 'Sara Reception'],
+        );
+      });
+      await h.ds.updatePatient(
+        params: params(name: 'Ahmed Mostafa', area: 'Nasr City'),
+      );
+      final List<PatientHistoryEntryEntity> hist = await h.ds
+          .watchPatientHistory(patientId: p.id)
+          .first;
+      final PatientHistoryEntryEntity e = hist.first;
+      expect(e.actorName, 'Sara Reception');
+      final Map<String, PatientFieldChange> by = <String, PatientFieldChange>{
+        for (final PatientFieldChange c in e.changes) c.field: c,
+      };
+      expect(by['full_name']!.from, 'Ahmd Mostafa');
+      expect(by['full_name']!.to, 'Ahmed Mostafa');
+      expect(by['area']!.from, isNull);
+      expect(by['area']!.to, 'Nasr City');
+      // The registration line has no change list.
+      expect(hist.last.changes, isEmpty);
     });
 
     test('unknown id: watch and update report not found', () async {

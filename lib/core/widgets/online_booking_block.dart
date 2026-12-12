@@ -6,6 +6,7 @@ import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/online_booking.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/online_booking_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -211,7 +212,7 @@ class OnlineBookingBlock extends StatelessWidget {
     ].join('\n');
     final bool ok = await showAppConfirm(
       context,
-      title: OnlineBookingStrings.obMisfitSome.tr(args: <String>['${misfits.length}']),
+      title: OnlineBookingStrings.obMisfitSome.counted(misfits.length),
       body: '${OnlineBookingStrings.obMisfitList.tr()}\n$lines',
       confirmLabel: OnlineBookingStrings.obApply.tr(),
       cancelLabel: CommonStrings.cancel.tr(),
@@ -388,7 +389,7 @@ class _PresetCard extends StatelessWidget {
                 AppStatusChip(
                   label: single
                       ? OnlineBookingStrings.obMisfitTitle.tr()
-                      : OnlineBookingStrings.obMisfitSome.tr(args: <String>['$misfits']),
+                      : OnlineBookingStrings.obMisfitSome.counted(misfits),
                   tone: AppTone.warning,
                 ),
             ],

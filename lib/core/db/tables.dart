@@ -68,6 +68,16 @@ abstract class Tables {
   static const String patientFlags = 'patient_flags';
   static const String contactFlags = 'contact_flags';
   static const String channelConsents = 'channel_consents';
+
+  /// specs/031: the primary owner of each number. Downloaded only.
+  static const String phoneOwners = 'phone_owners';
+
+  /// specs/031: treatment plans and their steps (merge_row, visits.record).
+  static const String treatmentPlans = 'treatment_plans';
+  static const String treatmentPlanItems = 'treatment_plan_items';
+
+  /// specs/031 W-12: files of a patient (X-rays, photos, consent forms); merge_row, patients.edit or visits.record.
+  static const String patientFiles = 'patient_files';
   static const String consentChanges = 'consent_changes';
   static const String contactMerges = 'contact_merges';
   // Staff tasks and reminder calls (beta): all three merge through merge_row.
@@ -84,6 +94,14 @@ abstract class Tables {
   static const String expenseCategories = 'expense_categories';
   static const String expenseTemplates = 'expense_templates';
   static const String expenses = 'expenses';
+
+  // Vendors (accounts round): the card merges through merge_row; bills on account are money rows sent
+  // through record_vendor_bill (insert-only).
+  static const String vendors = 'vendors';
+  static const String vendorBills = 'vendor_bills';
+  // Instalment agreements (specs/032 §D): the agreement and its instalments in one row, sent through
+  // save_payment_schedule (billing.collect or billing.issue). Collections stay ordinary payments.
+  static const String paymentSchedules = 'payment_schedules';
   // Doctor pay (specs/015): plans, rules and shift marks merge through merge_row; earnings go
   // through record_doctor_earnings and money rows through record_doctor_money (both insert-only).
   static const String doctorPayPlans = 'doctor_pay_plans';
@@ -162,6 +180,9 @@ abstract class Tables {
   /// Tables the PC writes and uploads. Each write carries `_metadata` naming its author.
   static const Set<String> withMetadata = <String>{
     contacts,
+    treatmentPlans,
+    treatmentPlanItems,
+    patientFiles,
     contactAlerts,
     payers,
     patientFlags,
@@ -216,6 +237,8 @@ abstract class Tables {
     cashIns,
     cashInConfirms,
     expenseAttachments,
+    vendors,
+    vendorBills,
     channelConnections,
     conversations,
     messages,

@@ -39,4 +39,9 @@ abstract class TimeStrings {
   static const String suggestStart = 'time.suggest.start';
   static const String suggestEnd = 'time.suggest.end';
   static const String suggestNow = 'time.suggest.now';
+  static const String unitSecond = 'time.unit.second';
+  static const String unitMinute = 'time.unit.minute';
+  static const String unitHour = 'time.unit.hour';
+  static const String unitDay = 'time.unit.day';
+  static const String unitMonth = 'time.unit.month';
 }

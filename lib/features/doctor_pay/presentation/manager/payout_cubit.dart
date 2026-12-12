@@ -143,6 +143,7 @@ class PayoutCubit extends Cubit<PayoutState> {
     required this.today,
     required this.sources,
     this.advanceOnly = false,
+    this.orderMinor,
     this.canManage = false,
     this.canOversee = false,
     this.payoutLimitMinor,
@@ -157,6 +158,10 @@ class PayoutCubit extends Cubit<PayoutState> {
 
   /// "Give advance" (no payout part).
   final bool advanceOnly;
+
+  /// The pay order being paid, for a member who cannot see the doctor's balance: the order is what may be paid
+  /// (the amount above it is an advance). Null: the balance is what may be paid.
+  final int? orderMinor;
 
   /// `doctors.manage` (or the owner): an advance needs no approval.
   final bool canManage;
@@ -178,7 +183,7 @@ class PayoutCubit extends Cubit<PayoutState> {
 
   String get advanceId => _advanceId;
 
-  int get dueMinor => advanceOnly ? 0 : (state.statement?.dueMinor ?? 0);
+  int get dueMinor => advanceOnly ? 0 : (orderMinor ?? state.statement?.dueMinor ?? 0);
 
   /// The part of the amount paid against the balance.
   int get payoutPart => advanceOnly
@@ -248,8 +253,13 @@ class PayoutCubit extends Cubit<PayoutState> {
 
   void _watchStatement() {
     unawaited(_statementSub?.cancel());
-    if (advanceOnly) {
-      _emit(state.copyWith(loaded: true));
+    if (advanceOnly || orderMinor != null) {
+      _emit(
+        state.copyWith(
+          loaded: true,
+          amountMinor: state.amountTouched || advanceOnly ? null : (orderMinor ?? 0),
+        ),
+      );
       return;
     }
     _statementSub = sources.statement(state.upTo).listen((Statement? s) {

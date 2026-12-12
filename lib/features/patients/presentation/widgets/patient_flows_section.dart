@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -144,7 +145,7 @@ class PatientFlowsSection extends StatelessWidget {
               : Padding(
                   padding: const EdgeInsetsDirectional.only(bottom: AppSizes.s16),
                   child: AppStatusChip(
-                    label: AutomationStrings.flowInCount.tr(args: <String>['${p.liveCount}']),
+                    label: AutomationStrings.flowInCount.counted(p.liveCount),
                     tone: AppTone.info,
                   ),
                 );

@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
+import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
@@ -13,6 +14,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/booking/domain/entities/appointment_entity.dart';
+import 'package:synapse/features/booking/domain/entities/doctor_hours.dart';
 import 'package:synapse/features/booking/domain/rules/doctor_choice.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/domain/rules/intake_rules.dart';
@@ -22,6 +24,7 @@ import 'package:synapse/features/catalog/domain/entities/department_entity.dart'
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
+import 'package:synapse/features/doctors/domain/entities/period_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 import 'package:synapse/features/doctors/domain/usecases/period_usecases.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
@@ -61,7 +64,16 @@ class WalkInState extends Equatable {
     this.waiting,
     this.today,
     this.missing,
+    this.hoursDoctorId,
+    this.offToday = false,
   });
+
+  /// The doctor the hours below were read for, and whether that doctor has hours but none today here.
+  final String? hoursDoctorId;
+  final bool offToday;
+
+  /// The chosen doctor is off today (hours on other days, none today): only a manager adds, with a reason.
+  bool get doctorOffToday => doctor != null && hoursDoctorId == doctor!.id && offToday;
 
   final PatientSummaryEntity? patient;
   final List<PatientSummaryEntity> results;
@@ -161,6 +173,8 @@ class WalkInState extends Equatable {
     Map<String, int>? waiting,
     DateTime? today,
     WalkInMissing? Function()? missing,
+    String? Function()? hoursDoctorId,
+    bool? offToday,
   }) => WalkInState(
     patient: patient != null ? patient() : this.patient,
     results: results ?? this.results,
@@ -187,6 +201,8 @@ class WalkInState extends Equatable {
     waiting: waiting ?? this.waiting,
     today: today ?? this.today,
     missing: missing != null ? missing() : this.missing,
+    hoursDoctorId: hoursDoctorId != null ? hoursDoctorId() : this.hoursDoctorId,
+    offToday: offToday ?? this.offToday,
   );
 
   @override
@@ -216,6 +232,8 @@ class WalkInState extends Equatable {
     waiting,
     today,
     missing,
+    hoursDoctorId,
+    offToday,
   ];
 }
 
@@ -231,6 +249,7 @@ class WalkInCubit extends Cubit<WalkInState> {
     required this.watchBookingSettingsUsecase,
     required this.watchDoctorBusyUsecase,
     required this.addWalkInUsecase,
+    this.watchDoctorHoursUsecase,
     this.adviseVisitKindUsecase,
     this.watchDayChoicesUsecase,
     this.watchWaitingCountsUsecase,
@@ -247,6 +266,9 @@ class WalkInCubit extends Cubit<WalkInState> {
   final WatchBookingSettingsUsecase watchBookingSettingsUsecase;
   final WatchDoctorBusyUsecase watchDoctorBusyUsecase;
   final AddWalkInUsecase addWalkInUsecase;
+
+  /// Optional: tells the sheet at once that the doctor is off today.
+  final WatchDoctorHoursUsecase? watchDoctorHoursUsecase;
   final AdviseVisitKindUsecase? adviseVisitKindUsecase;
   final WatchDayChoicesUsecase? watchDayChoicesUsecase;
   final WatchWaitingCountsUsecase? watchWaitingCountsUsecase;
@@ -495,8 +517,11 @@ class WalkInCubit extends Cubit<WalkInState> {
         missing: () => null,
         failure: () => null,
         settingsDoctorId: () => null,
+        hoursDoctorId: () => null,
+        offToday: false,
       ),
     );
+    _watchHours(d);
     unawaited(_advise());
     final ClinicNow now = ClinicTime.at(clock.now(), ClinicTime.clinicZone);
     unawaited(_busy?.cancel());
@@ -526,7 +551,32 @@ class WalkInCubit extends Cubit<WalkInState> {
     });
   }
 
-  Future<void> add({bool anyway = false, bool late = false}) async {
+  StreamSubscription<dynamic>? _hours;
+
+  void _watchHours(DoctorEntity d) {
+    final WatchDoctorHoursUsecase? uc = watchDoctorHoursUsecase;
+    unawaited(_hours?.cancel());
+    if (uc == null) {
+      return;
+    }
+    final DateTime day = ClinicTime.at(clock.now(), ClinicTime.clinicZone).date;
+    _hours = uc(params: d.id).listen((Either<Failure, DoctorHours> r) {
+      if (isClosed) {
+        return;
+      }
+      r.fold((_) {}, (DoctorHours h) {
+        // Same test as the write: hours at this branch on other days, none today.
+        final bool any = h.periods.any((PeriodEntity p) => p.branchId == branchId);
+        final bool off = any && h.on(day, branchId: branchId).isEmpty;
+        emit(state.copyWith(hoursDoctorId: () => d.id, offToday: off));
+      });
+    });
+  }
+
+  /// The owner or a manager can add a walk-in for a doctor who is off today (with a reason).
+  bool get canAddOffDay => member?.can(Permission.adminApproveRequests) ?? false;
+
+  Future<void> add({bool anyway = false, bool late = false, String? offDayReason}) async {
     final PatientSummaryEntity? p = state.patient;
     final DoctorEntity? d = state.doctor;
     if (p == null || d == null) {
@@ -556,6 +606,7 @@ class WalkInCubit extends Cubit<WalkInState> {
         settings: state.settings,
         overConfirmed: anyway,
         lateConfirmed: late,
+        offDayReason: offDayReason,
         followUpFee: state.followUp ? state.advice?.fee : null,
         isFollowUp: state.followUp,
         followUpOf: state.followUp ? state.advice?.last?.visitId : null,
@@ -585,6 +636,7 @@ class WalkInCubit extends Cubit<WalkInState> {
     await _patients?.cancel();
     await _busy?.cancel();
     await _settings?.cancel();
+    await _hours?.cancel();
     for (final StreamSubscription<dynamic> s in _names) {
       await s.cancel();
     }

@@ -47,6 +47,35 @@ abstract class ContactsCols {
   // Milestones stamped once by the server (specs/019 R5); never written by a PC.
   static const String talkedAt = 'talked_at';
   static const String readyAt = 'ready_at';
+
+  // The person's lifecycle stage (specs/031 Person API): worked out by the server from real events and synced
+  // down; a PC that has not received it yet works it out locally with the same rule. Never written by a PC.
+  static const String stage = 'stage';
+  static const String stageAt = 'stage_at';
+
+  /// `lost` or `contacted` when set by hand (`person_set_stage`), with its reason and note.
+  static const String stageManual = 'stage_manual';
+  static const String stageReason = 'stage_reason';
+  static const String stageNote = 'stage_note';
+  static const String lastTouchId = 'last_touch_id';
+
+  /// The staff member who looks after this person (`person_assign`).
+  static const String ownerMemberId = 'owner_member_id';
+
+  /// specs/031 shared numbers: how this person is related to the PRIMARY OWNER of their main number (`son`,
+  /// `daughter`, `husband`, `wife`, `father`, `mother`, `brother`, `sister`, `relative`, `companion`, `other`), or
+  /// `unknown` when reception still has to answer "same person, or who?". Null: they hold the number themselves.
+  static const String phoneRelation = 'phone_relation';
+
+  /// `phone` (default) or `phone2`: the number to call or message first.
+  static const String phonePreferred = 'phone_preferred';
+}
+
+/// `phone_owners` (specs/031): the primary owner of each number. Written by the server only; synced down.
+abstract class PhoneOwnersCols {
+  static const String phoneE164 = 'phone_e164';
+  static const String contactId = 'contact_id';
+  static const String setAt = 'set_at';
 }
 
 abstract class ContactAlertsCols {

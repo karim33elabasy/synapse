@@ -1,6 +1,7 @@
 import 'package:synapse/core/db/app_database.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/growth_cols.dart';
+import 'package:synapse/core/db/cols/organizations_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/core/settings/data/device_settings_datasource.dart';
 import 'package:synapse/features/settings/domain/entities/messages_settings.dart';
@@ -16,13 +17,17 @@ class LocalMessagesSettingsDatasource {
   /// missing means on). The inbox notices read the same key.
   static String noticesKey(String memberId) => 'inbox.notices.$memberId';
 
+  /// The clinic's own name beside each row, to compare it with the name Meta shows (F32).
+  static const String _clinicName =
+      '(SELECT ${OrganizationsCols.name} FROM ${Tables.organizations} LIMIT 1) AS clinic_name';
+
   static const String _sql =
-      'SELECT * FROM ${Tables.channelConnections} '
+      'SELECT *, $_clinicName FROM ${Tables.channelConnections} '
       "WHERE ${ChannelConnectionsCols.channel} = 'whatsapp' AND ${CommonCols.deletedAt} IS NULL "
       'ORDER BY ${CommonCols.updatedAt} DESC LIMIT 1';
 
   static const String _metaSql =
-      'SELECT * FROM ${Tables.channelConnections} '
+      'SELECT *, $_clinicName FROM ${Tables.channelConnections} '
       "WHERE ${ChannelConnectionsCols.channel} IN ('messenger', 'instagram') "
       'AND ${CommonCols.deletedAt} IS NULL ORDER BY ${ChannelConnectionsCols.channel}';
 
@@ -38,6 +43,7 @@ class LocalMessagesSettingsDatasource {
                   r[ChannelConnectionsCols.status] == MessagesConnectionState.connected.value,
               name: r[ChannelConnectionsCols.displayPhone] as String?,
               error: r[ChannelConnectionsCols.setupError] as String?,
+              clinicName: r['clinic_name'] as String?,
             ),
         ],
       );
@@ -59,6 +65,8 @@ class LocalMessagesSettingsDatasource {
     manualDailyLimit:
         (r[ChannelConnectionsCols.manualDailyLimit] as num?)?.toInt() ??
         MessagesLimits.manualDefault,
+    verifiedName: r[ChannelConnectionsCols.verifiedName] as String?,
+    clinicName: r['clinic_name'] as String?,
   );
 
   /// Writes the two limits; the change uploads through `merge_row`.

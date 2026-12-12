@@ -110,6 +110,7 @@ test("edge bundle: /_edge/ on static.<root> only, exact bytes, text, immutable",
   const body = "var __siteAi=(()=>({a:\"\uE000\u0627\"}))();";
   files.set(`platform/edge/${name}`, { body, type: "text/plain; charset=utf-8", at: Date.now() });
   assert.ok(EDGE_FILE.test(`/_edge/${name}`) && !EDGE_FILE.test("/_edge/site_ai.0123.js") && !EDGE_FILE.test(`/_edge/${name}/x`));
+  assert.ok(EDGE_FILE.test("/_edge/site_schema.0123456789abcdef.js") && !EDGE_FILE.test("/_edge/site_schema.0123.js"));
   assert.ok(!EDGE_FILE.test("/_edge/../fonts/x.js") && !EDGE_FILE.test("/_edge/other.0123456789abcdef.js"));
   assert.ok(isStaticHost("static.bondxtech.com", "bondxtech.com") && isStaticHost("STATIC.bondxtech.com.", "bondxtech.com"));
   assert.ok(!isStaticHost("static.evil.com", "bondxtech.com") && !isStaticHost("xstatic.bondxtech.com", "bondxtech.com"));

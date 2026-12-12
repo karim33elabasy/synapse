@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -108,7 +109,7 @@ class GrowthSuggestionsSection extends StatelessWidget {
     final GrowthSuggestionsCubit cubit = context.read<GrowthSuggestionsCubit>();
     final bool yes = await showAppConfirm(
       context,
-      title: GrowthStrings.callsAsk.tr(args: <String>['${s.count}']),
+      title: GrowthStrings.callsAsk.counted(s.count),
       body: GrowthStrings.callsAskBody.tr(),
       confirmLabel: GrowthStrings.callsMake.tr(),
       cancelLabel: CommonStrings.cancel.tr(),
@@ -125,9 +126,7 @@ class GrowthSuggestionsSection extends StatelessWidget {
           AppToast.show(context, message: GrowthStrings.errorTitle.tr(), tone: AppTone.danger),
       (int made) => AppToast.show(
         context,
-        message: made == 0
-            ? GrowthStrings.callsNone.tr()
-            : GrowthStrings.callsMade.tr(args: <String>['$made']),
+        message: made == 0 ? GrowthStrings.callsNone.tr() : GrowthStrings.callsMade.counted(made),
       ),
     );
   }

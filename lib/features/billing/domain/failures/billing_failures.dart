@@ -52,6 +52,26 @@ class NothingOwedFailure extends Failure {
     : super(errorMessage: 'nothing_owed', messageKey: BillingStrings.errNothingOwed);
 }
 
+/// The instalment a collection was meant for is already collected (a second press, or another PC got there).
+class InstalmentCollectedFailure extends Failure {
+  const InstalmentCollectedFailure()
+    : super(
+        errorMessage: 'instalment_collected',
+        messageKey: BillingStrings.errInstalmentCollected,
+      );
+}
+
+/// A cash refund above what the open day's drawer should hold (QA2 F58): pay it from another account instead.
+class RefundAboveDrawerFailure extends Failure {
+  const RefundAboveDrawerFailure(this.drawerMinor)
+    : super(errorMessage: 'refund_above_drawer', messageKey: BillingStrings.errRefundAboveDrawer);
+
+  final int drawerMinor;
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, messageKey, drawerMinor];
+}
+
 class HasPaymentsFailure extends Failure {
   const HasPaymentsFailure()
     : super(errorMessage: 'has_payments', messageKey: BillingStrings.errHasPayments);

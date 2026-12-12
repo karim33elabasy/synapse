@@ -1,7 +1,6 @@
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/auth/system_member.dart';
@@ -9,6 +8,7 @@ import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -154,7 +154,7 @@ abstract class ClosingPdf {
             ],
             pw.Spacer(),
             pw.Text(
-              intl.DateFormat('yyyy-MM-dd HH:mm').format((c?.closedAt ?? v.day.openedAt).toLocal()),
+              AppFormat.dateTimeNumeric(c?.closedAt ?? v.day.openedAt),
               textDirection: pw.TextDirection.ltr,
               style: const PdfStyle(fontSize: 9),
             ),

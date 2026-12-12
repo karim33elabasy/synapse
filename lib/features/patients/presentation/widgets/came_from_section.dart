@@ -11,6 +11,8 @@ import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/features/patients/domain/entities/came_from.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
+import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart'
+    show heardFromLabel;
 
 /// The words of where a person came from: "Ad: headline · date", "From an ad" (a member who
 /// does not see the Inbox cannot read the ad), "Direct message" or "Walk-in".
@@ -24,6 +26,7 @@ String cameFromLabel(CameFrom c, String lang) {
     CameFromKind.directMessage => InboxStrings.personCameDirect.tr(),
     CameFromKind.walkIn => InboxStrings.personCameWalkIn.tr(),
     CameFromKind.form => cameFromFormLabel(c.page, c.campaign),
+    CameFromKind.heard => heardFromLabel(c.heard ?? 'other'),
   };
 }
 

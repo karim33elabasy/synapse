@@ -1,6 +1,8 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
+import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -41,7 +43,7 @@ class VisitAdviceCard extends StatelessWidget {
     final String lastDate = last == null ? '' : AppFormat.date(last.date, lang);
     final String ago = last == null || today == null
         ? ''
-        : '${today!.difference(last.date).inDays}';
+        : TimeStrings.unitDay.counted(today!.difference(last.date).inDays);
     final String until = a.until == null ? '' : AppFormat.date(a.until!, lang);
     final String reason = switch (a.reason) {
       AdviceReason.firstVisit => BookingStrings.reasonFirst.tr(args: <String>[doctorName]),

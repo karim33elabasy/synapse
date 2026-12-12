@@ -56,6 +56,13 @@ abstract class CashStrings {
   static const String closedSummary = 'cash.close.summary';
   static const String printClosing = 'cash.close.print';
   static const String closeOther = 'cash.close.other_pc';
+  static const String setDestRename = 'cash.settings.dest_rename';
+  static const String setDestRenameTitle = 'cash.settings.dest_rename_title';
+  static const String setDestRenameButton = 'cash.settings.dest_rename_button';
+  static const String reportOpenTitle = 'cash.report.open_title';
+  static const String reportOpenBody = 'cash.report.open_body';
+  static const String reportCloseDay = 'cash.report.close_day';
+  static const String reportGoDesk = 'cash.report.go_desk';
   static const String back = 'cash.back';
   static const String reportTitle = 'cash.report.title';
   static const String reportPc = 'cash.report.pc';
@@ -184,4 +191,14 @@ abstract class CashStrings {
   static const String inConfirmOk = 'cash.in.confirm_ok';
   static const String inConfirmNo = 'cash.in.confirm_no';
   static const String inConfirmNoBody = 'cash.in.confirm_no_body';
+  static const String openAbsurdTitle = 'cash.open.absurd_title';
+  static const String openAbsurdBody = 'cash.open.absurd_body';
+  static const String openAbsurdYes = 'cash.open.absurd_yes';
+  static const String openAbsurdChange = 'cash.open.absurd_change';
+  static const String openAmountLabel = 'cash.open.amount_label';
+  static const String openAmountIs = 'cash.open.amount_is';
+  static const String openWith = 'cash.open.open_with';
+  static const String openChangeAmount = 'cash.open.change_amount';
+  static const String unassignedNote = 'cash.unassigned_note';
+  static const String errConfirmIn = 'cash.errors.confirm_in';
 }

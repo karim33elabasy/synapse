@@ -154,6 +154,70 @@ void main() {
     }
   });
 
+  group('a similar name on another phone', () {
+    Future<void> seedMona(WidgetTester tester) async {
+      await open(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('new_patient')));
+      await tester.pumpAndSettle();
+      await tester.enterText(_field(_name), 'عبد الله سعيد');
+      await tester.enterText(_field(_phone), '01012345678');
+      await tester.tap(find.byKey(const ValueKey<String>('register_save')));
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    }
+
+    Future<void> typeSimilar(WidgetTester tester) async {
+      await tester.tap(find.byKey(const ValueKey<String>('new_patient')));
+      await tester.pumpAndSettle();
+      await tester.enterText(_field(_name), 'عبدالله سعيد');
+      await tester.enterText(_field(_phone), '01155555555');
+      for (int i = 0; i < 8; i++) {
+        await tester.pump(const Duration(milliseconds: 200));
+      }
+    }
+
+    testWidgets('warns, offers Open existing and Create anyway, and never blocks', (
+      WidgetTester tester,
+    ) async {
+      await seedMona(tester);
+      await typeSimilar(tester);
+      expect(find.byKey(const ValueKey<String>('name_matches_panel')), findsOneWidget);
+      expect(find.byKey(const ValueKey<String>('register_save')), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey<String>('name_match_create_anyway')));
+      await tester.tap(find.byKey(const ValueKey<String>('name_match_create_anyway')));
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(repo.patients.length, 2, reason: 'Create anyway registers the new person');
+    });
+
+    testWidgets('Save once keeps the warning in view, Save again creates the patient', (
+      WidgetTester tester,
+    ) async {
+      await seedMona(tester);
+      await typeSimilar(tester);
+      await tester.tap(find.byKey(const ValueKey<String>('register_save')));
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(repo.patients.length, 1);
+      expect(find.byKey(const ValueKey<String>('name_matches_panel')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('register_save')));
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+      expect(repo.patients.length, 2);
+    });
+
+    testWidgets('Open existing leaves the sheet without creating anything', (
+      WidgetTester tester,
+    ) async {
+      await seedMona(tester);
+      await typeSimilar(tester);
+      final Finder open = find.byKey(
+        ValueKey<String>('name_match_open_${repo.patients.single.id}'),
+      );
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      expect(repo.patients.length, 1);
+      expect(find.text('Patient name'), findsNothing);
+    });
+  });
+
   group('a phone that is already registered', () {
     Future<void> seedMona(WidgetTester tester) async {
       await open(tester);
@@ -194,7 +258,9 @@ void main() {
     testWidgets('same person creates nothing and leaves the list', (WidgetTester tester) async {
       await seedMona(tester);
       await typeSecond(tester, 'Mona');
-      await tester.tap(find.byKey(ValueKey<String>('same_person_${repo.patients.single.id}')));
+      final Finder same = find.byKey(ValueKey<String>('same_person_${repo.patients.single.id}'));
+      await tester.ensureVisible(same);
+      await tester.tap(same);
       await tester.pumpAndSettle();
       expect(repo.patients.length, 1);
       expect(find.text('Patient name'), findsNothing);

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart' as intl;
+import 'package:synapse/core/strings/counted.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -29,7 +30,7 @@ class ReportText {
       }
       return l.key == null ? other : l.key!.tr();
     }
-    return l.key == null ? '' : l.key!.tr(args: l.args);
+    return l.key == null ? '' : trCounted(l.key!, l.args);
   }
 
   /// The kind a cell is shown as: its own for a [ReportNumber], else its column's.
@@ -46,13 +47,15 @@ class ReportText {
       return day;
     }
     return day.length == 7
-        ? intl.DateFormat.yMMMM(languageCode).format(d)
-        : intl.DateFormat.yMMMEd(languageCode).format(d);
+        ? AppFormat.monthYear(d, languageCode)
+        : AppFormat.weekdayDateYear(d, languageCode);
   }
 
   String dateTime(String iso) {
     final DateTime? d = DateTime.tryParse(iso)?.toLocal();
-    return d == null ? iso : intl.DateFormat.yMMMd(languageCode).add_jm().format(d);
+    return d == null
+        ? iso
+        : '${AppFormat.date(d, languageCode)}, ${AppFormat.time(d, languageCode)}';
   }
 
   static String percent(int bp) {
@@ -73,7 +76,7 @@ class ReportText {
       case ReportColumnKind.money:
         return n == null ? '$v' : money(n);
       case ReportColumnKind.count:
-        return n == null ? '$v' : intl.NumberFormat.decimalPattern('en').format(n);
+        return n == null ? '$v' : AppFormat.number(n, languageCode);
       case ReportColumnKind.percent:
         return n == null ? '$v' : percent(n);
       case ReportColumnKind.date:
@@ -111,6 +114,6 @@ class ReportText {
 
   /// A column's heading; amounts carry the currency once (design system §6.3).
   String heading(ReportColumn col) => col.kind == ReportColumnKind.money
-      ? '${col.titleKey.tr()} (${currency.code})'
+      ? '${col.titleKey.tr()} (${AppFormat.currencyLabel(currency)})'
       : col.titleKey.tr();
 }

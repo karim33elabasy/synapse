@@ -23,6 +23,7 @@ class SiteGrowthState extends Equatable {
     this.report,
     this.reportFailure,
     this.qr,
+    this.qrAt,
     this.qrFailure,
     this.tracking,
     this.trackingFailure,
@@ -39,6 +40,9 @@ class SiteGrowthState extends Equatable {
   final SiteReport? report;
   final Failure? reportFailure;
   final List<SiteQr>? qr;
+
+  /// When [qr] was read (the scan counts are as of then).
+  final DateTime? qrAt;
   final Failure? qrFailure;
   final SiteTracking? tracking;
   final Failure? trackingFailure;
@@ -57,6 +61,7 @@ class SiteGrowthState extends Equatable {
     SiteReport? Function()? report,
     Failure? Function()? reportFailure,
     List<SiteQr>? Function()? qr,
+    DateTime? qrAt,
     Failure? Function()? qrFailure,
     SiteTracking? Function()? tracking,
     Failure? Function()? trackingFailure,
@@ -72,6 +77,7 @@ class SiteGrowthState extends Equatable {
     report: report == null ? this.report : report(),
     reportFailure: reportFailure == null ? this.reportFailure : reportFailure(),
     qr: qr == null ? this.qr : qr(),
+    qrAt: qrAt ?? this.qrAt,
     qrFailure: qrFailure == null ? this.qrFailure : qrFailure(),
     tracking: tracking == null ? this.tracking : tracking(),
     trackingFailure: trackingFailure == null ? this.trackingFailure : trackingFailure(),
@@ -90,6 +96,7 @@ class SiteGrowthState extends Equatable {
     report,
     reportFailure,
     qr,
+    qrAt,
     qrFailure,
     tracking,
     trackingFailure,
@@ -206,7 +213,7 @@ class SiteGrowthCubit extends Cubit<SiteGrowthState> {
     final Either<Failure, List<SiteQr>> r = await qrListUsecase(params: const NoParams());
     r.fold(
       (Failure f) => _emit(state.copyWith(qrFailure: () => f)),
-      (List<SiteQr> v) => _emit(state.copyWith(qr: () => v)),
+      (List<SiteQr> v) => _emit(state.copyWith(qr: () => v, qrAt: _now())),
     );
   }
 

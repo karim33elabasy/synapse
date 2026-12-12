@@ -12,6 +12,10 @@ enum WalkInRefusal {
 
   /// The doctor's last period today has ended: only "Add anyway" adds one.
   dayOver,
+
+  /// The doctor has working hours, but not on today's weekday (a day off): only the owner or a manager adds one,
+  /// with a reason that goes to the audit log.
+  dayOff,
 }
 
 /// The answer for one walk-in: null [refusal] means add it.
@@ -25,6 +29,9 @@ class WalkInVerdict {
 
   /// The policy in force for this walk-in (the period running now, or the doctor's).
   final BookingPolicy? policy;
+
+  /// The owner or a manager can add it anyway, with a reason (a doctor who is off today).
+  bool get needsManager => refusal == WalkInRefusal.dayOff;
 
   /// "Add anyway" can add it (the doctor agreed); a doctor who books by appointment only is booked instead.
   bool get canOverride => refusal == WalkInRefusal.afterCutoff || refusal == WalkInRefusal.dayOver;
@@ -65,11 +72,13 @@ abstract final class IntakeRules {
 
   /// May a walk-in be added for this doctor now? [periods] are the doctor's periods today at the branch
   /// (after the day's late start or early leave), [nowMin] the clinic minute now. With no periods today the
-  /// doctor's policy alone decides (a doctor without hours set is never blocked by the clock).
+  /// doctor's policy alone decides when the doctor has no hours at all ([hasAnyHours] false: never blocked by
+  /// the clock); a doctor who HAS hours on other days but none today is refused ([WalkInRefusal.dayOff]).
   static WalkInVerdict walkIn({
     required BookingSettings settings,
     required List<PeriodEntity> periods,
     required int nowMin,
+    bool hasAnyHours = false,
   }) {
     final PeriodEntity? current = periodAt(periods, nowMin);
     final BookingPolicy policy = current?.policyOr(settings.policy) ?? settings.policy;
@@ -77,7 +86,9 @@ abstract final class IntakeRules {
       return WalkInVerdict(refusal: WalkInRefusal.bookingsOnly, policy: policy);
     }
     if (periods.isEmpty) {
-      return WalkInVerdict(policy: policy);
+      return hasAnyHours
+          ? WalkInVerdict(refusal: WalkInRefusal.dayOff, policy: policy)
+          : WalkInVerdict(policy: policy);
     }
     int end = 0;
     for (final PeriodEntity p in periods) {

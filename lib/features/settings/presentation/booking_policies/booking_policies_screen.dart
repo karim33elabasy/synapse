@@ -6,6 +6,7 @@ import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/booking_policy_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/policy_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -91,7 +92,7 @@ class BookingPoliciesScreen extends StatelessWidget {
       listener: (BuildContext context, BookingPoliciesState s) => AppToast.show(
         context,
         message: s.lastSpread > 0
-            ? BookingPolicyStrings.bpSpreadDone.tr(args: <String>['${s.lastSpread}'])
+            ? BookingPolicyStrings.bpSpreadDone.counted(s.lastSpread)
             : BookingPolicyStrings.bpSaved.tr(),
       ),
       builder: (BuildContext context, BookingPoliciesState s) {

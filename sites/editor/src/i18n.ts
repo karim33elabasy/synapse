@@ -7,7 +7,7 @@ const AR = {
   // top bar
   tabBuild: "بناء", tabPages: "الصفحات", tabTheme: "الشكل", tabSettings: "الإعدادات",
   page: "الصفحة", home: "الرئيسية", preview: "معاينة", publish: "انشر", publishing: "جارٍ النشر…", published: "اتنشر ✓",
-  publishFailed: "مانشرش", publishHint: "النشر بيتم من تطبيق سينابس", close: "إغلاق", uiLang: "لغة المحرر",
+  publishFailed: "مانشرش", publishHint: "النشر بيتم من تطبيق BondX", close: "إغلاق", uiLang: "لغة المحرر",
   undo: "تراجع", redo: "إعادة", desktop: "كمبيوتر", tablet: "تابلت", phone: "موبايل", screen: "مقاس الشاشة",
   width: "العرض", resizeHint: "اسحب الحافة لتغيير العرض", resetWidth: "رجّع العرض",
   savedAt: "اتحفظ تلقائي {t}", saving: "بيتحفظ…", dirty: "تغييرات لسه ماتحفظتش", failed: "ماتحفظش — إعادة المحاولة",
@@ -23,9 +23,9 @@ const AR = {
   emptyTitle: "اسحب أول سكشن هنا", emptyText: "ابدأ من سكشن جاهز أو قالب، أو اسحب أي عنصر من الشمال وهنعمله سكشن.",
   emptyTemplates: "اختار قالب", emptyLibrary: "سكشنات جاهزة", emptyAi: "ابنيلي سكشن بالذكاء الاصطناعي",
   dropHere: "سيبه هنا", addSection: "أضف سكشن", addHere: "أضف هنا",
-  credit: "من SYNAPSE — بتديره المنصة", creditTip: "شريط المنصة: مش جزء من صفحتك ومش بيتعدل",
+  credit: "من BondX — بتديره المنصة", creditTip: "شريط المنصة: مش جزء من صفحتك ومش بيتعدل",
   globalHeader: "هيدر الموقع (في كل الصفحات)", globalFooter: "فوتر الموقع (في كل الصفحات)", autoHeader: "هيدر تلقائي — دوس عشان تضيف هيدر تعدّله",
-  ph: "مفيش محتوى", phData: "مفيش بيانات للعيادة هنا لسه (مش هيظهر في الصفحة المنشورة)", phImage: "اسحب صورة هنا أو اختار من المكتبة",
+  ph: "مفيش محتوى", phData: "مفيش بيانات للعيادة هنا لسه (مش هيظهر في الصفحة المنشورة)", phFill: "فاضي — دوس عليه وكمّل بياناته من اليمين (مش هيظهر في الصفحة المنشورة لحد ما تكمّله)", phImage: "اسحب صورة هنا أو اختار من المكتبة",
   phCode: "كود مخصص — بيشتغل في إطار معزول بعد النشر", uploading: "جارٍ الرفع…", phText: "اكتب هنا…",
   hiddenOn: "مخفي على {bp}",
   // toolbar / menu
@@ -87,7 +87,7 @@ const AR = {
   languages: "اللغات", langNote: "لغات الموقع بتتغير من التطبيق (الإعدادات › الموقع).", storage: "المساحة",
   storageOf: "{used} من {limit}", storage_site_media: "صور الموقع", storage_bill_photos: "صور الفواتير", storage_brand: "ملفات العلامة",
   storage_other: "ملفات تانية", customCode: "الكود المخصص", customCodeNote: "عنصر «كود مخصص» بيشتغل في إطار معزول على نطاق منفصل، ولصاحب العيادة بس. المنصة تقدر تقفله.",
-  creditStrip: "شريط المنصة", creditNote: "شريط «يعمل بـ SYNAPSE» في آخر كل صفحة، بتديره المنصة.", keyboard: "اختصارات الكيبورد",
+  creditStrip: "شريط المنصة", creditNote: "شريط «يعمل بـ BondX» في آخر كل صفحة، بتديره المنصة.", keyboard: "اختصارات الكيبورد",
   // media
   media: "مكتبة الصور", mediaSearch: "دوّر بالاسم أو الوصف", dropFiles: "اسحب صور هنا أو دوس ارفع", alt: "وصف الصورة",
   used: "مستخدمة {n}", unused: "مش مستخدمة", replaceEverywhere: "استبدل في كل الموقع", deleteImage: "احذف", select: "اختار",
@@ -99,7 +99,7 @@ const AR = {
   chk_contrast: "نص مش واضح على الخلفية ({r})", chk_link: "رابط فاضي أو مش شغال", chk_consent: "رأي أو صور قبل/بعد من غير موافقة",
   chk_size: "الصفحة كبيرة ({kb} KB من ٢٠٠)", chk_seo: "مفيش وصف للصفحة في جوجل", chk_invalid: "خطأ: {e}",
   // misc
-  loading: "بيحمّل…", sessionEnded: "جلسة المحرر خلصت. افتحه تاني من سينابس.", closeHint: "تقدر تقفل النافذة دي.",
+  loading: "بيحمّل…", sessionEnded: "جلسة المحرر خلصت. افتحه تاني من BondX.", closeHint: "تقدر تقفل النافذة دي.",
   conflictTitle: "الصفحة اتغيرت وانت بتعدّل", conflictText: "حد تاني أو نافذة تانية عدّلها. مش هنكتب فوق تعديله.",
   reload: "حمّل النسخة الأحدث", saveCopy: "احفظ نسختي كصفحة جديدة", cancel: "إلغاء", ok: "تمام", save: "احفظ", name: "الاسم",
   blockName: "اسم البلوك", blockSaved: "اتحفظ البلوك", shortcuts: "Ctrl+C نسخ · Ctrl+V لصق · Ctrl+D تكرار · Delete حذف · Ctrl+Z تراجع · Ctrl+Shift+Z إعادة · الأسهم للتنقل · Esc إلغاء",
@@ -120,7 +120,7 @@ const AR = {
 const EN: typeof AR = {
   tabBuild: "Build", tabPages: "Pages", tabTheme: "Theme", tabSettings: "Settings",
   page: "Page", home: "Home", preview: "Preview", publish: "Publish", publishing: "Publishing…", published: "Published ✓",
-  publishFailed: "Not published", publishHint: "Publishing happens in the Synapse app", close: "Close", uiLang: "Editor language",
+  publishFailed: "Not published", publishHint: "Publishing happens in the BondX app", close: "Close", uiLang: "Editor language",
   undo: "Undo", redo: "Redo", desktop: "Desktop", tablet: "Tablet", phone: "Phone", screen: "Screen size",
   width: "Width", resizeHint: "Drag the edge to change the width", resetWidth: "Reset width",
   savedAt: "Autosaved {t}", saving: "Saving…", dirty: "Unsaved changes", failed: "Not saved — retry",
@@ -134,9 +134,9 @@ const EN: typeof AR = {
   emptyTitle: "Drag your first section here", emptyText: "Start from a ready section or a template, or drag any element from the panel and we make it a section.",
   emptyTemplates: "Pick a template", emptyLibrary: "Ready sections", emptyAi: "Build a section with AI",
   dropHere: "Drop here", addSection: "Add section", addHere: "Add here",
-  credit: "From SYNAPSE — managed by the platform", creditTip: "Platform strip: not part of your page, cannot be edited",
+  credit: "From BondX — managed by the platform", creditTip: "Platform strip: not part of your page, cannot be edited",
   globalHeader: "Site header (on every page)", globalFooter: "Site footer (on every page)", autoHeader: "Automatic header — click to add an editable header",
-  ph: "No content", phData: "No clinic data here yet (left out of the published page)", phImage: "Drop a picture here or pick one from the library",
+  ph: "No content", phData: "No clinic data here yet (left out of the published page)", phFill: "Empty — select it and fill it in on the side (left out of the published page until then)", phImage: "Drop a picture here or pick one from the library",
   phCode: "Custom code — runs in a sandboxed frame once published", uploading: "Uploading…", phText: "Write here…",
   hiddenOn: "Hidden on {bp}",
   selectParent: "Select parent", moveUp: "Move up", moveDown: "Move down", duplicate: "Duplicate", delete: "Delete", copy: "Copy", cut: "Cut",
@@ -191,7 +191,7 @@ const EN: typeof AR = {
   languages: "Languages", langNote: "Site languages are changed in the app (Settings › Site).", storage: "Storage",
   storageOf: "{used} of {limit}", storage_site_media: "Site pictures", storage_bill_photos: "Bill photos", storage_brand: "Brand files",
   storage_other: "Other files", customCode: "Custom code", customCodeNote: "The “Custom code” element runs in a sandboxed frame on a separate origin, owners only. The platform can switch it off.",
-  creditStrip: "Platform strip", creditNote: "The “Powered by SYNAPSE” strip at the end of every page is managed by the platform.", keyboard: "Keyboard shortcuts",
+  creditStrip: "Platform strip", creditNote: "The “Powered by BondX” strip at the end of every page is managed by the platform.", keyboard: "Keyboard shortcuts",
   media: "Picture library", mediaSearch: "Search by name or description", dropFiles: "Drop pictures here or press Upload", alt: "Description",
   used: "Used {n}×", unused: "Not used", replaceEverywhere: "Replace everywhere", deleteImage: "Delete", select: "Select",
   quotaErr: "Storage is full (100 MB per clinic). Delete unused pictures or contact support.", imageHint: "JPG, PNG or WebP; resized and converted to WebP before upload",
@@ -200,7 +200,7 @@ const EN: typeof AR = {
   chk_alt: "Picture without a description", chk_heading: "Heading order: {a} after {b}", chk_h1: "The page has no main heading (H1)", chk_h1many: "More than one main heading",
   chk_contrast: "Text hard to read on its background ({r})", chk_link: "Empty or broken link", chk_consent: "Testimonial or before/after without consent",
   chk_size: "The page is large ({kb} KB of 200)", chk_seo: "No Google description for the page", chk_invalid: "Error: {e}",
-  loading: "Loading…", sessionEnded: "The editor session has ended. Open it again from Synapse.", closeHint: "You can close this window now.",
+  loading: "Loading…", sessionEnded: "The editor session has ended. Open it again from BondX.", closeHint: "You can close this window now.",
   conflictTitle: "This page changed while you were editing", conflictText: "Someone else (or another window) changed it. Nothing is overwritten.",
   reload: "Load the newer version", saveCopy: "Save my version as a new page", cancel: "Cancel", ok: "OK", save: "Save", name: "Name",
   blockName: "Block name", blockSaved: "Block saved", shortcuts: "Ctrl+C copy · Ctrl+V paste · Ctrl+D duplicate · Delete · Ctrl+Z undo · Ctrl+Shift+Z redo · arrows to move · Esc",
@@ -251,4 +251,18 @@ export const VALUE_LABELS: Record<string, { ar: string; en: string }> = {
   teal: { ar: "أخضر مزرق", en: "Teal" }, blue: { ar: "أزرق", en: "Blue" }, coral: { ar: "مرجاني", en: "Coral" }, green: { ar: "أخضر", en: "Green" },
   plum: { ar: "بنفسجي", en: "Plum" }, slate: { ar: "رمادي", en: "Slate" },
 };
-export const valueLabel = (v: string | number, ui: UiLang) => VALUE_LABELS[String(v)]?.[ui] ?? String(v);
+// Spec 030: every ready touch has a name a person can read (the Advanced tab showed raw class names).
+const CLASS_LABELS: Record<string, { ar: string; en: string }> = {
+  "hairline-list": { ar: "قائمة بخطوط رفيعة", en: "Ruled list" }, "cols-2": { ar: "قائمة عمودين", en: "Two-column list" },
+  "nx-strip": { ar: "شريط أرقام", en: "Number strip" }, numbered: { ar: "ترقيم تلقائي", en: "Numbered" },
+  "overlap-corner": { ar: "فوق ركن الصورة", en: "Over the corner" }, "overlap-end": { ar: "فوق طرف الصورة", en: "Over the edge" },
+  "overlap-top": { ar: "طالع لفوق", en: "Lifted up" }, "bleed-start": { ar: "لحد حافة البداية", en: "Bleed to start" },
+  "bleed-end": { ar: "لحد حافة النهاية", en: "Bleed to end" }, "sticky-intro": { ar: "عمود ثابت مع التمرير", en: "Sticky column" },
+  grain: { ar: "حبيبات فيلم", en: "Film grain" }, "snap-row": { ar: "صف بيتسحب أفقي", en: "Swipe row" },
+  tabular: { ar: "أرقام متساوية العرض", en: "Tabular numbers" }, "split-head": { ar: "عنوان على الطرفين", en: "Split header" },
+  vcap: { ar: "تعليق رأسي", en: "Vertical caption" }, pretty: { ar: "سطور متوازنة", en: "Pretty wrapping" },
+  "hero-scale": { ar: "تكبير هادي للصورة", en: "Quiet picture zoom" }, backdrop: { ar: "خلفية خلف المحتوى", en: "Backdrop" },
+  "sell-photo": { ar: "صورة عرض (شريط على الموبايل)", en: "Offer photo (band on phone)" }, ledger: { ar: "جدول أسعار بخطوط", en: "Price ledger" },
+  poster: { ar: "بوستر بخط كبير", en: "Poster type" },
+};
+export const valueLabel = (v: string | number, ui: UiLang) => VALUE_LABELS[String(v)]?.[ui] ?? CLASS_LABELS[String(v)]?.[ui] ?? String(v);

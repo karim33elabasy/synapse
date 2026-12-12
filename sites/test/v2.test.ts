@@ -96,7 +96,7 @@ Deno.test("schema v2: limits (sections, rows, items per column, nodes per page, 
   const big = Array.from({ length: 40 }, () => one(...Array.from({ length: 20 }, () => item("spacer"))));
   assert.ok(codes(validateSite(SITE, pageOf(big))).includes("too_many_nodes"));
   assert.ok(codes(validateSite(SITE, pageOf([one(item("heading", { text: { ar: "ب".repeat(161) } }))]))).includes("too_long"));
-  assert.ok(codes(validateSite(SITE, pageOf([one(item("text", { text: { ar: "ب".repeat(2001) } }))]))).includes("too_long"));
+  assert.ok(codes(validateSite(SITE, pageOf([one(item("text", { text: { ar: "ب".repeat(12001) } }))]))).includes("too_long"));
   assert.ok(codes(validateSite(SITE, pageOf([one(item("heading", { text: { ar: "a‮b" } }))]))).includes("bad_character"));
 });
 
@@ -131,7 +131,8 @@ Deno.test("schema v2: links, images (alt required), embeds and anchors", () => {
   const rich = one(item("text", { text: { ar: "[انقر](javascript:alert(1))" } }));
   assert.ok(codes(validateSite(SITE, pageOf([rich]))).includes("bad_link"));
   const img = "/media/0123456789abcdef0123456789abcdef.webp";
-  assert.ok(codes(validateSite(SITE, pageOf([one(item("image", { src: img }))]))).includes("alt_missing"));
+  // Spec 030: a picture without a description saves (the editor warns); it used to block the whole page.
+  assert.ok(!codes(validateSite(SITE, pageOf([one(item("image", { src: img }))]))).includes("alt_missing"));
   assert.ok(validateSite(SITE, pageOf([one(item("image", { src: img, decorative: true }))])).ok);
   assert.ok(validateSite(SITE, pageOf([one(item("image", { src: img, alt: { ar: "الاستقبال" } }))])).ok);
   assert.ok(!validateSite(SITE, pageOf([one(item("video", { provider: "youtube", vid: "abc" }))])).ok);
@@ -254,7 +255,7 @@ Deno.test("v1 → v2 render: same clinic data, anchors, menu, buttons and fallba
   assert.ok(!ar.includes("tel:") && !ar.includes("wa.me"));
   assert.ok(ar.includes('href="#form"><svg'), "book button leads to the form");
   assert.ok(ar.includes('<form class="rq" data-syn-form'));
-  assert.ok(ar.includes("يعمل بـ SYNAPSE · BondX Tech"), "platform credit");
+  assert.ok(ar.includes("يعمل بـ BondX"), "platform credit");
 });
 
 // ------------------------------------------------------------------------------------------------ renderer

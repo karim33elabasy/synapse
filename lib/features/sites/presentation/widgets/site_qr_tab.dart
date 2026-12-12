@@ -3,11 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -26,11 +28,45 @@ import 'package:synapse/features/sites/presentation/manager/site_growth_cubit.da
 /// Settings › Websites › QR codes (specs/024 T042): the codes with their scans, a new code (a name and a page), the
 /// code itself in the app's web page (the Worker's SVG; the page has "open in browser" to print or save), copy the link,
 /// rename, and retire or restore with a confirm. Writes need `sites.edit` and a connection.
-class SiteQrTab extends StatelessWidget {
+class SiteQrTab extends StatefulWidget {
   const SiteQrTab({required this.overview, required this.online, super.key});
 
   final SiteOverview overview;
   final bool online;
+
+  @override
+  State<SiteQrTab> createState() => _SiteQrTabState();
+}
+
+/// The scan counts are read when the tab opens, when the app comes back to the front and on "Refresh", so a scan made
+/// while the screen stayed open shows up (QA2 F68).
+class _SiteQrTabState extends State<SiteQrTab> with WidgetsBindingObserver {
+  SiteOverview get overview => widget.overview;
+  bool get online => widget.online;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    // The first read of the screen is still on its way; a second one only when the list is already there.
+    final SiteGrowthCubit cubit = context.read<SiteGrowthCubit>();
+    if (cubit.state.qr != null) {
+      cubit.loadQr();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && mounted) {
+      context.read<SiteGrowthCubit>().loadQr();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +82,31 @@ class SiteQrTab extends StatelessWidget {
             Text(
               SitesStrings.qrIntro.tr(),
               style: context.type.body.copyWith(color: context.colors.textSecondary),
+            ),
+            Row(
+              spacing: AppSizes.s8,
+              children: <Widget>[
+                if (s.qrAt != null)
+                  Expanded(
+                    child: Text(
+                      SitesStrings.qrUpdated.tr(
+                        args: <String>[AppFormat.time(s.qrAt!, context.locale.languageCode)],
+                      ),
+                      key: const ValueKey<String>('sites_qr_updated'),
+                      style: context.type.caption.copyWith(color: context.colors.textMuted),
+                    ),
+                  )
+                else
+                  const Spacer(),
+                AppButton(
+                  key: const ValueKey<String>('sites_qr_refresh'),
+                  label: SitesStrings.qrRefresh.tr(),
+                  icon: AppIcons.reload,
+                  variant: AppButtonVariant.ghost,
+                  onPressed: online ? cubit.loadQr : null,
+                  disabledReason: online ? null : SettingsStrings.needsInternetHint.tr(),
+                ),
+              ],
             ),
             if (cubit.canEdit)
               _NewCode(
@@ -228,8 +289,8 @@ class _QrRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final SiteGrowthCubit cubit = context.read<SiteGrowthCubit>();
     final AppColors c = context.colors;
-    final NumberFormat n = NumberFormat.decimalPattern(context.locale.languageCode);
     final String lang = context.locale.languageCode;
+    String n(num v) => AppFormat.number(v, lang);
     final SitePage? page = pages.where((SitePage p) => p.slug == qr.pageSlug).firstOrNull;
     final String hint = SettingsStrings.needsInternetHint.tr();
     return Container(
@@ -256,7 +317,7 @@ class _QrRow extends StatelessWidget {
           ),
           Text(
             '${page?.titleIn(lang) ?? qr.pageSlug}  ·  '
-            '${SitesStrings.qrScans.tr(args: <String>[n.format(qr.scans), n.format(qr.scans30d)])}',
+            '${SitesStrings.qrScans.counted(qr.scans, args: <String>[n(qr.scans), n(qr.scans30d)])}',
             style: context.type.caption.copyWith(color: c.textSecondary),
           ),
           Wrap(

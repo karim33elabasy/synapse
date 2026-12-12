@@ -1,14 +1,14 @@
-; SYNAPSE - Windows installer (Inno Setup 6).
+; BondX - Windows installer (Inno Setup 6).
 ;
 ; Build the app first, then compile this script from the repo root:
 ;   flutter build windows --release
 ;   iscc /DAppVersion=<X.Y.Z from pubspec.yaml> windows\installer\synapse.iss
 ; The version has no default here: pubspec.yaml `version:` is its only source, and both
 ; workflows (build.yml, release.yml) pass it.
-; The setup file lands in build\installer\SYNAPSE-Setup-<version>.exe.
+; The setup file lands in build\installer\BondX-Setup-<version>.exe.
 ; Keep AppId fixed forever: Windows uses it to recognise upgrades and the uninstaller.
 ;
-; The C++ runtime DLLs are already copied next to SYNAPSE.exe by CMake, so the
+; The C++ runtime DLLs are already copied next to BondX.exe by CMake, so the
 ; app runs without any extra install. As a second safety net, drop Microsoft's
 ; vc_redist.x64.exe (https://aka.ms/vs/17/release/vc_redist.x64.exe) into
 ; windows\installer\redist\ before compiling; setup then installs it only on
@@ -17,9 +17,9 @@
 #ifndef AppVersion
   #error Pass the version from pubspec.yaml: iscc /DAppVersion=X.Y.Z windows\installer\synapse.iss
 #endif
-#define AppName "SYNAPSE"
-#define AppExe "SYNAPSE.exe"
-#define AppPublisher "SYNAPSE"
+#define AppName "BondX"
+#define AppExe "BondX.exe"
+#define AppPublisher "BondX"
 #define BuildDir "..\..\build\windows\x64\runner\Release"
 #define VCRedist "redist\vc_redist.x64.exe"
 
@@ -36,7 +36,7 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 OutputDir=..\..\build\installer
-OutputBaseFilename=SYNAPSE-Setup-{#AppVersion}
+OutputBaseFilename=BondX-Setup-{#AppVersion}
 SetupIconFile=..\runner\resources\app_icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}

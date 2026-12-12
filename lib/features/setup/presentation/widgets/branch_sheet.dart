@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/widgets/licence_write_scope.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/setup_branches_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -22,7 +23,7 @@ String branchFailureText(Failure f) {
     return SetupBranchesStrings.needsInternet.tr();
   }
   if (f is BranchLimitFailure && f.limit != null) {
-    return f.messageKey.tr(args: <String>['${f.limit}']);
+    return trCounted(f.messageKey, <String>['${f.limit}']);
   }
   return f.messageKey.tr();
 }

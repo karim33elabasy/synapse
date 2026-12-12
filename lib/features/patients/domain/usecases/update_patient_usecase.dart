@@ -45,15 +45,25 @@ class UpdatePatientUsecase extends MainUsecase<PatientEntity, UpdatePatientParam
     return repo.updatePatient(params: params);
   }
 
-  /// Strict mode blocks a bad ID; loose and off let it through (the form warns in loose).
+  /// Strict mode blocks a bad ID; loose and off let it through (the form warns in loose). Required also
+  /// blocks an empty ID, the same as at registration: a patient without a valid ID cannot be saved.
   ValidationFailure? _nationalId(String? raw) {
     final policy = idPolicy?.call();
-    if (policy == null || policy.mode != NationalIdMode.strict) {
+    if (policy == null ||
+        (policy.mode != NationalIdMode.strict && policy.mode != NationalIdMode.required)) {
       return null;
     }
     final NationalIdResult r = NationalIdCheck.check(raw ?? '', policy.rule, policy.mode);
-    if (r is NationalIdEmpty || r is NationalIdOk) {
+    if (r is NationalIdOk) {
       return null;
+    }
+    if (r is NationalIdEmpty) {
+      return policy.mode == NationalIdMode.required
+          ? const ValidationFailure(
+              field: PatientFields.nationalId,
+              messageKey: PatientsStrings.nationalIdRequired,
+            )
+          : null;
     }
     return const ValidationFailure(
       field: PatientFields.nationalId,

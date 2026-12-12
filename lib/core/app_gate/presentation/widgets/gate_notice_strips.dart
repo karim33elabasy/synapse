@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/app_gate/domain/entities/gate_state.dart';
 import 'package:synapse/core/app_gate/presentation/app_gate_cubit.dart';
 import 'package:synapse/core/strings/app_gate_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -68,7 +69,7 @@ class GateNoticeStrips extends StatelessWidget {
                 key: const ValueKey<String>('gate_offline'),
                 tone: AppAlertTone.warning,
                 icon: AppIcons.syncOffline,
-                message: AppGateStrings.noticeOffline.tr(args: <String>['${g.daysLeft ?? 0}']),
+                message: AppGateStrings.noticeOffline.counted(g.daysLeft ?? 0),
                 actionLabel: (v.checking ? AppGateStrings.checking : AppGateStrings.tryConnect)
                     .tr(),
                 onAction: v.checking ? null : c.tryConnect,

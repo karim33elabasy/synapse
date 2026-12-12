@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -67,10 +68,10 @@ class _PinEntryState extends State<PinEntry> with SingleTickerProviderStateMixin
   String? get _error {
     final Failure? f = widget.failure;
     if (f is WrongPinFailure) {
-      return f.messageKey.tr(args: <String>['${f.triesLeft}']);
+      return trCounted(f.messageKey, <String>['${f.triesLeft}']);
     }
     if (f is PinWaitFailure) {
-      return f.messageKey.tr(args: <String>['${f.seconds}']);
+      return trCounted(f.messageKey, <String>['${f.seconds}']);
     }
     if (f != null &&
         (f is ValidationFailure || f is NeedsInternetFailure || f is NotAllowedFailure)) {

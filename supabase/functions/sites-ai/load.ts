@@ -6,7 +6,9 @@
 // the build that produced this function. Anything else (network, timeout, other bytes, a bundle without the expected
 // exports) -> DesignDataUnavailable (the function answers 503 design_data_unavailable); never a fallback to other data.
 // Fetched once per isolate (5 s timeout, one retry) and kept in memory; a failure is not cached, the next call retries.
+// The fetch / verify / evaluate mechanics are shared with platform-admin (../_shared/edge_asset.ts).
 import { SITE_AI_BYTES, SITE_AI_SHA256, SITE_AI_URL } from "./site_ai.js";
+import { EdgeAssetUnavailable, evaluateBundle, fetchChecked as fetchAsset, type LoadOptions } from "../_shared/edge_asset.ts";
 
 /** The names index.ts uses; the bundle must export each of them. */
 export const SITE_AI_EXPORTS = [
@@ -22,80 +24,29 @@ export class DesignDataUnavailable extends Error {
     super(`design_data_unavailable: ${reason}`);
   }
 }
+export type { LoadOptions };
 
-export type LoadOptions = {
-  url?: string;
-  sha256?: string;
-  bytes?: number;
-  fetch?: typeof fetch;
-  timeoutMs?: number;
-  tries?: number;
-};
-
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+const ref = { url: SITE_AI_URL, sha256: SITE_AI_SHA256, bytes: SITE_AI_BYTES };
+const wrap = (e: unknown) =>
+  e instanceof DesignDataUnavailable ? e : new DesignDataUnavailable(e instanceof EdgeAssetUnavailable ? e.reason : "unknown");
 
 /** The bundle's bytes, checked: exact size and SHA-256, valid UTF-8. */
 export async function fetchChecked(o: LoadOptions = {}): Promise<string> {
-  const url = o.url ?? SITE_AI_URL;
-  const want = o.sha256 ?? SITE_AI_SHA256;
-  const size = o.bytes ?? SITE_AI_BYTES;
-  const get = o.fetch ?? fetch;
-  let reason = "unknown";
-  for (let i = 0; i < (o.tries ?? 2); i++) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), o.timeoutMs ?? 5000);
-    try {
-      const res = await get(url, { signal: ctrl.signal, redirect: "error" });
-      if (res.status !== 200) {
-        await res.body?.cancel().catch(() => {});
-        reason = `http_${res.status}`;
-        continue;
-      }
-      const buf = await res.arrayBuffer();
-      if (buf.byteLength !== size) {
-        reason = "size_mismatch";
-        continue;
-      }
-      if (hex(await crypto.subtle.digest("SHA-256", buf)) !== want) {
-        reason = "hash_mismatch";
-        continue;
-      }
-      return new TextDecoder("utf-8", { fatal: true }).decode(buf);
-    } catch (e) {
-      reason = e instanceof DOMException && e.name === "AbortError" ? "timeout" : e instanceof TypeError ? "network" : "decode";
-    } finally {
-      clearTimeout(timer);
-    }
+  try {
+    return await fetchAsset(ref, o);
+  } catch (e) {
+    throw wrap(e);
   }
-  throw new DesignDataUnavailable(reason);
 }
 
-/**
- * Runs the verified bundle (esbuild IIFE, global `__siteAi`) and returns its exports. `new Function` first; if this
- * runtime refuses code from strings, the same verified text is imported as a data: module instead.
- */
+/** Runs the verified bundle (esbuild IIFE, global `__siteAi`) and returns its exports. */
 export async function evaluate(text: string): Promise<{ mod: SiteAi; via: string }> {
-  let mod: unknown;
-  let via = "function";
   try {
-    mod = new Function(`"use strict";\n${text}\n;return __siteAi;`)();
+    const { mod, via } = await evaluateBundle(text, "__siteAi", SITE_AI_EXPORTS);
+    return { mod: mod as SiteAi, via };
   } catch (e) {
-    if (!(e instanceof EvalError)) throw new DesignDataUnavailable("bundle_error");
-    via = "data_import";
-    const bytes = new TextEncoder().encode(`${text}\n;export default __siteAi;`);
-    let bin = "";
-    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-    try {
-      mod = (await import(`data:text/javascript;base64,${btoa(bin)}`)).default;
-    } catch {
-      throw new DesignDataUnavailable("no_eval");
-    }
+    throw wrap(e);
   }
-  const m = mod as Record<string, unknown> | null;
-  if (!m || typeof m !== "object" || SITE_AI_EXPORTS.some((k) => !(k in m) || m[k] === undefined)) {
-    throw new DesignDataUnavailable("bad_exports");
-  }
-  return { mod: m as SiteAi, via };
 }
 
 export async function loadSiteAi(o: LoadOptions = {}): Promise<{ mod: SiteAi; via: string }> {
@@ -113,9 +64,9 @@ export function siteAi(): Promise<SiteAi> {
       return mod;
     }, (e) => {
       cached = null;
-      const reason = e instanceof DesignDataUnavailable ? e.reason : "unknown";
-      console.error(JSON.stringify({ at: "sites-ai", design_data: "unavailable", sha: SITE_AI_SHA256.slice(0, 16), reason }));
-      throw e instanceof DesignDataUnavailable ? e : new DesignDataUnavailable(reason);
+      const w = wrap(e);
+      console.error(JSON.stringify({ at: "sites-ai", design_data: "unavailable", sha: SITE_AI_SHA256.slice(0, 16), reason: w.reason }));
+      throw w;
     });
   }
   return cached;

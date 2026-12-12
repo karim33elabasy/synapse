@@ -18,6 +18,10 @@ abstract class SessionRepo {
   /// Online. Sets the member's own new password, then clears `must_change_password`.
   Future<Either<Failure, Unit>> changeOwnPassword({required ChangePasswordRequest request});
 
+  /// How many digits [memberId]'s new PIN needs: 6 for whoever approves sensitive actions, else 4.
+  /// Offline (reads the saved sign-in); the screen states it before the person types.
+  Future<Either<Failure, int>> requiredPinLength({required String memberId});
+
   /// Hashes in an isolate; online (`set_my_pin`). Also resets the wrong-PIN count.
   Future<Either<Failure, Unit>> setPin({required SetPinRequest request});
 

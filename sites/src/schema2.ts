@@ -15,6 +15,8 @@ import { richParse } from "./rich.ts";
 import { ANCHOR, isLink, parseLink } from "./links.ts";
 import { EMBEDS } from "./catalog.ts";
 import { stockError } from "./stock.ts";
+import { isEmbedUrl } from "./embed.ts";
+import { redirectErrors } from "./redirects.ts";
 import { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, codeBytes } from "./code.ts";
 import { isFactKey, VERTICALS } from "./honesty.ts";
 
@@ -115,6 +117,9 @@ export function checkField2(v: unknown, f: Field2, langs: string[], path: string
     case "datetime":
       if (typeof v !== "string" || !DATETIME.test(v)) errs.push({ path, code: "bad_date" });
       return;
+    case "embed":
+      if (!isEmbedUrl(v)) errs.push({ path, code: "bad_link" });
+      return;
     case "link":
       if (!isLink(v)) errs.push({ path, code: "bad_link" });
       return;
@@ -132,6 +137,9 @@ export function checkField2(v: unknown, f: Field2, langs: string[], path: string
       return;
     case "anchor":
       if (typeof v !== "string" || !ANCHOR.test(v)) errs.push({ path, code: "bad_anchor" });
+      return;
+    case "redirects":
+      for (const e of redirectErrors(v)) errs.push({ path: e.i < 0 ? path : `${path}[${e.i}]`, code: e.code });
       return;
     case "plain":
       if (typeof v !== "string") errs.push({ path, code: "not_string" });
@@ -261,11 +269,8 @@ function checkProps(def: NodeDef, props: unknown, w: Walk, path: string): void {
     const prov = props.provider === "vimeo" ? "vimeo" : "youtube";
     if (!EMBEDS[prov].id.test(props.vid)) w.errs.push({ path: `${path}.vid`, code: "bad_value" });
   }
-  if (def.type === "image" && (props.src !== undefined || props.stock !== undefined) && props.decorative !== true) {
-    const alt = props.alt;
-    const has = isObj(alt) && Object.entries(alt).some(([l, s]) => w.langs.includes(l) && typeof s === "string" && s.trim() !== "");
-    if (!has) w.errs.push({ path: `${path}.alt`, code: "alt_missing" });
-  }
+  // Spec 030: a picture without a description is a warning of the editor's checks («صورة من غير وصف»), never an error:
+  // it used to stop the whole page from saving the moment a picture was added. The page renders it with alt="".
   if (def.type === "social" && Array.isArray(props.items)) {
     props.items.forEach((it, i) => {
       if (isObj(it) && it.url !== undefined && parseLink(it.url)?.kind !== "url") w.errs.push({ path: `${path}.items[${i}].url`, code: "bad_link" });
@@ -331,6 +336,8 @@ export function validateDraftV2(d: Record<string, unknown>, langs: string[], pat
     else {
       unknownKeys(d.page, Object.keys(PAGE_SETTINGS), `${path}.page`, errs);
       for (const [k, f] of Object.entries(PAGE_SETTINGS)) if (k in d.page) checkField2(d.page[k], f, langs, `${path}.page.${k}`, errs);
+      // Redirects are site-wide: only the home page carries them.
+      if (!home && "redirects" in d.page) errs.push({ path: `${path}.page.redirects`, code: "not_allowed" });
     }
   }
   for (const k of ["header", "footer"] as const) {

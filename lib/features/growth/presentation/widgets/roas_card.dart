@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -148,7 +149,7 @@ class RoasCardView extends StatelessWidget {
               _CampaignRow(campaign: x, currency: currency),
             if (card.moreCampaigns > 0)
               Text(
-                GrowthStrings.roasMore.tr(args: <String>['${card.moreCampaigns}']),
+                GrowthStrings.roasMore.counted(card.moreCampaigns),
                 style: t.caption.copyWith(color: c.textSecondary),
               ),
           ],

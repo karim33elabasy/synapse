@@ -1,10 +1,11 @@
 import 'dart:convert';
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:crypto/crypto.dart';
-import 'package:ffi/ffi.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:synapse/core/app_gate/data/windows_family_name_stub.dart'
+    if (dart.library.io) 'package:synapse/core/app_gate/data/windows_family_name_io.dart';
 import 'package:synapse/core/app_gate/domain/install_source.dart';
 
 /// The Microsoft Store identity (pubspec.yaml msix_config identity_name): a package family name that starts with it
@@ -25,8 +26,8 @@ class InstallSourceProbeImpl implements InstallSourceProbe {
     this._channel = const MethodChannel('synapse/install_source'),
     String? os,
     String? Function()? packageFamilyName,
-  }) : _os = os ?? Platform.operatingSystem,
-       _family = packageFamilyName ?? _windowsFamilyName;
+  }) : _os = os ?? (kIsWeb ? 'web' : Platform.operatingSystem),
+       _family = packageFamilyName ?? windowsFamilyName;
 
   final MethodChannel _channel;
   final String _os;
@@ -88,39 +89,6 @@ class InstallSourceProbeImpl implements InstallSourceProbe {
       }
     } on Object {
       return InstallEvidence.unknown;
-    }
-  }
-
-  static const int _noPackage = 15700; // APPMODEL_ERROR_NO_PACKAGE
-  static const int _insufficientBuffer = 122;
-
-  static String? _windowsFamilyName() {
-    final DynamicLibrary k32 = DynamicLibrary.open('kernel32.dll');
-    final int Function(Pointer<Uint32>, Pointer<Uint16>) get = k32
-        .lookupFunction<
-          Int32 Function(Pointer<Uint32>, Pointer<Uint16>),
-          int Function(Pointer<Uint32>, Pointer<Uint16>)
-        >('GetCurrentPackageFamilyName');
-    final Pointer<Uint32> len = calloc<Uint32>();
-    try {
-      final int first = get(len, nullptr);
-      if (first == _noPackage) {
-        return null;
-      }
-      if (first != _insufficientBuffer || len.value == 0) {
-        return null;
-      }
-      final Pointer<Uint16> buf = calloc<Uint16>(len.value);
-      try {
-        if (get(len, buf) != 0) {
-          return null;
-        }
-        return buf.cast<Utf16>().toDartString();
-      } finally {
-        calloc.free(buf);
-      }
-    } finally {
-      calloc.free(len);
     }
   }
 }

@@ -183,6 +183,19 @@ main{overflow-x:clip}
 .e-social{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:var(--jc,flex-start)}
 .e-social a{display:grid;place-items:center;width:2.5rem;height:2.5rem;border-radius:50%;border:1px solid var(--line-2);color:var(--ink)}
 .e-social.sq a{border-radius:var(--r-sm)}.e-social.pl a{border:0}
+.e-embed{position:relative;width:100%;border-radius:var(--r-lg);overflow:hidden;background:var(--sunken);border:1px solid var(--line)}
+.e-embed iframe{display:block;width:100%;height:100%;border:0}
+.e-embed.s-16-9{aspect-ratio:16/9}.e-embed.s-4-3{aspect-ratio:4/3}.e-embed.s-1-1{aspect-ratio:1/1;max-width:36rem}.e-embed.s-9-16{aspect-ratio:9/16;max-width:24rem}
+.e-embed.s-sm{height:20rem}.e-embed.s-md{height:30rem}.e-embed.s-lg{height:42rem}.e-embed.s-xl{height:min(60rem,90vh)}
+.emb-ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.4rem;color:var(--muted);text-align:center;padding:1rem}
+.emb-ph b{color:var(--ink);direction:ltr}.emb-ph svg{width:1.75rem;height:1.75rem}
+.e-table{width:100%}.tb-w{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--line);border-radius:var(--r-lg)}
+.e-table table{width:100%;border-collapse:collapse;font-size:var(--fs-sm,.95rem);line-height:1.5}
+.e-table caption{caption-side:top;text-align:start;padding:.75rem 1rem;font-weight:600;color:var(--ink)}
+.e-table th,.e-table td{padding:.75rem 1rem;text-align:start;vertical-align:top;border-bottom:1px solid var(--line);min-width:6rem}
+.e-table thead th{background:var(--sunken);color:var(--ink);font-weight:600;white-space:nowrap}
+.e-table tbody th{font-weight:600;color:var(--ink)}.e-table tbody tr:last-child>*{border-bottom:0}
+.e-table.zebra tbody tr:nth-child(even){background:var(--sunken)}
 .e-accordion,.fq-list{border-top:1px solid var(--line)}
 .qa{border-bottom:1px solid var(--line)}
 .qa summary{display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:1.15rem 0;font:var(--fw-h3) calc(var(--fs-body) * 1.08)/1.5 var(--f-head);cursor:pointer;list-style:none;color:var(--ink)}

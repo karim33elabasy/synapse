@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -109,7 +110,13 @@ class ReportFilterBar extends StatelessWidget {
             help: ReportStrings.filterActionHelp.tr(),
             all: ReportStrings.filterAllActions.tr(),
             items: <ReportChoice>[
-              for (final String a in o.actions) ReportChoice(a, ReportLabel.text(a)),
+              for (final String a in o.actions)
+                ReportChoice(
+                  a,
+                  AuditStrings.actionLabelKey(a) == null
+                      ? ReportLabel.text(a)
+                      : ReportLabel.key(AuditStrings.actionLabelKey(a)!),
+                ),
             ],
             value: f.action,
             onChanged: cubit.setAction,

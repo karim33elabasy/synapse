@@ -15,8 +15,11 @@ class LocalNextStepsDatasource {
   String _since(int days) =>
       clock.now().toUtc().subtract(Duration(days: days)).toIso8601String().substring(0, 10);
 
+  /// Bookings and visits arrive all day and the report is heavy: changes within this time are worked out once.
+  static const Duration refreshEvery = Duration(seconds: 2);
+
   Stream<List<NextStepRow>> watch(int days) => db
-      .watch(NextStepsSql.report, parameters: <Object?>[_since(days)])
+      .watch(NextStepsSql.report, parameters: <Object?>[_since(days)], throttle: refreshEvery)
       .map((List<DbRow> rows) => <NextStepRow>[for (final DbRow r in rows) row(r)]);
 
   /// Patients who had the item in the last [BackfillCountParams.days] days, like the server's `backfill_count`.

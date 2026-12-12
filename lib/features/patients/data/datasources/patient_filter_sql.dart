@@ -2,11 +2,14 @@ import 'package:synapse/core/db/cols/billing_cols.dart';
 import 'package:synapse/core/db/cols/booking_cols.dart';
 import 'package:synapse/core/db/cols/common_cols.dart';
 import 'package:synapse/core/db/cols/contacts_cols.dart';
+import 'package:synapse/core/db/cols/treatment_plan_cols.dart';
 import 'package:synapse/core/db/cols/visits_cols.dart';
 import 'package:synapse/core/db/tables.dart';
 import 'package:synapse/features/patients/data/datasources/contact_roots_sql.dart';
+import 'package:synapse/features/patients/data/datasources/patient_search_sql.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 import 'package:synapse/features/tags/data/tags_sql.dart';
 
 /// One built statement and its bound values, in order.
@@ -69,10 +72,6 @@ abstract class PatientFilterSql {
       '${money ? ' UNION ALL $_moneyRows' : ''}'
       ') GROUP BY cid)';
 
-  static String _escape(String term) {
-    return term.replaceAll('\\', '\\\\').replaceAll('%', '\\%').replaceAll('_', '\\_');
-  }
-
   static String _dateText(DateTime d) =>
       '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-'
       '${d.day.toString().padLeft(2, '0')}';
@@ -111,16 +110,10 @@ abstract class PatientFilterSql {
     bool needRoots = needVisits || needBalance;
 
     // ── Search text ──
-    final String q = normalizedQuery.trim();
-    if (q.isNotEmpty) {
-      final String t = _escape(q);
-      where.add(
-        "($_c.${ContactsCols.searchText} LIKE ? ESCAPE '\\' "
-        'OR EXISTS (SELECT 1 FROM ${Tables.contacts} m '
-        'WHERE m.${ContactsCols.mergedIntoId} = $_c.${CommonCols.id} '
-        "AND m.${ContactsCols.searchText} LIKE ? ESCAPE '\\'))",
-      );
-      params.addAll(<Object?>['%$t%', '%$t%']);
+    final PatientSearchSql search = PatientSearchSql(normalizedQuery);
+    if (!search.isEmpty) {
+      where.add(search.where(_c));
+      params.addAll(search.whereParams);
     }
 
     // ── Who they are ──
@@ -184,6 +177,30 @@ abstract class PatientFilterSql {
     }
     if (filter.leadsOnly) {
       where.add("$_c.${ContactsCols.lifecycle} = 'lead'");
+    }
+    if (filter.plan == PlanFilter.proposed) {
+      where.add(
+        'EXISTS (SELECT 1 FROM ${Tables.treatmentPlans} tp WHERE tp.${TreatmentPlansCols.contactId} = '
+        "$_c.${CommonCols.id} AND tp.${CommonCols.deletedAt} IS NULL AND tp.${TreatmentPlansCols.status} = 'proposed')",
+      );
+    } else if (filter.plan == PlanFilter.unfinished) {
+      where.add(
+        'EXISTS (SELECT 1 FROM ${Tables.treatmentPlans} tp WHERE tp.${TreatmentPlansCols.contactId} = '
+        "$_c.${CommonCols.id} AND tp.${CommonCols.deletedAt} IS NULL AND tp.${TreatmentPlansCols.status} = 'accepted' "
+        'AND EXISTS (SELECT 1 FROM ${Tables.treatmentPlanItems} ti WHERE ti.${TreatmentPlanItemsCols.planId} = '
+        "tp.${CommonCols.id} AND ti.${CommonCols.deletedAt} IS NULL AND ti.${TreatmentPlanItemsCols.status} = 'planned'))",
+      );
+    }
+    if (filter.stages.isNotEmpty) {
+      // A row synced before the server worked its stage out reads from its lifecycle (PersonStage.fromRow).
+      final List<PersonStage> stages = filter.stages.toList()
+        ..sort((PersonStage a, PersonStage b) => a.index.compareTo(b.index));
+      where.add(
+        "COALESCE($_c.${ContactsCols.stage}, CASE $_c.${ContactsCols.lifecycle} WHEN 'lead' THEN 'new' "
+        "WHEN 'merged' THEN 'archived' WHEN 'archived' THEN 'archived' ELSE 'patient' END) "
+        'IN (${List<String>.filled(stages.length, '?').join(', ')})',
+      );
+      params.addAll(stages.map((PersonStage s) => s.value));
     }
     if (filter.incompleteOnly) {
       where.add('$_c.${ContactsCols.needsCompletion} = 1');
@@ -290,7 +307,8 @@ abstract class PatientFilterSql {
     sql.write(
       'SELECT $_c.${CommonCols.id}, $_c.${ContactsCols.code}, $_c.${ContactsCols.fullName}, '
       '$_c.${ContactsCols.phoneE164}, $_c.${ContactsCols.birthDate}, $_c.${ContactsCols.alertKinds}, '
-      '$_c.${ContactsCols.temperature}, $_c.${ContactsCols.lifecycle}, $_c.${CommonCols.updatedAt}, '
+      '$_c.${ContactsCols.temperature}, $_c.${ContactsCols.lifecycle}, $_c.${ContactsCols.stage}, '
+      '$_c.${ContactsCols.phoneRelation}, $_c.${CommonCols.updatedAt}, '
       'COUNT(*) OVER () AS total',
     );
     if (needVisits) {
@@ -308,13 +326,9 @@ abstract class PatientFilterSql {
     sql.write(' WHERE ${where.join(' AND ')} ORDER BY ');
     switch (sort) {
       case PatientSort.recent:
-        if (q.isNotEmpty) {
-          final String t = _escape(q);
-          sql.write(
-            "CASE WHEN $_c.${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 0 "
-            "WHEN $_c.${ContactsCols.searchText} LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END, ",
-          );
-          params.addAll(<Object?>['$t%', '% $t%']);
+        if (!search.isEmpty) {
+          sql.write('${search.rank(_c)}, ');
+          params.addAll(search.rankParams);
         }
         sql.write('$_c.${CommonCols.updatedAt} DESC');
       case PatientSort.name:

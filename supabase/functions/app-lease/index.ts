@@ -41,7 +41,9 @@ function signingKey(url: string, serviceKey: string): Promise<LeaseKey> {
   return cachedKey;
 }
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
@@ -96,4 +98,4 @@ Deno.serve(async (req: Request) => {
   } catch {
     return fail(500, "server_error");
   }
-});
+}));

@@ -231,6 +231,8 @@ class CollectParams extends Equatable {
     this.invoiceId,
     this.reference,
     this.useCreditMinor = 0,
+    this.scheduleId,
+    this.scheduleSeq,
   });
 
   final String contactId;
@@ -240,6 +242,12 @@ class CollectParams extends Equatable {
   final String? reference;
   final int useCreditMinor;
 
+  /// An instalment collection (QA2 F53): the agreement, and the instalment the screen showed as the first open
+  /// one. The money is linked to the agreement's instalments from that one on; with no invoice on the agreement
+  /// it never goes to another invoice. If the instalment was already collected the write is refused.
+  final String? scheduleId;
+  final int? scheduleSeq;
+
   @override
   List<Object?> get props => <Object?>[
     contactId,
@@ -248,6 +256,8 @@ class CollectParams extends Equatable {
     methodId,
     reference,
     useCreditMinor,
+    scheduleId,
+    scheduleSeq,
   ];
 }
 

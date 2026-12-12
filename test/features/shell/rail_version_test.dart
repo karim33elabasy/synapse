@@ -69,15 +69,13 @@ final AppLease _lease = AppLease(
 );
 
 void main() {
-  testWidgets('the expanded rail shows SYNAPSE and pubspec.yaml\'s version', (
-    WidgetTester t,
-  ) async {
+  testWidgets('the expanded rail shows BondX and pubspec.yaml\'s version', (WidgetTester t) async {
     registerFakeLocator();
     addTearDown(getIt.reset);
     await pumpApp(t, router: AppRouter.create(), size: const Size(1366, 768));
     final String v = pubspecVersion().name;
     expect(AppVersion.current, v);
-    expect(find.text('SYNAPSE $v'), findsOneWidget);
+    expect(find.text('BondX $v'), findsOneWidget);
     expect(
       t.getSize(find.byKey(const ValueKey<String>('rail_version'))).height,
       greaterThanOrEqualTo(44),
@@ -146,7 +144,7 @@ void main() {
               find.text(locale.languageCode == 'ar' ? 'تحديث متاح' : 'Update available'),
               findsOneWidget,
             );
-            expect(find.text('SYNAPSE 2.3.0'), findsOneWidget);
+            expect(find.text('BondX 2.3.0'), findsOneWidget);
           } else {
             expect(find.text('2.3.0'), findsOneWidget);
           }

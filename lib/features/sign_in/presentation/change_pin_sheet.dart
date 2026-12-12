@@ -34,6 +34,7 @@ Future<void> showChangePinSheet(
               closeTooltip: AuthStrings.pinChooseTitle.tr(),
               onCloseRequested: () => Navigator.of(sheet).pop(),
               child: PinSetup(
+                length: context.read<ChangePinCubit>().pinLength,
                 busy: state is ChangePinBusy,
                 failure: failure,
                 onSave: (String pin, String confirm) =>

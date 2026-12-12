@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart' show FunctionException, SupabaseClient;
 import 'package:synapse/core/auth/data/member_session_pool.dart';
 import 'package:synapse/core/failure/failure.dart';
@@ -204,18 +204,19 @@ class SupabaseInboxRemote implements InboxRemote {
     if (token == null) {
       throw const NoActiveMemberException();
     }
-    final HttpClient http = HttpClient()..connectionTimeout = timeout;
+    final http.Client client = http.Client();
     try {
-      final HttpClientRequest req = await http
-          .postUrl(Uri.parse('${pool.supabaseUrl}/functions/v1/$function'))
+      final http.Response res = await client
+          .post(
+            Uri.parse('${pool.supabaseUrl}/functions/v1/$function'),
+            headers: <String, String>{
+              'authorization': 'Bearer $token',
+              'apikey': pool.supabaseAnonKey,
+              'content-type': 'application/json',
+            },
+            body: jsonEncode(<String, Object?>{'action': 'media_url', 'message_id': messageId}),
+          )
           .timeout(timeout);
-      req.headers
-        ..set(HttpHeaders.authorizationHeader, 'Bearer $token')
-        ..set('apikey', pool.supabaseAnonKey)
-        ..contentType = ContentType.json;
-      req.write(jsonEncode(<String, Object?>{'action': 'media_url', 'message_id': messageId}));
-      final HttpClientResponse res = await req.close().timeout(timeout);
-      final Uint8List bytes = await _collect(res);
       if (res.statusCode == 410) {
         throw const MediaGoneFailure();
       }
@@ -228,25 +229,15 @@ class SupabaseInboxRemote implements InboxRemote {
           messageKey: InboxStrings.messageMediaFailed,
         );
       }
-      return MediaFile(
-        bytes: bytes,
-        mime: res.headers.contentType?.mimeType ?? 'application/octet-stream',
-      );
+      final String type = res.headers['content-type'] ?? 'application/octet-stream';
+      return MediaFile(bytes: res.bodyBytes, mime: type.split(';').first.trim());
     } on Failure {
       rethrow;
     } on Object catch (e) {
       _rethrow(e);
     } finally {
-      http.close(force: true);
+      client.close();
     }
-  }
-
-  static Future<Uint8List> _collect(HttpClientResponse res) async {
-    final BytesBuilder b = BytesBuilder(copy: false);
-    await for (final List<int> chunk in res.timeout(const Duration(seconds: 60))) {
-      b.add(chunk);
-    }
-    return b.takeBytes();
   }
 
   @override

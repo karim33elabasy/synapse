@@ -9,25 +9,40 @@ import 'package:synapse/core/db/tables.dart';
 abstract final class DashboardSql {
   static String _br(bool branch, String col) => branch ? ' AND $col = ?4' : '';
 
+  /// A coarse, index-friendly cut of a timestamp column to the period (`?1`–`?2`) with a day of margin each side, so
+  /// no timestamp format or offset can fall outside it; the julianday tests beside it decide exactly. The queries
+  /// below compare through `julianday(col)`, which no index can serve: this line lets the column's own index
+  /// (declared in `core/db/schema.dart`) pick the period's rows instead of reading the whole table.
+  static String _cut(String col) => "$col >= date(?1, '-1 day') AND $col < date(?2, '+2 day')";
+
   /// The message channels a touchless lead may come from (R11 "unknown").
   static const String messageSources = "('whatsapp', 'messenger', 'instagram', 'facebook')";
 
-  /// Live people: not deleted, not merged.
+  /// Live people: not deleted, not merged. (The `+` keeps SQLite from walking the whole `contacts_merged_into` index
+  /// for "IS NULL", which nearly every person matches, instead of the selective index of the query.)
   static const String _live =
-      "c.deleted_at IS NULL AND c.merged_into_id IS NULL AND COALESCE(c.lifecycle, '') <> 'merged'";
+      "c.deleted_at IS NULL AND +c.merged_into_id IS NULL AND COALESCE(c.lifecycle, '') <> 'merged'";
 
   /// The period's leads: each person's first touch in the period, nobody known before it (a visit, a ticket, a
   /// payment or deposit), with the first touch's ad and its campaign (ad → ad set → campaign); then message-channel
   /// leads with no touch at all, made in the period (`kind` = 'unknown').
   static String leads({required bool branch}) =>
-      'WITH ft AS (SELECT t.contact_id AS cid, t.ad_id AS ad_id, t.source_type AS source_type, '
-      't.touched_at AS touched_at, MIN(julianday(t.touched_at)) AS jt FROM ${Tables.adTouches} t '
-      'WHERE t.contact_id IS NOT NULL GROUP BY t.contact_id) '
+      // `ft`: each person's first touch, when it falls in the period (found from the period's touches, by the
+      // touch date index, and kept when the person has no earlier touch; the same instant twice keeps the lower id),
+      // in person order as before.
+      'WITH ft AS MATERIALIZED (SELECT t.contact_id AS cid, t.ad_id AS ad_id, t.source_type AS source_type, '
+      't.touched_at AS touched_at, julianday(t.touched_at) AS jt FROM ${Tables.adTouches} t '
+      'WHERE t.contact_id IS NOT NULL AND ${_cut('t.touched_at')} '
+      'AND julianday(t.touched_at) >= julianday(?1) AND julianday(t.touched_at) < julianday(?2) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.adTouches} e WHERE e.contact_id = t.contact_id '
+      'AND (julianday(e.touched_at) < julianday(t.touched_at) '
+      'OR (julianday(e.touched_at) = julianday(t.touched_at) AND e.id < t.id))) '
+      'ORDER BY t.contact_id) '
       "SELECT c.id AS cid, c.phone_e164 AS phone, 'touch' AS kind, ft.ad_id AS ad_id, ft.source_type AS source_type, "
       'ft.touched_at AS at, (SELECT s.parent_meta_id FROM ${Tables.adObjects} a JOIN ${Tables.adObjects} s '
       "ON s.level = 'adset' AND s.meta_id = a.parent_meta_id WHERE a.level = 'ad' AND a.meta_id = ft.ad_id LIMIT 1) "
       'AS campaign FROM ft JOIN ${Tables.contacts} c ON c.id = ft.cid '
-      'WHERE ft.jt >= julianday(?1) AND ft.jt < julianday(?2) AND $_live${_br(branch, 'c.first_branch_id')} '
+      'WHERE $_live${_br(branch, 'c.first_branch_id')} '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.visits} v WHERE v.contact_id = c.id AND v.deleted_at IS NULL '
       'AND julianday(v.visited_at) < ft.jt) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.queueTickets} q WHERE q.contact_id = c.id AND q.deleted_at IS NULL '
@@ -35,7 +50,7 @@ abstract final class DashboardSql {
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.payments} x WHERE x.contact_id = c.id '
       "AND x.kind IN ('payment', 'deposit') AND julianday(x.paid_at) < ft.jt) "
       "UNION ALL SELECT c.id, c.phone_e164, 'unknown', NULL, NULL, c.created_at, NULL FROM ${Tables.contacts} c "
-      "WHERE c.lifecycle = 'lead' AND c.source IN $messageSources AND $_live${_br(branch, 'c.first_branch_id')} "
+      "WHERE ${_cut('c.created_at')} AND c.lifecycle = 'lead' AND c.source IN $messageSources AND $_live${_br(branch, 'c.first_branch_id')} "
       'AND julianday(c.created_at) >= julianday(?1) AND julianday(c.created_at) < julianday(?2) '
       'AND NOT EXISTS (SELECT 1 FROM ${Tables.adTouches} t WHERE t.contact_id = c.id)';
 
@@ -47,13 +62,14 @@ abstract final class DashboardSql {
       'OR EXISTS (SELECT 1 FROM ${Tables.queueTickets} q WHERE q.contact_id = a.contact_id AND q.deleted_at IS NULL '
       'AND julianday(q.arrived_at) < julianday(a.created_at))) AS existing '
       'FROM ${Tables.appointments} a LEFT JOIN ${Tables.contacts} c ON c.id = a.contact_id '
-      'WHERE a.deleted_at IS NULL AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(?1) '
+      'WHERE ${_cut('a.created_at')} AND a.deleted_at IS NULL AND ${ApptStates.isBookingA} AND julianday(a.created_at) >= julianday(?1) '
       'AND julianday(a.created_at) < julianday(?2)${_br(branch, 'a.branch_id')}';
 
   /// Each person's first arrival of the period, with whether anything (a visit, an arrived ticket) came before.
   static String arrivals({required bool branch}) =>
       'WITH q1 AS (SELECT q.contact_id AS cid, MIN(julianday(q.arrived_at)) AS jf FROM ${Tables.queueTickets} q '
-      'WHERE q.deleted_at IS NULL AND q.contact_id IS NOT NULL AND julianday(q.arrived_at) >= julianday(?1) '
+      'WHERE ${_cut('q.arrived_at')} AND q.deleted_at IS NULL AND q.contact_id IS NOT NULL '
+      'AND julianday(q.arrived_at) >= julianday(?1) '
       'AND julianday(q.arrived_at) < julianday(?2)${_br(branch, 'q.branch_id')} GROUP BY q.contact_id) '
       'SELECT q1.cid AS cid, c.phone_e164 AS phone, '
       '(EXISTS (SELECT 1 FROM ${Tables.visits} v WHERE v.contact_id = q1.cid AND v.deleted_at IS NULL '
@@ -63,7 +79,9 @@ abstract final class DashboardSql {
       'FROM q1 LEFT JOIN ${Tables.contacts} c ON c.id = q1.cid';
 
   /// Reached, real bring-back and next-treatment runs entered before the period's end and not ended before it
-  /// began, with their person's first booking at or after the entry (the rules decide which count).
+  /// began, with their person's first booking at or after the entry (the rules decide which count). `?1`/`?2` may
+  /// span several periods side by side (the rules cut each one); `?5` is the earliest instant any of them counts
+  /// bookings up to: a run whose person booked between its entry and `?5` is never counted, so it is not read.
   static String recallRuns({required bool branch}) =>
       'SELECT r.contact_id AS cid, r.entered_at AS entered_at, r.ended_at AS ended_at, r.status AS status, '
       "COALESCE(r.report_group, 'care') AS report_group, r.reached_at IS NOT NULL AS reached, "
@@ -73,7 +91,11 @@ abstract final class DashboardSql {
       'FROM ${Tables.flowRuns} r JOIN ${Tables.contacts} c ON c.id = r.contact_id '
       "WHERE r.report_group IN ('bring_back', 'next_treatment') AND julianday(r.entered_at) < julianday(?2) "
       'AND r.reached_at IS NOT NULL AND COALESCE(r.is_test, 0) = 0 '
+      "AND COALESCE(r.status, '') <> 'merged' "
       'AND (r.ended_at IS NULL OR julianday(r.ended_at) >= julianday(?1)) '
+      'AND NOT EXISTS (SELECT 1 FROM ${Tables.appointments} b WHERE b.contact_id = r.contact_id AND b.deleted_at IS NULL '
+      'AND ${ApptStates.isBooking('b.')} AND julianday(b.created_at) >= julianday(r.entered_at) '
+      'AND julianday(b.created_at) < julianday(?5)) '
       'AND $_live${_br(branch, 'c.first_branch_id')}';
 
   /// Per conversation, its first inbound message of the period, the first reply after it and the reply limit.

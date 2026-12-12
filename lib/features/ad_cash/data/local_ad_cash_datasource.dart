@@ -5,6 +5,7 @@ import 'package:synapse/core/utils/clinic_time.dart';
 import 'package:synapse/core/utils/clock_service.dart';
 import 'package:synapse/features/ad_cash/data/ad_report_sql.dart';
 import 'package:synapse/features/ad_cash/domain/entities/ad_connection.dart';
+import 'package:synapse/features/ad_cash/domain/entities/ad_person_row.dart';
 import 'package:synapse/features/ad_cash/domain/entities/ad_report_filter.dart';
 import 'package:synapse/features/ad_cash/domain/entities/ad_report_row.dart';
 import 'package:synapse/features/ad_cash/domain/rules/figures.dart';
@@ -106,7 +107,7 @@ class LocalAdCashDatasource {
         latest = _date(d);
       }
     }
-    return AdFiguresRules.build(
+    final AdReport built = AdFiguresRules.build(
       AdReportInput(
         filter: filter,
         today: ClinicTime.at(clock.now(), zone).date,
@@ -167,5 +168,38 @@ class LocalAdCashDatasource {
         ],
       ),
     );
+    return built.withServices(await _services(built));
+  }
+
+  /// What the report's ad people paid for, by service (specs/029). A failure here never hides the report.
+  Future<List<AdServiceRow>> _services(AdReport report) async {
+    final Set<String> ids = <String>{
+      for (final AdReportRow c in report.campaigns)
+        for (final AdReportRow s in c.children)
+          for (final AdReportRow ad in s.children)
+            for (final AdPersonRow p in ad.people) p.contactId,
+    };
+    if (ids.isEmpty) {
+      return const <AdServiceRow>[];
+    }
+    try {
+      // SQLite takes at most 999 parameters in one statement.
+      final List<String> list = ids.take(900).toList();
+      final List<DbRow> rows = await db.getAll(
+        AdReportSql.services(List<String>.filled(list.length, '?').join(', ')),
+        list,
+      );
+      return <AdServiceRow>[
+        for (final DbRow r in rows)
+          AdServiceRow(
+            itemId: _text(r['item_id']),
+            name: _text(r['name']) ?? '',
+            people: _int(r['people']),
+            collectedMinor: _int(r['collected']),
+          ),
+      ];
+    } on Object {
+      return const <AdServiceRow>[];
+    }
   }
 }

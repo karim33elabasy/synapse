@@ -74,7 +74,7 @@ class CashDaysSpec extends ReportSpec<CashDaysData> {
             c.countedMinor,
             c.differenceMinor,
             c.lateCount,
-          ]),
+          ], openId: c.closed ? null : c.id),
       ],
       totals: ReportRow(<Object?>[totalLabel, null, null, null, null, null, null, diff, late]),
     );

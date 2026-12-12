@@ -5,7 +5,7 @@
 // warns about texts and clinic names that have no translation for an extra language (they show in Arabic there).
 
 import { useState } from "react";
-import { claimsToFix, confirmExample, draftClaims, examplesIn, FACT_LABEL, heldLanding, render, serviceLabel, siteFacts, soldService } from "../../src/index.ts";
+import { claimsToFix, confirmExample, draftClaims, examplesIn, FACT_LABEL, heldLanding, redirectErrors, redirectWarnings, render, serviceLabel, siteFacts, soldService } from "../../src/index.ts";
 import type { ExampleValue, Node, PageDraftV2 } from "../../src/index.ts";
 import { i18nText } from "./util.ts";
 import { editDraft, getState, select, setState, useStore } from "./state.ts";
@@ -119,6 +119,31 @@ export function claimRows(): ClaimRow[] {
   }
 }
 
+/**
+ * Infra round: the redirects this publish puts live (home page settings) and what deserves a look — a rule on the address
+ * of an existing page (it hides the page), a rule to a page the site does not have, a rule the validator refuses.
+ */
+export interface RedirectSummary { n: number; rows: { from: string; to: string; code: number; note: string | null }[]; issues: number }
+export function redirectSummary(): RedirectSummary {
+  const s = getState();
+  const b = s.bundle;
+  const home = b?.pages.find((p) => p.slug === "");
+  const list = (home ? (s.working[home.id]?.page as { redirects?: { from: string; to: string; code: number }[] } | undefined)?.redirects : undefined) ?? [];
+  if (!b || !list.length) return { n: 0, rows: [], issues: 0 };
+  const en = s.ui === "en";
+  const errs = redirectErrors(list, [`${b.site.subdomain}.${b.site.root_domain}`]);
+  const warns = redirectWarnings(list, b.pages.map((p) => p.slug), b.site.extra_langs);
+  const rows = list.map((r, i) => {
+    const e = errs.find((x) => x.i === i);
+    const w = warns.find((x) => x.i === i);
+    const note = e ? (en ? `not valid (${e.code}) — fix it in Settings › Redirects` : `مش صالح (${e.code}) — صلّحه من الإعدادات › تحويل العناوين`)
+      : w?.kind === "hides_page" ? (en ? `a page lives at ${w.slug}: visitors will not reach it` : `فيه صفحة على ${w.slug}: الزوار مش هيوصلولها`)
+      : w ? (en ? `no page at ${w.slug}` : `مفيش صفحة على ${w.slug}`) : null;
+    return { from: r.from, to: r.to, code: r.code, note };
+  });
+  return { n: list.length, rows, issues: rows.filter((r) => r.note).length };
+}
+
 const L = {
   ar: {
     title: "قبل النشر: الحاجات دي مش هتظهر على موقعك",
@@ -145,7 +170,7 @@ let resolver: ((go: boolean) => void) | null = null;
 /** Opens the panel; resolves true to publish, false to go back. Resolves true at once when nothing would be hidden. */
 export function askPublish(): Promise<boolean> {
   // Editor notes alone never stop a publish (they are never on the site); they are listed with the rest.
-  if (publishRows().every((r) => r.ex.kind === "hint") && !untranslated().length && !claimRows().length) return Promise.resolve(true);
+  if (publishRows().every((r) => r.ex.kind === "hint") && !untranslated().length && !claimRows().length && !redirectSummary().issues) return Promise.resolve(true);
   return new Promise((resolve) => {
     resolver = resolve;
     setState({ prepub: true });
@@ -173,6 +198,7 @@ export function PublishCheck() {
   const rows = publishRows();
   const tr = untranslated();
   const cl = claimRows();
+  const rd = redirectSummary();
   const finish = (go: boolean) => {
     setState({ prepub: false });
     setAll(false);
@@ -218,6 +244,20 @@ export function PublishCheck() {
                 </li>
               ))}
             </ul>
+          </div>
+        ) : null}
+        {rd.n ? (
+          <div className="ed-prepub-tr" data-k="redirects">
+            <h3>{ui === "en" ? `Redirects (${rd.n})` : `تحويل العناوين (${rd.n})`}</h3>
+            <ul className="ed-prepub-list">
+              {rd.rows.slice(0, 12).map((r, i) => (
+                <li key={i} className={r.note ? "k-claim" : "k-tr"}>
+                  <div className="what"><span className="tag">{r.code}</span><b dir="ltr">{r.from} → {r.to}</b>{r.note ? <small>{r.note}</small> : null}</div>
+                  {r.note ? <div className="acts"><button type="button" className="ed-btn ghost" onClick={() => { finish(false); setState({ tab: "settings" }); }}>{t.edit}</button></div> : null}
+                </li>
+              ))}
+            </ul>
+            {rd.rows.length > 12 ? <p className="ed-hint small">{t.more.replace("{n}", String(rd.rows.length - 12))}</p> : null}
           </div>
         ) : null}
         {tr.map((u) => {

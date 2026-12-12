@@ -12,7 +12,6 @@ import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
-import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
@@ -62,14 +61,8 @@ class SupportScreen extends StatelessWidget {
                 onRetry: context.read<SupportCubit>().watch,
               ),
               SuccessStreamState<SupportInfo>(:final SupportInfo data) =>
-                data.isEmpty
-                    ? AppEmptyState(
-                        key: const ValueKey<String>('support_empty'),
-                        icon: AppIcons.lifeBuoy,
-                        title: SupportStrings.emptyTitle.tr(),
-                        body: SupportStrings.emptyBody.tr(),
-                      )
-                    : _Details(info: data),
+                // Never an empty page: before the team's details have synced, the support e-mail.
+                _Details(info: data.isEmpty ? SupportInfo.fallback : data),
               _ => const SizedBox.shrink(),
             },
           ),

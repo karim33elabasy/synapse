@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
@@ -13,7 +14,7 @@ Future<CloseDayChoice> askCloseWithWaiting(BuildContext context, int waiting) as
     context,
     builder: (BuildContext context) => AppDialog(
       key: const ValueKey<String>('close_day_waiting'),
-      title: GuideStrings.closeWaitingTitle.tr(args: <String>['$waiting']),
+      title: GuideStrings.closeWaitingTitle.counted(waiting),
       body: Text(GuideStrings.closeWaitingBody.tr()),
       actions: <Widget>[
         AppButton(

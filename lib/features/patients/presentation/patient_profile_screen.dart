@@ -20,6 +20,11 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_diagnoses_section.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
+import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
+import 'package:synapse/features/instalments/presentation/plan_earning_slot.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_access.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_cubit.dart';
+import 'package:synapse/features/patient_files/presentation/patient_files_section.dart';
 import 'package:synapse/features/patients/domain/entities/patient_alert.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_profile.dart';
@@ -28,6 +33,7 @@ import 'package:synapse/features/patients/domain/entities/payer.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
 import 'package:synapse/features/patients/presentation/manager/came_from_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_profile_cubit.dart';
+import 'package:synapse/features/patients/presentation/manager/person_crm_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/timeline_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patient_cubits.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
@@ -50,9 +56,15 @@ import 'package:synapse/features/patients/presentation/widgets/patient_profile_s
 import 'package:synapse/features/patients/presentation/widgets/patient_reach.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_side_sections.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_timeline.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_card.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_crm_panel.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/tags/domain/entities/computed_tags.dart';
 import 'package:synapse/features/tags/presentation/manager/person_tags_cubit.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tags_section.dart';
+import 'package:synapse/features/treatment_plans/domain/treatment_plan.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
+import 'package:synapse/features/treatment_plans/presentation/treatment_plans_section.dart';
 
 /// A patient's file: who they are, their details, family and history. One primary
 /// action: Edit.
@@ -63,6 +75,8 @@ class PatientProfileScreen extends StatefulWidget {
     this.canEditAlerts = false,
     this.canTag = false,
     this.canMerge = false,
+    this.canPlan = false,
+    this.canFiles = false,
     this.canCreate = false,
     this.canManagePayers = false,
     this.payerKinds = const <PayerKind>[],
@@ -88,6 +102,12 @@ class PatientProfileScreen extends StatefulWidget {
 
   /// May merge this file into another (permission `patients.merge`).
   final bool canMerge;
+
+  /// May propose and record treatment plans (`visits.record`).
+  final bool canPlan;
+
+  /// May add and remove the person's files (patients.edit or visits.record; specs/031 W-12).
+  final bool canFiles;
 
   /// May register a new patient from the family sheet (permission `patients.create`).
   final bool canCreate;
@@ -245,7 +265,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
     );
   }
 
-  Future<void> _merge() async {
+  Future<void> _merge([PatientSummaryEntity? other]) async {
     if (!LicenceWriteScope.canWriteNow(context)) {
       return;
     }
@@ -254,6 +274,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
       context,
       factory: context.read<PatientsFactory>(),
       patientId: widget.patientId,
+      other: other,
     );
     if (survivor != null && mounted) {
       router.go(AppRoutes.patient(survivor));
@@ -300,6 +321,24 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// The person model (specs/031): stage by hand, "who is this?", numbers and the people on them.
+  Widget _personCrm(PatientEntity p) {
+    final PatientsFactory? f = _maybeFactory();
+    final PersonCrmCubit Function()? crm = f?.createPersonCrmCubit;
+    final PhonePeopleCubit Function()? people = f?.createPhonePeopleCubit;
+    if (crm == null || people == null) {
+      return const SizedBox.shrink();
+    }
+    return PersonCrmPanel(
+      key: ValueKey<String>('person_crm_${p.id}'),
+      patient: p,
+      createCrm: crm,
+      createPeople: people,
+      canEdit: widget.canEditAlerts && LicenceWriteScope.canWrite(context),
+      onMerge: widget.canMerge ? _merge : null,
     );
   }
 
@@ -372,6 +411,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             FamilyPanel(patientId: p.id, onAdd: widget.canEditAlerts ? _addFamily : null),
             PatientDiagnosesSection(contactId: p.id),
             PatientMoneySection(contactId: p.id),
+            PatientInstalmentsSection(contactId: p.id),
           ],
         );
         final Widget side = Column(
@@ -397,6 +437,38 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
             ),
             PatientAdsShareSection(canWrite: LicenceWriteScope.canWrite(context)),
             const CameFromSection(),
+            if (_maybeFactory()?.createTreatmentPlansCubit
+                case final TreatmentPlansCubit Function() create)
+              TreatmentPlansSection(
+                key: ValueKey<String>('plans_${p.id}'),
+                contactId: p.id,
+                create: create,
+                canEdit: widget.canPlan && LicenceWriteScope.canWrite(context),
+                money: (TreatmentPlan plan, Future<void> Function()? accept) => Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: AppSizes.s8,
+                  children: <Widget>[
+                    PlanInstalmentsSlot(
+                      contactId: p.id,
+                      planId: plan.id,
+                      estimateMinor: plan.totalMinor,
+                      open: plan.status.isOpen,
+                      onAgreed: accept,
+                    ),
+                    // specs/032 §E: how the doctor earns on this plan.
+                    PlanEarningSlot(planId: plan.id),
+                  ],
+                ),
+              ),
+            if (_maybeFactory()?.createPatientFilesCubit
+                case final PatientFilesCubit Function() create
+                when PatientFilesAccess.canRead(context))
+              PatientFilesSection(
+                key: ValueKey<String>('files_${p.id}'),
+                contactId: p.id,
+                create: create,
+                canEdit: widget.canFiles && LicenceWriteScope.canWrite(context),
+              ),
             PatientJourneysSection(contactId: p.id, canEdit: widget.canEditAlerts),
             PatientFlowsSection(personName: p.fullName),
           ],
@@ -426,6 +498,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   nameTrailing: const PatientTemperatureChip(),
                   phoneTrailing: PatientWhatsappChip(canEdit: widget.canEditAlerts),
                 ),
+                RecordNotSaved(recordIds: <String>{p.id}, patientCode: p.code),
                 if (_tags != null)
                   BlocProvider<PersonTagsCubit>.value(
                     value: _tags!,
@@ -438,6 +511,7 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                     ),
                   ),
                 _mergedBanner(p),
+                if (!p.isMerged) _personCrm(p),
                 if (widget.canMerge && !p.isMerged && LicenceWriteScope.canWrite(context))
                   Padding(
                     padding: const EdgeInsetsDirectional.only(top: AppSizes.s8),
@@ -453,6 +527,14 @@ class _PatientProfileScreenState extends State<PatientProfileScreen> {
                   ),
                 _alertStrip(p),
                 const PatientProfileStrip(),
+                // specs/031 section 7: the 360 card (next step, quick actions, where they came from).
+                if (!p.isMerged)
+                  PersonCard(
+                    key: ValueKey<String>('person_card_${p.id}'),
+                    contactId: p.id,
+                    canEdit: widget.canEditAlerts,
+                    canAddFiles: widget.canFiles,
+                  ),
                 const SizedBox(height: AppSizes.s16),
                 if (wide)
                   Row(

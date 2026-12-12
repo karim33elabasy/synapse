@@ -36,6 +36,8 @@ abstract class InboxStrings {
   static const String filtersSourceAd = 'inbox.filters.source_ad';
   static const String filtersWhatsapp = 'inbox.filters.whatsapp';
   static const String filtersNoPerson = 'inbox.filters.no_person';
+  static const String filtersChannel = 'inbox.filters.channel';
+  static const String filtersUnread = 'inbox.filters.unread';
   static const String filtersShow = 'inbox.filters.show';
   static const String filtersClear = 'inbox.filters.clear';
   static const String filtersActive = 'inbox.filters.active';
@@ -128,6 +130,10 @@ abstract class InboxStrings {
   static const String personLink = 'inbox.person.link';
   static const String personLinkSearch = 'inbox.person.link_search';
   static const String personLinkConfirm = 'inbox.person.link_confirm';
+  static const String personSameHint = 'inbox.person.same_hint';
+  static const String personSameNo = 'inbox.person.same_no';
+  static const String personSameConfirm = 'inbox.person.same_confirm';
+  static const String personSameConfirmBody = 'inbox.person.same_confirm_body';
   static const String personLinkConfirmBody = 'inbox.person.link_confirm_body';
   static const String personLinkAction = 'inbox.person.link_action';
   static const String personLinked = 'inbox.person.linked';
@@ -243,6 +249,10 @@ abstract class InboxStrings {
   static const String boardOutcomeNote = 'inbox.board.outcome_note';
   static const String boardOutcomeSaved = 'inbox.board.outcome_saved';
   static const String registerLeadMatch = 'inbox.register.lead_match';
+  static const String registerLinkTitle = 'inbox.register.link_title';
+  static const String registerLinkBody = 'inbox.register.link_body';
+  static const String registerLinkYes = 'inbox.register.link_yes';
+  static const String registerLinkKeep = 'inbox.register.link_keep';
   static const String registerSamePerson = 'inbox.register.same_person';
   static const String registerWroteOn = 'inbox.register.wrote_on';
   static const String registerYesLink = 'inbox.register.yes_link';
@@ -379,6 +389,7 @@ abstract class InboxStrings {
   static const String manualNotSent = 'inbox.manual.not_sent';
   static const String manualNotSentDone = 'inbox.manual.not_sent_done';
   static const String messageReasonNotSent = 'inbox.message.reason.not_sent';
+  static const String channelWhatsapp = 'inbox.channel.whatsapp';
   static const String channelMessenger = 'inbox.channel.messenger';
   static const String channelInstagram = 'inbox.channel.instagram';
   static const String filtersPeople = 'inbox.filters.people';
@@ -398,4 +409,21 @@ abstract class InboxStrings {
   static const String personCameForm = 'inbox.person.came_form';
   static const String personCameFormCampaign = 'inbox.person.came_form_campaign';
   static const String personCameFormHome = 'inbox.person.came_form_home';
+  static const String messageReasonTestNumber = 'inbox.message.reason_test_number';
+  static const String messageReasonTemplateValues = 'inbox.message.reason_template_values';
+  static const String messageReasonQuality = 'inbox.message.reason_quality';
+  static const String messageReasonUnsupported = 'inbox.message.reason_unsupported';
+  static const String messageReasonRate = 'inbox.message.reason_rate';
+  static const String messageSendTemplate = 'inbox.message.send_template';
+  static const String composerWindowClosedWhy = 'inbox.composer.window_closed_why';
+  static const String composerWindowClosedNoTemplates = 'inbox.composer.window_closed_no_templates';
+  static const String listTabNotDelivered = 'inbox.list.tab_not_delivered';
+  static const String listTabNotDeliveredCount = 'inbox.list.tab_not_delivered_count';
+  static const String stateEmptyNotDelivered = 'inbox.state.empty_not_delivered';
+  static const String listOverdue = 'inbox.list.overdue';
+  static const String settingsTestNumber = 'inbox.settings.test_number';
+  static const String metaCheckName = 'inbox.meta.check_name';
+  static const String metaNameMismatch = 'inbox.meta.name_mismatch';
+  static const String settingsNameMismatch = 'inbox.settings.name_mismatch';
+  static const String settingsDisplayName = 'inbox.settings.display_name';
 }

@@ -8,10 +8,12 @@ import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -24,6 +26,7 @@ import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
+import 'package:synapse/features/billing/domain/rules/review_rules.dart';
 import 'package:synapse/features/billing/presentation/manager/review_cubit.dart';
 import 'package:synapse/features/billing/presentation/widgets/billing_reasons.dart';
 
@@ -42,6 +45,12 @@ String reviewRuleLabel(ReviewRule r) => switch (r) {
   ReviewRule.paymentAccountMismatch => MoneySettingsStrings.ruleAccountMismatch,
   ReviewRule.clockBackdated => BillingStrings.ruleClockBackdated,
   ReviewRule.clockFuture => BillingStrings.ruleClockFuture,
+  ReviewRule.overPayoutLimit => BillingStrings.ruleOverPayoutLimit,
+  ReviewRule.noPayOrder => BillingStrings.ruleNoPayOrder,
+  ReviewRule.accountNotAllowed => BillingStrings.ruleAccountNotAllowed,
+  ReviewRule.badReversal => BillingStrings.ruleBadReversal,
+  ReviewRule.overExpenseLimit => BillingStrings.ruleOverExpenseLimit,
+  ReviewRule.instalmentDouble => BillingStrings.ruleInstalmentDouble,
 }.tr();
 
 /// The owner's "To review" screen (specs/005 ui-contract): each money entry the server kept although it
@@ -115,6 +124,20 @@ class ReviewScreen extends StatelessWidget {
                                           style: context.type.subtitle,
                                         ),
                                       ),
+                                      if (f.isOpen &&
+                                          f.ageDays(DateTime.now()) >= ReviewRules.agedAfterDays)
+                                        Padding(
+                                          padding: const EdgeInsetsDirectional.only(
+                                            end: AppSizes.s8,
+                                          ),
+                                          child: AppStatusChip(
+                                            key: ValueKey<String>('aged_${f.id}'),
+                                            label: BillingStrings.reviewWaitingDays.counted(
+                                              f.ageDays(DateTime.now()),
+                                            ),
+                                            tone: AppTone.warning,
+                                          ),
+                                        ),
                                       if (!f.isOpen)
                                         AppStatusChip(
                                           label:
@@ -133,7 +156,7 @@ class ReviewScreen extends StatelessWidget {
                                       f.label,
                                       if (f.amountMinor != 0)
                                         MoneyFormat.amount(Money(f.amountMinor, cur)),
-                                      DateFormat.yMMMd(lang).add_Hm().format(f.createdAt.toLocal()),
+                                      AppFormat.dateTime(f.createdAt, lang),
                                       if (f.memberName.isNotEmpty)
                                         BillingStrings.reviewBy.tr(
                                           args: <String>[memberNameLabel(f.memberName)],
@@ -152,10 +175,28 @@ class ReviewScreen extends StatelessWidget {
                                       key: ValueKey<String>('held_${f.id}'),
                                       style: context.type.caption.copyWith(color: c.warning),
                                     ),
-                                  if (f.isOpen && !cubit.mayDecide(f))
+                                  if (f.isOpen && !cubit.canDecide)
+                                    Text(
+                                      BillingStrings.reviewReadOnly.tr(),
+                                      key: ValueKey<String>('readonly_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.textMuted),
+                                    ),
+                                  if (f.isOpen && cubit.canDecide && !cubit.mayDecide(f))
                                     Text(
                                       BillingStrings.reviewOwnOperation.tr(),
                                       key: ValueKey<String>('own_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.textMuted),
+                                    ),
+                                  if (f.decidedBySamePerson)
+                                    Text(
+                                      BillingStrings.reviewSamePerson.tr(),
+                                      key: ValueKey<String>('same_${f.id}'),
+                                      style: context.type.caption.copyWith(color: c.warning),
+                                    ),
+                                  if (f.isOpen && cubit.mayDecide(f) && !f.canReverse)
+                                    Text(
+                                      BillingStrings.reviewNoReverse.tr(),
+                                      key: ValueKey<String>('no_reverse_${f.id}'),
                                       style: context.type.caption.copyWith(color: c.textMuted),
                                     ),
                                   if (f.isOpen && cubit.mayDecide(f))
@@ -163,18 +204,19 @@ class ReviewScreen extends StatelessWidget {
                                       mainAxisAlignment: MainAxisAlignment.end,
                                       spacing: AppSizes.s8,
                                       children: <Widget>[
-                                        AppButton(
-                                          key: ValueKey<String>('reverse_${f.id}'),
-                                          label:
-                                              (f.held
-                                                      ? BillingStrings.reviewReject
-                                                      : BillingStrings.reviewReverse)
-                                                  .tr(),
-                                          variant: AppButtonVariant.secondary,
-                                          onPressed: s.busy
-                                              ? null
-                                              : () => _reverse(context, cubit, f),
-                                        ),
+                                        if (f.canReverse)
+                                          AppButton(
+                                            key: ValueKey<String>('reverse_${f.id}'),
+                                            label:
+                                                (f.held
+                                                        ? BillingStrings.reviewReject
+                                                        : BillingStrings.reviewReverse)
+                                                    .tr(),
+                                            variant: AppButtonVariant.secondary,
+                                            onPressed: s.busy
+                                                ? null
+                                                : () => _reverse(context, cubit, f),
+                                          ),
                                         AppButton(
                                           key: ValueKey<String>('accept_${f.id}'),
                                           label: BillingStrings.reviewAccept.tr(),

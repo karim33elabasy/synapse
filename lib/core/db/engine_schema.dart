@@ -261,7 +261,12 @@ const List<Table> engineTables = <Table>[
       Column.text(CommonCols.serverReceivedAt),
     ],
     indexes: <Index>[
-      Index('flow_runs_contact', <IndexedColumn>[IndexedColumn(FlowRunsCols.contactId)]),
+      // With the state: the people inside a live flow are read from the index alone (specs/017 R19).
+      Index('flow_runs_contact', <IndexedColumn>[
+        IndexedColumn(FlowRunsCols.contactId),
+        IndexedColumn(FlowRunsCols.status),
+        IndexedColumn(FlowRunsCols.isTest),
+      ]),
       // The Growth figures read runs per person in entry order (specs/019 R24).
       Index('flow_runs_contact_entered', <IndexedColumn>[
         IndexedColumn(FlowRunsCols.contactId),

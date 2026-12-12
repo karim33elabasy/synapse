@@ -7,7 +7,7 @@ class ClinicEntity extends Equatable {
   final String name;
   final int idleLockMinutes;
 
-  static const int defaultIdleLockMinutes = 5;
+  static const int defaultIdleLockMinutes = 15;
 
   @override
   List<Object?> get props => <Object?>[id, name, idleLockMinutes];

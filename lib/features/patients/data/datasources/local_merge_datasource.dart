@@ -39,8 +39,11 @@ class LocalMergeDatasource implements MainMergeDatasource {
       'AND ${CommonCols.deletedAt} IS NULL '
       "AND status IN (${MergeRule.openTicket.map((String s) => "'$s'").join(', ')}) LIMIT 1";
 
-  static String _count(String table) =>
-      'SELECT COUNT(*) AS n FROM $table WHERE contact_id = ? AND ${CommonCols.deletedAt} IS NULL';
+  /// Money tables (`invoices`, `payments`) are insert-only and have no `deleted_at` column locally
+  /// (F70): they are counted whole; the others skip the soft-deleted rows.
+  static String _count(String table, {required bool soft}) =>
+      'SELECT COUNT(*) AS n FROM $table WHERE contact_id = ?'
+      '${soft ? ' AND ${CommonCols.deletedAt} IS NULL' : ''}';
 
   static const ValidationFailure _blocked = ValidationFailure(
     field: 'merge',
@@ -55,15 +58,15 @@ class LocalMergeDatasource implements MainMergeDatasource {
     return PatientModel.fromRow(row);
   }
 
-  Future<int> _n(_Get get, String table, String id) async {
-    final DbRow? row = await get(_count(table), <Object?>[id]);
+  Future<int> _n(_Get get, String table, String id, {bool soft = true}) async {
+    final DbRow? row = await get(_count(table, soft: soft), <Object?>[id]);
     return (row?['n'] as num?)?.toInt() ?? 0;
   }
 
   Future<MergeCounts> _counts(_Get get, String id) async => MergeCounts(
     visits: await _n(get, Tables.visits, id),
-    invoices: await _n(get, Tables.invoices, id),
-    payments: await _n(get, Tables.payments, id),
+    invoices: await _n(get, Tables.invoices, id, soft: false),
+    payments: await _n(get, Tables.payments, id, soft: false),
     appointments: await _n(get, Tables.appointments, id),
   );
 

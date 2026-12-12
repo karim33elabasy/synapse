@@ -34,6 +34,7 @@ export {
   previewPage,
   previewSections,
   render,
+  REDIRECTS_FILE,
   RENDERER_VERSION,
   SECURITY_HEADERS,
 } from "./render.ts";
@@ -48,12 +49,15 @@ export { FS as FONT_SIZE_CSS } from "./style.ts";
 
 // Builder v2 (spec 025): the catalogue the editor builds its panels from, the upgrade, rich text, links, code.
 export * from "./catalog.ts";
+export { addSlugMove, cleanRedirects, isReservedPath, matchRedirect, normPath, redirectErrors, redirectTable, redirectWarnings, REDIRECTS_MAX } from "./redirects.ts";
+export type { Redirect, RedirectTable } from "./redirects.ts";
 export { checkField2, checkStyle, isColor, NODE_ID, validateDraftV2, walkNodes } from "./schema2.ts";
 export { isV2, nid, upgradeDraft, upgradePages } from "./upgrade.ts";
 export { richHtml, richParse, richPlain, richEscape } from "./rich.ts";
 export { isLink, parseLink, ACTIONS, ANCHOR } from "./links.ts";
 export { CODE_MAX_BYTES, CODE_MAX_PER_PAGE, CODE_SANDBOX, codeBytes, codeCsp, codeDoc, codeFile, codeHeaders, codeOrigin, CODE_FILE } from "./code.ts";
-export { CREDIT_URL, pageCsp, pageCssFile } from "./render2.ts";
+export { CREDIT_URL, GA4_ID, pageCsp, pageCssFile } from "./render2.ts";
+export { EMBED_HOST, EMBED_SANDBOX, embedHost, embedParts, embedUrl, hostKey, isEmbedUrl, keyHost } from "./embed.ts";
 export { nodeCss } from "./style.ts";
 export { contrast, paletteReport, readableOn, tonalScale } from "./theme.ts";
 export { CATEGORIES, DESIGNS, LEGACY_LIBRARY_THEME, LEGACY_TEMPLATE_THEME, LIBRARY_ALL, PAGE_TEMPLATES, THEME_TEMPLATES } from "./library/index.ts";

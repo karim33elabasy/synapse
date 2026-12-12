@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 
@@ -79,6 +80,17 @@ class SetMemberDoctorParams extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[memberId, doctorId];
+}
+
+/// A member's own permissions on top of the role (specs/031 A): the whole map; a key left out follows the role.
+class SetMemberPermissionsParams extends Equatable {
+  const SetMemberPermissionsParams({required this.memberId, required this.overrides});
+
+  final String memberId;
+  final Map<String, PermissionOverride> overrides;
+
+  @override
+  List<Object?> get props => <Object?>[memberId, overrides];
 }
 
 class SetRoleParams extends Equatable {

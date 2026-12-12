@@ -99,6 +99,8 @@ class DeskSnapshot {
     this.roomSignals = const <RoomSignalLite>[],
     this.conflicts = const <BookingConflict>[],
     this.approvals = const <ApprovalLite>[],
+    this.reviewOpen = 0,
+    this.reviewOldest,
     this.needsCompletion = const <String>{},
     this.unconfirmedTomorrow = const <String>[],
     this.tomorrowAppts = const <AppointmentEntity>[],
@@ -137,6 +139,10 @@ class DeskSnapshot {
   final List<RoomSignalLite> roomSignals;
   final List<BookingConflict> conflicts;
   final List<ApprovalLite> approvals;
+
+  /// How many "To review" entries are open on this PC, and when the oldest was raised (QA fix B, F31).
+  final int reviewOpen;
+  final DateTime? reviewOldest;
 
   /// Contact ids whose profile is still incomplete (phone bookings).
   final Set<String> needsCompletion;

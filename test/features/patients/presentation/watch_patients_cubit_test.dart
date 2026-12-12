@@ -1,8 +1,13 @@
 import 'dart:async';
 
+import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
+import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
 import 'package:synapse/features/patients/domain/params/register_patient_params.dart';
+import 'package:synapse/features/patients/domain/repo/patient_filter_repo.dart';
+import 'package:synapse/features/patients/domain/usecases/patient_filter_usecases.dart';
 import 'package:synapse/features/patients/domain/usecases/register_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/update_patient_usecase.dart';
 import 'package:synapse/features/patients/domain/usecases/watch_patients_usecase.dart';
@@ -11,6 +16,24 @@ import 'package:synapse/features/patients/presentation/manager/watch_patients_cu
 
 import '../../../helpers/fake_clock.dart';
 import '../../../helpers/fake_patients.dart';
+
+/// A filter engine that answers with a page of one and a total of 803, whatever is asked.
+class _CountingFilterRepo implements PatientFilterRepo {
+  @override
+  Stream<Either<Failure, FilteredPatients>> watchFiltered({
+    required PatientFilter filter,
+    required String query,
+    required PatientSort sort,
+    int limit = 50,
+  }) => Stream<Either<Failure, FilteredPatients>>.value(
+    const Right<Failure, FilteredPatients>(
+      FilteredPatients(patients: <PatientSummaryEntity>[], total: 803),
+    ),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
+}
 
 void main() {
   final FakeClockService clock = FakeClockService(DateTime.utc(2026, 11, 11));
@@ -46,6 +69,20 @@ void main() {
       reason: 'data stays on screen while the new results arrive',
     );
     await sub.cancel();
+    await c.close();
+  });
+
+  test('with the filter engine wired the plain list is counted too (QA round D, F6)', () async {
+    final WatchPatientsCubit c = WatchPatientsCubit(
+      watchPatientsUsecase: WatchPatientsUsecase(repo: repo),
+      watchFilteredUsecase: WatchFilteredPatientsUsecase(repo: _CountingFilterRepo()),
+      debounce: const Duration(milliseconds: 20),
+    )..watch();
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    final WatchPatientsState s = c.state;
+    expect(s, isA<SuccessWatchPatientsState>());
+    expect((s as SuccessWatchPatientsState).total, 803);
+    expect(s.isFiltered, isFalse, reason: 'still the plain list, only counted');
     await c.close();
   });
 

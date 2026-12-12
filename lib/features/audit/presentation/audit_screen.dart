@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/system_member.dart';
+import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/error_strings.dart';
@@ -9,6 +10,7 @@ import 'package:synapse/core/strings/roles_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -54,14 +56,10 @@ class AuditScreen extends StatelessWidget {
       case AuditStatus.loading:
         return const AppSkeleton();
       case AuditStatus.error:
-        return AppErrorState(
-          message: AuditStrings.auditError.tr(),
-          retryLabel: ErrorStrings.tryAgain.tr(),
-          onRetry: context.read<AuditCubit>().start,
-        );
+        return _errorBody(context, s);
       case AuditStatus.ready:
         if (s.entries.isEmpty) {
-          return AppEmptyState(icon: Icons.history, title: AuditStrings.auditEmpty.tr());
+          return _emptyBody(context, s);
         }
         final int extra = (online ? 0 : 1);
         return ListView.separated(
@@ -93,6 +91,69 @@ class AuditScreen extends StatelessWidget {
   }
 }
 
+/// The real reason the log did not load (the failure's own words), with the retry.
+Widget _errorBody(BuildContext context, AuditState s) {
+  final Failure? f = s.failure;
+  final String locale = context.locale.toString();
+  return AppEmptyState(
+    icon: AppIcons.error,
+    title: AuditStrings.auditError.tr(),
+    body: f == null
+        ? null
+        : <String>[
+            f.messageKey.tr(),
+            AuditStrings.auditErrorDetail.tr(args: <String>[f.errorMessage]),
+            if (s.filter.from != null) _rangeText(s.filter, locale),
+          ].join('\n'),
+    action: AppButton(
+      label: ErrorStrings.tryAgain.tr(),
+      variant: AppButtonVariant.secondary,
+      onPressed: context.read<AuditCubit>().start,
+    ),
+  );
+}
+
+/// "No activity from 1 Dec to 7 Dec" with the way out: a wider range.
+Widget _emptyBody(BuildContext context, AuditState s) {
+  final AuditFilter f = s.filter;
+  final String locale = context.locale.toString();
+  final bool narrowed = f.group != AuditGroup.all || f.memberId != null;
+  return AppEmptyState(
+    icon: Icons.history,
+    title: f.from == null
+        ? AuditStrings.auditEmpty.tr()
+        : AuditStrings.auditEmptyRange.tr(
+            args: <String>[AppFormat.date(f.from!, locale), AppFormat.date(_lastDay(f), locale)],
+          ),
+    body: narrowed ? AuditStrings.auditEmptyFiltered.tr() : null,
+    action: s.preset == AuditRangePreset.days30
+        ? null
+        : AppButton(
+            key: const ValueKey<String>('audit_empty_wider'),
+            label: AuditStrings.auditShowMonth.tr(),
+            variant: AppButtonVariant.secondary,
+            onPressed: () => context.read<AuditCubit>().setPreset(AuditRangePreset.days30),
+          ),
+  );
+}
+
+/// The last day inside the filter's range (its `to` is the start of the day after).
+DateTime _lastDay(AuditFilter f) {
+  final DateTime to = f.to ?? f.from!;
+  return f.to == null ? to : DateTime(to.year, to.month, to.day - 1);
+}
+
+String _rangeText(AuditFilter f, String locale) {
+  if (f.from == null) {
+    return AuditStrings.auditAllDates.tr();
+  }
+  String d(DateTime x) => AppFormat.date(x, locale);
+  final DateTime last = _lastDay(f);
+  return f.from!.year == last.year && f.from!.month == last.month && f.from!.day == last.day
+      ? d(f.from!)
+      : AuditStrings.auditShowing.tr(args: <String>[d(f.from!), d(last)]);
+}
+
 class _Filters extends StatelessWidget {
   const _Filters({required this.state});
 
@@ -111,9 +172,27 @@ class _Filters extends StatelessWidget {
           return AuditStrings.auditGroupApprovals.tr();
         case AuditGroup.money:
           return AuditStrings.auditGroupMoney.tr();
+        case AuditGroup.security:
+          return AuditStrings.auditGroupSecurity.tr();
       }
     }
 
+    String presetLabel(AuditRangePreset p) {
+      switch (p) {
+        case AuditRangePreset.today:
+          return AuditStrings.auditRangeToday.tr();
+        case AuditRangePreset.days7:
+          return AuditStrings.auditRange7.tr();
+        case AuditRangePreset.days30:
+          return AuditStrings.auditRange30.tr();
+        case AuditRangePreset.thisMonth:
+          return AuditStrings.auditRangeMonth.tr();
+        case AuditRangePreset.custom:
+          return AuditStrings.auditRangeCustom.tr();
+      }
+    }
+
+    final String locale = context.locale.toString();
     final DateTime? from = state.filter.from;
     return Wrap(
       spacing: AppSizes.s8,
@@ -139,28 +218,50 @@ class _Filters extends StatelessWidget {
             placeholder: AuditStrings.auditFilterWho.tr(),
           ),
         ),
-        AppChip(
-          key: const ValueKey<String>('audit_range'),
-          label: from == null
-              ? AuditStrings.auditFilterRange.tr()
-              : DateFormat.yMMMd(context.locale.toString()).format(from),
-          icon: AppIcons.calendar,
-          selected: from != null,
-          onPressed: () async {
-            final DateTimeRange? r = await showDateRangePicker(
-              context: context,
-              firstDate: DateTime(2020),
-              lastDate: DateTime.now().add(const Duration(days: 1)),
-            );
-            if (r == null) {
-              return; // Cancelled: keep the range already picked.
-            }
-            cubit.setRange(r.start, r.end.add(const Duration(days: 1)));
-          },
+        for (final AuditRangePreset p in AuditRangePreset.values)
+          AppChip(
+            key: ValueKey<String>('audit_range_${p.name}'),
+            label: p == AuditRangePreset.custom && state.preset == p && from != null
+                ? _rangeText(state.filter, locale)
+                : presetLabel(p),
+            icon: p == AuditRangePreset.custom ? AppIcons.calendar : null,
+            selected: state.preset == p,
+            onPressed: p == AuditRangePreset.custom
+                ? () => _pickRange(context, state, cubit)
+                : () => cubit.setPreset(p),
+          ),
+        SizedBox(
+          width: double.infinity,
+          child: Text(
+            _rangeText(state.filter, locale),
+            key: const ValueKey<String>('audit_range_text'),
+            style: context.type.caption.copyWith(color: context.colors.textSecondary),
+          ),
         ),
       ],
     );
   }
+}
+
+Future<void> _pickRange(BuildContext context, AuditState state, AuditCubit cubit) async {
+  final DateTime now = cubit.now();
+  final DateTime today = DateTime(now.year, now.month, now.day);
+  final AuditFilter f = state.filter;
+  // Opens on the range already shown, so the first tap is a normal "pick the first day" and not a
+  // tap on an empty picker that seems to do nothing.
+  final DateTimeRange? r = await showDateRangePicker(
+    context: context,
+    firstDate: DateTime(2020),
+    lastDate: today.add(const Duration(days: 1)),
+    initialDateRange: f.from == null
+        ? null
+        : DateTimeRange(start: f.from!, end: _lastDay(f).isAfter(today) ? today : _lastDay(f)),
+    helpText: AuditStrings.auditPickHelp.tr(),
+  );
+  if (r == null) {
+    return; // Cancelled: keep the range already picked.
+  }
+  cubit.setRange(r.start, DateTime(r.end.year, r.end.month, r.end.day + 1));
 }
 
 class _Row extends StatelessWidget {
@@ -171,7 +272,8 @@ class _Row extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final String when = DateFormat.yMMMd(context.locale.toString()).add_Hm().format(entry.at);
+    final String when =
+        '${AppFormat.date(entry.at, context.locale.languageCode)}, ${AppFormat.time24(entry.at)}';
     return AppCard(
       padding: const EdgeInsets.all(AppSizes.s12),
       child: AppPressable(
@@ -241,7 +343,8 @@ String auditActionText(AuditEntry e) {
     case 'payment_destination_changed':
       return AuditStrings.auditPaymentDestinationChanged.tr(args: <String>[n]);
     default:
-      return e.action.replaceAll('_', ' ');
+      final String? key = AuditStrings.actionLabelKey(e.action);
+      return key == null ? e.action.replaceAll('_', ' ') : key.tr();
   }
 }
 
@@ -293,6 +396,8 @@ void _showDetails(BuildContext context, AuditEntry e) {
               if (e.limitsAfter.isNotEmpty)
                 block(AuditStrings.auditLimitsAfter.tr(), _limitsText(e.limitsAfter)),
               if ((e.reason ?? '').isNotEmpty) block('', e.reason!),
+              if (!e.hasStructured && (e.rawDiff ?? '').isNotEmpty)
+                block(AuditStrings.auditRaw.tr(), e.rawDiff!),
             ],
           ),
         ),

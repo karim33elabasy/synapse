@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Puts SYNAPSE in the GNOME app grid and dock with its own icon, for the current user only.
+# Puts BondX in the GNOME app grid and dock with its own icon, for the current user only.
 #
 # GNOME (Wayland especially) takes the dock and launcher icon from a .desktop file whose name and
 # StartupWMClass match the app id (com.karimelabasy.synapse), not from the window icon. This copies
@@ -42,7 +42,7 @@ if [ "${1:-}" = "--uninstall" ]; then
     rm -f "${ICON_ROOT}/${s}x${s}/apps/${APP_ID}.png"
   done
   refresh
-  echo "Removed the SYNAPSE launcher entry."
+  echo "Removed the BondX launcher entry."
   exit 0
 fi
 
@@ -60,14 +60,14 @@ case "${EXEC}" in
   *) EXEC="$(pwd)/${EXEC}" ;;
 esac
 if [ ! -x "${EXEC}" ]; then
-  echo "No SYNAPSE executable at: ${EXEC}" >&2
+  echo "No BondX executable at: ${EXEC}" >&2
   echo "Build it first (flutter build linux --release) or pass its path." >&2
   exit 1
 fi
 
 case "${EXEC}" in
   *'"'* | *'`'* | *'$'* | *'\'* | *'%'*)
-    echo "Move SYNAPSE to a folder whose path has none of these characters: \" \` \$ \\ %" >&2
+    echo "Move BondX to a folder whose path has none of these characters: \" \` \$ \\ %" >&2
     exit 1
     ;;
 esac
@@ -96,4 +96,4 @@ refresh
 
 echo "Installed ${DESKTOP_FILE}"
 echo "  Exec: ${EXEC}"
-echo "Start SYNAPSE from the app grid (or log out and in once if the dock still shows the old icon)."
+echo "Start BondX from the app grid (or log out and in once if the dock still shows the old icon)."

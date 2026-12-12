@@ -2,9 +2,9 @@ import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -113,7 +113,8 @@ class ReportExportMenu extends StatelessWidget {
         title: h.title,
         period: h.period,
         filters: h.filters,
-        printedAt: intl.DateFormat.yMMMd(text.languageCode).add_jm().format(DateTime.now()),
+        printedAt:
+            '${AppFormat.date(DateTime.now(), text.languageCode)}, ${AppFormat.time(DateTime.now(), text.languageCode)}',
         logo: logo,
       ),
     );

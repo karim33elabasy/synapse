@@ -13,6 +13,7 @@ import 'package:synapse/core/widgets/app_side_sheet.dart';
 import 'package:synapse/core/widgets/app_temperature_chip.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/domain/entities/inbox_filter.dart';
+import 'package:synapse/features/inbox/presentation/widgets/channel_chip.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 
@@ -144,6 +145,25 @@ class _FilterSheetState extends State<_FilterSheet> {
                       setState(() => _f = _f.copyWith(waStates: _toggle(_f.waStates, w))),
                 ),
             ],
+          ),
+          _Group(
+            title: InboxStrings.filtersChannel.tr(),
+            children: <Widget>[
+              for (final InboxChannel ch in InboxChannel.values)
+                AppChip(
+                  key: ValueKey<String>('inbox_channel_${ch.value}'),
+                  label: ChannelChip.label(ch) ?? 'WhatsApp',
+                  selected: _f.channels.contains(ch),
+                  onPressed: () =>
+                      setState(() => _f = _f.copyWith(channels: _toggle(_f.channels, ch))),
+                ),
+            ],
+          ),
+          AppCheckbox(
+            key: const ValueKey<String>('inbox_unread_only'),
+            value: _f.unreadOnly,
+            label: InboxStrings.filtersUnread.tr(),
+            onChanged: (bool v) => setState(() => _f = _f.copyWith(unreadOnly: v)),
           ),
           AppCheckbox(
             value: _f.noPersonOnly,

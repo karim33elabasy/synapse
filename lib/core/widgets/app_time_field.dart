@@ -90,9 +90,34 @@ class _AppTimeFieldState extends State<AppTimeField> {
     return TimeStrings.readAs.tr(args: <String>[_shown(minutes), part]);
   }
 
+  /// True from the moment the field gains focus until the tap that focused it has been handled (QA2 F22):
+  /// a mouse click focuses on pointer-down and then collapses the selection to the click position on
+  /// pointer-up, after the post-frame selection, so the typed text landed beside the old one.
+  bool _selectOnTap = false;
+
+  void _selectAll() {
+    _controller.selection = TextSelection(baseOffset: 0, extentOffset: _controller.text.length);
+  }
+
   void _onFocus() {
     if (!_focus.hasFocus) {
+      _selectOnTap = false;
       _commit();
+      return;
+    }
+    _selectOnTap = true;
+    // Typing replaces what is there (a prefilled «9:00 am» no longer turns into «9:00 am9»).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted && _focus.hasFocus) {
+        _selectAll();
+      }
+    });
+  }
+
+  void _onTap() {
+    if (_selectOnTap) {
+      _selectOnTap = false;
+      _selectAll();
     }
   }
 
@@ -152,8 +177,12 @@ class _AppTimeFieldState extends State<AppTimeField> {
       ltr: true,
       autofocus: widget.autofocus,
       errorText: _errorKey?.tr(),
-      onChanged: _live,
+      onChanged: (String t) {
+        _selectOnTap = false;
+        _live(t);
+      },
       onSubmitted: (String _) => _commit(),
+      onTap: _onTap,
       suffix: AppIconButton(
         key: const ValueKey<String>('time_field_pick'),
         icon: AppIcons.clock,

@@ -105,8 +105,8 @@ reset role;
 reset request.jwt.claims;
 
 -- 6. Flags: one row per contact and flag; the flag must belong to the same clinic.
-select is((select count(*)::int from public.patient_flags where org_id = (select v from fx where k = 'orgA')), 2,
-  '6: a new clinic gets its two starter flags (VIP, Often late)');
+select is((select count(*)::int from public.patient_flags where org_id = (select v from fx where k = 'orgA')), 3,
+  '6: a new clinic gets its three starter flags (VIP, Often late, and the built-in Check phone from the call-items round)');
 insert into public.contact_flags (id, org_id, contact_id, flag_id)
 select 'e0000000-0000-4000-8000-000000000001', f.v, 'c0000000-0000-4000-8000-000000000001',
        (select id from public.patient_flags where org_id = f.v order by sort limit 1)

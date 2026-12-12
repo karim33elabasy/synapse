@@ -8,6 +8,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -86,6 +87,20 @@ class _PatientHistorySectionState extends State<PatientHistorySection> {
     }
   }
 
+  /// What changed ("Name: Ahmd → Ahmed"; the National ID is named, never shown) and who changed it.
+  List<String> _details(PatientHistoryEntryEntity e) {
+    String value(String? v) =>
+        v == null ? AppFormat.emptyValue : (v.length > 40 ? '${v.substring(0, 40)}…' : v);
+    return <String>[
+      if (e.type == PatientHistoryType.detailsChanged)
+        for (final PatientFieldChange c in e.changes)
+          c.field == 'national_id'
+              ? PatientsStrings.historyField(c.field).tr()
+              : '${PatientsStrings.historyField(c.field).tr()}: ${value(c.from)} → ${value(c.to)}',
+      if (e.actorName != null) PatientsStrings.historyBy.tr(args: <String>[e.actorName!]),
+    ];
+  }
+
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
@@ -118,9 +133,16 @@ class _PatientHistorySectionState extends State<PatientHistorySection> {
                       ),
                       const SizedBox(width: AppSizes.s12),
                       Expanded(
-                        child: Text(
-                          _label(e.type),
-                          style: context.type.body.copyWith(color: c.textPrimary),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              _label(e.type),
+                              style: context.type.body.copyWith(color: c.textPrimary),
+                            ),
+                            for (final String line in _details(e))
+                              Text(line, style: context.type.caption.copyWith(color: c.textMuted)),
+                          ],
                         ),
                       ),
                       AppDateText(

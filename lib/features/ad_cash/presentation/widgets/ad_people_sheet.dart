@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -72,13 +73,10 @@ class _AdPeopleSheetState extends State<AdPeopleSheet> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s12,
         children: <Widget>[
-          Text(
-            AdCashStrings.peopleCount.tr(args: <String>['${people.length}']),
-            style: context.type.bodyStrong,
-          ),
+          Text(AdCashStrings.peopleCount.counted(people.length), style: context.type.bodyStrong),
           Text(costs, style: context.type.caption.copyWith(color: c.textSecondary)),
           if (ad.alsoTouched > 0) ...<Widget>[
-            Text(AdCashStrings.alsoTouched.tr(args: <String>['${ad.alsoTouched}'])),
+            Text(AdCashStrings.alsoTouched.counted(ad.alsoTouched)),
             AppDescription(AdCashStrings.alsoTouchedHelp.tr()),
           ],
           if (people.isEmpty)

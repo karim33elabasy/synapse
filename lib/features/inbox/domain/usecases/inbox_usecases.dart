@@ -47,6 +47,24 @@ class WatchWaitingCountUsecase extends StreamUsecase<int, NoParams> {
   Stream<Either<Failure, int>> call({required NoParams params}) => repo.watchWaitingCount();
 }
 
+class WatchOverdueRepliesUsecase extends StreamUsecase<int, NoParams> {
+  const WatchOverdueRepliesUsecase({required this.repo});
+
+  final InboxRepo repo;
+
+  @override
+  Stream<Either<Failure, int>> call({required NoParams params}) => repo.watchOverdueCount();
+}
+
+class WatchNotDeliveredCountUsecase extends StreamUsecase<int, NoParams> {
+  const WatchNotDeliveredCountUsecase({required this.repo});
+
+  final InboxRepo repo;
+
+  @override
+  Stream<Either<Failure, int>> call({required NoParams params}) => repo.watchNotDeliveredCount();
+}
+
 class WatchConversationUsecase extends StreamUsecase<ConversationEntity?, String> {
   const WatchConversationUsecase({required this.repo});
 

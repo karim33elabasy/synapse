@@ -5,6 +5,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -92,11 +93,7 @@ class _SetupScreenState extends State<SetupScreen> {
   void _next(SetupStatus s, List<SetupPage> pages, SetupPage page) {
     final (String, List<String>)? hint = setupMissingHint(page, s);
     if (hint != null) {
-      AppToast.show(
-        context,
-        message: hint.$1.tr(args: hint.$2),
-        tone: AppTone.warning,
-      );
+      AppToast.show(context, message: trCounted(hint.$1, hint.$2), tone: AppTone.warning);
     }
     if (page.hasDefault && !s.isPageDone(page)) {
       unawaited(_report(context.read<SetupCubit>().accept(page)));

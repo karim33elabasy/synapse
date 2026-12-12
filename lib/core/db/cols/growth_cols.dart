@@ -19,6 +19,9 @@ abstract class ChannelConnectionsCols {
 
   /// Why "Connect Facebook & Instagram" did not work (`page_token:pages_messaging`, `no_instagram_account`).
   static const String setupError = 'setup_error';
+
+  /// The WhatsApp business name Meta verified for the number (F32: it should look like the clinic's name).
+  static const String verifiedName = 'verified_name';
 }
 
 abstract class ChannelIdentitiesCols {

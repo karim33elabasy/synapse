@@ -5,6 +5,24 @@ import 'package:synapse/features/sites/presentation/manager/site_growth_cubit.da
 
 void main() {
   group('SiteGrowthParse.report', () {
+    test('counts people (leads), not submissions, and reads the taps on the buttons', () {
+      final SiteReport r = SiteGrowthParse.report(<String, dynamic>{
+        'totals': <String, dynamic>{
+          'visits': 40,
+          'requests': 9,
+          'leads': 4,
+          'wa_clicks': 3,
+          'call_clicks': 2,
+        },
+        'pages': <Object>[
+          <String, dynamic>{'slug': '', 'requests': 9, 'leads': 4},
+        ],
+      });
+      expect(r.totals.requests, 4);
+      expect(r.pages.single.requests, 4);
+      expect((r.totals.waClicks, r.totals.callClicks), (3, 2));
+    });
+
     final Map<String, dynamic> raw = <String, dynamic>{
       'period': <String, dynamic>{'from': '2027-03-01', 'to': '2027-03-31'},
       'currency': 'EGP',

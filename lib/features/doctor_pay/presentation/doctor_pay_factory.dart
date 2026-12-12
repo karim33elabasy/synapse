@@ -58,6 +58,7 @@ class DoctorPayFactory {
     required this.record,
     required this.printSlip,
     required this.printStatement,
+    this.canSeeEarnings = true,
     this.canSendOrders = false,
     this.watchOrders,
     this.sendOrders,
@@ -71,6 +72,11 @@ class DoctorPayFactory {
 
   /// `doctors.pay` (or the owner), with a licence that writes.
   final bool canPay;
+
+  /// `doctors.earnings`, `doctors.manage` or `reports.view` (or the owner): every doctor's share, earnings and
+  /// balance. Without it the Money tab lists only "To pay today" (open pay orders) and a payout is made against
+  /// one of them.
+  final bool canSeeEarnings;
 
   /// `doctors.manage` (or the owner): advances without approval, adjustments, reversals.
   final bool canManage;
@@ -95,7 +101,10 @@ class DoctorPayFactory {
   final List<Reason> adjustReasons;
   final Future<String> Function(String doctorId) doctorName;
   final MoneyCubit Function() createMoneyCubit;
-  final PayoutCubit Function(String doctorId, {bool advance}) createPayoutCubit;
+
+  ///
+  /// [orderMinor] is the pay order being paid; a member who cannot see earnings pays against it.
+  final PayoutCubit Function(String doctorId, {bool advance, int? orderMinor}) createPayoutCubit;
   final StatementCubit Function(String doctorId, {String? from, String? to}) createStatementCubit;
 
   /// What may be paid now and when, per doctor (only doctors with a plan or rows).

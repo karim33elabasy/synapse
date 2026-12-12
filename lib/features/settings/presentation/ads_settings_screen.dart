@@ -11,6 +11,8 @@ import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
 import 'package:synapse/core/widgets/app_states.dart';
+import 'package:synapse/features/ad_cash/presentation/widgets/ads_connect_card.dart';
+import 'package:synapse/features/settings/domain/entities/ads_settings.dart';
 import 'package:synapse/features/settings/presentation/manager/ads_settings_cubit.dart';
 import 'package:synapse/features/settings/presentation/widgets/ads_settings_view.dart';
 
@@ -18,7 +20,14 @@ import 'package:synapse/features/settings/presentation/widgets/ads_settings_view
 /// connected it (state, names, currency, zone, dataset, last spend update) and the owner's "Send outcomes to Meta"
 /// switch. No token and no money here. Works offline.
 class AdsSettingsScreen extends StatelessWidget {
-  const AdsSettingsScreen({super.key});
+  const AdsSettingsScreen({this.isOwner = false, this.onOpenMeta, super.key});
+
+  /// `reports.money_ads` and the online ads actions are available: the owner chooses the ad accounts here
+  /// (specs/029 US1). Needs an `AdsManagerCubit` above the screen.
+  final bool isOwner;
+
+  /// Opens the shared Meta connection (one sign-in for WhatsApp, the inbox and ads).
+  final VoidCallback? onOpenMeta;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +63,23 @@ class AdsSettingsScreen extends StatelessWidget {
                       alignment: AlignmentDirectional.topStart,
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: AppSizes.formMax),
-                        child: AdsSettingsView(settings: s.settings!),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          spacing: AppSizes.s16,
+                          children: <Widget>[
+                            if (onOpenMeta != null)
+                              AdsConnectCard(
+                                connected: <ConnectedAdAccount>[
+                                  for (final AdsAccount a in s.settings!.accounts)
+                                    (metaAccountId: a.metaAccountId, name: a.name),
+                                ],
+                                isSample: s.settings!.connection == AdsConnection.sample,
+                                isOwner: isOwner,
+                                onOpenMeta: onOpenMeta!,
+                              ),
+                            AdsSettingsView(settings: s.settings!),
+                          ],
+                        ),
                       ),
                     ),
                   ),

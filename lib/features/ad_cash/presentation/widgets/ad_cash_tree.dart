@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icon_button.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -174,9 +175,7 @@ class AdCashTree extends StatelessWidget {
     r.figures,
     spendCurrency: r.currency,
     marks: _marks(r),
-    subtitle: r.alsoTouched > 0
-        ? AdCashStrings.alsoTouched.tr(args: <String>['${r.alsoTouched}'])
-        : null,
+    subtitle: r.alsoTouched > 0 ? AdCashStrings.alsoTouched.counted(r.alsoTouched) : null,
     trailing: r.level == AdLevel.ad
         ? AppIconButton(
             key: ValueKey<String>('adcash_people_${r.metaId}'),

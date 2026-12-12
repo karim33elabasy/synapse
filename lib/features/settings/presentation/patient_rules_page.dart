@@ -66,8 +66,10 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
   void _adopt(PatientRules rules, String country) {
     _draft = rules;
     _country = country;
-    _labelAr.text = rules.nationalIdLabelAr ?? '';
-    _labelEn.text = rules.nationalIdLabelEn ?? '';
+    // The fields always show the name in use: the clinic's own, else the country's, so none is ever empty.
+    final CountryProfile profile = CountryProfile.of(country);
+    _labelAr.text = rules.nationalIdLabelAr ?? profile.nationalId.labelAr;
+    _labelEn.text = rules.nationalIdLabelEn ?? profile.nationalId.labelEn;
   }
 
   void _edit(PatientRules Function(PatientRules) change) {
@@ -77,9 +79,10 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
     });
   }
 
-  String? _clean(String raw) {
+  /// Null for an empty field or the country's own word (nothing to override).
+  String? _clean(String raw, String countryDefault) {
     final String t = raw.trim();
-    return t.isEmpty ? null : t;
+    return t.isEmpty || t == countryDefault ? null : t;
   }
 
   void _pickCountry(String code) {
@@ -112,9 +115,18 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
   }
 
   void _save(BuildContext context) {
-    final PatientRules rules = _draft!.copyWith(
-      nationalIdLabelAr: _clean(_labelAr.text),
-      nationalIdLabelEn: _clean(_labelEn.text),
+    final CountryProfile profile = CountryProfile.of(_country!);
+    final PatientRules d = _draft!;
+    // Built whole (not copyWith): a label back at the country's word clears the override.
+    final PatientRules rules = PatientRules(
+      adultAge: d.adultAge,
+      nationalIdLabelAr: _clean(_labelAr.text, profile.nationalId.labelAr),
+      nationalIdLabelEn: _clean(_labelEn.text, profile.nationalId.labelEn),
+      nationalIdCheck: d.nationalIdCheck,
+      hijri: d.hijri,
+      payerKinds: d.payerKinds,
+      pregnancyRecheckMonths: d.pregnancyRecheckMonths,
+      heardFrom: d.heardFrom,
     );
     if (PatientRules.validate(rules.toMap()) != null) {
       setState(() => _invalid = true);
@@ -295,16 +307,20 @@ class _PatientRulesPageState extends State<PatientRulesPage> {
             key: const ValueKey<String>('rules_id_mode'),
             segments: <AppSegment<NationalIdMode>>[
               AppSegment<NationalIdMode>(
-                value: NationalIdMode.strict,
-                label: PatientsStrings.rulesStrict.tr(),
+                value: NationalIdMode.off,
+                label: PatientsStrings.rulesOff.tr(),
               ),
               AppSegment<NationalIdMode>(
                 value: NationalIdMode.loose,
                 label: PatientsStrings.rulesWarn.tr(),
               ),
               AppSegment<NationalIdMode>(
-                value: NationalIdMode.off,
-                label: PatientsStrings.rulesOff.tr(),
+                value: NationalIdMode.strict,
+                label: PatientsStrings.rulesStrict.tr(),
+              ),
+              AppSegment<NationalIdMode>(
+                value: NationalIdMode.required,
+                label: PatientsStrings.rulesRequired.tr(),
               ),
             ],
             value: rules.nationalIdCheck,

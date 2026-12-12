@@ -23,6 +23,15 @@ void main() {
     }
   });
 
+  test('a room-only doctor may open one patient file and their own panel, not the list', () {
+    final CurrentMember withFiles = _m(<Permission>{Permission.roomUse, Permission.patientsView});
+    expect(AppRouter.roomOnlyRedirect(withFiles, AppRoutes.patient('p1')), isNull);
+    expect(AppRouter.roomOnlyRedirect(withFiles, AppRoutes.myPanel), isNull);
+    expect(AppRouter.roomOnlyRedirect(withFiles, AppRoutes.patients), AppRoutes.room);
+    expect(AppRouter.roomOnlyRedirect(withFiles, AppRoutes.patientsNew), AppRoutes.room);
+    expect(AppRouter.roomOnlyRedirect(doctor, AppRoutes.patient('p1')), AppRoutes.room);
+  });
+
   test('a room-only member already on /room stays', () {
     expect(AppRouter.roomOnlyRedirect(doctor, AppRoutes.room), isNull);
   });

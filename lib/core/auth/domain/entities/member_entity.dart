@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/auth/domain/entities/effective_permissions.dart';
 import 'package:synapse/core/auth/domain/entities/member_gender.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
 
@@ -16,7 +17,9 @@ class MemberEntity extends Equatable {
     this.roleId,
     this.roleName,
     this.doctorId,
+    this.assistsDoctorId,
     this.isSystem = false,
+    this.permissionOverrides = const <String, PermissionOverride>{},
   });
 
   final String id;
@@ -39,8 +42,14 @@ class MemberEntity extends Equatable {
   /// The doctor this member is (slice 010): a Doctor sign-in sees only that doctor's room.
   final String? doctorId;
 
+  /// The doctor this member assists (specs/031 W-06); null = no one in particular.
+  final String? assistsDoctorId;
+
   /// The hidden "Synapse team" member (specs/016 US7): kept in memory only, never listed.
   final bool isSystem;
+
+  /// The member's own permissions on top of the role (specs/031 A); empty = exactly the role.
+  final Map<String, PermissionOverride> permissionOverrides;
 
   @override
   List<Object?> get props => <Object?>[
@@ -55,6 +64,8 @@ class MemberEntity extends Equatable {
     roleId,
     roleName,
     doctorId,
+    assistsDoctorId,
     isSystem,
+    permissionOverrides,
   ];
 }

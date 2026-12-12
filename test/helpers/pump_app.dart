@@ -153,6 +153,7 @@ Future<void> pumpApp(
         Locale('en'),
       ],
       path: 'assets/translations',
+      ignorePluralRules: false,
       startLocale: locale,
       fallbackLocale: const Locale('en'),
       saveLocale: false,
@@ -272,6 +273,7 @@ Future<void> pumpTranslatedComponent(
     EasyLocalization(
       supportedLocales: const <Locale>[Locale('ar', 'EG'), Locale('ar'), Locale('en')],
       path: 'assets/translations',
+      ignorePluralRules: false,
       startLocale: start,
       fallbackLocale: const Locale('en'),
       saveLocale: false,

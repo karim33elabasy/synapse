@@ -3,7 +3,7 @@
 // header and footer (they live on the home page and show on every page).
 
 import { useState } from "react";
-import { heldLanding, newNode, PAGE_SETTINGS, PAGE_TEMPLATES, serviceLabel, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
+import { addSlugMove, heldLanding, newNode, PAGE_SETTINGS, PAGE_TEMPLATES, serviceLabel, TEMPLATES, soldService, validateSite } from "../../src/index.ts";
 import { useTC } from "./i18n_c.ts";
 import type { I18n, Node, PageDraftV2, PageSettings } from "../../src/index.ts";
 import { addPage, ApiError, deletePage, orderPages, savePage } from "./api.ts";
@@ -14,7 +14,7 @@ import { Icon } from "./icons.tsx";
 import { flush } from "./save.ts";
 import { currentPage, editDraft, getState, homePage, select, setState, toast, useStore, useT } from "./state.ts";
 import { forestIds, mintId, reMint } from "./tree.ts";
-import { i18nText } from "./util.ts";
+import { freeSlug, i18nText, slugOf } from "./util.ts";
 
 /** The first refusal code of an API error (for the strings' error list). */
 const errText = (e: unknown) => (e instanceof ApiError ? e.errors[0]?.code ?? e.code : "error");
@@ -83,6 +83,10 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
   const [title, setTitle] = useState(p.title[lang] ?? "");
   const [slug, setSlug] = useState(p.slug);
   const [msg, setMsg] = useState<string | null>(null);
+  // Infra round: a published site's page that changes its address keeps the old one working (offered, on by default).
+  const [keepOld, setKeepOld] = useState(true);
+  const ui = useStore((s) => s.ui);
+  const moving = p.slug !== "" && slug !== p.slug && b.site.live_version != null;
   const name = p.slug === "" ? t.home : i18nText(p.title, lang, b.site.default_lang) || p.slug;
   const save = async () => {
     setMsg(null);
@@ -101,6 +105,16 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
         bundle: { ...s.bundle!, pages: s.bundle!.pages.map((x) => (x.id === id ? { ...x, rev: r.rev, title: r.title, slug: r.slug, draft: s.working[id] } : x)) },
         saved: { ...s.saved, [id]: s.working[id] },
       }));
+      if (moving && keepOld && r.slug !== p.slug) {
+        const home = getState().bundle!.pages.find((x) => x.slug === "");
+        if (home) {
+          editDraft(home.id, (x) => {
+            const ps = { ...(x.page ?? {}) } as PageSettings;
+            ps.redirects = addSlugMove(ps.redirects, p.slug, r.slug);
+            return { ...x, page: ps };
+          }, "page:redirects");
+        }
+      }
       setMsg(t.pageSaved);
       setEdit(false);
     } catch (e) {
@@ -159,6 +173,12 @@ function PageItem({ id, open, onMove }: { id: string; open: boolean; onMove: (d:
         <div className="ed-box">
           <Row label={t.title}><input className="ed-input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} /></Row>
           {p.slug !== "" ? <Row label={t.slug} hint={t.slugHint}><input className="ed-input" dir="ltr" value={slug} maxLength={40} onChange={(e) => setSlug(e.target.value.toLowerCase())} /></Row> : null}
+          {moving ? (
+            <label className="ed-check">
+              <input type="checkbox" checked={keepOld} onChange={(e) => setKeepOld(e.target.checked)} />
+              {ui === "en" ? `Send visitors of the old address /${p.slug}/ to the new one (301)` : `حوّل زوار العنوان القديم /${p.slug}/ للعنوان الجديد (301)`}
+            </label>
+          ) : null}
           <div className="ed-row"><button type="button" className="ed-btn sm primary" onClick={save}>{t.save}</button>
             <button type="button" className="ed-btn sm ghost" onClick={() => setEdit(false)}>{t.cancel}</button></div>
         </div>
@@ -268,6 +288,7 @@ function AddPage({ kind, close }: { kind: "page" | "landing"; close: () => void 
   const [slug, setSlug] = useState("");
   const [tpl, setTpl] = useState<string>(kind === "landing" ? "landing_offer" : "");
   const [msg, setMsg] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
   const create = async () => {
     setMsg(null);
     const draft: PageDraftV2 = tpl ? templateDraft(tpl, false) : (() => {
@@ -294,12 +315,10 @@ function AddPage({ kind, close }: { kind: "page" | "landing"; close: () => void 
       <h3>{kind === "landing" ? t.addLanding : t.addPage}</h3>
       <Row label={t.title}><input className="ed-input" value={title} maxLength={80} onChange={(e) => {
         setTitle(e.target.value);
-        if (!slug || /^[a-z0-9-]*$/.test(slug)) {
-          const auto = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40);
-          if (auto) setSlug(auto);
-        }
+        // Spec 030: an Arabic title gives an address too (written in Latin letters), unless the owner typed one.
+        if (!touched) setSlug(e.target.value.trim() ? freeSlug(e.target.value, (x) => getState().bundle!.pages.some((p) => p.slug === x)) : "");
       }} /></Row>
-      <Row label={t.slug} hint={t.slugHint}><input className="ed-input" dir="ltr" value={slug} maxLength={40} placeholder="offer-may" onChange={(e) => setSlug(e.target.value.toLowerCase())} /></Row>
+      <Row label={t.slug} hint={t.slugHint}><input className="ed-input" dir="ltr" value={slug} maxLength={40} placeholder="offer-may" onChange={(e) => { setTouched(true); setSlug(slugOf(e.target.value.replace(/\s+$/, "-")) + (/-$/.test(e.target.value) ? "-" : "")); }} /></Row>
       <Row label={t.templateFrom}>
         <div className="ed-chips wrap">
           <button type="button" className={!tpl ? "on" : ""} onClick={() => setTpl("")}>{t.blank}</button>
@@ -307,7 +326,7 @@ function AddPage({ kind, close }: { kind: "page" | "landing"; close: () => void 
         </div>
       </Row>
       {msg ? <p className="ed-err small">{msg}</p> : null}
-      <div className="ed-row"><button type="button" className="ed-btn primary" disabled={!/^[a-z0-9-]{1,40}$/.test(slug)} onClick={create}>{t.createPage}</button>
+      <div className="ed-row"><button type="button" className="ed-btn primary" disabled={!/^[a-z0-9](?:[a-z0-9-]{0,38}[a-z0-9])?$/.test(slug)} onClick={create}>{t.createPage}</button>
         <button type="button" className="ed-btn ghost" onClick={close}>{t.cancel}</button></div>
     </div>
   );
@@ -384,6 +403,7 @@ function PageSettingsBox() {
           labels={(v) => (t as Record<string, unknown>)["chrome_" + v] as string} onChange={(v) => set("chrome", v)} />
       </Row>
       <Toggle label={t.dock} value={ps.dock !== false} onChange={(v) => set("dock", v ? undefined : false)} />
+      {page.slug !== "" && page.kind === "page" ? <Toggle label={PAGE_SETTINGS.nav.label?.[ui] ?? "nav"} value={ps.nav !== false} onChange={(v) => set("nav", v ? undefined : false)} /> : null}
       {page.kind === "landing" || ps.sells_match || ps.sells_service ? <SoldService ps={ps} set={set} /> : null}
       <p className="ed-hint small">{valueLabel(page.kind, ui)}</p>
     </section>

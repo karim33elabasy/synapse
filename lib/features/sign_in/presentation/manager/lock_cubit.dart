@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -41,6 +43,7 @@ class LockScreenState extends Equatable {
     this.forgot = false,
     this.clinicName = '',
     this.attempt = 0,
+    this.pinLength = 4,
   });
 
   final LockStep step;
@@ -57,6 +60,9 @@ class LockScreenState extends Equatable {
   /// Counts failed PIN attempts so the screen can clear what was typed.
   final int attempt;
 
+  /// How many digits the new PIN of [memberId] needs (6 for approvers), shown before typing.
+  final int pinLength;
+
   LockScreenState copyWith({
     LockStep? step,
     String? memberId,
@@ -66,6 +72,7 @@ class LockScreenState extends Equatable {
     bool? forgot,
     String? clinicName,
     int? attempt,
+    int? pinLength,
     bool clearMember = false,
   }) {
     return LockScreenState(
@@ -76,11 +83,21 @@ class LockScreenState extends Equatable {
       forgot: forgot ?? this.forgot,
       clinicName: clinicName ?? this.clinicName,
       attempt: attempt ?? this.attempt,
+      pinLength: pinLength ?? this.pinLength,
     );
   }
 
   @override
-  List<Object?> get props => <Object?>[step, memberId, busy, failure, forgot, clinicName, attempt];
+  List<Object?> get props => <Object?>[
+    step,
+    memberId,
+    busy,
+    failure,
+    forgot,
+    clinicName,
+    attempt,
+    pinLength,
+  ];
 }
 
 /// Drives the lock screen. It owns no session: when a PIN is right it hands the acting member
@@ -253,6 +270,25 @@ class LockCubit extends Cubit<LockScreenState> {
   void showSignIn() => emit(
     state.copyWith(step: LockStep.signIn, clearMember: true, clearFailure: true, forgot: false),
   );
+
+  @override
+  void onChange(Change<LockScreenState> change) {
+    super.onChange(change);
+    final LockScreenState next = change.nextState;
+    final String? id = next.memberId;
+    if (id != null &&
+        next.step == LockStep.choosePin &&
+        (change.currentState.step != LockStep.choosePin || change.currentState.memberId != id)) {
+      unawaited(_loadPinLength(id));
+    }
+  }
+
+  Future<void> _loadPinLength(String id) async {
+    final int n = await setPinUsecase.requiredLength(id);
+    if (!isClosed && state.memberId == id && state.pinLength != n) {
+      emit(state.copyWith(pinLength: n));
+    }
+  }
 
   void toggleForgot() => emit(state.copyWith(forgot: !state.forgot));
 

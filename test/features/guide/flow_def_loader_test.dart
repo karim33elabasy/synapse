@@ -19,7 +19,8 @@ void main() {
       }
       node = node[part];
     }
-    return node is String;
+    // A plural entry (one / other ...) is text too.
+    return node is String || (node is Map<String, dynamic> && node.containsKey('other'));
   }
 
   test('the shipped flows load and every text and hint has English', () {

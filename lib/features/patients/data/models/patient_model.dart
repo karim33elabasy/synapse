@@ -10,6 +10,7 @@ import 'package:synapse/features/patients/domain/entities/family_role.dart';
 import 'package:synapse/features/patients/domain/entities/patient_entity.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 
 DateTime _time(Object? v) => DateTime.tryParse(v as String? ?? '')?.toUtc() ?? DateTime.utc(1970);
 
@@ -68,6 +69,12 @@ class PatientModel extends PatientEntity {
     super.mergedIntoId,
     super.needsCompletion,
     super.isLead,
+    super.stage,
+    super.stageManual,
+    super.stageReason,
+    super.phoneRelation,
+    super.phonePreferred,
+    super.source,
   });
 
   //==========================================================================
@@ -101,6 +108,15 @@ class PatientModel extends PatientEntity {
       mergedIntoId: _text(row[ContactsCols.mergedIntoId]),
       needsCompletion: (row[ContactsCols.needsCompletion] as int? ?? 0) == 1,
       isLead: row[ContactsCols.lifecycle] == 'lead',
+      stage: PersonStage.fromRow(
+        stage: row[ContactsCols.stage],
+        lifecycle: row[ContactsCols.lifecycle],
+      ),
+      stageManual: _text(row[ContactsCols.stageManual]),
+      stageReason: _text(row[ContactsCols.stageReason]),
+      phoneRelation: PhoneRelation.fromValue(row[ContactsCols.phoneRelation]),
+      phonePreferred: _text(row[ContactsCols.phonePreferred]),
+      source: _text(row[ContactsCols.source]),
       createdAt: _time(row[CommonCols.createdAt]),
       updatedAt: _time(row[CommonCols.updatedAt]),
     );
@@ -150,6 +166,8 @@ class PatientSummaryModel extends PatientSummaryEntity {
     super.alertKinds,
     super.temperature,
     super.isLead,
+    super.stage,
+    super.phoneRelation,
   });
 
   factory PatientSummaryModel.fromRow(DbRow row) {
@@ -163,6 +181,11 @@ class PatientSummaryModel extends PatientSummaryEntity {
       alertKinds: parseAlertKinds(row[ContactsCols.alertKinds]),
       temperature: row[ContactsCols.temperature] as String?,
       isLead: row[ContactsCols.lifecycle] == 'lead',
+      stage: PersonStage.fromRow(
+        stage: row[ContactsCols.stage],
+        lifecycle: row[ContactsCols.lifecycle],
+      ),
+      phoneRelation: PhoneRelation.fromValue(row[ContactsCols.phoneRelation]),
     );
   }
 }

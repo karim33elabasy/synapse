@@ -38,7 +38,12 @@ insert into fx select 'b2', public.admin_add_branch((select v from fx where k = 
 select throws_ok($$ select public.admin_add_branch((select v from fx where k = 'c'), 'Again', 'NRT') $$,
   'P0001', 'branch_code_taken', 'branch codes are unique in a clinic');
 select lives_ok($$ select public.admin_set_branch_active((select v from fx where k = 'b2'), false) $$, 'a branch can be turned off');
-select throws_ok($$ select public.admin_set_branch_active((select id from public.branches where org_id = (select v from fx where k = 'c') and code = 'MN'), false) $$,
+-- (a platform admin holds no branch read of its own, so the branch is looked up with the table owner's rights)
+reset role;
+insert into fx select 'bMN', id from public.branches where org_id = (select v from fx where k = 'c') and code = 'MN';
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"f0000000-0000-4000-8000-00000000000f","role":"authenticated"}';
+select throws_ok($$ select public.admin_set_branch_active((select v from fx where k = 'bMN'), false) $$,
   'P0001', 'last_branch', 'the last branch on stays on');
 
 -- Delete: the exact name and a reason are required.

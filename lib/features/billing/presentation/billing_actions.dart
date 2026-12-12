@@ -17,6 +17,8 @@ import 'package:synapse/features/billing/presentation/manager/record_visit_cubit
 import 'package:synapse/features/billing/presentation/record_visit_sheet.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
+import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
+import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 
 /// Opens "Record visit" for a patient: the sheet, then the receipt when something was collected.
 /// Does nothing when the member may not record visits.
@@ -38,6 +40,9 @@ Future<RecordVisitResult?> openRecordVisit(
   final String? booked =
       bookedItemId ?? (appointmentId == null ? null : await f.loadBookedItem(appointmentId));
   final CheckoutFollowUp? checkout = await f.loadCheckout?.call(doctorId, appointmentId);
+  final List<RecordedService> recorded = appointmentId == null || f.loadRecorded == null
+      ? const <RecordedService>[]
+      : await f.loadRecorded!(appointmentId);
   if (!context.mounted) {
     return null;
   }
@@ -51,6 +56,7 @@ Future<RecordVisitResult?> openRecordVisit(
     bookedItemId: booked,
     checkout: checkout,
     oldDuesDefault: settings.oldDuesAtCheckout && f.canCollect,
+    recorded: recorded,
   );
   RecordVisitCubit? made;
   final RecordVisitResult? r = await showRecordVisitSheet(
@@ -134,8 +140,11 @@ Future<void> promptArrivalMoney(
     if (m == null || !context.mounted) {
       return;
     }
-    final int owed = m.balance.oweMinor;
-    if (owed <= 0) {
+    // Later instalments of a plan are not asked for at the door (specs/032 §D): only what is due.
+    final InstalmentsFactory? plans = context.mounted ? readInstalmentsFactory(context) : null;
+    final int later = plans == null ? 0 : await notYetDueMinor(plans, contactId);
+    final int owed = m.balance.oweMinor - later;
+    if (owed <= 0 || !context.mounted) {
       return;
     }
     final int thisVisit = m.invoices
@@ -194,6 +203,7 @@ Future<void> promptArrivalMoney(
       methods: s.methods,
       open: s.open,
       creditMinor: m.balance.creditMinor,
+      initialMinor: later > 0 ? owed : null,
     );
     if (e == null) {
       return;
@@ -214,6 +224,12 @@ Future<void> promptArrivalMoney(
     final String? receipt = r.fold((_) => null, (String x) => x);
     if (receipt != null) {
       await f.printReceipt(receipt);
+    } else if (context.mounted) {
+      // Never silent (QA fix B, F20): the payment was not taken, say why.
+      final Failure? failure = r.fold((Failure x) => x, (_) => null);
+      if (failure != null) {
+        AppToast.show(context, message: failure.messageKey.tr(), tone: AppTone.warning);
+      }
     }
   } finally {
     await cubit.close();

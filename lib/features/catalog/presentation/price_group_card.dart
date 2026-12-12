@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -42,7 +43,7 @@ class PriceGroupCard extends StatelessWidget {
     return AppSection(
       key: ValueKey<String>('price_group_$id'),
       title: group.department.displayName(lang),
-      description: CatalogStrings.servicesCount.tr(args: <String>['${group.services.length}']),
+      description: CatalogStrings.servicesCount.counted(group.services.length),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s8,

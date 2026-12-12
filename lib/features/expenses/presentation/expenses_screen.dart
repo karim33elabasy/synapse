@@ -8,6 +8,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/expense_strings.dart';
+import 'package:synapse/core/strings/vendor_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -26,6 +27,7 @@ import 'package:synapse/features/expenses/domain/expense_entities.dart';
 import 'package:synapse/features/expenses/presentation/manager/expenses_cubit.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_details.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_filters.dart';
+import 'package:synapse/features/expenses/presentation/widgets/expense_labels.dart';
 import 'package:synapse/features/expenses/presentation/widgets/expense_row.dart';
 
 /// The expenses screen (specs/014 FR-025, contracts/ui-contract.md "Expenses screen"): filters,
@@ -162,6 +164,14 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
               variant: AppButtonVariant.secondary,
               onPressed: () => context.go(AppRoutes.expensesMonth),
             ),
+          // Labs and suppliers: their bills on account and what the clinic still owes them.
+          AppButton(
+            key: const ValueKey<String>('expenses_vendors'),
+            label: VendorStrings.open.tr(),
+            icon: AppIcons.contactCard,
+            variant: AppButtonVariant.secondary,
+            onPressed: () => context.go(AppRoutes.vendors),
+          ),
           if (onAdd != null)
             AppButton(
               key: const ValueKey<String>('expenses_add'),
@@ -262,7 +272,9 @@ class _ExpensesScreenState extends State<ExpensesScreen> {
                   categoryName:
                       s.category(e.categoryId)?.name(lang) ??
                       ExpenseStrings.monthUnknownCategory.tr(),
-                  accountName: s.account(e.accountId)?.name ?? '',
+                  accountName: s.account(e.accountId) == null
+                      ? ''
+                      : ExpenseLabels.account(s.account(e.accountId)!),
                   currency: _currency,
                   selected: e.id == s.selectedId,
                   onPressed: () => onOpen(e.id),

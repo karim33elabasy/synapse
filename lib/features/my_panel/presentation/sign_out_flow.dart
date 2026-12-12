@@ -3,6 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/auth/domain/usecases/session_usecases.dart';
 import 'package:synapse/core/failure/failure.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/devices_strings.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
@@ -33,7 +34,7 @@ Future<void> confirmSignOutOfThisPc(
   }
   r.fold((Failure f) {
     final String message = f is WaitingChangesFailure
-        ? f.messageKey.tr(args: <String>['${f.count}'])
+        ? trCounted(f.messageKey, <String>['${f.count}'])
         : f.messageKey.tr();
     AppToast.show(context, message: message, tone: AppTone.warning);
   }, (_) {});

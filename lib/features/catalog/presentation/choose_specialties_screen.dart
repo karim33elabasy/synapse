@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -45,7 +46,7 @@ class _ChooseSpecialtiesScreenState extends State<ChooseSpecialtiesScreen> {
       listener: (BuildContext context, ChooseSpecialtiesState state) {
         AppToast.show(
           context,
-          message: CatalogStrings.chooseDone.tr(args: <String>['${state.addedCount}']),
+          message: CatalogStrings.chooseDone.counted(state.addedCount ?? 0),
           tone: AppTone.success,
         );
         widget.onDone();
@@ -96,7 +97,7 @@ class _ChooseSpecialtiesScreenState extends State<ChooseSpecialtiesScreen> {
                 child: _servicesStep
                     ? AppButton(
                         key: const ValueKey<String>('choose_add'),
-                        label: CatalogStrings.chooseAdd.tr(args: <String>['${state.chosenCount}']),
+                        label: CatalogStrings.chooseAdd.counted(state.chosenCount),
                         isLoading: state.busy,
                         onPressed: state.chosenCount == 0 || state.busy
                             ? null
@@ -148,7 +149,8 @@ class _SpecialtiesStep extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    CatalogStrings.specialtyCounts.tr(
+                    CatalogStrings.specialtyCounts.counted(
+                      s.services.length,
                       args: <String>['${s.services.length}', '${s.diagnoses.length}'],
                     ),
                     style: context.type.caption.copyWith(color: c.textMuted),

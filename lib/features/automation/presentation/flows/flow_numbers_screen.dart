@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -60,10 +61,7 @@ class FlowNumbersScreen extends StatelessWidget {
               key: const ValueKey<String>('numbers_period'),
               segments: <AppSegment<int>>[
                 for (final int d in const <int>[7, 30, 90])
-                  AppSegment<int>(
-                    value: d,
-                    label: AutomationStrings.flowLastDays.tr(args: <String>['$d']),
-                  ),
+                  AppSegment<int>(value: d, label: AutomationStrings.flowLastDays.counted(d)),
               ],
               value: s.days,
               onChanged: context.read<FlowNumbersCubit>().period,

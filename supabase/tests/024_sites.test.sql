@@ -68,28 +68,28 @@ insert into public.doctors (id, org_id, name, department_id, shown_online) value
 -- (1) Member functions: keys, subdomain rules, two clinics.
 set local role authenticated;
 select pg_temp.as_user('a2400000-0000-4000-8000-00000000000a');
-select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'admin', 'general')$$, 'P0001', 'name_reserved',
+select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'admin', 'clinical_internal')$$, 'P0001', 'name_reserved',
   '1.1 a reserved name is refused');
-select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'Bad_Name', 'general')$$, 'P0001', 'name_invalid',
+select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'Bad_Name', 'clinical_internal')$$, 'P0001', 'name_invalid',
   '1.2 a malformed name is refused');
-select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'my-synapse-clinic', 'general')$$, 'P0001', 'name_reserved',
+select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'my-synapse-clinic', 'clinical_internal')$$, 'P0001', 'name_reserved',
   '1.3 a name that looks like the company is refused');
-select lives_ok($$insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'e24-clinic-a', 'general')$$,
+select lives_ok($$insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'e24-clinic-a', 'clinical_internal')$$,
   '1.4 the owner (sites.edit) makes the site from a template');
 select is((select count(*)::int from public.site_pages where site_id = pg_temp.v('siteA')), 2,
   '1.5 the template''s pages are the drafts');
-select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'e24-clinic-a2', 'general')$$, 'P0001', 'site_exists',
+select throws_ok($$select public.site_create(pg_temp.v('orgA'), 'e24-clinic-a2', 'clinical_internal')$$, 'P0001', 'site_exists',
   '1.6 one site per clinic');
-select throws_ok($$select public.site_create(pg_temp.v('orgB'), 'e24-clinic-b', 'general')$$, 'P0001', 'not_allowed',
+select throws_ok($$select public.site_create(pg_temp.v('orgB'), 'e24-clinic-b', 'clinical_internal')$$, 'P0001', 'not_allowed',
   '1.7 owner A cannot make a site for clinic B');
 select throws_ok($$select public.site_get(pg_temp.v('orgB'))$$, 'P0001', 'not_allowed', '1.8 nor read clinic B''s site');
 select lives_ok($$select public.site_set_languages(pg_temp.v('orgA'), 'ar', array['en'])$$, '1.9 languages ar + en');
 select throws_ok($$select public.site_set_languages(pg_temp.v('orgA'), 'ar', array['ar'])$$, 'P0001', 'invalid_value',
   '1.10 the default cannot also be an extra language');
 select pg_temp.as_user('a2400000-0000-4000-8000-00000000000b');
-select throws_ok($$select public.site_create(pg_temp.v('orgB'), 'e24-clinic-a', 'general')$$, 'P0001', 'name_taken',
+select throws_ok($$select public.site_create(pg_temp.v('orgB'), 'e24-clinic-a', 'clinical_internal')$$, 'P0001', 'name_taken',
   '1.11 clinic B cannot take clinic A''s name');
-select lives_ok($$insert into fx select 'siteB', public.site_create(pg_temp.v('orgB'), 'e24-clinic-b', 'dental')$$,
+select lives_ok($$insert into fx select 'siteB', public.site_create(pg_temp.v('orgB'), 'e24-clinic-b', 'clinical_dental')$$,
   '1.12 clinic B makes its own site');
 select is((select count(*)::int from public.sites where org_id = pg_temp.v('orgA'))
           + (select count(*)::int from public.site_pages where org_id = pg_temp.v('orgA'))

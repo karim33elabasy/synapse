@@ -14,6 +14,7 @@ import 'package:synapse/core/strings/visit_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/search_normalizer.dart';
 import 'package:synapse/core/widgets/app_alert_strip.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -710,7 +711,6 @@ class _QueueScreenState extends State<QueueScreen> {
   // Moves ------------------------------------------------------------------------------------
 
   void _showMoves(BuildContext context, List<QueueMoveEntity> moves) {
-    final String lang = context.locale.languageCode;
     String action(QueueMoveAction a) => switch (a) {
       QueueMoveAction.move => QueueStrings.moveMove,
       QueueMoveAction.urgent => QueueStrings.moveUrgent,
@@ -742,7 +742,7 @@ class _QueueScreenState extends State<QueueScreen> {
                       Text(
                         QueueStrings.moveRow.tr(
                           args: <String>[
-                            DateFormat.Hm(lang).format(m.at.toLocal()),
+                            AppFormat.time24(m.at.toLocal()),
                             '${m.ticketNo ?? ''} ${m.patientName ?? ''}',
                             <String>[action(m.action), ?m.reasonText].join(' — '),
                             memberNameLabel(m.movedByName ?? ''),

@@ -3,6 +3,7 @@ import 'package:synapse/core/utils/age_util.dart';
 import 'package:synapse/features/patients/domain/entities/alert_kind.dart';
 import 'package:synapse/features/patients/domain/entities/family_role.dart';
 import 'package:synapse/features/patients/domain/entities/patient_gender.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
 
 /// A person the clinic serves. Stored in the generic `contacts` table.
 class PatientEntity extends Equatable {
@@ -34,6 +35,12 @@ class PatientEntity extends Equatable {
     this.mergedIntoId,
     this.needsCompletion = false,
     this.isLead = false,
+    this.stage = PersonStage.patient,
+    this.stageManual,
+    this.stageReason,
+    this.phoneRelation,
+    this.phonePreferred,
+    this.source,
   });
 
   final String id;
@@ -91,6 +98,23 @@ class PatientEntity extends Equatable {
   /// Contacted the clinic but no booking or visit yet (`lifecycle = 'lead'`); the server makes them a
   /// patient at the first one.
   final bool isLead;
+
+  /// The lifecycle stage (specs/031), worked out by the server.
+  final PersonStage stage;
+
+  /// `lost` or `contacted` when staff set it by hand, with [stageReason] (a lost reason code).
+  final String? stageManual;
+  final String? stageReason;
+
+  /// How this person is related to the primary owner of their main number; null when they own it.
+  final PhoneRelation? phoneRelation;
+
+  /// `phone2` when the second number is the one to call first.
+  final String? phonePreferred;
+
+  /// How the person first reached or heard of the clinic (`contacts.source`): walk_in, referral, ad, website,
+  /// other, whatsapp, ... Null when unknown.
+  final String? source;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -139,9 +163,15 @@ class PatientEntity extends Equatable {
     payerId,
     payerMemberNo,
     alertKinds,
+    source,
     mergedIntoId,
     needsCompletion,
     isLead,
+    stage,
+    stageManual,
+    stageReason,
+    phoneRelation,
+    phonePreferred,
     updatedAt,
   ];
 }

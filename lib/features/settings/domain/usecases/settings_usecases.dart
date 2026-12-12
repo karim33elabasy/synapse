@@ -81,6 +81,26 @@ class SetStaffDoctorUsecase extends MainUsecase<Unit, SetMemberDoctorParams> {
       repo.setDoctor(params: params);
 }
 
+class SetStaffAssistsDoctorUsecase extends MainUsecase<Unit, SetMemberDoctorParams> {
+  const SetStaffAssistsDoctorUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetMemberDoctorParams params}) =>
+      repo.setAssistsDoctor(params: params);
+}
+
+class SetStaffPermissionsUsecase extends MainUsecase<Unit, SetMemberPermissionsParams> {
+  const SetStaffPermissionsUsecase({required this.repo});
+
+  final StaffRepo repo;
+
+  @override
+  Future<Either<Failure, Unit>> call({required SetMemberPermissionsParams params}) =>
+      repo.setPermissions(params: params);
+}
+
 class WatchClinicUsecase extends StreamUsecase<ClinicEntity?, NoParams> {
   const WatchClinicUsecase({required this.repo});
 

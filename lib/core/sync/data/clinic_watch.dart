@@ -35,6 +35,9 @@ class ClinicClosedNotice {
   /// Set (with [key]) when this PC was removed from the clinic rather than the clinic deleted (review D item 19).
   static const String pcRemovedKey = 'clinic.pc_removed';
 
+  /// Set (with [key]) when web access was switched off for the clinic (QA round D).
+  static const String webOffKey = 'clinic.web_off';
+
   final SecureStore _store;
 
   /// The deleted clinic's name ('' when it was not known), or null when there is nothing to say.
@@ -43,20 +46,26 @@ class ClinicClosedNotice {
   /// True when the notice is "this PC was removed from the clinic".
   bool pcRemoved = false;
 
+  /// True when the notice is "the clinic switched web access off".
+  bool webOff = false;
+
   Future<void> load() async {
     try {
       pcRemoved = (await _store.read(pcRemovedKey)) == '1';
+      webOff = (await _store.read(webOffKey)) == '1';
       clinic.value = await _store.read(key);
     } on Object {
       clinic.value = null;
     }
   }
 
-  Future<void> show(String clinicName, {bool pcRemoved = false}) async {
+  Future<void> show(String clinicName, {bool pcRemoved = false, bool webOff = false}) async {
     this.pcRemoved = pcRemoved;
+    this.webOff = webOff;
     clinic.value = clinicName;
     try {
       await _store.write(pcRemovedKey, pcRemoved ? '1' : '0');
+      await _store.write(webOffKey, webOff ? '1' : '0');
       await _store.write(key, clinicName);
     } on Object {
       AppLogger.error('clinic notice: could not be saved');

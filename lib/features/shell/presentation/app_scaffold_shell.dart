@@ -43,6 +43,7 @@ class AppScaffoldShell extends StatelessWidget {
     this.onSignOut,
     this.openConflicts,
     this.inboxWaiting,
+    this.reviewOpen,
     this.automationProblems,
     super.key,
   });
@@ -65,6 +66,9 @@ class AppScaffoldShell extends StatelessWidget {
 
   /// Conversations waiting for a reply, shown as a badge on the Inbox item (specs/016).
   final ValueListenable<int>? inboxWaiting;
+
+  /// "To review" entries waiting for a decision, shown as a badge on the Settings item (QA fix B, F31).
+  final ValueListenable<int>? reviewOpen;
 
   /// Flows that need attention (an activation refused, a message refused by Meta), on the Automation item.
   final ValueListenable<int>? automationProblems;
@@ -197,6 +201,7 @@ class AppScaffoldShell extends StatelessWidget {
                 listenable: Listenable.merge(<Listenable>[
                   openConflicts ?? _none,
                   inboxWaiting ?? _none,
+                  reviewOpen ?? _none,
                   automationProblems ?? _none,
                 ]),
                 builder: (BuildContext context, Widget? _) => AppRail(
@@ -205,6 +210,7 @@ class AppScaffoldShell extends StatelessWidget {
                   badges: <String, int>{
                     'desk': (openConflicts ?? _none).value,
                     'inbox': (inboxWaiting ?? _none).value,
+                    'settings': (reviewOpen ?? _none).value,
                     'automation': (automationProblems ?? _none).value,
                   },
                   showInbox: _canInbox(context),

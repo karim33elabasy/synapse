@@ -1,5 +1,5 @@
-// team-enter: the app's quiet "Synapse team" sign-in (specs/016 US7). A Synapse admin types their e-mail and
-// passcode (no session yet), sees the clinics, and enters one as that clinic's hidden "Synapse team" member.
+// team-enter: the app's quiet "BondX team" sign-in (specs/016 US7). A BondX admin types their e-mail and
+// passcode (no session yet), sees the clinics, and enters one as that clinic's hidden "BondX team" member.
 // Five wrong passcodes lock the admin for 15 minutes. The session returned is kept in the app's memory only.
 // Deployed with --no-verify-jwt: the caller has no session. Errors are { "code": "<code>" } only.
 // Actions: list_clinics, enter_clinic.
@@ -26,7 +26,9 @@ type TeamAdmin = {
   locked_until: string | null;
 };
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -63,7 +65,7 @@ Deno.serve(async (req: Request) => {
   } catch (_) {
     return fail(500, "server_error");
   }
-});
+}));
 
 // The same answer for an unknown e-mail and a wrong passcode, so e-mails cannot be guessed.
 async function checkPasscode(admin: Admin, email: string, passcode: string): Promise<TeamAdmin | Response> {
@@ -127,7 +129,7 @@ async function enterClinic(admin: Admin, url: string, anonKey: string, team: Tea
     p_org: orgId,
     p_user: userId,
     p_sign_in_name: signInName,
-    p_display_name: team.display_name ?? "Synapse team",
+    p_display_name: team.display_name ?? "BondX team",
   });
   if (error || !memberId) return fail(500, "server_error");
 

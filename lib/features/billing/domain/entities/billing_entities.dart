@@ -284,6 +284,24 @@ enum ReviewRule {
 
   /// Stamped after it reached the server: the PC's clock was ahead (review D item 23).
   clockFuture,
+
+  /// A doctor payout above the role's limit (the server keeps it and flags it).
+  overPayoutLimit,
+
+  /// A doctor payout by a member who may not see doctors' earnings, with no open pay order for that doctor.
+  noPayOrder,
+
+  /// Paid from an account the person may not use.
+  accountNotAllowed,
+
+  /// A reversal that does not match the entry it reverses.
+  badReversal,
+
+  /// An expense above the role's limit.
+  overExpenseLimit,
+
+  /// An instalment collected twice (two PCs offline): the second payment is kept as credit and waits for the owner.
+  instalmentDouble,
 }
 
 class ReviewFlagEntity extends Equatable {
@@ -299,6 +317,7 @@ class ReviewFlagEntity extends Equatable {
     this.label = '',
     this.amountMinor = 0,
     this.memberName = '',
+    this.decidedBy,
   });
 
   final String id;
@@ -321,6 +340,22 @@ class ReviewFlagEntity extends Equatable {
 
   bool get isOpen => status == 'open';
 
+  /// The member who decided it (null while open).
+  final String? decidedBy;
+
+  /// The owner decided an entry they made themselves (allowed for the owner only): the log says so.
+  bool get decidedBySamePerson => !isOpen && decidedBy != null && decidedBy == authorId;
+
+  /// Whole days the entry has been open (or waited before it was decided), at [now].
+  int ageDays(DateTime now) => now.difference(createdAt).inDays;
+
+  /// Whether "Reverse" can be offered: only money rows have something to reverse (an invoice, a void, a payment, a
+  /// cash transfer), and a held row is rejected instead. A day's closing difference (`cash_day_closings`) has no
+  /// reversal: it is settled by Accept with a reason, or by recording the found or missing money (QA2 F59).
+  bool get canReverse =>
+      held ||
+      const <String>{'invoices', 'invoice_voids', 'payments', 'cash_transfers'}.contains(entity);
+
   /// Readiness D2: the row is on hold (not in any total) until it is accepted; rejecting it keeps it
   /// out for good. Set by the server on `no_permission` / `member_disabled` flags.
   bool get held => details['held'] == true;
@@ -338,6 +373,7 @@ class ReviewFlagEntity extends Equatable {
     status,
     createdAt,
     reason,
+    decidedBy,
   ];
 }
 
@@ -741,4 +777,34 @@ class PatientDiagnosis extends Equatable {
 
   @override
   List<Object?> get props => <Object?>[name, lastAt];
+}
+
+/// A service the doctor recorded on a visit (before reception issued the invoice).
+class RecordedService extends Equatable {
+  const RecordedService({required this.itemId, this.qty = 1, this.site = ''});
+
+  final String itemId;
+  final int qty;
+
+  /// Teeth or area, as the doctor wrote it.
+  final String site;
+
+  /// One line per service: quantities added, sites joined (the checkout ticks a service once).
+  static List<RecordedService> merge(List<RecordedService> rows) {
+    final Map<String, RecordedService> by = <String, RecordedService>{};
+    for (final RecordedService r in rows) {
+      final RecordedService? had = by[r.itemId];
+      by[r.itemId] = had == null
+          ? r
+          : RecordedService(
+              itemId: r.itemId,
+              qty: had.qty + r.qty,
+              site: <String>[had.site, r.site].where((String x) => x.isNotEmpty).join(', '),
+            );
+    }
+    return by.values.toList();
+  }
+
+  @override
+  List<Object?> get props => <Object?>[itemId, qty, site];
 }

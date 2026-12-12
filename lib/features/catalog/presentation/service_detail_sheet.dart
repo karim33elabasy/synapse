@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
@@ -268,9 +267,8 @@ class _HistoryRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final String when = intl.DateFormat.yMMMd(
-      context.locale.languageCode,
-    ).add_jm().format(change.changedAt.toLocal());
+    final String when =
+        '${AppFormat.date(change.changedAt.toLocal(), context.locale.languageCode)}, ${AppFormat.time(change.changedAt.toLocal(), context.locale.languageCode)}';
     final String who = memberNameLabel((change.changedByName ?? '').trim());
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

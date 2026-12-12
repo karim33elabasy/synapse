@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:synapse/core/db/cols/engine_cols.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -80,12 +81,12 @@ abstract final class FlowLabels {
   static String duration(int minutes) {
     final int m = minutes.abs();
     if (m >= 1440 && m % 1440 == 0) {
-      return AutomationStrings.flowDays.tr(args: <String>['${m ~/ 1440}']);
+      return AutomationStrings.flowDays.counted(m ~/ 1440);
     }
     if (m >= 60 && m % 60 == 0) {
-      return AutomationStrings.flowHours.tr(args: <String>['${m ~/ 60}']);
+      return AutomationStrings.flowHours.counted(m ~/ 60);
     }
-    return AutomationStrings.flowMinutes.tr(args: <String>['$m']);
+    return AutomationStrings.flowMinutes.counted(m);
   }
 
   /// A time of day from minutes after midnight ("10:00").
@@ -147,9 +148,8 @@ abstract final class FlowLabels {
         final int count = rows is List ? rows.length : 0;
         return count == 0
             ? AutomationStrings.flowSumBranchEmpty.tr()
-            : (any ? AutomationStrings.flowSumBranchAny : AutomationStrings.flowSumBranchAll).tr(
-                args: <String>['$count'],
-              );
+            : (any ? AutomationStrings.flowSumBranchAny : AutomationStrings.flowSumBranchAll)
+                  .counted(count, args: <String>['$count']);
       case 'tag':
         final String tag = _named(d.tags, t(FlowStepsCols.tagId), lang);
         final int? days = n(FlowStepsCols.tagDays);
@@ -160,7 +160,7 @@ abstract final class FlowLabels {
                 .tr(args: <String>[tag]);
         return days == null
             ? line
-            : AutomationStrings.flowSumForDays.tr(args: <String>[line, '$days']);
+            : AutomationStrings.flowSumForDays.counted(days, args: <String>[line, '$days']);
       case 'stage':
         return AutomationStrings.flowSumStage.tr(args: <String>[stage(t(FlowStepsCols.stage))]);
       case 'task':

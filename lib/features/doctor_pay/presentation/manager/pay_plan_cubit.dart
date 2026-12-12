@@ -4,6 +4,7 @@ import 'package:dartz/dartz.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_usecases.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/domain/pay_links.dart';
 import 'package:synapse/features/doctor_pay/domain/rules/doctor_pay_calculator.dart';
@@ -177,7 +178,13 @@ class PayPlanCubit extends Cubit<PayPlanState> {
   void setSample(SampleSettings s) => _set(state.copyWith(sample: s));
 
   /// Adds or changes a rule of the draft (by scope and target).
-  void putRule(RuleScope scope, String targetId, ShareKind kind, int value) {
+  void putRule(
+    RuleScope scope,
+    String targetId,
+    ShareKind kind,
+    int value, {
+    EarningMode? earningMode,
+  }) {
     final List<PayRule> rules = <PayRule>[
       for (final PayRule r in state.draftRules)
         if (!(r.scope == scope && r.targetId == targetId)) r,
@@ -188,6 +195,7 @@ class PayPlanCubit extends Cubit<PayPlanState> {
         targetId: targetId,
         shareKind: kind,
         shareValue: value,
+        earningMode: earningMode,
       ),
     ];
     _edit(state.copyWith(draftRules: rules));
@@ -259,6 +267,7 @@ class PayPlanCubit extends Cubit<PayPlanState> {
         targetId: r.targetId,
         shareKind: r.shareKind,
         shareValue: r.shareValue,
+        earningMode: r.earningMode,
       );
       if (o != null && o == row) {
         continue;

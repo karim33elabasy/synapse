@@ -22,7 +22,6 @@ import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
-import 'package:synapse/core/widgets/app_lead_chip.dart';
 import 'package:synapse/core/widgets/app_list_tile.dart';
 import 'package:synapse/core/widgets/app_money.dart';
 import 'package:synapse/core/widgets/app_page_header.dart';
@@ -39,12 +38,17 @@ import 'package:synapse/features/inbox/domain/entities/inbox_codes.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/patients/domain/entities/patient_filter.dart';
 import 'package:synapse/features/patients/domain/entities/patient_summary_entity.dart';
+import 'package:synapse/features/patients/domain/entities/person_stage.dart';
+import 'package:synapse/features/patients/presentation/manager/follow_up_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/patient_views_cubit.dart';
 import 'package:synapse/features/patients/presentation/manager/watch_patients_cubit.dart';
 import 'package:synapse/features/patients/presentation/patients_factory.dart';
+import 'package:synapse/features/patients/presentation/widgets/duplicates_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/follow_up_row.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_bar.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_labels.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_filter_sheet.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_stage_chip.dart';
 import 'package:synapse/features/patients/presentation/widgets/register_patient_sheet.dart';
 
 /// A request to open the register sheet, optionally with text carried over from a search.
@@ -57,10 +61,13 @@ class RegisterRequest {
 
 /// The patient list: search, the recent or matching patients, and "New patient".
 class PatientsScreen extends StatefulWidget {
-  const PatientsScreen({this.registerRequest, super.key});
+  const PatientsScreen({this.registerRequest, this.canMerge = false, super.key});
 
   /// Set when the screen was opened to register (F2, or "register what I typed").
   final RegisterRequest? registerRequest;
+
+  /// `patients.merge`: the possible-duplicates list offers "Merge…".
+  final bool canMerge;
 
   @override
   State<PatientsScreen> createState() => _PatientsScreenState();
@@ -222,7 +229,19 @@ class _PatientsScreenState extends State<PatientsScreen> {
                 ),
               ),
             ),
-            if (p.isLead) ...<Widget>[const SizedBox(width: AppSizes.s8), const AppLeadChip()],
+            // The stage, unless it is the plain "patient" (most rows): a list of green chips says nothing.
+            if (p.stage != PersonStage.patient) ...<Widget>[
+              const SizedBox(width: AppSizes.s8),
+              PersonStageChip(stage: p.stage),
+            ],
+            if (p.phoneRelation == PhoneRelation.unknown) ...<Widget>[
+              const SizedBox(width: AppSizes.s8),
+              AppStatusChip(
+                label: PatientsStrings.askBadge.tr(),
+                tone: AppTone.warning,
+                icon: AppIcons.phone,
+              ),
+            ],
           ],
         ),
       ),
@@ -382,9 +401,16 @@ class _PatientsScreenState extends State<PatientsScreen> {
                     onChanged: cubit.setSort,
                   ),
                 ),
+                DuplicatesButton(
+                  factory: context.read<PatientsFactory>(),
+                  canMerge: widget.canMerge,
+                ),
               ],
             ),
             SavedViewsRow(filter: filter, sort: sort),
+            if (context.read<PatientsFactory>().createFollowUpCubit
+                case final FollowUpCubit Function() create)
+              FollowUpRow(create: create, filter: filter),
           ],
         );
       },
@@ -498,11 +524,37 @@ class _PatientsScreenState extends State<PatientsScreen> {
                     ),
                   );
                 }
-                return _table(context, state);
+                return _plainList(context, state);
               },
             ),
           ),
         ),
+      ],
+    );
+  }
+
+  /// The list with no filter and the default order: the table, then how many of how many ("Showing 50 of 803" with
+  /// "Show more"), or just the count when everyone is shown (QA round D, F6).
+  Widget _plainList(BuildContext context, SuccessWatchPatientsState state) {
+    final int? total = state.total;
+    if (total == null) {
+      return _table(context, state);
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: <Widget>[
+        Expanded(child: _table(context, state)),
+        if (total > state.patients.length)
+          ShowMoreRow(shown: state.patients.length, total: total)
+        else
+          Padding(
+            key: const ValueKey<String>('patients_count'),
+            padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
+            child: Text(
+              PatientsStrings.countAll.tr(args: <String>['$total']),
+              style: context.type.caption.copyWith(color: context.colors.textMuted),
+            ),
+          ),
       ],
     );
   }

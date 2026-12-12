@@ -37,9 +37,9 @@ insert into public.platform_admins (user_id) values ('a2500000-0000-4000-8000-00
 -- Sites from the v2 templates.
 set local role authenticated;
 select pg_temp.as_user('a2500000-0000-4000-8000-00000000000a');
-insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'b25-builder-a', 'general');
+insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'b25-builder-a', 'clinical_internal');
 select pg_temp.as_user('a2500000-0000-4000-8000-00000000000b');
-insert into fx select 'siteB', public.site_create(pg_temp.v('orgB'), 'b25-builder-b', 'dental');
+insert into fx select 'siteB', public.site_create(pg_temp.v('orgB'), 'b25-builder-b', 'clinical_dental');
 reset role;
 insert into fx select 'homeA', id from public.site_pages where site_id = pg_temp.v('siteA') and slug = '';
 insert into fx select 'privA', id from public.site_pages where site_id = pg_temp.v('siteA') and slug = 'privacy';

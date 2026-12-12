@@ -2,7 +2,9 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctors_strings.dart';
+import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -47,7 +49,7 @@ String followUpExplained(FollowUpPolicy p, String doctorName) {
   }.tr();
   return switch (p.mode) {
     FollowUpMode.auto => DoctorsStrings.fuExplainAuto.tr(
-      args: <String>[doctorName, '${p.days}', fee],
+      args: <String>[doctorName, TimeStrings.unitDay.counted(p.days), fee],
     ),
     FollowUpMode.doctorDecides => DoctorsStrings.fuExplainDoctor.tr(args: <String>[fee]),
     FollowUpMode.none => DoctorsStrings.fuExplainNone.tr(),

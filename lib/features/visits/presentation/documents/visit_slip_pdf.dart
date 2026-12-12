@@ -1,11 +1,11 @@
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/visit_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/features/doctor_day/presentation/widgets/covered_for_label.dart';
 import 'package:synapse/features/patients/domain/rules/alert_rules.dart';
 import 'package:synapse/features/patients/presentation/widgets/patient_alert_strip.dart';
@@ -84,7 +84,7 @@ abstract class VisitSlipPdf {
                 style: const SlipStyle(fontWeight: pw.FontWeight.bold),
               ),
             pw.Text(
-              '${intl.DateFormat('yyyy-MM-dd HH:mm').format(s.at)}'
+              '${AppFormat.dateTimeNumeric(s.at)}'
               '${s.ticketNo.isEmpty ? '' : ' · ${VisitStrings.slipTicket.tr()} ${s.ticketNo}'}',
               textDirection: pw.TextDirection.ltr,
             ),

@@ -40,6 +40,11 @@ abstract class StaffStrings {
   static const String doctorField = 'staff.sheet.doctor_field';
   static const String doctorNone = 'staff.sheet.doctor_none';
   static const String doctorSave = 'staff.sheet.doctor_save';
+  static const String assistsField = 'staff.sheet.assists_field';
+  static const String assistsNone = 'staff.sheet.assists_none';
+  static const String assistsSave = 'staff.sheet.assists_save';
+  static const String infoAssists = 'staff.info.assists';
+  static const String descAssists = 'staff.desc.assists';
   static const String doctorDone = 'staff.done.doctor';
   static const String doctorLinked = 'staff.errors.doctor_linked';
   static const String genderDone = 'staff.done.gender';
@@ -90,4 +95,27 @@ abstract class StaffStrings {
   static const String unlockLocked = 'staff.unlock.locked';
   static const String unlockReason = 'staff.unlock.reason';
   static const String unlockDone = 'staff.unlock.done';
+
+  // specs/031 A: a member's own permissions on top of the role.
+  static const String ownPermsOpen = 'staff.own_perms.open';
+  static const String ownPermsTitle = 'staff.own_perms.title';
+  static const String ownPermsIntro = 'staff.own_perms.intro';
+  static const String ownPermsSame = 'staff.own_perms.same';
+  static const String ownPermsDiffers = 'staff.own_perms.differs';
+  static const String ownPermsReset = 'staff.own_perms.reset';
+  static const String ownPermsGroupChanged = 'staff.own_perms.group_changed';
+  static const String ownPermsInheritOn = 'staff.own_perms.inherit_on';
+  static const String ownPermsInheritOff = 'staff.own_perms.inherit_off';
+  static const String ownPermsAllow = 'staff.own_perms.allow';
+  static const String ownPermsDeny = 'staff.own_perms.deny';
+  static const String ownPermsClosedByNeed = 'staff.own_perms.closed_by_need';
+  static const String ownPermsSave = 'staff.own_perms.save';
+  static const String ownPermsDone = 'staff.own_perms.done';
+  static const String ownPermsOwner = 'staff.own_perms.owner';
+  static const String ownPermsSelf = 'staff.own_perms.self';
+  static const String ownPermsErrEscalation = 'staff.own_perms.err_not_allowed_escalation';
+  static const String ownPermsErrOwner = 'staff.own_perms.err_owner_protected';
+  static const String ownPermsErrOwn = 'staff.own_perms.err_own_permissions';
+  static const String ownPermsErrDependency = 'staff.own_perms.err_missing_dependency';
+  static const String ownPermsErrOwnerOnly = 'staff.own_perms.err_owner_only_permission';
 }

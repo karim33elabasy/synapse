@@ -35,7 +35,13 @@ class ConnectionStatus {
 /// and money tables are insert-only (constitution, Principle III).
 abstract class AppDatabase {
   /// Live query: emits now and again whenever one of the tables it reads changes.
-  Stream<List<DbRow>> watch(String sql, {List<Object?> parameters = const <Object?>[]});
+  /// Re-runs [sql] when a table it reads changes. Changes within [throttle] of the last run are coalesced into one
+  /// run at the end of it (the first run is immediate); `null` keeps the engine's default (30 ms).
+  Stream<List<DbRow>> watch(
+    String sql, {
+    List<Object?> parameters = const <Object?>[],
+    Duration? throttle,
+  });
 
   Future<List<DbRow>> getAll(String sql, [List<Object?> parameters = const <Object?>[]]);
 
@@ -71,6 +77,14 @@ abstract class DbTransaction {
   /// Changes columns of one row and refreshes `updated_at`, `updated_by`, `device_id`.
   /// Cannot change `id`, `org_id`, `created_at` or `created_by`.
   Future<void> update(String table, String id, DbRow changes);
+
+  /// Inserts many rows of one table with one prepared statement run per row inside a single call
+  /// (no round trip per row). Every row is stamped like [insert]; all rows must have the same columns.
+  Future<void> insertMany(String table, List<DbRow> rows);
+
+  /// Applies [changes] to many rows (`id` -> changed columns) like [update], prepared once.
+  /// Every entry must change the same columns.
+  Future<void> updateMany(String table, Map<String, DbRow> changes);
 
   /// Appends one history row for a patient (or other contact).
   Future<void> insertEvent({

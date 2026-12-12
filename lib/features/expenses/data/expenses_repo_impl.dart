@@ -72,6 +72,8 @@ class ExpensesRepoImpl with RepoExecutor implements ExpensesRepo {
       photoPath: p.photoPath,
       photoLocalPath: p.photoLocalPath,
       invoiceLineId: d.invoiceLineId,
+      vendorId: d.vendorId,
+      paysVendor: d.paysVendor,
     );
   });
 

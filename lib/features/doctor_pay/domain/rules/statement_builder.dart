@@ -53,6 +53,8 @@ class StatementBuilder {
 
   static const List<StatementLineKind> _order = <StatementLineKind>[
     StatementLineKind.share,
+    StatementLineKind.stepPay,
+    StatementLineKind.fixedFee,
     StatementLineKind.takeBack,
     StatementLineKind.costAdjust,
     StatementLineKind.shiftFixed,
@@ -102,7 +104,8 @@ class StatementBuilder {
         if (p.hasTarget) p.id,
     };
     for (final Earning e in earnings) {
-      if (e.role == EarnerRole.doctor && targetPlans.contains(e.planId)) {
+      final bool caseExtra = e.accrual.isStep || e.accrual.isFixedFee;
+      if (!caseExtra && e.role == EarnerRole.doctor && targetPlans.contains(e.planId)) {
         final String m = PayDay.monthStart(e.earnedOn);
         final ({int shares, int base, String planId})? t = targetMonths[m];
         targetMonths[m] = (
@@ -112,9 +115,16 @@ class StatementBuilder {
         );
         continue;
       }
-      final StatementLineKind kind = e.source == EarningSource.costLink
-          ? StatementLineKind.costAdjust
-          : (e.source.isTakeBack ? StatementLineKind.takeBack : StatementLineKind.share);
+      final StatementLineKind kind = switch (e) {
+        Earning(accrual: EarningAccrual.step) => StatementLineKind.stepPay,
+        Earning(accrual: EarningAccrual.stepFee || EarningAccrual.caseFee) =>
+          StatementLineKind.fixedFee,
+        // The server's correction of a long-treatment line: a take-back when it lowers the share.
+        Earning(accrual: EarningAccrual.caseShare) =>
+          e.shareMinor < 0 ? StatementLineKind.takeBack : StatementLineKind.share,
+        _ when e.source == EarningSource.costLink => StatementLineKind.costAdjust,
+        _ => e.source.isTakeBack ? StatementLineKind.takeBack : StatementLineKind.share,
+      };
       entries.add(_Entry(e.earnedOn, kind, e.shareMinor, earning: e, planId: e.planId));
       earnedOn[e.earnedOn] = (earnedOn[e.earnedOn] ?? 0) + e.shareMinor;
     }
@@ -304,6 +314,8 @@ class StatementBuilder {
     final List<StatementLine> lines = <StatementLine>[];
     final Set<String> planIds = <String>{};
     int shares = 0,
+        steps = 0,
+        fees = 0,
         fixed = 0,
         topUp = 0,
         adjust = 0,
@@ -339,6 +351,10 @@ class StatementBuilder {
       switch (x.kind) {
         case StatementLineKind.share || StatementLineKind.takeBack || StatementLineKind.costAdjust:
           shares += x.amount;
+        case StatementLineKind.stepPay:
+          steps += x.amount;
+        case StatementLineKind.fixedFee:
+          fees += x.amount;
         case StatementLineKind.shiftFixed ||
             StatementLineKind.dayFixed ||
             StatementLineKind.monthFixed:
@@ -379,12 +395,19 @@ class StatementBuilder {
       recoveredMinor: recovered,
       advanceLeftOpeningMinor: given((String d) => d.compareTo(from) < 0) - rec.before,
       advanceLeftMinor: given((String d) => d.compareTo(to) <= 0) - rec.through,
-      stillToComeMinor: DoctorPayCalculator.stillToCome(
-        doctorId: doctor,
-        owed: i.owed,
-        plans: plans,
-        rules: i.rules,
-      ),
+      stillToComeMinor:
+          DoctorPayCalculator.stillToCome(
+            doctorId: doctor,
+            owed: i.owed,
+            plans: plans,
+            rules: i.rules,
+          ) +
+          i.caseDues.toComeMinor,
+      stepsMinor: steps,
+      feesMinor: fees,
+      instalmentsToComeMinor: i.caseDues.toComeMinor,
+      stepsToComeMinor: i.caseDues.stepsToComeMinor,
+      feesToComeMinor: i.caseDues.feesToComeMinor,
       planIds: planIds.toList()..sort(),
     );
   }

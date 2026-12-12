@@ -9,6 +9,7 @@ import 'package:synapse/core/auth/role_names.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/auth_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -83,7 +84,7 @@ class LockOverlay extends StatelessWidget {
     return AppBanner(
       key: const ValueKey<String>('lock_remove_refused'),
       message: failure is WaitingChangesFailure
-          ? failure.messageKey.tr(args: <String>['${failure.count}'])
+          ? trCounted(failure.messageKey, <String>['${failure.count}'])
           : failure.messageKey.tr(),
       icon: AppIcons.info,
       fg: c.info,
@@ -297,6 +298,7 @@ class LockOverlay extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
               PinSetup(
+                length: state.pinLength,
                 busy: state.busy,
                 failure: state.failure,
                 onSave: (String pin, String confirm) => cubit.savePin(pin: pin, confirm: confirm),

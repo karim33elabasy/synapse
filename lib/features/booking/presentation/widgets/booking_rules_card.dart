@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:synapse/core/region/booking_policy.dart';
 import 'package:synapse/core/region/booking_settings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -64,9 +65,7 @@ List<_Rule> _rules(BookingSettings s, {required bool canOverbook}) {
     final int? max = s.periodMax;
     out.add(
       _Rule(
-        max == null
-            ? BookingStrings.rulesNoMax.tr()
-            : BookingStrings.rulesMax.tr(args: <String>['$max']),
+        max == null ? BookingStrings.rulesNoMax.tr() : BookingStrings.rulesMax.counted(max),
         const <PolicyKey>[PolicyKey.periodMax],
       ),
     );
@@ -84,7 +83,7 @@ List<_Rule> _rules(BookingSettings s, {required bool canOverbook}) {
   }
   if (s.policy == BookingPolicy.fixedTime || s.policy == BookingPolicy.mixed) {
     out.add(
-      _Rule(BookingStrings.rulesLate.tr(args: <String>['${s.lateAfterMin}']), const <PolicyKey>[
+      _Rule(BookingStrings.rulesLate.counted(s.lateAfterMin), const <PolicyKey>[
         PolicyKey.lateAfterMin,
       ]),
     );

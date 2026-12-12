@@ -36,8 +36,12 @@ select throws_ok($$select public.manage_branch('add', null, 'Nasr City', 'MD')$$
   'a code is unique in the clinic');
 select throws_ok($$select public.manage_branch('add', null, 'Nasr City', 'NC')$$, 'P0001', 'branch_limit',
   'the licence allows two branches');
+-- (audit_log is not readable through the API for anyone, owner included: read it with the table owner's rights)
+reset role;
 select is((select count(*)::int from public.audit_log where entity_id = pg_temp.f('brB') and action = 'branch_added'),
   1, 'adding a branch is audited');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-00000000000c","role":"authenticated"}';
 
 reset role;
 update public.branches set code_locked_at = now() where id = pg_temp.f('brB');

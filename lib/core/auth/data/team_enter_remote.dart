@@ -96,7 +96,7 @@ class SupabaseTeamEnterRemote implements TeamEnterRemote {
           .from('members')
           .select(
             'id, org_id, role_id, display_name, sign_in_name, must_change_password, '
-            'is_active, gender, locale, doctor_id, is_system',
+            'is_active, gender, locale, doctor_id, assists_doctor_id, is_system, permission_overrides',
           )
           .eq('id', memberId)
           .single()
@@ -122,6 +122,7 @@ class SupabaseTeamEnterRemote implements TeamEnterRemote {
             ? RoleLimits.fromJson(Map<String, dynamic>.from(limits))
             : const RoleLimits(),
         doctorId: model.doctorId,
+        assistsDoctorId: model.assistsDoctorId,
         isSystem: true,
       );
     } catch (_) {

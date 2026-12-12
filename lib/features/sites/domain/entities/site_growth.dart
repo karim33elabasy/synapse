@@ -22,9 +22,13 @@ class ReportTotals extends Equatable {
     this.booked = 0,
     this.came = 0,
     this.paidMinor,
+    this.waClicks = 0,
+    this.callClicks = 0,
   });
 
   final int visits;
+
+  /// People who reached out from the site (a form, an online booking, a WhatsApp chat), each counted once.
   final int requests;
   final int booked;
   final int came;
@@ -32,8 +36,20 @@ class ReportTotals extends Equatable {
   /// Paid within 90 days, in minor units; null when the member does not see money.
   final int? paidMinor;
 
+  /// Taps on the site's WhatsApp and call buttons (anonymous: a tap is not yet a person).
+  final int waClicks;
+  final int callClicks;
+
   @override
-  List<Object?> get props => <Object?>[visits, requests, booked, came, paidMinor];
+  List<Object?> get props => <Object?>[
+    visits,
+    requests,
+    booked,
+    came,
+    paidMinor,
+    waClicks,
+    callClicks,
+  ];
 }
 
 /// One page's row of the report. [variant] is 'a' or 'b' for a page under test, else null.
@@ -293,6 +309,7 @@ class SiteTracking extends Equatable {
 /// A page of the website as `site_get` lists it.
 class SitePage extends Equatable {
   const SitePage({
+    this.id = '',
     required this.slug,
     required this.titles,
     required this.kind,
@@ -300,6 +317,8 @@ class SitePage extends Equatable {
     this.hasForm = false,
   });
 
+  /// The page's uuid (`site_get`): what the test functions (`site_variant_*`) take; [slug] is for showing.
+  final String id;
   final String slug;
   final Map<String, String> titles;
   final String kind;
@@ -313,7 +332,7 @@ class SitePage extends Equatable {
   bool get isLanding => kind == 'landing';
 
   @override
-  List<Object?> get props => <Object?>[slug, titles, kind, hasBooking, hasForm];
+  List<Object?> get props => <Object?>[id, slug, titles, kind, hasBooking, hasForm];
 }
 
 /// The pages a QR code or a test can start from: not the second version of a landing page (`<page>-b`, `v-b`).

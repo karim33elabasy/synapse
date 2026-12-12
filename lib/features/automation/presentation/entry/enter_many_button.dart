@@ -7,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
@@ -139,7 +140,7 @@ class _EnterManyDialogState extends State<_EnterManyDialog> {
     final String lang = context.locale.languageCode;
     final String? why = _why;
     return AppDialog(
-      title: AutomationStrings.ruleEnterManyTitle.tr(args: <String>['${_ticked.length}']),
+      title: AutomationStrings.ruleEnterManyTitle.counted(_ticked.length),
       body: SizedBox(
         width: AppSizes.sheetNarrow,
         child: Column(

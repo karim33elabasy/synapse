@@ -66,6 +66,11 @@ abstract class SitesStrings {
   static const String switchTemplate = 'sites.switch_template';
   static const String switchBody = 'sites.switch_body';
   static const String switched = 'sites.switched';
+  static const String switchSame = 'sites.switch_same';
+  static const String switchPages = 'sites.switch_pages';
+  static const String switchKeep = 'sites.switch_keep';
+  static const String switchKeepHint = 'sites.switch_keep_hint';
+  static const String switchCurrent = 'sites.switch_current';
   static const String numbersTitle = 'sites.numbers_title';
   static const String numVisits = 'sites.num_visits';
   static const String numRequests = 'sites.num_requests';
@@ -171,6 +176,8 @@ abstract class SitesStrings {
   static const String rangeBad = 'sites.range_bad';
   static const String tileVisits = 'sites.tile_visits';
   static const String tileRequests = 'sites.tile_requests';
+  static const String tileWaClicks = 'sites.tile_wa_clicks';
+  static const String tileCallClicks = 'sites.tile_call_clicks';
   static const String tileBooked = 'sites.tile_booked';
   static const String tileCame = 'sites.tile_came';
   static const String tileCash = 'sites.tile_cash';
@@ -198,6 +205,8 @@ abstract class SitesStrings {
   static const String repEmptyQr = 'sites.rep_empty_qr';
   static const String qrTitle = 'sites.qr_title';
   static const String qrIntro = 'sites.qr_intro';
+  static const String qrUpdated = 'sites.qr_updated';
+  static const String qrRefresh = 'sites.qr_refresh';
   static const String qrFailed = 'sites.qr_failed';
   static const String qrNoneTitle = 'sites.qr_none_title';
   static const String qrNoneBody = 'sites.qr_none_body';

@@ -6,6 +6,7 @@ import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -102,7 +103,7 @@ class _RangeBarState extends State<_RangeBar> {
     final AppColors c = context.colors;
     final SiteGrowthState s = widget.s;
     final String lang = context.locale.languageCode;
-    final DateFormat f = DateFormat.yMMMd(lang);
+    String f(DateTime d) => AppFormat.date(d, lang);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       spacing: AppSizes.s12,
@@ -174,7 +175,7 @@ class _RangeBarState extends State<_RangeBar> {
           )
         else if (s.from != null && s.to != null)
           Text(
-            '${f.format(s.from!)} - ${f.format(s.to!)}',
+            '${f(s.from!)} - ${f(s.to!)}',
             style: context.type.caption.copyWith(color: c.textMuted),
           ),
       ],
@@ -234,7 +235,8 @@ class _Report extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AppColors c = context.colors;
-    final NumberFormat n = NumberFormat.decimalPattern(context.locale.languageCode);
+    final String lang = context.locale.languageCode;
+    String n(num v) => AppFormat.number(v, lang);
     final ReportTotals t = r.totals;
     final String? cash = r.money && t.paidMinor != null
         ? '${MoneyFormat.amount(Money(t.paidMinor!, CurrencyCode.of(r.currency)))} ${r.currency}'
@@ -250,11 +252,13 @@ class _Report extends StatelessWidget {
             runSpacing: AppSizes.s12,
             children: <Widget>[
               for (final (String, String) k in <(String, String)>[
-                (SitesStrings.tileVisits, n.format(t.visits)),
-                (SitesStrings.tileRequests, n.format(t.requests)),
-                (SitesStrings.tileBooked, n.format(t.booked)),
-                (SitesStrings.tileCame, n.format(t.came)),
+                (SitesStrings.tileVisits, n(t.visits)),
+                (SitesStrings.tileRequests, n(t.requests)),
+                (SitesStrings.tileBooked, n(t.booked)),
+                (SitesStrings.tileCame, n(t.came)),
                 if (cash != null) (SitesStrings.tileCash, cash),
+                if (t.waClicks > 0) (SitesStrings.tileWaClicks, n(t.waClicks)),
+                if (t.callClicks > 0) (SitesStrings.tileCallClicks, n(t.callClicks)),
               ])
                 SizedBox(
                   width: 200,
@@ -268,12 +272,7 @@ class _Report extends StatelessWidget {
           ),
           Text(
             SitesStrings.repFunnel.tr(
-              args: <String>[
-                n.format(t.visits),
-                n.format(t.requests),
-                n.format(t.booked),
-                n.format(t.came),
-              ],
+              args: <String>[n(t.visits), n(t.requests), n(t.booked), n(t.came)],
             ),
             key: const ValueKey<String>('sites_funnel'),
             style: context.type.body.copyWith(color: c.textSecondary),
@@ -317,8 +316,8 @@ class _PagesTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat n = NumberFormat.decimalPattern(context.locale.languageCode);
     final String lang = context.locale.languageCode;
+    String n(num v) => AppFormat.number(v, lang);
     final AppColors c = context.colors;
     final List<ReportPage> rows =
         r.pages.where((ReportPage p) => !p.removed || p.visits > 0 || p.requests > 0).toList()
@@ -350,19 +349,19 @@ class _PagesTable extends StatelessWidget {
         columns: <ReportColumn<ReportPage>>[
           ReportColumn<ReportPage>(
             label: SitesStrings.tileVisits.tr(),
-            cell: (BuildContext context, ReportPage p) => _num(context, n.format(p.visits)),
+            cell: (BuildContext context, ReportPage p) => _num(context, n(p.visits)),
           ),
           ReportColumn<ReportPage>(
             label: SitesStrings.tileRequests.tr(),
-            cell: (BuildContext context, ReportPage p) => _num(context, n.format(p.requests)),
+            cell: (BuildContext context, ReportPage p) => _num(context, n(p.requests)),
           ),
           ReportColumn<ReportPage>(
             label: SitesStrings.tileBooked.tr(),
-            cell: (BuildContext context, ReportPage p) => _num(context, n.format(p.booked)),
+            cell: (BuildContext context, ReportPage p) => _num(context, n(p.booked)),
           ),
           ReportColumn<ReportPage>(
             label: SitesStrings.tileCame.tr(),
-            cell: (BuildContext context, ReportPage p) => _num(context, n.format(p.came)),
+            cell: (BuildContext context, ReportPage p) => _num(context, n(p.came)),
           ),
           if (r.money)
             ReportColumn<ReportPage>(
@@ -391,7 +390,8 @@ class _CampaignsTable extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat n = NumberFormat.decimalPattern(context.locale.languageCode);
+    final String lang = context.locale.languageCode;
+    String n(num v) => AppFormat.number(v, lang);
     final AppColors c = context.colors;
     final List<ReportCampaign> rows = <ReportCampaign>[...r.campaigns]
       ..sort((ReportCampaign a, ReportCampaign b) {
@@ -421,15 +421,15 @@ class _CampaignsTable extends StatelessWidget {
         columns: <ReportColumn<ReportCampaign>>[
           ReportColumn<ReportCampaign>(
             label: SitesStrings.tileRequests.tr(),
-            cell: (BuildContext context, ReportCampaign k) => _num(context, n.format(k.requests)),
+            cell: (BuildContext context, ReportCampaign k) => _num(context, n(k.requests)),
           ),
           ReportColumn<ReportCampaign>(
             label: SitesStrings.tileBooked.tr(),
-            cell: (BuildContext context, ReportCampaign k) => _num(context, n.format(k.booked)),
+            cell: (BuildContext context, ReportCampaign k) => _num(context, n(k.booked)),
           ),
           ReportColumn<ReportCampaign>(
             label: SitesStrings.tileCame.tr(),
-            cell: (BuildContext context, ReportCampaign k) => _num(context, n.format(k.came)),
+            cell: (BuildContext context, ReportCampaign k) => _num(context, n(k.came)),
           ),
           if (r.money) ...<ReportColumn<ReportCampaign>>[
             ReportColumn<ReportCampaign>(
@@ -450,7 +450,7 @@ class _CampaignsTable extends StatelessWidget {
               cell: (BuildContext context, ReportCampaign k) => _num(
                 context,
                 k.kind == CampaignKind.ad && k.returnX != null
-                    ? '×${NumberFormat('0.0', 'en').format(k.returnX)}'
+                    ? '×${k.returnX!.toStringAsFixed(1)}'
                     : '-',
               ),
             ),

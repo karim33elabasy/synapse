@@ -206,12 +206,12 @@ class _CashInConfirmSectionState extends State<CashInConfirmSection> {
                     AppButton(
                       label: CashStrings.inConfirmOk.tr(),
                       variant: AppButtonVariant.secondary,
-                      onPressed: () => unawaited(f.confirmCashIn?.call(r.id, ok: true)),
+                      onPressed: () => unawaited(_answer(context, f, r.id, ok: true)),
                     ),
                     AppButton(
                       label: CashStrings.inConfirmNo.tr(),
                       variant: AppButtonVariant.ghost,
-                      onPressed: () => unawaited(f.confirmCashIn?.call(r.id, ok: false)),
+                      onPressed: () => unawaited(_answer(context, f, r.id, ok: false)),
                     ),
                   ],
                 ),
@@ -220,5 +220,16 @@ class _CashInConfirmSectionState extends State<CashInConfirmSection> {
         );
       },
     );
+  }
+}
+
+/// The owner's answer to money put into a drawer. A failure is said, never swallowed (QA fix B).
+Future<void> _answer(BuildContext context, CashFactory f, String id, {required bool ok}) async {
+  try {
+    await f.confirmCashIn?.call(id, ok: ok);
+  } on Object {
+    if (context.mounted) {
+      AppToast.show(context, message: CashStrings.errConfirmIn.tr(), tone: AppTone.danger);
+    }
   }
 }

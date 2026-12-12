@@ -140,6 +140,7 @@ img{max-width:100%;height:auto}
 @media (min-width:640px){.f-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fld.wide{grid-column:1/-1}}
 .fld label{display:block;margin-bottom:.35rem;font-weight:600;font-size:.95rem}
 .fld small{font-weight:400;color:var(--muted)}
+.fld label.chk{display:flex;gap:.5rem;align-items:flex-start;font-weight:400}.f-other{grid-column:1/-1}.f-other[hidden]{display:none}
 input,select,textarea{width:100%;min-height:3rem;padding:.65rem .85rem;font:inherit;color:var(--fg);background:var(--bg);border:1.5px solid var(--line);border-radius:var(--r1)}
 textarea{min-height:6rem;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--p);box-shadow:0 0 0 3px color-mix(in srgb,var(--p) 25%,transparent)}

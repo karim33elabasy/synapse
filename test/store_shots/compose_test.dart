@@ -310,10 +310,7 @@ class _Window extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Text(
-                    'Synapse Medical',
-                    style: TextStyle(fontSize: 14, color: Color(0xFF374151)),
-                  ),
+                  const Text('BondX', style: TextStyle(fontSize: 14, color: Color(0xFF374151))),
                   const Spacer(),
                   for (final IconData i in <IconData>[Icons.remove, Icons.crop_square, Icons.close])
                     Padding(

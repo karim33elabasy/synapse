@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart' hide TextDirection;
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/ad_cash_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -209,7 +210,7 @@ abstract final class AdCashSamples {
               770000,
               77500,
               2484,
-            ], subtitle: AdCashStrings.alsoTouched.tr(args: <String>['1'])),
+            ], subtitle: AdCashStrings.alsoTouched.counted(1)),
             _row('a2', 'Clinic tour video', <int?>[155000, 5, 2, 270000, 77500, 1742]),
           ],
         ),

@@ -7,6 +7,7 @@ import 'package:file_selector/file_selector.dart' as fs;
 import 'package:flutter/foundation.dart';
 import 'package:image_picker/image_picker.dart' as ip;
 import 'package:path/path.dart' as p;
+import 'package:synapse/core/files/image_compress.dart';
 
 /// Picking files for a page inside the app, with the device's own picker instead of the web view's.
 ///
@@ -237,8 +238,22 @@ abstract final class WebFilePicker {
     return one == null ? null : <fs.XFile>[one];
   }
 
-  /// Opens the picker ([native] in tests) and reads what was chosen, within the caps.
-  static Future<WebPickOutcome> pick(WebPickRequest r, {NativeFilePicker? native}) async {
+  /// The picture types that are made smaller before they are handed to a page.
+  static const Set<String> compressible = <String>{'image/jpeg', 'image/png', 'image/webp'};
+
+  /// Pictures up to this size are handed over as they are.
+  static const int compressAbove = 400 * 1024;
+
+  static Future<CompressResult> _compress(Uint8List bytes) =>
+      ImageCompress.run(bytes, profile: CompressProfile.site);
+
+  /// Opens the picker ([native] in tests) and reads what was chosen, within the caps. A big picture goes
+  /// through [compress] first (the shared [ImageCompress]).
+  static Future<WebPickOutcome> pick(
+    WebPickRequest r, {
+    NativeFilePicker? native,
+    Future<CompressResult> Function(Uint8List bytes) compress = _compress,
+  }) async {
     final List<fs.XFile>? chosen;
     try {
       chosen = await (native ?? pickNative)(r);
@@ -273,14 +288,27 @@ abstract final class WebFilePicker {
           tooLarge++;
           continue;
         }
-        final Uint8List bytes = await f.readAsBytes();
+        Uint8List bytes = await f.readAsBytes();
         if (bytes.length > maxFileBytes) {
           skipped++;
           tooLarge++;
           continue;
         }
+        String outName = name;
+        String outMime = mime;
+        // A big photo is made smaller before it leaves the PC (the clinic's storage is small): never an
+        // animation or a drawing, and the file as chosen is kept whenever making it smaller does not help.
+        if (compressible.contains(mime) && bytes.length > compressAbove) {
+          final CompressResult c = await compress(bytes);
+          final Uint8List? small = c.bytes;
+          if (small != null && small.length < bytes.length) {
+            bytes = small;
+            outMime = c.contentType;
+            outName = '${p.basenameWithoutExtension(name)}.${c.extension}';
+          }
+        }
         total += bytes.length;
-        files.add(WebPickedFile(name: name, mime: mime, bytes: bytes));
+        files.add(WebPickedFile(name: outName, mime: outMime, bytes: bytes));
       } on Object {
         skipped++;
       }

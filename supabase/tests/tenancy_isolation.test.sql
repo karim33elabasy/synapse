@@ -25,7 +25,7 @@ select f.v, 'd0000000-0000-4000-8000-00000000000d',
        'Gone A', 'gone.a', false, 'left the clinic'
 from fx f where f.k = 'orgA';
 insert into public.devices (org_id, branch_id, name, code)
-select b.org_id, b.id, 'PC ' || b.code, 'A' from public.branches b;
+select b.org_id, b.id, 'PC ' || b.code, 'TESTPC' from public.branches b;
 insert into public.member_devices (org_id, member_id, device_id)
 select m.org_id, m.id, d.id from public.members m join public.devices d on d.org_id = m.org_id
 where m.sign_in_name in ('pgtap.a', 'pgtap.b');
@@ -40,7 +40,7 @@ set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","
 
 select is((select count(*) from public.organizations)::int, 1, 'A sees one organization');
 select is((select count(*) from public.branches)::int, 1, 'A sees its branch only');
-select is((select count(*) from public.roles)::int, 2, 'A sees its two roles only');
+select is((select count(*) from public.roles)::int, 7, 'A sees its seven roles only');
 select is((select count(*) from public.members)::int, 2, 'A sees its own two members only');
 select is((select count(*) from public.devices)::int, 1, 'A sees its device only');
 

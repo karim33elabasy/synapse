@@ -15,6 +15,7 @@ class UpdatePatientParams {
     this.nationalId,
     this.email,
     this.spokenName,
+    this.source,
   });
 
   final String id;
@@ -38,4 +39,7 @@ class UpdatePatientParams {
 
   /// How the caller voice says the name; empty = the name itself (stored as null).
   final String? spokenName;
+
+  /// "How did you hear about us?" (`contacts.source`); null leaves it as it is.
+  final String? source;
 }

@@ -26,6 +26,7 @@ import 'package:synapse/features/inbox/presentation/manager/person_cubit.dart';
 import 'package:synapse/features/inbox/presentation/widgets/do_not_message_dialog.dart';
 import 'package:synapse/features/inbox/presentation/widgets/inbox_labels.dart';
 import 'package:synapse/features/patients/presentation/widgets/came_from_section.dart';
+import 'package:synapse/features/patients/presentation/widgets/person_card.dart';
 import 'package:synapse/features/tags/domain/entities/tag.dart';
 import 'package:synapse/features/tags/presentation/widgets/person_tag_chips.dart';
 import 'package:synapse/features/tags/presentation/widgets/tag_pickers.dart';
@@ -154,6 +155,8 @@ class PersonPane extends StatelessWidget {
                   ),
                 ],
               ),
+              // Core's person card (specs/031 7): stage, next step and quick actions of a registered person.
+              if (!p.isLead) PersonCard(contactId: p.contactId, compact: true, canEdit: canEdit),
               Wrap(
                 spacing: AppSizes.s8,
                 runSpacing: AppSizes.s8,

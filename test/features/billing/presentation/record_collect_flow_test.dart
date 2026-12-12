@@ -12,6 +12,7 @@ import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_money_field.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/params/billing_params.dart';
@@ -27,6 +28,7 @@ import 'package:synapse/features/doctors/domain/entities/doctor_service_rule_ent
 import 'package:synapse/features/doctors/domain/repo/doctors_repo.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
 
+import '../../../helpers/parked_sync.dart';
 import '../../../helpers/pump_app.dart';
 
 Stream<Either<Failure, T>> _one<T>(T v) => Stream<Either<Failure, T>>.value(Right<Failure, T>(v));
@@ -144,14 +146,18 @@ class _Asker implements ApprovalAsker {
   dynamic noSuchMethod(Invocation invocation) => throw StateError('not used');
 }
 
-RecordVisitCubit _cubit(_Billing repo, {ApprovalAsker? approvals}) => RecordVisitCubit(
-  args: const RecordVisitArgs(
+RecordVisitCubit _cubit(
+  _Billing repo, {
+  ApprovalAsker? approvals,
+  RecordVisitArgs args = const RecordVisitArgs(
     contactId: 'c1',
     patientName: 'Ahmed',
     doctorId: 'd1',
     branchId: 'b1',
     currency: 'EGP',
   ),
+}) => RecordVisitCubit(
+  args: args,
   member: const CurrentMember(
     memberId: 'm',
     displayName: 'Mona',
@@ -214,6 +220,46 @@ void main() {
     },
   );
 
+  test(
+    'accounts: the services the doctor recorded start ticked, with their teeth and count',
+    () async {
+      final _Billing repo = _Billing();
+      final RecordVisitCubit cubit = _cubit(
+        repo,
+        args: const RecordVisitArgs(
+          contactId: 'c1',
+          patientName: 'Ahmed',
+          doctorId: 'd1',
+          branchId: 'b1',
+          currency: 'EGP',
+          appointmentId: 'a1',
+          recorded: <RecordedService>[RecordedService(itemId: 's1', qty: 2, site: '16, 17')],
+        ),
+      );
+      await _settle();
+      await _settle();
+      final LineDraft line = cubit.state.picked.single;
+      expect(line.service.id, 's1');
+      expect(line.qty, 2);
+      expect(line.site, '16, 17');
+      await cubit.close();
+    },
+  );
+
+  test('accounts: recorded rows of one service merge into one line', () {
+    expect(
+      RecordedService.merge(const <RecordedService>[
+        RecordedService(itemId: 's1', site: '16'),
+        RecordedService(itemId: 's1', site: '17'),
+        RecordedService(itemId: 's2'),
+      ]),
+      const <RecordedService>[
+        RecordedService(itemId: 's1', qty: 2, site: '16, 17'),
+        RecordedService(itemId: 's2'),
+      ],
+    );
+  });
+
   test('T043: within the limit no approval is sent with the bill', () async {
     final _Billing repo = _Billing(limit: 50);
     final RecordVisitCubit cubit = _cubit(repo, approvals: _Asker());
@@ -241,39 +287,71 @@ void main() {
     await cubit.close();
   });
 
+  RecordVisitCubit sheetCubit(_Billing repo, {String? appointmentId}) => RecordVisitCubit(
+    args: RecordVisitArgs(
+      contactId: 'c1',
+      patientName: 'Ahmed',
+      doctorId: 'd1',
+      branchId: 'b1',
+      currency: 'EGP',
+      appointmentId: appointmentId,
+    ),
+    member: const CurrentMember(
+      memberId: 'm',
+      displayName: 'Mona',
+      roleKey: RoleKey.receptionist,
+      permissions: <Permission>{
+        Permission.visitsRecord,
+        Permission.billingIssue,
+        Permission.billingCollect,
+        Permission.billingPriceEdit,
+      },
+    ),
+    roundMinor: 100,
+    watchOffered: _Offered(),
+    watchRules: WatchClinicRulesUsecase(repo: _Rules()),
+    loadLimit: LoadDiscountLimitUsecase(repo: repo),
+    watchDiagnoses: WatchDiagnosesUsecase(repo: repo),
+    watchMethods: WatchPaymentMethodsUsecase(repo: repo),
+    watchBalance: WatchPatientBalanceUsecase(repo: repo),
+    resolvePrice: ResolveListPriceUsecase(repo: repo),
+    record: RecordVisitAndBillUsecase(repo: repo),
+  );
+
+  testWidgets('F26: the visit sheet says not saved when its appointment change was refused', (
+    WidgetTester tester,
+  ) async {
+    registerParkedChange(<String>{'a-1'});
+    addTearDown(getIt.reset);
+    final RecordVisitCubit cubit = sheetCubit(_Billing(), appointmentId: 'a-1');
+    final GoRouter router = GoRouter(
+      routes: <RouteBase>[
+        GoRoute(
+          path: '/',
+          builder: (BuildContext context, _) => Scaffold(
+            body: TextButton(
+              key: const ValueKey<String>('open'),
+              onPressed: () => showRecordVisitSheet(context, createCubit: () => cubit),
+              child: const Text('open'),
+            ),
+          ),
+        ),
+      ],
+    );
+    await pumpApp(tester, router: router, settle: false);
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.tap(find.byKey(const ValueKey<String>('open')));
+    for (int i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 250));
+    }
+    expect(find.byKey(const ValueKey<String>('record_not_saved')), findsOneWidget);
+  });
+
   testWidgets('tick a service, edit its price, take part of it and save', (
     WidgetTester tester,
   ) async {
     final _Billing repo = _Billing();
-    final RecordVisitCubit cubit = RecordVisitCubit(
-      args: const RecordVisitArgs(
-        contactId: 'c1',
-        patientName: 'Ahmed',
-        doctorId: 'd1',
-        branchId: 'b1',
-        currency: 'EGP',
-      ),
-      member: const CurrentMember(
-        memberId: 'm',
-        displayName: 'Mona',
-        roleKey: RoleKey.receptionist,
-        permissions: <Permission>{
-          Permission.visitsRecord,
-          Permission.billingIssue,
-          Permission.billingCollect,
-          Permission.billingPriceEdit,
-        },
-      ),
-      roundMinor: 100,
-      watchOffered: _Offered(),
-      watchRules: WatchClinicRulesUsecase(repo: _Rules()),
-      loadLimit: LoadDiscountLimitUsecase(repo: repo),
-      watchDiagnoses: WatchDiagnosesUsecase(repo: repo),
-      watchMethods: WatchPaymentMethodsUsecase(repo: repo),
-      watchBalance: WatchPatientBalanceUsecase(repo: repo),
-      resolvePrice: ResolveListPriceUsecase(repo: repo),
-      record: RecordVisitAndBillUsecase(repo: repo),
-    );
+    final RecordVisitCubit cubit = sheetCubit(repo);
     final GoRouter router = GoRouter(
       routes: <RouteBase>[
         GoRoute(

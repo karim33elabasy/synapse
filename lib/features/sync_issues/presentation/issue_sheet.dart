@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/auth/system_member.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/licence/presentation/licence_cubit.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/sync_strings.dart';
 import 'package:synapse/core/sync/domain/entities/sync_issue_entity.dart';
 import 'package:synapse/core/theme/app_colors.dart';
@@ -318,7 +319,7 @@ class _Records extends StatelessWidget {
           ),
         if (group.issues.length > shownRecords)
           Text(
-            SyncStrings.recordsCount.tr(args: <String>['${group.issues.length}']),
+            SyncStrings.recordsCount.counted(group.issues.length),
             style: context.type.caption.copyWith(color: c.textMuted),
           ),
       ],

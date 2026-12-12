@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dartz/dartz.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:powersync/powersync.dart';
 import 'package:synapse/core/auth/domain/entities/device_registration_entity.dart';
 import 'package:synapse/core/auth/domain/entities/signed_in_member_entity.dart';
@@ -37,6 +38,7 @@ class SyncController {
     this.clinicCheckEvery = const Duration(minutes: 10),
     this.clockCheckEvery = const Duration(minutes: 15),
     this.onRevoked,
+    this.onWebOff,
     this.pcNow,
     this.platform,
   });
@@ -44,6 +46,9 @@ class SyncController {
   /// This PC was removed from the clinic (review D item 19): erase the clinic's data and go back to
   /// registration. Receives the clinic's name for the notice.
   final Future<void> Function(String clinicName)? onRevoked;
+
+  /// The clinic switched web access off (QA round D): this browser erases the clinic's data and signs out.
+  final Future<void> Function(String clinicName)? onWebOff;
 
   /// The PC's own clock (not the trusted one), sent so the server can measure its skew.
   final DateTime Function()? pcNow;
@@ -205,6 +210,9 @@ class SyncController {
       if (status == 'revoked' && onRevoked != null) {
         AppLogger.warn('sync: this PC was removed from the clinic; erasing it');
         await onRevoked!(reg.orgName);
+      } else if (status == 'web_off' && onWebOff != null) {
+        AppLogger.warn('sync: web access is switched off for this clinic; erasing this browser');
+        await onWebOff!(reg.orgName);
       }
     } on Object {
       AppLogger.error('sync: reading the server time failed');
@@ -212,6 +220,9 @@ class SyncController {
   }
 
   static ({String os, String version}) _platform() {
+    if (kIsWeb) {
+      return (os: 'web', version: '');
+    }
     try {
       return (os: Platform.operatingSystem, version: Platform.operatingSystemVersion);
     } on Object {

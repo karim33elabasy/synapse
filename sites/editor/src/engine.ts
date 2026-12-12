@@ -5,7 +5,7 @@
 // inside the frame (document coordinates, so scrolling never moves them); the toolbar and menus live in the editor
 // page (canvas.tsx) and are placed with `rectOf`.
 
-import { editorCanvas } from "../../src/index.ts";
+import { editorCanvas, NODES } from "../../src/index.ts";
 import type { Node, PageDraftV2 } from "../../src/index.ts";
 import { dropImageFile, setNodeProps } from "./actions.ts";
 import { errorsByNode } from "./checks.ts";
@@ -252,7 +252,8 @@ class Engine implements DropProvider {
       const type = el.dataset.edPh!;
       const label = type === "image" ? t.phImage : type === "code" ? t.phCode : type === "spacer" ? "" :
         ["heading", "text", "button", "buttons", "quote", "list", "badge", "eyebrow"].includes(type) ? `${typeLabel(type, s.ui)} · ${t.phText}` :
-        `${typeLabel(type, s.ui)} · ${t.phData}`;
+        // Spec 030: only clinic widgets wait for clinic data; a video, a map, a countdown… wait for the owner.
+        NODES[type]?.kind === "widget" ? `${typeLabel(type, s.ui)} · ${t.phData}` : `${typeLabel(type, s.ui)} · ${t.phFill}`;
       el.setAttribute("data-ed-label", label);
     }
     for (const el of doc.querySelectorAll<HTMLElement>(".cl:empty")) el.setAttribute("data-ed-empty", t.dropHere);

@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/guide_strings.dart';
 import 'package:synapse/features/guide/domain/flow_def.dart';
 
@@ -25,7 +26,7 @@ abstract class GuideSamples {
 
   /// The step's line with pretend values in place of `{}`.
   static String stepText(StepDef s, Map<String, String> values) =>
-      s.textKey.tr(args: argsOf(s.args, values));
+      trCounted(s.textKey, argsOf(s.args, values));
 
   /// The flow's plain name: its title, or a name of its own when the title takes values.
   static String flowName(FlowDef f) =>

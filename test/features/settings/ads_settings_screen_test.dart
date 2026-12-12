@@ -103,7 +103,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final _Repo repo = await pump(tester, owner: false);
-    expect(find.text('Only the clinic owner and the Synapse team change this'), findsOneWidget);
+    expect(find.text('Only the clinic owner and the BondX team change this'), findsOneWidget);
     await tester.tap(find.text('Send outcomes to Meta'));
     await tester.pumpAndSettle();
     expect(find.text('Send outcomes to Meta?'), findsNothing);

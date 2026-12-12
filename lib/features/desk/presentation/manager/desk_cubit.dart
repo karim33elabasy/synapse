@@ -386,7 +386,10 @@ class DeskCubit extends Cubit<DeskState> {
         ]..sort(doNowOrder);
         upcoming = lists.upcoming;
       }
-      final List<DoNowItem> money = moneyItems(state.moneyTasks, member);
+      final List<DoNowItem> money = <DoNowItem>[
+        ...moneyItems(state.moneyTasks, member),
+        ...reviewItems(s, member, clock.now()),
+      ];
       if (money.isNotEmpty) {
         items = <DoNowItem>[...items, ...money]..sort(doNowOrder);
       }
@@ -398,6 +401,25 @@ class DeskCubit extends Cubit<DeskState> {
         ),
       );
     }
+  }
+
+  /// The nudge to decide the money entries that wait in "To review" (QA fix B, F31): only for a member who can
+  /// decide them; urgent once the oldest has waited more than three days.
+  static List<DoNowItem> reviewItems(DeskSnapshot s, CurrentMember? m, DateTime now) {
+    if (m == null || !m.can(Permission.billingReview) || s.reviewOpen <= 0) {
+      return const <DoNowItem>[];
+    }
+    final DateTime oldest = s.reviewOldest ?? now;
+    return <DoNowItem>[
+      DoNowItem(
+        kind: DoNowKind.reviewWaiting,
+        subjectId: 'review',
+        action: DoNowAction.openReview,
+        since: oldest,
+        count: s.reviewOpen,
+        urgent: now.difference(oldest).inDays >= 3,
+      ),
+    ];
   }
 
   /// The approved money steps [m] can finish: who asked, or a member with the permissions.
@@ -811,6 +833,7 @@ class DeskCubit extends Cubit<DeskState> {
       case DoNowAction.completeProfile:
       case DoNowAction.openConflict:
       case DoNowAction.openApproval:
+      case DoNowAction.openReview:
       case DoNowAction.confirm:
       case DoNowAction.openCash:
       case DoNowAction.openAbsence:

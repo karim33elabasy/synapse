@@ -13,6 +13,12 @@ function options(c: Ctx, rows: { id: string; html: string }[], sel?: string): st
     rows.filter((r) => r.html).map((r) => `<option value="${escAttr(r.id)}"${r.id === sel ? " selected" : ""}>${r.html}</option>`).join("");
 }
 
+/** The visitor's relation to the person the visit is for: core's words (`person_touch.relation`) and the interface strings. */
+export const REL_KEYS: [string, "relSon" | "relDaughter" | "relHusband" | "relWife" | "relFather" | "relMother" | "relBrother" | "relSister" | "relRelative" | "relOther"][] = [
+  ["son", "relSon"], ["daughter", "relDaughter"], ["husband", "relHusband"], ["wife", "relWife"], ["father", "relFather"],
+  ["mother", "relMother"], ["brother", "relBrother"], ["sister", "relSister"], ["relative", "relRelative"], ["other", "relOther"],
+];
+
 export function form(s: Section, c: Ctx, anchor: string): string | null {
   return `<div class="fm wide">${head(c, s, c.ui.book)}${requestForm(s, c, anchor)}</div>`;
 }
@@ -33,6 +39,14 @@ export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: b
       `<input id="${id("phone")}" name="phone" type="tel" inputmode="tel" required maxlength="20" autocomplete="tel" dir="ltr">`,
     ),
   ];
+  // Spec 030: a request for someone else on this phone (a child, a spouse, a parent) is a different person.
+  fields.push(
+    `<div class="fld wide"><label class="chk"><input type="checkbox" name="for_other" value="1"> ${escHtml(c.ui.forOther)}</label></div>`,
+    `<div class="f-grid wide f-other" hidden>${
+      field("relation", c.ui.relation,
+        `<select id="${id("relation")}" name="relation">${REL_KEYS.map((k) => `<option value="${k[0]}">${escHtml(c.ui[k[1]])}</option>`).join("")}</select>`)
+    }${field("booker", c.ui.yourName, `<input id="${id("booker")}" name="booker" type="text" maxlength="80" autocomplete="off">`)}</div>`,
+  );
   if (s.content.ask_doctor === true && c.data.doctors.length) {
     const rows = c.data.doctors.map((d) => ({ id: d.id, html: dataHtml(c, d.name) }));
     fields.push(field("doctor", c.ui.doctor, `<select id="${id("doctor")}" name="doctor_id">${options(c, rows)}</select>`, false, true));
@@ -80,6 +94,19 @@ export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: b
   }" name="website" type="text" tabindex="-1" autocomplete="off"></div><div class="ts-box"></div><p class="consent">${
     escHtml(consent)
   }${privacy}</p><button class="btn btn-p btn-lg btn-block" type="submit">${escHtml(label)}</button><p class="f-msg" role="status" aria-live="polite"></p></form><div class="f-closed" hidden><p>${
-    escHtml(c.data.whatsapp ? c.ui.closed : c.ui.closed.replace(/ أو راسلنا على واتساب| or write on WhatsApp/, ""))
+    escHtml(closedLine(c.ui.closed, !!c.tel, !!c.whatsapp))
   }</p>${closedBtns ? `<div class="actions">${closedBtns}</div>` : ""}</div>`;
+}
+
+/**
+ * The "requests are paused" line names only the ways to reach the clinic that exist (QA2 F40): no "Call us" without a
+ * phone, no WhatsApp without a number; with neither it just says the requests are paused.
+ */
+export function closedLine(closed: string, phone: boolean, whatsapp: boolean): string {
+  const ar = /[\u0600-\u06FF]/.test(closed);
+  const head = ar ? "الطلبات من الموقع متوقفة الآن." : "Online requests are paused.";
+  if (phone && whatsapp) return closed;
+  if (phone) return `${head} ${ar ? "اتصل بنا." : "Call us."}`;
+  if (whatsapp) return `${head} ${ar ? "راسلنا على واتساب." : "Write to us on WhatsApp."}`;
+  return head;
 }

@@ -11,8 +11,10 @@ import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
@@ -27,6 +29,7 @@ import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
+import 'package:synapse/features/sites/domain/entities/site_growth.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/sites_config.dart';
@@ -47,6 +50,16 @@ class SitesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<SitesCubit, SitesState>(
+      // A refusal of Edit / Preview / Publish is said next to the button too, not only in the banner on top.
+      listenWhen: (SitesState a, SitesState b) => _newFailure(a.failure, b.failure),
+      listener: (BuildContext context, SitesState s) =>
+          AppToast.show(context, message: s.failure!.messageKey.tr(), tone: AppTone.danger),
+      child: _screen(),
+    );
+  }
+
+  Widget _screen() {
     return BlocConsumer<SitesCubit, SitesState>(
       listenWhen: (SitesState a, SitesState b) => a.doneCount != b.doneCount && b.done != null,
       listener: (BuildContext context, SitesState s) =>
@@ -76,6 +89,10 @@ class SitesScreen extends StatelessWidget {
     );
   }
 }
+
+/// A refusal that is new and worth a toast (a typed field has its own message under the field).
+bool _newFailure(Failure? before, Failure? after) =>
+    after != null && after is! ValidationFailure && after != before;
 
 class _Body extends StatelessWidget {
   const _Body({required this.s, required this.online});
@@ -116,7 +133,7 @@ class _Body extends StatelessWidget {
                   key: const ValueKey<String>('sites_as_of'),
                   message:
                       '${SitesStrings.offlineView.tr()} '
-                      '${SitesStrings.asOf.tr(args: <String>[DateFormat.yMMMd(lang).add_jm().format(o.asOf!)])}',
+                      '${SitesStrings.asOf.tr(args: <String>[AppFormat.dateTimeProse(o.asOf!, lang)])}',
                   icon: AppIcons.syncOffline,
                   fg: c.info,
                   bg: c.infoSoft,
@@ -206,23 +223,28 @@ class _SiteTabsState extends State<_SiteTabs> {
           value: _tab,
           onChanged: (_SiteTab t) => setState(() => _tab = t),
         ),
-        BlocConsumer<SiteGrowthCubit, SiteGrowthState>(
-          listenWhen: (SiteGrowthState a, SiteGrowthState b) =>
-              a.doneCount != b.doneCount && b.done != null,
+        BlocListener<SiteGrowthCubit, SiteGrowthState>(
+          listenWhen: (SiteGrowthState a, SiteGrowthState b) => _newFailure(a.failure, b.failure),
           listener: (BuildContext context, SiteGrowthState g) =>
-              AppToast.show(context, message: g.done!.tr(args: g.doneArgs)),
-          builder: (BuildContext context, SiteGrowthState g) {
-            final Failure? f = g.failure;
-            return f == null
-                ? const SizedBox.shrink()
-                : AppBanner(
-                    key: const ValueKey<String>('sites_growth_failure'),
-                    message: f.messageKey.tr(),
-                    icon: f is NeedsInternetFailure ? AppIcons.info : AppIcons.warning,
-                    fg: f is NeedsInternetFailure ? c.info : c.warning,
-                    bg: f is NeedsInternetFailure ? c.infoSoft : c.warningSoft,
-                  );
-          },
+              AppToast.show(context, message: g.failure!.messageKey.tr(), tone: AppTone.danger),
+          child: BlocConsumer<SiteGrowthCubit, SiteGrowthState>(
+            listenWhen: (SiteGrowthState a, SiteGrowthState b) =>
+                a.doneCount != b.doneCount && b.done != null,
+            listener: (BuildContext context, SiteGrowthState g) =>
+                AppToast.show(context, message: g.done!.tr(args: g.doneArgs)),
+            builder: (BuildContext context, SiteGrowthState g) {
+              final Failure? f = g.failure;
+              return f == null
+                  ? const SizedBox.shrink()
+                  : AppBanner(
+                      key: const ValueKey<String>('sites_growth_failure'),
+                      message: f.messageKey.tr(),
+                      icon: f is NeedsInternetFailure ? AppIcons.info : AppIcons.warning,
+                      fg: f is NeedsInternetFailure ? c.info : c.warning,
+                      bg: f is NeedsInternetFailure ? c.infoSoft : c.warningSoft,
+                    );
+            },
+          ),
         ),
         ...switch (_tab) {
           _SiteTab.site => <Widget>[
@@ -459,7 +481,9 @@ class _AddressSection extends StatelessWidget {
 
   Future<void> _switchTemplate(BuildContext context, SitesCubit cubit) async {
     String? picked = site.templateKey;
-    final String? key = await showAppDialog<String>(
+    bool keep = true;
+    final String lang = context.locale.languageCode;
+    final ({String key, bool keep})? chosen = await showAppDialog<({String key, bool keep})>(
       context,
       builder: (BuildContext d) => StatefulBuilder(
         builder: (BuildContext d, StateSetter set) => AppDialog(
@@ -475,6 +499,38 @@ class _AddressSection extends StatelessWidget {
                 selected: picked,
                 onSelect: (String k) => set(() => picked = k),
               ),
+              if (picked == site.templateKey)
+                Text(
+                  SitesStrings.switchCurrent.tr(),
+                  key: const ValueKey<String>('sites_switch_current'),
+                  style: d.type.caption.copyWith(color: d.colors.textMuted),
+                )
+              else ...<Widget>[
+                if (o.pages.isNotEmpty)
+                  Column(
+                    key: const ValueKey<String>('sites_switch_pages'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSizes.s4,
+                    children: <Widget>[
+                      Text(
+                        SitesStrings.switchPages.tr(),
+                        style: d.type.bodyStrong.copyWith(color: d.colors.textPrimary),
+                      ),
+                      for (final SitePage p in o.pages)
+                        Text(
+                          '• ${p.titleIn(lang)}${p.slug.isEmpty ? '' : '  (/${p.slug})'}',
+                          style: d.type.caption.copyWith(color: d.colors.textSecondary),
+                        ),
+                    ],
+                  ),
+                AppCheckbox(
+                  key: const ValueKey<String>('sites_switch_keep'),
+                  value: keep,
+                  label: SitesStrings.switchKeep.tr(),
+                  description: SitesStrings.switchKeepHint.tr(),
+                  onChanged: (bool v) => set(() => keep = v),
+                ),
+              ],
             ],
           ),
           actions: <Widget>[
@@ -486,14 +542,16 @@ class _AddressSection extends StatelessWidget {
             AppButton(
               key: const ValueKey<String>('sites_switch_confirm'),
               label: SitesStrings.switchTemplate.tr(),
-              onPressed: picked == null ? null : () => Navigator.of(d).pop(picked),
+              onPressed: picked == null
+                  ? null
+                  : () => Navigator.of(d).pop((key: picked!, keep: keep)),
             ),
           ],
         ),
       ),
     );
-    if (key != null) {
-      await cubit.applyTemplate(key);
+    if (chosen != null) {
+      await cubit.applyTemplate(chosen.key, keepExtra: chosen.keep);
     }
   }
 
@@ -717,7 +775,8 @@ class _NumbersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat f = NumberFormat.decimalPattern(context.locale.languageCode);
+    final String lang = context.locale.languageCode;
+    String f(num v) => AppFormat.number(v, lang);
     final AppColors c = context.colors;
     final int? cap = numbers.cap;
     final double? share = numbers.capShare;
@@ -746,7 +805,7 @@ class _NumbersSection extends StatelessWidget {
               ])
                 SizedBox(
                   width: 200,
-                  child: AppKpiTile(label: n.$1.tr(), value: f.format(n.$2)),
+                  child: AppKpiTile(label: n.$1.tr(), value: f(n.$2)),
                 ),
             ],
           ),
@@ -757,10 +816,8 @@ class _NumbersSection extends StatelessWidget {
               label: SitesStrings.capTitle.tr(),
               help: SitesStrings.capHelp.tr(),
               value: cap == null
-                  ? f.format(numbers.monthRequests)
-                  : SitesStrings.capOf.tr(
-                      args: <String>[f.format(numbers.monthRequests), f.format(cap)],
-                    ),
+                  ? f(numbers.monthRequests)
+                  : SitesStrings.capOf.tr(args: <String>[f(numbers.monthRequests), f(cap)]),
               footer: share == null
                   ? Text(
                       SitesStrings.capNone.tr(),
@@ -846,10 +903,10 @@ class _VersionsSection extends StatelessWidget {
                               if (v.publishedAt != null)
                                 Text(
                                   v.by == null || v.by!.isEmpty
-                                      ? DateFormat.yMMMd(lang).add_jm().format(v.publishedAt!)
+                                      ? AppFormat.dateTimeProse(v.publishedAt!, lang)
                                       : SitesStrings.versionBy.tr(
                                           args: <String>[
-                                            DateFormat.yMMMd(lang).add_jm().format(v.publishedAt!),
+                                            AppFormat.dateTimeProse(v.publishedAt!, lang),
                                             v.by!,
                                           ],
                                         ),

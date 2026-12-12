@@ -7,6 +7,7 @@ import 'package:synapse/core/auth/domain/validators/auth_validators.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/router/app_routes.dart';
 import 'package:synapse/core/strings/common_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -25,6 +26,7 @@ import 'package:synapse/features/settings/presentation/manager/clinic_cubits.dar
 import 'package:synapse/features/settings/presentation/search/settings_anchor.dart';
 import 'package:synapse/features/settings/presentation/search/settings_search_index.dart';
 import 'package:synapse/features/settings/presentation/widgets/clinic_rules_sections.dart';
+import 'package:synapse/features/settings/presentation/widgets/idle_device_card.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
 import 'package:synapse/features/settings/presentation/widgets/staff_forms.dart';
 import 'package:synapse/features/settings/presentation/widgets/storage_meter_card.dart';
@@ -71,6 +73,7 @@ class ClinicSettingsScreen extends StatelessWidget {
                         spacing: AppSizes.s16,
                         children: <Widget>[
                           SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
+                          IdleDeviceCard(clinicMinutes: state.data!.idleLockMinutes),
                           const StorageMeterCard(),
                         ],
                       ),
@@ -89,6 +92,7 @@ class ClinicSettingsScreen extends StatelessWidget {
                       spacing: AppSizes.s16,
                       children: <Widget>[
                         SettingsAnchor(id: SettingsAnchors.clinicIdle, child: idle),
+                        IdleDeviceCard(clinicMinutes: state.data!.idleLockMinutes),
                         const ClinicRulesSections(),
                         const StorageMeterCard(),
                       ],
@@ -115,7 +119,7 @@ class _IdleForm extends StatefulWidget {
 
 class _IdleFormState extends State<_IdleForm> {
   /// Quick choices shown above the field.
-  static const List<int> _presets = <int>[5, 10, 15, 30];
+  static const List<int> _presets = <int>[3, 5, 10, 15, 30];
 
   late final TextEditingController _minutes = TextEditingController(
     text: '${widget.clinic.idleLockMinutes}',
@@ -219,9 +223,7 @@ class _IdleFormState extends State<_IdleForm> {
                       const SizedBox(width: AppSizes.s8),
                       Expanded(
                         child: Text(
-                          SettingsStrings.idleCurrent.tr(
-                            args: <String>['${widget.clinic.idleLockMinutes}'],
-                          ),
+                          SettingsStrings.idleCurrent.counted(widget.clinic.idleLockMinutes),
                           style: context.type.caption.copyWith(color: c.textMuted),
                         ),
                       ),

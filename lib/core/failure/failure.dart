@@ -1,4 +1,6 @@
 import 'package:equatable/equatable.dart';
+import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/queue_strings.dart';
 
 /// What went wrong, in a form the UI can show safely.
 ///
@@ -300,6 +302,24 @@ class WalkInLateFailure extends Failure {
 
   @override
   List<Object?> get props => <Object?>[lastMin, dayOver];
+}
+
+/// The doctor has working hours but not today: a walk-in needs the owner or a manager and a reason.
+class WalkInOffDayFailure extends Failure {
+  const WalkInOffDayFailure()
+    : super(errorMessage: 'walk_in_off_day', messageKey: QueueStrings.errorsOffDay);
+}
+
+/// A booking on a day the doctor does not work (hours exist for other days).
+class DoctorOffDayFailure extends Failure {
+  const DoctorOffDayFailure()
+    : super(errorMessage: 'doctor_off_day', messageKey: BookingStrings.errorsDoctorOffDay);
+}
+
+/// A booking for a doctor who has no working hours at all yet.
+class DoctorNoHoursFailure extends Failure {
+  const DoctorNoHoursFailure()
+    : super(errorMessage: 'doctor_no_hours', messageKey: BookingStrings.errorsDoctorNoHours);
 }
 
 /// The doctor sees patients in order of arrival ("walk-in only"): nobody is booked ahead.

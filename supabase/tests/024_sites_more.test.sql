@@ -47,7 +47,7 @@ select gen_random_uuid(), pg_temp.v('orgA'), pg_temp.v('sched'), pg_temp.v('doc'
 -- Site A from the dental template (its home page has a booking section), live as version 1.
 set local role authenticated;
 select pg_temp.as_user('a2470000-0000-4000-8000-00000000000a');
-insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'm24-more-a', 'dental');
+insert into fx select 'siteA', public.site_create(pg_temp.v('orgA'), 'm24-more-a', 'clinical_dental');
 reset role;
 update public.sites set state = 'live', live_version = 1 where id = pg_temp.v('siteA');
 insert into public.site_versions (org_id, site_id, number, pages, data)

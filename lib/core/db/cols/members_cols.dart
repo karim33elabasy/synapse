@@ -18,6 +18,9 @@ abstract class MembersCols {
   /// The doctor this member is (slice 010); null for non-doctors.
   static const String doctorId = 'doctor_id';
 
+  /// The doctor this member assists (specs/031 W-06): several assistants may assist one doctor.
+  static const String assistsDoctorId = 'assists_doctor_id';
+
   /// The Help switch (specs/013): null = automatic (on for the first 10 sign-in days), `on` or `off`.
   static const String helpMode = 'help_mode';
 
@@ -28,4 +31,8 @@ abstract class MembersCols {
   /// The hidden "Synapse team" member of the clinic (specs/016 US7): never listed with the staff,
   /// never saved for quick sign-in, shown as "Synapse team" in history.
   static const String isSystem = 'is_system';
+
+  /// The member's own permissions on top of the role (specs/031 A): JSON `{key: "allow" | "deny"}`; a key not in it
+  /// follows the role. Written only by the server (`set_member_permissions`).
+  static const String permissionOverrides = 'permission_overrides';
 }

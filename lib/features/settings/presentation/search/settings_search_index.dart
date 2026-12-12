@@ -34,6 +34,7 @@ abstract class SettingsAnchors {
   static const String clinicNotHere = 'clinic.not_here';
   static const String clinicCallReminders = 'clinic.call_reminders';
   static const String clinicPatientMessages = 'clinic.patient_messages';
+  static const String clinicWebReplies = 'clinic.web_replies';
   static const String clinicVisit = 'clinic.visit';
   static const String clinicFollowUp = 'clinic.follow_up';
   static const String clinicCalling = 'clinic.calling';
@@ -188,6 +189,12 @@ abstract class SettingsSearchIndex {
         'computer',
         'version',
         'sign out',
+        'اللغة',
+        'لغة',
+        'عربي',
+        'language',
+        'english',
+        'arabic',
         'حجم العرض',
         'حجم',
         'تكبير',
@@ -444,6 +451,23 @@ abstract class SettingsSearchIndex {
       trail: <String>[_clinic],
       access: SettingsSearchAccess.clinic,
       keywords: <String>['واتساب', 'واتس', 'رسالة', 'رسائل', 'whatsapp', 'message', 'wa.me'],
+    ),
+    SettingsSearchEntry(
+      id: 'clinic.web_replies',
+      route: AppRoutes.clinicSettings,
+      anchor: SettingsAnchors.clinicWebReplies,
+      labelKey: SettingsStrings.webRepliesTitle,
+      trail: <String>[_clinic],
+      access: SettingsSearchAccess.clinic,
+      keywords: <String>[
+        'طلب من الموقع',
+        'تأكيد',
+        'اعتذار',
+        'website',
+        'request',
+        'confirm',
+        'decline',
+      ],
     ),
     SettingsSearchEntry(
       id: 'clinic.call_reminders',

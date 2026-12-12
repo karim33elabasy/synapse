@@ -215,7 +215,9 @@ async function generate(key: string, model: string, request: Record<string, unkn
 // not wait and a bad deploy shows in the function's logs without any caller.
 siteAi().catch(() => undefined);
 
-Deno.serve(async (req: Request) => {
+import { withCors } from "../_shared/cors.ts";
+
+Deno.serve(withCors(async (req: Request) => {
   try {
     if (req.method !== "POST") return fail(405, "method_not_allowed");
     const url = Deno.env.get("SUPABASE_URL")!;
@@ -364,7 +366,7 @@ Deno.serve(async (req: Request) => {
     if (e instanceof Refusal) return fail(e.status, e.code);
     return fail(500, "server_error");
   }
-});
+}));
 
 async function orgOf(admin: SupabaseClient, usage: string): Promise<string | null> {
   const { data } = await admin.from("site_ai_usage").select("org_id").eq("id", usage).maybeSingle();

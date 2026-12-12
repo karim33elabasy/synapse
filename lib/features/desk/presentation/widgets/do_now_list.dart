@@ -2,18 +2,23 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:synapse/core/strings/automation_strings.dart';
 import 'package:synapse/core/strings/booking_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/desk_strings.dart';
 import 'package:synapse/core/strings/growth_strings.dart';
 import 'package:synapse/core/strings/inbox_strings.dart';
+import 'package:synapse/core/strings/patients_strings.dart';
 import 'package:synapse/core/strings/task_strings.dart';
+import 'package:synapse/core/strings/time_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
 import 'package:synapse/core/widgets/app_window_chip.dart';
 import 'package:synapse/features/desk/domain/do_now.dart';
+import 'package:synapse/features/desk/domain/message_duties.dart';
 import 'package:synapse/features/desk/presentation/widgets/desk_block.dart';
 
 /// The most items shown before "Show all".
@@ -33,6 +38,7 @@ String doNowTextKey(DoNowKind k) => switch (k) {
   DoNowKind.completeOnArrival => DeskStrings.deskDoNowComplete,
   DoNowKind.conflictOpen => DeskStrings.deskDoNowConflict,
   DoNowKind.approvalPending => DeskStrings.deskDoNowApproval,
+  DoNowKind.reviewWaiting => DeskStrings.deskDoNowReview,
   DoNowKind.finishRefund => DeskStrings.deskDoNowFinishRefund,
   DoNowKind.collectDifference => DeskStrings.deskDoNowCollectDifference,
   DoNowKind.absenceDecide => DeskStrings.deskDoNowAbsenceDecide,
@@ -67,6 +73,7 @@ String doNowActionKey(DoNowAction a) => switch (a) {
   DoNowAction.openAbsence ||
   DoNowAction.openConflict ||
   DoNowAction.openApproval ||
+  DoNowAction.openReview ||
   DoNowAction.openCash ||
   DoNowAction.openConversation => DeskStrings.deskActOpen,
   DoNowAction.callDone || DoNowAction.flowCallDone => InboxStrings.boardCallDone,
@@ -211,12 +218,19 @@ class _DoNowListState extends State<DoNowList> {
     );
   }
 
+  String _title() {
+    final int late = widget.items.where((DoNowItem i) => i.kind == DoNowKind.reply).length;
+    return late == 0
+        ? DeskStrings.deskDoNow.tr()
+        : '${DeskStrings.deskDoNow.tr()} · ${DeskStrings.deskDoNowReplies.tr(args: <String>['$late'])}';
+  }
+
   @override
   Widget build(BuildContext context) {
     final List<DoNowItem> shown = _all ? widget.items : widget.items.take(kDoNowMax).toList();
     return DeskBlock(
       key: const ValueKey<String>('do_now_list'),
-      title: DeskStrings.deskDoNow.tr(),
+      title: _title(),
       icon: AppIcons.tasks,
       hero: true,
       emptyText: DeskStrings.deskDoNowEmpty.tr(),
@@ -298,10 +312,18 @@ class DoNowRow extends StatelessWidget {
         );
       case DoNowKind.confirmTomorrow:
         return i.label == null
-            ? doNowTextKey(i.kind).tr(args: <String>[''])
+            ? doNowTextKey(i.kind).counted(i.count ?? 2, args: <String>['${i.count ?? ''}'])
             : DeskStrings.deskDoNowConfirmOne.tr(args: <String>[name]);
       case DoNowKind.task:
         return name;
+      case DoNowKind.reviewWaiting:
+        final int days = now.difference(i.since).inDays;
+        return days >= 3
+            ? DeskStrings.deskDoNowReviewOld.counted(
+                i.count ?? 0,
+                args: <String>['${i.count ?? 0}', TimeStrings.unitDay.counted(days)],
+              )
+            : DeskStrings.deskDoNowReview.counted(i.count ?? 0);
       case DoNowKind.absenceDecide || DoNowKind.absenceCalls:
         final int n = i.count ?? 0;
         if (n == 1) {
@@ -310,7 +332,7 @@ class DoNowRow extends StatelessWidget {
                   : DeskStrings.deskDoNowAbsenceCallsOne)
               .tr(args: <String>[name]);
         }
-        return doNowTextKey(i.kind).tr(args: <String>['$n', name]);
+        return doNowTextKey(i.kind).counted(n, args: <String>['$n', name]);
       case DoNowKind.changeCall || DoNowKind.reminderCall:
         return TaskStrings.callLine.tr(args: <String>[name]);
       case DoNowKind.reply:
@@ -355,9 +377,53 @@ class DoNowRow extends StatelessWidget {
     }
   }
 
+  /// Who a website request is from (specs/030): new, a lead or a patient; the file's name when it is not the typed
+  /// name (a parent's phone); how many times they asked; the visit they already hold.
+  List<String> _webPerson(BuildContext context, DoNowItem i) {
+    final WebRequestDuty? w = i.web;
+    if (w == null) {
+      return const <String>[];
+    }
+    return <String>[
+      if (w.person == 'patient')
+        DeskStrings.deskWebRequestPatient.tr()
+      else if (w.person == 'lead')
+        DeskStrings.deskWebRequestLead.tr()
+      else if (w.person == 'new')
+        DeskStrings.deskWebRequestNew.tr(),
+      if (w.forOther && (w.ownerName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestForOther.tr(
+          args: <String>[_relationLabel(w.relation), w.ownerName!],
+        )
+      else if (w.askReception && (w.fileName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestAsk.tr(args: <String>[w.fileName!])
+      else if (w.nameDiffers && (w.fileName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestOtherName.tr(args: <String>[w.fileName!])
+      else if (w.person == 'new' && w.samePhone > 0 && (w.fileName ?? '').isNotEmpty)
+        DeskStrings.deskWebRequestSamePhone.tr(args: <String>[w.fileName!]),
+      if (w.repeat > 1) DeskStrings.deskWebRequestRepeat.counted(w.repeat),
+      if (w.upcomingDate != null)
+        DeskStrings.deskWebRequestUpcoming.tr(args: <String>[_day(context, w.upcomingDate!)]),
+    ];
+  }
+
+  String _relationLabel(String? relation) => switch (relation) {
+    'son' => PatientsStrings.relSon,
+    'daughter' => PatientsStrings.relDaughter,
+    'husband' => PatientsStrings.relHusband,
+    'wife' => PatientsStrings.relWife,
+    'father' => PatientsStrings.relFather,
+    'mother' => PatientsStrings.relMother,
+    'brother' => PatientsStrings.relBrother,
+    'sister' => PatientsStrings.relSister,
+    'relative' => PatientsStrings.relRelative,
+    'companion' => PatientsStrings.relCompanion,
+    _ => PatientsStrings.relOther,
+  }.tr();
+
   String _day(BuildContext context, String date) {
     final DateTime? d = DateTime.tryParse(date);
-    return d == null ? date : DateFormat.MMMEd(context.locale.toString()).format(d);
+    return d == null ? date : AppFormat.weekdayDate(d, context.locale.languageCode);
   }
 
   /// The second line: how long it waited, or for a task its time and note, for a call its reason
@@ -396,6 +462,7 @@ class DoNowRow extends StatelessWidget {
             )
           else if (i.date != null)
             _day(context, i.date!),
+          ..._webPerson(context, i),
           if ((i.detail ?? '').isNotEmpty) i.detail!,
           deskAge(now, i.since),
         ].join(' · ');
@@ -451,6 +518,7 @@ class DoNowRow extends StatelessWidget {
           DoNowKind.completeOnArrival ||
           DoNowKind.conflictOpen ||
           DoNowKind.approvalPending ||
+          DoNowKind.reviewWaiting ||
           DoNowKind.confirmTomorrow ||
           DoNowKind.cashNotOpened:
         return deskAge(now, i.since);

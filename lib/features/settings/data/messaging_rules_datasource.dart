@@ -37,8 +37,26 @@ class LocalMessagingRulesDatasource {
     pausedReason: r[MessagingSettingsCols.enginePausedReason] as String?,
   );
 
-  Stream<MessagingRules?> watch() =>
-      db.watch(_row).map((List<DbRow> rows) => rows.isEmpty ? null : fromRow(rows.first));
+  /// The latest saved dollar-to-pound rate (parts per million), or null.
+  static const String _rate =
+      "SELECT rate_ppm FROM ad_fx_rates WHERE from_currency = 'USD' AND to_currency = 'EGP' "
+      'ORDER BY month DESC LIMIT 1';
+
+  Stream<MessagingRules?> watch() => db.watch(_row).asyncMap((List<DbRow> rows) async {
+    if (rows.isEmpty) {
+      return null;
+    }
+    double? rate;
+    try {
+      final DbRow? r = await db.getOptional(_rate);
+      final num? ppm = r?['rate_ppm'] as num?;
+      rate = ppm == null || ppm <= 0 ? null : ppm / 1000000;
+    } on Object {
+      rate = null; // The rates table is not on this PC: the guide figure is used.
+    }
+    final MessagingRules base = fromRow(rows.first);
+    return rate == null ? base : base.withRate(rate);
+  });
 
   /// Only the columns a PC may write (never the cap or the spend lines).
   Future<void> save(MessagingRules r) => db.writeTransaction((DbTransaction tx) async {

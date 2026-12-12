@@ -4,6 +4,10 @@ enum Permission {
   patientsCreate('patients.create'),
   patientsEdit('patients.edit'),
   patientsAlertsView('patients.alerts.view'),
+
+  /// The patient's files: X-rays, photos, consent forms, lab slips (specs/031 decision B). Off for the accountant and
+  /// cashier presets; adding one also needs patients.edit or visits.record.
+  patientsFiles('patients.files'),
   patientsMerge('patients.merge'),
   devicesRegister('devices.register'),
   staffManage('staff.manage'),
@@ -60,6 +64,10 @@ enum Permission {
 
   /// Send month-end pay orders to reception (review C item 20).
   doctorsPayOrders('doctors.pay_orders'),
+
+  /// See every doctor's share, earnings and balance (QA fix B, F17). Without it the Money tab shows only
+  /// "To pay today" (the approved pay orders) and the server sends no earnings rows to this PC.
+  doctorsEarnings('doctors.earnings'),
 
   /// Put money into the drawer with a reason (review C item 20); the owner confirms it.
   cashCashIn('cash.cash_in'),

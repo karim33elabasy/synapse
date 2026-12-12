@@ -16,6 +16,8 @@ import 'package:synapse/core/strings/licence_strings.dart';
 import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
+import 'package:synapse/features/cash/presentation/open_day_from_report.dart';
+import 'package:synapse/features/instalments/presentation/instalments_factory.dart';
 import 'package:synapse/features/reports/domain/report_catalogue.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
 import 'package:synapse/features/reports/presentation/manager/report_cubit.dart';
@@ -58,6 +60,12 @@ abstract class ReportsRoutes {
         onOpenFlows: growth ? () => context.go(AppRoutes.growthFlows) : null,
         // Weekly reports: reports.money_ads only (specs/019 FR-003).
         onOpenWeekly: growth && weekly ? () => context.go(AppRoutes.growthWeekly) : null,
+        // The owner's 30-second money view and the revenue-leak list (accounts round 2).
+        onOpenMoneyGlance: () => context.go(AppRoutes.moneyGlance),
+        onOpenNotInvoiced: () => context.go(AppRoutes.notInvoiced),
+        onOpenInstalments: (readInstalmentsFactory(context)?.canSee ?? false)
+            ? () => context.go(AppRoutes.instalmentsDue)
+            : null,
       ),
     );
   }
@@ -66,7 +74,7 @@ abstract class ReportsRoutes {
   static Widget page(BuildContext context, GoRouterState s, {required DateTime Function() today}) {
     final ReportSpec<Object?>? spec = ReportCatalogue.byId(s.pathParameters['id'] ?? '');
     if (spec == null) {
-      return const NotFoundScreen();
+      return const NotFoundScreen(inReports: true);
     }
     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
     final String? day = s.uri.queryParameters['day'];
@@ -103,7 +111,8 @@ abstract class ReportsRoutes {
         spec: spec,
         currency: rules.currency,
         exporter: exporter(context),
-        onBack: () => context.go(AppRoutes.reports),
+        onBack: () => context.go(_seesReports(context) ? AppRoutes.reports : AppRoutes.settings),
+        onOpenRow: spec.id == 'cash_days' ? openOpenCashDay : null,
       ),
     );
   }
@@ -125,6 +134,16 @@ abstract class ReportsRoutes {
       logo: getIt.isRegistered<LogoCache>() ? () => getIt<LogoCache>().bytes() : null,
       canExport: _canExport(context),
     );
+  }
+
+  /// The Reports home is for `reports.view`; a cashier who read the Cash days report goes back to Settings.
+  static bool _seesReports(BuildContext context) {
+    final SessionBloc? bloc = context.read<SessionBloc?>();
+    if (bloc == null) {
+      return true;
+    }
+    final SessionState s = bloc.state;
+    return s is! SessionUnlocked || canSee(s.member);
   }
 
   /// `reports.export`; without a session (development, plain tests) files are allowed.

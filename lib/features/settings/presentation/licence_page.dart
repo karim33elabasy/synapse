@@ -16,6 +16,7 @@ import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/usecases/stream_cubit.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/widgets/app_button.dart';
@@ -152,9 +153,7 @@ class _Summary extends StatelessWidget {
             label: LicenceStrings.pageLastConnected.tr(),
             value: view.serverSeenAt == null
                 ? LicenceStrings.pageNeverConnected.tr()
-                : DateFormat.yMMMd(
-                    context.locale.toString(),
-                  ).add_jm().format(view.serverSeenAt!.toLocal()),
+                : '${AppFormat.date(view.serverSeenAt!.toLocal(), context.locale.languageCode)}, ${AppFormat.time(view.serverSeenAt!.toLocal(), context.locale.languageCode)}',
           ),
           if (next != null) ...<Widget>[
             const SizedBox(height: AppSizes.s8),

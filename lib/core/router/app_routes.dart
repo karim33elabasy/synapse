@@ -62,6 +62,11 @@ abstract class AppRoutes {
   static const String expenses = '/expenses';
   static const String expensesMonth = '/expenses/month';
 
+  /// Vendors and labs (accounts round): the list, and one vendor's statement.
+  static const String vendors = '/expenses/vendors';
+  static const String vendor = '/expenses/vendors/:id';
+  static String vendorOf(String id) => '/expenses/vendors/$id';
+
   /// The expenses list filtered by category, month (`yyyy-MM`) and branch (from the month page).
   static String expensesOf({String? categoryId, String? month, String? branchId}) {
     final Map<String, String> q = <String, String>{
@@ -96,6 +101,11 @@ abstract class AppRoutes {
 
   /// Help and support: the Synapse team's contact details (migration 20270511010000_support_settings).
   static const String settingsSupport = '/settings/support';
+
+  /// Settings › AI agent, Settings › Channels (Meta connect) and the Comments page (specs/028).
+  static const String settingsAiAgent = '/settings/ai-agent';
+  static const String settingsChannels = '/settings/channels';
+  static const String comments = '/settings/comments';
 
   static String roleOf(String id) => '/settings/roles/$id';
 
@@ -162,6 +172,17 @@ abstract class AppRoutes {
   static const String growthWeekly = '/reports/growth/weekly';
   static const String growthWeekPage = '/reports/growth/weekly/:week';
   static String growthWeek(String week) => '/reports/growth/weekly/$week';
+
+  /// Reports › Money at a glance and Visits not invoiced (accounts round 2). Matched before [reportPage].
+  static const String moneyGlance = '/reports/money';
+  static const String notInvoiced = '/reports/not-invoiced';
+  static const String instalmentsDue = '/reports/instalments';
+
+  /// Visits not invoiced from [from] to [to] (`yyyy-MM-dd`), of [branchId] when given.
+  static String notInvoicedOf({String? from, String? to, String? branchId}) {
+    final Map<String, String> q = <String, String>{'from': ?from, 'to': ?to, 'branch': ?branchId};
+    return q.isEmpty ? notInvoiced : Uri(path: notInvoiced, queryParameters: q).toString();
+  }
 
   /// One report (`daily_summary`, `income`, …).
   static const String reportPage = '/reports/:id';

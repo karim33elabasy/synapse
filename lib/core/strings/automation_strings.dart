@@ -816,4 +816,7 @@ abstract class AutomationStrings {
   static const String ratingDone = 'automation.rating.done';
   static const String ratingStillRunning = 'automation.rating.still_running';
   static const String ratingNoPermission = 'automation.rating.no_permission';
+  static const String rulesCapValueEgp = 'automation.settings.cap_value_egp';
+  static const String rulesCapWhy = 'automation.settings.cap_why';
+  static const String rulesQuietSummary = 'automation.settings.quiet_summary';
 }

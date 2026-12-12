@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/catalog_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
@@ -33,19 +34,22 @@ class SpecialtiesSetupView extends StatelessWidget {
   static String _message(SpecialtyChange c, String lang) {
     final List<String> parts = <String>[
       if (c.servicesAdded + c.diagnosesAdded > 0)
-        CatalogStrings.specialtyAdded.tr(
+        CatalogStrings.specialtyAdded.counted(
+          c.servicesAdded,
           args: <String>['${c.servicesAdded}', '${c.diagnosesAdded}'],
         ),
-      if (c.turnedOn > 0) CatalogStrings.specialtyTurnedOn.tr(args: <String>['${c.turnedOn}']),
+      if (c.turnedOn > 0) CatalogStrings.specialtyTurnedOn.counted(c.turnedOn),
       if (c.usedKept.length == 1)
-        CatalogStrings.specialtyUsedOne.tr(
+        CatalogStrings.specialtyUsedOne.counted(
+          c.usedKept.single.uses,
           args: <String>[c.usedKept.single.displayName(lang), '${c.usedKept.single.uses}'],
         )
       else if (c.usedKept.length > 1)
-        CatalogStrings.specialtyUsedMany.tr(args: <String>['${c.usedKept.length}']),
-      if (c.turnedOff > 0) CatalogStrings.specialtyTurnedOff.tr(args: <String>['${c.turnedOff}']),
+        CatalogStrings.specialtyUsedMany.counted(c.usedKept.length),
+      if (c.turnedOff > 0) CatalogStrings.specialtyTurnedOff.counted(c.turnedOff),
       if (c.keptForDoctors != null)
-        CatalogStrings.specialtyKeptForDoctors.tr(
+        CatalogStrings.specialtyKeptForDoctors.counted(
+          c.keptForDoctors!.activeDoctors,
           args: <String>[c.keptForDoctors!.displayName(lang), '${c.keptForDoctors!.activeDoctors}'],
         ),
     ];
@@ -136,7 +140,8 @@ class SpecialtiesSetupView extends StatelessWidget {
                 alignment: AlignmentDirectional.centerStart,
                 child: AppStatusChip(
                   key: const ValueKey<String>('specialty_summary'),
-                  label: CatalogStrings.specialtySummary.tr(
+                  label: CatalogStrings.specialtySummary.counted(
+                    ticked.length,
                     args: <String>['${ticked.length}', '$services', '$diagnoses'],
                   ),
                   tone: AppTone.success,

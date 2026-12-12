@@ -1,39 +1,71 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart' show showDialog;
+import 'package:material_ui/material_ui.dart' hide showDialog;
 import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
+import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
+import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_segmented.dart';
 import 'package:synapse/core/widgets/app_select.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctor_pay/domain/entities/pay_plan.dart';
 import 'package:synapse/features/doctor_pay/presentation/manager/pay_lookups_cubit.dart';
+import 'package:synapse/features/doctor_pay/presentation/widgets/earning_mode_picker.dart';
 import 'package:synapse/features/doctor_pay/presentation/widgets/pay_fields.dart';
 
 /// What the rule dialog gives back: a rule to keep, or `remove` for the one it opened with.
-typedef RuleEdit = ({RuleScope scope, String targetId, ShareKind kind, int value, bool remove});
+typedef RuleEdit = ({
+  RuleScope scope,
+  String targetId,
+  ShareKind kind,
+  int value,
+  EarningMode? earningMode,
+  bool remove,
+});
 
 /// Adds or changes one share rule: for a service, a category or a branch, a percent, an amount,
-/// or nothing at all ("free follow-ups").
+/// or nothing at all ("free follow-ups"). For a service or a category it also says WHEN the doctor
+/// earns on long treatments ([inherited] = the mode of the doctor / clinic it falls back to).
 Future<RuleEdit?> showRuleDialog(
   BuildContext context, {
   required PayLookups lookups,
   required CurrencyCode currency,
   PayRule? existing,
+  EffectiveEarningMode? inherited,
+  String doctorName = '',
+  bool canSetMode = true,
 }) => showDialog<RuleEdit>(
   context: context,
-  builder: (BuildContext _) =>
-      _RuleDialog(lookups: lookups, currency: currency, existing: existing),
+  builder: (BuildContext _) => _RuleDialog(
+    lookups: lookups,
+    currency: currency,
+    existing: existing,
+    inherited: inherited,
+    doctorName: doctorName,
+    canSetMode: canSetMode,
+  ),
 );
 
 class _RuleDialog extends StatefulWidget {
-  const _RuleDialog({required this.lookups, required this.currency, this.existing});
+  const _RuleDialog({
+    required this.lookups,
+    required this.currency,
+    required this.canSetMode,
+    required this.doctorName,
+    this.existing,
+    this.inherited,
+  });
 
   final PayLookups lookups;
   final CurrencyCode currency;
   final PayRule? existing;
+  final EffectiveEarningMode? inherited;
+  final String doctorName;
+  final bool canSetMode;
 
   @override
   State<_RuleDialog> createState() => _RuleDialogState();
@@ -44,12 +76,52 @@ class _RuleDialogState extends State<_RuleDialog> {
   late String? _target = widget.existing?.targetId;
   late ShareKind _kind = widget.existing?.shareKind ?? ShareKind.percent;
   late int? _value = widget.existing?.shareValue ?? 0;
+  late EarningMode? _mode = widget.existing?.earningMode;
 
   Map<String, String> get _targets => switch (_scope) {
     RuleScope.service => widget.lookups.services,
     RuleScope.category => widget.lookups.categories,
     RuleScope.branch => widget.lookups.branches,
   };
+
+  /// A mode applies to a service or a category only (a branch has no long treatments of its own).
+  bool get _hasMode => _scope != RuleScope.branch;
+
+  Widget _modePicker() {
+    final EffectiveEarningMode? up = widget.inherited;
+    final EarningMode shown = _mode ?? up?.mode ?? EarningModes.builtIn;
+    final String? rate = _kind == ShareKind.none || _value == null
+        ? null
+        : EarningModeWords.rate(_kind, _value!, widget.currency);
+    final String doctor = widget.doctorName.isEmpty
+        ? DoctorPayStrings.modeLevelDoctor.tr()
+        : widget.doctorName;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s8,
+      children: <Widget>[
+        EarningModePicker(
+          key: const ValueKey<String>('rule_mode'),
+          label: DoctorPayStrings.ruleModeLabel.tr(),
+          help: DoctorPayStrings.ruleModeHelp.tr(),
+          value: _mode,
+          inherited: up,
+          defaultLabel: DoctorPayStrings.ruleModeDefault.tr(),
+          valueLevel: EarningModeLevel.rule,
+          enabled: widget.canSetMode,
+          disabledNote: DoctorPayStrings.modeOnlyOwner.tr(),
+          explanation: EarningModeWords.explain(shown, doctor: doctor, rate: rate),
+          onChanged: (EarningMode? m) => setState(() => _mode = m),
+        ),
+        if (_mode == EarningMode.fixedFee)
+          Text(
+            DoctorPayStrings.ruleModeFeeNote.tr(),
+            key: const ValueKey<String>('rule_mode_fee_note'),
+            style: context.type.caption.copyWith(color: context.colors.textSecondary),
+          ),
+      ],
+    );
+  }
 
   String? get _why {
     if (_target == null) {
@@ -144,6 +216,7 @@ class _RuleDialogState extends State<_RuleDialog> {
               help: DoctorPayStrings.fieldVisitHelp.tr(),
               onChanged: (int v) => setState(() => _value = v),
             ),
+          if (_hasMode) _modePicker(),
         ],
       ),
       actions: <Widget>[
@@ -156,6 +229,7 @@ class _RuleDialogState extends State<_RuleDialog> {
               targetId: widget.existing!.targetId,
               kind: widget.existing!.shareKind,
               value: widget.existing!.shareValue,
+              earningMode: widget.existing!.earningMode,
               remove: true,
             )),
           ),
@@ -175,6 +249,7 @@ class _RuleDialogState extends State<_RuleDialog> {
                   targetId: _target!,
                   kind: _kind,
                   value: _kind == ShareKind.none ? 0 : _value!,
+                  earningMode: _hasMode ? _mode : null,
                   remove: false,
                 )),
         ),

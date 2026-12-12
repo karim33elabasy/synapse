@@ -58,16 +58,20 @@ class SetSiteLanguagesUsecase extends MainUsecase<Unit, SetSiteLanguagesParams> 
       _guard(member, Permission.sitesEdit, () => repo.setLanguages(params: params));
 }
 
-/// Needs `sites.edit`; [params] is the design's key.
-class ApplySiteTemplateUsecase extends MainUsecase<Unit, String> {
+/// Needs `sites.edit`; [params] is the design's key and whether the pages it does not have are kept.
+class ApplySiteTemplateUsecase extends MainUsecase<Unit, ({String template, bool keepExtra})> {
   const ApplySiteTemplateUsecase({required this.repo, required this.member});
 
   final SitesRepo repo;
   final CurrentMember? Function() member;
 
   @override
-  Future<Either<Failure, Unit>> call({required String params}) =>
-      _guard(member, Permission.sitesEdit, () => repo.applyTemplate(template: params));
+  Future<Either<Failure, Unit>> call({required ({String template, bool keepExtra}) params}) =>
+      _guard(
+        member,
+        Permission.sitesEdit,
+        () => repo.applyTemplate(template: params.template, keepExtra: params.keepExtra),
+      );
 }
 
 /// Needs `sites.view`; [params] is the site's subdomain. Answers the address to open.

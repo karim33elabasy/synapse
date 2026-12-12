@@ -37,6 +37,12 @@ class SupportInfo extends Equatable {
   static const SupportInfo empty = SupportInfo();
   static const int maxItems = 5;
 
+  /// What the page shows while the platform has saved nothing (or it has not synced yet): the team's
+  /// support e-mail, so the page is never empty.
+  static const SupportInfo fallback = SupportInfo(
+    emails: <SupportContact>[SupportContact(label: 'Support', value: 'support@bondxtech.com')],
+  );
+
   final List<SupportContact> phones;
   final List<SupportContact> whatsapp;
   final List<SupportContact> emails;

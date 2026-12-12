@@ -1,3 +1,4 @@
+import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/core/strings/report_strings.dart';
 import 'package:synapse/features/reports/domain/report_source.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
@@ -48,8 +49,8 @@ class ActivitySpec extends ReportSpec<AuditPage> {
           ReportRow(<Object?>[
             a.at,
             nameOf(page.names.members, a.memberId, ReportStrings.noMember),
-            ReportLabel.text(a.entity),
-            ReportLabel.text(a.action),
+            _plain(AuditStrings.entityLabelKey(a.entity), a.entity),
+            _plain(AuditStrings.actionLabelKey(a.action), a.action),
             a.reason == null || a.reason!.isEmpty ? null : ReportLabel.text(a.reason!),
           ]),
       ],
@@ -63,4 +64,8 @@ class ActivitySpec extends ReportSpec<AuditPage> {
       truncated: page.more,
     );
   }
+
+  /// Plain words for an id, or the id itself where none are written yet.
+  static ReportLabel _plain(String? key, String raw) =>
+      key == null ? ReportLabel.text(raw) : ReportLabel.key(key);
 }

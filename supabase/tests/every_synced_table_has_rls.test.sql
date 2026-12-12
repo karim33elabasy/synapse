@@ -18,9 +18,15 @@ select ok(
   format('row security is on for %s', t.tablename))
 from pg_publication_tables t where t.pubname = 'powersync';
 
+-- audit_log is the one documented exception: no signed-in member may read it through the API (tenancy_isolation); it is
+-- delivered only through the role-gated PowerSync `audit` stream (admin.view_audit_log), which row security does not
+-- apply to. It must therefore have NO select policy.
 select ok(
-  exists (select 1 from pg_policies p
-          where p.schemaname = t.schemaname and p.tablename = t.tablename and p.cmd = 'SELECT'),
+  case when t.tablename = 'audit_log'
+       then not exists (select 1 from pg_policies p
+                         where p.schemaname = t.schemaname and p.tablename = t.tablename and p.cmd in ('SELECT', 'ALL'))
+       else exists (select 1 from pg_policies p
+                     where p.schemaname = t.schemaname and p.tablename = t.tablename and p.cmd = 'SELECT') end,
   format('%s has a select policy', t.tablename))
 from pg_publication_tables t where t.pubname = 'powersync';
 

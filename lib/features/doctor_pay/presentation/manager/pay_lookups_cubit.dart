@@ -8,6 +8,7 @@ import 'package:synapse/core/usecases/main_usecase.dart';
 import 'package:synapse/features/catalog/domain/entities/department_entity.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
 import 'package:synapse/features/catalog/domain/usecases/catalog_usecases.dart';
+import 'package:synapse/features/doctor_pay/domain/entities/earning_mode.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_branch_entity.dart';
 import 'package:synapse/features/doctors/domain/entities/doctor_entity.dart';
 import 'package:synapse/features/doctors/domain/usecases/doctor_usecases.dart';
@@ -21,9 +22,13 @@ class PayLookups extends Equatable {
     this.services = const <String, String>{},
     this.categories = const <String, String>{},
     this.branches = const <String, String>{},
+    this.clinicMode,
   });
 
   final String doctorName;
+
+  /// The clinic's default earning mode for long treatments (null = the built-in default).
+  final EarningMode? clinicMode;
   final Map<String, String> services;
   final Map<String, String> categories;
   final Map<String, String> branches;
@@ -33,15 +38,17 @@ class PayLookups extends Equatable {
     Map<String, String>? services,
     Map<String, String>? categories,
     Map<String, String>? branches,
+    EarningMode? Function()? clinicMode,
   }) => PayLookups(
     doctorName: doctorName ?? this.doctorName,
     services: services ?? this.services,
     categories: categories ?? this.categories,
     branches: branches ?? this.branches,
+    clinicMode: clinicMode == null ? this.clinicMode : clinicMode(),
   );
 
   @override
-  List<Object?> get props => <Object?>[doctorName, services, categories, branches];
+  List<Object?> get props => <Object?>[doctorName, services, categories, branches, clinicMode];
 }
 
 class PayLookupsCubit extends Cubit<PayLookups> {
@@ -52,6 +59,8 @@ class PayLookupsCubit extends Cubit<PayLookups> {
     this.watchServices,
     this.watchDepartments,
     this.watchBranches,
+    this.watchClinicMode,
+    this.saveClinicMode,
   }) : super(const PayLookups());
 
   final String doctorId;
@@ -60,6 +69,24 @@ class PayLookupsCubit extends Cubit<PayLookups> {
   final WatchServicesUsecase? watchServices;
   final WatchDepartmentsUsecase? watchDepartments;
   final WatchBranchesUsecase? watchBranches;
+
+  /// The clinic's default earning mode for long treatments, and its writer (specs/032 §E).
+  final Stream<EarningMode?> Function()? watchClinicMode;
+  final Future<bool> Function(EarningMode?)? saveClinicMode;
+
+  /// Sets the clinic default (owner / doctors.manage; the server checks). False when it failed.
+  Future<bool> setClinicMode(EarningMode? m) async {
+    final Future<bool> Function(EarningMode?)? save = saveClinicMode;
+    if (save == null) {
+      return false;
+    }
+    final bool ok = await save(m);
+    if (ok && !isClosed) {
+      emit(state.copyWith(clinicMode: () => m));
+    }
+    return ok;
+  }
+
   final List<StreamSubscription<Object?>> _subs = <StreamSubscription<Object?>>[];
 
   void start() {
@@ -77,6 +104,16 @@ class PayLookupsCubit extends Cubit<PayLookups> {
       }
     }
 
+    final Stream<EarningMode?> Function()? clinic = watchClinicMode;
+    if (clinic != null) {
+      _subs.add(
+        clinic().listen((EarningMode? m) {
+          if (!isClosed) {
+            emit(state.copyWith(clinicMode: () => m));
+          }
+        }),
+      );
+    }
     on<DoctorEntity?>(
       watchDoctor?.call(params: doctorId),
       (DoctorEntity? d) => state.copyWith(doctorName: d?.displayName ?? ''),

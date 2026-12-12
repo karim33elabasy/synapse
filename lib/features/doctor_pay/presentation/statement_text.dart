@@ -43,6 +43,8 @@ class StatementLineText {
         : '';
     final String what = switch (l.kind) {
       StatementLineKind.share => words.t(DoctorPayStrings.kindShare),
+      StatementLineKind.stepPay => words.t(DoctorPayStrings.kindStep),
+      StatementLineKind.fixedFee => words.t(DoctorPayStrings.kindFixedFee),
       StatementLineKind.takeBack => words.t(DoctorPayStrings.kindTakeBack),
       StatementLineKind.costAdjust => words.t(DoctorPayStrings.kindCostAdjust),
       StatementLineKind.shiftFixed => words.t(
