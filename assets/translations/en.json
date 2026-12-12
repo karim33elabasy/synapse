@@ -4995,7 +4995,12 @@
         "review_accepted": "Review accepted",
         "review_reversed": "Review reversed",
         "void_duplicate": "Duplicate invoice cancelled",
-        "visit_cancelled": "Visit cancelled"
+        "visit_cancelled": "Visit cancelled",
+        "security_pin_wrong": "Wrong PIN entered",
+        "security_pin_blocked": "PIN blocked after wrong tries",
+        "security_approver_pin_wrong": "Wrong approver PIN",
+        "security_approver_pin_locked": "Approver PIN locked",
+        "security_clock_wrong": "This computer's clock looks wrong"
       },
       "entity": {
         "appointments": "Appointments",
@@ -5020,9 +5025,11 @@
         "sync_issues": "Sync problems",
         "visits": "Visits",
         "branches": "Branches",
-        "approvals": "Approvals"
+        "approvals": "Approvals",
+        "security_events": "Security"
       }
-    }
+    },
+    "group_security": "Security"
   },
   "policy": {
     "title": "Approvals and limits policy",

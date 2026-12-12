@@ -172,6 +172,8 @@ class _Filters extends StatelessWidget {
           return AuditStrings.auditGroupApprovals.tr();
         case AuditGroup.money:
           return AuditStrings.auditGroupMoney.tr();
+        case AuditGroup.security:
+          return AuditStrings.auditGroupSecurity.tr();
       }
     }
 
@@ -341,7 +343,8 @@ String auditActionText(AuditEntry e) {
     case 'payment_destination_changed':
       return AuditStrings.auditPaymentDestinationChanged.tr(args: <String>[n]);
     default:
-      return e.action.replaceAll('_', ' ');
+      final String? key = AuditStrings.actionLabelKey(e.action);
+      return key == null ? e.action.replaceAll('_', ' ') : key.tr();
   }
 }
 

@@ -12,6 +12,7 @@ abstract class AuditStrings {
   static const String auditGroupRoles = 'audit.group_roles';
   static const String auditGroupApprovals = 'audit.group_approvals';
   static const String auditGroupMoney = 'audit.group_money';
+  static const String auditGroupSecurity = 'audit.group_security';
   static const String auditSearch = 'audit.search';
   static const String auditRoleCreated = 'audit.role_created';
   static const String auditRoleSaved = 'audit.role_saved';
@@ -86,6 +87,11 @@ abstract class AuditStrings {
     'role_money_changed',
     'member_role_reassigned',
     'sync_change_discarded',
+    'security_pin_wrong',
+    'security_pin_blocked',
+    'security_approver_pin_wrong',
+    'security_approver_pin_locked',
+    'security_clock_wrong',
     'approval_requested',
     'approval_decided',
     'approval_expired',
@@ -125,6 +131,7 @@ abstract class AuditStrings {
     'queue_tickets',
     'roles',
     'sync_issues',
+    'security_events',
     'visits',
     'branches',
     'approvals',

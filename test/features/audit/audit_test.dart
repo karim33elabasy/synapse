@@ -1,13 +1,18 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:synapse/core/auth/domain/entities/current_member.dart';
 import 'package:synapse/core/auth/domain/entities/permission.dart';
 import 'package:synapse/core/auth/domain/entities/role_key.dart';
+import 'package:synapse/core/strings/audit_strings.dart';
 import 'package:synapse/features/audit/data/audit_local.dart';
 import 'package:synapse/features/audit/domain/audit_entry.dart';
 import 'package:synapse/features/audit/domain/usecases/audit_usecases.dart';
+import 'package:synapse/features/audit/presentation/audit_screen.dart';
 import 'package:synapse/features/audit/presentation/cubit/audit_cubit.dart';
+
+import '../../helpers/pump_app.dart';
 
 class _Local implements AuditLocal {
   final StreamController<List<AuditEntry>> ctrl = StreamController<List<AuditEntry>>.broadcast();
@@ -38,6 +43,20 @@ CurrentMember _member(bool allowed) => CurrentMember(
 );
 
 void main() {
+  testWidgets('Security is a filter group and its actions have plain words (F42)', (
+    WidgetTester tester,
+  ) async {
+    await pumpTranslatedComponent(tester, const SizedBox());
+    expect(AuditActions.of(AuditGroup.security), contains('security_pin_wrong'));
+    for (final String a in AuditActions.of(AuditGroup.security)!) {
+      expect(AuditStrings.actionLabelKey(a), isNotNull, reason: a);
+    }
+    final String text = auditActionText(
+      AuditEntry(id: 'x', action: 'security_pin_wrong', at: DateTime(2026, 12, 10)),
+    );
+    expect(text, 'Wrong PIN entered');
+  });
+
   test('parse reads diff json, lists and limits', () {
     final AuditEntry e = AuditLocal.parse(<String, Object?>{
       'id': 'a1',

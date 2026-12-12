@@ -1,7 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 /// Which kind of action to show in the audit log.
-enum AuditGroup { all, roles, approvals, money }
+enum AuditGroup { all, roles, approvals, money, security }
 
 /// The quick choices of the dates. The log opens on [days7] so it is never "everything ever".
 enum AuditRangePreset { today, days7, days30, thisMonth, custom }
@@ -67,6 +67,14 @@ abstract class AuditActions {
     'payment_destination_changed',
   ];
 
+  static const List<String> security = <String>[
+    'security_pin_wrong',
+    'security_pin_blocked',
+    'security_approver_pin_wrong',
+    'security_approver_pin_locked',
+    'security_clock_wrong',
+  ];
+
   static List<String>? of(AuditGroup g) {
     switch (g) {
       case AuditGroup.all:
@@ -77,6 +85,8 @@ abstract class AuditActions {
         return approvals;
       case AuditGroup.money:
         return money;
+      case AuditGroup.security:
+        return security;
     }
   }
 }

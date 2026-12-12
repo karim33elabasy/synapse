@@ -5319,7 +5319,12 @@
         "review_accepted": "اتقبلت مراجعة",
         "review_reversed": "اتعكست مراجعة",
         "void_duplicate": "اتلغت فاتورة مكررة",
-        "visit_cancelled": "اتلغت زيارة"
+        "visit_cancelled": "اتلغت زيارة",
+        "security_pin_wrong": "اتكتب PIN غلط",
+        "security_pin_blocked": "الـ PIN اتقفل بعد محاولات غلط",
+        "security_approver_pin_wrong": "PIN الموافقة غلط",
+        "security_approver_pin_locked": "PIN الموافقة اتقفل",
+        "security_clock_wrong": "ساعة الجهاز شكلها غلط"
       },
       "entity": {
         "appointments": "الحجوزات",
@@ -5344,9 +5349,11 @@
         "sync_issues": "مشاكل المزامنة",
         "visits": "الزيارات",
         "branches": "الفروع",
-        "approvals": "الموافقات"
+        "approvals": "الموافقات",
+        "security_events": "الأمان"
       }
-    }
+    },
+    "group_security": "الأمان"
   },
   "policy": {
     "title": "سياسة الموافقات والحدود",
