@@ -16,7 +16,7 @@
   --danger: #c8323c;
   --grad: linear-gradient(180deg, #5b45e8 0%, #7557f2 50%, #2377f8 100%);
   --grad-h: linear-gradient(100deg, #5b45e8 0%, #7557f2 50%, #2377f8 100%);
-  --f-body: var(--nf-inter, 'Inter'), var(--nf-arabic, 'IBM Plex Sans Arabic'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-body: var(--nf-inter, 'Inter'), var(--nf-arabic, 'Alexandria'), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --f-display: var(--nf-display, 'Inter Tight'), var(--f-body);
   --f-mono: var(--nf-mono, 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace);
 

@@ -4,7 +4,7 @@
 
 @theme static {
   --font-sans: var(--nf-inter), var(--nf-arabic), ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--nf-display), var(--nf-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--nf-display), var(--nf-arabic), var(--nf-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--nf-mono), ui-monospace, SFMono-Regular, monospace;
 
   --color-page: #fbfcfe;
