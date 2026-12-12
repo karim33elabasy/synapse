@@ -2495,6 +2495,9 @@ abstract class AppRouter {
       isCashDayOpen: () async => (await getIt<WatchOpenDayUsecase>()(
         params: const NoParams(),
       ).first).fold((Failure _) => true, (CashDayView? d) => d != null),
+      drawerExpectedMinor: () async => (await getIt<WatchOpenDayUsecase>()(
+        params: const NoParams(),
+      ).first).fold((Failure _) => null, (CashDayView? d) => d?.expectedMinor),
       isOwner: member != null && ExpenseRules.isOwner(member),
       recordReminder: (String contactId, int owedMinor, String? appointmentId) async {
         await getIt<RecordBalanceReminderUsecase>()(

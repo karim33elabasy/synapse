@@ -8,6 +8,12 @@ abstract class BillingStrings {
   static const String errReferenceRequired = 'billing.errors.reference_required';
   static const String errMethodOff = 'billing.errors.method_off';
   static const String errNothingOwed = 'billing.errors.nothing_owed';
+  static const String refundedInFull = 'billing.dialogs.refunded_in_full';
+  static const String receiptNumber = 'billing.dialogs.receipt_number';
+  static const String refundDrawer = 'billing.dialogs.refund_drawer';
+  static const String refundOtherAccount = 'billing.dialogs.refund_other_account';
+  static const String refundCreditNote = 'billing.dialogs.refund_credit_note';
+  static const String errRefundAboveDrawer = 'billing.errors.refund_above_drawer';
   static const String reviewNoReverse = 'billing.review.no_reverse';
   static const String errHasPayments = 'billing.errors.has_payments';
   static const String errInstalmentCollected = 'billing.errors.instalment_collected';

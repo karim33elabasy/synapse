@@ -3675,7 +3675,8 @@
       "method_name": "A method needs a name of 1 to 40 characters.",
       "cannot_reverse": "This entry cannot be reversed here. Refund its payments first, or accept it.",
       "visit_has_invoice": "This visit has an invoice. Void the invoice first, then cancel the visit.",
-      "instalment_collected": "This instalment was already collected. Nothing was taken."
+      "instalment_collected": "This instalment was already collected. Nothing was taken.",
+      "refund_above_drawer": "The drawer holds less than this cash refund. Pay it from another account instead."
     },
     "record": {
       "title": "Record visit",
@@ -3766,7 +3767,12 @@
       "cancel_visit_also_body": "That was the only invoice of this visit. If the visit itself was recorded by mistake, cancel it too so it does not count in the reports. If the patient was really seen, keep it.",
       "cancel_visit_also_yes": "Cancel the visit too",
       "cancel_visit_also_no": "Keep the visit",
-      "cancel_visit_done": "Visit cancelled. It no longer counts in the reports."
+      "cancel_visit_done": "Visit cancelled. It no longer counts in the reports.",
+      "refunded_in_full": "Refunded in full",
+      "receipt_number": "Receipt number",
+      "refund_drawer": "The drawer should hold only {} today, so a cash refund above that cannot come from it. Pay this refund from another account (bank, wallet or safe), or refund less.",
+      "refund_other_account": "Pay from another account",
+      "refund_credit_note": "Refunding {} re-opens that amount on the invoice. The patient's credit of {} covers it, so the credit drops to {}."
     },
     "receipt": {
       "title": "Receipt",

@@ -7,6 +7,9 @@ abstract class OpenCashDay {
   /// open day, a day is opened automatically (opening 0, flagged). Null when there is none.
   Future<String?> openDayId(DbTransaction tx);
 
+  /// What the drawer of this PC's open day should hold now (expected cash); null when no day is open. Never opens one.
+  Future<int?> expectedMinor(DbTransaction tx);
+
   /// True when cash may not be taken without an open day (the clinic's setting).
   Future<bool> requireOpenDay(DbTransaction tx);
 }

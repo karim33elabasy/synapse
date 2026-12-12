@@ -1,3 +1,5 @@
+import 'dart:ui' as ui;
+
 import 'package:dartz/dartz.dart' show Either;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
@@ -170,7 +172,7 @@ class _MoneyBody extends StatelessWidget {
                       key: ValueKey<String>('payment_${p.id}'),
                       title: '${paymentKindLabel(p.kind)} · ${p.receiptNo}',
                       trailing: AppMoney(Money(p.amountMinor, cur)),
-                      onPressed: () => factory.printReceipt(p.receiptNo, copy: true),
+                      onPressed: () => _openReceipt(context, p),
                     ),
                 ],
               ],
@@ -268,6 +270,22 @@ class _MoneyBody extends StatelessWidget {
     await factory.printReceipt(receipt);
   }
 
+  /// A deposit's receipt in a small dialog: amount, day, method, number, Print again, and a refund when allowed.
+  Future<void> _openReceipt(BuildContext context, PaymentEntity p) {
+    final PatientMoneyCubit cubit = context.read<PatientMoneyCubit>();
+    return showDialog<void>(
+      context: context,
+      barrierColor: context.colors.scrim,
+      builder: (BuildContext dialog) => OpenDayAction.provide(
+        context,
+        BlocProvider<PatientMoneyCubit>.value(
+          value: cubit,
+          child: _ReceiptDialog(paymentId: p.id, factory: factory, anchor: context),
+        ),
+      ),
+    );
+  }
+
   Future<void> _openInvoice(
     BuildContext context,
     InvoiceEntity i,
@@ -282,7 +300,7 @@ class _MoneyBody extends StatelessWidget {
         context,
         BlocProvider<PatientMoneyCubit>.value(
           value: cubit,
-          child: _InvoiceDialog(invoiceId: i.id, factory: factory),
+          child: _InvoiceDialog(invoiceId: i.id, factory: factory, anchor: context),
         ),
       ),
     );
@@ -290,10 +308,14 @@ class _MoneyBody extends StatelessWidget {
 }
 
 class _InvoiceDialog extends StatelessWidget {
-  const _InvoiceDialog({required this.invoiceId, required this.factory});
+  const _InvoiceDialog({required this.invoiceId, required this.factory, required this.anchor});
 
   final String invoiceId;
   final BillingFactory factory;
+
+  /// The screen's context the dialog was opened from. The dialog sits on the root navigator, outside the providers
+  /// that hold the cash factory, so "open the day" must run with this one (QA2 F73).
+  final BuildContext anchor;
 
   @override
   Widget build(BuildContext context) {
@@ -359,13 +381,24 @@ class _InvoiceDialog extends StatelessWidget {
                         style: context.type.caption,
                       ),
                     ),
-                    Text(fmt(p.amountMinor), style: context.type.numeric(context.type.caption)),
+                    // A signed amount keeps its sign in front in Arabic too (QA2 F62).
+                    Text(
+                      fmt(p.amountMinor),
+                      textDirection: ui.TextDirection.ltr,
+                      style: context.type.numeric(context.type.caption),
+                    ),
                     AppButton(
                       label: BillingStrings.reprint.tr(),
                       variant: AppButtonVariant.ghost,
                       onPressed: () => factory.printReceipt(p.receiptNo, copy: true),
                     ),
-                    if ((factory.canRefund || factory.approvals != null) &&
+                    if (p.kind == PaymentKind.payment && _refundedInFull(p, pays))
+                      Text(
+                        BillingStrings.refundedInFull.tr(),
+                        key: ValueKey<String>('refunded_${p.id}'),
+                        style: context.type.caption.copyWith(color: c.textMuted),
+                      )
+                    else if ((factory.canRefund || factory.approvals != null) &&
                         p.kind == PaymentKind.payment)
                       AppButton(
                         key: ValueKey<String>('refund_${p.id}'),
@@ -487,77 +520,217 @@ class _InvoiceDialog extends StatelessWidget {
     PaymentEntity p,
     List<PaymentEntity> pays,
     String branchId,
-  ) async {
-    final PatientMoneyCubit cubit = context.read<PatientMoneyCubit>();
-    final int earlier = -pays
-        .where((PaymentEntity x) => x.kind == PaymentKind.refund && x.reversesPaymentId == p.id)
-        .fold<int>(0, (int a, PaymentEntity x) => a + x.amountMinor);
-    final int max = RefundRules.maxRefund(
-      paymentMinor: p.amountMinor,
-      earlierRefundsMinor: earlier,
-    );
-    final RefundEntry? e = await showRefundDialog(
+  ) => refundPayment(
+    context,
+    anchor: anchor,
+    factory: factory,
+    s: s,
+    p: p,
+    pays: pays,
+    branchId: branchId,
+  );
+}
+
+/// Whether every minor unit of [p] was already refunded.
+bool _refundedInFull(PaymentEntity p, List<PaymentEntity> pays) =>
+    RefundRules.maxRefund(paymentMinor: p.amountMinor, earlierRefundsMinor: _refundedOf(p, pays)) <=
+    0;
+
+int _refundedOf(PaymentEntity p, List<PaymentEntity> pays) => -pays
+    .where((PaymentEntity x) => x.kind == PaymentKind.refund && x.reversesPaymentId == p.id)
+    .fold<int>(0, (int a, PaymentEntity x) => a + x.amountMinor);
+
+/// Refunds all or part of [p] (a payment on an invoice, or a deposit): the amount and where it goes, a reason, a
+/// manager's approval when this member may not refund, and the open cash day when a cash refund finds none.
+/// [anchor] is the screen's context (the dialog sits outside the providers that hold the cash factory).
+Future<void> refundPayment(
+  BuildContext context, {
+  required BuildContext anchor,
+  required BillingFactory factory,
+  required PatientMoneyState s,
+  required PaymentEntity p,
+  required List<PaymentEntity> pays,
+  required String branchId,
+}) async {
+  final PatientMoneyCubit cubit = context.read<PatientMoneyCubit>();
+  final bool isDeposit = p.kind == PaymentKind.deposit;
+  final int max = RefundRules.maxRefund(
+    paymentMinor: p.amountMinor,
+    earlierRefundsMinor: _refundedOf(p, pays),
+  );
+  final int? drawer = await factory.drawerExpectedMinor?.call();
+  if (!context.mounted) {
+    return;
+  }
+  final RefundEntry? e = await showRefundDialog(
+    context,
+    currency: s.currency,
+    maxMinor: max,
+    methods: s.methods,
+    defaultMethodId: p.methodId,
+    canGoToCredit: !isDeposit,
+    drawerMinor: drawer,
+    creditMinor: isDeposit ? 0 : (s.money?.balance.creditMinor ?? 0),
+  );
+  if (e == null || !context.mounted) {
+    return;
+  }
+  final MoneyReason? reason = await pickMoneyReason(
+    context,
+    title: BillingStrings.refundTitle.tr(),
+    confirmLabel: BillingStrings.confirmRefund.tr(),
+    reasons: s.rules.refundReasons,
+    list: 'refund',
+  );
+  if (reason == null || !context.mounted) {
+    return;
+  }
+  String? approvalId;
+  if (!factory.canRefund) {
+    approvalId = await factory.approvals?.ask(
       context,
-      currency: s.currency,
-      maxMinor: max,
-      methods: s.methods,
-      defaultMethodId: p.methodId,
-      canGoToCredit: true,
-    );
-    if (e == null || !context.mounted) {
-      return;
-    }
-    final MoneyReason? reason = await pickMoneyReason(
-      context,
-      title: BillingStrings.refundTitle.tr(),
-      confirmLabel: BillingStrings.confirmRefund.tr(),
-      reasons: s.rules.refundReasons,
-      list: 'refund',
-    );
-    if (reason == null || !context.mounted) {
-      return;
-    }
-    String? approvalId;
-    if (!factory.canRefund) {
-      approvalId = await factory.approvals?.ask(
-        context,
-        kind: ApprovalKind.refund,
-        entity: 'payments',
-        entityId: p.id,
-        branchId: branchId,
-        amountMinor: e.amountMinor,
-        reason: reason.text,
-        summary: ApprovalStrings.approvalsRefundOver.tr(
-          args: <String>[MoneyFormat.amount(Money(e.amountMinor, CurrencyCode.of(s.currency)))],
-        ),
-      );
-      if (approvalId == null) {
-        return;
-      }
-    }
-    final RefundParams params = RefundParams(
-      paymentId: p.id,
+      kind: ApprovalKind.refund,
+      entity: 'payments',
+      entityId: p.id,
+      branchId: branchId,
       amountMinor: e.amountMinor,
-      reasonCode: reason.code,
-      reasonText: reason.text,
-      toCredit: e.toCredit,
-      methodId: e.methodId,
-      approvalId: approvalId,
+      reason: reason.text,
+      summary: ApprovalStrings.approvalsRefundOver.tr(
+        args: <String>[MoneyFormat.amount(Money(e.amountMinor, CurrencyCode.of(s.currency)))],
+      ),
     );
-    Either<Failure, String> r = await cubit.refund(params);
-    // A cash refund with no cash day open: offer to open the day and give the same refund again.
-    final bool needsDay = r.fold((Failure x) => x is CashDayNotOpenFailure, (_) => false);
-    if (needsDay && context.mounted && factory.openCashDay != null) {
-      if (await factory.openCashDay!(context)) {
-        r = await cubit.refund(params);
-      }
+    if (approvalId == null) {
+      return;
     }
-    final String? receipt = r.fold((_) => null, (String x) => x);
-    if (receipt != null) {
-      await factory.printReceipt(receipt);
-    } else if (context.mounted) {
-      _say(context, r);
+  }
+  final RefundParams params = RefundParams(
+    paymentId: p.id,
+    amountMinor: e.amountMinor,
+    reasonCode: reason.code,
+    reasonText: reason.text,
+    toCredit: e.toCredit,
+    methodId: e.methodId,
+    approvalId: approvalId,
+  );
+  Either<Failure, String> r = await cubit.refund(params);
+  // A cash refund with no cash day open: offer to open the day and give the same refund again.
+  final bool needsDay = r.fold((Failure x) => x is CashDayNotOpenFailure, (_) => false);
+  if (needsDay && anchor.mounted && factory.openCashDay != null) {
+    if (await factory.openCashDay!(anchor)) {
+      r = await cubit.refund(params);
     }
+  }
+  final String? receipt = r.fold((_) => null, (String x) => x);
+  if (receipt != null) {
+    await factory.printReceipt(receipt);
+  } else if (context.mounted) {
+    final Failure? failure = r.fold((Failure f) => f, (_) => null);
+    if (failure != null) {
+      AppToast.show(context, message: failure.messageKey.tr(), tone: AppTone.warning);
+    }
+  }
+}
+
+/// One deposit (QA2 F56): what was taken, when, how and under which receipt number; Print again. A deposit can be
+/// refunded in cash like a payment (the model reverses it with a refund row); until then it is the patient's credit.
+class _ReceiptDialog extends StatelessWidget {
+  const _ReceiptDialog({required this.paymentId, required this.factory, required this.anchor});
+
+  final String paymentId;
+  final BillingFactory factory;
+  final BuildContext anchor;
+
+  @override
+  Widget build(BuildContext context) {
+    final AppColors c = context.colors;
+    final String lang = context.locale.languageCode;
+    return BlocBuilder<PatientMoneyCubit, PatientMoneyState>(
+      builder: (BuildContext context, PatientMoneyState s) {
+        final List<PaymentEntity> all = s.money?.payments ?? const <PaymentEntity>[];
+        PaymentEntity? p;
+        for (final PaymentEntity x in all) {
+          if (x.id == paymentId) {
+            p = x;
+          }
+        }
+        if (p == null) {
+          return const AppDialog(title: '');
+        }
+        final CurrencyCode cur = CurrencyCode.of(s.currency);
+        final PaymentMethodEntity? m = s.methods
+            .where((PaymentMethodEntity x) => x.id == p!.methodId)
+            .firstOrNull;
+        final bool full = _refundedInFull(p, all);
+        Widget line(String label, Widget value) => Row(
+          children: <Widget>[
+            Expanded(
+              child: Text(label, style: context.type.caption.copyWith(color: c.textMuted)),
+            ),
+            value,
+          ],
+        );
+        return AppDialog(
+          title: '${paymentKindLabel(p.kind)} · ${p.receiptNo}',
+          body: Column(
+            key: const ValueKey<String>('receipt_detail'),
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: AppSizes.s8,
+            children: <Widget>[
+              line(BillingStrings.amount.tr(), AppMoney(Money(p.amountMinor, cur))),
+              line(
+                BillingStrings.receiptDate.tr(),
+                Text(
+                  DateFormat.yMMMd(lang).add_Hm().format(p.paidAt.toLocal()),
+                  style: context.type.body,
+                ),
+              ),
+              if (m != null)
+                line(
+                  BillingStrings.method.tr(),
+                  Text(methodLabel(m, lang), style: context.type.body),
+                ),
+              line(
+                BillingStrings.receiptNumber.tr(),
+                Text(p.receiptNo, textDirection: ui.TextDirection.ltr, style: context.type.body),
+              ),
+              if (full)
+                Text(
+                  BillingStrings.refundedInFull.tr(),
+                  style: context.type.caption.copyWith(color: c.textMuted),
+                ),
+            ],
+          ),
+          actions: <Widget>[
+            AppButton(
+              label: CommonStrings.back.tr(),
+              variant: AppButtonVariant.ghost,
+              onPressed: () => Navigator.of(context).pop(),
+            ),
+            if (factory.canRefund && !full && p.kind == PaymentKind.deposit)
+              AppButton(
+                key: ValueKey<String>('refund_${p.id}'),
+                label: BillingStrings.refundButton.tr(),
+                variant: AppButtonVariant.ghost,
+                onPressed: () => refundPayment(
+                  context,
+                  anchor: anchor,
+                  factory: factory,
+                  s: s,
+                  p: p!,
+                  pays: all,
+                  branchId: '',
+                ),
+              ),
+            AppButton(
+              key: const ValueKey<String>('receipt_print'),
+              label: BillingStrings.reprint.tr(),
+              onPressed: () => factory.printReceipt(p!.receiptNo, copy: true),
+            ),
+          ],
+        );
+      },
+    );
   }
 }
 

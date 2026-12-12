@@ -61,6 +61,17 @@ class InstalmentCollectedFailure extends Failure {
       );
 }
 
+/// A cash refund above what the open day's drawer should hold (QA2 F58): pay it from another account instead.
+class RefundAboveDrawerFailure extends Failure {
+  const RefundAboveDrawerFailure(this.drawerMinor)
+    : super(errorMessage: 'refund_above_drawer', messageKey: BillingStrings.errRefundAboveDrawer);
+
+  final int drawerMinor;
+
+  @override
+  List<Object?> get props => <Object?>[errorMessage, messageKey, drawerMinor];
+}
+
 class HasPaymentsFailure extends Failure {
   const HasPaymentsFailure()
     : super(errorMessage: 'has_payments', messageKey: BillingStrings.errHasPayments);

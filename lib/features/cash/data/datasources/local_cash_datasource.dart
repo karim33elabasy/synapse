@@ -201,6 +201,14 @@ class LocalCashDatasource implements OpenCashDay {
   Future<bool> requireOpenDay(DbTransaction tx) async => (await _settingsIn(tx)).requireOpenDay;
 
   @override
+  Future<int?> expectedMinor(DbTransaction tx) async {
+    final DbRow? open = (await tx.getAll(CashSql.openDayOfDevice, <Object?>[
+      identity.deviceId,
+    ])).firstOrNull;
+    return open == null ? null : (await _fill(tx.getAll, open)).expectedMinor;
+  }
+
+  @override
   Future<String?> openDayId(DbTransaction tx) async {
     final DbRow? open = (await tx.getAll(CashSql.openDayOfDevice, <Object?>[
       identity.deviceId,

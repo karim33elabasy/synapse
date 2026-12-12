@@ -369,6 +369,8 @@ Future<RefundEntry?> showRefundDialog(
   required List<PaymentMethodEntity> methods,
   required String? defaultMethodId,
   required bool canGoToCredit,
+  int? drawerMinor,
+  int creditMinor = 0,
 }) {
   return showDialog<RefundEntry>(
     context: context,
@@ -379,6 +381,8 @@ Future<RefundEntry?> showRefundDialog(
       methods: methods,
       defaultMethodId: defaultMethodId,
       canGoToCredit: canGoToCredit,
+      drawerMinor: drawerMinor,
+      creditMinor: creditMinor,
     ),
   );
 }
@@ -390,7 +394,15 @@ class _RefundDialog extends StatefulWidget {
     required this.methods,
     required this.defaultMethodId,
     required this.canGoToCredit,
+    this.drawerMinor,
+    this.creditMinor = 0,
   });
+
+  /// What the open cash day's drawer should hold; a cash refund above it is blocked (QA2 F58). Null: unknown.
+  final int? drawerMinor;
+
+  /// The patient's credit now: a refund to the patient re-opens the invoice and the credit covers it (QA2 F57).
+  final int creditMinor;
 
   final CurrencyCode currency;
   final int maxMinor;
@@ -408,11 +420,31 @@ class _RefundDialogState extends State<_RefundDialog> {
   late String? _methodId =
       widget.defaultMethodId ?? (widget.methods.isEmpty ? null : widget.methods.first.id);
 
+  PaymentMethodEntity? get _method {
+    for (final PaymentMethodEntity m in widget.methods) {
+      if (m.id == _methodId) {
+        return m;
+      }
+    }
+    return null;
+  }
+
+  /// A cash refund from the drawer for more than the open day's expected cash (QA2 F58).
+  bool get _overDrawer =>
+      !_toCredit &&
+      widget.drawerMinor != null &&
+      _method?.kind == PaymentMethodKind.cash &&
+      _amount > widget.drawerMinor!;
+
   @override
   Widget build(BuildContext context) {
     final String lang = context.locale.languageCode;
     final bool valid =
-        _amount > 0 && _amount <= widget.maxMinor && (_toCredit || _methodId != null);
+        _amount > 0 &&
+        _amount <= widget.maxMinor &&
+        (_toCredit || _methodId != null) &&
+        !_overDrawer;
+    final int creditCovers = _amount < widget.creditMinor ? _amount : widget.creditMinor;
     return AppDialog(
       title: BillingStrings.refundTitle.tr(),
       body: Column(
@@ -453,6 +485,39 @@ class _RefundDialogState extends State<_RefundDialog> {
               value: _methodId ?? widget.methods.first.id,
               onChanged: (String v) => setState(() => _methodId = v),
             ),
+          if (_overDrawer) ...<Widget>[
+            AppBanner(
+              key: const ValueKey<String>('refund_over_drawer'),
+              message: BillingStrings.refundDrawer.tr(
+                args: <String>[MoneyFormat.amount(Money(widget.drawerMinor!, widget.currency))],
+              ),
+              icon: AppIcons.warning,
+              fg: context.colors.warning,
+              bg: context.colors.warningSoft,
+            ),
+            for (final PaymentMethodEntity m
+                in widget.methods
+                    .where((PaymentMethodEntity m) => m.kind != PaymentMethodKind.cash)
+                    .take(1))
+              AppButton(
+                key: const ValueKey<String>('refund_other_account'),
+                label: BillingStrings.refundOtherAccount.tr(),
+                variant: AppButtonVariant.soft,
+                onPressed: () => setState(() => _methodId = m.id),
+              ),
+          ],
+          if (!_toCredit && widget.canGoToCredit && widget.creditMinor > 0 && creditCovers > 0)
+            Text(
+              BillingStrings.refundCreditNote.tr(
+                args: <String>[
+                  MoneyFormat.amount(Money(_amount, widget.currency)),
+                  MoneyFormat.amount(Money(widget.creditMinor, widget.currency)),
+                  MoneyFormat.amount(Money(widget.creditMinor - creditCovers, widget.currency)),
+                ],
+              ),
+              key: const ValueKey<String>('refund_credit_note'),
+              style: context.type.caption.copyWith(color: context.colors.textSecondary),
+            ),
         ],
       ),
       actions: <Widget>[
@@ -465,7 +530,9 @@ class _RefundDialogState extends State<_RefundDialog> {
           key: const ValueKey<String>('refund_confirm'),
           label: BillingStrings.confirmRefund.tr(),
           disabledReason:
-              (_amount <= 0
+              (_overDrawer
+                      ? BillingStrings.refundOtherAccount
+                      : _amount <= 0
                       ? BillingStrings.entryNeedAmount
                       : (_amount > widget.maxMinor
                             ? BillingStrings.refundTooMuch

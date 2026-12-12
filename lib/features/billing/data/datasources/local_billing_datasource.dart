@@ -784,9 +784,22 @@ class LocalBillingDatasource implements ArrivalHooks {
         throw RefundTooLargeFailure(max);
       }
       final String currency = pay['currency'] as String;
+      final bool toCredit = p.toCredit && kind == 'payment';
+      // A cash refund comes out of the drawer: never above what the open day should hold (QA2 F58). Another
+      // account (bank, wallet, safe) pays it instead.
+      final String? payWith = toCredit ? null : (p.methodId ?? pay['payment_method_id'] as String?);
+      if (payWith != null && cashDay != null) {
+        final DbRow? m = await tx.getOptional(
+          'SELECT kind FROM ${Tables.paymentMethods} WHERE id = ?',
+          <Object?>[payWith],
+        );
+        final int? drawer = m?['kind'] == 'cash' ? await cashDay!.expectedMinor(tx) : null;
+        if (drawer != null && p.amountMinor > drawer) {
+          throw RefundAboveDrawerFailure(drawer < 0 ? 0 : drawer);
+        }
+      }
       final String receipt = await numbering.nextReceiptNumber(tx);
       final String group = _uuid.v4();
-      final bool toCredit = p.toCredit && kind == 'payment';
       await _insertPayment(
         tx,
         id: p.id,

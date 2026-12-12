@@ -14,6 +14,7 @@ void main() {
     final RegExp read = RegExp(
       r'read\w*Factory\(\s*context\s*\)|RepositoryProvider\.of<[^>]*>\(\s*context',
     );
+    final RegExp openDay = RegExp(r'openCashDay!?\(\s*context\s*\)');
     final List<String> bad = <String>[];
     for (final FileSystemEntity e in Directory('lib').listSync(recursive: true)) {
       if (e is! File || !e.path.endsWith('.dart')) {
@@ -22,12 +23,12 @@ void main() {
       final String s = e.readAsStringSync();
       for (final RegExpMatch m in call.allMatches(s)) {
         final String body = _balanced(s, m.end - 1);
-        if (body.contains('RepositoryProvider<') || body.contains('OpenDayAction.provide')) {
-          continue;
-        }
+        final bool provided =
+            body.contains('RepositoryProvider<') || body.contains('OpenDayAction.provide');
         for (final RegExpMatch c in RegExp(r'\b(_?[A-Z]\w+)\s*\(').allMatches(body)) {
           final String? cls = _classBody(s, c.group(1)!);
-          if (cls != null && read.hasMatch(cls)) {
+          // "Open the day" with the sheet's own context never finds the cash factory, wrapped or not.
+          if (cls != null && (openDay.hasMatch(cls) || (!provided && read.hasMatch(cls)))) {
             bad.add('${e.path}: ${c.group(1)} (opened at char ${m.start})');
           }
         }
