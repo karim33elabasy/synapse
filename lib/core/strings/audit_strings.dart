@@ -48,4 +48,93 @@ abstract class AuditStrings {
   static const String auditErrorDetail = 'audit.error_detail';
   static const String auditPickHelp = 'audit.pick_help';
   static const String auditRaw = 'audit.raw';
+
+  // Plain words for the raw ids of the activity log (QA2 F45).
+  static const Set<String> _knownActions = <String>{
+    'appointment_cancelled',
+    'appointment_rescheduled',
+    'booking_policy.set',
+    'cash_day_closed',
+    'cash_day_opened',
+    'item_changed',
+    'consent_changed',
+    'patient_merged',
+    'department_changed',
+    'device_registered',
+    'doctor_day_status_set',
+    'doctor_shift_changed',
+    'doctor_changed',
+    'growth_alert_hidden',
+    'invoice_voided',
+    'gender_changed',
+    'member_created',
+    'member_disabled',
+    'member_enabled',
+    'password_reset',
+    'clinic_rules_changed',
+    'money_settings_changed',
+    'patient_rules_changed',
+    'payer_catalogue_changed',
+    'payment_refunded',
+    'queue_arrival_undone',
+    'queue_step_undone',
+    'role_saved',
+    'role_created',
+    'role_copied',
+    'role_deleted',
+    'role_changed',
+    'role_money_changed',
+    'member_role_reassigned',
+    'sync_change_discarded',
+    'approval_requested',
+    'approval_decided',
+    'approval_expired',
+    'approval_pin_locked',
+    'approval_policy_changed',
+    'branch_added',
+    'branch_changed',
+    'branch_turned_off',
+    'payment_destination_changed',
+    'price_typed',
+    'price_edited',
+    'discount_given',
+    'payment_method_changed',
+    'review_accepted',
+    'review_reversed',
+    'void_duplicate',
+    'visit_cancelled',
+  };
+  static const Set<String> _knownEntities = <String>{
+    'appointments',
+    'booking_policy_settings',
+    'cash_day_closings',
+    'cash_days',
+    'catalog_items',
+    'channel_consents',
+    'contacts',
+    'departments',
+    'devices',
+    'doctor_day_status',
+    'doctors',
+    'growth_alerts',
+    'invoices',
+    'members',
+    'organizations',
+    'payers',
+    'payments',
+    'queue_tickets',
+    'roles',
+    'sync_issues',
+    'visits',
+    'branches',
+    'approvals',
+  };
+
+  /// The translation key of an audit action id (`cash_day_closed`), or null for one with no words yet.
+  static String? actionLabelKey(String action) =>
+      _knownActions.contains(action) ? 'audit.label.action.${action.replaceAll('.', '_')}' : null;
+
+  /// The translation key of an audited table (`invoices`), or null for one with no words yet.
+  static String? entityLabelKey(String entity) =>
+      _knownEntities.contains(entity) ? 'audit.label.entity.$entity' : null;
 }
