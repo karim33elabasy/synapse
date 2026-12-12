@@ -51,6 +51,11 @@ export function Journey() {
   const s = t.stages[i];
   const running = playing && !reduce && inView && !hover;
 
+  // on phones the panel is long, so it only advances when the visitor asks
+  useEffect(() => {
+    if (window.matchMedia('(max-width: 767px)').matches) setPlaying(false);
+  }, []);
+
   // autoplay
   useEffect(() => {
     if (!running) return;
@@ -181,7 +186,7 @@ export function Journey() {
                     <p className="font-mono text-[12px] tracking-[0.08em] text-blue rtl:text-end" dir="ltr">
                       {String(i + 1).padStart(2, '0')} <span className="text-muted">/ {String(N).padStart(2, '0')}</span>
                     </p>
-                    <h3 dir="ltr" className="mt-3 font-display text-[clamp(28px,3vw,38px)] font-semibold leading-[1.08] tracking-[-0.015em] rtl:text-end">
+                    <h3 dir="ltr" className="mt-3 font-display text-[clamp(26px,2.6vw,33px)] font-semibold leading-[1.08] tracking-[-0.015em] rtl:text-end">
                       {s.name}
                     </h3>
                     <p className="mt-3 text-[17px] leading-relaxed text-muted">{s.desc}</p>
@@ -232,7 +237,7 @@ export function Journey() {
               <p dir="ltr" className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted rtl:text-end">
                 {t.workflowLabel}
               </p>
-              <ol className="mt-4 grid gap-0 lg:grid-cols-4 lg:gap-3">
+              <ol className="mt-4 grid gap-0 lg:grid-cols-4 lg:gap-5">
                 {s.chain.map((step, n) => {
                   const on = lit > n;
                   const last = n === s.chain.length - 1;
@@ -244,7 +249,7 @@ export function Journey() {
                           <span aria-hidden className="absolute start-[13px] top-7 h-[calc(100%-28px)] w-px bg-line lg:hidden">
                             <span className="block h-full w-full origin-top bg-blue transition-transform duration-700" style={{ transform: `scaleY(${lit > n + 1 ? 1 : 0})` }} />
                           </span>
-                          <span aria-hidden className="absolute -end-3 top-1/2 z-10 hidden -translate-y-1/2 translate-x-1/2 lg:block rtl:-translate-x-1/2">
+                          <span aria-hidden className="absolute -end-[10px] top-1/2 z-10 hidden -translate-y-1/2 translate-x-1/2 lg:block rtl:-translate-x-1/2">
                             <ArrowRight className={`size-4 transition-colors duration-500 rtl:-scale-x-100 ${lit > n + 1 ? 'text-blue' : 'text-line'}`} strokeWidth={2} />
                           </span>
                         </>

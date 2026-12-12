@@ -241,7 +241,7 @@
 .bxs-dash { color: #b7bfd6; }
 .bxs-meter { display: block; height: 6px; border-radius: 3px; background: var(--tint); overflow: hidden; }
 .bxs-meter u { display: block; height: 100%; width: 100%; transform-origin: left center; border-radius: 3px; text-decoration: none; transform: scaleX(0); }
-[dir='rtl'] .bxs-meter u { transform-origin: right center; }
+.bx-sim[dir='rtl'] .bxs-meter u { transform-origin: right center; }
 .bxs-meter u.is-muted { background: #c3cae0; }
 .bxs-meter u.is-blue { background: var(--blue); }
 .bxs-meter u.is-ok { background: var(--ok); }
@@ -291,7 +291,7 @@
 .bxs-tl { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 14px 0 4px; }
 .bxs-tl-line { position: absolute; inset-inline: calc(100% / 12); top: 23px; height: 3px; border-radius: 2px; background: var(--line); }
 .bxs-tl-line i { display: block; height: 100%; width: 100%; transform-origin: left center; transform: scaleX(0); background: var(--grad-h); border-radius: 2px; }
-[dir='rtl'] .bxs-tl-line i { transform-origin: right center; }
+.bx-sim[dir='rtl'] .bxs-tl-line i { transform-origin: right center; }
 .bxs-tl-pt { position: relative; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); text-align: center; }
 .bxs-tl-pt > i { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); color: #fff; transition: all 0.4s; }
 .bxs-tl-pt.is-done > i { background: var(--navy); border-color: var(--navy); }
@@ -452,10 +452,10 @@
    The window mirrors through logical properties. These rules cover what logical properties cannot:
    gradients and icons that point in the reading direction, figures that must stay left to right,
    and Latin-only type settings that hurt Arabic script. */
-[dir='rtl'] .bx-sim { --grad-h: linear-gradient(260deg, #5b45e8 0%, #7557f2 50%, #2377f8 100%); line-height: 1.55; }
-[dir='rtl'] .bx-sim :where(b, span, div, p, em, u) { letter-spacing: 0; }
-[dir='rtl'] .bx-sim .bxs-word { letter-spacing: -0.03em; }
-[dir='rtl'] .bx-sim .bxs-num { letter-spacing: -0.02em; direction: ltr; unicode-bidi: isolate; text-align: right; }
-[dir='rtl'] .bx-sim .bxs-flip { transform: scaleX(-1); }
-[dir='rtl'] .bx-sim .bxs-bubble { line-height: 1.6; }
-[dir='rtl'] .bx-sim .bxs-slot time { font-size: 11.5px; }
+.bx-sim[dir='rtl'] { --grad-h: linear-gradient(260deg, #5b45e8 0%, #7557f2 50%, #2377f8 100%); line-height: 1.55; }
+.bx-sim[dir='rtl'] :where(b, span, div, p, em, u) { letter-spacing: 0; }
+.bx-sim[dir='rtl'] .bxs-word { letter-spacing: -0.03em; }
+.bx-sim[dir='rtl'] .bxs-num { letter-spacing: -0.02em; direction: ltr; unicode-bidi: isolate; text-align: right; }
+.bx-sim[dir='rtl'] .bxs-flip { transform: scaleX(-1); }
+.bx-sim[dir='rtl'] .bxs-bubble { line-height: 1.6; }
+.bx-sim[dir='rtl'] .bxs-slot time { font-size: 11.5px; }

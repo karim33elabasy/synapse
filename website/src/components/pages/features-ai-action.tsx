@@ -68,8 +68,8 @@ export function AiInAction() {
           <p className="inline-flex items-center gap-2 font-mono text-[12px] uppercase tracking-[0.1em] text-[#9db8ff]">
             <Sparkles className="size-4" aria-hidden /> <span dir="auto">{t.title}</span>
           </p>
-          <h3 dir="auto" className="mt-4 max-w-[20ch] text-balance font-display text-[clamp(26px,3.4vw,42px)] font-semibold leading-[1.08] tracking-[-0.015em] text-white">
-            {t.tagline}
+          <h3 className="mt-4 max-w-[20ch] text-balance font-display text-[clamp(26px,3.4vw,42px)] font-semibold leading-[1.08] tracking-[-0.015em] text-white">
+            <bdi>{t.tagline}</bdi>
           </h3>
         </div>
         <button
@@ -148,7 +148,7 @@ export function AiInAction() {
                     <span className="font-mono text-[11px] text-white/35">{String(i + 1).padStart(2, '0')}</span>
                   )}
                 </span>
-                <span dir="auto" className={final && state === 'done' ? 'font-semibold' : ''}>{x}</span>
+                <span className={final && state === 'done' ? 'font-semibold' : ''}><bdi>{x}</bdi></span>
               </li>
             );
           })}

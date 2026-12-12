@@ -75,7 +75,10 @@ export function Showcase() {
                 aria-selected={on}
                 aria-controls={`${uid}-panel`}
                 tabIndex={on ? 0 : -1}
-                onClick={() => setTab(i)}
+                onClick={(e) => {
+                  setTab(i);
+                  e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: reduce ? 'auto' : 'smooth' });
+                }}
                 onKeyDown={onKey}
                 className={cn(
                   'relative inline-flex h-12 shrink-0 items-center gap-2.5 rounded-full border px-5 text-[15px] font-medium transition-colors duration-300',
@@ -101,7 +104,7 @@ export function Showcase() {
             transition={{ duration: 0.4, ease: EASE }}
             className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12"
           >
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-4">
               <h3 className="font-display text-[26px] font-semibold tracking-[-0.015em] lg:text-[30px]"><Bi>{cur.label}</Bi></h3>
               <ul className="mt-6 divide-y divide-line border-y border-line">
                 {cur.items.map((x, i) => (
@@ -120,11 +123,11 @@ export function Showcase() {
               <TextLink href={path(site.locale, 'features')} className="mt-6">{t.explore}</TextLink>
             </div>
 
-            <div className="lg:col-span-7">
-              <div className="relative flex items-center lg:min-h-[540px]">
+            <div className="min-w-0 lg:col-span-8">
+              <div className="relative">
                 <div aria-hidden className="pointer-events-none absolute -inset-8 -z-10 rounded-[40px] bg-[radial-gradient(closest-side,rgb(45_116_245/0.10),transparent)]" />
                 {key === 'mgmt' && (
-                  <div className="mx-auto w-full max-w-[560px] lg:-my-10 lg:max-w-[640px]">
+                  <div className="mx-auto w-full max-w-[560px] lg:-my-8 lg:max-w-[600px]">
                     <PlatformDevice />
                   </div>
                 )}

@@ -140,10 +140,11 @@ export interface SimFrameProps {
 }
 
 export function SimFrame({ title, active = 'inbox', children, className = '', noSide, tag: tagProp, label }: SimFrameProps) {
-  const f = useSimStrings().frame;
+  const locale = useLocale();
+  const f = SIM_STRINGS[locale].frame;
   const tag = tagProp ?? f.tag;
   return (
-    <div className={`bx-sim ${className}`} role="img" aria-label={label ?? `${f.simLabel} ${title ?? ''} ${tag}.`}>
+    <div className={`bx-sim ${className}`} dir={locale === 'ar' ? 'rtl' : 'ltr'} role="img" aria-label={label ?? `${f.simLabel} ${title ?? ''} ${tag}.`}>
       <div className="bxs-window" aria-hidden="true">
         <header className="bxs-bar">
           <span className="bxs-brand">

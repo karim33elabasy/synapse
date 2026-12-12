@@ -88,7 +88,8 @@ export function FeaturesPage() {
         </div>
       </section>
 
-      {/* sticky section switcher */}
+      <div>
+      {/* sticky section switcher; this wrapper ends before the final CTA so the bar un-sticks there */}
       <nav aria-label={site.nav.features} className="sticky top-[72px] z-40 border-y border-line bg-page/85 backdrop-blur-xl">
         <div ref={navRef} className="container-x relative flex gap-1 overflow-x-auto py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {t.sections.map(s => {
@@ -112,6 +113,7 @@ export function FeaturesPage() {
       {t.sections.map((s, i) => (
         <FeatureSection key={s.key} s={s} white={i % 2 === 1} />
       ))}
+      </div>
 
       <FinalCta minimal />
     </main>
@@ -163,7 +165,7 @@ function FeatureSection({ s, white }: { s: Sec; white: boolean }) {
         <div
           role="group"
           aria-label={site.featuresPage.groupsLabel}
-          className="mt-10 overflow-hidden rounded-card border border-line bg-white lg:mt-14 lg:grid lg:min-h-[620px] lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
+          className="mt-10 overflow-hidden rounded-card border border-line bg-white lg:mt-14 lg:grid lg:min-h-[540px] lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
           style={{ gridTemplateRows: `repeat(${n}, auto) 1fr` }}
         >
           {s.groups.map((x, i) => {
@@ -184,7 +186,7 @@ function FeatureSection({ s, white }: { s: Sec; white: boolean }) {
                   >
                     <span aria-hidden className={`absolute inset-y-3 start-0 hidden w-[3px] rounded-full bg-[linear-gradient(180deg,#5b45e8,#2377f8)] transition-opacity lg:block ${on ? 'opacity-100' : 'opacity-0'}`} />
                     <span className={`font-mono text-[11px] ${on ? 'text-blue' : 'text-muted/70'}`}>{String(i + 1).padStart(2, '0')}</span>
-                    <span dir="auto" className="flex-1">{x.name}</span>
+                    <span className="flex-1"><bdi>{x.name}</bdi></span>
                     <ChevronDown aria-hidden className={`size-[18px] shrink-0 transition-transform duration-300 lg:hidden ${on ? 'rotate-180 text-blue' : ''}`} />
                   </button>
                 </h3>
@@ -200,7 +202,7 @@ function FeatureSection({ s, white }: { s: Sec; white: boolean }) {
                     style={{ gridRow: `1 / span ${n + 1}` }}
                   >
                     <div>
-                      <p aria-hidden dir="auto" className="hidden font-display text-[28px] font-semibold leading-tight tracking-[-0.015em] text-ink lg:block">{x.name}</p>
+                      <p aria-hidden className="hidden font-display text-[28px] font-semibold leading-tight tracking-[-0.015em] text-ink lg:block"><bdi>{x.name}</bdi></p>
                       <ul className={`grid gap-x-6 gap-y-3 lg:mt-6 ${live ? 'sm:grid-cols-2 xl:grid-cols-4' : ''}`}>
                         {x.items.map((it, k) => (
                           <motion.li
@@ -213,13 +215,13 @@ function FeatureSection({ s, white }: { s: Sec; white: boolean }) {
                             <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-tint text-blue">
                               <Check className="size-3" strokeWidth={3} aria-hidden />
                             </span>
-                            <span dir="auto">{it}</span>
+                            <span><bdi>{it}</bdi></span>
                           </motion.li>
                         ))}
                       </ul>
                     </div>
                     <div className={live ? 'mt-6 lg:mt-8' : 'mt-6 lg:mt-0'}>
-                      <FeatureVisual k={x.visual as VisualKey} label={site.illustrative} caption={site.locale !== 'en'} ai={s.key === 'ai'} />
+                      <FeatureVisual k={x.visual as VisualKey} label={site.illustrative} ai={s.key === 'ai'} />
                     </div>
                   </motion.div>
                 )}
