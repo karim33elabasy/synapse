@@ -169,28 +169,31 @@ export function Journey() {
 
           {/* stage panel */}
           <div id="jr-panel" role="tabpanel" aria-labelledby={`jr-tab-${i}`} className="relative mt-6 overflow-hidden rounded-panel border border-line bg-white shadow-[0_40px_80px_-60px_rgb(20_39_90/0.5)] lg:mt-9">
-            <span aria-hidden className="absolute inset-x-0 top-0 h-[3px] bg-line/60">
+            <span aria-hidden className="absolute inset-x-0 top-0 z-10 block h-[3px] bg-line/60">
               {playing && !reduce && <span key={i} className="jr-fill block h-full origin-left bg-gradient-to-r from-blue to-violet rtl:origin-right rtl:bg-gradient-to-l" />}
             </span>
 
-            <div className="grid lg:grid-cols-12">
-              <div className="p-5 sm:p-8 lg:col-span-5 lg:p-10">
+            <div className="grid xl:grid-cols-12">
+              <div className="p-5 sm:p-8 xl:col-span-4 xl:p-9">
                 <AnimatePresence mode="wait" initial={false}>
-                  <motion.div key={i} initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -10, transition: { duration: 0.2 } }} transition={{ duration: 0.5, ease: EASE }}>
-                    <p className="font-mono text-[12px] tracking-[0.08em] text-blue" dir="ltr">
+                  <motion.div key={i} className="md:grid md:grid-cols-2 md:items-start md:gap-10 xl:block" initial={reduce ? false : { opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={reduce ? undefined : { opacity: 0, y: -10, transition: { duration: 0.2 } }} transition={{ duration: 0.5, ease: EASE }}>
+                    <div>
+                    <p className="font-mono text-[12px] tracking-[0.08em] text-blue rtl:text-end" dir="ltr">
                       {String(i + 1).padStart(2, '0')} <span className="text-muted">/ {String(N).padStart(2, '0')}</span>
                     </p>
                     <h3 dir="ltr" className="mt-3 font-display text-[clamp(28px,3vw,38px)] font-semibold leading-[1.08] tracking-[-0.015em] rtl:text-end">
                       {s.name}
                     </h3>
                     <p className="mt-3 text-[17px] leading-relaxed text-muted">{s.desc}</p>
+                    </div>
 
-                    <div className="mt-6 rounded-card border border-line bg-page p-4">
+                    <div>
+                    <div className="mt-6 rounded-card md:mt-0 xl:mt-6 border border-line bg-page p-4">
                       <p className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted rtl:font-sans rtl:text-[13px] rtl:tracking-normal">{t.exampleLabel}</p>
                       <p className="mt-1.5 text-[16px] leading-relaxed text-ink">{s.example}</p>
                     </div>
 
-                    <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+                    <dl className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-1">
                       <div>
                         <dt className="font-mono text-[11.5px] uppercase tracking-[0.08em] text-muted rtl:font-sans rtl:text-[13px] rtl:tracking-normal">{t.productLabel}</dt>
                         <dd dir="ltr" className="mt-1.5 flex items-start gap-2 text-[15px] font-medium leading-snug text-ink rtl:flex-row-reverse rtl:text-end">
@@ -206,14 +209,15 @@ export function Journey() {
                         </dd>
                       </div>
                     </dl>
+                    </div>
                   </motion.div>
                 </AnimatePresence>
               </div>
 
               {/* stage visual: the matching live simulation, mounted only for the active stage */}
-              <div className="relative border-t border-line bg-gradient-to-br from-tint/70 via-page to-white p-3 sm:p-6 lg:col-span-7 lg:border-s lg:border-t-0 lg:p-8">
+              <div className="relative border-t border-line bg-gradient-to-br from-tint/70 via-page to-white p-3 sm:p-6 xl:col-span-8 xl:border-s xl:border-t-0">
                 <div aria-hidden className="hair-grid absolute inset-0 [mask-image:radial-gradient(ellipse_70%_70%_at_50%_50%,#000_10%,transparent_80%)]" />
-                <div className={`relative flex items-center ${msg || kind === 'loyalty' ? 'min-h-[300px]' : 'aspect-[16/10]'} lg:aspect-auto lg:h-full lg:min-h-[400px]`}>
+                <div className={`relative flex items-center ${msg || kind === 'loyalty' ? 'min-h-[300px]' : 'sm:min-h-[420px]'} xl:h-full xl:min-h-[447px]`}>
                   <AnimatePresence mode="wait" initial={false}>
                     <motion.div key={kind} className="w-full" initial={reduce ? false : { opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} exit={reduce ? undefined : { opacity: 0, transition: { duration: 0.2 } }} transition={{ duration: 0.5, ease: EASE }}>
                       {near && <StageVisual kind={kind} reduce={reduce} />}
