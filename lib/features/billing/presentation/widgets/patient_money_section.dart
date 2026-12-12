@@ -33,6 +33,7 @@ import 'package:synapse/features/billing/presentation/widgets/billing_reasons.da
 import 'package:synapse/features/billing/presentation/widgets/cancel_visit_dialog.dart';
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
+import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
 
 String invoiceStatusLabel(InvoiceStatus s) => switch (s) {
   InvoiceStatus.open => BillingStrings.statusOpen,
@@ -141,6 +142,10 @@ class _MoneyBody extends StatelessWidget {
                       ),
                     ],
                   ],
+                ),
+                InstalmentPlanDueLine(
+                  contactId: context.read<PatientMoneyCubit>().contactId,
+                  currency: cur,
                 ),
                 if (s.failure != null) FailureLine(failure: s.failure!),
                 ?factory.moneySteps?.call(context.read<PatientMoneyCubit>().contactId),

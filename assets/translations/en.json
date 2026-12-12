@@ -760,7 +760,8 @@
       "task_next_week": "In a week",
       "task_saved": "Added to the calls in Reception",
       "nba_instalment_late": "Instalments overdue: {}",
-      "nba_instalment_soon": "Instalment of {} due {}"
+      "nba_instalment_soon": "Instalment of {} due {}",
+      "on_plan": "{} due on the instalment plan"
     },
     "lead_fold": {
       "title": "Linked conversations",
@@ -11318,7 +11319,8 @@
       "print": "Print agreement",
       "cancel": "Cancel plan",
       "cancel_body": "The instalments stop. What was paid stays on the invoice.",
-      "done": "All instalments paid."
+      "done": "All instalments paid.",
+      "plan_due": "{} due on the instalment plan"
     },
     "digest": {
       "overdue": "Instalment overdue: {}",

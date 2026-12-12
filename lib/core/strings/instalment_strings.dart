@@ -56,6 +56,7 @@ abstract class InstalmentStrings {
   static const String cardNotBilled = 'instalments.card.not_billed';
   static const String cardStopped = 'instalments.card.stopped';
   static const String cardCollect = 'instalments.card.collect';
+  static const String cardPlanDue = 'instalments.card.plan_due';
   static const String cardEdit = 'instalments.card.edit';
   static const String cardLink = 'instalments.card.link';
   static const String cardPrint = 'instalments.card.print';

@@ -83,6 +83,11 @@ class PersonCardData extends Equatable {
     this.instalmentNextOn,
   });
 
+  /// What the instalment plan asks for now: the overdue amount, else the next instalment (the same figure as
+  /// Reports > Instalments due, QA2 F48). Not an invoice debt: it is shown beside the balance, never inside it.
+  int get planDueMinor =>
+      instalmentOverdueMinor > 0 ? instalmentOverdueMinor : (instalmentNextMinor ?? 0);
+
   /// The same card with the person's instalments (specs/032 `InstalmentDigest`; money roles only).
   PersonCardData withInstalments({required int overdueMinor, int? nextMinor, DateTime? nextOn}) =>
       PersonCardData(

@@ -562,6 +562,7 @@ abstract class PatientsStrings {
   static const String cardBalance = 'patients.card.balance';
   static const String cardCredit = 'patients.card.credit';
   static const String cardSettled = 'patients.card.settled';
+  static const String cardOnPlan = 'patients.card.on_plan';
   static const String cardWhatsapp = 'patients.card.whatsapp';
   static const String cardConsentYes = 'patients.card.consent_yes';
   static const String cardConsentNo = 'patients.card.consent_no';

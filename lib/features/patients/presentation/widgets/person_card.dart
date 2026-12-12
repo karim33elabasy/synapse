@@ -491,11 +491,15 @@ class _Full extends StatelessWidget {
       'refused' => PatientsStrings.cardConsentNo.tr(),
       _ => PatientsStrings.cardConsentUnknown.tr(),
     };
-    final String balance = d.owedMinor > 0
+    final String invoices = d.owedMinor > 0
         ? PatientsStrings.nbaCollect.tr(args: <String>[_money(d, d.owedMinor)])
         : (d.owedMinor < 0
               ? PatientsStrings.cardCredit.tr(args: <String>[_money(d, -d.owedMinor)])
               : PatientsStrings.cardSettled.tr());
+    // A plan-only agreement is no invoice debt, yet the patient has 2,000.00 due on it: say both (QA2 F48).
+    final String balance = d.planDueMinor > 0
+        ? '$invoices · ${PatientsStrings.cardOnPlan.tr(args: <String>[_money(d, d.planDueMinor)])}'
+        : invoices;
     return Padding(
       padding: const EdgeInsetsDirectional.only(top: AppSizes.s12),
       child: AppSection(

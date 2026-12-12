@@ -661,3 +661,37 @@ Future<int> notYetDueMinor(InstalmentsFactory f, String contactId) async {
   }
   return out;
 }
+
+/// "2,000.00 due on the instalment plan" for the patient's money card (QA2 F48): the same figure as Reports >
+/// Instalments due (the overdue amount, else the next instalment). A plan-only agreement is no invoice debt, so the
+/// balance chip says "nothing owed"; this line says what the plan asks for. Nothing when there is no live plan.
+class InstalmentPlanDueLine extends StatelessWidget {
+  const InstalmentPlanDueLine({required this.contactId, required this.currency, super.key});
+
+  final String contactId;
+  final CurrencyCode currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final InstalmentsFactory? f = readInstalmentsFactory(context);
+    if (f == null || !f.canSee) {
+      return const SizedBox.shrink();
+    }
+    return StreamBuilder<List<InstalmentPlan>>(
+      stream: f.data.watchForContact(contactId),
+      builder: (BuildContext context, AsyncSnapshot<List<InstalmentPlan>> snap) {
+        final int due = (snap.data ?? const <InstalmentPlan>[])
+            .where((InstalmentPlan p) => !p.stopped)
+            .fold<int>(0, (int a, InstalmentPlan p) => a + p.collectNowMinor);
+        if (due <= 0) {
+          return const SizedBox.shrink();
+        }
+        return Text(
+          InstalmentStrings.cardPlanDue.tr(args: <String>[_fmt(due, currency)]),
+          key: const ValueKey<String>('money_plan_due'),
+          style: context.type.body.copyWith(color: context.colors.textSecondary),
+        );
+      },
+    );
+  }
+}
