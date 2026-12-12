@@ -212,6 +212,7 @@ abstract class BillingStrings {
   static const String entryDayClosedAsk = 'billing.entry.day_closed_ask';
   static const String entryNoDestinationOwner = 'billing.entry.no_destination_owner';
   static const String entryNoDestinationAsk = 'billing.entry.no_destination_ask';
+  static const String ruleInstalmentDouble = 'billing.review.rule.instalment_double';
   static const String ruleOverPayoutLimit = 'billing.review.rule.over_payout_limit';
   static const String ruleNoPayOrder = 'billing.review.rule.no_pay_order';
   static const String ruleAccountNotAllowed = 'billing.review.rule.account_not_allowed';

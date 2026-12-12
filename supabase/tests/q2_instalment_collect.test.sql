@@ -3,7 +3,7 @@
 -- (net of refunds), a retry of the same payment is not a second collection, and a link must name a real instalment
 -- of the same person's live agreement.
 begin;
-select plan(15);
+select plan(18);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -73,9 +73,16 @@ select is(pg_temp.st(pg_temp.f('s1'), '2027-01-02'), 'overdue:0,due:0,due:0,due:
 select public.record_money('payments', pg_temp.pay(pg_temp.f('p2'), 'QC-A-R000002', 'deposit', pg_temp.f('c1'), null, 3000, pg_temp.f('s1'), 0));
 select is(pg_temp.st(pg_temp.f('s1'), '2027-01-02'), 'paid:3000,due:0,due:0,due:0',
   '2. a deposit linked to instalment 0 pays it and the schedule advances');
-select throws_ok(format('select public.record_money(%L, %L::jsonb)', 'payments',
+select lives_ok(format('select public.record_money(%L, %L::jsonb)', 'payments',
   pg_temp.pay(pg_temp.f('p3'), 'QC-A-R000003', 'deposit', pg_temp.f('c1'), null, 3000, pg_temp.f('s1'), 0)),
-  'P0001', 'bad_row', '3. the same instalment cannot be collected a second time');
+  '3. the same instalment collected a second time (two PCs offline) is accepted, not lost');
+select is(pg_temp.st(pg_temp.f('s1'), '2027-01-02'), 'paid:3000,due:0,due:0,due:0',
+  '3b. ... but it is not applied to the paid instalment: the schedule is not over-paid');
+select is((select count(*)::int from public.payments where id = pg_temp.f('p3') and kind = 'deposit'
+           and schedule_id is null and amount_minor = 3000), 1, '3c. it is kept as the patient''s deposit credit');
+select is((select count(*)::int from public.review_flags where entity_id = pg_temp.f('p3') and rule = 'instalment_double'
+           and details ->> 'other_receipts' = 'QC-A-R000002'), 1,
+  '3d. and an "Instalment collected twice" entry waits in To review with both receipts');
 select is((select public.record_money('payments',
   pg_temp.pay(pg_temp.f('p2'), 'QC-A-R000002', 'deposit', pg_temp.f('c1'), null, 3000, pg_temp.f('s1'), 0)) ->> 'status'),
   'exists', '4. the same payment sent again (a retry) is not a second collection');
@@ -85,9 +92,9 @@ select is((select count(*)::int from public.payments where schedule_id = pg_temp
 select public.record_money('payments', pg_temp.pay(pg_temp.f('p4'), 'QC-A-R000004', 'deposit', pg_temp.f('c1'), null, 1000, pg_temp.f('s1'), 1));
 select is(pg_temp.st(pg_temp.f('s1'), '2027-01-15'), 'paid:3000,partly_paid:1000,due:0,due:0',
   '6. part of the next instalment shows part paid');
-select throws_ok(format('select public.record_money(%L, %L::jsonb)', 'payments',
+select lives_ok(format('select public.record_money(%L, %L::jsonb)', 'payments',
   pg_temp.pay(pg_temp.f('p5'), 'QC-A-R000005', 'deposit', pg_temp.f('c1'), null, 2001, pg_temp.f('s1'), 1)),
-  'P0001', 'bad_row', '7. a collection above what is left of the instalment is refused');
+  '7. a collection above what is left of the instalment is accepted as credit (and flagged), never over-paying it');
 select lives_ok(format('select public.record_money(%L, %L::jsonb)', 'payments',
   pg_temp.pay(pg_temp.f('p6'), 'QC-A-R000006', 'deposit', pg_temp.f('c1'), null, 2000, pg_temp.f('s1'), 1)),
   '8. the rest of the instalment is accepted');

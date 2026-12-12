@@ -4114,7 +4114,8 @@
         "no_pay_order": "صرف لدكتور من غير أمر صرف",
         "account_not_allowed": "مدفوع من حساب مش مسموح لصاحب العملية",
         "bad_reversal": "عكس عملية مش مطابق للأصل",
-        "over_expense_limit": "مصروف فوق الحد"
+        "over_expense_limit": "مصروف فوق الحد",
+        "instalment_double": "قسط اتحصّل مرتين (محفوظ كرصيد للمريض)"
       },
       "by": "بواسطة {}",
       "needs_internet": "محتاج إنترنت عشان تبتّ.",

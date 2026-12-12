@@ -299,6 +299,9 @@ enum ReviewRule {
 
   /// An expense above the role's limit.
   overExpenseLimit,
+
+  /// An instalment collected twice (two PCs offline): the second payment is kept as credit and waits for the owner.
+  instalmentDouble,
 }
 
 class ReviewFlagEntity extends Equatable {

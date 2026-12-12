@@ -49,6 +49,7 @@ String reviewRuleLabel(ReviewRule r) => switch (r) {
   ReviewRule.accountNotAllowed => BillingStrings.ruleAccountNotAllowed,
   ReviewRule.badReversal => BillingStrings.ruleBadReversal,
   ReviewRule.overExpenseLimit => BillingStrings.ruleOverExpenseLimit,
+  ReviewRule.instalmentDouble => BillingStrings.ruleInstalmentDouble,
 }.tr();
 
 /// The owner's "To review" screen (specs/005 ui-contract): each money entry the server kept although it

@@ -3846,7 +3846,8 @@
         "no_pay_order": "Doctor payout with no pay order",
         "account_not_allowed": "Paid from an account this person may not use",
         "bad_reversal": "Reversal that does not match its entry",
-        "over_expense_limit": "Expense above the limit"
+        "over_expense_limit": "Expense above the limit",
+        "instalment_double": "Instalment collected twice (kept as the patient's credit)"
       },
       "by": "By {}",
       "needs_internet": "Needs the internet to decide.",

@@ -137,6 +137,7 @@ abstract class BillingModels {
         'account_not_allowed' => ReviewRule.accountNotAllowed,
         'bad_reversal' => ReviewRule.badReversal,
         'over_expense_limit' => ReviewRule.overExpenseLimit,
+        'instalment_double' => ReviewRule.instalmentDouble,
         _ => ReviewRule.totalsMismatch,
       },
       details: details,
