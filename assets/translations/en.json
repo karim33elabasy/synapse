@@ -10303,6 +10303,8 @@
     "qr_title": "QR codes",
     "qr_intro": "A code for a poster or the reception. Each scan is counted and opens the page you pick.",
     "qr_failed": "The codes could not be loaded.",
+    "qr_updated": "Updated {}",
+    "qr_refresh": "Refresh",
     "qr_none_title": "No codes yet",
     "qr_none_body": "One code for each place with a poster shows which one works.",
     "qr_new": "New code",

@@ -205,6 +205,8 @@ abstract class SitesStrings {
   static const String repEmptyQr = 'sites.rep_empty_qr';
   static const String qrTitle = 'sites.qr_title';
   static const String qrIntro = 'sites.qr_intro';
+  static const String qrUpdated = 'sites.qr_updated';
+  static const String qrRefresh = 'sites.qr_refresh';
   static const String qrFailed = 'sites.qr_failed';
   static const String qrNoneTitle = 'sites.qr_none_title';
   static const String qrNoneBody = 'sites.qr_none_body';

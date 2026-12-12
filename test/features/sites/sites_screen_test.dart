@@ -150,4 +150,41 @@ void main() {
       await tester.pump(const Duration(seconds: 5));
     },
   );
+
+  testWidgets(
+    'F68: the QR list reloads when the tab opens and on Refresh, and says when it was updated',
+    (WidgetTester tester) async {
+      Map<String, dynamic> row(int scans) => <String, dynamic>{
+        'id': 'q1',
+        'code': 'nndx46',
+        'name': 'Desk poster',
+        'page_slug': '',
+        'retired': false,
+        'url': 'https://elmagd.bondxtech.com/q/nndx46',
+        'svg_url': '',
+        'scans': scans,
+        'scans_30d': scans,
+      };
+      final FakeSitesRemote remote = FakeSitesRemote()..qr = <Map<String, dynamic>>[row(0)];
+      final SitesRig rig = SitesRig(remote);
+      await rig.pump(tester);
+      final int before = remote.qrListCount;
+      // A scan happens while the screen is open.
+      remote.qr = <Map<String, dynamic>>[row(4)];
+      await tester.tap(find.text('QR codes'));
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      expect(remote.qrListCount, greaterThan(before));
+      expect(find.textContaining('4 scans, 4 in 30 days'), findsOneWidget);
+      expect(find.textContaining('Updated'), findsOneWidget);
+      // Refresh asks again.
+      remote.qr = <Map<String, dynamic>>[row(5)];
+      await tester.tap(find.byKey(const ValueKey<String>('sites_qr_refresh')));
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      expect(find.textContaining('5 scans, 5 in 30 days'), findsOneWidget);
+    },
+  );
 }
