@@ -66,6 +66,11 @@ abstract class SitesStrings {
   static const String switchTemplate = 'sites.switch_template';
   static const String switchBody = 'sites.switch_body';
   static const String switched = 'sites.switched';
+  static const String switchSame = 'sites.switch_same';
+  static const String switchPages = 'sites.switch_pages';
+  static const String switchKeep = 'sites.switch_keep';
+  static const String switchKeepHint = 'sites.switch_keep_hint';
+  static const String switchCurrent = 'sites.switch_current';
   static const String numbersTitle = 'sites.numbers_title';
   static const String numVisits = 'sites.num_visits';
   static const String numRequests = 'sites.num_requests';

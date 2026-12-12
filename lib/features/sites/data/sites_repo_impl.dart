@@ -80,12 +80,13 @@ class SitesRepoImpl with RepoExecutor implements SitesRepo {
       });
 
   @override
-  Future<Either<Failure, Unit>> applyTemplate({required String template}) =>
+  Future<Either<Failure, Unit>> applyTemplate({required String template, bool keepExtra = false}) =>
       execute<Unit>(() async {
         await remote.applyTemplate(
           memberId: identity.memberId,
           orgId: identity.orgId,
           template: template,
+          keepExtra: keepExtra,
         );
         return unit;
       });

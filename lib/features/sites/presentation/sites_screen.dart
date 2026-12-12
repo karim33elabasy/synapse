@@ -13,6 +13,7 @@ import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_empty_state.dart';
@@ -27,6 +28,7 @@ import 'package:synapse/core/widgets/app_tabs.dart';
 import 'package:synapse/core/widgets/app_text_field.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/settings/presentation/widgets/online_scope.dart';
+import 'package:synapse/features/sites/domain/entities/site_growth.dart';
 import 'package:synapse/features/sites/domain/entities/site_overview.dart';
 import 'package:synapse/features/sites/domain/failures/sites_failures.dart';
 import 'package:synapse/features/sites/domain/sites_config.dart';
@@ -478,7 +480,9 @@ class _AddressSection extends StatelessWidget {
 
   Future<void> _switchTemplate(BuildContext context, SitesCubit cubit) async {
     String? picked = site.templateKey;
-    final String? key = await showAppDialog<String>(
+    bool keep = true;
+    final String lang = context.locale.languageCode;
+    final ({String key, bool keep})? chosen = await showAppDialog<({String key, bool keep})>(
       context,
       builder: (BuildContext d) => StatefulBuilder(
         builder: (BuildContext d, StateSetter set) => AppDialog(
@@ -494,6 +498,38 @@ class _AddressSection extends StatelessWidget {
                 selected: picked,
                 onSelect: (String k) => set(() => picked = k),
               ),
+              if (picked == site.templateKey)
+                Text(
+                  SitesStrings.switchCurrent.tr(),
+                  key: const ValueKey<String>('sites_switch_current'),
+                  style: d.type.caption.copyWith(color: d.colors.textMuted),
+                )
+              else ...<Widget>[
+                if (o.pages.isNotEmpty)
+                  Column(
+                    key: const ValueKey<String>('sites_switch_pages'),
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: AppSizes.s4,
+                    children: <Widget>[
+                      Text(
+                        SitesStrings.switchPages.tr(),
+                        style: d.type.bodyStrong.copyWith(color: d.colors.textPrimary),
+                      ),
+                      for (final SitePage p in o.pages)
+                        Text(
+                          '• ${p.titleIn(lang)}${p.slug.isEmpty ? '' : '  (/${p.slug})'}',
+                          style: d.type.caption.copyWith(color: d.colors.textSecondary),
+                        ),
+                    ],
+                  ),
+                AppCheckbox(
+                  key: const ValueKey<String>('sites_switch_keep'),
+                  value: keep,
+                  label: SitesStrings.switchKeep.tr(),
+                  description: SitesStrings.switchKeepHint.tr(),
+                  onChanged: (bool v) => set(() => keep = v),
+                ),
+              ],
             ],
           ),
           actions: <Widget>[
@@ -505,14 +541,16 @@ class _AddressSection extends StatelessWidget {
             AppButton(
               key: const ValueKey<String>('sites_switch_confirm'),
               label: SitesStrings.switchTemplate.tr(),
-              onPressed: picked == null ? null : () => Navigator.of(d).pop(picked),
+              onPressed: picked == null
+                  ? null
+                  : () => Navigator.of(d).pop((key: picked!, keep: keep)),
             ),
           ],
         ),
       ),
     );
-    if (key != null) {
-      await cubit.applyTemplate(key);
+    if (chosen != null) {
+      await cubit.applyTemplate(chosen.key, keepExtra: chosen.keep);
     }
   }
 

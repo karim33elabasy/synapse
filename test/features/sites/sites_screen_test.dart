@@ -105,4 +105,49 @@ void main() {
     expect(find.textContaining('7'), findsWidgets);
     await tester.pump(const Duration(seconds: 5));
   });
+
+  testWidgets('F66: confirming the design the site already has changes nothing and says so', (
+    WidgetTester tester,
+  ) async {
+    final FakeSitesRemote remote = FakeSitesRemote();
+    final SitesRig rig = SitesRig(remote);
+    await rig.pump(tester);
+    final Finder open = find.byKey(const ValueKey<String>('sites_switch'));
+    await tester.ensureVisible(open);
+    await tester.tap(open);
+    await tester.pumpAndSettle();
+    // Nothing else picked: the current design (Dental A) is selected.
+    await tester.tap(find.byKey(const ValueKey<String>('sites_switch_confirm')));
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(remote.templateCalls, isEmpty);
+    expect(find.text('This design is already applied. Nothing was changed.'), findsOneWidget);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
+  testWidgets(
+    'F66: another design lists the pages it will touch and keeps the other pages by default',
+    (WidgetTester tester) async {
+      final FakeSitesRemote remote = FakeSitesRemote();
+      final SitesRig rig = SitesRig(remote);
+      await rig.pump(tester);
+      final Finder open = find.byKey(const ValueKey<String>('sites_switch'));
+      await tester.ensureVisible(open);
+      await tester.tap(open);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dental B'));
+      await tester.pumpAndSettle();
+      expect(find.text('Your pages now'), findsOneWidget);
+      expect(find.textContaining('Dental offer'), findsWidgets);
+      expect(find.text('Keep my pages that the new design does not have'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey<String>('sites_switch_confirm')));
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      expect(remote.templateCalls, <String>['dental_b|true']);
+      await tester.pump(const Duration(seconds: 5));
+    },
+  );
 }

@@ -215,11 +215,19 @@ class SitesCubit extends Cubit<SitesState> {
     (_) => _done(SitesStrings.langSaved),
   );
 
-  Future<void> applyTemplate(String template) => _act<Unit>(
-    SitesBusy.template,
-    () => templateUsecase(params: template),
-    (_) => _done(SitesStrings.switched),
-  );
+  /// Switches the design. The design the site already has changes nothing (the server agrees); [keepExtra] keeps the
+  /// pages the new design does not have instead of setting them aside.
+  Future<void> applyTemplate(String template, {bool keepExtra = true}) {
+    if (template == state.overview?.site?.templateKey) {
+      _emit(state.copyWith(done: SitesStrings.switchSame, doneCount: state.doneCount + 1));
+      return Future<void>.value();
+    }
+    return _act<Unit>(
+      SitesBusy.template,
+      () => templateUsecase(params: (template: template, keepExtra: keepExtra)),
+      (_) => _done(SitesStrings.switched),
+    );
+  }
 
   String? get _subdomain => state.overview?.site?.subdomain;
 

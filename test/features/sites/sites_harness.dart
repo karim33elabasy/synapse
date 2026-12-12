@@ -138,7 +138,8 @@ class FakeSitesRemote implements SitesRemote {
     required String memberId,
     required String orgId,
     required String template,
-  }) async => templateCalls.add(template);
+    bool keepExtra = false,
+  }) async => templateCalls.add('$template|$keepExtra');
 
   @override
   Future<Object?> call({

@@ -43,6 +43,7 @@ abstract class SitesRemote {
     required String memberId,
     required String orgId,
     required String template,
+    bool keepExtra = false,
   });
 
   /// Any other member function of the website (`site_report`, `site_qr_*`, `site_variant_*`, `site_tracking_get`,
@@ -169,10 +170,13 @@ class SupabaseSitesRemote implements SitesRemote {
     required String memberId,
     required String orgId,
     required String template,
+    bool keepExtra = false,
   }) async {
     await _rpc<Object?>(memberId, 'site_apply_template', <String, dynamic>{
       'p_org': orgId,
       'p_template': template,
+      // Only sent when asked for, so the two-argument form of an older server still answers.
+      if (keepExtra) 'p_keep_extra': true,
     });
   }
 

@@ -19,7 +19,7 @@ abstract class SitesRepo {
   Future<Either<Failure, Unit>> setLanguages({required SetSiteLanguagesParams params});
 
   /// `site_apply_template`: the drafts become the design's pages.
-  Future<Either<Failure, Unit>> applyTemplate({required String template});
+  Future<Either<Failure, Unit>> applyTemplate({required String template, bool keepExtra = false});
 
   /// `POST /_admin/preview`: the address to open in the browser.
   Future<Either<Failure, String>> preview({required String subdomain});
