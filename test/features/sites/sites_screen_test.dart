@@ -67,4 +67,42 @@ void main() {
     expect(picked.single['p_page'], kPageOffer);
     expect(picked.single['p_winner'], 'b');
   });
+
+  testWidgets(
+    'F38: a failed Publish says so next to the button (toast), not only in the top banner',
+    (WidgetTester tester) async {
+      final FakeSitesRemote remote = FakeSitesRemote()..adminError = StateError('boom');
+      final SitesRig rig = SitesRig(remote);
+      await rig.pump(tester);
+      final Finder publish = find.byKey(const ValueKey<String>('sites_publish'));
+      await tester.ensureVisible(publish);
+      await tester.tap(publish);
+      await tester.pump();
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(remote.admins, contains('publish'));
+      // The banner stays, and the same words appear once more as the toast.
+      expect(find.text('Something went wrong. Please try again.'), findsNWidgets(2));
+      await tester.pump(const Duration(seconds: 5));
+    },
+  );
+
+  testWidgets('F38: a Publish that worked says which version went live', (
+    WidgetTester tester,
+  ) async {
+    final FakeSitesRemote remote = FakeSitesRemote();
+    final SitesRig rig = SitesRig(remote);
+    await rig.pump(tester);
+    final Finder publish = find.byKey(const ValueKey<String>('sites_publish'));
+    await tester.ensureVisible(publish);
+    await tester.tap(publish);
+    await tester.pump();
+    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 50)));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(remote.admins, contains('publish'));
+    expect(find.textContaining('7'), findsWidgets);
+    await tester.pump(const Duration(seconds: 5));
+  });
 }

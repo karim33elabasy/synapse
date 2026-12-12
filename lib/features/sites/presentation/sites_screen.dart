@@ -47,6 +47,16 @@ class SitesScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<SitesCubit, SitesState>(
+      // A refusal of Edit / Preview / Publish is said next to the button too, not only in the banner on top.
+      listenWhen: (SitesState a, SitesState b) => _newFailure(a.failure, b.failure),
+      listener: (BuildContext context, SitesState s) =>
+          AppToast.show(context, message: s.failure!.messageKey.tr(), tone: AppTone.danger),
+      child: _screen(),
+    );
+  }
+
+  Widget _screen() {
     return BlocConsumer<SitesCubit, SitesState>(
       listenWhen: (SitesState a, SitesState b) => a.doneCount != b.doneCount && b.done != null,
       listener: (BuildContext context, SitesState s) =>
@@ -76,6 +86,10 @@ class SitesScreen extends StatelessWidget {
     );
   }
 }
+
+/// A refusal that is new and worth a toast (a typed field has its own message under the field).
+bool _newFailure(Failure? before, Failure? after) =>
+    after != null && after is! ValidationFailure && after != before;
 
 class _Body extends StatelessWidget {
   const _Body({required this.s, required this.online});
@@ -206,23 +220,28 @@ class _SiteTabsState extends State<_SiteTabs> {
           value: _tab,
           onChanged: (_SiteTab t) => setState(() => _tab = t),
         ),
-        BlocConsumer<SiteGrowthCubit, SiteGrowthState>(
-          listenWhen: (SiteGrowthState a, SiteGrowthState b) =>
-              a.doneCount != b.doneCount && b.done != null,
+        BlocListener<SiteGrowthCubit, SiteGrowthState>(
+          listenWhen: (SiteGrowthState a, SiteGrowthState b) => _newFailure(a.failure, b.failure),
           listener: (BuildContext context, SiteGrowthState g) =>
-              AppToast.show(context, message: g.done!.tr(args: g.doneArgs)),
-          builder: (BuildContext context, SiteGrowthState g) {
-            final Failure? f = g.failure;
-            return f == null
-                ? const SizedBox.shrink()
-                : AppBanner(
-                    key: const ValueKey<String>('sites_growth_failure'),
-                    message: f.messageKey.tr(),
-                    icon: f is NeedsInternetFailure ? AppIcons.info : AppIcons.warning,
-                    fg: f is NeedsInternetFailure ? c.info : c.warning,
-                    bg: f is NeedsInternetFailure ? c.infoSoft : c.warningSoft,
-                  );
-          },
+              AppToast.show(context, message: g.failure!.messageKey.tr(), tone: AppTone.danger),
+          child: BlocConsumer<SiteGrowthCubit, SiteGrowthState>(
+            listenWhen: (SiteGrowthState a, SiteGrowthState b) =>
+                a.doneCount != b.doneCount && b.done != null,
+            listener: (BuildContext context, SiteGrowthState g) =>
+                AppToast.show(context, message: g.done!.tr(args: g.doneArgs)),
+            builder: (BuildContext context, SiteGrowthState g) {
+              final Failure? f = g.failure;
+              return f == null
+                  ? const SizedBox.shrink()
+                  : AppBanner(
+                      key: const ValueKey<String>('sites_growth_failure'),
+                      message: f.messageKey.tr(),
+                      icon: f is NeedsInternetFailure ? AppIcons.info : AppIcons.warning,
+                      fg: f is NeedsInternetFailure ? c.info : c.warning,
+                      bg: f is NeedsInternetFailure ? c.infoSoft : c.warningSoft,
+                    );
+            },
+          ),
         ),
         ...switch (_tab) {
           _SiteTab.site => <Widget>[
