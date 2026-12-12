@@ -1,11 +1,12 @@
-# Builds website-v2 (the brief-based Bondx site) and publishes it to GitHub Pages.
+# TEST deploy only (GitHub Pages). Builds website/ (the live site's source with the brief applied) at the Pages root,
+# and the earlier brief prototype (website-v2) under /v2/. The real domain is not touched by this workflow.
 # One-time setup: Settings → Pages → Source: "GitHub Actions".
-name: Website v2 → GitHub Pages
+name: Website test → GitHub Pages
 
 on:
   push:
     branches: [claude/elegant-archimedes-cdxzy5]
-    paths: [website-v2/**, .github/workflows/pages-v2.yml]
+    paths: [website/**, website-v2/**, .github/workflows/pages-v2.yml]
   workflow_dispatch:
 
 permissions:
@@ -20,24 +21,31 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website-v2
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
           cache: npm
-          cache-dependency-path: website-v2/package-lock.json
-      - run: npm ci
-      - run: npx next build
+          cache-dependency-path: |
+            website/package-lock.json
+            website-v2/package-lock.json
+      - name: Build the updated site
+        working-directory: website
+        run: npm ci && npx next build
         env:
           NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
-      - run: touch out/.nojekyll
+      - name: Build the earlier prototype under /v2
+        working-directory: website-v2
+        run: npm ci && npx next build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}/v2
+      - run: |
+          mv website-v2/out website/out/v2
+          touch website/out/.nojekyll
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: website-v2/out
+          path: website/out
 
   deploy:
     needs: build

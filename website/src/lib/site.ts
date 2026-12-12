@@ -22,24 +22,6 @@ export const EMAILS = {
 /** TODO: set to a form backend URL (POST, JSON). While empty, the contact form opens a mailto draft to support. */
 export const CONTACT_ENDPOINT = '';
 
-export const NAV = [
-  { href: '/#platform', label: 'Platform' },
-  { href: '/#how', label: 'How it works' },
-  { href: '/#offer', label: 'Offer' },
-  { href: '/#faq', label: 'FAQ' },
-  { href: '/about/', label: 'Company' },
-] as const;
-
-export const DEMO_HREF = '/contact/#demo';
-
-export const LEGAL_LINKS = [
-  { href: '/privacy/', label: 'Privacy' },
-  { href: '/terms/', label: 'Terms' },
-  { href: '/data-deletion/', label: 'Data deletion' },
-  { href: '/contact/', label: 'Contact' },
-  { href: '/about/', label: 'About' },
-] as const;
-
 export function pageMetadata(o: { title: string; description: string; path: string }): Metadata {
   const url = `${SITE_URL}${o.path}`;
   return {
