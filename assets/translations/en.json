@@ -11296,7 +11296,9 @@
       "billing": "One invoice for the agreed total is recommended: issue it when the treatment starts and link it here (Split into instalments on the patient's money). Until then, the plan counts what is paid on the invoices of its visits.",
       "note": "Note",
       "optional": "optional",
-      "close": "Close"
+      "close": "Close",
+      "agreed": "The patient agreed to this plan",
+      "agreed_help": "Leave it off to keep the plan Proposed. Ticking it accepts the plan now, recorded with your name and the time."
     },
     "state": {
       "paid": "Paid",

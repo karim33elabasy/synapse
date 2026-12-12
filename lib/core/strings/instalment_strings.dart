@@ -13,6 +13,8 @@ abstract class InstalmentStrings {
   static const String noOpenInvoice = 'instalments.no_open_invoice';
   static const String invoiceLabel = 'instalments.invoice_label';
   static const String notAllowed = 'instalments.not_allowed';
+  static const String editorAgreed = 'instalments.editor.agreed';
+  static const String editorAgreedHelp = 'instalments.editor.agreed_help';
   static const String editorTitle = 'instalments.editor.title';
   static const String editorIntro = 'instalments.editor.intro';
   static const String editorTotal = 'instalments.editor.total';

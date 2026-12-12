@@ -14,6 +14,7 @@ import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
+import 'package:synapse/core/widgets/app_checkbox.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_dialog.dart';
 import 'package:synapse/core/widgets/app_icons.dart';
@@ -70,6 +71,9 @@ Future<void> editInstalments(
     planId: planId ?? existing?.treatmentPlanId,
   );
   final ValueNotifier<EarningMode?> mode = ValueNotifier<EarningMode?>(earning.agreement);
+  // QA2 F46: saving keeps a proposed plan Proposed; "The patient agreed" accepts it in the same step (who and
+  // when are recorded by the acceptance itself).
+  final ValueNotifier<bool> agreed = ValueNotifier<bool>(false);
   if (!context.mounted) {
     return;
   }
@@ -90,29 +94,46 @@ Future<void> editInstalments(
     initial: keepRows ? rows : const <Instalment>[],
     note: existing?.note,
     showBillingHint: invoiceId == null,
-    footer: ValueListenableBuilder<EarningMode?>(
-      valueListenable: mode,
-      builder: (BuildContext _, EarningMode? m, Widget? _) => EarningModePicker(
-        key: const ValueKey<String>('agreement_earning_mode'),
-        label: DoctorPayStrings.modeAgreementLabel.tr(),
-        help: DoctorPayStrings.modeHelp.tr(),
-        value: m,
-        inherited: earning.inherited,
-        enabled: f.canSetEarningMode,
-        disabledNote: DoctorPayStrings.modeOnlyOwner.tr(),
-        explanation: earning.doctorName.isEmpty
-            ? null
-            : EarningModeWords.explain(
-                earning.inForce(m).mode,
-                doctor: earning.doctorName,
-                rate: EarningModeWords.rate(
-                  ShareKind.of(earning.shareKind),
-                  earning.shareValue,
-                  cur,
-                ),
-              ),
-        onChanged: (EarningMode? v) => mode.value = v,
-      ),
+    footer: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: AppSizes.s12,
+      children: <Widget>[
+        if (onAgreed != null)
+          ValueListenableBuilder<bool>(
+            valueListenable: agreed,
+            builder: (BuildContext _, bool v, Widget? _) => AppCheckbox(
+              key: const ValueKey<String>('instalment_agreed'),
+              value: v,
+              label: InstalmentStrings.editorAgreed.tr(),
+              help: InstalmentStrings.editorAgreedHelp.tr(),
+              onChanged: (bool x) => agreed.value = x,
+            ),
+          ),
+        ValueListenableBuilder<EarningMode?>(
+          valueListenable: mode,
+          builder: (BuildContext _, EarningMode? m, Widget? _) => EarningModePicker(
+            key: const ValueKey<String>('agreement_earning_mode'),
+            label: DoctorPayStrings.modeAgreementLabel.tr(),
+            help: DoctorPayStrings.modeHelp.tr(),
+            value: m,
+            inherited: earning.inherited,
+            enabled: f.canSetEarningMode,
+            disabledNote: DoctorPayStrings.modeOnlyOwner.tr(),
+            explanation: earning.doctorName.isEmpty
+                ? null
+                : EarningModeWords.explain(
+                    earning.inForce(m).mode,
+                    doctor: earning.doctorName,
+                    rate: EarningModeWords.rate(
+                      ShareKind.of(earning.shareKind),
+                      earning.shareValue,
+                      cur,
+                    ),
+                  ),
+            onChanged: (EarningMode? v) => mode.value = v,
+          ),
+        ),
+      ],
     ),
     save: ({required int totalMinor, required List<Instalment> rows, String? note}) async {
       try {
@@ -126,7 +147,9 @@ Future<void> editInstalments(
           note: note,
           earningMode: f.canSetEarningMode ? () => mode.value : null,
         );
-        await onAgreed?.call();
+        if (agreed.value) {
+          await onAgreed?.call();
+        }
         return true;
       } on Object {
         return false;
