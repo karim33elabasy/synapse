@@ -33,6 +33,7 @@ class AppTextField extends StatefulWidget {
     this.optionalTag,
     this.onChanged,
     this.onSubmitted,
+    this.onTap,
     this.textInputAction,
     this.prefixIcon,
     this.suffix,
@@ -46,6 +47,10 @@ class AppTextField extends StatefulWidget {
 
   final TextEditingController? controller;
   final FocusNode? focusNode;
+
+  /// Called after a tap on the field has placed the caret (for a field that selects its text on the tap that
+  /// focuses it).
+  final VoidCallback? onTap;
 
   /// Multiline only: the field starts at [minLines] (3) and grows to [maxLines] (4) before it
   /// scrolls (the Inbox reply box grows from 1 to 6).
@@ -194,6 +199,7 @@ class _AppTextFieldState extends State<AppTextField> {
                   controller: widget.controller,
                   focusNode: _node,
                   autofocus: widget.autofocus,
+                  onTap: widget.onTap,
                   enabled: widget.enabled,
                   maxLines: multiline ? (widget.maxLines ?? 4) : 1,
                   minLines: multiline ? (widget.minLines ?? 3) : 1,
