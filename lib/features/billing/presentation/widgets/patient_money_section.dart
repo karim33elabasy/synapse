@@ -12,6 +12,7 @@ import 'package:synapse/core/strings/common_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -34,6 +35,7 @@ import 'package:synapse/features/billing/presentation/widgets/cancel_visit_dialo
 import 'package:synapse/features/billing/presentation/widgets/failure_line.dart';
 import 'package:synapse/features/billing/presentation/widgets/money_dialogs.dart';
 import 'package:synapse/features/instalments/presentation/instalment_widgets.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 
 String invoiceStatusLabel(InvoiceStatus s) => switch (s) {
   InvoiceStatus.open => BillingStrings.statusOpen,
@@ -160,7 +162,7 @@ class _MoneyBody extends StatelessWidget {
                       key: ValueKey<String>('invoice_${i.id}'),
                       title: BillingStrings.invoiceLine.tr(args: <String>[i.number]),
                       subtitle: Text(
-                        '${DateFormat.yMMMd(context.locale.languageCode).format(i.issuedAt.toLocal())} · '
+                        '${AppFormat.date(i.issuedAt.toLocal(), context.locale.languageCode)} · '
                         '${BillingStrings.paidOfTotal.tr(args: <String>[MoneyFormat.amount(Money(i.paidNetMinor, cur)), MoneyFormat.amount(Money(i.totalMinor, cur))])}',
                         style: context.type.caption,
                       ),
@@ -353,6 +355,13 @@ class _InvoiceDialog extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: AppSizes.s8,
             children: <Widget>[
+              RecordNotSaved(
+                recordIds: <String>{
+                  inv.id,
+                  for (final InvoiceLineEntity l in inv.lines) l.id,
+                  for (final PaymentEntity p in pays) p.id,
+                },
+              ),
               AppStatusChip(
                 label: invoiceStatusLabel(inv.status),
                 tone: invoiceStatusTone(inv.status),
@@ -685,10 +694,7 @@ class _ReceiptDialog extends StatelessWidget {
               line(BillingStrings.amount.tr(), AppMoney(Money(p.amountMinor, cur))),
               line(
                 BillingStrings.receiptDate.tr(),
-                Text(
-                  DateFormat.yMMMd(lang).add_Hm().format(p.paidAt.toLocal()),
-                  style: context.type.body,
-                ),
+                Text(AppFormat.dateTime(p.paidAt, lang), style: context.type.body),
               ),
               if (m != null)
                 line(

@@ -1,13 +1,13 @@
 import 'dart:async';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/utils/money.dart';
@@ -23,9 +23,8 @@ import 'package:synapse/features/doctor_pay/presentation/manager/pay_plan_cubit.
 import 'package:synapse/features/doctor_pay/presentation/plan_words.dart';
 
 /// A clinic day (`yyyy-MM-dd`) as the reader's date ("12 Nov 2026").
-String payDayText(BuildContext context, String day) => day.isEmpty
-    ? day
-    : intl.DateFormat.yMMMd(context.locale.languageCode).format(PayDay.parse(day));
+String payDayText(BuildContext context, String day) =>
+    day.isEmpty ? day : AppFormat.date(PayDay.parse(day), context.locale.languageCode);
 
 /// A date field over a clinic day (`yyyy-MM-dd`).
 class PayDayField extends StatefulWidget {

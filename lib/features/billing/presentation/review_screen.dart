@@ -13,6 +13,7 @@ import 'package:synapse/core/strings/money_settings_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -155,7 +156,7 @@ class ReviewScreen extends StatelessWidget {
                                       f.label,
                                       if (f.amountMinor != 0)
                                         MoneyFormat.amount(Money(f.amountMinor, cur)),
-                                      DateFormat.yMMMd(lang).add_Hm().format(f.createdAt.toLocal()),
+                                      AppFormat.dateTime(f.createdAt, lang),
                                       if (f.memberName.isNotEmpty)
                                         BillingStrings.reviewBy.tr(
                                           args: <String>[memberNameLabel(f.memberName)],

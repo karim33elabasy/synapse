@@ -1,10 +1,10 @@
 import 'dart:typed_data';
 
-import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/doctor_pay_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/features/doctor_pay/domain/doctor_pay_lookup.dart';
@@ -88,7 +88,7 @@ abstract final class PayoutSlipPdf {
             row(words.t(DoctorPayStrings.slipSignStaff), paidBy),
             pw.SizedBox(height: 8),
             pw.Text(
-              intl.DateFormat('yyyy-MM-dd HH:mm').format(printedAt ?? DateTime.now()),
+              AppFormat.dateTimeNumeric(printedAt ?? DateTime.now()),
               textDirection: pw.TextDirection.ltr,
               style: const PdfStyle(fontSize: 8),
             ),

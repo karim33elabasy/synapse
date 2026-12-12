@@ -14,22 +14,12 @@ void main() {
     'lib/features/expenses/presentation/month_screen.dart',
     'lib/features/booking/presentation/widgets/patient_appointments_section.dart',
   };
-  // Owned by the money and sites agents of this QA round (their files are not edited here); these must
-  // be converted by them, then removed from this list.
-  const List<String> owned = <String>[
-    'lib/features/billing/',
-    'lib/features/cash/',
-    'lib/features/doctor_pay/',
-    'lib/features/sites/',
-  ];
-
   test('no screen builds dates with DateFormat or feeds intl an Arabic-Egypt locale', () {
     final List<String> offenders = <String>[];
     for (final File f in Directory('lib').listSync(recursive: true).whereType<File>()) {
       if (!f.path.endsWith('.dart') || technical.contains(f.path)) {
         continue;
       }
-      final bool other = owned.any(f.path.startsWith);
       final String src = f.readAsStringSync();
       final List<String> lines = src.split('\n');
       for (int i = 0; i < lines.length; i++) {
@@ -41,7 +31,12 @@ void main() {
             RegExp(r'DateFormat|NumberFormat').hasMatch(l)) {
           offenders.add('${f.path}:${i + 1}: intl formatted with the full locale');
         }
-        if (!other && RegExp(r'\bDateFormat[.(]').hasMatch(l)) {
+        if (RegExp(r'NumberFormat[^;]*(languageCode|locale|\blang\b)').hasMatch(l)) {
+          offenders.add(
+            '${f.path}:${i + 1}: NumberFormat with the screen language (use AppFormat.number)',
+          );
+        }
+        if (RegExp(r'\bDateFormat[.(]').hasMatch(l)) {
           offenders.add('${f.path}:${i + 1}: DateFormat (use AppFormat)');
         }
       }

@@ -1,13 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:easy_localization/easy_localization.dart';
-import 'package:intl/intl.dart' as intl;
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:synapse/core/db/practice_sandbox.dart';
 import 'package:synapse/core/documents/document_fonts.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
 import 'package:synapse/core/strings/setup_strings.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/utils/currency_code.dart';
 import 'package:synapse/core/utils/money.dart';
 import 'package:synapse/core/utils/money_format.dart';
@@ -115,10 +115,7 @@ abstract class ReceiptPdf {
             pw.Text(title, style: const PdfStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
             pw.SizedBox(height: 4),
             row(BillingStrings.receiptNo.tr(), r.receiptNo),
-            row(
-              BillingStrings.receiptDate.tr(),
-              intl.DateFormat('yyyy-MM-dd HH:mm').format(r.issuedAt.toLocal()),
-            ),
+            row(BillingStrings.receiptDate.tr(), AppFormat.dateTimeNumeric(r.issuedAt)),
             row(BillingStrings.receiptPatient.tr(), '${r.patientName} · ${r.patientCode}'),
             pw.SizedBox(height: 8),
             if (r.lines.isNotEmpty) ...<pw.Widget>[
@@ -162,7 +159,7 @@ abstract class ReceiptPdf {
               ),
               for (final ReceiptEarlierBill b in r.earlierBills)
                 row(
-                  '${b.number} · ${intl.DateFormat('yyyy-MM-dd').format(b.issuedAt.toLocal())}',
+                  '${b.number} · ${AppFormat.dateNumeric(b.issuedAt.toLocal())}',
                   money(b.paidMinor),
                 ),
               pw.SizedBox(height: 6),

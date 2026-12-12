@@ -46,6 +46,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/rules/follow_up_policy.dart';
 import 'package:synapse/features/booking/presentation/widgets/visit_advice_card.dart';
 import 'package:synapse/features/catalog/domain/entities/service_entity.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/treatment_plans/data/plan_visit_ticks.dart';
 
 /// Opens the record-and-collect sheet. Returns what was saved, or null when closed.
@@ -85,6 +86,12 @@ class RecordVisitSheet extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
+              RecordNotSaved(
+                recordIds: <String>{
+                  cubit.invoiceId,
+                  if (cubit.args.appointmentId != null) cubit.args.appointmentId!,
+                },
+              ),
               _MoneyStrips(cur: cur),
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,

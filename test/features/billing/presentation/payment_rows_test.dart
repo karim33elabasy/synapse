@@ -8,6 +8,7 @@ import 'package:synapse/core/region/clinic_rules.dart';
 import 'package:synapse/core/region/clinic_rules_repo.dart';
 import 'package:synapse/core/region/clinic_rules_usecases.dart';
 import 'package:synapse/core/usecases/main_usecase.dart';
+import 'package:synapse/core/utils/services_locator.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
 import 'package:synapse/features/billing/domain/repo/billing_repo.dart';
 import 'package:synapse/features/billing/domain/usecases/billing_usecases.dart';
@@ -15,6 +16,7 @@ import 'package:synapse/features/billing/presentation/billing_factory.dart';
 import 'package:synapse/features/billing/presentation/manager/patient_money_cubit.dart';
 import 'package:synapse/features/billing/presentation/widgets/patient_money_section.dart';
 
+import '../../../helpers/parked_sync.dart';
 import '../../../helpers/pump_app.dart';
 
 class _Repo implements BillingRepo {
@@ -174,5 +176,25 @@ void main() {
     expect(find.byKey(const ValueKey<String>('receipt_detail')), findsOneWidget);
     expect(find.text('QUBA-N-R000001'), findsWidgets);
     expect(find.byKey(const ValueKey<String>('receipt_print')), findsOneWidget);
+  });
+
+  testWidgets('F26: an invoice whose change the server refused says it is not saved', (
+    WidgetTester tester,
+  ) async {
+    registerParkedChange(<String>{'p1'});
+    addTearDown(getIt.reset);
+    await open(tester, const Locale('en'));
+    await tester.tap(find.byKey(const ValueKey<String>('invoice_i1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('record_not_saved')), findsOneWidget);
+  });
+
+  testWidgets('F26: an invoice nothing is parked for shows no banner', (WidgetTester tester) async {
+    registerParkedChange(<String>{'other'});
+    addTearDown(getIt.reset);
+    await open(tester, const Locale('en'));
+    await tester.tap(find.byKey(const ValueKey<String>('invoice_i1')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey<String>('record_not_saved')), findsNothing);
   });
 }

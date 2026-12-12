@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:synapse/features/reports/domain/report_facts.dart';
-import 'package:synapse/features/reports/domain/report_filter.dart';
 import 'package:synapse/features/reports/domain/report_spec.dart';
 import 'package:synapse/features/reports/domain/specs/cash_debt_specs.dart';
 import 'package:synapse/features/reports/presentation/report_text.dart';
@@ -11,8 +10,8 @@ import 'package:synapse/features/reports/presentation/widgets/report_table_view.
 import '../../helpers/pump_app.dart';
 
 /// QA2 F44: in Reports > Cash days a day that is still open can be tapped (to close it); a closed one cannot.
-final ReportFilter _filter = ReportFilter(
-  period: const ReportPeriod(
+const ReportFilter _filter = ReportFilter(
+  period: ReportPeriod(
     preset: ReportPeriodPreset.custom,
     fromDay: '2026-12-09',
     toDay: '2026-12-10',

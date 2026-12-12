@@ -9,6 +9,7 @@ import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
@@ -89,7 +90,7 @@ class _SiteQrTabState extends State<SiteQrTab> with WidgetsBindingObserver {
                   Expanded(
                     child: Text(
                       SitesStrings.qrUpdated.tr(
-                        args: <String>[DateFormat.jm(context.locale.languageCode).format(s.qrAt!)],
+                        args: <String>[AppFormat.time(s.qrAt!, context.locale.languageCode)],
                       ),
                       key: const ValueKey<String>('sites_qr_updated'),
                       style: context.type.caption.copyWith(color: context.colors.textMuted),
@@ -288,8 +289,8 @@ class _QrRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final SiteGrowthCubit cubit = context.read<SiteGrowthCubit>();
     final AppColors c = context.colors;
-    final NumberFormat n = NumberFormat.decimalPattern(context.locale.languageCode);
     final String lang = context.locale.languageCode;
+    String n(num v) => AppFormat.number(v, lang);
     final SitePage? page = pages.where((SitePage p) => p.slug == qr.pageSlug).firstOrNull;
     final String hint = SettingsStrings.needsInternetHint.tr();
     return Container(
@@ -316,7 +317,7 @@ class _QrRow extends StatelessWidget {
           ),
           Text(
             '${page?.titleIn(lang) ?? qr.pageSlug}  ·  '
-            '${SitesStrings.qrScans.counted(qr.scans, args: <String>[n.format(qr.scans), n.format(qr.scans30d)])}',
+            '${SitesStrings.qrScans.counted(qr.scans, args: <String>[n(qr.scans), n(qr.scans30d)])}',
             style: context.type.caption.copyWith(color: c.textSecondary),
           ),
           Wrap(

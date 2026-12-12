@@ -11,6 +11,7 @@ import 'package:synapse/core/strings/sites_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
 import 'package:synapse/core/theme/app_typography.dart';
+import 'package:synapse/core/utils/app_format.dart';
 import 'package:synapse/core/widgets/app_button.dart';
 import 'package:synapse/core/widgets/app_card.dart';
 import 'package:synapse/core/widgets/app_checkbox.dart';
@@ -132,7 +133,7 @@ class _Body extends StatelessWidget {
                   key: const ValueKey<String>('sites_as_of'),
                   message:
                       '${SitesStrings.offlineView.tr()} '
-                      '${SitesStrings.asOf.tr(args: <String>[DateFormat.yMMMd(lang).add_jm().format(o.asOf!)])}',
+                      '${SitesStrings.asOf.tr(args: <String>[AppFormat.dateTimeProse(o.asOf!, lang)])}',
                   icon: AppIcons.syncOffline,
                   fg: c.info,
                   bg: c.infoSoft,
@@ -774,7 +775,8 @@ class _NumbersSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final NumberFormat f = NumberFormat.decimalPattern(context.locale.languageCode);
+    final String lang = context.locale.languageCode;
+    String f(num v) => AppFormat.number(v, lang);
     final AppColors c = context.colors;
     final int? cap = numbers.cap;
     final double? share = numbers.capShare;
@@ -803,7 +805,7 @@ class _NumbersSection extends StatelessWidget {
               ])
                 SizedBox(
                   width: 200,
-                  child: AppKpiTile(label: n.$1.tr(), value: f.format(n.$2)),
+                  child: AppKpiTile(label: n.$1.tr(), value: f(n.$2)),
                 ),
             ],
           ),
@@ -814,10 +816,8 @@ class _NumbersSection extends StatelessWidget {
               label: SitesStrings.capTitle.tr(),
               help: SitesStrings.capHelp.tr(),
               value: cap == null
-                  ? f.format(numbers.monthRequests)
-                  : SitesStrings.capOf.tr(
-                      args: <String>[f.format(numbers.monthRequests), f.format(cap)],
-                    ),
+                  ? f(numbers.monthRequests)
+                  : SitesStrings.capOf.tr(args: <String>[f(numbers.monthRequests), f(cap)]),
               footer: share == null
                   ? Text(
                       SitesStrings.capNone.tr(),
@@ -903,10 +903,10 @@ class _VersionsSection extends StatelessWidget {
                               if (v.publishedAt != null)
                                 Text(
                                   v.by == null || v.by!.isEmpty
-                                      ? DateFormat.yMMMd(lang).add_jm().format(v.publishedAt!)
+                                      ? AppFormat.dateTimeProse(v.publishedAt!, lang)
                                       : SitesStrings.versionBy.tr(
                                           args: <String>[
-                                            DateFormat.yMMMd(lang).add_jm().format(v.publishedAt!),
+                                            AppFormat.dateTimeProse(v.publishedAt!, lang),
                                             v.by!,
                                           ],
                                         ),
