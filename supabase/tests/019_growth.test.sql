@@ -1144,20 +1144,59 @@ select is((select string_agg(audience || ':' || subject_key || ':' || (closed_at
 update public.growth_weekly_reports set prepared_at = prepared_at - interval '1 hour'
  where org_id = pg_temp.org() and week_start = date '2026-11-07';
 insert into fx_e select 'w1107_figs', pg_temp.wk('2026-11-07') -> 'figures';
+-- Calendar independence: growth_late_entries only recounts reports of the last 63 days, and the sample week sits in
+-- November 2026. So for 4.8 to 4.10 the report and the rows dated in its week move by the same whole days, to the week
+-- that began 7 to 63 days ago with none of the clinic's other rows (always inside the recount's 63 days), and move
+-- back after 4.10. The recount sees the same
+-- structure on any day; the product function and its window are untouched. (Triggers off: fixture, not a product path.)
+create temp table fx_sp as select p.id from public.payments p
+ where p.org_id = pg_temp.org() and (p.paid_at at time zone 'Africa/Cairo')::date between date '2026-11-07' and date '2026-11-13';
+create temp table fx_sa as select a.id from public.appointments a
+ where a.org_id = pg_temp.org() and a.date between date '2026-11-07' and date '2026-11-13';
+create temp table fx_sq as select q.id from public.queue_tickets q
+ where q.org_id = pg_temp.org() and q.date between date '2026-11-07' and date '2026-11-13';
+-- The target week: the latest week (start 7..63 days ago) in which the clinic has no other payment, appointment or ticket.
+create temp table fx_off as
+  select (w.s - date '2026-11-07')::int as d
+    from (select current_date - n as s from generate_series(7, 63) n) w
+   where not exists (select 1 from public.growth_weekly_reports r where r.org_id = pg_temp.org() and r.week_start = w.s)
+     and not exists (select 1 from public.payments p where p.org_id = pg_temp.org() and p.id not in (select id from fx_sp)
+                       and (p.paid_at at time zone 'Africa/Cairo')::date between w.s and w.s + 6)
+     and not exists (select 1 from public.appointments p where p.org_id = pg_temp.org() and p.id not in (select id from fx_sa)
+                       and p.date between w.s and w.s + 6)
+     and not exists (select 1 from public.queue_tickets p where p.org_id = pg_temp.org() and p.id not in (select id from fx_sq)
+                       and p.date between w.s and w.s + 6)
+   order by w.s desc limit 1;
+set local session_replication_role = replica;
+update public.payments set paid_at = paid_at + (select d from fx_off) * interval '1 day' where id in (select id from fx_sp);
+update public.appointments set date = date + (select d from fx_off) where id in (select id from fx_sa);
+update public.queue_tickets set date = date + (select d from fx_off) where id in (select id from fx_sq);
+update public.growth_weekly_reports set week_start = week_start + (select d from fx_off), week_end = week_end + (select d from fx_off)
+ where org_id = pg_temp.org() and week_start = date '2026-11-07';
+set local session_replication_role = origin;
+create function pg_temp.wkm() returns jsonb language sql as $$ select pg_temp.wk(date '2026-11-07' + (select d from fx_off)) $$;
 select ok(public.growth_late_entries() >= 1, '4.8 the nightly recount runs');
-select is((pg_temp.wk('2026-11-07') ->> 'late_entries')::int, 6, '4.8b the week''s 6 sample rows count as late once the report is moved back');
+select is((pg_temp.wkm() ->> 'late_entries')::int, 6, '4.8b the week''s 6 sample rows count as late once the report is moved back');
 insert into public.payments (id, org_id, receipt_no, group_id, kind, contact_id, branch_id, payment_method_id, amount_minor,
                              currency, received_by, paid_at, created_at)
 values (gen_random_uuid(), pg_temp.org(), 'GRT-Z-R000001', gen_random_uuid(), 'deposit', pg_temp.person('growth_sample', 'E04'),
         (select id from public.branches where org_id = pg_temp.org() limit 1),
         (select id from public.payment_methods where org_id = pg_temp.org() and code = 'cash'), 25000, 'EGP',
-        pg_temp.v('owner'), timestamptz '2026-11-10 12:00+00', now());
+        pg_temp.v('owner'), timestamptz '2026-11-10 12:00+00' + (select d from fx_off) * interval '1 day', now());
+insert into fx_sp select id from public.payments where org_id = pg_temp.org() and receipt_no = 'GRT-Z-R000001';
 insert into fx_e select 'late_n', to_jsonb(public.growth_late_entries());
 select is((select f.j ->> 0 from (select jsonb_build_array(x.j ->> 'late_entries') as j
-             from (select pg_temp.wk('2026-11-07') as j) x) f) || '/' || (select j::text from fx_e where k = 'late_n')
-          || '/' || ((pg_temp.wk('2026-11-07') -> 'figures') = (select fx_e.j from fx_e where k = 'w1107_figs'))::text,
+             from (select pg_temp.wkm() as j) x) f) || '/' || (select j::text from fx_e where k = 'late_n')
+          || '/' || ((pg_temp.wkm() -> 'figures') = (select fx_e.j from fx_e where k = 'w1107_figs'))::text,
   '7/1/true', '4.9 a payment of the week recorded afterwards makes 7 late entries (6 before it); the frozen figures unchanged (FR-042)');
 select is(public.growth_late_entries(), 0, '4.10 a second recount changes nothing');
+set local session_replication_role = replica;
+update public.growth_weekly_reports set week_start = week_start - (select d from fx_off), week_end = week_end - (select d from fx_off)
+ where org_id = pg_temp.org() and week_start = date '2026-11-07' + (select d from fx_off);
+update public.payments set paid_at = paid_at - (select d from fx_off) * interval '1 day' where id in (select id from fx_sp);
+update public.appointments set date = date - (select d from fx_off) where id in (select id from fx_sa);
+update public.queue_tickets set date = date - (select d from fx_off) where id in (select id from fx_sq);
+set local session_replication_role = origin;
 
 -- A week with nothing, and a switched-off clinic, still get a report saying so (FR-044).
 select is(public.growth_weekly_prepare(pg_temp.org(), date '2026-08-01') ->> 'state', 'no_activity', '4.11 an empty week: no activity');
