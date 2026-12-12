@@ -50,3 +50,33 @@ export function pageMetadata(o: { title: string; description: string; path: stri
     twitter: { card: 'summary_large_image', title: o.title, description: o.description, images: ['/og.png'] },
   };
 }
+
+/* ---------- Locales and routes ---------- */
+export type Locale = 'en' | 'ar';
+export type PageKey = 'home' | 'features' | 'partnership' | 'about' | 'contact' | 'demo' | 'privacy' | 'terms' | 'deletion';
+
+/** Set at build time for a test deploy under a sub-path (e.g. /synapse); empty on the real domain. */
+export const BASE = process.env.NEXT_PUBLIC_BASE_PATH || '';
+
+const SLUG: Record<PageKey, string> = {
+  home: '',
+  features: 'features/',
+  partnership: 'partnership/',
+  about: 'about/',
+  contact: 'contact/',
+  demo: 'book-demo/',
+  privacy: 'privacy/',
+  terms: 'terms/',
+  deletion: 'data-deletion/',
+};
+/** Legal pages exist in English only. */
+const EN_ONLY: PageKey[] = ['privacy', 'terms', 'deletion'];
+
+/** Path of a page in a locale, WITHOUT the base path. Use with next/link (it adds the base path itself). */
+export function path(locale: Locale, page: PageKey, hash = ''): string {
+  const prefix = locale === 'ar' && !EN_ONLY.includes(page) ? '/ar/' : '/';
+  return `${prefix}${SLUG[page]}${hash}`;
+}
+/** Same, WITH the base path. Use for plain <a href> and for files in /public. */
+export const url = (locale: Locale, page: PageKey, hash = '') => BASE + path(locale, page, hash);
+export const asset = (p: string) => BASE + p;

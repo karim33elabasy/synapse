@@ -1,4 +1,8 @@
+'use client';
+
 import Link from 'next/link';
+import { useT } from '@/lib/i18n';
+import { path } from '@/lib/site';
 
 export function Mark({ className = 'h-7 w-auto' }: { className?: string }) {
   return (
@@ -18,9 +22,12 @@ export function Mark({ className = 'h-7 w-auto' }: { className?: string }) {
 
 type Props = { variant?: 'full' | 'mark'; onDark?: boolean; className?: string; href?: string | null };
 
-export function Logo({ variant = 'full', onDark = false, className = '', href = '/' }: Props) {
+export function Logo({ variant = 'full', onDark = false, className = '', href }: Props) {
+  const t = useT();
+  const home = href === undefined ? path(t.locale, 'home') : href;
   const inner = (
     <span
+      dir="ltr"
       className={`inline-flex items-center gap-2.5 ${className}`}
       style={{ ['--logo-link' as string]: onDark ? '#FFFFFF' : '#14275A' }}
     >
@@ -32,9 +39,9 @@ export function Logo({ variant = 'full', onDark = false, className = '', href = 
       )}
     </span>
   );
-  if (href === null) return inner;
+  if (home === null) return inner;
   return (
-    <Link href={href} aria-label="BondX home" className="inline-flex min-h-11 items-center">
+    <Link href={home} aria-label={t.nav.homeLabel} className="inline-flex min-h-11 items-center">
       {inner}
     </Link>
   );

@@ -1,20 +1,9 @@
-import { Hero } from '@/components/sections/Hero';
-import { TrustLine } from '@/components/sections/TrustLine';
-import { LeakFunnel } from '@/components/sections/LeakFunnel';
-import { AdsSection, InboxSection, LifecycleSection, RecallSection } from '@/components/sections/Features';
-import { PlatformSection } from '@/components/sections/Platform';
-import { HowItStarts } from '@/components/sections/HowItStarts';
-import { Offer } from '@/components/sections/Offer';
-import { DataSection } from '@/components/sections/DataSection';
-import { Faq, FAQS } from '@/components/sections/Faq';
-import { FinalCta } from '@/components/sections/FinalCta';
-import { COMPANY, EMAILS, SITE_URL, pageMetadata } from '@/lib/site';
+import { HomePage } from '@/components/pages/HomePage';
+import { siteEn } from '@/content/site-en';
+import { pageMeta } from '@/lib/meta';
+import { COMPANY, EMAILS, SITE_URL } from '@/lib/site';
 
-export const metadata = pageMetadata({
-  title: 'Clinic growth platform for dental clinics',
-  description: 'One system from the first message to the last visit: unified inbox, AI assistant, lead-to-patient record, ad spend to collected revenue, and automatic follow-up. Built for dental clinics.',
-  path: '/',
-});
+export const metadata = pageMeta('en', 'home');
 
 const jsonLd = [
   {
@@ -29,27 +18,15 @@ const jsonLd = [
   {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: FAQS.map((f) => ({ '@type': 'Question', name: f.q, acceptedAnswer: { '@type': 'Answer', text: f.a } })),
+    mainEntity: siteEn.faq.items.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })),
   },
 ];
 
 export default function Page() {
   return (
-    <main>
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
-      <Hero />
-      <TrustLine />
-      <LeakFunnel />
-      <InboxSection />
-      <LifecycleSection />
-      <AdsSection />
-      <RecallSection />
-      <PlatformSection />
-      <HowItStarts />
-      <Offer />
-      <DataSection />
-      <Faq />
-      <FinalCta />
-    </main>
+      <HomePage />
+    </>
   );
 }
