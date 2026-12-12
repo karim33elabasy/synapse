@@ -148,9 +148,8 @@ abstract final class FlowLabels {
         final int count = rows is List ? rows.length : 0;
         return count == 0
             ? AutomationStrings.flowSumBranchEmpty.tr()
-            : (any ? AutomationStrings.flowSumBranchAny : AutomationStrings.flowSumBranchAll).tr(
-                args: <String>['$count'],
-              );
+            : (any ? AutomationStrings.flowSumBranchAny : AutomationStrings.flowSumBranchAll)
+                  .counted(count, args: <String>['$count']);
       case 'tag':
         final String tag = _named(d.tags, t(FlowStepsCols.tagId), lang);
         final int? days = n(FlowStepsCols.tagDays);

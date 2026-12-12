@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/counted.dart';
 import 'package:synapse/core/strings/money_glance_strings.dart';
 import 'package:synapse/core/theme/app_colors.dart';
 import 'package:synapse/core/theme/app_sizes.dart';
@@ -120,7 +121,10 @@ class NotInvoicedScreen extends StatelessWidget {
       spacing: AppSizes.s8,
       children: <Widget>[
         Text(
-          NotInvoicedStrings.total.tr(args: <String>['${rows.length}', text.money(total)]),
+          NotInvoicedStrings.total.counted(
+            rows.length,
+            args: <String>['${rows.length}', text.money(total)],
+          ),
           key: const ValueKey<String>('not_invoiced_total'),
           style: context.type.label,
         ),
