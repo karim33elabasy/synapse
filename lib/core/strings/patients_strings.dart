@@ -95,23 +95,39 @@ abstract class PatientsStrings {
   static const String historyBalanceReminded = 'patients.history.balance_reminded';
   static const String historyBy = 'patients.history.by';
 
+  static const String historyFFullName = 'patients.history.f_full_name';
+  static const String historyFPhoneE164 = 'patients.history.f_phone_e164';
+  static const String historyFPhone2 = 'patients.history.f_phone2';
+  static const String historyFGender = 'patients.history.f_gender';
+  static const String historyFBirthDate = 'patients.history.f_birth_date';
+  static const String historyFIsBirthDateEstimate = 'patients.history.f_is_birth_date_estimate';
+  static const String historyFArea = 'patients.history.f_area';
+  static const String historyFNotes = 'patients.history.f_notes';
+  static const String historyFNationalId = 'patients.history.f_national_id';
+  static const String historyFEmail = 'patients.history.f_email';
+  static const String historyFSpokenName = 'patients.history.f_spoken_name';
+  static const String historyFSource = 'patients.history.f_source';
+  static const String historyFFamilyId = 'patients.history.f_family_id';
+  static const String historyFOther = 'patients.history.f_other';
+
   /// The label of a changed contact column in a history line (F51); other columns read "Other details".
   static String historyField(String column) => switch (column) {
-    'full_name' ||
-    'phone_e164' ||
-    'phone2' ||
-    'gender' ||
-    'birth_date' ||
-    'is_birth_date_estimate' ||
-    'area' ||
-    'notes' ||
-    'national_id' ||
-    'email' ||
-    'spoken_name' ||
-    'source' ||
-    'family_id' => 'patients.history.f_$column',
-    _ => 'patients.history.f_other',
+    'full_name' => historyFFullName,
+    'phone_e164' => historyFPhoneE164,
+    'phone2' => historyFPhone2,
+    'gender' => historyFGender,
+    'birth_date' => historyFBirthDate,
+    'is_birth_date_estimate' => historyFIsBirthDateEstimate,
+    'area' => historyFArea,
+    'notes' => historyFNotes,
+    'national_id' => historyFNationalId,
+    'email' => historyFEmail,
+    'spoken_name' => historyFSpokenName,
+    'source' => historyFSource,
+    'family_id' => historyFFamilyId,
+    _ => historyFOther,
   };
+
   static const String phoneCountryTooltip = 'patients.phone_country.tooltip';
   static const String phoneCountryOther = 'patients.phone_country.other';
   static const String countryEG = 'patients.phone_country.eg';
