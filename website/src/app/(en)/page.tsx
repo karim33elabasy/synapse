@@ -1,16 +1,13 @@
-import BondXHero from '@/components/ui/bondx-hero';
-import { heroEn } from '@/content/hero';
-import { featuresEn } from '@/content/features';
-import MarketingFeatureBento from '@/components/ui/marketing-feature-bento';
-import { homeMetadata } from '@/lib/meta';
+import { Shell } from '@/components/v2/shell';
+import { HomePage } from '@/components/v2/home';
+import { pageMeta } from '@/lib/meta';
 
-export const metadata = homeMetadata('en');
+export const metadata = pageMeta('en', 'home');
 
 export default function Page() {
   return (
-    <main>
-      <BondXHero copy={heroEn} />
-      <MarketingFeatureBento {...featuresEn} />
-    </main>
+    <Shell locale="en" page="home">
+      <HomePage />
+    </Shell>
   );
 }
