@@ -94,6 +94,8 @@ export function BoAvatar({
         <circle cx="50" cy="50" r="44" fill={`url(#${id}b)`} />
         <circle cx="50" cy="50" r="44" fill={`url(#${id}c)`} />
         <circle cx="50" cy="50" r="44" fill={`url(#${id}r)`} />
+        {/* hairline light rim: keeps the sphere's edge readable on dark sections, invisible on light ones */}
+        <circle cx="50" cy="50" r="43.6" fill="none" stroke="#9cc7ff" strokeOpacity="0.35" strokeWidth="0.8" />
         <ellipse cx="34" cy="27" rx="12" ry="7" transform="rotate(-30 34 27)" fill="#fff" opacity="0.16" />
 
         <g ref={faceRef} className="bo-follow">
@@ -155,7 +157,9 @@ export function BoAvatar({
 
         .bo-happy .bo-links{opacity:0}
         .bo-happy .bo-smile{opacity:1}
-        .bo-happy .bo-body{animation:bo-hop .5s cubic-bezier(.22,1,.36,1)}
+        .bo-happy .bo-body{animation:bo-hop .5s cubic-bezier(.22,1,.36,1),bo-sway 5.5s ease-in-out .6s infinite}
+        .bo-happy .bo-look{animation:bo-look 9s ease-in-out 1s infinite}
+        @keyframes bo-sway{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-1.6px) rotate(-2.5deg)}70%{transform:translateY(.6px) rotate(2.5deg)}}
         @keyframes bo-hop{0%{transform:translateY(0)}35%{transform:translateY(-4px)}100%{transform:translateY(0)}}
 
         @media (prefers-reduced-motion: reduce){
