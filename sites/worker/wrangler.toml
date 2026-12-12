@@ -55,4 +55,4 @@ SUPABASE_URL = "https://cusbnavrvygblecvqlcj.supabase.co"
 SUPABASE_ANON_KEY = "sb_publishable_EIR0Ifbi9qHL25GDS991fA_XZiUoBGE" # publishable key
 TURNSTILE_SITE_KEY = "0x4AAAAAAGbFWNCFNmWycpKV"                     # public site key of widget "synapse-sites"
 MIN_SECONDS = "3"
-ADMIN_ORIGINS = ""                                                   # comma-separated browser origins allowed on /_admin/*
+ADMIN_ORIGINS = "https://app.bondxtech.com"                          # comma-separated browser origins allowed on /_admin/* (the web app)

@@ -237,3 +237,31 @@ test("site-chat knowledge files: stored under their own prefix, only with the to
   assert.equal((await get(u("delete"), { method: "POST", headers: auth })).status, 200);
   assert.ok(!files.has(key));
 });
+
+// QA2 F37/F38: the web build (https://app.bondxtech.com) drives the admin API from a browser, so the Worker must answer the
+// CORS preflight for exactly the app origin and refuse any other browser origin (the desktop app sends no Origin).
+test("admin API: CORS preflight and origin gate for the app origin (wrangler.toml ADMIN_ORIGINS)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const toml = readFileSync(new URL("./wrangler.toml", import.meta.url), "utf8");
+  const m = /^ADMIN_ORIGINS\s*=\s*"([^"]*)"/m.exec(toml);
+  assert.ok(m, "ADMIN_ORIGINS is set in wrangler.toml");
+  assert.deepEqual(m![1].split(",").map((s) => s.trim()).filter(Boolean), ["https://app.bondxtech.com"]);
+  const e2 = { ...env, ADMIN_ORIGINS: m![1] };
+  const call = (path: string, init: RequestInit) => worker.fetch(new Request(`https://nour.bondxtech.com${path}`, init), e2 as never, ctx as never);
+  for (const p of ["preview", "publish", "rollback", "unpublish", "editor-session"]) {
+    const pre = await call(`/_admin/${p}`, { method: "OPTIONS", headers: { origin: "https://app.bondxtech.com", "access-control-request-method": "POST", "access-control-request-headers": "authorization, content-type" } });
+    assert.equal(pre.status, 204, p);
+    assert.equal(pre.headers.get("access-control-allow-origin"), "https://app.bondxtech.com", p);
+    assert.match(pre.headers.get("access-control-allow-headers") ?? "", /authorization/i, p);
+    assert.match(pre.headers.get("access-control-allow-methods") ?? "", /POST/, p);
+    // A POST from the app origin passes the origin gate (no token: 401, not 403) and carries the CORS header.
+    const post = await call(`/_admin/${p}`, { method: "POST", headers: { origin: "https://app.bondxtech.com", "content-type": "application/json" }, body: "{}" });
+    assert.equal(post.status, 401, p);
+    assert.equal(post.headers.get("access-control-allow-origin"), "https://app.bondxtech.com", p);
+    // Any other browser origin is refused, and its preflight is not answered.
+    const evil = await call(`/_admin/${p}`, { method: "POST", headers: { origin: "https://evil.example", "content-type": "application/json" }, body: "{}" });
+    assert.equal(evil.status, 403, p);
+    const evilPre = await call(`/_admin/${p}`, { method: "OPTIONS", headers: { origin: "https://evil.example", "access-control-request-method": "POST" } });
+    assert.equal(evilPre.status, 404, p);
+  }
+});

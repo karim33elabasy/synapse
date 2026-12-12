@@ -1,8 +1,8 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'package:http/http.dart' as http;
 import 'package:supabase_flutter/supabase_flutter.dart'
     show FunctionResponse, PostgrestException, SupabaseClient;
 import 'package:synapse/core/auth/data/member_session_pool.dart';
@@ -99,9 +99,9 @@ class SupabaseSitesRemote implements SitesRemote {
       throw SitesFailure.addressOf(code) ?? SitesFailure.of(code);
     }
     final String type = e.runtimeType.toString();
-    if (e is SocketException ||
-        e is HttpException ||
-        e is TimeoutException ||
+    if (e is TimeoutException ||
+        type == 'SocketException' ||
+        type == 'HttpException' ||
         type == 'ClientException' ||
         type == 'HandshakeException' ||
         type == 'TlsException' ||
@@ -211,28 +211,52 @@ class SupabaseSitesRemote implements SitesRemote {
     if (token == null) {
       throw SitesFailure.of('unauthorized');
     }
-    final HttpClient http = HttpClient()..connectionTimeout = const Duration(seconds: 15);
+    final http.Client client = http.Client();
     try {
-      final HttpClientRequest req = await http
-          .postUrl(SitesConfig.admin(subdomain, action))
-          .timeout(timeout);
-      req.headers
-        ..set(HttpHeaders.authorizationHeader, 'Bearer $token')
-        ..set(HttpHeaders.contentTypeHeader, 'application/json; charset=utf-8')
-        ..set(HttpHeaders.acceptHeader, 'application/json');
-      req.add(
-        utf8.encode(
-          jsonEncode(<String, Object?>{'org_id': orgId, 'number': ?number, 'page': ?page}),
-        ),
+      return await postAdminForTest(
+        client,
+        subdomain: subdomain,
+        action: action,
+        token: token,
+        orgId: orgId,
+        number: number,
+        page: page,
       );
-      final HttpClientResponse res = await req.close().timeout(timeout);
-      final String text = await res.transform(utf8.decoder).join().timeout(timeout);
-      return _answer(res.statusCode, text);
+    } finally {
+      client.close();
+    }
+  }
+
+  /// One `POST /_admin/<action>` with [client] (package:http runs on every platform, the web build included). Answers the Worker's JSON or throws its refusal as a [Failure].
+  @visibleForTesting
+  static Future<Map<String, dynamic>> postAdminForTest(
+    http.Client client, {
+    required String subdomain,
+    required String action,
+    required String token,
+    required String orgId,
+    int? number,
+    String? page,
+  }) async {
+    final http.Response res;
+    try {
+      res = await client
+          .post(
+            SitesConfig.admin(subdomain, action),
+            headers: <String, String>{
+              'authorization': 'Bearer $token',
+              'content-type': 'application/json; charset=utf-8',
+              'accept': 'application/json',
+            },
+            body: utf8.encode(
+              jsonEncode(<String, Object?>{'org_id': orgId, 'number': ?number, 'page': ?page}),
+            ),
+          )
+          .timeout(timeout);
     } on Object catch (e) {
       _rethrow(e);
-    } finally {
-      http.close(force: true);
     }
+    return _answer(res.statusCode, utf8.decode(res.bodyBytes, allowMalformed: true));
   }
 
   @visibleForTesting
