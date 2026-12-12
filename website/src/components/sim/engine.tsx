@@ -3,6 +3,13 @@
 import './sim.css';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { MessageSquare, Users, CalendarDays, Receipt, Megaphone } from 'lucide-react';
+import { SIM_STRINGS, type SimStrings } from '@/content/sim-strings';
+import { useLocale } from '@/lib/i18n';
+
+/** Simulation copy for the page locale. */
+export function useSimStrings(): SimStrings {
+  return SIM_STRINGS[useLocale()];
+}
 
 /* ------------------------------------------------------------------ */
 /* Motion preference                                                    */
@@ -109,12 +116,12 @@ export function BondMark({ size = 20 }: { size?: number }) {
 
 export type SideKey = 'inbox' | 'people' | 'calendar' | 'billing' | 'ads';
 
-const SIDE: { key: SideKey; label: string; Icon: typeof Users }[] = [
-  { key: 'inbox', label: 'Inbox', Icon: MessageSquare },
-  { key: 'people', label: 'Patients', Icon: Users },
-  { key: 'calendar', label: 'Appointments', Icon: CalendarDays },
-  { key: 'billing', label: 'Invoices', Icon: Receipt },
-  { key: 'ads', label: 'Ads', Icon: Megaphone },
+const SIDE: { key: SideKey; Icon: typeof Users }[] = [
+  { key: 'inbox', Icon: MessageSquare },
+  { key: 'people', Icon: Users },
+  { key: 'calendar', Icon: CalendarDays },
+  { key: 'billing', Icon: Receipt },
+  { key: 'ads', Icon: Megaphone },
 ];
 
 export interface SimFrameProps {
@@ -126,25 +133,27 @@ export interface SimFrameProps {
   className?: string;
   /** Hide the sidebar (kept hidden automatically on narrow widths). */
   noSide?: boolean;
-  /** Label for the corner tag. Default "Illustrative data". */
+  /** Label for the corner tag. Default "Illustrative data" in the page language. */
   tag?: string;
   /** Accessible description of what the simulation shows. */
   label?: string;
 }
 
-export function SimFrame({ title, active = 'inbox', children, className = '', noSide, tag = 'Illustrative data', label }: SimFrameProps) {
+export function SimFrame({ title, active = 'inbox', children, className = '', noSide, tag: tagProp, label }: SimFrameProps) {
+  const f = useSimStrings().frame;
+  const tag = tagProp ?? f.tag;
   return (
-    <div className={`bx-sim ${className}`} role="img" aria-label={label ?? `BondX product simulation. ${title ?? ''} ${tag}.`}>
+    <div className={`bx-sim ${className}`} role="img" aria-label={label ?? `${f.simLabel} ${title ?? ''} ${tag}.`}>
       <div className="bxs-window" aria-hidden="true">
         <header className="bxs-bar">
           <span className="bxs-brand">
             <BondMark size={20} />
-            <span className="bxs-word">
+            <span className="bxs-word" dir="ltr">
               Bond<span>X</span>
             </span>
           </span>
           <span className="bxs-crumb">
-            <span className="bxs-clinic">Smile Studio (sample)</span>
+            <span className="bxs-clinic">{f.clinic}</span>
             {title && (
               <>
                 <span className="bxs-sep">/</span>
@@ -157,10 +166,10 @@ export function SimFrame({ title, active = 'inbox', children, className = '', no
         <div className="bxs-body">
           {!noSide && (
             <nav className="bxs-side">
-              {SIDE.map(({ key, Icon, label }) => (
-                <span key={key} className={`bxs-side-item${key === active ? ' is-on' : ''}`} title={label}>
+              {SIDE.map(({ key, Icon }) => (
+                <span key={key} className={`bxs-side-item${key === active ? ' is-on' : ''}`} title={f.side[key]}>
                   <Icon size={16} strokeWidth={1.75} />
-                  <span className="bxs-side-label">{label}</span>
+                  <span className="bxs-side-label">{f.side[key]}</span>
                 </span>
               ))}
             </nav>

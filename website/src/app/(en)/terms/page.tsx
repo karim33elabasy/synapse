@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
 import { COMPANY, EMAILS, pageMetadata } from '@/lib/site';
 
@@ -42,7 +43,7 @@ export default function Terms() {
       <p>BondX works with platforms we do not control, including Meta (WhatsApp, Messenger, Instagram and Facebook). Your use of them is subject to their own terms and policies, which you must follow. Those platforms may change or restrict access, and we are not responsible for their availability or decisions. A connected platform account remains yours.</p>
 
       <h2>7. Data and privacy</h2>
-      <p>The clinic is the controller of the personal data of its patients and contacts, and BondX is the processor: we process that data on your behalf, on your documented instructions, to provide the service. We do not sell it. We keep it confidential, apply appropriate security measures, and help you respond to requests from the people concerned. How we handle personal data is described in the <a href="/privacy/">Privacy Policy</a>, and deletion requests are handled as described in <a href="/data-deletion/">Data deletion</a>.</p>
+      <p>The clinic is the controller of the personal data of its patients and contacts, and BondX is the processor: we process that data on your behalf, on your documented instructions, to provide the service. We do not sell it. We keep it confidential, apply appropriate security measures, and help you respond to requests from the people concerned. How we handle personal data is described in the <Link href="/privacy/">Privacy Policy</Link>, and deletion requests are handled as described in <Link href="/data-deletion/">Data deletion</Link>.</p>
 
       <h2>8. Intellectual property</h2>
       <p>BondX, its software, design and documentation belong to {COMPANY.legal} and its licensors. We give you a limited, non-exclusive, non-transferable right to use the service during your subscription. You keep ownership of your data and content and give us the right to host and process it only to provide the service.</p>

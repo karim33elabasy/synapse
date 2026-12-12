@@ -3,9 +3,39 @@
 import { animate, AnimatePresence, motion } from 'framer-motion';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Bot, MousePointer2 } from 'lucide-react';
-import { usePrefersReducedMotion } from './engine';
+import { usePrefersReducedMotion, useSimStrings } from './engine';
+import { useRtl } from '@/lib/i18n';
 
 export const EASE = [0.22, 1, 0.36, 1] as const;
+
+/** 1 in English, -1 in Arabic: multiply horizontal motion offsets so they follow the reading direction. */
+export function useDir(): 1 | -1 {
+  return useRtl() ? -1 : 1;
+}
+
+const LTR_RUN = /(\$?\d[\d,.:]*%?|[A-Za-z][A-Za-z0-9.'’&-]*(?:\s+[A-Za-z][A-Za-z0-9.'’&-]*)*)/g;
+
+/**
+ * Text that may mix Arabic with figures, prices, times or Latin names: each of those runs is isolated
+ * left to right so "$120" or "10:00" never reorders. English text passes through untouched.
+ */
+export function Mixed({ children }: { children: ReactNode }) {
+  const rtl = useRtl();
+  if (!rtl || typeof children !== 'string') return <>{children}</>;
+  return (
+    <>
+      {children.split(LTR_RUN).map((part, i) =>
+        i % 2 === 1 ? (
+          <bdi key={i} dir="ltr">
+            {part}
+          </bdi>
+        ) : (
+          part
+        ),
+      )}
+    </>
+  );
+}
 
 export function Avatar({ name, tone = 'tint', size = 28 }: { name: string; tone?: 'tint' | 'navy' | 'grad'; size?: number }) {
   const initials = name
@@ -25,10 +55,11 @@ export function Avatar({ name, tone = 'tint', size = 28 }: { name: string; tone?
 export type Channel = 'WhatsApp' | 'Messenger' | 'Instagram' | 'Website';
 
 export function ChannelTag({ ch }: { ch: Channel }) {
+  const f = useSimStrings().frame;
   return (
     <span className="bxs-chan">
       <i className={`bxs-chan-dot is-${ch.toLowerCase()}`} />
-      {ch}
+      {ch === 'Website' ? f.website : <bdi dir="ltr">{ch}</bdi>}
     </span>
   );
 }
@@ -48,6 +79,7 @@ export function Bubble({
   signed?: string;
 }) {
   const reduced = usePrefersReducedMotion();
+  const f = useSimStrings().frame;
   return (
     <motion.div
       className={`bxs-msg is-${side}`}
@@ -58,11 +90,11 @@ export function Bubble({
     >
       {badge && (
         <span className="bxs-badge">
-          <Bot size={12} strokeWidth={2} /> Automated reply
+          <Bot size={12} strokeWidth={2} /> {f.autoReply}
         </span>
       )}
       <div className="bxs-bubble">
-        {children}
+        <Mixed>{children}</Mixed>
         {signed && <span className="bxs-signed">{signed}</span>}
       </div>
       {meta && <span className="bxs-meta">{meta}</span>}
@@ -124,23 +156,24 @@ export function CountUp({
     return () => c.stop();
   }, [active, to, duration, reduced]);
   return (
-    <>
+    <bdi dir="ltr">
       {prefix}
       {v.toLocaleString('en-US')}
       {suffix}
-    </>
+    </bdi>
   );
 }
 
 /** A small pointer that moves in and taps; place inside a `position: relative` element. */
 export function Cursor({ show, tap }: { show: boolean; tap?: boolean }) {
+  const d = useDir();
   return (
     <AnimatePresence>
       {show && (
         <motion.span
           className="bxs-cursor"
-          initial={{ opacity: 0, x: 44, y: 34 }}
-          animate={{ opacity: 1, x: 10, y: 8, scale: tap ? 0.88 : 1 }}
+          initial={{ opacity: 0, x: 44 * d, y: 34 }}
+          animate={{ opacity: 1, x: 10 * d, y: 8, scale: tap ? 0.88 : 1 }}
           exit={{ opacity: 0, y: 18 }}
           transition={{ duration: 0.5, ease: EASE }}
         >

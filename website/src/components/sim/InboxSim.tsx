@@ -2,37 +2,30 @@
 
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarCheck, HandHelping } from 'lucide-react';
-import { SimFrame, useSimTimeline } from './engine';
-import { Avatar, Bubble, ChannelTag, EASE, Typing, type Channel } from './parts';
+import { SimFrame, useSimStrings, useSimTimeline } from './engine';
+import { Avatar, Bubble, ChannelTag, EASE, Mixed, Typing, useDir, type Channel } from './parts';
 
 const T = [1000, 1000, 1800, 1300, 1000, 1500, 4800] as const;
 
-const LIST: { name: string; ch: Channel; text: string; time: string }[] = [
-  { name: 'Dina', ch: 'WhatsApp', text: 'How much is teeth whitening?', time: '11:04 PM' },
-  { name: 'Youssef', ch: 'Messenger', text: 'Is the clinic open on Friday?', time: '10:41 PM' },
-  { name: 'Hala', ch: 'Instagram', text: 'Thank you, see you on Sunday', time: '9:12 PM' },
-  { name: 'Omar', ch: 'WhatsApp', text: 'Booked: check-up, Thursday 5:00 PM', time: '6:30 PM' },
-];
-
-const SLOTS = [
-  { t: '9:00 AM', who: 'Hana', what: 'Check-up' },
-  { t: '10:00 AM', who: '', what: '' },
-  { t: '11:00 AM', who: 'Omar', what: 'Cleaning' },
-  { t: '12:00 PM', who: '', what: '' },
-  { t: '1:00 PM', who: 'Rami', what: 'Filling' },
-];
+/** Channel of each row in the conversation list; the people and messages are sample copy in content/sim-strings.ts. */
+const LIST_CH: Channel[] = ['WhatsApp', 'Messenger', 'Instagram', 'WhatsApp'];
+/** Index of the schedule slot the new booking lands in. */
+const NEW_SLOT = 1;
 
 export function InboxSim({ className }: { className?: string }) {
   const { ref, step } = useSimTimeline(T);
   const booked = step >= 6;
+  const s = useSimStrings();
+  const t = s.inbox;
+  const d = useDir();
   return (
-    <SimFrame title="Inbox" active="inbox" className={className} label="Simulation of the BondX unified inbox: a patient asks the price of teeth whitening at 11:04 PM, the automated assistant answers and offers two times, the patient picks one and a booking appears in the doctor's schedule. Illustrative data.">
+    <SimFrame title={s.frame.titles.inbox} active="inbox" className={className} label={t.label}>
       <div className="bxs-inbox" ref={ref}>
         <aside className="bxs-list">
           <div className="bxs-pane-title">
-            Conversations <span>4</span>
+            {t.conversations} <span>{t.list.length}</span>
           </div>
-          {LIST.map((c, i) => (
+          {t.list.map((c, i) => (
             <div key={c.name} className={`bxs-row${i === 0 ? ' is-on' : ''}`}>
               <Avatar name={c.name} tone={i === 0 ? 'grad' : 'tint'} />
               <div className="bxs-row-main">
@@ -40,8 +33,10 @@ export function InboxSim({ className }: { className?: string }) {
                   <b>{c.name}</b>
                   <span>{c.time}</span>
                 </div>
-                <div className="bxs-row-text">{i === 0 && booked ? 'Booked: Tuesday 10:00 AM' : c.text}</div>
-                <ChannelTag ch={c.ch} />
+                <div className="bxs-row-text">
+                  <Mixed>{i === 0 && booked ? t.bookedRow : c.text}</Mixed>
+                </div>
+                <ChannelTag ch={LIST_CH[i]} />
               </div>
             </div>
           ))}
@@ -49,30 +44,30 @@ export function InboxSim({ className }: { className?: string }) {
 
         <section className="bxs-thread">
           <div className="bxs-thread-head">
-            <Avatar name="Dina" tone="grad" size={32} />
+            <Avatar name={t.list[0].name} tone="grad" size={32} />
             <div className="bxs-thread-who">
-              <b>Dina</b>
+              <b>{t.list[0].name}</b>
               <ChannelTag ch="WhatsApp" />
             </div>
             <span className="bxs-btn is-ghost">
-              <HandHelping size={14} strokeWidth={1.75} /> Hand over to staff
+              <HandHelping size={14} strokeWidth={1.75} /> {t.handover}
             </span>
           </div>
-          <div className="bxs-disclose">The assistant is automated and gives no medical advice. Staff can take over at any time.</div>
+          <div className="bxs-disclose">{t.disclose}</div>
           <div className="bxs-msgs">
-            <div className="bxs-day">Today</div>
-            {step >= 0 && <Bubble side="in" meta="11:04 PM">How much is teeth whitening?</Bubble>}
+            <div className="bxs-day">{t.today}</div>
+            {step >= 0 && <Bubble side="in" meta={t.t1}>{t.m1}</Bubble>}
             <AnimatePresence initial={false}>{step === 1 && <Typing key="t1" />}</AnimatePresence>
             {step >= 2 && (
-              <Bubble side="out" badge meta="11:04 PM">
-                Whitening at Smile Studio is $120 per session. I can offer Tuesday 10:00 AM or Wednesday 4:30 PM. Which suits you?
+              <Bubble side="out" badge meta={t.t1}>
+                {t.m2}
               </Bubble>
             )}
-            {step >= 3 && <Bubble side="in" meta="11:05 PM">Tuesday 10:00 works.</Bubble>}
+            {step >= 3 && <Bubble side="in" meta={t.t2}>{t.m3}</Bubble>}
             <AnimatePresence initial={false}>{step === 4 && <Typing key="t2" />}</AnimatePresence>
             {step >= 5 && (
-              <Bubble side="out" badge meta="11:05 PM">
-                Done. You are booked with Dr. Lina on Tuesday at 10:00 AM. We will remind you the day before.
+              <Bubble side="out" badge meta={t.t2}>
+                {t.m4}
               </Bubble>
             )}
             {booked && (
@@ -81,10 +76,12 @@ export function InboxSim({ className }: { className?: string }) {
                   <CalendarCheck size={16} strokeWidth={1.75} />
                 </span>
                 <div>
-                  <b>Booking created</b>
-                  <span>Teeth whitening · Tuesday 10:00 AM · Dr. Lina</span>
+                  <b>{t.bookingTitle}</b>
+                  <span>
+                    <Mixed>{t.bookingSub}</Mixed>
+                  </span>
                 </div>
-                <em>From WhatsApp</em>
+                <em>{t.bookingFrom}</em>
               </motion.div>
             )}
           </div>
@@ -92,10 +89,10 @@ export function InboxSim({ className }: { className?: string }) {
 
         <aside className="bxs-sched">
           <div className="bxs-pane-title">
-            Dr. Lina <span>Tuesday</span>
+            {t.doctor} <span>{t.day}</span>
           </div>
-          {SLOTS.map((s) => {
-            const isNew = s.t === '10:00 AM';
+          {t.slots.map((s, si) => {
+            const isNew = si === NEW_SLOT;
             return (
               <div key={s.t} className="bxs-slot">
                 <time>{s.t}</time>
@@ -110,11 +107,11 @@ export function InboxSim({ className }: { className?: string }) {
                       {booked && (
                         <motion.span
                           className="bxs-appt is-new"
-                          initial={{ opacity: 0, scale: 0.92, x: -12 }}
+                          initial={{ opacity: 0, scale: 0.92, x: -12 * d }}
                           animate={{ opacity: 1, scale: 1, x: 0 }}
                           transition={{ duration: 0.55, ease: EASE }}
                         >
-                          <b>Dina</b> Whitening
+                          <b>{t.newAppt.who}</b> {t.newAppt.what}
                         </motion.span>
                       )}
                     </AnimatePresence>

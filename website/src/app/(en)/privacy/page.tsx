@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { LegalPage } from '@/components/LegalPage';
 import { COMPANY, EMAILS, pageMetadata } from '@/lib/site';
 
@@ -45,7 +46,7 @@ export default function Privacy() {
       <h2>Retention</h2>
       <p>Messages are kept while the clinic uses BondX, or until the person or the clinic asks for deletion.</p>
       <h2>Your rights</h2>
-      <p>You can ask for a copy of your data or for its deletion at any time. See <a href="/data-deletion/">Data deletion</a>, or contact the clinic you messaged.</p>
+      <p>You can ask for a copy of your data or for its deletion at any time. See <Link href="/data-deletion/">Data deletion</Link>, or contact the clinic you messaged.</p>
       <h2>Contact</h2>
       <p><a href={`mailto:${EMAILS.general}`}>{EMAILS.general}</a><br />{COMPANY.legal}, {COMPANY.addressLine}</p>
     </LegalPage>

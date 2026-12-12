@@ -6,22 +6,14 @@ import { LazyMotion, animate, domAnimation, m, useInView, useMotionValue, useRed
 import type { MotionValue } from 'motion/react'
 import { ClipboardList, MessagesSquare, MousePointer2, Sparkles, WalletCards, Workflow } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { SIM_STRINGS } from '@/content/sim-strings'
+import { useLocale } from '@/lib/i18n'
 
-const useCopy = () => DEVICE_COPY
+// Copy for the page locale (content/sim-strings.ts). The drawing itself is never mirrored.
+const useCopy = () => {
+  const locale = useLocale()
 
-const DEVICE_COPY = {
-  locale: 'en' as const,
-  stagesLabel: 'The five layers of BondX',
-  hintHover: 'Hover to look inside',
-  hintTap: 'Tap to look inside',
-  openLabel: 'Open the platform layers',
-  stages: [
-    { title: 'Every conversation', items: ['WhatsApp', 'Messenger', 'Instagram'] },
-    { title: 'Clinic records', items: ['Bookings', 'Treatment plans', 'Payments'] },
-    { title: 'BondX intelligence', items: ['Patient segments', 'Missed opportunities', 'Next best step'] },
-    { title: 'Lifecycle flows', items: ['Reminders', 'Follow-ups', 'Recalls'] },
-    { title: 'Collected revenue', items: ['Returning patients', 'Ad attribution', 'Reports'] },
-  ],
+  return { locale, ...SIM_STRINGS[locale].device }
 }
 
 // Block stylesheet, scoped to the platform device.
@@ -1151,17 +1143,19 @@ const STAGE_ICONS = {
 
 const StageCardBody = ({ index }: { index: number }) => {
   // Vars
-  const copy = useCopy().stages[index]
+  const all = useCopy()
+  const copy = all.stages[index]
+  const rtl = all.locale === 'ar'
   const stage = STAGES[index]
   const main = isMain(stage)
   const Icon = STAGE_ICONS[stage.icon]
 
   return (
-    <div className='grid grid-cols-[1.35em_minmax(0,1fr)] items-start gap-x-[0.55em]'>
+    <div dir={rtl ? 'rtl' : 'ltr'} className='grid grid-cols-[1.35em_minmax(0,1fr)] items-start gap-x-[0.55em]'>
       <span className='text-(color:--color-n3-grey) col-start-1 row-start-1 flex h-[1.64em] items-center text-[0.8em] font-medium tabular-nums'>
         {String(index + 1).padStart(2, '0')}
       </span>
-      <p className='n3-tight text-(color:--color-n3-ink) col-start-2 row-start-1 text-[1.05em] leading-[1.25] font-semibold tracking-[-0.015em] md:whitespace-nowrap'>
+      <p className={cn('n3-tight text-(color:--color-n3-ink) col-start-2 row-start-1 text-start text-[1.05em] font-semibold md:whitespace-nowrap', rtl ? 'leading-[1.4]' : 'leading-[1.25] tracking-[-0.015em]')}>
         {copy.title}
       </p>
       <span className='col-start-1 row-start-2 mt-[0.4em] flex h-[1.276em] items-center'>
@@ -1171,8 +1165,8 @@ const StageCardBody = ({ index }: { index: number }) => {
           aria-hidden
         />
       </span>
-      <p className='text-(color:--color-n3-grey) col-start-2 row-start-2 mt-[0.4em] text-[0.88em] leading-[1.45]'>
-        {copy.items.join(', ')}
+      <p className='text-(color:--color-n3-grey) col-start-2 row-start-2 mt-[0.4em] text-start text-[0.88em] leading-[1.45]'>
+        {copy.items.join(all.sep)}
       </p>
     </div>
   )
@@ -1644,7 +1638,7 @@ const CoreVisual = () => {
           {/* A quiet invitation under the core. Touch screens have no hover, so they are told to tap. */}
           <m.p
             aria-hidden
-            dir='ltr'
+            dir={copy.locale === 'ar' ? 'rtl' : 'ltr'}
             style={{ opacity: hintOpacity }}
             className='text-(color:--color-n3-grey) pointer-events-none absolute top-[84%] left-1/2 m-0 flex -translate-x-1/2 items-center gap-1.5 text-[12.5px] whitespace-nowrap'
           >

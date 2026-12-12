@@ -1,9 +1,10 @@
 'use client';
 
 import { motion } from 'framer-motion';
+import { useSimStrings } from './engine';
 import { CountUp, EASE } from './parts';
 
-/** Illustrative data only. */
+/** Illustrative data only. Names are kept for reference; the visible names come from content/sim-strings.ts. */
 export const ADS = [
   { name: 'Whitening offer', kind: 'Instagram ad', spend: 480, convs: 74, bookings: 9, collected: 1150 },
   { name: 'Free check-up', kind: 'Facebook ad', spend: 390, convs: 58, bookings: 7, collected: 820 },
@@ -11,10 +12,10 @@ export const ADS = [
 ] as const;
 
 const COLS = [
-  { key: 'spend', label: 'Spend', prefix: '$', tone: 'muted' },
-  { key: 'convs', label: 'Conversations', prefix: '', tone: 'blue' },
-  { key: 'bookings', label: 'Bookings', prefix: '', tone: 'blue' },
-  { key: 'collected', label: 'Collected', prefix: '$', tone: 'ok' },
+  { key: 'spend', prefix: '$', tone: 'muted' },
+  { key: 'convs', prefix: '', tone: 'blue' },
+  { key: 'bookings', prefix: '', tone: 'blue' },
+  { key: 'collected', prefix: '$', tone: 'ok' },
 ] as const;
 
 const MAX = {
@@ -26,13 +27,14 @@ const MAX = {
 
 /** step 0..4: 0 spend, 1 conversations, 2 bookings, 3 collected, 4 the point. */
 export function AdsBoard({ step, compact }: { step: number; compact?: boolean }) {
+  const t = useSimStrings().ads;
   return (
     <div className={`bxs-ads${compact ? ' is-compact' : ''}`}>
       <div className="bxs-ads-head">
-        <span className="bxs-ads-name">Ad</span>
+        <span className="bxs-ads-name">{t.adCol}</span>
         {COLS.map((c) => (
           <span key={c.key} className={c.key === 'collected' ? 'is-key' : ''}>
-            {c.label}
+            {t.cols[c.key]}
           </span>
         ))}
       </div>
@@ -42,15 +44,15 @@ export function AdsBoard({ step, compact }: { step: number; compact?: boolean })
         return (
           <div key={ad.name} className={`bxs-ad${hi ? ' is-win' : ''}${step >= 4 && !win ? ' is-dim' : ''}`}>
             <div className="bxs-ad-id">
-              <b>{ad.name}</b>
-              <span>{ad.kind}</span>
+              <b>{t.items[i].name}</b>
+              <span>{t.items[i].kind}</span>
             </div>
             {COLS.map((c, ci) => {
               const on = step >= ci;
               const v = ad[c.key];
               return (
                 <div key={c.key} className={`bxs-cell is-${c.key}`}>
-                  <span className="bxs-cell-label">{c.label}</span>
+                  <span className="bxs-cell-label">{t.cols[c.key]}</span>
                   <b className={`bxs-num${c.key === 'collected' ? ' is-money' : ''}`}>
                     {on ? <CountUp to={v} active={on} prefix={c.prefix} duration={0.8} /> : <span className="bxs-dash">{'–'}</span>}
                   </b>
@@ -72,7 +74,7 @@ export function AdsBoard({ step, compact }: { step: number; compact?: boolean })
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.5, ease: EASE }}
               >
-                Fewest conversations. Most collected.
+                {t.flag}
               </motion.span>
             )}
           </div>

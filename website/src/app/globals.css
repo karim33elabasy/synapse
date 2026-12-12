@@ -154,3 +154,16 @@
 .legal .table-wrap table { min-width: 560px; }
 
 body[data-menu='open'] .bo-launcher { display: none; }
+
+/* Arabic: connected script must not be letter-spaced, and the mono face has no Arabic. */
+html[dir='rtl'] .eyebrow:not([dir='ltr']) {
+  font-family: var(--font-sans);
+  letter-spacing: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+html[dir='rtl'] h1, html[dir='rtl'] h2, html[dir='rtl'] h3, html[dir='rtl'] h4 {
+  letter-spacing: 0;
+  word-spacing: 0;
+  line-height: 1.3;
+}
