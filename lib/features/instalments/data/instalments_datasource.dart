@@ -25,17 +25,38 @@ class InstalmentsDatasource {
 
   static const String _s = 's';
 
-  /// Net paid on the agreement's live invoices: its own invoice and those of the visits its plan's steps were
-  /// done in. A voided invoice's payments became credit and are not counted.
-  static const String _paid =
-      '(SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p '
-      'WHERE p.invoice_id IN (SELECT $_s.invoice_id UNION SELECT i.id FROM ${Tables.invoices} i '
+  /// The agreement's own invoice and the invoices of the visits its plan's steps were done in.
+  static const String _planInvoices =
+      '(SELECT $_s.invoice_id UNION SELECT i.id FROM ${Tables.invoices} i '
       'WHERE $_s.treatment_plan_id IS NOT NULL AND i.visit_id IN (SELECT t.visit_id FROM ${Tables.treatmentPlanItems} t '
-      'WHERE t.plan_id = $_s.treatment_plan_id AND t.deleted_at IS NULL AND t.visit_id IS NOT NULL)) '
-      'AND NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = p.invoice_id))';
+      'WHERE t.plan_id = $_s.treatment_plan_id AND t.deleted_at IS NULL AND t.visit_id IS NOT NULL))';
+
+  static const String _notVoided =
+      'NOT EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v WHERE v.invoice_id = p.invoice_id)';
+
+  /// What is paid on the agreement: the net of the payments on its live invoices (its own invoice and those of the
+  /// visits its plan's steps were done in; a voided invoice's payments became credit and are not counted) PLUS the
+  /// deposits collected for it (QA2 F53: a plan with no invoice takes its instalments as deposits linked to the
+  /// agreement) that the patient has not spent as credit (spent on one of those invoices it counts there, as the
+  /// credit use; spent on another invoice it is gone from the plan). The same rule as the server's `_payment_schedule_paid`.
+  static const String _paid =
+      '((SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p '
+      'WHERE p.invoice_id IN $_planInvoices AND $_notVoided) '
+      '+ MAX(0, (SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p '
+      "WHERE (p.kind = 'deposit' AND p.schedule_id = $_s.id) "
+      "OR (p.kind = 'refund' AND p.reverses_payment_id IN (SELECT q.id FROM ${Tables.payments} q "
+      "WHERE q.schedule_id = $_s.id AND q.kind = 'deposit'))) "
+      "- (SELECT COALESCE(SUM(p.amount_minor), 0) FROM ${Tables.payments} p WHERE p.kind = 'credit_use' "
+      'AND p.amount_minor > 0 AND p.contact_id = $_s.contact_id AND $_notVoided)))';
+
+  /// The collections made for the agreement's instalments (receipt and day), shown on the paid rows.
+  static const String _collections =
+      "(SELECT json_group_array(json_object('seq', p.schedule_seq, 'receipt', p.receipt_no, "
+      "'at', p.paid_at)) FROM ${Tables.payments} p WHERE p.schedule_id = $_s.id "
+      "AND p.kind IN ('payment', 'deposit'))";
 
   static const String _select =
-      'SELECT $_s.*, $_paid AS paid, '
+      'SELECT $_s.*, $_paid AS paid, $_collections AS collections, '
       "($_s.status = 'cancelled' OR EXISTS (SELECT 1 FROM ${Tables.invoiceVoids} v "
       'WHERE v.invoice_id = $_s.invoice_id)) AS stopped, '
       'c.${ContactsCols.fullName} AS contact_name, c.${ContactsCols.phoneE164} AS contact_phone, '
@@ -58,6 +79,17 @@ class InstalmentsDatasource {
   /// Every live agreement of the clinic (the due list, Money at a glance, the Desk).
   Stream<List<InstalmentPlan>> watchAll() =>
       db.watch("$_select WHERE $_s.status = 'active' ORDER BY $_s.created_at").map(_plans);
+
+  /// One agreement worked out for [today], read through [all] (a transaction's reader, so a collection checks
+  /// what is paid inside its own write).
+  static Future<InstalmentPlan?> loadIn(
+    Future<List<DbRow>> Function(String sql, List<Object?> args) all,
+    String id,
+    DateTime today,
+  ) async {
+    final List<DbRow> rows = await all('$_select WHERE $_s.id = ?', <Object?>[id]);
+    return rows.isEmpty ? null : planOf(rows.first, today);
+  }
 
   /// The live agreement on an invoice or on a treatment plan, if any.
   Future<InstalmentPlan?> find({String? invoiceId, String? planId}) async {
@@ -332,6 +364,7 @@ class InstalmentsDatasource {
     }
     final int paid = _int(r['paid']);
     final bool stopped = _int(r['stopped']) == 1;
+    final Map<int, (String, DateTime)> collected = _collected(r['collections']);
     return InstalmentPlan(
       id: r[CommonCols.id]! as String,
       contactId: r[PaymentSchedulesCols.contactId] as String? ?? '',
@@ -346,7 +379,54 @@ class InstalmentsDatasource {
       totalMinor: _int(r[PaymentSchedulesCols.totalMinor]),
       paidMinor: paid,
       stopped: stopped,
-      lines: InstalmentRules.allocate(rows: rows, paidMinor: paid, today: today, stopped: stopped),
+      lines: <InstalmentLine>[
+        for (final InstalmentLine l in InstalmentRules.allocate(
+          rows: rows,
+          paidMinor: paid,
+          today: today,
+          stopped: stopped,
+        ))
+          if (l.state == InstalmentState.paid && collected[l.instalment.seq] != null)
+            InstalmentLine(
+              instalment: l.instalment,
+              paidMinor: l.paidMinor,
+              state: l.state,
+              receiptNo: collected[l.instalment.seq]!.$1,
+              collectedOn: collected[l.instalment.seq]!.$2,
+            )
+          else
+            l,
+      ],
     );
+  }
+
+  /// The latest collection made for each instalment: seq -> (receipt, day).
+  static Map<int, (String, DateTime)> _collected(Object? raw) {
+    final Map<int, (String, DateTime)> out = <int, (String, DateTime)>{};
+    final Map<int, String> at = <int, String>{};
+    try {
+      final Object? j = raw is String ? jsonDecode(raw) : raw;
+      if (j is List) {
+        for (final Object? e in j) {
+          if (e is! Map) {
+            continue;
+          }
+          final Object? seq = e['seq'];
+          final String when = '${e['at'] ?? ''}';
+          final DateTime? day = DateTime.tryParse(when);
+          if (seq is! num || day == null) {
+            continue;
+          }
+          final int k = seq.toInt();
+          if (at[k] == null || when.compareTo(at[k]!) > 0) {
+            at[k] = when;
+            out[k] = ('${e['receipt'] ?? ''}', ClinicTime.at(day, ClinicTime.clinicZone).date);
+          }
+        }
+      }
+    } on FormatException {
+      // no receipts on the rows
+    }
+    return out;
   }
 }

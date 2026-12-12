@@ -9,6 +9,7 @@ abstract class BillingStrings {
   static const String errMethodOff = 'billing.errors.method_off';
   static const String errNothingOwed = 'billing.errors.nothing_owed';
   static const String errHasPayments = 'billing.errors.has_payments';
+  static const String errInstalmentCollected = 'billing.errors.instalment_collected';
   static const String errAlreadyVoid = 'billing.errors.already_void';
   static const String errRefundTooLarge = 'billing.errors.refund_too_large';
   static const String errNoPermission = 'billing.errors.no_permission';

@@ -142,11 +142,22 @@ enum InstalmentProblem { empty, zeroRow, short, over }
 enum InstalmentState { paid, partlyPaid, due, overdue, stopped }
 
 class InstalmentLine extends Equatable {
-  const InstalmentLine({required this.instalment, required this.paidMinor, required this.state});
+  const InstalmentLine({
+    required this.instalment,
+    required this.paidMinor,
+    required this.state,
+    this.receiptNo,
+    this.collectedOn,
+  });
 
   final Instalment instalment;
   final int paidMinor;
   final InstalmentState state;
+
+  /// The receipt and day of the collection made for this instalment (QA2 F53); null when it was paid by an
+  /// ordinary payment on the invoice, or not at all.
+  final String? receiptNo;
+  final DateTime? collectedOn;
 
   int get leftMinor => instalment.amountMinor - paidMinor;
 
@@ -156,7 +167,7 @@ class InstalmentLine extends Equatable {
       state == InstalmentState.overdue;
 
   @override
-  List<Object?> get props => <Object?>[instalment, paidMinor, state];
+  List<Object?> get props => <Object?>[instalment, paidMinor, state, receiptNo, collectedOn];
 }
 
 /// The same rule as the server's `payment_schedule_lines`: what is paid on the agreement goes to the instalments

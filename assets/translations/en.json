@@ -3674,7 +3674,8 @@
       "print_failed": "Printing did not work. Try again or save the PDF.",
       "method_name": "A method needs a name of 1 to 40 characters.",
       "cannot_reverse": "This entry cannot be reversed here. Refund its payments first, or accept it.",
-      "visit_has_invoice": "This visit has an invoice. Void the invoice first, then cancel the visit."
+      "visit_has_invoice": "This visit has an invoice. Void the invoice first, then cancel the visit.",
+      "instalment_collected": "This instalment was already collected. Nothing was taken."
     },
     "record": {
       "title": "Record visit",
@@ -11369,7 +11370,10 @@
     "receipt": {
       "left": "Instalments: {} left, next {} on {}",
       "done": "Instalments: all paid"
-    }
+    },
+    "collect_for": "Pays this plan's next instalment. It is not put on any invoice.",
+    "collect_for_due": "Pays this plan's instalment due {}. It is not put on an unrelated invoice.",
+    "collected": "Collected {} · {}"
   },
   "patient_files": {
     "title": "Files",

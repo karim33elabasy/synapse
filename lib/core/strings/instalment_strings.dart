@@ -1,6 +1,9 @@
 /// Keys for instalment plans (`instalments.*`, specs/032 §D). `{}` takes one value.
 abstract class InstalmentStrings {
   static const String title = 'instalments.title';
+  static const String collectFor = 'instalments.collect_for';
+  static const String collectForDue = 'instalments.collect_for_due';
+  static const String collected = 'instalments.collected';
   static const String help = 'instalments.help';
   static const String start = 'instalments.start';
   static const String agree = 'instalments.agree';

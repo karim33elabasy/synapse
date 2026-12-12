@@ -48,6 +48,8 @@ Future<MoneyEntry?> showMoneyEntryDialog(
   required int creditMinor,
   bool deposit = false,
   int? initialMinor,
+  String? instalmentNote,
+  int? instalmentMinor,
 }) {
   final BillingFactory? f = readBillingFactory(context);
   return showDialog<MoneyEntry>(
@@ -61,8 +63,12 @@ Future<MoneyEntry?> showMoneyEntryDialog(
       creditMinor: creditMinor,
       deposit: deposit,
       initialMinor: initialMinor,
+      instalmentNote: instalmentNote,
+      instalmentMinor: instalmentMinor,
       isDayOpen: f?.isCashDayOpen,
-      openDay: f?.openCashDay,
+      // The dialog sits on the root navigator, outside the providers that hold the cash factory: the shortcut
+      // opens the day with the caller's own context (QA2 F73), which is still mounted while the dialog is up.
+      openDay: f?.openCashDay == null ? null : (_) => f!.openCashDay!(context),
       isOwner: f?.isOwner ?? false,
     ),
   );
@@ -77,10 +83,19 @@ class _MoneyEntryDialog extends StatefulWidget {
     required this.creditMinor,
     required this.deposit,
     this.initialMinor,
+    this.instalmentNote,
+    this.instalmentMinor,
     this.isDayOpen,
     this.openDay,
     this.isOwner = false,
   });
+
+  /// "Pays the instalment due ..." when the dialog collects an instalment; the usual "pays invoice" lines
+  /// are replaced by it (the money goes to that instalment, never to another invoice).
+  final String? instalmentNote;
+
+  /// What the instalment asks for; more than that goes to credit.
+  final int? instalmentMinor;
 
   /// Whether this PC's cash day is open; null does not warn (the save still says why it was refused).
   final Future<bool> Function()? isDayOpen;
@@ -273,13 +288,28 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
               help: BillingStrings.referenceHelp.tr(),
               onChanged: (String v) => setState(() => _reference = v),
             ),
-          if (!widget.deposit && widget.creditMinor > 0)
+          if (widget.instalmentNote != null)
+            Text(
+              widget.instalmentNote!,
+              key: const ValueKey<String>('entry_instalment_note'),
+              style: context.type.caption.copyWith(color: c.textSecondary),
+            ),
+          if (widget.instalmentNote != null &&
+              widget.instalmentMinor != null &&
+              _amount > widget.instalmentMinor!)
+            Text(
+              BillingStrings.splitCredit.tr(
+                args: <String>[_fmt(_amount - widget.instalmentMinor!)],
+              ),
+              style: context.type.caption.copyWith(color: c.success),
+            ),
+          if (!widget.deposit && widget.creditMinor > 0 && widget.open.isNotEmpty)
             AppCheckbox(
               value: _useCredit,
               label: BillingStrings.useCredit.tr(args: <String>[_fmt(widget.creditMinor)]),
               onChanged: (bool v) => setState(() => _useCredit = v),
             ),
-          if (!widget.deposit)
+          if (!widget.deposit && widget.instalmentNote == null)
             for (final (String id, int _) in split.parts)
               Text(
                 BillingStrings.splitPays.tr(
@@ -287,7 +317,7 @@ class _MoneyEntryDialogState extends State<_MoneyEntryDialog> {
                 ),
                 style: context.type.caption.copyWith(color: c.textSecondary),
               ),
-          if (split.extraToCreditMinor > 0 && !widget.deposit)
+          if (split.extraToCreditMinor > 0 && !widget.deposit && widget.instalmentNote == null)
             Text(
               BillingStrings.splitCredit.tr(args: <String>[_fmt(split.extraToCreditMinor)]),
               style: context.type.caption.copyWith(color: c.success),

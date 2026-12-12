@@ -303,6 +303,14 @@ class InstalmentPlanCard extends StatelessWidget {
                       style: context.type.body.copyWith(color: c.textPrimary),
                     ),
                   ),
+                  if (l.receiptNo != null && l.collectedOn != null)
+                    Text(
+                      InstalmentStrings.collected.tr(
+                        args: <String>[l.receiptNo!, DateInput.format(l.collectedOn!)],
+                      ),
+                      key: ValueKey<String>('instalment_receipt_${plan.id}_${l.instalment.seq}'),
+                      style: context.type.caption.copyWith(color: c.textSecondary),
+                    ),
                   AppStatusChip(
                     label: instalmentStateLabel(l.state).tr(),
                     tone: instalmentStateTone(l.state),
@@ -327,6 +335,9 @@ class InstalmentPlanCard extends StatelessWidget {
                       contactId: plan.contactId,
                       invoiceId: plan.invoiceId,
                       amountMinor: collectNow,
+                      scheduleId: plan.id,
+                      scheduleSeq: plan.next?.instalment.seq,
+                      dueOn: plan.next?.instalment.dueOn,
                     ),
                   ),
                 ),
@@ -619,6 +630,9 @@ class InstalmentDueChip extends StatelessWidget {
                 contactId: due.contactId,
                 invoiceId: due.invoiceId,
                 amountMinor: amount,
+                scheduleId: due.id,
+                scheduleSeq: due.next?.instalment.seq,
+                dueOn: due.next?.instalment.dueOn,
               ),
             ),
             child: chip,

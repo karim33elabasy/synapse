@@ -52,6 +52,15 @@ class NothingOwedFailure extends Failure {
     : super(errorMessage: 'nothing_owed', messageKey: BillingStrings.errNothingOwed);
 }
 
+/// The instalment a collection was meant for is already collected (a second press, or another PC got there).
+class InstalmentCollectedFailure extends Failure {
+  const InstalmentCollectedFailure()
+    : super(
+        errorMessage: 'instalment_collected',
+        messageKey: BillingStrings.errInstalmentCollected,
+      );
+}
+
 class HasPaymentsFailure extends Failure {
   const HasPaymentsFailure()
     : super(errorMessage: 'has_payments', messageKey: BillingStrings.errHasPayments);

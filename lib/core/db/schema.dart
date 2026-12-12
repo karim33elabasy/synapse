@@ -1057,6 +1057,8 @@ const Schema appSchema = Schema(<Table>[
       Column.text(PaymentsCols.accountId),
       Column.text(PaymentsCols.approvalId),
       Column.text(PaymentsCols.appointmentId),
+      Column.text(PaymentsCols.scheduleId),
+      Column.integer(PaymentsCols.scheduleSeq),
       Column.text(CommonCols.serverReceivedAt),
       ..._stamps,
     ],

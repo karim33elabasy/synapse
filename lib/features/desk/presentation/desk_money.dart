@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:synapse/core/failure/failure.dart';
 import 'package:synapse/core/strings/billing_strings.dart';
+import 'package:synapse/core/strings/instalment_strings.dart';
+import 'package:synapse/core/utils/date_input.dart';
 import 'package:synapse/core/widgets/app_chip.dart';
 import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/features/billing/domain/entities/billing_entities.dart';
@@ -29,11 +31,18 @@ typedef DeskSettle = Future<void> Function(BuildContext context, ToPayRow row, S
 ///
 /// With [invoiceId] (an instalment agreement's invoice) the payment goes on that invoice and the dialog starts
 /// with [amountMinor] (the instalment); what is paid above it becomes credit as usual.
+///
+/// With [scheduleId] (QA2 F53) the money pays THAT agreement's instalments from [scheduleSeq] on: it is linked to
+/// them, goes on the agreement's invoice when it has one, and is otherwise a deposit linked to the agreement. It is
+/// never allocated to another invoice, and an instalment already collected takes nothing again.
 Future<bool> collectFromPatient(
   BuildContext context, {
   required String contactId,
   String? invoiceId,
   int? amountMinor,
+  String? scheduleId,
+  int? scheduleSeq,
+  DateTime? dueOn,
 }) async {
   final BillingFactory? f = readBillingFactory(context);
   if (f == null || !f.canCollect) {
@@ -52,14 +61,20 @@ Future<bool> collectFromPatient(
       title: BillingStrings.collectTitle.tr(),
       currency: currency,
       methods: s.methods,
-      open: invoiceId == null
+      open: invoiceId == null && scheduleId == null
           ? s.open
           : <OpenInvoice>[
               for (final OpenInvoice o in s.open)
                 if (o.id == invoiceId) o,
             ],
-      creditMinor: m.balance.creditMinor,
+      creditMinor: invoiceId == null && scheduleId != null ? 0 : m.balance.creditMinor,
       initialMinor: amountMinor,
+      instalmentNote: scheduleId == null
+          ? null
+          : (dueOn == null ? InstalmentStrings.collectFor : InstalmentStrings.collectForDue).tr(
+              args: <String>[if (dueOn != null) DateInput.format(dueOn)],
+            ),
+      instalmentMinor: scheduleId == null ? null : amountMinor,
     );
     if (e == null || !context.mounted) {
       return false;
@@ -71,6 +86,8 @@ Future<bool> collectFromPatient(
       methodId: e.methodId,
       reference: e.reference,
       useCreditMinor: e.useCreditMinor,
+      scheduleId: scheduleId,
+      scheduleSeq: scheduleSeq,
     );
     final String? receipt = await receiptOf(context, f, () => cubit.collect(params));
     if (receipt == null || !context.mounted) {

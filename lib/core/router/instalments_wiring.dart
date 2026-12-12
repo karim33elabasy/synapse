@@ -53,12 +53,23 @@ InstalmentsFactory? buildInstalmentsFactory(
     canEdit: canWrite && (can(Permission.billingCollect) || can(Permission.billingIssue)),
     canCollect: can(Permission.billingCollect),
     canSetEarningMode: canWrite && can(Permission.doctorsManage),
-    collect: (BuildContext ctx, {required String contactId, String? invoiceId, int? amountMinor}) =>
-        collectFromPatient(
+    collect:
+        (
+          BuildContext ctx, {
+          required String contactId,
+          String? invoiceId,
+          int? amountMinor,
+          String? scheduleId,
+          int? scheduleSeq,
+          DateTime? dueOn,
+        }) => collectFromPatient(
           ctx,
           contactId: contactId,
           invoiceId: invoiceId,
           amountMinor: amountMinor,
+          scheduleId: scheduleId,
+          scheduleSeq: scheduleSeq,
+          dueOn: dueOn,
         ),
     openInvoices: (String contactId) async => <SplittableInvoice>[
       for (final (String id, String number, int total, int owed) in await data.openInvoices(

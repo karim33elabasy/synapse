@@ -54,12 +54,16 @@ class InstalmentsFactory {
   final bool canCollect;
 
   /// Opens the collect dialog for [contactId] on [invoiceId] starting with [amountMinor]; true when money was
-  /// taken.
+  /// taken. [scheduleId] and [scheduleSeq] name the agreement and its first open instalment: the money is linked
+  /// to it (QA2 F53).
   final Future<bool> Function(
     BuildContext context, {
     required String contactId,
     String? invoiceId,
     int? amountMinor,
+    String? scheduleId,
+    int? scheduleSeq,
+    DateTime? dueOn,
   })
   collect;
 
