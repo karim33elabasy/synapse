@@ -94,6 +94,19 @@ export function requestForm(s: Section, c: Ctx, anchor: string, opts: { note?: b
   }" name="website" type="text" tabindex="-1" autocomplete="off"></div><div class="ts-box"></div><p class="consent">${
     escHtml(consent)
   }${privacy}</p><button class="btn btn-p btn-lg btn-block" type="submit">${escHtml(label)}</button><p class="f-msg" role="status" aria-live="polite"></p></form><div class="f-closed" hidden><p>${
-    escHtml(c.data.whatsapp ? c.ui.closed : c.ui.closed.replace(/ أو راسلنا على واتساب| or write on WhatsApp/, ""))
+    escHtml(closedLine(c.ui.closed, !!c.tel, !!c.whatsapp))
   }</p>${closedBtns ? `<div class="actions">${closedBtns}</div>` : ""}</div>`;
+}
+
+/**
+ * The "requests are paused" line names only the ways to reach the clinic that exist (QA2 F40): no "Call us" without a
+ * phone, no WhatsApp without a number; with neither it just says the requests are paused.
+ */
+export function closedLine(closed: string, phone: boolean, whatsapp: boolean): string {
+  const ar = /[\u0600-\u06FF]/.test(closed);
+  const head = ar ? "الطلبات من الموقع متوقفة الآن." : "Online requests are paused.";
+  if (phone && whatsapp) return closed;
+  if (phone) return `${head} ${ar ? "اتصل بنا." : "Call us."}`;
+  if (whatsapp) return `${head} ${ar ? "راسلنا على واتساب." : "Write to us on WhatsApp."}`;
+  return head;
 }

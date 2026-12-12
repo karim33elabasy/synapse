@@ -175,8 +175,7 @@ class SupabaseSitesRemote implements SitesRemote {
     await _rpc<Object?>(memberId, 'site_apply_template', <String, dynamic>{
       'p_org': orgId,
       'p_template': template,
-      // Only sent when asked for, so the two-argument form of an older server still answers.
-      if (keepExtra) 'p_keep_extra': true,
+      'p_keep_extra': keepExtra,
     });
   }
 
