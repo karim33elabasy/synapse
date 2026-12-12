@@ -11,6 +11,7 @@ abstract class ShellStrings {
   static const String comingSoonTitle = 'shell.coming_soon.title';
   static const String comingSoonBody = 'shell.coming_soon.body';
   static const String comingSoonBack = 'shell.coming_soon.back';
+  static const String notFoundOpenReports = 'shell.not_found.open_reports';
   static const String statusSaved = 'shell.status.saved_on_device';
   static const String statusSavedHint = 'shell.status.saved_on_device_hint';
   static const String languageSwitch = 'shell.language.switch_to';

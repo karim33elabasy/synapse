@@ -93,6 +93,9 @@
       "body": "You are signed in as {}. If you need this page, ask the clinic owner to open it for your role.",
       "back": "Go back",
       "join": " or "
+    },
+    "not_found": {
+      "open_reports": "Open Reports"
     }
   },
   "patients": {

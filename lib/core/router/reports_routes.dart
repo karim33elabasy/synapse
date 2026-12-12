@@ -74,7 +74,7 @@ abstract class ReportsRoutes {
   static Widget page(BuildContext context, GoRouterState s, {required DateTime Function() today}) {
     final ReportSpec<Object?>? spec = ReportCatalogue.byId(s.pathParameters['id'] ?? '');
     if (spec == null) {
-      return const NotFoundScreen();
+      return const NotFoundScreen(inReports: true);
     }
     final ClinicRules rules = getIt<ClinicRulesWatcher>().current;
     final String? day = s.uri.queryParameters['day'];

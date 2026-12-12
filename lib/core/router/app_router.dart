@@ -2151,7 +2151,13 @@ abstract class AppRouter {
       errorPageBuilder: (BuildContext context, GoRouterState state) {
         return _page(
           state,
-          AppScaffoldShell(location: state.uri.path, child: const NotFoundScreen()),
+          AppScaffoldShell(
+            location: state.uri.path,
+            child: NotFoundScreen(
+              // An unknown address under /reports/ falls back to the Reports hub (QA2 F54).
+              inReports: NotFoundScreen.isReportsPath(state.uri.path),
+            ),
+          ),
         );
       },
     );
