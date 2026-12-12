@@ -38,6 +38,7 @@ const BO = {
 export function HiddenRevenue() {
   const site = useT();
   const t = site.hidden;
+  const rtl = site.locale === 'ar';
   const uid = useId().replace(/:/g, '');
   const reduce = useReducedMotion() ?? false;
   const stage = useRef<HTMLDivElement>(null);
@@ -96,7 +97,7 @@ export function HiddenRevenue() {
 
         <div ref={stage} className={`relative mt-10 lg:mt-14 ${visible ? '' : 'hr-paused'}`}>
           <div dir="ltr" className="relative mx-auto aspect-[460/600] w-full max-w-[460px] overflow-hidden md:aspect-[1000/600] md:max-w-none md:overflow-visible">
-            <svg viewBox="0 0 1000 600" className="absolute inset-y-0 start-0 h-full w-[217.4%] max-w-none -translate-x-[27%] md:w-full md:translate-x-0" aria-hidden>
+            <svg viewBox="0 0 1000 600" className="absolute inset-y-0 left-0 h-full w-[217.4%] max-w-none -translate-x-[27%] md:w-full md:translate-x-0" aria-hidden>
               <defs>
                 <linearGradient id={g('tip')} x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor="#ffffff" />
@@ -200,11 +201,11 @@ export function HiddenRevenue() {
             </svg>
 
             {/* surface labels */}
-            <p className="absolute bottom-[76.5%] start-0 flex items-center gap-2 text-[12.5px] font-medium text-white md:start-[4%] md:text-[13.5px]" dir={site.locale === 'ar' ? 'rtl' : 'ltr'}>
+            <p className="absolute bottom-[76.5%] left-0 flex items-center gap-2 text-[12.5px] font-medium text-white md:left-[4%] md:text-[13.5px]" dir={site.locale === 'ar' ? 'rtl' : 'ltr'}>
               <span aria-hidden className="size-2 rounded-full bg-white" />
               {t.surface}
             </p>
-            <p className="absolute start-0 top-[26.5%] flex items-center gap-2 text-[12.5px] font-medium text-[#7fe3f5] md:start-[4%] md:text-[13.5px]" dir={site.locale === 'ar' ? 'rtl' : 'ltr'}>
+            <p className="absolute left-0 top-[26.5%] flex items-center gap-2 text-[12.5px] font-medium text-[#7fe3f5] md:left-[4%] md:text-[13.5px]" dir={site.locale === 'ar' ? 'rtl' : 'ltr'}>
               <span aria-hidden className="size-2 rounded-full bg-gradient-to-br from-[#7fe3f5] to-blue" />
               {t.below}
             </p>
@@ -214,7 +215,7 @@ export function HiddenRevenue() {
               <button
                 type="button"
                 onClick={() => setOpened(true)}
-                className="absolute start-1/2 top-[52%] inline-flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-5 text-[14.5px] font-medium text-white backdrop-blur transition-colors hover:bg-white/20"
+                className="absolute left-1/2 top-[52%] inline-flex min-h-11 -translate-x-1/2 items-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-white/10 px-5 text-[14.5px] font-medium text-white backdrop-blur transition-colors hover:bg-white/20"
                 dir={site.locale === 'ar' ? 'rtl' : 'ltr'}
               >
                 {t.reveal}
@@ -242,7 +243,7 @@ export function HiddenRevenue() {
                       tabIndex={revealed ? 0 : -1}
                       aria-pressed={hot === i}
                       dir={site.locale === 'ar' ? 'rtl' : 'ltr'}
-                      className={`flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-start text-[14px] leading-snug transition-colors duration-300 lg:text-[15px] ${left ? 'ltr:flex-row-reverse ltr:text-end' : 'rtl:flex-row-reverse rtl:text-end'} ${on ? 'border-[#7fe3f5]/60 bg-[#7fe3f5]/10 text-white' : 'border-white/10 bg-white/[0.04] text-white/70'}`}
+                      className={`flex min-h-11 w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-[14px] leading-snug transition-colors duration-300 lg:text-[15px] ${left !== rtl ? 'flex-row-reverse text-end' : 'text-start'} ${on ? 'border-[#7fe3f5]/60 bg-[#7fe3f5]/10 text-white' : 'border-white/10 bg-white/[0.04] text-white/70'}`}
                     >
                       <span className={`shrink-0 font-mono text-[12px] ${on ? 'text-[#7fe3f5]' : 'text-white/40'}`} dir="ltr">
                         {String(i + 1).padStart(2, '0')}

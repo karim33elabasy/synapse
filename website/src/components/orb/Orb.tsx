@@ -5,6 +5,8 @@ import { MessageCircle, AtSign, Megaphone, Globe, BellRing } from 'lucide-react'
 import { OrbPoster } from './OrbPoster';
 import { openBoChat, setHeroOrbVisible } from '@/lib/bo';
 import type { OrbScene } from './orbScene';
+import { SIM_STRINGS } from '@/content/sim-strings';
+import { useLocale } from '@/lib/i18n';
 
 export type OrbChannel = 'whatsapp' | 'instagram' | 'ads' | 'website' | 'followup';
 
@@ -16,28 +18,20 @@ type OrbProps = {
 
 const SATS: {
   id: OrbChannel;
-  label: string;
   Icon: typeof Globe;
   angle: number; // degrees, 0 = right, y down
   ca: number; // compact (phone) angle: evenly around Bo, lower-right kept free for the hi bubble
   r: number; // radius factor (of width)
   phase: number;
 }[] = [
-  { id: 'whatsapp', label: 'WhatsApp', Icon: MessageCircle, angle: -148, ca: 185, r: 0.45, phase: 0.4 },
-  { id: 'instagram', label: 'Instagram', Icon: AtSign, angle: -100, ca: 245, r: 0.45, phase: 2.1 },
-  { id: 'ads', label: 'Ads', Icon: Megaphone, angle: -58, ca: 300, r: 0.45, phase: 3.7 },
-  { id: 'website', label: 'Website', Icon: Globe, angle: -12, ca: 0, r: 0.45, phase: 5.2 },
-  { id: 'followup', label: 'Follow-ups', Icon: BellRing, angle: 28, ca: 125, r: 0.45, phase: 1.3 },
+  { id: 'whatsapp', Icon: MessageCircle, angle: -148, ca: 185, r: 0.45, phase: 0.4 },
+  { id: 'instagram', Icon: AtSign, angle: -100, ca: 245, r: 0.45, phase: 2.1 },
+  { id: 'ads', Icon: Megaphone, angle: -58, ca: 300, r: 0.45, phase: 3.7 },
+  { id: 'website', Icon: Globe, angle: -12, ca: 0, r: 0.45, phase: 5.2 },
+  { id: 'followup', Icon: BellRing, angle: 28, ca: 125, r: 0.45, phase: 1.3 },
 ];
 
-/** Illustrative events only. */
-const EVENTS: Record<OrbChannel, string[]> = {
-  whatsapp: ['New message', 'Booked 4:30 PM', 'Question answered'],
-  instagram: ['New message', 'Reply sent', 'Lead saved'],
-  ads: ['New lead from ad', '$1,150 collected', 'Lead matched to visit'],
-  website: ['Booking request', 'Form received', 'Booked 11:00 AM'],
-  followup: ['Reminder sent', 'Crown follow-up queued', 'Recall due in 6 months'],
-};
+/* Chip labels and the illustrative event pills are in content/sim-strings.ts (orb). */
 
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const DEG = Math.PI / 180;
@@ -46,6 +40,9 @@ const MAX_YAW = 20 * DEG;
 const MAX_PITCH = 14 * DEG;
 
 export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
+  const locale = useLocale();
+  const copy = SIM_STRINGS[locale].orb;
+  const textDir = locale === 'ar' ? 'rtl' : 'ltr';
   const rootRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const chipRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -74,7 +71,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
     let n = 0;
     let hide: ReturnType<typeof setTimeout>;
     const show = () => {
-      const list = EVENTS[channel];
+      const list = copy.events[channel];
       setPill({ text: list[n % list.length], key: Date.now() });
       eventPulse.current = 1;
       n++;
@@ -87,7 +84,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
       clearTimeout(hide);
       clearInterval(every);
     };
-  }, [channel]);
+  }, [channel, copy]);
 
   useEffect(() => {
     retick.current?.();
@@ -487,6 +484,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
   return (
     <div
       ref={rootRef}
+      dir="ltr"
       className={`pointer-events-none relative aspect-square w-full select-none ${className ?? ''}`}
     >
       {/* ambient glow + contact shadow (light page) */}
@@ -546,7 +544,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
       {/* The sphere itself is the button that opens the chat. */}
       <button
         type="button"
-        aria-label="Chat with Bo"
+        aria-label={copy.chat}
         onClick={() => {
           dismiss();
           openBoChat();
@@ -574,6 +572,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
           type="button"
           role="status"
           aria-live="polite"
+          dir={textDir}
           onClick={() => {
             dismiss();
             openBoChat();
@@ -582,11 +581,11 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
             compact ? 'left-[64%] top-[73%]' : 'right-[81%] top-[44%]'
           }`}
         >
-          <span className="relative block rounded-2xl border border-line bg-white px-3.5 py-2.5 shadow-[0_12px_30px_-12px_rgb(10_16_48/0.4)]">
-            <span className="block whitespace-nowrap text-[14px] font-semibold leading-tight text-ink">Hi, I’m Bo 👋</span>
+          <span dir="ltr" className="relative block rounded-2xl border border-line bg-white px-3.5 py-2.5 shadow-[0_12px_30px_-12px_rgb(10_16_48/0.4)]">
+            <span dir={textDir} className="block whitespace-nowrap text-[14px] font-semibold leading-tight text-ink">{copy.hi}</span>
             {hi.lines === 2 && (
-              <span className="orb-hi-2 mt-1 block whitespace-nowrap text-[12.5px] leading-tight text-muted">
-                {hi.touch ? 'Tap me to chat' : 'Click me to chat'}
+              <span dir={textDir} className="orb-hi-2 mt-1 block whitespace-nowrap text-[12.5px] leading-tight text-muted">
+                {hi.touch ? copy.tap : copy.click}
               </span>
             )}
             <span
@@ -609,7 +608,8 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
             }}
             type="button"
             aria-pressed={active}
-            aria-label={s.label}
+            aria-label={copy.labels[s.id]}
+            dir={textDir}
             onClick={() => {
               dismiss();
               onSelect?.(s.id);
@@ -627,7 +627,7 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
             style={{ transform: `translate3d(${200}px, ${200}px, 0) translate(-50%, -50%)` }}
           >
             <s.Icon size={15} strokeWidth={2} className={active ? 'text-blue' : ''} />
-            {!compact && <span>{s.label}</span>}
+            {!compact && <span>{copy.labels[s.id]}</span>}
           </button>
         );
       })}
@@ -641,11 +641,12 @@ export function Orb({ channel = 'whatsapp', className, onSelect }: OrbProps) {
         {pill && !compact && (
           <span
             key={pill.key}
+            dir={textDir}
             className="orb-pill inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-deep px-3 py-1.5 font-sans text-[12px] font-medium text-white shadow-[0_8px_22px_-8px_rgb(10_16_48/0.6)]"
           >
             <span className="h-1.5 w-1.5 rounded-full bg-cyan" />
-            {pill.text}
-            <span className="ms-1 font-mono text-[10px] font-normal uppercase tracking-wider text-white/55">Illustrative</span>
+            <span style={{ unicodeBidi: 'plaintext' }}>{pill.text}</span>
+            <span className={`ms-1 text-[10px] font-normal text-white/55 ${locale === 'ar' ? '' : 'font-mono uppercase tracking-wider'}`}>{copy.illustrative}</span>
           </span>
         )}
       </div>

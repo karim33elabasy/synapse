@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useCallback, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { AlertCircle, ArrowLeft, ArrowRight, Check, ChevronDown, Copy, Info, Loader2, MailCheck, Moon, Pencil, Sun, Sunrise } from 'lucide-react';
 import { BoGuide } from '@/components/BoGuide';
 import { useT } from '@/lib/i18n';
@@ -159,16 +159,17 @@ export function DemoPage() {
   const [pickError, setPickError] = useState(false);
   const [status, setStatus] = useState<Status>('idle');
   const [copied, setCopied] = useState(false);
-  const headRef = useRef<HTMLHeadingElement>(null);
   const moved = useRef(false);
-
-  // Move focus to the new step's heading so keyboard and screen-reader users follow the change.
-  useEffect(() => {
-    if (!moved.current) return;
-    headRef.current?.focus({ preventScroll: true });
-    const top = headRef.current?.closest('[data-demo-card]')?.getBoundingClientRect().top ?? 0;
-    if (top < 80) window.scrollBy({ top: top - 96, behavior: reduce ? 'auto' : 'smooth' });
-  }, [step, reduce]);
+  // Move focus to the new step's heading once it mounts, so keyboard and screen-reader users follow the change.
+  const headRef = useCallback(
+    (node: HTMLHeadingElement | null) => {
+      if (!node || !moved.current) return;
+      node.focus({ preventScroll: true });
+      const top = node.closest('[data-demo-card]')?.getBoundingClientRect().top ?? 0;
+      if (top < 80) window.scrollBy({ top: top - 96, behavior: reduce ? 'auto' : 'smooth' });
+    },
+    [reduce],
+  );
   const go = (s: 1 | 2 | 3) => {
     moved.current = true;
     setStep(s);
@@ -332,7 +333,7 @@ export function DemoPage() {
             <ol className="flex items-center gap-3 text-[13.5px]">
               {[t.step1, t.step2].map((s, k) => {
                 const n = k + 1;
-                const done = step > n;
+                const done = step > n && (n === 1 || status === 'sent');
                 const on = step >= n;
                 return (
                   <li key={s} aria-current={step === n ? 'step' : undefined} className={`flex items-center gap-2.5 ${k === 0 ? 'flex-1' : ''}`}>
@@ -417,7 +418,7 @@ export function DemoPage() {
                         onChange={(e) => set('dial', e.target.value)}
                         aria-invalid={!!errors.whatsapp}
                         aria-describedby={errors.whatsapp ? 'demo-whatsapp-err' : undefined}
-                        className={`${fieldCls} ${errors.whatsapp ? badCls : okCls} w-[76px] shrink-0 px-2 text-center font-mono text-[15px]`}
+                        className={`${fieldCls} ${errors.whatsapp ? badCls : okCls} !w-[76px] shrink-0 !px-2 text-center font-mono text-[15px]`}
                       />
                       <input
                         id="demo-whatsapp"
@@ -594,7 +595,7 @@ export function DemoPage() {
                   <button
                     type="submit"
                     disabled={status === 'sending'}
-                    className="group inline-flex h-14 flex-1 items-center justify-center gap-2.5 rounded-full bg-blue px-8 text-[16px] font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_14px_30px_-12px_rgb(45_116_245/0.75)] transition-colors hover:bg-[#1f62e0] disabled:opacity-60"
+                    className="group inline-flex h-14 shrink-0 items-center sm:flex-1 justify-center gap-2.5 rounded-full bg-blue px-8 text-[16px] font-medium text-white shadow-[0_1px_0_rgb(255_255_255/0.25)_inset,0_14px_30px_-12px_rgb(45_116_245/0.75)] transition-colors hover:bg-[#1f62e0] disabled:opacity-60"
                   >
                     {status === 'sending' ? l.sending : t.send}
                     {status === 'sending' ? (

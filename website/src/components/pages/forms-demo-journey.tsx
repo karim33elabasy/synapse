@@ -82,7 +82,6 @@ export function DemoJourney({ className = '' }: { className?: string }) {
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-[18px] font-semibold tracking-[-0.01em] rtl:tracking-normal">{l.title}</h2>
         <div className="flex items-center gap-2">
-          <span className="rounded-full border border-line px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted rtl:tracking-normal">{t.illustrative}</span>
           {!reduce && (
             <button
               type="button"
@@ -99,16 +98,18 @@ export function DemoJourney({ className = '' }: { className?: string }) {
       </div>
 
       {/* Scene */}
-      <div aria-hidden className="relative mt-4 h-[212px] overflow-hidden rounded-card border border-line bg-tint/60">
-        <div className="hair-grid absolute inset-0 [background-size:32px_32px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_20%,transparent_85%)]" />
+      <div className="relative mt-3 h-[224px] overflow-hidden rounded-card border border-line bg-tint/60">
+        <span className="absolute start-3 top-3 z-10 whitespace-nowrap rounded-full border border-line bg-white/80 px-2.5 py-1 font-mono text-[10.5px] uppercase tracking-[0.08em] text-muted backdrop-blur rtl:font-sans rtl:text-[11.5px] rtl:tracking-normal">{t.illustrative}</span>
+        <div aria-hidden className="hair-grid absolute inset-0 [background-size:32px_32px] [mask-image:radial-gradient(ellipse_80%_80%_at_50%_50%,#000_20%,transparent_85%)]" />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div
             key={i}
+            aria-hidden
             initial={reduce ? false : { opacity: 0, y: 14, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={reduce ? undefined : { opacity: 0, y: -10, scale: 0.98, transition: { duration: 0.2 } }}
             transition={{ duration: 0.45, ease: EASE }}
-            className="absolute inset-0 grid place-items-center p-5"
+            className="absolute inset-0 grid place-items-center px-5 pb-4 pt-10"
           >
             {i === 0 && (
               <div className="relative">
@@ -133,7 +134,7 @@ export function DemoJourney({ className = '' }: { className?: string }) {
 
             {i === 1 && (
               <div className="w-full max-w-[280px] rounded-card border border-line bg-white p-4 shadow-[0_18px_36px_-24px_rgb(10_16_48/0.4)]">
-                {[t.demoPage.fields.name, t.demoPage.fields.clinic, t.demoPage.fields.whatsapp].map((f, k) => (
+                {[t.demoPage.fields.name, t.demoPage.fields.whatsapp].map((f, k) => (
                   <div key={f} className={k ? 'mt-3' : ''}>
                     <p className="text-[11px] font-medium text-muted">{f}</p>
                     <div className="mt-1.5 flex h-8 items-center justify-between rounded-[8px] border border-line px-2.5">

@@ -59,7 +59,7 @@ export function Signature() {
                   <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-control bg-tint text-navy transition-colors duration-300 group-hover:bg-blue group-hover:text-white">
                     <Icon className="size-5" strokeWidth={1.6} aria-hidden />
                   </span>
-                  <span dir="ltr" aria-hidden className="absolute end-5 top-5 hidden font-mono text-[11px] text-muted/60 sm:block">{String(i + 1).padStart(2, '0')}</span>
+                  <span aria-hidden className="absolute end-5 top-5 hidden font-mono text-[11px] text-muted/60 sm:block">{String(i + 1).padStart(2, '0')}</span>
                   <div className="min-w-0">
                     <h3 className="font-display text-[18px] font-semibold tracking-[-0.01em] sm:mt-5"><Bi>{b.title}</Bi></h3>
                     <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted sm:mt-2">{b.body}</p>

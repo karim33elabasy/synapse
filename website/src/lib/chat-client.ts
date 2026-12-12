@@ -6,8 +6,13 @@ const ENDPOINT =
 const VISITOR_KEY = "bondx.chat.visitor";
 const SESSION_KEY = "bondx.chat.session";
 
-export const CHAT_FALLBACK =
-  "Sorry, I can't answer right now. Please write to contact@bondxtech.com and the BondX team will get back to you.";
+import { SIM_STRINGS } from "@/content/sim-strings";
+
+type ChatLocale = "en" | "ar";
+
+export const CHAT_FALLBACK = SIM_STRINGS.en.chat.fallback;
+/** The "cannot answer now" line in the page language. */
+export const chatFallback = (locale: ChatLocale = "en") => SIM_STRINGS[locale].chat.fallback;
 
 function store(key: string, value?: string): string | null {
   try {
@@ -30,7 +35,13 @@ function visitorId(): string {
   return id;
 }
 
-export async function sendChat(text: string): Promise<string> {
+/**
+ * `pageLocale` is the language of the page the visitor is on. On Arabic pages it is sent as the `locale`
+ * field (a field the endpoint already receives) so the answer can come back in Arabic; on English pages the
+ * browser language is sent exactly as before.
+ */
+export async function sendChat(text: string, pageLocale: ChatLocale = "en"): Promise<string> {
+  const CHAT_FALLBACK = chatFallback(pageLocale);
   try {
     const message = String(text ?? "").trim().slice(0, 1000);
     if (!message) return CHAT_FALLBACK;
@@ -47,7 +58,7 @@ export async function sendChat(text: string): Promise<string> {
           session_id: store(SESSION_KEY) || undefined,
           message,
           page_url: window.location.href.slice(0, 500),
-          locale: (navigator.language || "en").slice(0, 20),
+          locale: pageLocale === "ar" ? "ar" : (navigator.language || "en").slice(0, 20),
         }),
       });
     } finally {

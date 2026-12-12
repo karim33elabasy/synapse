@@ -35,7 +35,7 @@ const LIVE: Partial<Record<VisualKey, () => ReactNode>> = {
 export const isLiveVisual = (k: string) => k in LIVE;
 
 /** The visual for a feature group: a live simulation where one exists, otherwise a mini product view. */
-export function FeatureVisual({ k, label, caption }: { k: VisualKey; label: string; caption?: boolean }) {
+export function FeatureVisual({ k, label, caption, ai }: { k: VisualKey; label: string; caption?: boolean; ai?: boolean }) {
   const live = LIVE[k];
   if (live) {
     return (
@@ -48,7 +48,7 @@ export function FeatureVisual({ k, label, caption }: { k: VisualKey; label: stri
       </div>
     );
   }
-  return <ProductVisual k={k} label={label} />;
+  return <ProductVisual k={k} label={label} ai={ai} />;
 }
 
 /* ------------------------------------------------------------------ */
@@ -123,7 +123,7 @@ const Head = ({ a, b }: { a: ReactNode; b?: ReactNode }) => (
 /* The 18 views                                                         */
 /* ------------------------------------------------------------------ */
 
-export function ProductVisual({ k, label }: { k: VisualKey; label: string }) {
+export function ProductVisual({ k, label, ai }: { k: VisualKey; label: string; ai?: boolean }) {
   const reduce = useReducedMotion();
   const item = useItem();
 
@@ -140,7 +140,7 @@ export function ProductVisual({ k, label }: { k: VisualKey; label: string }) {
         <Win title="Appointments" active="calendar" label={label} desc="Sample appointment calendar for one doctor, with a status on every visit.">
           <div className="flex items-center gap-1.5 px-1">
             {['Dr. Lina', 'Dr. Karim', 'Dr. Salma'].map((d, i) => (
-              <span key={d} className={`rounded-full px-2.5 py-1 text-[12px] font-semibold ${i === 0 ? 'bg-navy text-white' : 'border border-line bg-white text-muted'}`}>{d}</span>
+              <span key={d} className={`whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold ${i === 2 ? 'hidden @[400px]/bxsim:inline' : ''} ${i === 0 ? 'bg-navy text-white' : 'border border-line bg-white text-muted'}`}>{d}</span>
             ))}
             <span className="ms-auto text-[12px] font-medium text-muted">Tuesday</span>
           </div>
@@ -354,7 +354,7 @@ export function ProductVisual({ k, label }: { k: VisualKey; label: string }) {
       const steps: [string, number, string][] = [['Ad clicks', 100, '1,240'], ['Landing page visits', 72, '893'], ['Form submitted', 38, '471'], ['Booked', 19, '236']];
       return (
         <Win title="Landing pages" active="ads" label={label} desc="Sample landing page in the clinic's identity and the funnel from ad click to booking.">
-          <div className="grid flex-1 grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)] gap-2.5">
+          <div className="grid flex-1 grid-cols-1 gap-2.5 @[440px]/bxsim:grid-cols-[minmax(0,0.85fr)_minmax(0,1fr)]">
             <motion.div {...item(0)} className="flex flex-col overflow-hidden rounded-xl border border-line bg-white">
               <div className="flex items-center gap-1 border-b border-line bg-page px-2.5 py-1.5">
                 <i className="size-1.5 rounded-full bg-line" /><i className="size-1.5 rounded-full bg-line" /><i className="size-1.5 rounded-full bg-line" />
@@ -399,7 +399,13 @@ export function ProductVisual({ k, label }: { k: VisualKey; label: string }) {
       ];
       return (
         <Win title="Workflows" active="people" label={label} desc="Sample workflow: trigger, wait, send a reminder, then stop if the patient books or assign a call if not.">
-          <Head a="Crown follow-up" b={<span className="inline-flex items-center gap-1.5"><Dot c={OK} />Active</span>} />
+          {ai && (
+            <motion.div {...item(0)} className="rounded-xl border border-dashed border-[#b9c6f7] bg-tint/50 px-3 py-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-blue"><Sparkles size={12} /> Described in plain words</p>
+              <p className="mt-0.5 text-[13px] font-medium text-ink">Follow up root canal patients who still need the crown their doctor planned</p>
+            </motion.div>
+          )}
+          <Head a="Crown follow-up" b={ai ? <span className="inline-flex items-center gap-1.5"><Dot c={WARN} />Draft · review to activate</span> : <span className="inline-flex items-center gap-1.5"><Dot c={OK} />Active</span>} />
           <div className="relative flex flex-col gap-2.5 ps-7">
             <motion.span
               aria-hidden

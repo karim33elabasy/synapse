@@ -32,7 +32,7 @@ export function Security() {
   const inView = useInView(ref, { amount: 0.1 });
 
   return (
-    <Section id="security" className="border-t border-line bg-white">
+    <Section id="security" className="overflow-x-clip border-t border-line bg-white">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-6">
@@ -65,16 +65,14 @@ export function Security() {
         <Reveal className="lg:col-span-6" delay={0.1}>
           <div ref={ref} dir="ltr" className={cn('relative mx-auto aspect-square w-full max-w-[520px]', !inView && 'hb-paused')}>
             <div aria-hidden className="absolute inset-0 rounded-full bg-[radial-gradient(closest-side,rgb(45_116_245/0.10),transparent_72%)]" />
-            <svg aria-hidden viewBox="0 0 400 400" className="absolute inset-0 size-full">
-              <circle cx="200" cy="200" r="162" fill="none" stroke="var(--color-line)" strokeDasharray="2 7" strokeLinecap="round" strokeWidth="1.5" />
-              <circle cx="200" cy="200" r="112" fill="none" stroke="var(--color-line)" />
-              <circle cx="200" cy="200" r="70" fill="none" stroke="rgb(45 116 245 / 0.25)" />
-            </svg>
+            <span aria-hidden className="absolute inset-[17%] rounded-full border-[1.5px] border-dashed border-line sm:inset-[9.5%]" />
+            <span aria-hidden className="absolute inset-[24%] rounded-full border border-line sm:inset-[22%]" />
+            <span aria-hidden className="absolute inset-[32.5%] rounded-full border border-blue/25" />
             <span aria-hidden className="hb-ring absolute inset-[30%] rounded-full border border-blue/40" />
             <span aria-hidden className="hb-ring absolute inset-[30%] rounded-full border border-blue/40 [animation-delay:2.1s]" />
 
             {/* orbit */}
-            <ul className="hb-orbit absolute inset-[9.5%] m-0 list-none p-0">
+            <ul className="hb-orbit absolute inset-[17%] m-0 sm:inset-[9.5%] list-none p-0">
               {t.protects.map((x, i) => {
                 const Icon = CHIP_ICONS[i];
                 const a = ((i / t.protects.length) * 360 + 45) * (Math.PI / 180);
@@ -113,10 +111,10 @@ export function Security() {
               <LockKeyhole aria-hidden className="absolute left-1/2 top-[46%] size-[38%] -translate-x-1/2 -translate-y-1/2 text-white" strokeWidth={1.5} />
             </div>
 
-            <p className="absolute inset-x-0 bottom-[19%] text-center font-mono text-[11px] uppercase tracking-[0.1em] text-navy sm:text-[12px]">
-              <span className="rounded-full bg-white/80 px-3 py-1 backdrop-blur-sm">{t.tagline}</span>
-            </p>
           </div>
+          <p className="mt-2 text-center font-mono text-[12px] uppercase tracking-[0.1em] text-navy">
+            <Bi>{t.tagline}</Bi>
+          </p>
         </Reveal>
       </div>
     </Section>

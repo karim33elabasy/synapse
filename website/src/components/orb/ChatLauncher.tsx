@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowLeft, ArrowUp, X } from 'lucide-react';
+import { ArrowLeft, ArrowUp, CalendarCheck, X } from 'lucide-react';
 import { BoAvatar, type BoState } from './BoAvatar';
 import { sendChat, fetchChatConfig } from '@/lib/chat-client';
 import { OPEN_CHAT_EVENT, useHeroOrbVisible } from '@/lib/bo';
+import { SIM_STRINGS } from '@/content/sim-strings';
+import { useT } from '@/lib/i18n';
+import { url } from '@/lib/site';
 
 type Msg = { id: number; from: 'bo' | 'you'; text: string; at: number };
 
-const GREETING = 'Hi, I am Bo, BondX’s assistant. Ask me anything about the platform.';
+const HAS_ARABIC = /[\u0600-\u06FF]/;
 
 function useMedia(query: string): boolean {
   const [m, setM] = useState(false);
@@ -23,22 +26,27 @@ function useMedia(query: string): boolean {
   return m;
 }
 
-function fmt(at: number) {
+function fmt(at: number, locale: string) {
   if (!at) return '';
   try {
-    return new Date(at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    return new Date(at).toLocaleTimeString(locale === 'ar' ? 'ar-EG-u-nu-latn' : [], { hour: 'numeric', minute: '2-digit' });
   } catch {
     return '';
   }
 }
 
 export function ChatLauncher({
-  onSend = sendChat,
+  onSend,
   className,
 }: {
   onSend?: (text: string) => Promise<string>;
   className?: string;
 }) {
+  const site = useT();
+  const locale = site.locale;
+  const rtl = locale === 'ar';
+  const c = SIM_STRINGS[locale].chat;
+  const GREETING = c.greeting;
   const [open, setOpen] = useState(false);
   const [bubble, setBubble] = useState(false);
   const [greeting, setGreeting] = useState(GREETING);
@@ -66,19 +74,20 @@ export function ChatLauncher({
   // The console decides whether Bo is on and what it says first; on any failure keep the built-in text.
   useEffect(() => {
     let live = true;
-    fetchChatConfig().then((c) => {
-      if (!live || !c) return;
-      setEnabled(c.enabled);
-      if (c.greeting) {
-        setGreeting(c.greeting);
+    fetchChatConfig().then((cfg) => {
+      if (!live || !cfg) return;
+      setEnabled(cfg.enabled);
+      // The console greeting is one text for every page: on Arabic pages use it only if it is written in Arabic.
+      if (cfg.greeting && (!rtl || HAS_ARABIC.test(cfg.greeting))) {
+        setGreeting(cfg.greeting);
         // Replace the opening line only while the visitor has not written yet.
-        setMsgs((m) => (m.length === 1 && m[0].id === 0 ? [{ ...m[0], text: c.greeting }] : m));
+        setMsgs((m) => (m.length === 1 && m[0].id === 0 ? [{ ...m[0], text: cfg.greeting }] : m));
       }
     });
     return () => {
       live = false;
     };
-  }, []);
+  }, [rtl]);
 
   // The big hero orb (Bo) opens the same panel (not while Bo is switched off).
   useEffect(() => {
@@ -195,18 +204,18 @@ export function ChatLauncher({
   const busy = phase === 'waiting' || phase === 'talking';
 
   const send = useCallback(
-    async (e?: React.SyntheticEvent) => {
+    async (e?: React.SyntheticEvent, preset?: string) => {
       e?.preventDefault();
-      const text = draft.trim();
+      const text = (preset ?? draft).trim();
       if (!text || busy) return;
       setDraft('');
       setMsgs((m) => [...m, { id: idRef.current++, from: 'you', text, at: Date.now() }]);
       setPhase('waiting');
       let reply: string;
       try {
-        reply = await onSend(text);
+        reply = await (onSend ? onSend(text) : sendChat(text, locale));
       } catch {
-        reply = 'Sorry, I could not answer that right now. You can talk to a person instead.';
+        reply = c.error;
       }
       if (!alive.current) return;
       const id = idRef.current++;
@@ -222,25 +231,25 @@ export function ChatLauncher({
       setPhase('happy');
       setTimeout(() => alive.current && setPhase('idle'), 1700);
     },
-    [draft, onSend, busy],
+    [draft, onSend, busy, locale, c.error],
   );
 
-  const status = state === 'thinking' ? 'typing…' : state === 'talking' ? 'answering…' : 'online';
+  const status = state === 'thinking' ? c.typing : state === 'talking' ? c.answering : c.online;
 
   const header = (
     <header className="flex shrink-0 items-center gap-2 border-b border-line bg-page px-2 py-2 sm:gap-3 sm:px-4 sm:py-3">
       {mobile && (
-        <button type="button" onClick={() => setOpen(false)} aria-label="Back, close chat" className="grid size-11 shrink-0 place-items-center rounded-full text-ink active:bg-tint">
-          <ArrowLeft size={22} />
+        <button type="button" onClick={() => setOpen(false)} aria-label={c.back} className="grid size-11 shrink-0 place-items-center rounded-full text-ink active:bg-tint">
+          <ArrowLeft size={22} className="rtl:-scale-x-100" />
         </button>
       )}
       <BoAvatar state={state} size={mobile ? 40 : 40} />
       <div className="min-w-0 flex-1 leading-tight">
-        <p className="text-[16px] font-semibold text-ink sm:text-[15px]">Bo</p>
-        <p className="mt-0.5 truncate text-[12.5px] text-muted">automated assistant · {status}</p>
+        <p className="text-[16px] font-semibold text-ink sm:text-[15px]">{c.name}</p>
+        <p className="mt-0.5 truncate text-[12.5px] text-muted">{c.role} · {status}</p>
       </div>
       {!mobile && (
-        <button type="button" onClick={() => setOpen(false)} aria-label="Close chat" className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-tint hover:text-ink">
+        <button type="button" onClick={() => setOpen(false)} aria-label={c.close} className="grid h-8 w-8 place-items-center rounded-full text-muted hover:bg-tint hover:text-ink">
           <X size={18} />
         </button>
       )}
@@ -255,9 +264,9 @@ export function ChatLauncher({
       className="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain bg-[#F3F5FC] px-3 py-3 sm:px-4 sm:py-4 [-webkit-overflow-scrolling:touch]"
     >
       <p className="mx-auto max-w-[32ch] rounded-full bg-white/70 px-3 py-1 text-center text-[11.5px] leading-snug text-muted">
-        Bo is an automated assistant and can make mistakes.{' '}
-        <a href="/contact" className="font-medium text-blue underline-offset-2 hover:underline">
-          Talk to a person
+        {c.disclaimer}{' '}
+        <a href={url(locale, 'contact')} className="font-medium text-blue underline-offset-2 hover:underline">
+          {c.person}
         </a>
       </p>
       {msgs.map((m) => (
@@ -271,13 +280,36 @@ export function ChatLauncher({
               <BidiText text={m.text || '…'} />
             </p>
             {m.at > 0 && m.text && (
-              <p className={`mt-0.5 text-end text-[10.5px] leading-none ${m.from === 'you' ? 'text-white/70' : 'text-muted'}`}>{fmt(m.at)}</p>
+              <p className={`mt-0.5 text-end text-[10.5px] leading-none ${m.from === 'you' ? 'text-white/70' : 'text-muted'}`}><bdi dir="ltr">{fmt(m.at, locale)}</bdi></p>
             )}
           </div>
         </div>
       ))}
+      {msgs.length === 1 && phase === 'idle' && (
+        <div className="flex flex-col items-end gap-1.5 pt-1.5">
+          <div role="group" aria-label={c.suggestionsLabel} className="contents">
+            {c.suggestions.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => send(undefined, q)}
+                className="min-h-9 max-w-[88%] rounded-2xl border border-blue/30 bg-white px-3 py-1.5 text-start text-[13.5px] leading-snug text-blue transition-colors hover:border-blue hover:bg-tint focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+          <a
+            href={url(locale, 'demo')}
+            className="mt-0.5 inline-flex min-h-9 items-center gap-1.5 rounded-2xl bg-blue px-3.5 py-1.5 text-[13.5px] font-semibold leading-snug text-white transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+          >
+            <CalendarCheck size={15} strokeWidth={2} aria-hidden />
+            {site.cta}
+          </a>
+        </div>
+      )}
       {phase === 'waiting' && (
-        <div className="flex justify-start" aria-label="Bo is typing">
+        <div className="flex justify-start" aria-label={c.isTyping}>
           <div className="flex items-center gap-1 rounded-2xl rounded-es-md border border-line bg-white px-3.5 py-3">
             {[0, 1, 2].map((i) => (
               <span key={i} className="bo-dot size-1.5 rounded-full bg-muted/70" style={{ animationDelay: `${i * 0.16}s` }} />
@@ -293,7 +325,7 @@ export function ChatLauncher({
       <div className="flex items-end gap-2">
         <div className="flex min-h-11 min-w-0 flex-1 items-center rounded-3xl border border-line bg-white px-4 py-[9px] focus-within:border-blue sm:min-h-10 sm:rounded-2xl sm:py-2">
           <textarea
-            dir="auto"
+            dir={draft ? 'auto' : undefined}
             ref={inputRef}
             rows={1}
             value={draft}
@@ -306,15 +338,15 @@ export function ChatLauncher({
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !touch && !e.nativeEvent.isComposing) send(e);
             }}
-            placeholder="Message Bo"
-            aria-label="Message to Bo"
+            placeholder={c.placeholder}
+            aria-label={c.inputLabel}
             enterKeyHint={touch ? 'enter' : 'send'}
             className="max-h-[112px] min-w-0 flex-1 resize-none bg-transparent font-sans text-[16px] leading-[22px] text-ink outline-none placeholder:text-muted/70 sm:text-[14px]"
           />
         </div>
         <button
           type="button"
-          aria-label="Send"
+          aria-label={c.send}
           disabled={!draft.trim() || busy}
           onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()}
@@ -338,7 +370,7 @@ export function ChatLauncher({
             key="panel-m"
             role="dialog"
             aria-modal="true"
-            aria-label="Chat with Bo, BondX automated assistant"
+            aria-label={c.dialog}
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 24 }}
@@ -355,12 +387,12 @@ export function ChatLauncher({
           <motion.section
             key="panel"
             role="dialog"
-            aria-label="Chat with Bo, BondX automated assistant"
+            aria-label={c.dialog}
             initial={{ opacity: 0, y: 16, scale: 0.97, filter: 'blur(6px)' }}
             animate={{ opacity: 1, y: 0, scale: 1, filter: 'blur(0px)' }}
             exit={{ opacity: 0, y: 12, scale: 0.97 }}
             transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            style={{ transformOrigin: 'bottom right' }}
+            style={{ transformOrigin: rtl ? 'bottom left' : 'bottom right' }}
             className="flex h-[min(560px,calc(100dvh-110px))] w-[380px] flex-col overflow-hidden rounded-3xl border border-line bg-white shadow-[0_30px_80px_-24px_rgb(10_16_48/0.45)]"
           >
             {header}
@@ -382,7 +414,7 @@ export function ChatLauncher({
             >
               <button
                 type="button"
-                aria-label="Dismiss"
+                aria-label={c.dismiss}
                 onClick={() => setBubble(false)}
                 className="absolute end-2 top-2 grid h-6 w-6 place-items-center rounded-full text-muted hover:bg-tint"
               >
@@ -400,7 +432,7 @@ export function ChatLauncher({
             setOpen((o) => !o);
             setBubble(false);
           }}
-          aria-label={open ? 'Close chat with Bo' : 'Chat with Bo, automated assistant'}
+          aria-label={open ? c.closeLauncher : c.open}
           aria-expanded={open}
           className={`${heroOrb && !open ? 'max-sm:hidden' : ''} grid size-12 place-items-center rounded-full bg-white shadow-[0_14px_36px_-10px_rgb(10_16_48/0.5)] ring-1 ring-line transition-transform hover:scale-105 active:scale-95 sm:size-16`}
         >

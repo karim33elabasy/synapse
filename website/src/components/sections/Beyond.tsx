@@ -86,14 +86,16 @@ export function Beyond() {
                     animate={{ scaleX: on ? 1 : 0, opacity: on ? 1 : 0 }}
                     transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
                   />
+                  <span className="absolute inset-0 grid place-items-center">
                   <motion.span
-                    className="absolute left-1/2 grid size-7 -translate-x-1/2 place-items-center rounded-full border border-blue/30 bg-white text-blue shadow-[0_6px_16px_-8px_rgb(45_116_245/0.8)]"
-                    initial={false}
-                    animate={{ scale: on ? 1 : 0.5, opacity: on ? 1 : 0 }}
-                    transition={{ duration: reduce ? 0 : 0.35, delay: on && !reduce ? 0.2 : 0 }}
-                  >
-                    <Fwd className="size-3.5" />
-                  </motion.span>
+                      className="grid size-7 place-items-center rounded-full border border-blue/30 bg-white text-blue shadow-[0_6px_16px_-8px_rgb(45_116_245/0.8)]"
+                      initial={false}
+                      animate={{ scale: on ? 1 : 0.5, opacity: on ? 1 : 0 }}
+                      transition={{ duration: reduce ? 0 : 0.35, delay: on && !reduce ? 0.2 : 0 }}
+                    >
+                      <Fwd className="size-3.5" />
+                    </motion.span>
+                  </span>
                 </div>
 
                 {/* Bondx */}

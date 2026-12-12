@@ -1,6 +1,8 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { SIM_STRINGS } from '@/content/sim-strings';
+import type { Locale } from './site';
 
 export type Channel = 'whatsapp' | 'instagram' | 'ads' | 'website' | 'followup';
 
@@ -11,6 +13,11 @@ export const CHANNELS: { key: Channel; word: string }[] = [
   { key: 'website', word: 'your website' },
   { key: 'followup', word: 'follow-ups' },
 ];
+
+/** The rotating word for a channel in the page language (English matches CHANNELS[i].word). */
+export function channelWord(key: Channel, locale: Locale): string {
+  return SIM_STRINGS[locale].channelWords[key];
+}
 
 const INTERVAL_MS = 2600;
 const HOLD_MS = 9000;

@@ -18,7 +18,7 @@ type TabKey = keyof typeof ICONS;
 
 /** What Bo says about the visual of each tab. */
 const BO: Record<TabKey, { en: string; ar: string }> = {
-  mgmt: { en: 'This is the clinic system everything else runs on. Hover the device to look inside.', ar: 'ده سيستم العيادة اللي كل حاجة تانية شغالة عليه. قرّب الماوس من الجهاز وشوف اللي جواه.' },
+  mgmt: { en: 'This is the clinic system everything else runs on. Hover or tap the device to look inside.', ar: 'ده سيستم العيادة اللي كل حاجة تانية شغالة عليه. قرّب من الجهاز أو دوس عليه وشوف اللي جواه.' },
   mkt: { en: 'Here every patient keeps the source they came from, so you can see what your marketing brings back.', ar: 'هنا كل مريض محتفظ بالمصدر اللي جه منه، فتقدر تشوف التسويق بيرجّعلك إيه.' },
   ai: { en: 'This is me at work: I answer common questions, book the visit, and hand over to your team when I should.', ar: 'ده أنا وأنا شغال: برد على الأسئلة المتكررة، بحجز الميعاد، وبسلّم المحادثة لفريقك وقت اللزوم.' },
 };
@@ -124,7 +124,7 @@ export function Showcase() {
               <div className="relative flex items-center lg:min-h-[540px]">
                 <div aria-hidden className="pointer-events-none absolute -inset-8 -z-10 rounded-[40px] bg-[radial-gradient(closest-side,rgb(45_116_245/0.10),transparent)]" />
                 {key === 'mgmt' && (
-                  <div className="mx-auto -my-6 w-full max-w-[560px] lg:-my-10 lg:max-w-[640px]">
+                  <div className="mx-auto w-full max-w-[560px] lg:-my-10 lg:max-w-[640px]">
                     <PlatformDevice />
                   </div>
                 )}

@@ -71,7 +71,9 @@ function SceneInstagram() {
           <div className="bxs-comment">
             <Avatar name={t.commenter} size={24} />
             <div>
-              <b dir="ltr">{t.handle}</b>
+              <b>
+                <bdi dir="ltr">{t.handle}</bdi>
+              </b>
               <span>{t.comment}</span>
             </div>
             <AnimatePresence>

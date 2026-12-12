@@ -83,7 +83,7 @@ export function ContactPage() {
             <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_80%_90%_at_100%_0%,rgb(45_116_245/0.55),transparent_60%),radial-gradient(ellipse_60%_70%_at_0%_100%,rgb(107_78_235/0.35),transparent_65%)] rtl:-scale-x-100" />
             <div aria-hidden className="absolute inset-0 -z-10 opacity-[0.18] [background-image:linear-gradient(to_right,rgb(255_255_255/0.5)_1px,transparent_1px),linear-gradient(to_bottom,rgb(255_255_255/0.5)_1px,transparent_1px)] [background-size:48px_48px] [mask-image:radial-gradient(ellipse_70%_80%_at_85%_20%,#000,transparent_75%)] rtl:-scale-x-100" />
             <div className="flex h-full flex-col">
-              <p className="inline-flex items-center gap-2.5 self-start rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-white/85 rtl:tracking-normal">
+              <p className="inline-flex items-center gap-2.5 self-start rounded-full border border-white/15 bg-white/[0.08] px-3.5 py-1.5 font-mono text-[12px] uppercase tracking-[0.08em] text-white/85 rtl:font-sans rtl:text-[13px] rtl:tracking-normal">
                 <CalendarCheck aria-hidden className="size-3.5 text-cyan" />
                 {c.demoLabel}
               </p>

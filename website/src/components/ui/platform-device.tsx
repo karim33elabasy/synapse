@@ -475,6 +475,8 @@ const ACCENT2 = '#2D74F5'
  * plane, with a light seam between the base and mid slabs and the mark inlaid on the cap.
  */
 const BxCoreObject = (props: SVGProps< SVGSVGElement>) => {
+  const { coreLabel } = useCopy()
+
   // Vars
   const seam: SlabType = {
     half: MID.half - 2,
@@ -487,7 +489,7 @@ const BxCoreObject = (props: SVGProps< SVGSVGElement>) => {
   const [logoX, logoY] = [CX, CAP.top]
 
   return (
-    <svg viewBox='0 0 1000 1000' role='img' aria-label='The BondX core' {...props}>
+    <svg viewBox='0 0 1000 1000' role='img' aria-label={coreLabel} {...props}>
       <CoreDefs />
 
       {/* Base slab, a tray the others sit in. */}

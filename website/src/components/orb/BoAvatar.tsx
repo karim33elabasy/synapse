@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
+import { SIM_STRINGS } from '@/content/sim-strings';
+import { useLocale } from '@/lib/i18n';
 
 export type BoState = 'idle' | 'listening' | 'thinking' | 'talking' | 'happy';
 
@@ -21,6 +23,7 @@ export function BoAvatar({
   follow?: boolean;
 }) {
   const id = useId().replace(/:/g, '');
+  const label = SIM_STRINGS[useLocale()].orb.avatar;
   const faceRef = useRef<SVGGElement>(null);
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export function BoAvatar({
       height={size}
       className={`bo bo-${state} ${className ?? ''}`}
       role="img"
-      aria-label={`Bo, BondX assistant (${state})`}
+      aria-label={label}
       style={{ overflow: 'visible', display: 'block', flex: 'none' }}
     >
       <defs>

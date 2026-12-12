@@ -163,7 +163,7 @@ function FeatureSection({ s, white }: { s: Sec; white: boolean }) {
         <div
           role="group"
           aria-label={site.featuresPage.groupsLabel}
-          className="mt-10 overflow-hidden rounded-card border border-line bg-white lg:mt-14 lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
+          className="mt-10 overflow-hidden rounded-card border border-line bg-white lg:mt-14 lg:grid lg:min-h-[620px] lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-x-10 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent"
           style={{ gridTemplateRows: `repeat(${n}, auto) 1fr` }}
         >
           {s.groups.map((x, i) => {
@@ -219,7 +219,7 @@ function FeatureSection({ s, white }: { s: Sec; white: boolean }) {
                       </ul>
                     </div>
                     <div className={live ? 'mt-6 lg:mt-8' : 'mt-6 lg:mt-0'}>
-                      <FeatureVisual k={x.visual as VisualKey} label={site.illustrative} caption={site.locale !== 'en'} />
+                      <FeatureVisual k={x.visual as VisualKey} label={site.illustrative} caption={site.locale !== 'en'} ai={s.key === 'ai'} />
                     </div>
                   </motion.div>
                 )}
