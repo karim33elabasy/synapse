@@ -4287,7 +4287,10 @@
       "dest_name_ar": "Name in Arabic",
       "dest_name_en": "Name in English",
       "dest_active": "In use",
-      "needs_internet": "Cash day settings need an internet connection."
+      "needs_internet": "Cash day settings need an internet connection.",
+      "dest_rename": "Rename to your real bank or wallet account",
+      "dest_rename_title": "Rename the account",
+      "dest_rename_button": "Rename"
     },
     "logo": {
       "choose": "Choose the clinic logo",

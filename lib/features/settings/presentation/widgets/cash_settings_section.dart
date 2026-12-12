@@ -221,11 +221,29 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
             Row(
               children: <Widget>[
                 Expanded(
-                  child: Text(
-                    '${accountLabel(a, lang)} · ${accountLabel(CashAccount(id: '', kind: a.kind, nameAr: '', nameEn: '', deviceId: null, isActive: true), lang)}',
-                    style: context.type.body.copyWith(color: context.colors.textPrimary),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        '${accountLabel(a, lang)} · ${accountLabel(CashAccount(id: '', kind: a.kind, nameAr: '', nameEn: '', deviceId: null, isActive: true), lang)}',
+                        style: context.type.body.copyWith(color: context.colors.textPrimary),
+                      ),
+                      if (a.isGenericSeed)
+                        Text(
+                          CashStrings.setDestRename.tr(),
+                          key: ValueKey<String>('dest_rename_hint_${a.id}'),
+                          style: context.type.caption.copyWith(color: context.colors.warning),
+                        ),
+                    ],
                   ),
                 ),
+                if (widget.online && a.kind != CashAccountKind.drawer)
+                  AppButton(
+                    key: ValueKey<String>('dest_rename_${a.id}'),
+                    label: CashStrings.setDestRenameButton.tr(),
+                    variant: AppButtonVariant.ghost,
+                    onPressed: () => _editDestination(context, a),
+                  ),
                 AppCheckbox(
                   value: a.isActive,
                   label: CashStrings.setDestActive.tr(),
@@ -255,7 +273,7 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
     final SaveAccountParams? p = await showDialog<SaveAccountParams>(
       context: context,
       barrierColor: context.colors.scrim,
-      builder: (_) => const CashAccountDialog(),
+      builder: (_) => CashAccountDialog(existing: existing),
     );
     if (p != null) {
       await cubit.saveDestination(p);
@@ -265,7 +283,10 @@ class _CashSettingsSectionState extends State<CashSettingsSection> {
 
 /// Adds a money account (bank, safe, owner, wallet). Pops the [SaveAccountParams] to save.
 class CashAccountDialog extends StatefulWidget {
-  const CashAccountDialog({this.initialKind = 'bank', super.key});
+  const CashAccountDialog({this.initialKind = 'bank', this.existing, super.key});
+
+  /// An account being renamed (QA2 F12): its names fill the fields and the same account is saved.
+  final CashAccount? existing;
 
   /// The kind chosen when the dialog opens (the recommended one for a payment method).
   final String initialKind;
@@ -275,14 +296,25 @@ class CashAccountDialog extends StatefulWidget {
 }
 
 class _CashAccountDialogState extends State<CashAccountDialog> {
-  late String _kind = widget.initialKind;
-  String _ar = '';
-  String _en = '';
+  late String _kind = widget.existing?.kind.value ?? widget.initialKind;
+  late String _ar = widget.existing?.nameAr ?? '';
+  late String _en = widget.existing?.nameEn ?? '';
+  late final TextEditingController _arCtl = TextEditingController(text: _ar);
+  late final TextEditingController _enCtl = TextEditingController(text: _en);
+
+  @override
+  void dispose() {
+    _arCtl.dispose();
+    _enCtl.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return AppDialog(
-      title: CashStrings.setAddDestination.tr(),
+      title:
+          (widget.existing == null ? CashStrings.setAddDestination : CashStrings.setDestRenameTitle)
+              .tr(),
       body: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -303,6 +335,7 @@ class _CashAccountDialogState extends State<CashAccountDialog> {
           ),
           AppTextField(
             key: const ValueKey<String>('dest_name_ar'),
+            controller: _arCtl,
             label: CashStrings.setDestNameAr.tr(),
             help: CashStrings.infoDestName.tr(),
             description: CashStrings.descDestName.tr(),
@@ -311,6 +344,7 @@ class _CashAccountDialogState extends State<CashAccountDialog> {
           ),
           AppTextField(
             key: const ValueKey<String>('dest_name_en'),
+            controller: _enCtl,
             label: CashStrings.setDestNameEn.tr(),
             help: CashStrings.infoDestName.tr(),
             description: CashStrings.descDestName.tr(),
@@ -329,9 +363,15 @@ class _CashAccountDialogState extends State<CashAccountDialog> {
           label: CashStrings.setSave.tr(),
           onPressed: (_ar.trim().isEmpty && _en.trim().isEmpty)
               ? null
-              : () => Navigator.of(
-                  context,
-                ).pop(SaveAccountParams(kind: _kind, nameAr: _ar, nameEn: _en)),
+              : () => Navigator.of(context).pop(
+                  SaveAccountParams(
+                    id: widget.existing?.id,
+                    kind: _kind,
+                    nameAr: _ar,
+                    nameEn: _en,
+                    isActive: widget.existing?.isActive ?? true,
+                  ),
+                ),
         ),
       ],
     );

@@ -62,7 +62,10 @@ Evidence: existing pgTAP (`supabase/tests/*`), Dart tests (`test/features/billin
 
 For long treatments (orthodontics, implants): an **agreement** to pay an agreed total as a down payment and N
 instalments. Never a second ledger: every collection is an ordinary payment (`record_money`), so cash days, receipts,
-holds, reports and balances are unchanged.
+holds, reports and balances are unchanged. QA2 F53: a collection carries the agreement and the instalment it pays
+(`payments.schedule_id` / `schedule_seq`); on a plan with no invoice it is a deposit LINKED to the agreement (never put on
+another invoice), a server trigger refuses an instalment already collected, and a linked deposit counts as paid until it
+is spent as credit.
 
 **How an ortho case is invoiced (decision).** Recommended: **one invoice for the agreed total**, issued when the
 treatment starts (the normal checkout with the plan's services; a discount brings it to the agreed price), then
@@ -78,7 +81,7 @@ invoice"; its rows are kept when the totals match).
 | Server rules (trigger on every write): rows add up to `total_minor` to the piastre, whole piastres, unique seq, 1–120 rows; on an invoice, `total_minor` = the invoice total and the person is the invoice's; a voided invoice takes no new/relinked agreement; one live agreement per invoice. Written only by `save_payment_schedule` (billing.collect or billing.issue; owner always; author = caller; licence); a PATCH is laid over the stored row. Read like invoices (D1 map). | same |
 | Allocation: `payment_schedule_lines(id, on)` — net paid on the agreement's live invoices (payments + credit used − refunds; a held payment is not in `payments`), oldest due first → `paid / partly_paid / due / overdue` (past its day, not fully paid) / `stopped` (cancelled or invoice voided). A refund lowers what is paid and re-opens from the latest back; a void stops the agreement (its payments became credit as before). Dart `InstalmentRules.allocate` is the same rule for the PC. | SQL + `lib/features/instalments/domain` |
 | Editor: down payment (today), number of monthly instalments, first date (same day each month, the 31st → month end), **Split equally** in whole pounds with the last row taking the rest; every date and amount editable; the sum line says what is left to place; Save only when the rows add up. | `InstalmentEditorSheet` |
-| Treatment plan: **"اتفقنا على السعر والأقساط"** on a proposed/accepted plan (agreed price editable, starts at the estimate; saving accepts a proposed plan); then the plan shows its agreement (paid of total, overdue, next, Collect, Link an invoice, Print). | plan card |
+| Treatment plan: **"اتفقنا على السعر والأقساط"** on a proposed/accepted plan (agreed price editable, starts at the estimate; saving keeps a proposed plan Proposed unless "The patient agreed" is ticked, which accepts it in the same step; then the plan shows its agreement (paid of total, overdue, next, Collect, Link an invoice, Print). | plan card |
 | Person profile: **Instalments** section — "Instalment overdue X" / "Next instalment X on D", each plan with its rows and states, **Collect** (one tap: the collect dialog on the plan's invoice, prefilled with what is overdue or the next instalment), Edit, Link an invoice, Print agreement, Cancel; **Split into instalments** for an unpaid invoice. | `PatientInstalmentsSection` |
 | Desk: arriving patients show **"عليه قسط مستحق"** (overdue or due today; tap collects). The arrival money prompt no longer asks for later instalments (only what is due). | `ArrivingNow`, `promptArrivalMoney` |
 | Money at a glance: **Instalments overdue** (amount, due this week, patients most behind with Collect, open the list), per branch (the plan's branch). | `InstalmentsLeak` |

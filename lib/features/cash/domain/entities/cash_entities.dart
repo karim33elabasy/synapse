@@ -34,6 +34,16 @@ class CashAccount extends Equatable {
   final String? deviceId;
   final bool isActive;
 
+  /// The names the clinic got from the starting seed (QA2 F12): until the owner renames them they stand for "some bank
+  /// or wallet", not the clinic's real account.
+  static const Set<String> seededNames = <String>{
+    'Bank account',
+    'InstaPay / wallet',
+    'Card machine (bank)',
+  };
+
+  bool get isGenericSeed => kind != CashAccountKind.drawer && seededNames.contains(nameEn.trim());
+
   String? nameFor(String languageCode) {
     final String v = languageCode == 'ar' ? nameAr : nameEn;
     return v.isEmpty ? null : v;
