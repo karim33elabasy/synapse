@@ -47,7 +47,12 @@ Future<String?> showCloseDaySheet(
     width: AppSizes.sheetNarrow + 80,
     builder: (_) => BlocProvider<CashDayCubit>(
       create: (_) => f.createCubit(),
-      child: CloseDaySheet(day: day, currency: CurrencyCode.of(currency), otherPc: otherPc),
+      child: CloseDaySheet(
+        day: day,
+        currency: CurrencyCode.of(currency),
+        otherPc: otherPc,
+        factory: f,
+      ),
     ),
   );
 }
@@ -55,7 +60,17 @@ Future<String?> showCloseDaySheet(
 /// Count, review, done (specs/006 ui-contract "Close the day"). The count is typed before the expected amount
 /// is shown (blind). Enter continues, Esc leaves.
 class CloseDaySheet extends StatefulWidget {
-  const CloseDaySheet({required this.day, required this.currency, this.otherPc = false, super.key});
+  const CloseDaySheet({
+    required this.day,
+    required this.currency,
+    this.otherPc = false,
+    this.factory,
+    super.key,
+  });
+
+  /// The cash factory, read by the caller: this sheet sits on the root navigator, outside the providers that hold it
+  /// (QA2 F73 class), so it cannot read it with its own context.
+  final CashFactory? factory;
 
   final CashDayView day;
   final CurrencyCode currency;
@@ -296,7 +311,7 @@ class _CloseDaySheetState extends State<CloseDaySheet> {
   }
 
   Widget _footer(BuildContext context, CashDayCubit cubit, CashDayState s, CashDayView view) {
-    final CashFactory? f = readCashFactory(context);
+    final CashFactory? f = widget.factory;
     final int diff = CashMath.difference(counted: _counted, expected: view.expectedMinor);
     if (_step == 0) {
       return AppButton(

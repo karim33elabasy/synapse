@@ -56,9 +56,9 @@ Future<RecordVisitResult?> showRecordVisitSheet(
   return showAppSideSheet<RecordVisitResult>(
     context,
     width: 960,
-    builder: (_) => BlocProvider<RecordVisitCubit>(
-      create: (_) => createCubit(),
-      child: const RecordVisitSheet(),
+    builder: (_) => OpenDayAction.provide(
+      context,
+      BlocProvider<RecordVisitCubit>(create: (_) => createCubit(), child: const RecordVisitSheet()),
     ),
   );
 }

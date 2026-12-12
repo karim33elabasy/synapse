@@ -278,9 +278,12 @@ class _MoneyBody extends StatelessWidget {
     return showDialog<void>(
       context: context,
       barrierColor: context.colors.scrim,
-      builder: (BuildContext dialog) => BlocProvider<PatientMoneyCubit>.value(
-        value: cubit,
-        child: _InvoiceDialog(invoiceId: i.id, factory: factory),
+      builder: (BuildContext dialog) => OpenDayAction.provide(
+        context,
+        BlocProvider<PatientMoneyCubit>.value(
+          value: cubit,
+          child: _InvoiceDialog(invoiceId: i.id, factory: factory),
+        ),
       ),
     );
   }
