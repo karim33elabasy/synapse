@@ -1,6 +1,6 @@
 -- Slice 009 merge_contacts, merge_contact/merge_row profile guards and patients rules (T026).
 begin;
-select plan(25);
+select plan(26);
 
 create temp table fx (k text primary key, v uuid);
 grant all on fx to public;
@@ -55,6 +55,20 @@ from fx f, (values
 ) as v(id, code, nm, ph, g, ts) where f.k = 'orgA';
 update public.contacts set guardian_contact_id = 'c1000000-0000-4000-8000-000000000002'
  where id = 'c1000000-0000-4000-8000-000000000009';
+
+-- F10: the merged patient has two conversations (two channels); both must follow the merge.
+insert into public.channel_identities (id, org_id, channel, address, contact_id)
+select 'ce100000-0000-4000-8000-0000000000a1', f.v, 'whatsapp', '201001110002', 'c1000000-0000-4000-8000-000000000002'
+  from fx f where f.k = 'orgA';
+insert into public.channel_identities (id, org_id, channel, address, contact_id)
+select 'ce100000-0000-4000-8000-0000000000a2', f.v, 'messenger', 'psid-mona-new', 'c1000000-0000-4000-8000-000000000002'
+  from fx f where f.k = 'orgA';
+insert into public.conversations (id, org_id, identity_id, contact_id)
+select 'cc100000-0000-4000-8000-0000000000a1', f.v, 'ce100000-0000-4000-8000-0000000000a1', 'c1000000-0000-4000-8000-000000000002'
+  from fx f where f.k = 'orgA';
+insert into public.conversations (id, org_id, identity_id, contact_id)
+select 'cc100000-0000-4000-8000-0000000000a2', f.v, 'ce100000-0000-4000-8000-0000000000a2', 'c1000000-0000-4000-8000-000000000002'
+  from fx f where f.k = 'orgA';
 
 insert into public.payers (id, org_id, kind, name)
 select 'e1000000-0000-4000-8000-0000000000b1', f.v, 'insurance', 'B Insurance' from fx f where f.k = 'orgB';
@@ -121,6 +135,9 @@ select is((select count(*)::int from public.contact_flags where contact_id = 'c1
 select is((select count(*)::int from public.contact_flags where contact_id = 'c1000000-0000-4000-8000-000000000002' and deleted_at is null), 0, '11: old flag retired');
 select is((select guardian_contact_id::text from public.contacts where id = 'c1000000-0000-4000-8000-000000000009'),
   'c1000000-0000-4000-8000-000000000001', '12: guardian link repointed');
+select is((select count(*)::int from public.conversations where contact_id = 'c1000000-0000-4000-8000-000000000001'
+  and id in ('cc100000-0000-4000-8000-0000000000a1', 'cc100000-0000-4000-8000-0000000000a2')), 2,
+  '13b: both conversations of the merged patient follow the merge (F10)');
 select is((select count(*)::int from public.audit_log where action = 'patient_merged' and entity_id = 'c1000000-0000-4000-8000-000000000001'), 1, '13: merge audited once');
 
 set local role authenticated;
