@@ -24,6 +24,7 @@ import 'package:synapse/features/booking/domain/entities/appointment_entity.dart
 import 'package:synapse/features/booking/domain/entities/appointment_story.dart';
 import 'package:synapse/features/booking/presentation/manager/book_cubit.dart';
 import 'package:synapse/features/booking/presentation/widgets/patient_appointments_section.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 
 /// «تفاصيل الميعاد» (review A item 22): the appointment's whole story from the patient page, read from this PC
 /// (offline, instant). Money shows only to a member who may see it.
@@ -117,6 +118,8 @@ class _StoryBody extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: AppSizes.s16,
           children: <Widget>[
+            // A change the server refused stays on this PC: say so on the appointment itself (QA2 F26).
+            RecordNotSaved(recordIds: <String>{s.id}),
             Text(when, style: context.type.bodyStrong.copyWith(color: c.textPrimary)),
             Text(
               <String>[?s.doctorName, ?s.serviceName, ?_source(s.source)].join(' · '),

@@ -32,6 +32,7 @@ import 'package:synapse/core/widgets/app_toast.dart';
 import 'package:synapse/core/widgets/app_tooth_chart.dart';
 import 'package:synapse/features/patients/domain/entities/journey.dart';
 import 'package:synapse/features/patients/presentation/widgets/journeys_section.dart';
+import 'package:synapse/features/sync_issues/presentation/record_not_saved.dart';
 import 'package:synapse/features/treatment_plans/domain/treatment_plan.dart';
 import 'package:synapse/features/treatment_plans/presentation/treatment_plans_cubit.dart';
 
@@ -192,6 +193,8 @@ class _PlanCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: AppSizes.s8,
         children: <Widget>[
+          // A change the server refused stays on this PC: say so on the plan itself (QA2 F26).
+          RecordNotSaved(recordIds: <String>{plan.id, for (final PlanStep st in plan.steps) st.id}),
           Wrap(
             spacing: AppSizes.s8,
             runSpacing: AppSizes.s4,
