@@ -66,21 +66,6 @@ const BLOCK_CSS = `
   }
 }
 
-/* ---------- Current page in the nav ---------- */
-.n3-navlink[aria-current='page'] {
-  color: var(--color-n3-accent);
-  position: relative;
-}
-.n3-navlink[aria-current='page']::after {
-  content: '';
-  position: absolute;
-  inset-inline: 0;
-  bottom: 2px;
-  height: 1.5px;
-  border-radius: 2px;
-  background: var(--color-n3-brand);
-}
-
 /* ---------- Type ---------- */
 .n3-h1 {
   font-size: clamp(2.5rem, 1.1rem + 3.6vw, 4.35rem);
@@ -1983,7 +1968,7 @@ const HeroCopy = () => {
           <FlipLabel>{copy.primaryCta}</FlipLabel>
         </a>
         <a
-          href={copy.secondaryHref}
+          href='#how'
           className='n3-flip border-(color:--color-n3-line) text-(color:--color-n3-ink) focus-visible:outline-(color:--color-n3-accent) inline-flex h-13 items-center rounded-full border bg-white/60 px-6 text-[16px] focus-visible:outline-2 focus-visible:outline-offset-2 sm:h-14'
         >
           <FlipLabel className='gap-3'>
@@ -2206,20 +2191,19 @@ const Navbar = () => {
       <header ref={wrapRef} className='n3-drop sticky top-0 z-50'>
         <div className={cn('n3-nav-bar', (scrolled || open) && 'n3-nav-bar-scrolled')}>
           <nav aria-label='Primary' className='n3-frame mx-auto flex h-18 max-w-360 items-center justify-between lg:h-22'>
-            <a href={copy.nav.homeHref} aria-label={copy.nav.home} dir='ltr' className='text-(color:--color-n3-ink) flex items-center gap-2.5'>
+            <a href={copy.locale === 'ar' ? '/ar/' : '/'} aria-label={copy.nav.home} dir='ltr' className='text-(color:--color-n3-ink) flex items-center gap-2.5'>
               <BondXMark className='h-6 w-auto' />
               <span className='font-(family-name:--font-onest) text-[24px] font-semibold tracking-[-0.03em]'>
                 Bond<span className='text-(color:--color-n3-brand)'>X</span>
               </span>
             </a>
 
-            <ul className='hidden items-center gap-7 xl:flex 2xl:gap-9'>
-              {copy.nav.links.map(({ href, label, current }) => (
+            <ul className='hidden items-center gap-9 lg:flex'>
+              {copy.nav.links.map(({ href, label }) => (
                 <li key={href}>
                   <a
                     href={href}
-                    aria-current={current ? 'page' : undefined}
-                    className='n3-navlink text-(color:--color-n3-ink) hover:text-(color:--color-n3-accent) focus-visible:text-(color:--color-n3-accent) inline-flex items-center py-2 text-[15.5px] transition-colors duration-200 focus-visible:outline-none'
+                    className='text-(color:--color-n3-ink) hover:text-(color:--color-n3-accent) focus-visible:text-(color:--color-n3-accent) inline-flex items-center py-2 text-[15.5px] transition-colors duration-200 focus-visible:outline-none'
                   >
                     {label}
                   </a>
@@ -2248,7 +2232,7 @@ const Navbar = () => {
                 aria-expanded={open}
                 aria-controls='n3-mobile-menu'
                 onClick={handleMenuToggle}
-                className='text-(color:--color-n3-ink) grid size-11 place-items-center rounded-full xl:hidden'
+                className='text-(color:--color-n3-ink) grid size-11 place-items-center rounded-full lg:hidden'
               >
                 {open ? <X className='size-5' strokeWidth={1.6} /> : <Menu className='size-5' strokeWidth={1.6} />}
               </button>
@@ -2263,12 +2247,12 @@ const Navbar = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
                 transition={{ duration: 0.22, ease: EASE }}
-                className='n3-frame pb-5 xl:hidden'
+                className='n3-frame pb-5 lg:hidden'
               >
                 <ul className='border-(color:--color-n3-ink)/8 flex flex-col border-t pt-2'>
-                  {copy.nav.links.map(({ href, label, current }) => (
+                  {copy.nav.links.map(({ href, label }) => (
                     <li key={href}>
-                      <a href={href} aria-current={current ? 'page' : undefined} onClick={handleMenuClose} className='text-(color:--color-n3-ink) flex h-12 items-center text-[16px]'>
+                      <a href={href} onClick={handleMenuClose} className='text-(color:--color-n3-ink) flex h-12 items-center text-[16px]'>
                         {label}
                       </a>
                     </li>
@@ -2300,19 +2284,15 @@ const motionVars = {
   '--n3-float-seconds': `${MOTION.floatSeconds}s`
 } as CSSProperties
 
-type BondXHeroProps = { copy: HeroCopyT; hero?: boolean; children?: ReactNode }
+type BondXHeroProps = { copy: HeroCopyT }
 
-/**
- * The site shell: sticky nav, optionally the hero core that opens into the five layers of the
- * patient journey, then the page's own sections (which sit inside the same root so the nav stays sticky).
- */
-const BondXHero = ({ copy, hero = true, children }: BondXHeroProps) => (
+/** The BondX hero: sticky nav plus the core that opens into the five layers of the patient journey. */
+const BondXHero = ({ copy }: BondXHeroProps) => (
   <CopyContext.Provider value={copy}>
     <style dangerouslySetInnerHTML={{ __html: BLOCK_CSS }} />
     <div style={motionVars} className='n3-root n3-bg font-(family-name:--font-n3-sans) text-(color:--color-n3-ink) w-full antialiased'>
       <Navbar />
-      {hero && <Hero />}
-      {children}
+      <Hero />
     </div>
   </CopyContext.Provider>
 )

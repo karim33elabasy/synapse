@@ -1,13 +1,16 @@
-import { Shell } from '@/components/v2/shell';
-import { HomePage } from '@/components/v2/home';
-import { pageMeta } from '@/lib/meta';
+import BondXHero from '@/components/ui/bondx-hero';
+import { heroAr } from '@/content/hero';
+import { featuresAr } from '@/content/features';
+import MarketingFeatureBento from '@/components/ui/marketing-feature-bento';
+import { homeMetadata } from '@/lib/meta';
 
-export const metadata = pageMeta('ar', 'home');
+export const metadata = homeMetadata('ar');
 
 export default function Page() {
   return (
-    <Shell locale="ar" page="home">
-      <HomePage />
-    </Shell>
+    <main>
+      <BondXHero copy={heroAr} />
+      <MarketingFeatureBento {...featuresAr} />
+    </main>
   );
 }

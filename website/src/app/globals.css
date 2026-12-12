@@ -1,5 +1,4 @@
 @import 'tailwindcss';
-@import './v2.css';
 
 @custom-variant dark (&:is(.dark *));
 
